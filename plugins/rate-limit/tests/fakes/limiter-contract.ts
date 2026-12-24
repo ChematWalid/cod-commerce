@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RATE_LIMIT_POLICIES } from '../../domain/policies';
+import { RATE_LIMIT_POLICIES, type RateLimitPolicy } from '../../domain/policies';
 import type { RateLimiter } from '../../domain/rate-limiter';
 import type { ManualClock } from './manual-clock';
 
@@ -123,6 +123,37 @@ export function describeLimiterContract(name: string, create: () => LimiterHarne
     });
   });
 
+  describe(`${name}: rules from data`, () => {
+    const RULE: RateLimitPolicy = { capacity: 2, windowSeconds: 1, outage: 'open' };
+
+    it('limits a key by the rule it is given', async () => {
+      // Arrange
+      const { limiter, clock, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act
+      const decisions = [];
+      for (let i = 0; i <= RULE.capacity; i += 1) decisions.push(await limiter.consumeRule(RULE, key));
+      clock.advanceSeconds(RULE.windowSeconds);
+
+      // Assert
+      expect(decisions.map(({ allowed }) => allowed)).toEqual([true, true, false]);
+      expect((await limiter.consumeRule(RULE, key)).allowed).toBe(true);
+    });
+
+    it('is what a named policy goes through', async () => {
+      // Arrange
+      const { limiter, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act: the policy's bucket, drained through its rule
+      for (let i = 0; i < LOGIN_PAIR.capacity; i += 1) await limiter.consumeRule(LOGIN_PAIR, `login-pair:${key}`);
+
+      // Assert
+      expect((await limiter.consume('login-pair', key)).allowed).toBe(false);
+    });
+  });
+
   describe(`${name}: refunds`, () => {
     /** Takes `times` tokens of `key` under login-pair, one after the other. */
     async function take(limiter: RateLimiter, key: string, times: number): Promise<boolean[]> {
@@ -222,6 +253,23 @@ export function describeLimiterContract(name: string, create: () => LimiterHarne
       expect(locked.retryAfterSeconds).toBeGreaterThan(0);
       expect(locked.retryAfterSeconds).toBeLessThanOrEqual(60);
       expect(free).toEqual({ locked: false, retryAfterSeconds: 0 });
+    });
+
+    it('holds a key for the time it is told, never shorter than a hold it has', async () => {
+      // Arrange
+      const { limiter, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act
+      await limiter.hold(key, 100);
+      await limiter.hold(key, 10);
+      const { locked, retryAfterSeconds } = await limiter.isLocked(key);
+      await limiter.hold(key, 200);
+
+      // Assert
+      expect(locked).toBe(true);
+      expect(retryAfterSeconds).toBeGreaterThan(90);
+      expect((await limiter.isLocked(key)).retryAfterSeconds).toBeGreaterThan(190);
     });
 
     it('forgets a key and its history when cleared', async () => {

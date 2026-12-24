@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CustomerBlockService } from '../../application/customer-block.service';
 import type { BanAuthority } from '../../domain/customer-reach';
 import { CUSTOMERS_METRICS, CUSTOMERS_SPANS } from '../../domain/constants';
-import { CustomerNotFoundError, CustomersForbiddenError } from '../../domain/errors';
+import { BlockCancelRefusedError, CustomerNotFoundError, CustomersForbiddenError } from '../../domain/errors';
 import { aBuyerOrder, buyerOrdersFake, type FakeBuyerOrder } from '../fakes/buyer-orders';
 import { A, aCaller, aRecord, listWorld, S1, S2 } from '../fakes/customer-records';
 import { countsOf, recordingSignals } from '../fakes/recording-signals';
@@ -22,8 +22,10 @@ function blockWorld(
   orders: FakeBuyerOrder[] = [],
   failing: readonly string[] = [],
   ban: { created: boolean } | Error = { created: true },
-  cancelCap = 200,
+  { cancelCap = 200, checkError, txFailures = 0 }: { cancelCap?: number; checkError?: Error; txFailures?: number } = {},
 ) {
+  let failuresLeft = txFailures;
+  const auditFailures: string[] = [];
   const world = listWorld([aRecord()]);
   const { signals, recorded: metrics, spans } = recordingSignals();
   const calls: string[] = [];
@@ -45,6 +47,12 @@ function blockWorld(
     },
     cancels: {
       cancelStoresOf: () => Promise.resolve([S1]),
+      cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+      check: (_scope, request) => {
+        if (checkError !== undefined) return Promise.reject(checkError);
+        calls.push(`check:${request.cancelReasonId ?? ''}`);
+        return Promise.resolve();
+      },
       cancelForBlock: (_scope, id) => {
         calls.push(`cancel:${id}`);
         if (failing.includes(id)) return Promise.reject(new Error('illegal move'));
@@ -60,14 +68,20 @@ function blockWorld(
         return Promise.resolve();
       },
     },
-    transactions: { run: (scope: TenantScope, work) => work(scope) },
+    transactions: {
+      run: (scope: TenantScope, work) => {
+        if (failuresLeft-- > 0) return Promise.reject(new Error('connection lost'));
+        return work(scope);
+      },
+    },
     activity: world.activity,
     signals,
     cancelCap,
     onCancelFailure: (_scope, id) => failures.push(id),
     onBlocked: (_scope, _id, outcome) => blocked.push(outcome),
+    onAuditFailure: (_scope, id, entry) => auditFailures.push(`${id}:${entry.action}`),
   });
-  return { service, calls, failures, blocked, recorded: world.recorded, metrics, spans };
+  return { service, calls, failures, auditFailures, blocked, recorded: world.recorded, metrics, spans };
 }
 
 describe('customer block (D4704, D4705)', () => {
@@ -101,7 +115,7 @@ describe('customer block (D4704, D4705)', () => {
 
     // Assert
     expect(answer).toEqual({ created: true, cancelled: 1, skipped: 1, failed: 1, remaining: 0 });
-    expect(calls[0]).toBe(`ban:${PHONE}:fake_orders`);
+    expect(calls.slice(0, 2)).toEqual(['check:', `ban:${PHONE}:fake_orders`]);
     expect(calls.filter((call) => call.startsWith('cancel:')).sort()).toEqual(
       [`cancel:${pending.id}`, `cancel:${confirmed.id}`].sort(),
     );
@@ -110,10 +124,29 @@ describe('customer block (D4704, D4705)', () => {
     expect(calls.at(-1)).toBe(`standing:${PHONE}`);
   });
 
+  it('bans nothing when the cancel reason is refused', async () => {
+    // Arrange
+    const orders = [aBuyerOrder(A.businessId, S1, PHONE)];
+    const { service, calls, metrics } = blockWorld(
+      orders,
+      [],
+      { created: true },
+      { checkError: new BlockCancelRefusedError('x') },
+    );
+
+    // Act
+    const refused = service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: true });
+
+    // Assert
+    await expect(refused).rejects.toBeInstanceOf(BlockCancelRefusedError);
+    expect(calls).toEqual([]);
+    expect(countsOf(metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'refused' }, 1]]);
+  });
+
   it('cancels at most the inline cap, answers how many remain, and a second block cancels the rest', async () => {
     // Arrange
     const orders = Array.from({ length: 5 }, () => aBuyerOrder(A.businessId, S1, PHONE));
-    const { service, calls, blocked } = blockWorld(orders, [], { created: false }, 2);
+    const { service, calls, blocked } = blockWorld(orders, [], { created: false }, { cancelCap: 2 });
     const body = { reason: 'fake_orders', alsoCancelUnshipped: true } as const;
 
     // Act
@@ -146,6 +179,35 @@ describe('customer block (D4704, D4705)', () => {
     await expect(masked).rejects.toBeInstanceOf(CustomersForbiddenError);
     await expect(outside).rejects.toBeInstanceOf(CustomerNotFoundError);
     expect(calls).toEqual([]);
+  });
+
+  it('retries the activity row when its transaction fails, so the block is on record', async () => {
+    // Arrange
+    const { service, recorded, auditFailures } = blockWorld([], [], { created: true }, { txFailures: 2 });
+
+    // Act
+    await service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: false });
+
+    // Assert
+    expect(recorded).toEqual([expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED })]);
+    expect(auditFailures).toEqual([]);
+  });
+
+  it('reports a block or an unblock whose activity row could not be written at all, and fails', async () => {
+    // Arrange
+    const banned = blockWorld([], [], { created: true }, { txFailures: 3 });
+    const lifted = blockWorld([], [], { created: true }, { txFailures: 3 });
+
+    // Act
+    const block = banned.service.block(BLOCKER, '7001', { reason: 'other', alsoCancelUnshipped: false });
+    const unblock = lifted.service.unblock(BLOCKER, '7001');
+
+    // Assert
+    await expect(block).rejects.toThrow('connection lost');
+    await expect(unblock).rejects.toThrow('connection lost');
+    expect(banned.auditFailures).toEqual([`7001:${ACTIVITY_ACTIONS.CUSTOMER_BLOCKED}`]);
+    expect(lifted.auditFailures).toEqual([`7001:${ACTIVITY_ACTIONS.CUSTOMER_UNBLOCKED}`]);
+    expect(countsOf(banned.metrics, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'audit_failed' }, 1]]);
   });
 
   it('unblocks through the same authority and refreshes the standing', async () => {

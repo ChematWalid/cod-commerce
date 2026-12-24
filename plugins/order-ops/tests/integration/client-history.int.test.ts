@@ -11,17 +11,10 @@ const suite = orderActionsSuite(955, 'test-client-history', {
 });
 const kit = orderActionsKit(suite);
 
-/** The phone every placement of the intake kit uses, in both businesses. */
-const SHARED_PHONE = '0555123456';
 const NEW_PHONE = '+213555000999';
 
-const historyOf = (codOrderId: string, phone?: string) =>
-  kit
-    .http()
-    .rest(
-      'GET',
-      `/orders/client-history?orderId=${codOrderId}${phone === undefined ? '' : `&phone=${encodeURIComponent(phone)}`}`,
-    );
+const historyOf = (codOrderId: string, extra = '') =>
+  kit.http().rest('GET', `/orders/client-history?orderId=${codOrderId}${extra}`);
 
 const setStatus = (codOrderId: string, status: string) =>
   kit.http().sql('UPDATE cod_order SET status = $1 WHERE id = $2', [status, codOrderId]);
@@ -62,18 +55,16 @@ describe('client history by the order phone (P4.S3 Task 8, D4305)', () => {
     expect(JSON.stringify(forA)).not.toContain('555123456');
   });
 
-  it("accepts the order's own phone as a check and refuses another with 403", async () => {
+  it('refuses a phone in the URL, which access logs would keep', async () => {
     // Arrange
     const order = await kit.place(storeA());
     await kit.http().asOwner(a());
 
     // Act
-    const own = await historyOf(order.codOrderId, SHARED_PHONE);
-    const probe = await historyOf(order.codOrderId, NEW_PHONE);
+    const answer = await historyOf(order.codOrderId, `&phone=${encodeURIComponent(NEW_PHONE)}`);
 
     // Assert
-    expect(own.status).toBe(200);
-    expect([probe.status, fieldsOf(probe)['code']]).toEqual([403, C.CLIENT_HISTORY_REFUSED]);
+    expect(answer.status).toBe(400);
   });
 
   it('lists only assigned orders for an agent without orders.view-all, and 404s the rest', async () => {

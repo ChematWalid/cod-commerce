@@ -103,6 +103,9 @@ describe('otel/collector.yaml (ADR 0015)', () => {
 
     // Assert
     for (const target of targets) expect(statements).toContain(`replace_pattern(${target}, ${tokenPath}`);
+    // Nor the account key of a webhook URL (#557).
+    const accountKey = String.raw`"(/webhooks/[^/?#]+/)[^/?#]+", "$$1:accountKey")`;
+    for (const target of targets) expect(statements).toContain(`replace_pattern(${target}, ${accountKey}`);
   });
 
   it('redacts phone numbers, e-mail and IP addresses in log messages', () => {

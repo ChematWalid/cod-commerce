@@ -17,6 +17,18 @@ describe('customers signals (OTel)', () => {
     ]);
   });
 
+  it('starts the alerted series at 0 on boot, so the first failure is an increase', () => {
+    // Arrange
+    const { signals, recorded } = recordingSignals();
+
+    // Act
+    signals.onApplicationBootstrap();
+
+    // Assert
+    expect(countsOf(recorded, CUSTOMERS_METRICS.blocks)).toEqual([[{ outcome: 'audit_failed' }, 0]]);
+    expect(countsOf(recorded, CUSTOMERS_METRICS.blockCancels)).toEqual([[{ outcome: 'failed' }, 0]]);
+  });
+
   it('counts each rebuilt and failed business by outcome only', () => {
     // Arrange
     const { signals, recorded } = recordingSignals();

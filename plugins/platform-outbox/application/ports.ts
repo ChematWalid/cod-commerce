@@ -120,6 +120,19 @@ export interface OutboxDeliveryMeter {
    * the first parked delivery would never fire its alert.
    */
   seed(consumers: readonly string[]): void;
+  /** The time, the lag behind the event and the attempts of one delivery that ended `ok`. */
+  handled(consumer: string, run: HandledDelivery): void;
+  /** One event of `topic` was written; counted at the write, so a rolled-back one counts too. */
+  written(topic: string): void;
+  /** The sweeper queued the relay of `count` events the after-commit enqueue had missed. */
+  requeued(count: number): void;
+}
+
+/** What a handled delivery took. */
+export interface HandledDelivery {
+  readonly seconds: number;
+  readonly lagSeconds: number;
+  readonly attempts: number;
 }
 
 /** A pending event as the sweeper sees it: a key and its business, nothing of the payload. */
@@ -170,6 +183,8 @@ export interface OutboxDueScanPort {
   ): Promise<readonly DueDeliveryRow[]>;
   /** Every pending event of every business. */
   pendingSummary(): Promise<PendingSummary>;
+  /** The retained deliveries of every business that ended `parked` or `failed`. */
+  deadSummary(): Promise<{ readonly parked: number; readonly failed: number }>;
 }
 
 /**

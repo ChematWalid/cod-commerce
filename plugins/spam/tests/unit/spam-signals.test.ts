@@ -171,10 +171,16 @@ describe('spam gate signals (issue 507)', () => {
     const { signals, recorded } = recordingSignals();
     const valkey = new FakeVelocityValkey();
     valkey.down = true;
-    const submit = { deviceKey: 'd', phoneE164: PHONE, provinceCode: '16', at: new Date() };
+    const submit = {
+      submitId: 'quote-1',
+      deviceKey: 'd',
+      phoneE164: PHONE,
+      provinceCode: '16',
+      at: new Date(),
+    };
 
     // Act
-    const counts = await new ValkeyDeviceVelocity(valkey, 'test', signals).record(TENANT, submit);
+    const counts = await new ValkeyDeviceVelocity(valkey, 'test', 'member-key', signals).record(TENANT, submit);
 
     // Assert
     expect(counts).toBeNull();

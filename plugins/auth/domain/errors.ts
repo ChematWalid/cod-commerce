@@ -144,6 +144,9 @@ export class OAuthFailedError extends DomainError {
   }
 }
 
+/** The provider refused the code itself: the caller's doing, not an outage of the provider. */
+export class OAuthCodeRefusedError extends OAuthFailedError {}
+
 /** A session whose user has no administrator. No login produces one, so this is a fault, not a refusal. */
 export class ProfileMissingError extends Error {
   constructor() {

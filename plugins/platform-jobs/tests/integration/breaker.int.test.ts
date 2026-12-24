@@ -182,6 +182,34 @@ describe('ValkeyCircuitBreaker: half-open probe', () => {
   });
 });
 
+describe('ValkeyCircuitBreaker: a failure that says nothing of the provider', () => {
+  const neutral = (): Promise<unknown> =>
+    breaker.withCircuitBreaker(ACCOUNT, failing, () => true).catch((error: unknown) => error);
+
+  it('counts for nothing while closed', async () => {
+    // Act
+    for (let i = 0; i < 6; i += 1) await neutral();
+
+    // Assert
+    expect(await breaker.stateOf(ACCOUNT)).toBe('closed');
+  });
+
+  it('neither closes nor reopens a half-open breaker, and the next caller probes at once', async () => {
+    // Arrange
+    await openNow();
+    fixture.clock.advanceMs(BREAKER_OPEN_MS);
+
+    // Act
+    await neutral();
+    const after = await breaker.stateOf(ACCOUNT);
+    await failOnce();
+
+    // Assert: that one failure was a probe's, so it reopens the breaker
+    expect(after).toBe('half-open');
+    expect(await breaker.stateOf(ACCOUNT)).toBe('open');
+  });
+});
+
 describe('ValkeyCircuitBreaker: probe lease', () => {
   it('lets the next caller probe once a silent probe has held its lease for 60 s', async () => {
     // Arrange: a probe that never reports, as if its process died

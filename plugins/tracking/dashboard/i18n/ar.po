@@ -1,0 +1,764 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "tracking.title"
+msgstr "تتبع الطرود"
+
+#. js-lingui-explicit-id
+msgid "tracking.place"
+msgstr "{commune}، {wilaya}"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-active"
+msgstr "قيد التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-awaiting-validation"
+msgstr "بانتظار التأكيد"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-on-the-way"
+msgstr "لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-delivered"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.view-all"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "tracking.views"
+msgstr "عروض الطرود"
+
+#. js-lingui-explicit-id
+msgid "tracking.count-capped"
+msgstr "{count}"
+
+#. js-lingui-explicit-id
+msgid "tracking.search"
+msgstr "ابحث برقم الطلب أو الاسم أو الهاتف"
+
+#. js-lingui-explicit-id
+msgid "tracking.only-late"
+msgstr "المتأخرة فقط"
+
+#. js-lingui-explicit-id
+msgid "tracking.any"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-carrier"
+msgstr "شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-assignee"
+msgstr "المكلَّف"
+
+#. js-lingui-explicit-id
+msgid "tracking.assignee-me"
+msgstr "أنا"
+
+#. js-lingui-explicit-id
+msgid "tracking.assignee-none"
+msgstr "غير مكلَّف"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-items-min"
+msgstr "عدد العناصر، على الأقل"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-items-max"
+msgstr "عدد العناصر، على الأكثر"
+
+#. js-lingui-explicit-id
+msgid "tracking.more-filters"
+msgstr "المزيد من عوامل التصفية"
+
+#. js-lingui-explicit-id
+msgid "tracking.more-filters-hint"
+msgstr "ضيّق القائمة. يُطبَّق كل عامل تصفية فور ضبطه."
+
+#. js-lingui-explicit-id
+msgid "tracking.filters-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "tracking.filter-payout"
+msgstr "الدفع"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-awaiting"
+msgstr "بانتظار الدفع"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-paid"
+msgstr "مدفوع"
+
+#. js-lingui-explicit-id
+msgid "tracking.payout-withdrawn"
+msgstr "مسحوب"
+
+#. js-lingui-explicit-id
+msgid "tracking.dispatched-from"
+msgstr "أُرسل من"
+
+#. js-lingui-explicit-id
+msgid "tracking.dispatched-to"
+msgstr "أُرسل إلى"
+
+#. js-lingui-explicit-id
+msgid "tracking.export"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-order"
+msgstr "الطلب"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-customer"
+msgstr "الزبون"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-products"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-shipment"
+msgstr "الشحنة"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-status"
+msgstr "الحالة"
+
+#. js-lingui-explicit-id
+msgid "tracking.col-total"
+msgstr "المجموع"
+
+#. js-lingui-explicit-id
+msgid "tracking.select-page"
+msgstr "تحديد كل طرود هذه الصفحة"
+
+#. js-lingui-explicit-id
+msgid "tracking.select-order"
+msgstr "تحديد الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.open-parcel"
+msgstr "فتح طرد الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.item-unnamed"
+msgstr "منتج"
+
+#. js-lingui-explicit-id
+msgid "tracking.copy-number"
+msgstr "نسخ رقم التتبع {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.copied"
+msgstr "تم نسخ رقم التتبع"
+
+#. js-lingui-explicit-id
+msgid "tracking.copy-failed"
+msgstr "تعذّر النسخ. حدّد الرقم وانسخه."
+
+#. js-lingui-explicit-id
+msgid "tracking.late"
+msgstr "متأخر"
+
+#. js-lingui-explicit-id
+msgid "tracking.gone"
+msgstr "لم يعد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.gone-hint"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، لذلك توقّف التحقق من حالته. تواصلوا مع الشركة. إن كان الطرد موجودًا فاستعملوا «تحديث الحالة» لمتابعته من جديد. إن سُلِّم أو عاد إليكم فسجّلوا ذلك بأنفسكم. وإن لم يغادر بعد فاستعملوا «إلغاء الإرسال» إن كان متاحًا ثم أعيدوا إرسال الطلب."
+
+#. js-lingui-explicit-id
+msgid "tracking.has-notes"
+msgstr "ملاحظات المندوب"
+
+#. js-lingui-explicit-id
+msgid "tracking.delivery-home"
+msgstr "التوصيل إلى المنزل"
+
+#. js-lingui-explicit-id
+msgid "tracking.delivery-stopdesk"
+msgstr "مكتب التسليم"
+
+#. js-lingui-explicit-id
+msgid "tracking.loading"
+msgstr "جارٍ تحميل الطرود…"
+
+#. js-lingui-explicit-id
+msgid "tracking.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "tracking.empty-title"
+msgstr "لا توجد طرود هنا بعد"
+
+#. js-lingui-explicit-id
+msgid "tracking.empty-body"
+msgstr "تظهر هنا الطلبات المرسلة إلى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "tracking.no-match-title"
+msgstr "لا توجد طرود مطابقة"
+
+#. js-lingui-explicit-id
+msgid "tracking.no-match-body"
+msgstr "غيّر البحث أو المرشّحات."
+
+#. js-lingui-explicit-id
+msgid "tracking.clear-filters"
+msgstr "مسح المرشّحات"
+
+#. js-lingui-explicit-id
+msgid "tracking.pager"
+msgstr "الصفحات"
+
+#. js-lingui-explicit-id
+msgid "tracking.previous"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "tracking.next"
+msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "tracking.bulk-actions"
+msgstr "إجراءات الطرود المحددة"
+
+#. js-lingui-explicit-id
+msgid "tracking.selected"
+msgstr "{count, plural, zero {لم يُحدَّد أي طرد} one {طرد محدد} two {طردان محددان} few {# طرود محددة} many {# طردًا محددًا} other {# طرد محدد}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.validate"
+msgstr "تأكيد لدى الشركة"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch"
+msgstr "إلغاء الإرسال"
+
+#. js-lingui-explicit-id
+msgid "tracking.refresh"
+msgstr "تحديث الحالة"
+
+#. js-lingui-explicit-id
+msgid "tracking.print-labels"
+msgstr "طباعة الملصقات"
+
+#. js-lingui-explicit-id
+msgid "tracking.print-label"
+msgstr "طباعة الملصق"
+
+#. js-lingui-explicit-id
+msgid "tracking.set-label"
+msgstr "تعيين وسم"
+
+#. js-lingui-explicit-id
+msgid "tracking.clear-selection"
+msgstr "إلغاء التحديد"
+
+#. js-lingui-explicit-id
+msgid "tracking.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "tracking.go-back"
+msgstr "رجوع"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-undispatch"
+msgstr "إلغاء الإرسال"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-validate"
+msgstr "التأكيد لدى الشركة"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-refresh"
+msgstr "تحديث الحالات"
+
+#. js-lingui-explicit-id
+msgid "tracking.results-waiting"
+msgstr "في انتظار رد شركة التوصيل. يمكنك إغلاق النافذة."
+
+#. js-lingui-explicit-id
+msgid "tracking.results-over"
+msgstr "وصل الرد على كل الطلبات."
+
+#. js-lingui-explicit-id
+msgid "tracking.result-open"
+msgstr "قيد الانتظار…"
+
+#. js-lingui-explicit-id
+msgid "tracking.result-done"
+msgstr "تم"
+
+#. js-lingui-explicit-id
+msgid "tracking.poll-failed"
+msgstr "تعذّرت قراءة الردود."
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-title"
+msgstr "إلغاء الإرسال؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-body"
+msgstr "{count, plural, zero {لا يوجد طرد لإلغائه.} one {سيُطلب من شركة التوصيل إلغاء الطرد. يعود الطلب إلى «مؤكد» بعد موافقتها.} two {سيُطلب من شركة التوصيل إلغاء طردين. يعود كل طلب إلى «مؤكد» بعد موافقتها.} few {سيُطلب من شركة التوصيل إلغاء # طرود. يعود كل طلب إلى «مؤكد» بعد موافقتها.} many {سيُطلب من شركة التوصيل إلغاء # طردًا. يعود كل طلب إلى «مؤكد» بعد موافقتها.} other {سيُطلب من شركة التوصيل إلغاء # طرد. يعود كل طلب إلى «مؤكد» بعد موافقتها.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.undispatch-confirm"
+msgstr "إلغاء الإرسال"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-title"
+msgstr "ملصقات الطرود"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-body"
+msgstr "{count, plural, zero {لا توجد ملصقات.} one {ملصق واحد في ملف PDF.} two {ملصقان في ملف PDF.} few {# ملصقات في ملف PDF.} many {# ملصقًا في ملف PDF.} other {# ملصق في ملف PDF.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-make"
+msgstr "إنشاء ملف PDF"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-working"
+msgstr "جارٍ إنشاء ملف PDF…"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-open"
+msgstr "فتح ملف الملصقات"
+
+#. js-lingui-explicit-id
+msgid "tracking.labels-some-missing"
+msgstr "تعذّرت طباعة بعض ملصقات شركات التوصيل هنا. في الملف صفحة لكل واحد منها: اطبعوه من موقع الشركة."
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-title"
+msgstr "تعيين وسم"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-body"
+msgstr "{count, plural, zero {لم يُحدَّد أي طرد.} one {لطرد واحد.} two {لطردين.} few {لـ # طرود.} many {لـ # طردًا.} other {لـ # طرد.}}"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status"
+msgstr "الوسم"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-none"
+msgstr "دون وسم"
+
+#. js-lingui-explicit-id
+msgid "tracking.label-status-save"
+msgstr "حفظ الوسم"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-title"
+msgstr "تصدير الطرود"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-body"
+msgstr "جدول بطرود هذا المتجر حسب المرشّحات المختارة."
+
+#. js-lingui-explicit-id
+msgid "tracking.export-scope"
+msgstr "الصفوف"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-all"
+msgstr "كل النتائج"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-page"
+msgstr "هذه الصفحة"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-template"
+msgstr "النموذج"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-deliveries"
+msgstr "التوصيلات"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-follow-up"
+msgstr "المتابعة"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-cash"
+msgstr "مطابقة المبالغ"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-format"
+msgstr "نوع الملف"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-xlsx"
+msgstr "Excel (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-csv"
+msgstr "CSV"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-start"
+msgstr "تصدير"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-working"
+msgstr "جارٍ إنشاء الملف…"
+
+#. js-lingui-explicit-id
+msgid "tracking.export-failed"
+msgstr "فشل التصدير. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "tracking.export-download"
+msgstr "تنزيل الملف (عدد الصفوف: {count})"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel"
+msgstr "الطرد"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel-of"
+msgstr "طرد الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "tracking.drawer-hint"
+msgstr "مكان الطرد وما يمكنك فعله."
+
+#. js-lingui-explicit-id
+msgid "tracking.progress"
+msgstr "مسار التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-awaiting-validation"
+msgstr "بانتظار التأكيد"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-in-transit"
+msgstr "قيد النقل"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-out-for-delivery"
+msgstr "خرج للتوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.step-delivered"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.open-order"
+msgstr "فتح الطلب"
+
+#. js-lingui-explicit-id
+msgid "tracking.parcel-tabs"
+msgstr "تفاصيل الطرد"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-overview"
+msgstr "نظرة عامة"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-history"
+msgstr "السجل"
+
+#. js-lingui-explicit-id
+msgid "tracking.tab-notes"
+msgstr "الملاحظات"
+
+#. js-lingui-explicit-id
+msgid "tracking.address"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.buyer-note"
+msgstr "ملاحظة الزبون"
+
+#. js-lingui-explicit-id
+msgid "tracking.no-history"
+msgstr "لا توجد تحديثات بعد."
+
+#. js-lingui-explicit-id
+msgid "tracking.no-notes"
+msgstr "لا توجد ملاحظات من المندوب."
+
+#. js-lingui-explicit-id
+msgid "tracking.source-carrier"
+msgstr "شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.source-staff"
+msgstr "الفريق"
+
+#. js-lingui-explicit-id
+msgid "tracking.source-system"
+msgstr "النظام"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-days"
+msgstr "دامت {days} ي و{hours} س"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-hours"
+msgstr "دامت {hours} س و{minutes} د"
+
+#. js-lingui-explicit-id
+msgid "tracking.duration-minutes"
+msgstr "دامت {minutes} د"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-status"
+msgstr "تحديث المرحلة"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-title"
+msgstr "تحديث المرحلة"
+
+#. js-lingui-explicit-id
+msgid "tracking.update-save"
+msgstr "حفظ المرحلة"
+
+#. js-lingui-explicit-id
+msgid "tracking.mark-delivered"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.mark-returned"
+msgstr "تم الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-title"
+msgstr "تأكيد التوصيل؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-body"
+msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-account-deleted-body"
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-gone-body"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-confirm"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-order"
+msgstr "تسجيل الطلب كموصّل"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-title"
+msgstr "تسجيل الطلب كموصّل؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.close-body"
+msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده. تصبح حالته «تم التوصيل» ويُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-closable"
+msgstr "لم تُسجَّل كل منتجات هذا الطلب كموصّلة. صحّح تجهيز الطلب ثم حاول مجددًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-title"
+msgstr "تأكيد الإرجاع؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.return-body"
+msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-unheard-body"
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-account-deleted-body"
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-gone-body"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-confirm"
+msgstr "تم الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "tracking.error-generic"
+msgstr "حدث خطأ. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-forbidden"
+msgstr "ليس لديك إذن لهذا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-invalid-input"
+msgstr "هذا الطلب غير صالح. تحقّق من اختياراتك وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-found"
+msgstr "لم يُعثر على هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-manual"
+msgstr "شركة التوصيل هي التي تحدّث حالة هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-finished"
+msgstr "هذا الطرد سُلّم أو أُرجع بالفعل."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-busy"
+msgstr "يوجد طلب سابق لهذا الطرد ينتظر رد شركة التوصيل. أعد المحاولة بعد قليل."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-batch-not-found"
+msgstr "لم يعد هذا الطلب متاحًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-label-status-not-found"
+msgstr "هذا الوسم لم يعد موجودًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-label-status-unusable"
+msgstr "لا يمكن استعمال هذا الوسم للطرود."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-carrier-label"
+msgstr "هذه الشركة تطبع ملصقها الخاص، ولا يمكن جلبه من هنا بعد."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-label-budget"
+msgstr "طُبعت ملصقات كثيرة خلال الساعة الأخيرة. حاول لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-busy"
+msgstr "ما زالت عدة ملفات ملصقات قيد الإنشاء. حاول بعد لحظات."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-labels-failed"
+msgstr "تعذّر إنشاء الملصقات. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-not-supported"
+msgstr "شركة التوصيل هذه لا تدعم هذا الإجراء."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-stage"
+msgstr "تقدّم الطرد كثيرًا ولم يعد هذا ممكنًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-refused-cancel"
+msgstr "رفضت شركة التوصيل إلغاء هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-refused-validation"
+msgstr "لم تؤكّد شركة التوصيل هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-settle-failed"
+msgstr "وافقت شركة التوصيل لكن تعذّر تسجيل ذلك. تحقّق من الطرد."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-no-answer"
+msgstr "لم ترد شركة التوصيل. لم يتغير شيء ويمكنك إعادة المحاولة."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-unavailable"
+msgstr "خدمة شركة التوصيل متوقفة. حاول لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-auth-failed"
+msgstr "ترفض شركة التوصيل بيانات الدخول. احفظها من جديد في التوصيل والشحن."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-rate-limited"
+msgstr "طلبات كثيرة على شركة التوصيل. حاول بعد دقائق."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-account-not-found"
+msgstr "تم حذف شركة التوصيل هذه."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-suspended"
+msgstr "نشاطك التجاري موقوف."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-move-conflict"
+msgstr "تغيّر الطلب في اللحظة نفسها. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "tracking.status-awaiting-validation"
+msgstr "في انتظار التأكيد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-to-desk"
+msgstr "بانتظار التسليم إلى المكتب"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-in-desk"
+msgstr "في المكتب"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-in-transit"
+msgstr "قيد النقل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-arrived-at-province"
+msgstr "وصل إلى الولاية"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-out-for-delivery"
+msgstr "خرج للتوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-suspended"
+msgstr "معلّق"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-delivery-failed"
+msgstr "فشل التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-returning"
+msgstr "في طريق الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-delivered"
+msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-returned"
+msgstr "مُرجع"

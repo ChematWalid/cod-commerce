@@ -110,6 +110,25 @@ export const detailAdminApiSchema = gql`
     ban: Boolean!
   }
 
+  "The money of an exchange in whole DZD: \`state\` is \`pending\`, \`due\` or \`void\`."
+  type CodOrderDetailExchangeMoney {
+    credit: Int!
+    state: String!
+    "What the courier collects from the buyer."
+    collect: Int!
+    "What the merchant gives back to the buyer once the exchange is delivered."
+    owed: Int!
+  }
+
+  "The order this one exchanges, the latest exchange of this one, and its money when it is an exchange."
+  type CodOrderDetailExchange {
+    ofOrderId: String
+    siblingOrderId: String
+    money: CodOrderDetailExchangeMoney
+    "The other order of an exchange that was delivered while its return could not reopen."
+    conflictWith: String
+  }
+
   "The order page's shell in one read; \`allowedActions\` are the caller's on this order's store."
   type CodOrderDetail {
     id: String!
@@ -131,6 +150,9 @@ export const detailAdminApiSchema = gql`
     standing: CodOrderDetailStanding
     assigneeId: String
     assignment: CodOrderDetailAssignment!
+    "The carrier account chosen for the order; it may no longer exist."
+    carrierAccountId: String
+    exchange: CodOrderDetailExchange
     source: CodOrderDetailSource!
     customFields: CodOrderDetailCustomFields!
     people: [CodOrderDetailPerson!]!

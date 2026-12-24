@@ -9,3 +9,4 @@ export * from './create-order';
 export * from './order-list';
 export * from './order-export';
 export * from './lock-order';
+export * from './lock-conflict';

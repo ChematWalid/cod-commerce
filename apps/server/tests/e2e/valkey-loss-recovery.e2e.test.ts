@@ -172,7 +172,8 @@ describe('recovery after the loss of Valkey', () => {
     // completes the job, so the job fails the way a crash does: its row does not exist yet while it runs (the
     // processor throws before the handler) and is inserted afterwards, `enqueued`, as a lost final update leaves it.
     backoffMs = SHORT_BACKOFF_MS;
-    const ref = await commitEventRef('order.delivered', { n: -1 });
+    // A topic no plugin consumes: a real consumer would add a delivery of its own and park this payload.
+    const ref = await commitEventRef('salary.paid', { n: -1 });
     const keptJobId = `od-${ref.id}-${CRITICAL_EFFECT_CONSUMER}`;
     await server.app.get(PlatformQueues).add('order-effects', {
       jobId: keptJobId,
@@ -224,8 +225,13 @@ describe('recovery after the loss of Valkey', () => {
     // Promote exactly the events committed with failUntilAttempt 2, picked by id: they run a second time and are
     // delayed again (retrying rows). Promoting any other delayed job would finish its delivery instead.
     for (const id of retryingIds) {
-      const job = await bullQueue('critical').getJob(`od-${id}-${CRITICAL_EFFECT_CONSUMER}`);
-      await job?.promote();
+      const jobId = `od-${id}-${CRITICAL_EFFECT_CONSUMER}`;
+      // The row counts the attempt before BullMQ moves the job to delayed, and only a delayed job can be promoted.
+      const job = await until(async () => {
+        const found = await bullQueue('critical').getJob(jobId);
+        return (await found?.getState()) === 'delayed' ? found : undefined;
+      });
+      await job.promote();
     }
     await until(async () =>
       (await countWhere('outbox_delivery', `"attempts" = 2`)) === RETRYING_EVENTS ? true : undefined,

@@ -1,6 +1,10 @@
 /** The log context of the delivery-pricing API's fault reports. */
 export const DELIVERY_PRICING_LOG_CONTEXT = 'DeliveryPricingApi';
 
+/** The meter this plugin records on, and its counter of saves refused because the prices were stale (issue 360). */
+export const DELIVERY_PRICING_METER_NAME = 'cod-platform';
+export const STALE_SAVES_METRIC = 'delivery_pricing_stale_saves_total';
+
 /** The log context of the delivery quote's adapters (a weights read refused off the store's channel, #293). */
 export const DELIVERY_QUOTE_LOG_CONTEXT = 'DeliveryPricingQuote';
 
@@ -30,3 +34,7 @@ export const PRICING_CSV_FILE_SUFFIX = '.csv';
 
 /** The longest CSV record a pricing import reads, in characters: a row is a few dozen, so a huge one is refused. */
 export const PRICING_CSV_MAX_RECORD_CHARS = 4096;
+
+/** The meter every plugin's signals share, and the delivery quote's counter on it (#552). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const DELIVERY_UNRESOLVED_METRIC = 'delivery_quote_unresolved_total';

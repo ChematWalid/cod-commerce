@@ -14,7 +14,10 @@ describe('PlatformGaugesService', () => {
   it('reports the outbox backlog through the outbox due scan', async () => {
     // Arrange
     const sources = fakeSources({
-      outbox: { pendingSummary: () => Promise.resolve({ pending: 7, oldest: secondsAgo(125) }) },
+      outbox: {
+        pendingSummary: () => Promise.resolve({ pending: 7, oldest: secondsAgo(125) }),
+        deadSummary: () => Promise.resolve({ parked: 2, failed: 1 }),
+      },
     });
 
     // Act
@@ -89,7 +92,10 @@ describe('PlatformGaugesService', () => {
   it('keeps the other gauges and logs the source when one read fails', async () => {
     // Arrange
     const sources = fakeSources({
-      outbox: { pendingSummary: () => Promise.reject(new Error('database down')) },
+      outbox: {
+        pendingSummary: () => Promise.reject(new Error('database down')),
+        deadSummary: () => Promise.reject(new Error('database down')),
+      },
       tasks: {
         lastSuccess: () => Promise.resolve(new Map([['outbox-sweeper', secondsAgo(5)]])),
         scheduledTaskIds: () => ['outbox-sweeper'],
@@ -102,7 +108,10 @@ describe('PlatformGaugesService', () => {
     // Assert
     expect(valueOf(readings, 'outbox_pending')).toBeUndefined();
     expect(valueOf(readings, 'scheduler_task_last_success_age_seconds', { task: 'outbox-sweeper' })).toBe(5);
-    expect(sources.errors).toEqual([expect.stringContaining('outbox backlog gauges')]);
+    expect(sources.errors).toEqual([
+      expect.stringContaining('outbox backlog gauges'),
+      expect.stringContaining('outbox dead deliveries gauges'),
+    ]);
     expect(sources.errors[0]).toContain('database down');
   });
 
@@ -149,5 +158,76 @@ describe('PlatformGaugesService', () => {
     // Assert
     expect(valueOf(readings, 'intake_spool_length')).toBe(5);
     expect(valueOf(readings, 'intake_spool_dead_letter_length')).toBeUndefined();
+  });
+});
+
+describe('the oldest dispatching parcel', () => {
+  const METRIC = 'dispatch_oldest_dispatching_seconds';
+
+  it.each([
+    ['its age', secondsAgo(610), 610],
+    ['zero when none is dispatching', null, 0],
+  ])('reports %s', async (_name, oldest, expected) => {
+    // Arrange
+    const sources = fakeSources({
+      dispatch: { oldestDispatchingAt: () => Promise.resolve(oldest), oldestOpenActionAt: () => Promise.resolve(null) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, METRIC)).toBe(expected);
+  });
+});
+
+describe('the oldest open parcel request', () => {
+  it('reports its age', async () => {
+    // Arrange
+    const sources = fakeSources({
+      dispatch: {
+        oldestDispatchingAt: () => Promise.resolve(null),
+        oldestOpenActionAt: () => Promise.resolve(secondsAgo(700)),
+      },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'parcel_action_oldest_open_seconds')).toBe(700);
+  });
+});
+
+describe('the inbound webhook gateway', () => {
+  it.each([
+    ['0 while it is on', true, 0],
+    ['1 while it is switched off', false, 1],
+  ])('reports its backlog and a kill switch of %s', async (_name, isOn, state) => {
+    // Arrange
+    const sources = fakeSources({
+      webhooks: { backlog: () => Promise.resolve(12), isEnabled: () => Promise.resolve(isOn) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'inbound_webhook_backlog')).toBe(12);
+    expect(valueOf(readings, 'webhooks_kill_switch_state')).toBe(state);
+  });
+
+  it('does not report the switch as on when the flags cannot be read', async () => {
+    // Arrange
+    const sources = fakeSources({
+      webhooks: { backlog: () => Promise.resolve(3), isEnabled: () => Promise.reject(new Error('flags down')) },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'inbound_webhook_backlog')).toBe(3);
+    expect(valueOf(readings, 'webhooks_kill_switch_state')).toBeUndefined();
   });
 });

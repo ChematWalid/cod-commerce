@@ -1,5 +1,6 @@
 import {
   AUTH_ERROR_CODES,
+  DomainError,
   type RegisterMerchantCommand,
   registerMerchantSchema,
   TURNSTILE_ACTIONS,
@@ -10,6 +11,7 @@ import { VERIFY_EMAIL_PATH } from '../domain/constants';
 import { AUTH_EMAIL_LOCALES, type AuthEmailLocale } from '../domain/email';
 import { ChallengeFailedError, EmailTakenError, PasswordPolicyError, RegistrationInvalidError } from '../domain/errors';
 import type { AccountIdentityPort, EmailClaimPort } from '../domain/ports/account-identity.port';
+import type { AuthSignalsPort, RegistrationResult } from '../domain/ports/auth-signals.port';
 import type { BotChallengePort } from '../domain/ports/bot-challenge.port';
 import type { BusinessProvisionerPort, ProvisionOutcome } from '../domain/ports/business-provisioner.port';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -20,6 +22,7 @@ import type { OAuthSignInService, RedeemedOAuthRegistration } from './oauth-sign
 /** What {@link RegisterMerchantService} works with. */
 export interface RegisterMerchantPorts {
   readonly challenge: BotChallengePort;
+  readonly signals: Pick<AuthSignalsPort, 'registration'>;
   readonly identity: Pick<
     AccountIdentityPort,
     'inTransaction' | 'isEmailTaken' | 'setEmailLocale' | 'userIdOfAdministrator'
@@ -73,6 +76,13 @@ function parseRegistration(input: unknown): RegisterMerchantCommand {
   ]);
 }
 
+/** The bounded label of a failed sign-up: the error's kind, never a value from the form. */
+function resultOf(error: unknown): RegistrationResult {
+  if (error instanceof ChallengeFailedError) return 'challenge_failed';
+  if (error instanceof EmailTakenError) return 'email_taken';
+  return error instanceof DomainError ? 'invalid' : 'error';
+}
+
 /** Signs a merchant up: account, business and first store appear together or not at all. */
 export class RegisterMerchantService {
   constructor(private readonly ports: RegisterMerchantPorts) {}
@@ -86,6 +96,17 @@ export class RegisterMerchantService {
    * for a bad provider ticket, or what tenancy's provisioning throws, such as a taken or reserved subdomain.
    */
   async register(ctx: OperationContext, input: unknown, oauthBinding?: string): Promise<RegisterMerchantResult> {
+    try {
+      const result = await this.signUp(ctx, input, oauthBinding);
+      this.ports.signals.registration('ok');
+      return result;
+    } catch (error: unknown) {
+      this.ports.signals.registration(resultOf(error));
+      throw error;
+    }
+  }
+
+  private async signUp(ctx: OperationContext, input: unknown, oauthBinding?: string): Promise<RegisterMerchantResult> {
     const command = parseRegistration(input);
     if (command.oauthTicket !== undefined && this.ports.oauth === undefined) {
       throw new RegistrationInvalidError(['oauthTicket']);

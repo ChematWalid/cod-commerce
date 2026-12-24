@@ -30,3 +30,4 @@ export const ACCOUNT_IDENTITY: unique symbol = Symbol('AccountIdentity');
 
 /** Injection token of the `AccountThrottlePort` adapter, for the API layer. */
 export const ACCOUNT_THROTTLE: unique symbol = Symbol('AccountThrottle');
+export const AUTH_SIGNALS = Symbol('AUTH_SIGNALS');

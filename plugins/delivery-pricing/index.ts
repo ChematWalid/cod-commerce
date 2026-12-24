@@ -11,12 +11,19 @@ export {
   DeliveryDefaultsConvergeService,
 } from './application/delivery-defaults-converge.service';
 export { type DeliveryDefaultsConvergeFailure, DeliveryDefaultsConvergeFailedError } from './domain/errors';
-export { asOperationContext } from './domain/ports/operation-context';
+export { asOperationContext, type OperationContext } from './domain/ports/operation-context';
 
 // The store's delivery quote (D3125): the storefront checkout (P3.S3) and the order form (P4.S3) inject it by class.
 export { ShippingQuoteService } from './application/shipping-quote.service';
 export type { ShippingQuoteItem, ShippingQuoteRequest } from './domain/quote-request';
 export type { StoreScope as DeliveryStoreScope } from './domain/store-scope';
+
+// The carriers plugin registers the one port a carrier's prices come through (D5116), and runs the sync (P5.S4).
+export { CarrierSyncService } from './application/carrier-sync.service';
+export { CARRIER_PRICE_SYNC_REGISTRAR } from './application/tokens';
+export type { CarrierPriceSyncRegistrar } from './application/carrier-price-sync.registry';
+export type { CarrierPriceSyncPort } from './domain/ports/carrier-price-sync.port';
+export type { VolumetricRule } from './domain/quote';
 
 // The dashboard's route paths and test ids, for the browser spec and the evidence script (framework-free).
 export {
@@ -24,7 +31,7 @@ export {
   APPLY_ALL_TEST_ID,
   APPLY_DESK_TEST_ID,
   APPLY_HOME_TEST_ID,
-  CARRIERS_PLACEHOLDER_TEST_ID,
+  CARRIERS_TAB_TEST_ID,
   COMMUNE_PANEL_TEST_ID,
   COMMUNE_ROW_TEST_ID,
   COMMUNES_SAVE_FIRST_TEST_ID,
@@ -40,7 +47,9 @@ export {
   PRICING_LIST_TEST_ID,
   PRICING_NAME_TEST_ID,
   PRICING_ROW_TEST_ID,
+  PRICING_RELOAD_TEST_ID,
   PRICING_SAVE_TEST_ID,
+  PRICING_STALE_TEST_ID,
   pricingPathOf,
   WILAYA_ROW_TEST_ID,
 } from './dashboard/constants';

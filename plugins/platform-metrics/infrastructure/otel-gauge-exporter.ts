@@ -12,12 +12,18 @@ import { METER_NAME, METRIC_NAMES, type MetricName } from '../domain/constants';
 const GAUGE_SPECS: Readonly<Record<MetricName, { readonly description: string; readonly unit: string }>> = {
   [METRIC_NAMES.outboxPending]: { description: 'Outbox events not yet relayed', unit: '{event}' },
   [METRIC_NAMES.outboxOldestAge]: { description: 'Age of the oldest pending outbox event', unit: 's' },
+  [METRIC_NAMES.outboxParked]: { description: 'Retained outbox deliveries that were parked', unit: '{delivery}' },
+  [METRIC_NAMES.outboxFailed]: { description: 'Retained outbox deliveries that failed', unit: '{delivery}' },
   [METRIC_NAMES.schedulerLastSuccessAge]: { description: 'Time since a scheduled task last succeeded', unit: 's' },
   [METRIC_NAMES.queuePoolJobs]: { description: 'Jobs of a worker pool by state', unit: '{job}' },
   [METRIC_NAMES.queueJobs]: { description: 'Jobs of a queue by state (sampled, oldest first)', unit: '{job}' },
   [METRIC_NAMES.queueOldestWaitingAge]: { description: 'Age of the oldest waiting job of a queue', unit: 's' },
   [METRIC_NAMES.intakeSpoolLength]: { description: 'Orders waiting in the intake spool', unit: '{order}' },
   [METRIC_NAMES.intakeSpoolDeadLetterLength]: { description: 'Orders the spool replay gave up on', unit: '{order}' },
+  [METRIC_NAMES.dispatchOldestAge]: { description: 'Age of the oldest parcel still dispatching', unit: 's' },
+  [METRIC_NAMES.parcelActionOldestAge]: { description: 'Age of the oldest open parcel request', unit: 's' },
+  [METRIC_NAMES.inboundWebhookBacklog]: { description: 'Stored webhooks not yet processed', unit: '{webhook}' },
+  [METRIC_NAMES.webhooksKillSwitch]: { description: '1 while the webhook gateway is off', unit: '{switch}' },
 };
 
 /**

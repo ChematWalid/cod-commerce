@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { EXTERNAL_METRICS, metricNamesIn, type OtlpMetric, prometheusNameOf, prometheusSeriesOf } from './ops-metrics';
+import { PLUGIN_METRIC_SOURCES } from './ops-sources';
 
 const ROOT = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
@@ -45,20 +46,25 @@ const DASHBOARD_FILES = [
   'data-tier.json',
   'order-ops.json',
   'platform.json',
+  'delivery.json',
+  'storefront.json',
+  'auth.json',
+  'catalog.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
 const collector = parse(read('otel/collector.yaml')) as CollectorConfig;
 const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
-
 const PLATFORM_METRICS = 'plugins/platform-metrics';
-
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
-const ADDED_AFTER_DUMP = new Set(['intake_spool_dead_letter_length']);
+const ADDED_AFTER_DUMP = new Set(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
+    ' ',
+  ),
+);
 
 /**
- * The gauges `plugins/platform-metrics` creates: each `METRIC_NAMES` entry and the unit its exporter declares for it.
- * Read from the sources, since only the plugin's entry point may be imported and it loads Vendure.
+ * The `plugins/platform-metrics` gauges and units, read from the sources: its entry point loads Vendure.
  */
 function platformGauges(): OtlpMetric[] {
   const names = new Map(
@@ -92,7 +98,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(8);
+    expect(gauges.length).toBe(14);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -139,19 +145,11 @@ describe('metricNamesIn', () => {
 });
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
-  it.each([
-    'ApiServerErrorRate',
-    'ReadyzDown',
-    'OutboxLag',
-    'WebhookBacklog',
-    'ValkeyMemoryHigh',
-    'ValkeyMemoryCritical',
-    'QueueOldestWaitingCritical',
-    'QueueOldestWaitingBulk',
-    'WorkerAbsent',
-    'OrderExportFailures',
-    'OrderListSlow',
-  ])('has the %s alert', (name) => {
+  it.each(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing'.split(
+      ' ',
+    ),
+  )('has the %s alert', (name) => {
     // Assert
     expect(rules.map((rule) => rule.alert)).toContain(name);
   });
@@ -252,33 +250,13 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     }
   });
 
-  it.each([
-    ['spam', 'plugins/spam/domain/constants.ts'],
-    ['customers', 'plugins/customers/domain/constants.ts'],
-    ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
-    ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
-    ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
-    ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
-    ['tenancy', 'plugins/tenancy/domain/constants.ts'],
-    ['rbac', 'plugins/rbac/domain/constants.ts'],
-  ] as const)('names only %s metrics the plugin really creates', (source, file) => {
+  it.each(PLUGIN_METRIC_SOURCES)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
     const constants = read(file);
     const named = EXTERNAL_METRICS.filter((m) => m.source === source);
-
     // Assert
     expect(named.length).toBeGreaterThan(0);
     for (const metric of named) {
-      expect(constants, metric.name).toContain(`'${metric.name}'`);
-    }
-  });
-
-  it('names only distribution metrics the plugin really creates', () => {
-    // Arrange
-    const constants = read('plugins/distribution/domain/constants.ts');
-
-    // Assert
-    for (const metric of EXTERNAL_METRICS.filter((m) => m.source === 'distribution')) {
       expect(constants, metric.name).toContain(`'${metric.name}'`);
     }
   });

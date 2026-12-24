@@ -63,6 +63,7 @@ interface RuleRowsProps {
   readonly rule: RuleDraft;
   readonly fields: ReturnType<typeof conditionFieldsOf>;
   readonly options: ReturnType<typeof useRuleOptions>['data'];
+  readonly optionsPending: boolean;
   readonly disabled: boolean;
   readonly onChange: (rule: RuleDraft) => void;
 }
@@ -87,7 +88,7 @@ function useRowKeys(count: number): { readonly keys: readonly string[]; readonly
 }
 
 /** The rows of the rule, each changing only itself. */
-function ConditionList({ rule, fields, options, disabled, onChange }: RuleRowsProps): ReactNode {
+function ConditionList({ rule, fields, options, optionsPending, disabled, onChange }: RuleRowsProps): ReactNode {
   const rowKeys = useRowKeys(rule.conditions.length);
   return (
     <ul className="grid gap-3">
@@ -97,6 +98,7 @@ function ConditionList({ rule, fields, options, disabled, onChange }: RuleRowsPr
           condition={condition}
           fields={fields}
           options={options}
+          optionsPending={optionsPending}
           disabled={disabled}
           onField={(choice) => {
             onChange(withFieldChoice(rule, index, choice));
@@ -144,6 +146,7 @@ export function RuleBuilder(props: ScopedCardProps): ReactNode {
     rule: props.form.rule ?? emptyRule(),
     fields: conditionFieldsOf(options.data),
     options: options.data,
+    optionsPending: options.isPending,
     disabled: props.disabled,
     onChange: (rule) => {
       props.onChange({ rule });

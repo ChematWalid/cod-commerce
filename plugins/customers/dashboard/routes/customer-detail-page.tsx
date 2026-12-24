@@ -1,9 +1,4 @@
-import {
-  ConfirmDeleteDialog,
-  useActiveStore,
-  useHeldPermissions,
-  useStoreScope,
-} from '@cod/plugin-merchant-shell/shell-api';
+import { ConfirmDeleteDialog } from '@cod/plugin-merchant-shell/shell-api';
 import type { CustomerDetailView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useParams } from '@tanstack/react-router';
@@ -15,16 +10,11 @@ import { AddressesSection, ContactSection, NoteSection } from '../components/det
 import { KpiTiles } from '../components/kpi-tiles';
 import { LoadError, LoadingRows } from '../components/list-states';
 import { OrdersTable } from '../components/orders-table';
-import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID, MANAGE_CUSTOMERS_KEY } from '../constants';
+import { CUSTOMERS_PATH, DETAIL_BLOCK_ID, DETAIL_PAGE_ID } from '../constants';
 import { useBlocking } from '../hooks/use-blocking';
-import { UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
+import { blockModelOf, UNBLOCK_MESSAGE_IDS } from '../model/block-dialog';
 import { nameOf } from '../model/view';
 import { useCustomer, useCustomersWrite } from '../queries';
-
-/** Whether the note is editable, from the grant on the active store; the server checks every write again. */
-function useCanManage(): boolean {
-  return useHeldPermissions(useStoreScope(useActiveStore())).has(MANAGE_CUSTOMERS_KEY);
-}
 
 /** The unblock flow: its confirmation (one click lifts a ban on every store) and the write. */
 function useUnblocking(customerId: string) {
@@ -44,7 +34,7 @@ function useUnblocking(customerId: string) {
 }
 
 /** The customer's tables and side sections under the header and KPIs. */
-function Records(props: { readonly customer: CustomerDetailView; readonly canManage: boolean }): ReactNode {
+function Records(props: { readonly customer: CustomerDetailView }): ReactNode {
   const { i18n } = useLingui();
   const [ordersPage, setOrdersPage] = useState(1);
   const { customer } = props;
@@ -69,7 +59,7 @@ function Records(props: { readonly customer: CustomerDetailView; readonly canMan
           key={customer.internalNote}
           id={customer.id}
           note={customer.internalNote}
-          canManage={props.canManage}
+          canManage={customer.mayEditNote}
         />
       </div>
     </>
@@ -78,7 +68,6 @@ function Records(props: { readonly customer: CustomerDetailView; readonly canMan
 
 /** The loaded customer: header, KPIs, records and the block dialog. */
 function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): ReactNode {
-  const canManage = useCanManage();
   const blocking = useBlocking(customer.id);
   const unblocking = useUnblocking(customer.id);
   return (
@@ -92,12 +81,11 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
         }}
       />
       <KpiTiles kpis={customer.kpis} />
-      <Records customer={customer} canManage={canManage} />
+      <Records customer={customer} />
       <BlockDialog
         name={nameOf(customer.name) ?? customer.phone}
         open={blocking.open}
-        ordersPlaced={customer.block?.ordersPlaced ?? 0}
-        cancellable={customer.block?.cancellable ?? 0}
+        {...blockModelOf(customer.block)}
         pending={blocking.pending}
         result={blocking.result}
         onConfirm={blocking.block}

@@ -26,7 +26,8 @@ export interface StoreOption {
 
 interface HeldToolbarProps {
   readonly state: HeldListState;
-  readonly stores: readonly StoreOption[];
+  /** Undefined until the held counts are read. */
+  readonly stores: readonly StoreOption[] | undefined;
   readonly onChange: (change: Partial<HeldListState>) => void;
 }
 
@@ -35,11 +36,14 @@ const VIEW_LABEL_IDS: Readonly<Record<HeldView, string>> = {
   devices: 'spam.view-devices',
 };
 
-/** The one filter: the store, each with its held count (issue 491 facet counts). */
+/**
+ * The one filter: the store, each with its held count (issue 491 facet counts). Disabled until the stores are there: a
+ * select whose options change while it is open closes itself (issue 687).
+ */
 function StoreFilter({ state, stores, onChange }: HeldToolbarProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
-  const picked = stores.find((store) => store.id === state.storeId);
+  const picked = stores?.find((store) => store.id === state.storeId);
   const shown =
     picked === undefined
       ? i18n._('spam.all-stores')
@@ -49,6 +53,7 @@ function StoreFilter({ state, stores, onChange }: HeldToolbarProps): ReactNode {
       <Label htmlFor={id}>{i18n._('spam.store-filter')}</Label>
       <Select
         value={state.storeId}
+        disabled={stores === undefined}
         onValueChange={(storeId) => {
           if (storeId !== null) onChange({ storeId });
         }}
@@ -58,7 +63,7 @@ function StoreFilter({ state, stores, onChange }: HeldToolbarProps): ReactNode {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL_STORES}>{i18n._('spam.all-stores')}</SelectItem>
-          {stores.map((store) => (
+          {stores?.map((store) => (
             <SelectItem key={store.id} value={store.id}>
               {i18n._('spam.store-option', { name: store.name, count: store.heldCount })}
             </SelectItem>

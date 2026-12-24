@@ -7,4 +7,6 @@ export const FEE_GROUP_PORTS = Symbol('delivery-pricing.FeeGroupPorts');
 export const PRODUCT_WEIGHTS = Symbol('delivery-pricing.ProductWeights');
 export const SERVED_STORES = Symbol('delivery-pricing.ServedStores');
 export const CARRIER_PRICE_SYNC = Symbol('delivery-pricing.CarrierPriceSync');
+/** The register-only view the carriers plugin injects (D5116). */
+export const CARRIER_PRICE_SYNC_REGISTRAR = Symbol('delivery-pricing.CarrierPriceSyncRegistrar');
 export const PRICING_CSV = Symbol('delivery-pricing.PricingCsv');

@@ -9,6 +9,12 @@ on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
+    inputs:
+      # A session's evidence script (CLAUDE.md §3a.14) on a clean runner, instead of the browser parts.
+      evidence:
+        type: choice
+        options: [none, P5.S2, P5.S4, P5.S5, P5.S6, P5.S7, P5.guards, P5.polish]
+        default: none
 
 permissions:
   contents: read
@@ -23,26 +29,42 @@ env:
 jobs:
   browser:
     name: browser (${{ matrix.part }})
+    if: github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The dashboard suite alone took about 7 minutes on one machine (2026-11-10), which with the build does not fit the
-    # ten-minute job budget (ADR 0001), so it runs in vitest shards, and the storefront tests in a part of their own.
+    # ten-minute job budget (ADR 0001), so it runs in vitest shards (split by measured time), and the storefront tests in a part of their own.
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: dashboard-1
-            command: pnpm --filter @cod/server test:browser --shard=1/3
+            command: pnpm --filter @cod/server test:browser --shard=1/5
+            preload: ''
           - part: dashboard-2
-            command: pnpm --filter @cod/server test:browser --shard=2/3
+            command: pnpm --filter @cod/server test:browser --shard=2/5
+            preload: ''
           - part: dashboard-3
-            command: pnpm --filter @cod/server test:browser --shard=3/3
+            command: pnpm --filter @cod/server test:browser --shard=3/5
+            preload: ''
+          - part: dashboard-4
+            command: pnpm --filter @cod/server test:browser --shard=4/5
+            preload: ''
+          - part: dashboard-5
+            command: pnpm --filter @cod/server test:browser --shard=5/5
+            preload: ''
           - part: storefront
             command: pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser
+            preload: ''
+          # The only part whose api and worker hold a test-only carrier that exchanges; the others test the real server.
+          - part: exchange
+            command: pnpm --filter @cod/server test:exchange
+            preload: --require ./apps/server/tests/browser/exchange-carrier.cjs
     # Same images as ci.yml's integration job and docker-compose.yml (a test pins them equal).
     services:
       postgres:
-        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        # Same digest as compose, from a mirror without Docker Hub's pull limit.
+        image: mirror.gcr.io/library/postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
         env:
           POSTGRES_USER: cod
           POSTGRES_PASSWORD: change-me-pg
@@ -156,14 +178,14 @@ jobs:
           grep -F '"event":"seed-demo.done","created":[]' seed-demo-again.log
       - name: Start the api
         run: |
-          ROLE=api API_PORT=3100 setsid node --env-file-if-exists=.env --enable-source-maps apps/server/dist/main-api.js > api.log 2>&1 &
+          ROLE=api API_PORT=3100 setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-api.js > api.log 2>&1 &
           source scripts/lib/wait-http.sh
           wait_http 200 http://localhost:3100/readyz 120
           wait_http 200 http://localhost:3100/dashboard/ 60
       # Sends the verification emails the auth browser test reads from Mailpit.
       - name: Start the worker
         run: |
-          ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps apps/server/dist/main-worker.js > worker.log 2>&1 &
+          ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-worker.js > worker.log 2>&1 &
       # next start re-reads next.config.ts, so it needs the build's deployment id; REDIS_URL (the job env) is the
       # service container the cache handlers use. The storefront has no database and no S3 settings;
       # INTERNAL_API_URL (the job env) is how it finds stores.
@@ -190,4 +212,46 @@ jobs:
           path: |
             apps/server/test-results/*.png
             apps/storefront/test-results/*.png
+            apps/server/test-results/api/*.md
           if-no-files-found: ignore
+
+  # By hand only, never on a pull request or a push, so ADR 0001's ten minutes do not apply: the script builds the image
+  # and drives its own compose project (cod-evidence) with demo data. No secrets; .env is the example's placeholders.
+  evidence:
+    if: github.event_name == 'workflow_dispatch' && inputs.evidence != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the README names the last commit that changed the image
+      - uses: ./.github/actions/setup
+      - name: Install the barcode reader and the PDF renderer
+        timeout-minutes: 8
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zbar-tools poppler-utils
+      - name: Read the locked Playwright version
+        id: playwright-version
+        run: echo "version=$(sed -n 's/^  playwright-core@\([0-9.]*\):$/\1/p' pnpm-lock.yaml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browser
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install the browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: pnpm --filter @cod/server exec playwright-core install chromium-headless-shell
+      - name: Build what the script imports
+        run: pnpm --filter '@cod/server^...' build
+      - name: Run the evidence script
+        env:
+          EVIDENCE: ${{ inputs.evidence }}
+          EV_SCREENSHOTS_COPY_DIR: ${{ runner.temp }}/screens
+        run: cp .env.example .env && bash "scripts/evidence/$EVIDENCE.sh"
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-${{ inputs.evidence }}
+          path: docs/evidence/${{ inputs.evidence }}

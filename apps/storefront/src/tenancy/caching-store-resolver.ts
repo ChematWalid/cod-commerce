@@ -1,4 +1,5 @@
 import { subdomainOfHost } from '@cod/shared';
+import { countCacheLookup } from '../../cache/metrics';
 import type { NormalizedHost } from './host';
 import type { StoreLru } from './store-lru';
 import type { ResolvedStore, StoreResolver } from './store-resolver';
@@ -30,6 +31,7 @@ export class CachingStoreResolver implements StoreResolver {
   resolveByHost(host: NormalizedHost): Promise<ResolvedStore | null> {
     if (subdomainOfHost(host, this.options.platformDomain()) === null) return Promise.resolve(null);
     const cached = this.options.lru.get(host);
+    countCacheLookup('store', cached !== undefined);
     if (cached !== undefined) return Promise.resolve(cached.store);
     const pending = this.inFlight.get(host) ?? this.lookUp(host);
     this.inFlight.set(host, pending);

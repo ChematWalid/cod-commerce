@@ -8,6 +8,7 @@ import {
   activeQueuesFor,
   durableJobId,
   isQueueName,
+  jobsOfPool,
   type QueueName,
 } from '../src/queues.js';
 
@@ -33,6 +34,15 @@ const HOUR_MS = 3_600_000;
 const allNames = Object.keys(QUEUES) as QueueName[];
 
 describe('queue registry', () => {
+  it.each(['dispatch', 'documents'] as const)('gives %s a pool of its own: its jobs wait for a carrier', (name) => {
+    const { pool, concurrency } = QUEUES[name];
+
+    const sharing = allNames.filter((other) => QUEUES[other].pool === pool);
+
+    expect(sharing).toEqual([name]);
+    expect(jobsOfPool(pool)).toBe(concurrency);
+  });
+
   it('holds every ADR 0013 queue and the three stock queues', () => {
     for (const name of [...ADR_0013_QUEUES, ...STOCK_VENDURE_QUEUES]) {
       expect(isQueueName(name)).toBe(true);
@@ -123,6 +133,8 @@ describe('worker pools', () => {
     expect([...critical, ...bulk].sort()).toEqual([...allNames].sort());
     expect(critical).toContain('inbound-webhooks');
     expect(bulk).toContain('capi');
+    expect(critical).toContain('dispatch');
+    expect(bulk).toContain('documents');
   });
 
   it('lists nothing for the all pool, which means every queue', () => {

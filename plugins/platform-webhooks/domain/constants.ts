@@ -10,6 +10,9 @@ export const WEBHOOK_ROUTE_PREFIX = '/webhooks';
 /** The most bytes a webhook body may have after decompression (D109); one more answers 413. */
 export const WEBHOOK_BODY_LIMIT_BYTES = 262_144;
 
+/** The only tokens a subscription check gets back (D5413): nothing a browser or a header could read as more than text. */
+export const SUBSCRIPTION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
 /** Seconds a sender is told to wait while the gateway is switched off. */
 export const WEBHOOK_RETRY_AFTER_SECONDS = 60;
 
@@ -22,6 +25,24 @@ export const INBOUND_WEBHOOKS_QUEUE = 'inbound-webhooks' as const;
 /** The meter the platform's metrics live on, and the gateway's counter of requests by answer (P4 phase-end S6). */
 export const WEBHOOKS_METER_NAME = 'cod-platform';
 export const INBOUND_WEBHOOKS_METRIC = 'inbound_webhooks_total';
+
+/** The gateway's other signals (issue 557): the answer to a verified sender, the runs behind it and the guard's refusals. */
+export const WEBHOOK_METRICS = {
+  ackDuration: 'inbound_webhook_ack_seconds',
+  processing: 'inbound_webhook_processing_total',
+  processingDuration: 'inbound_webhook_processing_seconds',
+  internalRejections: 'internal_only_rejections_total',
+} as const;
+
+/** How one run of a stored webhook ended: `retry` is tried again, `failed` is over. */
+export const PROCESS_RESULTS = ['processed', 'ignored', 'retry', 'failed'] as const;
+export type ProcessResult = (typeof PROCESS_RESULTS)[number];
+
+/** Bucket edges in seconds, around the SLOs: an answer within 1 s (p99), a webhook processed within 2 min (p95). */
+export const ACK_BUCKETS_SECONDS = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+export const PROCESSING_BUCKETS_SECONDS = [0.1, 0.5, 1, 5, 15, 30, 60, 120, 300, 900, 3600];
+
+export const WEBHOOK_SPANS = { receive: 'webhook.receive', process: 'webhook.process' } as const;
 
 /** The `provider` label of a request whose path segment no registered handler vouched for: the segment is the caller's. */
 export const UNKNOWN_PROVIDER_LABEL = 'unknown';
@@ -81,3 +102,4 @@ export const DEMO_SECRET_REF = 'signing';
 export const DEMO_CONSUMER = 'demo-log';
 export const DEMO_TOPIC = 'platform.demo' as const;
 export const DEMO_QUEUE = 'order-effects' as const;
+export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';

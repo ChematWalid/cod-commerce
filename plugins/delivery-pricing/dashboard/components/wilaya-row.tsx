@@ -29,6 +29,8 @@ export interface WilayaRowProps {
   readonly onExpand: (provinceCode: WilayaCode) => void;
   readonly onChange: (provinceCode: WilayaCode, change: RowChange) => void;
   readonly onReset: (provinceCode: WilayaCode) => void;
+  /** Reads the option again after a commune save refused as stale; false when that failed. */
+  readonly onReload: () => Promise<boolean>;
 }
 
 function PriceInput(props: {
@@ -127,7 +129,13 @@ function RowNotes(props: WilayaRowProps): ReactNode {
       )}
       {props.expanded && props.groupId !== null && panel === 'editable' && (
         <div className="md:col-span-full">
-          <CommunePanel scope={props.scope} groupId={props.groupId} wilaya={row} disabled={props.disabled} />
+          <CommunePanel
+            scope={props.scope}
+            groupId={props.groupId}
+            wilaya={row}
+            disabled={props.disabled}
+            onReload={props.onReload}
+          />
         </div>
       )}
       {props.expanded && panel === 'save-first' && (

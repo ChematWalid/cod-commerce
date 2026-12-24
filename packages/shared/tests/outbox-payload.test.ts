@@ -38,6 +38,8 @@ describe('OUTBOX_TOPICS', () => {
       'order.edited',
       'order.contact_edited',
       'order.assignment_flagged',
+      'order.dispatched',
+      'return.processed',
     ]);
   });
 

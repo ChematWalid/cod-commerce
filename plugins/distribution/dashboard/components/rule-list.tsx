@@ -108,7 +108,7 @@ function RowActions(props: RowProps): ReactNode {
   );
 }
 
-const CELL = 'md:table-cell md:py-3 md:pe-3 md:align-top';
+const CELL = 'md:table-cell md:px-3 md:py-3 md:align-top';
 
 function RuleName({ rule, words }: Pick<RowProps, 'rule' | 'words'>): ReactNode {
   return (

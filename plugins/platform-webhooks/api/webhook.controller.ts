@@ -1,4 +1,5 @@
-import { Controller, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import { RateLimit } from '@cod/plugin-rate-limit';
+import { Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { Allow, Permission } from '@vendure/core';
 import type { Request, Response } from 'express';
 import type { InboundReceiveMeter } from '../application/ports';
@@ -15,6 +16,8 @@ const STATUS: Readonly<Record<GatewayOutcome, number>> = {
   'unknown-provider': 404,
   'unknown-account': 404,
   'bad-signature': 401,
+  // The same answer, so that a caller does not learn which.
+  'no-secret': 401,
 };
 
 function headersOf(req: Request): Record<string, string> {
@@ -27,7 +30,8 @@ function headersOf(req: Request): Record<string, string> {
 
 /**
  * `POST /webhooks/:provider/:accountKey` (D109). The route is public in Vendure's sense because the provider's
- * signature is its authentication; the gateway checks it before anything is stored.
+ * signature is its authentication; the gateway checks it before anything is stored. `GET` on the same address answers
+ * a provider's subscription check and nothing else (D5413).
  */
 @Controller('webhooks')
 export class WebhookController {
@@ -51,13 +55,32 @@ export class WebhookController {
       rawBody: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0),
       contentType: req.headers['content-type'] ?? '',
     };
-    const outcome = await this.gateway.receive(provider, accountKey, request, new Date()).catch((error: unknown) => {
-      this.meter.received(provider, 'error');
-      throw error;
-    });
-    this.meter.received(provider, outcome);
+    const outcome = await this.meter.receiving(provider, () =>
+      this.gateway.receive(provider, accountKey, request, new Date()),
+    );
     res.status(STATUS[outcome]);
     if (outcome === 'disabled') res.setHeader('Retry-After', String(WEBHOOK_RETRY_AFTER_SECONDS));
     return STATUS[outcome] === 200 ? { status: 'accepted' } : undefined;
+  }
+
+  /** Echoes a subscription check's token as plain text; anything else is the same empty 404. */
+  @Get(':provider/:accountKey')
+  @Allow(Permission.Public)
+  @RateLimit('webhook-subscription-ip')
+  async subscription(
+    @Param('provider') provider: string,
+    @Param('accountKey') accountKey: string,
+    @Query() query: Record<string, unknown>,
+    @Res() res: Response,
+  ): Promise<void> {
+    const token = await this.gateway.subscriptionEcho(provider, accountKey, query).catch((error: unknown) => {
+      this.meter.received(provider, 'error');
+      throw error;
+    });
+    this.meter.received(provider, token === null ? 'subscription-refused' : 'subscription-echoed');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    if (token === null) res.status(404).end();
+    else res.type('text/plain').send(token);
   }
 }

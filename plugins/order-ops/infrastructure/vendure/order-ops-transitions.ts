@@ -24,7 +24,7 @@ import {
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 import { OrderMoveUses } from './order-move-uses';
-import { lockOrderRow } from './vendure-order-rows';
+import { allocatedUnitsOf, lockOrderRow } from './vendure-order-rows';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -61,14 +61,15 @@ export class OrderOpsTransitions {
   /**
    * The refusal code of a move that cannot happen, or undefined to let it run: a cancel or un-confirm while a
    * fulfilment holds the units, or a restore (`Cancelled → Pending`) whose lines Vendure's `cancelOrder` cancelled, or
-   * of an order merged into another (D4810). It takes no lock: the restore's stock check runs in {@link afterMove},
-   * after the counters (D4968). The legal moves themselves are the merged transitions; the confirm checks run in the
-   * confirm use case, not here.
+   * of an order merged into another (D4810) or of an exchange (D5317). It takes no lock: the restore's stock check runs
+   * in {@link afterMove}, after the counters (D4968). The legal moves themselves are the merged transitions; the confirm
+   * checks run in the confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
+    if (await this.recorder.isExchange(ctx, order)) return ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
     return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
   }
 
@@ -87,7 +88,7 @@ export class OrderOpsTransitions {
       await inOrderLockOrder({
         orderRows: () => lockOrderRow(this.connection, ctx, order.id),
         counters: () => this.uses.move(ctx, order, effect),
-        stock: () => this.moveStock(ctx, order, effect),
+        stock: async () => this.moveStock(ctx, order, (await this.orphaned(to, ctx, order)) ? 'release' : effect),
       });
     } catch (error: unknown) {
       if (error instanceof OrderMoveRefusedError) this.signals.restoreRefused(error.code);
@@ -106,9 +107,31 @@ export class OrderOpsTransitions {
    */
   private async fulfilmentHolds(from: OrderState, to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
     const cancels = to === 'Cancelled' && isCodOrderState(from) && heldLinesOf(order).length > 0;
-    if (!cancels && !(from === 'Confirmed' && to === 'Pending')) return false;
+    const unconfirms = from === 'Confirmed' && to === 'Pending';
+    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return false;
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
     return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
+  }
+
+  /**
+   * A return of an order whose fulfilment an admin cancelled: Vendure allocated its units again, and they are not sold.
+   * The offer uses stay, as for any return.
+   */
+  private async orphaned(to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
+    if (to !== 'Returned') return false;
+    const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
+    return fulfilments.every((fulfilment) => fulfilment.state === 'Cancelled');
+  }
+
+  /** The held lines, each no larger than what it holds allocated: an allocation may have been capped by stock. */
+  private async releasableOf(ctx: RequestContext, order: Order) {
+    const releasable: { orderLineId: Order['lines'][number]['id']; quantity: number }[] = [];
+    for (const line of order.lines) {
+      if (line.quantity <= 0) continue;
+      const quantity = Math.min(line.quantity, await allocatedUnitsOf(this.connection, ctx, line));
+      if (quantity > 0) releasable.push({ orderLineId: line.id, quantity });
+    }
+    return releasable;
   }
 
   /**
@@ -120,7 +143,8 @@ export class OrderOpsTransitions {
     if (effect === 'none' || lines.length === 0) return;
     if (effect === 'release') {
       await this.saleable.lockStockOf(ctx, order);
-      await this.stock.createReleasesForOrderLines(ctx, lines);
+      const releasable = await this.releasableOf(ctx, order);
+      if (releasable.length > 0) await this.stock.createReleasesForOrderLines(ctx, releasable);
       return;
     }
     if (!(await this.saleable.isSaleable(ctx, order))) {

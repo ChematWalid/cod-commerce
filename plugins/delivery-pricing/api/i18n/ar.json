@@ -3,6 +3,7 @@
     "delivery-pricing-invalid-input": "بعض تفاصيل أسعار التوصيل غير صالحة.",
     "delivery-pricing-not-found": "خيار التسعير غير موجود.",
     "delivery-pricing-group-in-use": "خيار التسعير هذا مستخدم: اختر خيارًا افتراضيًا آخر قبل حذفه.",
+    "delivery-pricing-stale": "تغيّر خيار التسعير هذا منذ أن فتحته، فلم يُحفظ أي شيء. أعد تحميل الصفحة لرؤية الأسعار الحالية ثم أعد إدخال تغييراتك.",
     "delivery-pricing-carrier-not-found": "شركة التوصيل غير موجودة.",
     "delivery-pricing-csv-invalid-file": "هذا الملف ليس ملف CSV لأسعار التوصيل: احفظه بصيغة CSV UTF-8 بأعمدة ملف التصدير.",
     "delivery-pricing-csv-too-large": "حجم الملف أكبر من المسموح لملف CSV لأسعار التوصيل.",

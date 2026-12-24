@@ -1,5 +1,6 @@
 import {
   type CodOrderState,
+  FINISHED_ORDER_STATES,
   isLegalTransition,
   ORDER_DETAIL_ACTIONS,
   type OrderDetailAction,
@@ -12,6 +13,10 @@ export interface ActionFlags {
   /** The order came from a device staff may trust. */
   readonly hasDevice: boolean;
   readonly isSpam: boolean;
+  /** The order was merged into another, so it is never restored (D4810). */
+  readonly mergedAway: boolean;
+  /** The order exchanges another, so it is never restored either (D5317). */
+  readonly isExchange: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
   /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
@@ -35,7 +40,10 @@ const moves = (from: CodOrderState, to: CodOrderState): boolean => isLegalTransi
 const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   confirm: { permission: 'orders.confirm', when: (status) => moves(status, 'Confirmed') },
   cancel: { permission: 'orders.cancel', when: (status) => moves(status, 'Cancelled') },
-  restore: { permission: 'orders.cancel', when: (status) => status === 'Cancelled' },
+  restore: {
+    permission: 'orders.cancel',
+    when: (status, { mergedAway, isExchange }) => status === 'Cancelled' && !mergedAway && !isExchange,
+  },
   // A scheduled order may be given a new callback time, so it lists `schedule` too.
   schedule: { permission: 'orders.schedule', when: (status) => status === 'Pending' || status === 'Scheduled' },
   unschedule: { permission: 'orders.schedule', when: (status) => status === 'Scheduled' },
@@ -43,6 +51,8 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   mark_spam: { permission: 'orders.edit', when: (status, { isSpam }) => status === 'Pending' && !isSpam },
   trust_device: { permission: 'orders.edit', when: (_status, { hasDevice }) => hasDevice },
   duplicate: { permission: 'orders.create', when: () => true },
+  // The parcel and the carrier decide the rest when the form opens (D5308, D5309).
+  exchange: { permission: 'orders.create', also: ['orders.returns.create'], when: (status) => status === 'Delivered' },
   edit: {
     permission: 'orders.edit',
     when: (_status, { editReach, paymentEditable }) => editReach !== 'note-only' && paymentEditable,
@@ -52,12 +62,17 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
   },
   // A manager's action (D4401, R1): an assigned-only agent never hands work away; the picker lists the members.
-  assign: { permission: 'orders.edit', also: ['orders.view-all', 'team.members.view'], when: () => true },
+  assign: {
+    permission: 'orders.edit',
+    also: ['orders.view-all', 'team.members.view'],
+    when: (status) => !FINISHED_ORDER_STATES.includes(status),
+  },
+  dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
 
 /**
  * The actions the detail page may list for an order in `status` (D4308), in the shared list's order: those its state
- * allows and `permissions`, the caller's on the order's store, cover. Exchange is not a rule until P5.S3.
+ * allows and `permissions`, the caller's on the order's store, cover.
  */
 export function allowedActionsOf(
   status: CodOrderState,

@@ -24,11 +24,11 @@ import { asOperationContext } from '../../domain/ports/operation-context';
 import type { StoreScope } from '../../domain/store-scope';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { CsvPricingFile } from '../../infrastructure/csv-pricing-file';
+import { FixedWeights } from '../fakes/fixed-weights';
 import {
   FixedCarrierRates,
   FixedStoreDefaults,
   FixedTowns,
-  FixedWeights,
   InMemoryFeeGroups,
   inlineTransaction,
 } from '../fakes/in-memory-fee-groups';
@@ -69,6 +69,7 @@ export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 
 /** The use cases over in-memory ports; Alger (16) has communes 1601 and 1652, Adrar (01) has 101. */
 export function world() {
   const groups = new InMemoryFeeGroups();
+  const carrier = new FixedCarrierRates(null);
   const storeDefaults = new FixedStoreDefaults();
   const ports: FeeGroupPorts = {
     groups,
@@ -77,10 +78,12 @@ export function world() {
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }),
   };
   return {
+    ports,
     groups,
+    carrier,
     storeDefaults,
     reads: new FeeGroupReadService(ports),
-    saving: new SaveFeeGroupService(ports),
+    saving: new SaveFeeGroupService(ports, carrier),
     deleting: new DeleteFeeGroupService(ports),
     communes: new SetCommuneRatesService(ports),
     adjusting: new AdjustPricesService(ports),
@@ -98,6 +101,7 @@ export function quoteWorld() {
   const groups = new InMemoryFeeGroups();
   const storeDefaults = new FixedStoreDefaults();
   const weights = new FixedWeights();
+  const carrier = new FixedCarrierRates(null);
   const ports: FeeGroupPorts = {
     groups,
     transaction: inlineTransaction,
@@ -107,9 +111,10 @@ export function quoteWorld() {
   return {
     storeDefaults,
     weights,
-    saving: new SaveFeeGroupService(ports),
+    carrier,
+    saving: new SaveFeeGroupService(ports, carrier),
     communes: new SetCommuneRatesService(ports),
-    quotes: new ShippingQuoteService(ports, weights),
+    quotes: new ShippingQuoteService(ports, weights, carrier),
   };
 }
 
@@ -126,7 +131,7 @@ export function syncWorld(rates: readonly CarrierRate[] | null) {
   return {
     groups,
     carrier,
-    saving: new SaveFeeGroupService(ports),
+    saving: new SaveFeeGroupService(ports, carrier),
     communes: new SetCommuneRatesService(ports),
     sync: new CarrierSyncService(ports, carrier),
   };

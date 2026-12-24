@@ -2,7 +2,9 @@ import type { AssignmentHow, AssignmentReason } from '../distribution/constants'
 import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
 import type { OrderStatus } from '../statuses/order-statuses';
+import type { OrderExchange } from '../returns/exchange';
 import type { StatusColor } from '../orders/status-colors';
+import type { TrackingStatus } from '../statuses/tracking-statuses';
 import type { SpamBlockReason } from '../spam/contracts';
 import type { CustomFieldValues } from './custom-fields';
 import type { ShippingPriceSource } from './edit';
@@ -28,7 +30,7 @@ export interface OrderDetailCapabilities {
 
 /**
  * The actions the detail page may list (D4308), computed by the server from the order's state, the caller's
- * permissions on its store and the order's facts. Exchange is never listed until P5.S3.
+ * permissions on its store and the order's facts.
  */
 export const ORDER_DETAIL_ACTIONS = [
   'confirm',
@@ -40,9 +42,11 @@ export const ORDER_DETAIL_ACTIONS = [
   'mark_spam',
   'trust_device',
   'duplicate',
+  'exchange',
   'edit',
   'discount',
   'assign',
+  'dispatch',
 ] as const;
 
 /** One of the {@link ORDER_DETAIL_ACTIONS}. */
@@ -147,6 +151,15 @@ export interface OrderDetailAssignment {
   history: OrderDetailAssignmentChange[];
 }
 
+/** An order's exchange as its page shows it, on the exchange and on the order it exchanges. */
+export interface OrderDetailExchange extends OrderExchange {
+  /**
+   * The other order of an exchange that was delivered while its return could not reopen (P5.S3, R19): goods may be
+   * counted twice, so staff check them by hand. Null when all is well.
+   */
+  conflictWith: string | null;
+}
+
 /** `GET /orders/:id/detail` (D4308): the order page's shell in one round trip. */
 export interface OrderDetail {
   id: string;
@@ -159,7 +172,8 @@ export interface OrderDetail {
   scheduledAt: Date | null;
   confirmedAt: Date | null;
   cancelReasonId: string | null;
-  pills: { delivery: DeliveryPill; payment: PaymentPill };
+  /** `delivery` is the live parcel's tracking status when there is one (issue 625). */
+  pills: { delivery: DeliveryPill | TrackingStatus; payment: PaymentPill };
   items: OrderDetailItem[];
   totals: OrderDetailTotals;
   discounts: OrderDetailDiscount[];
@@ -169,6 +183,10 @@ export interface OrderDetail {
   /** The administrator the order is assigned to; null for none. */
   assigneeId: string | null;
   assignment: OrderDetailAssignment;
+  /** The carrier account chosen for the order; it may no longer exist. */
+  carrierAccountId: string | null;
+  /** Absent on an order that is no exchange and has none. */
+  exchange?: OrderDetailExchange;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };
   /** The names of the live comments' authors, the manual discounts' actors and the people of the assignment. */

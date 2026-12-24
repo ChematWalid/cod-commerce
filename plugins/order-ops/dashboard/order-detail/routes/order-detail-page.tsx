@@ -1,8 +1,11 @@
+import { DispatchDialogSlot, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { idSchema, ORDER_DETAIL_TEST_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Button, EmptyState, FullWidthPageBlock, Page, PageLayout, PageTitle, Skeleton } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
+import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY } from '../../constants';
 import { OrderDialogs } from '../components/order-dialogs';
 import {
   ORDER_DETAIL_BLOCK_IDS as BLOCKS,
@@ -102,6 +105,32 @@ function LoadError({ onRetry }: { readonly onRetry: () => void }): ReactNode {
   );
 }
 
+/** The dispatch dialog of this one order; what it changed is read again once it closes. */
+function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderDetailDto) {
+  const [open, setOpen] = useState(false);
+  const held = useHeldPermissions(scope);
+  const queryClient = useQueryClient();
+  const refresh = (): void => {
+    void queryClient.invalidateQueries({ queryKey: ORDER_OPS_QUERY_KEY });
+  };
+  const close = (): void => {
+    setOpen(false);
+    refresh();
+  };
+  return {
+    blocks: {
+      canDispatch: held.has(DISPATCH_KEY),
+      onDispatch: (): void => {
+        setOpen(true);
+      },
+      onCarrierChanged: refresh,
+    },
+    slot: open ? (
+      <DispatchDialogSlot scope={scope} orderIds={[id]} numbers={{ [id]: orderNumber }} onClose={close} />
+    ) : null,
+  };
+}
+
 /** The loaded order: header and cards. Store-bound cards wait until requests go to the order's store. */
 function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const { i18n } = useLingui();
@@ -110,6 +139,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const commands = useOrderCommands(scope, order.id, setDialog);
   const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
+  const dispatch = useDispatchDialog(scope, order);
   const blocks = orderBlocks(i18n, {
     order,
     scope,
@@ -123,11 +153,13 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       setDialog('contact');
     },
     onBan: ban.open,
+    ...dispatch.blocks,
   });
   return (
     <Frame orderNumber={order.orderNumber ?? order.id}>
       <PageLayout>{blocks}</PageLayout>
       {ban.slot}
+      {dispatch.slot}
       <OrderDialogs
         dialog={state === 'ready' ? dialog : null}
         scope={scope}

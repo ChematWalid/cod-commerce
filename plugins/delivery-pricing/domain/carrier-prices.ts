@@ -1,18 +1,9 @@
-import { isWilayaCode, MAX_DELIVERY_PRICE, type WilayaCode } from '@cod/shared';
+import { type CarrierRate, isWilayaCode, MAX_DELIVERY_PRICE } from '@cod/shared';
 import type { CommuneRateRow, WilayaRateRow } from './fee-group';
 
-/**
- * One price a carrier bills (D3107, D3125): a wilaya's (`codeOns` null) or one commune's of that wilaya, since
- * Yalidine bills per commune. Whole DZD.
- */
-export interface CarrierRate {
-  readonly provinceCode: WilayaCode;
-  readonly codeOns: number | null;
-  readonly home: number;
-  readonly desk: number;
-}
+export type { CarrierRate };
 
-/** What a carrier sync writes: every wilaya row (bases merged) and the commune rows whose base changed or is new. */
+/** What a carrier sync writes: the wilaya and commune rows whose base changed, and the communes that are new. */
 export interface CarrierPriceMerge {
   readonly rates: readonly WilayaRateRow[];
   readonly communeUpserts: readonly CommuneRateRow[];
@@ -67,9 +58,10 @@ export function mergeCarrierPrices(
   const wilayaRates = new Map(
     carrierRates.filter((rate) => !isCommuneRate(rate)).map((rate) => [rate.provinceCode, rate]),
   );
-  const rates = rows.map((row) => {
+  const rates = rows.flatMap((row) => {
     const rate = wilayaRates.get(row.provinceCode);
-    return rate === undefined ? row : { ...row, baseHome: rate.home, baseDesk: rate.desk };
+    if (rate === undefined || (row.baseHome === rate.home && row.baseDesk === rate.desk)) return [];
+    return [{ ...row, baseHome: rate.home, baseDesk: rate.desk }];
   });
   const stored = new Map(communeRows.map((row) => [row.codeOns, row]));
   const communeUpserts = carrierRates

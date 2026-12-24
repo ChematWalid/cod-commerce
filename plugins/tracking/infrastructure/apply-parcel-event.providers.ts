@@ -1,0 +1,79 @@
+import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
+import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
+import type { Provider } from '@nestjs/common';
+import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
+import { CarrierEventsService } from '../application/carrier-events.service';
+import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
+import { OutboxParcelEvents } from './parcel-events.outbox';
+import { ParcelHistoryRepository } from './parcel-history.repository';
+import { TrackedOrdersAdapter } from './tracked-orders.adapter';
+import { trackingSignals } from './tracking.signals';
+
+/** Tenancy's transaction, the tenant set in Postgres (ADR 0016 §6). */
+export const scopedTransactions = (transactions: TenantTransaction): ScopedTransactions => ({
+  run: (scope, work) => {
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('A tracking scope carries no request context');
+    return transactions.run(ctx, scope, (tx) => work(new RequestTenantScope(tx, scope.businessId)));
+  },
+});
+
+/** The use case, wired to its adapters. */
+export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
+  ParcelHistoryRepository,
+  TrackedOrdersAdapter,
+  OutboxParcelEvents,
+  {
+    provide: ApplyParcelEventService,
+    // eslint-disable-next-line max-params -- Nest factory: one argument per collaborator
+    useFactory: (
+      transactions: TenantTransaction,
+      parcels: ParcelRepository,
+      actions: ParcelActions,
+      orders: TrackedOrdersAdapter,
+      history: ParcelHistoryRepository,
+      events: OutboxParcelEvents,
+      accounts: CarrierShipments,
+    ) =>
+      new ApplyParcelEventService({
+        transactions: scopedTransactions(transactions),
+        parcels,
+        accounts,
+        actions: {
+          hasOpenChange: async (scope, parcelId) =>
+            (await actions.openFor(scope, [parcelId])).some(({ kind }) => kind !== 'refresh'),
+        },
+        orders,
+        history,
+        events,
+        signals: trackingSignals,
+        now: () => new Date(),
+      }),
+    inject: [
+      TenantTransaction,
+      ParcelRepository,
+      ParcelActions,
+      TrackedOrdersAdapter,
+      ParcelHistoryRepository,
+      OutboxParcelEvents,
+      CarrierShipments,
+    ],
+  },
+  {
+    provide: CarrierEventsService,
+    useFactory: (
+      transactions: TenantTransaction,
+      parcels: ParcelRepository,
+      orders: TrackedOrdersAdapter,
+      events: ApplyParcelEventService,
+    ) =>
+      new CarrierEventsService({
+        transactions: scopedTransactions(transactions),
+        parcels,
+        orders,
+        events,
+        signals: trackingSignals,
+      }),
+    inject: [TenantTransaction, ParcelRepository, TrackedOrdersAdapter, ApplyParcelEventService],
+  },
+];

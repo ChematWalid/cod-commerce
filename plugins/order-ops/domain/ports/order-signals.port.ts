@@ -27,13 +27,16 @@ export interface CallEnded {
   readonly error?: unknown;
 }
 
+/** Which dashboard flow placed an order. */
+export type PlacementSource = 'create' | 'duplicate' | 'exchange';
+
 /** The signals of the order edit, discounts, upsell and dashboard placements (P4.S3, issue 507). */
 export interface OrderFlowSignals extends SpanRunner {
   editEnded(ended: EditEnded): void;
   discountEnded(op: 'add' | 'remove', ended: CallEnded): void;
   upsellOptionsEnded(ended: CallEnded): void;
   mergeEnded(ended: CallEnded): void;
-  placementEnded(source: 'create' | 'duplicate', ended: CallEnded, seconds: number): void;
+  placementEnded(source: PlacementSource, ended: CallEnded, seconds: number): void;
 }
 
 /** One order move as the process hook records it. */
@@ -59,4 +62,6 @@ export interface OrderMoveSignals extends SpanRunner {
   restoreRefused(reason: string): void;
   preConfirmed(checkId: string, result: PreConfirmSignalResult): void;
   actionEnded(action: string, ok: boolean, seconds: number): void;
+  /** Postgres rolled an action back on a lock conflict of SQLSTATE `code`, answered as the move conflict (#607). */
+  dbConflicted(code: string): void;
 }

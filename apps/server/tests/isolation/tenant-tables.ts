@@ -155,6 +155,30 @@ export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
 } as const;
 
+/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches, parcels and what is asked about them (P5.S2). Counted from P5 on. */
+export const CARRIERS_TABLE_COUNTS = {
+  carrier_account: BY_BUSINESS('carrier_account'),
+  dispatch_batch: BY_BUSINESS('dispatch_batch'),
+  parcel: BY_BUSINESS('parcel'),
+  parcel_action: BY_BUSINESS('parcel_action'),
+  // P5.S6: only a real Maystro dispatch fills it; carriers' own integration tests prove its isolation.
+  carrier_product: BY_BUSINESS('carrier_product'),
+} as const;
+
+/** The tracking tables (P5.S2): a parcel's history, the event keys already heard and the label PDFs asked for. */
+export const TRACKING_TABLE_COUNTS = {
+  parcel_event: BY_BUSINESS('parcel_event'),
+  parcel_event_key: BY_BUSINESS('parcel_event_key'),
+  parcel_label_job: BY_BUSINESS('parcel_label_job'),
+} as const;
+
+/** The returns tables (P5.S3): returns, the units they expect and what became of them. */
+export const RETURNS_TABLE_COUNTS = {
+  return_record: BY_BUSINESS('return_record'),
+  return_record_item: BY_BUSINESS('return_record_item'),
+  return_record_line: BY_BUSINESS('return_record_line'),
+} as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -177,8 +201,15 @@ const P4_TABLE_COUNTS = {
   ...CUSTOMERS_TABLE_COUNTS,
 };
 
-/** Every counted table: the P2 world's, the P3 world's and the P4 tables. */
-const ALL_TABLE_COUNTS = { ...P2_TABLE_COUNTS, ...P3_TABLE_COUNTS, ...P4_TABLE_COUNTS };
+/** Every counted table: the P2 world's, the P3 world's, the P4 tables and the carriers'. */
+const ALL_TABLE_COUNTS = {
+  ...P2_TABLE_COUNTS,
+  ...P3_TABLE_COUNTS,
+  ...P4_TABLE_COUNTS,
+  ...CARRIERS_TABLE_COUNTS,
+  ...TRACKING_TABLE_COUNTS,
+  ...RETURNS_TABLE_COUNTS,
+};
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
 
@@ -226,6 +257,9 @@ export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];
 /** The customers table (P4.S7). */
 export const CUSTOMERS_TABLES = Object.keys(CUSTOMERS_TABLE_COUNTS) as TenantTable[];
 
+/** The carriers tables (P5.S1): none is in an earlier phase's. */
+export const CARRIERS_TABLES = Object.keys(CARRIERS_TABLE_COUNTS) as TenantTable[];
+
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
 export interface SqlRunner {
   query(sql: string, parameters: unknown[]): Promise<{ n: number }[]>;
@@ -248,3 +282,12 @@ export async function tenantRowCounts(
   );
   return Object.fromEntries(entries);
 }
+
+/** The tracking tables (P5.S2): none is in an earlier phase's. */
+export const TRACKING_TABLES = Object.keys(TRACKING_TABLE_COUNTS) as TenantTable[];
+
+/** The returns tables (P5.S3): none is in an earlier phase's. */
+export const RETURNS_TABLES = Object.keys(RETURNS_TABLE_COUNTS) as TenantTable[];
+
+/** The P5 tables: carriers', tracking's and returns'. */
+export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES, ...RETURNS_TABLES];

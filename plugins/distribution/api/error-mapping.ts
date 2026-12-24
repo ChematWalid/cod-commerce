@@ -1,11 +1,10 @@
-import { DomainError } from '@cod/shared';
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from '@nestjs/common';
-import { type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
+import { DomainError, MOVE_CONFLICT_CODE } from '@cod/shared';
+import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
+import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
 
 const LOG_CONTEXT = 'DistributionApi';
-/** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
-const INTERNAL_MESSAGE = 'The request could not be completed';
 
 /** The HTTP status of every code distribution's API answers with; a foreign or unknown rule id is 404 (ADR 0002). */
 const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
@@ -18,6 +17,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.STORE_UNKNOWN, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ASSIGNEE_NOT_ELIGIBLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.SETTINGS_INVALID, HttpStatus.CONFLICT],
+  [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
 ]);
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
@@ -31,9 +31,10 @@ export const restStatusOf = (error: DomainError): HttpStatus =>
 const pathOf = (url: string): string => url.split('?')[0] ?? url;
 
 /** Distribution's one REST error mapping (§3a.8): the status, the stable code and the translated message. */
-@Catch(DomainError)
-export class DistributionRestErrorFilter implements ExceptionFilter<DomainError> {
-  catch(error: DomainError, host: ArgumentsHost): void {
+@Catch()
+export class DistributionRestErrorFilter extends ServerFaultFilter {
+  override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (!(error instanceof DomainError)) return super.catch(error, host);
     const { req, res } = parseContext(host);
     const status = restStatusOf(error);
     const internal = status === HttpStatus.INTERNAL_SERVER_ERROR;
@@ -46,5 +47,6 @@ export class DistributionRestErrorFilter implements ExceptionFilter<DomainError>
         : ((req as Partial<I18nRequest>).t?.(messageKeyOf(error.code)) ?? error.code),
       path: pathOf(req.url),
     });
+    return undefined;
   }
 }

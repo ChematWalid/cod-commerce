@@ -1,3 +1,5 @@
+import { LOCK_CONFLICT_SQLSTATES } from '@cod/shared';
+
 /*
  * Operational settings of the degraded-mode intake spool (D3417, D3424): the Valkey stream, its cap, the replay task
  * and what counts as Postgres being unreachable. Tuning any of them is a one-line change here.
@@ -80,7 +82,7 @@ export const CONNECTION_FAULT_SQLSTATES: readonly string[] = ['57P01', '57P02', 
  * SQLSTATEs a replay expects while it competes with live traffic after a recovery (D3488): lock timeout, statement
  * timeout, deadlock and serialization failure. They are retried, never held for review.
  */
-export const TRANSIENT_FAULT_SQLSTATES: readonly string[] = ['55P03', '57014', '40P01', '40001'];
+export const TRANSIENT_FAULT_SQLSTATES: readonly string[] = [...LOCK_CONFLICT_SQLSTATES, '57014'];
 
 /** The SQLSTATE class of connection exceptions. */
 export const CONNECTION_EXCEPTION_SQLSTATE_CLASS = '08';
@@ -107,6 +109,3 @@ export const CONNECTION_FAULT_MESSAGE_PREFIXES: readonly string[] = [
   'Client has encountered a connection error and is not queryable',
   'Client was closed and is not queryable',
 ];
-
-/** How deep the classifier follows `cause`, `driverError` and an aggregate's `errors`. */
-export const CONNECTION_FAULT_MAX_DEPTH = 4;

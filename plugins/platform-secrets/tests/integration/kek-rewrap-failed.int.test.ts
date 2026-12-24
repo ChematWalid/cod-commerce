@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PlatformQueues } from '@cod/plugin-platform-jobs';
 import { RbacPlugin } from '@cod/plugin-rbac';
 import { RequestTenantScope, SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
@@ -19,9 +21,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { KekRotationService } from '../../application/kek-rotation.service';
 import { TenantSecretProviderRegistry } from '../../application/provider-registry';
 import { type SecretPorts, TenantSecretService } from '../../application/tenant-secret.service';
-import { ENVELOPE_CIPHER, KEK_REWRAP_STORE, RETIRED_KEK_SCAN, SECRET_PORTS } from '../../application/tokens';
+import {
+  ENVELOPE_CIPHER,
+  KEK_REWRAP_STORE,
+  RETIRED_KEK_SCAN,
+  SECRET_PORTS,
+  SECRET_SIGNALS,
+} from '../../application/tokens';
 import type { EnvelopeCipherPort, KekRing } from '../../domain/ports/envelope-cipher.port';
 import type { KekRewrapStorePort, RetiredKekScanPort } from '../../domain/ports/kek-rotation.ports';
+import type { SecretSignalsPort } from '../../domain/ports/secret-signals.port';
 import { PlatformKekRewrapQueue } from '../../infrastructure/kek-rewrap.job';
 import { parseKekRing } from '../../infrastructure/kek-ring';
 import { PlatformSecretsPlugin } from '../../platform-secrets.plugin';
@@ -108,6 +117,7 @@ describe('kek rotation after a rewrap job failed for good', () => {
       store: server.app.get<KekRewrapStorePort>(KEK_REWRAP_STORE, { strict: false }),
       queue: new PlatformKekRewrapQueue(server.app.get(PlatformQueues), presence, logger),
       logger,
+      signals: server.app.get<SecretSignalsPort>(SECRET_SIGNALS, { strict: false }),
       ring: ROTATING,
       cipher: server.app.get<EnvelopeCipherPort>(ENVELOPE_CIPHER, { strict: false }),
       clock: { now: () => Date.now() },
@@ -155,5 +165,25 @@ describe('kek rotation after a rewrap job failed for good', () => {
     // Assert
     expect(presence.removed).toEqual([]);
     await untilOnNewKey(a);
+  });
+
+  it('lets a business save again once the runbook statements drop the keys of a lost KEK (#621)', async () => {
+    // Arrange: k1 is gone for good; the ring holds only k2.
+    const { a } = await createTwoBusinesses(adminClient);
+    await putOnOldKey(a);
+    const input = { provider: TEST_PROVIDER, ref: 'one', value: SYNTHETIC_VALUE };
+    const scope = await scopeOf(a);
+    await expect(serviceWith(ONLY_NEW).put(scope, input)).rejects.toMatchObject({ code: 'tenant-secret.unreadable' });
+    const runbook = readFileSync(resolve(__dirname, '../../../../docs/ops/runbook.md'), 'utf8');
+    const block = /### Lost key-encryption key[\s\S]*?```sql\n([\s\S]*?)```/.exec(runbook)?.[1] ?? '';
+
+    // Act
+    for (const statement of block.split(';').filter((part) => part.trim() !== '')) {
+      await sql(statement.replaceAll('LOST_KID', 'k1'));
+    }
+
+    // Assert
+    await serviceWith(ONLY_NEW).put(scope, input);
+    expect(await serviceWith(ONLY_NEW).reveal(scope, TEST_PROVIDER, 'one')).toBe(SYNTHETIC_VALUE);
   });
 });

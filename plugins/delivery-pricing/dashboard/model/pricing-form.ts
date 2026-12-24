@@ -18,7 +18,7 @@ export interface PricingRow {
 /** The pricing option editor's state; numbers stay text until the save parses them. */
 export interface PricingForm {
   readonly name: string;
-  /** Always null until carriers exist (P5.S1, D3109). */
+  /** One of the business's carrier accounts, or null for none. */
   readonly carrierId: string | null;
   readonly chargeOverweight: boolean;
   readonly overweightAllowanceKg: string;

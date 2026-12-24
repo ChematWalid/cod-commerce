@@ -162,6 +162,21 @@
   font-size: var(--text-display);
 }
 
+/* The success band (DESIGN.md §5): what was ordered and what happens next, apart from the way back to the shop. */
+.success-notice {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  margin-block-end: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  border-inline-start: 3px solid var(--color-success);
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+}
+
+.success-notice p {
+  margin-block: var(--space-2) 0;
+}
+
 .hero-banner p {
   max-inline-size: 40rem;
   margin-block: 0 var(--space-5);

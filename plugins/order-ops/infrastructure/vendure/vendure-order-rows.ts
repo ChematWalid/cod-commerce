@@ -1,11 +1,13 @@
 import {
   Allocation,
+  Fulfillment,
   type ID,
   Order,
   type OrderLine,
   Payment,
   Release,
   type RequestContext,
+  Sale,
   type TransactionalConnection,
 } from '@vendure/core';
 
@@ -34,7 +36,14 @@ export async function lockOrderRow(
     .getOne();
 }
 
-/** The units a line holds allocated: its allocations less its releases (placement may have short-allocated). */
+/**
+ * The units a line holds allocated: its allocations less its releases (placement may have short-allocated) and less
+ * its sales, which are negative. Opening a fulfilment sells the units, and cancelling it allocates them a second time,
+ * so without the sales a released line would count twice.
+ *
+ * shortcut: Vendure writes a sale's whole quantity once per stock location, so this undercounts a line split over
+ * several; a store has one location today, upgrade when a store may have more.
+ */
 export async function allocatedUnitsOf(
   connection: TransactionalConnection,
   ctx: RequestContext,
@@ -43,7 +52,8 @@ export async function allocatedUnitsOf(
   const where = { orderLine: { id: line.id } };
   const allocated = await connection.getRepository(ctx, Allocation).sum('quantity', where);
   const released = await connection.getRepository(ctx, Release).sum('quantity', where);
-  return (allocated ?? 0) - (released ?? 0);
+  const sold = await connection.getRepository(ctx, Sale).sum('quantity', where);
+  return (allocated ?? 0) - (released ?? 0) + (sold ?? 0);
 }
 
 /** Sets a COD payment's amount: no money moved yet, so the claim follows the edited total. */
@@ -54,4 +64,27 @@ export async function setPaymentAmount(
   amount: number,
 ): Promise<void> {
   await connection.getRepository(ctx, Payment).update(paymentId, { amount });
+}
+
+/** Sets an open fulfilment's tracking code: Vendure takes one only when it creates the fulfilment. */
+export async function setTrackingCode(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  fulfilmentId: ID,
+  trackingCode: string,
+): Promise<void> {
+  await connection.getRepository(ctx, Fulfillment).update(fulfilmentId, { trackingCode });
+}
+
+/**
+ * Sets a Delivered fulfilment back to Shipped, which no move of Vendure's does: its Confirmed order can then ship and be
+ * delivered through every check and record of the process (#636). No stock moves with it.
+ */
+export async function reopenAsShipped(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  fulfilmentId: ID,
+): Promise<void> {
+  const delivered = { id: fulfilmentId, state: 'Delivered' } as const;
+  await connection.getRepository(ctx, Fulfillment).update(delivered, { state: 'Shipped' });
 }

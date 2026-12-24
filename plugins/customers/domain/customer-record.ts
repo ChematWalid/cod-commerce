@@ -8,7 +8,7 @@ import {
   type StoreId,
 } from '@cod/shared';
 import type { BuyerContact } from './customer-row';
-import type { DayRange } from './local-day';
+import type { DayRange } from '@cod/shared';
 
 /** A `cod_customer` row as the read side sees it (D4700). */
 export interface CustomerRecord {

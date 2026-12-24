@@ -212,6 +212,10 @@ msgid "rbac.target-customer-export"
 msgstr "Customers export"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-account"
+msgstr "Delivery company account"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -390,6 +394,22 @@ msgstr "Distribution rule deleted"
 #. js-lingui-explicit-id
 msgid "orders.assignment-rule.reordered"
 msgstr "Distribution rules reordered"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.connected"
+msgstr "Delivery company connected"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.updated"
+msgstr "Delivery company account updated"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.refund-rates-updated"
+msgstr "Delivery company return fees updated"
+
+#. js-lingui-explicit-id
+msgid "delivery.carrier-account.deleted"
+msgstr "Delivery company removed"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

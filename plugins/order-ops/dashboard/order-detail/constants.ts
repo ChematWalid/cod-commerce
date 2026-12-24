@@ -6,11 +6,13 @@ export const ORDER_DETAIL_PAGE_ID = 'order-ops-order-detail';
 /** Block ids of the order page; a block of another task anchors `before`/`after` one of these. */
 export const ORDER_DETAIL_BLOCK_IDS = {
   header: 'order-detail-header',
+  exchange: 'order-detail-exchange',
   items: 'order-detail-items',
   upsell: 'order-detail-upsell',
   totals: 'order-detail-totals',
   timeline: 'order-detail-timeline',
   comments: 'order-detail-comments',
+  shipment: 'order-detail-shipment',
   buyer: 'order-detail-buyer',
   info: 'order-detail-info',
   assignment: 'order-detail-assignment',
@@ -24,18 +26,26 @@ export const ORDER_COMMENTS_QUERY_KEY = ['order-ops', 'order-comments'] as const
 export const CLIENT_HISTORY_QUERY_KEY = ['order-ops', 'client-history'] as const;
 export const ORDER_OFFER_OPTIONS_QUERY_KEY = ['order-ops', 'offer-options'] as const;
 export const CUSTOM_FIELD_DEFINITIONS_QUERY_KEY = ['order-ops', 'custom-field-definitions'] as const;
-/** Every read of one order: a write refetches them all. */
+export const RETURNABLE_QUERY_KEY = ['order-ops', 'returnable'] as const;
+export const EXCHANGE_PREFILL_QUERY_KEY = ['order-ops', 'exchange-prefill'] as const;
+export const EXCHANGE_RETURN_QUERY_KEY = ['order-ops', 'exchange-return'] as const;
+/** Every read of one order: a write refetches them all. The exchange prefill is not one: it backs an open form. */
 export const ORDER_QUERY_KEYS = [
   ORDER_DETAIL_QUERY_KEY,
   ORDER_TIMELINE_QUERY_KEY,
   ORDER_COMMENTS_QUERY_KEY,
   CLIENT_HISTORY_QUERY_KEY,
   ORDER_OFFER_OPTIONS_QUERY_KEY,
+  RETURNABLE_QUERY_KEY,
 ] as const;
+
+/** The returns page (the returns plugin's), opened on one return with `?returnId=`. */
+export const RETURNS_PAGE_PATH = '/tracking/returns';
 
 /** `data-testid`s the browser spec and the evidence script look for. */
 export const ORDER_DETAIL_NOT_FOUND_TEST_ID = 'order-detail-not-found';
 export const ORDER_DETAIL_ERROR_TEST_ID = 'order-detail-error';
+export const ORDER_DISPATCH_TEST_ID = 'order-ops-detail-dispatch';
 export const ORDER_CONFIRM_TEST_ID = 'order-detail-confirm';
 export const ORDER_MORE_ACTIONS_TEST_ID = 'order-detail-more-actions';
 export const ORDER_ITEMS_TEST_ID = 'order-detail-items-table';
@@ -47,6 +57,14 @@ export const ORDER_STANDING_TEST_ID = 'order-detail-standing';
 export const ORDER_UPSELL_TEST_ID = 'order-detail-upsell';
 export const ORDER_MISSING_FIELDS_TEST_ID = 'order-detail-missing-fields';
 
+export const EXCHANGE_CARD_TEST_ID = 'order-exchange-card';
+export const EXCHANGE_MONEY_TEST_ID = 'order-exchange-money';
+export const EXCHANGE_CONFLICT_TEST_ID = 'order-exchange-conflict';
+export const GOODS_BACK_DIALOG_TEST_ID = 'order-goods-back';
+export const MENU_BLOCKED_TEST_ID = 'order-menu-blocked';
+
 /** The permissions the page shows controls for; the server checks each again. */
+export const OPEN_RETURN_PERMISSION_KEY: PermissionKey = 'orders.returns.create';
+export const SEE_RETURNS_PERMISSION_KEY: PermissionKey = 'orders.returns.view';
 export const COMMENT_PERMISSION_KEY: PermissionKey = 'orders.comment';
 export const COMMENT_DELETE_PERMISSION_KEY: PermissionKey = 'orders.comments.delete';

@@ -14,6 +14,8 @@ export interface OrderCopy {
 export interface MerchantOrder {
   readonly client: DashboardOrderClient;
   readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  /** The carrier account of the order it duplicates, never a client's value; absent, the store's default. */
+  readonly carrierAccountId?: string;
 }
 
 /**

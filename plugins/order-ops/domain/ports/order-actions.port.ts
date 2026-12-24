@@ -1,4 +1,4 @@
-import type { ActivityAction, CodOrderState, OrderActivityDiff, TenantScope } from '@cod/shared';
+import type { ActivityAction, CodOrderState, OrderActivityDiff, OrderExchange, TenantScope } from '@cod/shared';
 import type { OrderOpsAction } from '../order-moves';
 import type { PreConfirmOutcome } from '../pre-confirm';
 
@@ -24,10 +24,19 @@ export interface ActionOrder {
   readonly isSpam: boolean;
   readonly customStatusId: string | null;
   readonly cancelReasonId: string | null;
+  readonly carrierAccountId: string | null;
+  /** The stage of the order's live parcel; null without one (issue 625). */
+  readonly trackingStatus: string | null;
   readonly scheduledAt: Date | null;
   readonly confirmedAt: Date | null;
+  /** Its place among exchanges; null for an order that is no exchange and has none (P5.S3). */
+  readonly exchange: OrderExchange | null;
   readonly items: readonly ActionOrderLine[];
 }
+
+/** Whether `order` gives goods of another order back (P5.S3). */
+export const isExchange = ({ exchange }: Pick<ActionOrder, 'exchange'>): boolean =>
+  exchange !== null && exchange.ofOrderId !== null;
 
 /** Reads the business's orders by public id. */
 export interface ActionOrderReader {

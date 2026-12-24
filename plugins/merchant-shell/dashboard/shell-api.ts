@@ -8,20 +8,42 @@ export {
   type BuyerBlockDialogProps,
   registerBuyerBlockDialog,
 } from './registry/buyer-block-slot';
+export {
+  DispatchDialogSlot,
+  type DispatchDialogProps,
+  type DispatchScreens,
+  OrderParcelNoticeSlot,
+  type OrderParcelNoticeProps,
+  ParcelCheckNoticeSlot,
+  type ParcelCheckNoticeProps,
+  registerDispatch,
+  ShipmentCardSlot,
+  type ShipmentCardProps,
+} from './registry/dispatch-slot';
+export { CarriersTabSlot, type CarriersTabProps, registerCarriersTab } from './registry/carriers-tab-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
+export { settledStoresOf } from './model/store-session';
 export type { ShellLeafId } from './model/tree';
 export type { ShellPageProps, SwitchableStoreView } from './model/types';
 export { useActiveStore } from './hooks/use-store-session';
 export { useSettledActiveChannel } from './hooks/use-settled-active-channel';
-export { useSwitchableStores } from './queries';
+export { useStoreCarriers, useSwitchableStores } from './queries';
+export { type CarrierFieldView, carrierFieldView, carrierIdOf, NO_CARRIER } from './model/default-carrier';
 export { type SubdomainCheck, useSubdomainAvailability } from './hooks/use-subdomain-availability';
 export { StoreLanguageSelect } from './components/store-language-select';
 export { SubdomainField } from './components/subdomain-field';
 export { TextField } from './components/text-field';
+export { AddressText } from './components/address-text';
+// Icons come from the shell, the one place that has the icon set.
+export { Copy as CopyIcon } from 'lucide-react';
 export { LtrRun } from './components/ltr-run';
 export { ListPager } from './components/list-pager';
 export { ListSearch } from './components/list-search';
 export { ListToolbar } from './components/list-toolbar';
+export { AssigneeField } from './components/assignee-field';
+export { type Choice, ChoiceField, CommitField } from './components/filter-fields';
+export { FilterSheet } from './components/filter-sheet';
+export { useAssignableMembers } from './store-bound/use-assignable-members';
 export { PhoneDetails } from './components/phone-details';
 export { ThumbnailPlaceholder } from './components/thumbnail-placeholder';
 export { ConfirmDeleteDialog } from './components/confirm-delete-dialog';

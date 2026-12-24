@@ -1,3 +1,13 @@
+import { CarrierEcomPlugin } from '@cod/plugin-carrier-ecom';
+import { CarrierEcotrackPlugin } from '@cod/plugin-carrier-ecotrack';
+import { CarrierElogistiaPlugin } from '@cod/plugin-carrier-elogistia';
+import { CarrierMaystroPlugin } from '@cod/plugin-carrier-maystro';
+import { CarrierNoestPlugin } from '@cod/plugin-carrier-noest';
+import { CarrierOsenPlugin } from '@cod/plugin-carrier-osen';
+import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
+import { CarrierZimouPlugin } from '@cod/plugin-carrier-zimou';
+import { CarrierZrPlugin } from '@cod/plugin-carrier-zr';
+import { CarriersPlugin } from '@cod/plugin-carriers';
 import { DistributionPlugin } from '@cod/plugin-distribution';
 import { CustomersPlugin } from '@cod/plugin-customers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
@@ -15,8 +25,8 @@ import { CORE_ENV, TEST_ENV } from '../support/deployed-env.fixture';
 const isIntakeProcess = (process: OrderProcess<string>): boolean =>
   process.transitions?.['PaymentAuthorized']?.to.includes('Pending') === true;
 
-/** The P4 plugins' places in `buildPlugins`, next to `p3-plugins-order.test.ts`. */
-describe('buildPlugins order of the P4 plugins', () => {
+/** The P4 plugins' and carriers' (P5.S1) places in `buildPlugins`, next to `p3-plugins-order.test.ts`. */
+describe('buildPlugins order of the P4 and P5 plugins', () => {
   // Every role: migrate will create its tables (Task 5), and its configuration appends to intake's order process.
   it.each(SERVER_ROLES)('registers OrderOpsPlugin after OrderIntakePlugin for the %s role', (role) => {
     // Arrange
@@ -70,6 +80,46 @@ describe('buildPlugins order of the P4 plugins', () => {
     // Assert
     expect(plugins).toContain(CustomersPlugin);
     expect(plugins.indexOf(CustomersPlugin)).toBeGreaterThan(plugins.indexOf(OrderOpsPlugin));
+  });
+
+  // On every role: `migrate` creates the carrier tables; carriers ship order-ops' orders (P5.S1).
+  it.each(SERVER_ROLES)('registers CarriersPlugin after the order plugins for the %s role', (role) => {
+    // Arrange
+    const env = loadEnv({ ...CORE_ENV, ROLE: role });
+
+    // Act
+    const plugins = buildPlugins(env, role);
+    const before = [OrderOpsPlugin, DistributionPlugin, CustomersPlugin].map((plugin) => plugins.indexOf(plugin));
+
+    // Assert
+    expect(Math.min(...before)).toBeGreaterThan(-1);
+    expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(Math.max(...before));
+  });
+
+  // On every role, like every plugin: it adds its adapters to the registry of carriers (P5.S4).
+  it.each(SERVER_ROLES)('registers the carrier adapters after CarriersPlugin for the %s role', (role) => {
+    // Arrange
+    const env = loadEnv({ ...CORE_ENV, ROLE: role });
+
+    // Act
+    const plugins = buildPlugins(env, role);
+
+    // Assert
+    expect(plugins.indexOf(CarriersPlugin)).toBeGreaterThan(-1);
+    const adapters = [
+      CarrierYalidinePlugin,
+      CarrierEcotrackPlugin,
+      CarrierElogistiaPlugin,
+      CarrierEcomPlugin,
+      CarrierZimouPlugin,
+      CarrierOsenPlugin,
+      CarrierZrPlugin,
+      CarrierMaystroPlugin,
+      CarrierNoestPlugin,
+    ];
+    for (const adapter of adapters) {
+      expect(plugins.indexOf(adapter)).toBeGreaterThan(plugins.indexOf(CarriersPlugin));
+    }
   });
 
   it("ends with intake's COD process followed by the order-ops process once every plugin has configured", async () => {

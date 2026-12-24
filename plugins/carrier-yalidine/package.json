@@ -1,0 +1,35 @@
+{
+  "name": "@cod/plugin-carrier-yalidine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The carrier adapter of the Yalidine platform (P5.S4), experimental until its API is confirmed.",
+  "exports": {
+    ".": {
+      "@cod/source": "./index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --configLoader runner",
+    "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@cod/plugin-carriers": "workspace:*",
+    "@cod/plugin-platform-webhooks": "workspace:*",
+    "@cod/plugin-tracking": "workspace:*",
+    "@cod/shared": "workspace:*",
+    "@nestjs/common": "12.4.0",
+    "@vendure/core": "3.8.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cod/config": "workspace:*",
+    "@cod/plugin-platform-flags": "workspace:*",
+    "@cod/testing": "workspace:*",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}

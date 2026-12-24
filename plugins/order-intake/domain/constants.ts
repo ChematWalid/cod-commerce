@@ -69,6 +69,27 @@ export const INTAKE_SUBMIT_METRICS = {
   duration: 'order_intake_duration_seconds',
 } as const;
 
+/** The phases of a submit (issue 553): each is a span `order_intake.<phase>` and a series of the phase histogram. */
+export type IntakePhase = 'verify_token' | 'buyer_snapshot' | 'quote' | 'gate' | 'place';
+
+export const INTAKE_PHASE_DURATION_METRIC = 'intake_phase_duration_seconds';
+
+/** Seconds: a phase is a part of the submit, so its buckets start lower than {@link INTAKE_SUBMIT_BUCKETS_S}. */
+export const INTAKE_PHASE_BUCKETS_S = [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.6, 1, 2, 5];
+
+/** The counters of the flows around the submit, on the platform meter (issue 553). */
+export const INTAKE_FLOW_METRICS = {
+  spoolReplays: 'intake_spool_replay_total',
+  abandonedSends: 'abandoned_checkout_events_total',
+  visitorFlushes: 'visitor_flush_total',
+} as const;
+
+/** Times an intake transaction runs at most when Postgres aborts it on a lock conflict (D5118). */
+export const INTAKE_TRANSACTION_MAX_TRIES = 3;
+
+/** The wait before a second try, in ms, doubled by up to 100 % jitter and grown with each try: 25-50, then 50-100. */
+export const INTAKE_RETRY_BASE_DELAY_MS = 25;
+
 /** The submit span of the platform tracer. */
 export const INTAKE_SUBMIT_SPAN = 'order_intake.submit';
 
@@ -176,6 +197,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   ORDER_TOTAL_MISMATCH: 'order-intake.order-total-mismatch',
   QUOTE_DISCOUNTS_INVALID: 'order-intake.quote-discounts-invalid',
   CHANNEL_CONVERGE_FAILED: 'order-intake.channel-converge-failed',
+  ORDER_LINES_FIXED: 'order-intake.order-lines-fixed',
   DRAFT_INVALID: INTAKE_DRAFT_INVALID_CODE,
   STORE_UNAVAILABLE: 'order-intake.store-unavailable',
   RACE_LOST: 'order-intake.race-lost',
@@ -244,3 +266,5 @@ export const INTAKE_HOLD_PURGE_TIMEOUT_MS = 300_000;
 
 /** How long one hold purge run deletes before it stops between batches, under the timeout. */
 export const INTAKE_HOLD_PURGE_BUDGET_MS = 240_000;
+/** Also counted by the sign-up check in `plugins/auth` (`surface` tells them apart). */
+export const TURNSTILE_VERIFICATIONS_METRIC = 'turnstile_verifications_total';

@@ -1,3 +1,5 @@
+import { STOREFRONT_SIGNALS } from '../application/tokens';
+import { OtelStorefrontSignals } from './storefront.signals';
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { CartQuoteUseCase } from '../application/cart-quote.use-case';
@@ -78,10 +80,12 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
   OffersCartPricingAdapter,
   {
     provide: CartQuoteUseCase,
-    useFactory: (stores: TenancyStorefrontStore, pricing: OffersCartPricingAdapter) =>
-      new CartQuoteUseCase({ stores, pricing }),
-    inject: [TenancyStorefrontStore, OffersCartPricingAdapter],
+    useFactory: (stores: TenancyStorefrontStore, pricing: OffersCartPricingAdapter, signals: OtelStorefrontSignals) =>
+      new CartQuoteUseCase({ stores, pricing, signals }),
+    inject: [TenancyStorefrontStore, OffersCartPricingAdapter, OtelStorefrontSignals],
   },
   StorefrontProjectionConsumer,
   ProjectionBackfill,
+  OtelStorefrontSignals,
+  { provide: STOREFRONT_SIGNALS, useExisting: OtelStorefrontSignals },
 ];

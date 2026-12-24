@@ -27,16 +27,20 @@ const codeOf = (call: Promise<unknown>): Promise<unknown> =>
   );
 
 describe('OrderDetailService (D4308)', () => {
+  let orders: InMemoryOrders;
   let edit: InMemoryEditPorts;
   let source: OrderSource;
   let commune: PlaceName | null;
   let assignmentRows: OrderEventRow[];
+  let mergedAway: boolean;
   let service: OrderDetailService;
 
   beforeEach(() => {
     assignmentRows = [];
-    const orders = new InMemoryOrders();
+    mergedAway = false;
+    orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001', { orderId: '91001', customStatusId: '5', assigneeId: null }));
+    orders.add(A, aPendingOrder('1002', { orderId: '91002', status: 'Cancelled' }));
     edit = new InMemoryEditPorts();
     // The engine took 200 off: goods 2,500 − 200 + 600 shipping.
     edit.order = anEditableOrder({ total: 2_900, discountTotal: 700 });
@@ -98,7 +102,8 @@ describe('OrderDetailService (D4308)', () => {
       ban: { standingsOf: () => Promise.resolve(new Map()) },
       communes: { nameOf: () => Promise.resolve(commune) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
-      events: { listOf: () => Promise.resolve(assignmentRows) },
+      events: { listOf: () => Promise.resolve(assignmentRows), isMergedAway: () => Promise.resolve(mergedAway) },
+      conflicts: { conflictOf: () => Promise.resolve(null) },
     };
     service = new OrderDetailService(ports);
   });
@@ -146,6 +151,20 @@ describe('OrderDetailService (D4308)', () => {
       'discount',
     ]);
     expect(viewer.allowedActions).toEqual([]);
+  });
+
+  it('offers Restore on a cancelled order, but not once it was merged into another (#580)', async () => {
+    // Arrange
+    edit.order = anEditableOrder({ id: '1002', orderId: '91002' });
+
+    // Act
+    const cancelled = await service.detailOf(caller, '1002', () => EVERYTHING);
+    mergedAway = true;
+    const merged = await service.detailOf(caller, '1002', () => EVERYTHING);
+
+    // Assert
+    expect(cancelled.allowedActions).toContain('restore');
+    expect(merged.allowedActions).not.toContain('restore');
   });
 
   it('leaves the commune name out when the geo directory does not know the commune', async () => {

@@ -44,3 +44,17 @@ export class CustomerStandingForbiddenError extends DomainError {
     super('The caller may not learn ban standings');
   }
 }
+
+/** The block's cancels would be refused (issue 619), so nothing is banned; `code` is the order refusal's. */
+export class BlockCancelRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`The block's cancel was refused: ${code}`);
+  }
+}
+
+/** A committed ban or unban whose activity row could not be written; `cause` is what the caller is answered with. */
+export class BlockAuditError extends Error {
+  constructor(cause: unknown) {
+    super('The ban changed but its activity row could not be written', { cause });
+  }
+}

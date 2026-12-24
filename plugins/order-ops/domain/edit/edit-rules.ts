@@ -34,11 +34,19 @@ export const needsPricing = (requested: readonly string[]): boolean =>
  */
 export type EditReach = 'all' | 'contact' | 'note-only';
 
+/** What the order's own row says of its reach. */
+export interface EditedOrderState {
+  readonly status: CodOrderState;
+  readonly hasFixedLines: boolean;
+}
+
 /**
  * How far an order can be edited. A live fulfilment counts as dispatched even while the order is `Confirmed`:
  * Vendure records the sale when the fulfilment goes `Pending`, so a line change would net against units already sold.
+ * One whose goods reached the buyer or came back keeps its lines and price for good, whatever its status (P5.S3).
  */
-export function editReachOf(status: CodOrderState, hasLiveFulfilment: boolean): EditReach {
+export function editReachOf({ status, hasFixedLines }: EditedOrderState, hasLiveFulfilment: boolean): EditReach {
+  if (hasFixedLines) return 'note-only';
   if (FULLY_EDITABLE.has(status) && !hasLiveFulfilment) return 'all';
   return CONTACT_EDITABLE.has(status) ? 'contact' : 'note-only';
 }

@@ -38,7 +38,7 @@ export interface IntakeServicePorts {
   readonly gate: SpamGate;
   readonly replay: ReplayGuardPort;
   readonly meter: MismatchMeter;
-  readonly placement: IntakeTransaction;
+  readonly placement: Pick<IntakeTransaction, 'place' | 'hold'>;
   readonly inflight: InFlightMarkerPort;
 }
 
@@ -169,8 +169,6 @@ export class IntakeService {
       scope,
       draft,
       holdReasons: screening.holdReasons,
-      signals: screening.signals,
-      clientIp: signals.client.ip,
       receivedAt: signals.receivedAt,
     });
   }

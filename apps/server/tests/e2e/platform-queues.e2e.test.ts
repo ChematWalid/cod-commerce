@@ -20,8 +20,8 @@ import {
 import { E2E_PORTS } from './support/ports';
 
 const SUITE = 'platform-queues';
-/** `documents` is a bulk queue with 3 attempts that no feature uses yet. */
-const QUEUE = 'documents';
+/** `ai` is a bulk queue with 3 attempts that no feature uses yet. */
+const QUEUE = 'ai';
 const ATTEMPTS = 3;
 const TEST_BACKOFF_MS = 50;
 const REQUEUE_DELAY_MS = 1_500;

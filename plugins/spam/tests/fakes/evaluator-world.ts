@@ -39,8 +39,6 @@ export const inputOf = (draft: PublicOrderDraft, holdReasons: readonly IntakeHol
   scope: { ...TENANT, storeId: STORE },
   draft,
   holdReasons,
-  signals: [],
-  clientIp: '198.51.100.7',
   receivedAt: RECEIVED_AT,
 });
 

@@ -8,13 +8,14 @@ import {
   type User,
 } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SECRET_HASHER } from '../../application/tokens';
+import { AUTH_SIGNALS, SECRET_HASHER } from '../../application/tokens';
 import { loginEmailKey, loginPairKey } from '../../domain/login-throttle-keys';
 import type { OperationContext } from '../../domain/ports/operation-context';
 import { AccountThrottle } from '../../infrastructure/account-throttle';
 import { ThrottledNativeAuthenticationStrategy } from '../../infrastructure/throttled-native-authentication.strategy';
 import { FakeSecretHasher } from '../fakes/fake-secret-hasher';
 import { InMemoryRateLimiter } from '../fakes/in-memory-rate-limiter';
+import { RecordingAuthSignals } from '../fakes/recording-signals';
 
 const EMAIL = 'owner@example.test';
 const PASSWORD = 'synthetic-correct-password';
@@ -33,6 +34,7 @@ interface Harness {
   /** The account-flow throttle on the same limiter, as the password reset uses it. */
   readonly throttle: AccountThrottle;
   readonly pairKey: (ip: string) => string;
+  readonly signals: RecordingAuthSignals;
   /** How many attempts reached the password check. */
   readonly checks: () => number;
 }
@@ -41,7 +43,9 @@ async function harness(): Promise<Harness> {
   const limiter = new InMemoryRateLimiter();
   const hasher = new FakeSecretHasher();
   const clientIp = new ClientIpResolver('');
+  const signals = new RecordingAuthSignals();
   const services = new Map<unknown, unknown>([
+    [AUTH_SIGNALS, signals],
     [RateLimiter, limiter],
     [ClientIpResolver, clientIp],
     [SECRET_HASHER, hasher],
@@ -58,7 +62,7 @@ async function harness(): Promise<Harness> {
   await strategy.init(injector);
   const emailKey = loginEmailKey(hasher, EMAIL);
   const throttle = new AccountThrottle(limiter, clientIp, hasher);
-  return { strategy, limiter, throttle, pairKey: (ip) => loginPairKey(emailKey, ip), checks: () => checks };
+  return { strategy, limiter, signals, throttle, pairKey: (ip) => loginPairKey(emailKey, ip), checks: () => checks };
 }
 
 const contextFrom = (ip: string): RequestContext => ({ req: { ip, headers: {} } }) as unknown as RequestContext;
@@ -173,5 +177,37 @@ describe('ThrottledNativeAuthenticationStrategy pair limit (D29, RL-1)', () => {
     // Assert
     expect(user).toBe(USER);
     expect((await limiter.isLocked(pairKey(ATTACKER_IP))).locked).toBe(false);
+  });
+});
+
+describe('ThrottledNativeAuthenticationStrategy login results (#549)', () => {
+  it('counts one result per attempt: ok, bad_credentials, then locked', async () => {
+    // Arrange
+    vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+    const { strategy, signals } = await harness();
+
+    // Act
+    await strategy.authenticate(contextFrom(OWNER_IP), credentials(PASSWORD));
+    await failSequentially(strategy, PAIR_LIMIT);
+    await strategy.authenticate(contextFrom(ATTACKER_IP), credentials(PASSWORD)).catch(() => undefined);
+
+    // Assert
+    expect(signals.seen).toEqual([
+      'login:ok',
+      ...Array.from({ length: PAIR_LIMIT }, () => 'login:bad_credentials'),
+      'login:locked',
+    ]);
+  });
+
+  it('counts a limit refusal as rate_limited', async () => {
+    // Arrange
+    const { strategy, signals, limiter, pairKey } = await harness();
+    for (let i = 0; i < PAIR_LIMIT; i += 1) await limiter.consume('login-pair', pairKey(ATTACKER_IP));
+
+    // Act
+    await strategy.authenticate(contextFrom(ATTACKER_IP), credentials(PASSWORD)).catch(() => undefined);
+
+    // Assert
+    expect(signals.seen).toEqual(['login:rate_limited']);
   });
 });

@@ -36,8 +36,9 @@ interface ClientErrorShape {
  */
 export const orderActionsSuite = (snowflakeWorkerId: number, appEnv: string, rbac: RbacModules): IntakeSuite =>
   intakeSuite(snowflakeWorkerId, appEnv, {
-    extra: [...rbac.plugins, CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin],
+    extra: [...rbac.plugins, CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin, ...(rbac.after ?? [])],
     partitionedSchemas: [...rbac.partitionedSchemas, ORDER_EVENT_SCHEMA],
+    ...(rbac.clientIpHeader === undefined ? {} : { clientIpHeader: rbac.clientIpHeader }),
   });
 
 /**

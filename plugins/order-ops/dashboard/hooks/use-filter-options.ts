@@ -1,18 +1,13 @@
 import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@vendure/dashboard';
 import { ordersRequest } from '../api';
 import {
-  FILTER_MEMBERS_QUERY_KEY,
   FILTER_OFFERS_LIMIT,
   FILTER_OFFERS_QUERY_KEY,
   FILTER_PRODUCTS_LIMIT,
   FILTER_PRODUCTS_QUERY_KEY,
 } from '../constants';
 import type { OfferOptionDto, ProductOptionDto } from '../dto';
-import type { MemberOption } from '../model/order-filters';
-
-const MEMBERS_QUERY = `query OrderOpsFilterMembers { teamMembers { items { administratorId name email } } }`;
 
 /**
  * The offers of the active store for the offer filter. Reading them needs `offers.view`, which an agent may lack: the
@@ -29,22 +24,6 @@ export function useOfferOptions(scope: StoreScope | null) {
             take: String(FILTER_OFFERS_LIMIT),
           })
         ).items,
-    ),
-  );
-}
-
-/**
- * The team for the assignee filter (`team.members.view`). A caller without it gets `undefined`, and the filter
- * offers Me and Unassigned alone. shortcut: first page of members only, a team beyond one page needs a search box.
- */
-export function useMemberOptions(scope: StoreScope | null) {
-  return useQuery(
-    storeQuery(
-      FILTER_MEMBERS_QUERY_KEY,
-      scope,
-      async (): Promise<readonly MemberOption[]> =>
-        (await api.query<{ readonly teamMembers: { readonly items: readonly MemberOption[] } }>(MEMBERS_QUERY))
-          .teamMembers.items,
     ),
   );
 }

@@ -35,7 +35,7 @@ export class AdjustPricesService {
         await this.ports.groups.update(tx, scope, group.id, { settings: settingsOfGroup(group), rates });
       }
       if (!input.includeCommunes) return;
-      const upserts = adjustCommunePrices(group.communeRates, selection, input);
+      const upserts = adjustCommunePrices(group.communeRates, group.rates, selection, input);
       if (upserts.length === 0) return;
       await this.ports.groups.writeCommuneRows(tx, scope, group.id, { upserts, removals: [] });
     });

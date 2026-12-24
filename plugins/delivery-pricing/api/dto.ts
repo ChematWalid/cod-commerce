@@ -29,5 +29,7 @@ export const toGroupDto = (group: FeeGroupRecord): DeliveryFeeGroup => ({
   createdAt: group.createdAt.toISOString(),
   updatedAt: group.updatedAt.toISOString(),
   rates: group.rates.map(wilayaRateView),
-  communeRates: group.communeRates.map(communeRateView),
+  communeRates: group.communeRates.map((row) =>
+    communeRateView(row, group.rates.find((rate) => rate.provinceCode === row.provinceCode) ?? null),
+  ),
 });

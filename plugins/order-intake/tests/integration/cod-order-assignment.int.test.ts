@@ -92,10 +92,24 @@ describe('cod order assignment', () => {
     });
   });
 
+  it('leaves a never-assigned order alone on an unassign, so the automatic path still assigns it (#586)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const order = await kit.seedOrder(a, a.stores[0]);
+
+    // Act and assert
+    const outcomes = await inTransaction(a, async (scope) => [
+      await writer().assign(scope, order.id, { assigneeId: null, at: AT, resetHops: true, onlyIfNeverAssigned: false }),
+      await writer().assign(scope, order.id, { ...AUTO, assigneeId: AGENT }),
+    ]);
+    expect(outcomes).toEqual(['unchanged', 'assigned']);
+  });
+
   it('stamps an unassign, so the automatic path leaves the order alone afterwards (m10)', async () => {
     // Arrange
     const { a } = fixtures;
     const order = await kit.seedOrder(a, a.stores[0]);
+    await setColumns(order.id, '"assigneeId" = $2, "assignedAt" = $3', [AGENT, LATER]);
 
     // Act
     const outcomes = await inTransaction(a, async (scope) => [

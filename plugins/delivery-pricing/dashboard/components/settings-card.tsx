@@ -1,13 +1,13 @@
+import { type CarrierFieldView, carrierIdOf, NO_CARRIER } from '@cod/plugin-merchant-shell/shell-api';
 import { FEE_GROUP_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { PRICING_NAME_TEST_ID } from '../constants';
+import { CARRIERS_FAILED_MESSAGE_ID } from '../model/list-view';
 import type { PricingForm } from '../model/pricing-form';
+import { CarrierLabel } from './carrier-label';
 import { FieldError, NumberField, SwitchField } from './form-fields';
-
-/** The only carrier choice until carriers exist (P5.S1, D3109). */
-const NO_CARRIER_VALUE = 'none';
 
 export interface EditorCardProps {
   readonly form: PricingForm;
@@ -38,20 +38,37 @@ function NameField({ form, errors, disabled, onChange }: EditorCardProps): React
   );
 }
 
-function CarrierField({ disabled }: { readonly disabled: boolean }): ReactNode {
+type SettingsCardProps = EditorCardProps & { readonly carriers: CarrierFieldView };
+
+/** The option's carrier; it cannot be changed, and stays as saved, while there is no list to choose from. */
+function CarrierField({ form, carriers, disabled, onChange }: SettingsCardProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  const options = carriers.kind === 'choose' ? carriers.options : [];
   return (
     <div className="grid gap-1">
       <Label htmlFor={id}>{i18n._('delivery-pricing.field-carrier')}</Label>
-      <Select value={NO_CARRIER_VALUE} disabled={disabled}>
+      <Select
+        value={form.carrierId ?? NO_CARRIER}
+        disabled={disabled || carriers.kind !== 'choose'}
+        onValueChange={(next) => {
+          if (next !== null) onChange({ carrierId: carrierIdOf(next) });
+        }}
+      >
         <SelectTrigger id={id} className="w-full">
-          <SelectValue>{i18n._('delivery-pricing.no-carrier')}</SelectValue>
+          <SelectValue>
+            <CarrierLabel carrierId={form.carrierId} carriers={carriers} />
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NO_CARRIER_VALUE}>{i18n._('delivery-pricing.no-carrier')}</SelectItem>
+          {[NO_CARRIER, ...options.map((option) => option.id)].map((value) => (
+            <SelectItem key={value} value={value}>
+              <CarrierLabel carrierId={carrierIdOf(value)} carriers={carriers} />
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
+      <FieldError shown={carriers.kind === 'failed'} messageId={CARRIERS_FAILED_MESSAGE_ID} />
     </div>
   );
 }
@@ -109,13 +126,13 @@ function OverweightFields(props: EditorCardProps): ReactNode {
   );
 }
 
-/** Name, carrier ("No carrier" until P5) and "Charge overweight to the customer" with its allowance and rate. */
-export function SettingsCard(props: EditorCardProps): ReactNode {
+/** Name, carrier and "Charge overweight to the customer" with its allowance and rate. */
+export function SettingsCard({ carriers, ...props }: SettingsCardProps): ReactNode {
   return (
     <div className="grid gap-4">
       <div className="grid gap-4 md:grid-cols-2">
         <NameField {...props} />
-        <CarrierField disabled={props.disabled} />
+        <CarrierField {...props} carriers={carriers} />
       </div>
       <OverweightFields {...props} />
     </div>

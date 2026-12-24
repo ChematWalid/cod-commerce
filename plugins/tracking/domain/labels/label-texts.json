@@ -1,0 +1,24 @@
+{
+  "headings": {
+    "carrier": { "fr": "Transporteur", "ar": "شركة التوصيل" },
+    "orderNumber": { "fr": "Commande", "ar": "الطلب" },
+    "date": { "fr": "Date", "ar": "التاريخ" },
+    "recipient": { "fr": "Destinataire", "ar": "المستلم" },
+    "phone": { "fr": "Téléphone", "ar": "الهاتف" },
+    "place": { "fr": "Wilaya / Commune", "ar": "الولاية / البلدية" },
+    "address": { "fr": "Adresse", "ar": "العنوان" },
+    "collect": { "fr": "Montant à encaisser", "ar": "المبلغ المطلوب" },
+    "opening": { "fr": "Ouverture du colis", "ar": "فتح الطرد" },
+    "items": { "fr": "Articles", "ar": "المنتجات" }
+  },
+  "openingAllowed": "Autorisée / مسموح",
+  "openingRefused": "Non autorisée / غير مسموح",
+  "unnamedItem": "Article",
+  "moreItemsOne": "+ {count} autre / + {count} أخرى",
+  "moreItems": "+ {count} autres / + {count} أخرى",
+  "unprintable": {
+    "fr": "Cette étiquette n'a pas pu être imprimée ici. Imprimez-la sur le site du transporteur.",
+    "ar": "تعذّرت طباعة هذا الملصق هنا. اطبعوه من موقع شركة التوصيل."
+  },
+  "none": "-"
+}

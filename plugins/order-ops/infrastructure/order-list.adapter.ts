@@ -10,7 +10,7 @@ import {
   type CodOrderTabCounts,
   listCallerOf,
 } from '@cod/plugin-order-intake';
-import type { OrderListQuery } from '@cod/shared';
+import { type OrderListQuery, type TrackingListQuery, trackingFilterOf } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
@@ -52,9 +52,16 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
   ) {}
 
   /** One page; `caller` stands in for the session's reach when given (the export worker's, which has no session). */
-  async page(ctx: RequestContext, query: OrderListQuery, caller?: ListCaller): Promise<CodOrderListPage> {
+  async page(
+    ctx: RequestContext,
+    query: OrderListQuery,
+    caller?: ListCaller,
+    tracking?: TrackingListQuery,
+  ): Promise<CodOrderListPage> {
     caller ??= await this.callerOf(ctx);
-    return translated(this.orders.page(asOperationContext(ctx), { caller, query, now: new Date() }));
+    const filter = tracking && trackingFilterOf(tracking, query.q);
+    const request = { caller, query, tracking: filter, now: new Date() };
+    return translated(this.orders.page(asOperationContext(ctx), request));
   }
 
   async counts(ctx: RequestContext, query: OrderListQuery): Promise<CodOrderTabCounts> {
@@ -67,9 +74,11 @@ export class OrderListAdapter implements OrderListPort<RequestContext> {
   }
 
   /** How many rows the query finds within the caller's reach, counted no further than `cap` (an export's size). */
-  async countUpTo(ctx: RequestContext, query: OrderListQuery, cap: number): Promise<number> {
+  async countUpTo(ctx: RequestContext, query: OrderListQuery, cap: number, tracking?: TrackingListQuery) {
     const caller = await this.callerOf(ctx);
-    return translated(this.orders.countUpTo(asOperationContext(ctx), { caller, query, now: new Date() }, cap));
+    const filter = tracking && trackingFilterOf(tracking, query.q);
+    const request = { caller, query, tracking: filter, now: new Date() };
+    return translated(this.orders.countUpTo(asOperationContext(ctx), request, cap));
   }
 
   private async callerOf(ctx: RequestContext): Promise<ListCaller> {

@@ -1,4 +1,4 @@
-import { PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierFieldView, PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -18,7 +18,9 @@ import {
 import type { ReactNode } from 'react';
 import { PRICING_ROW_TEST_ID } from '../constants';
 import type { FeeGroupSummaryDto } from '../dto';
-import { carrierLabelIdOf, type PricingRowAction, ROW_ACTION_LABEL_IDS, rowActionsOf } from '../model/list-view';
+import { useCarriers } from '../hooks/use-carriers';
+import { type PricingRowAction, ROW_ACTION_LABEL_IDS, rowActionsOf } from '../model/list-view';
+import { CarrierLabel } from './carrier-label';
 
 /** Hidden on a phone, so the name and the actions fit without a sideways scroll. */
 const WIDE_ONLY = 'hidden md:table-cell';
@@ -73,9 +75,15 @@ function HeaderRow(): ReactNode {
   );
 }
 
-function GroupRow({ group, ...props }: Omit<PricingTableProps, 'groups'> & { group: FeeGroupSummaryDto }) {
+interface GroupRowProps extends Omit<PricingTableProps, 'groups'> {
+  readonly group: FeeGroupSummaryDto;
+  readonly carriers: CarrierFieldView;
+}
+
+function GroupRow({ group, carriers, ...props }: GroupRowProps): ReactNode {
   const { i18n } = useLingui();
   const { formatDate } = useLocalFormat();
+  const carrier = <CarrierLabel carrierId={group.carrierId} carriers={carriers} />;
   return (
     <TableRow data-testid={PRICING_ROW_TEST_ID} data-group-id={group.id}>
       <TableCell className="font-medium break-words whitespace-normal">
@@ -83,9 +91,9 @@ function GroupRow({ group, ...props }: Omit<PricingTableProps, 'groups'> & { gro
           {group.name}
           {group.isPlatformDefault && <Badge variant="outline">{i18n._('delivery-pricing.platform-badge')}</Badge>}
         </span>
-        <PhoneDetails>{i18n._(carrierLabelIdOf(group.carrierId))}</PhoneDetails>
+        <PhoneDetails>{carrier}</PhoneDetails>
       </TableCell>
-      <TableCell className={WIDE_ONLY}>{i18n._(carrierLabelIdOf(group.carrierId))}</TableCell>
+      <TableCell className={WIDE_ONLY}>{carrier}</TableCell>
       <TableCell className={WIDE_ONLY}>{formatDate(group.createdAt, { dateStyle: 'medium' })}</TableCell>
       <TableCell className="text-end">
         <RowActions group={group} {...props} />
@@ -96,6 +104,7 @@ function GroupRow({ group, ...props }: Omit<PricingTableProps, 'groups'> & { gro
 
 /** The pricing options of the page: name, delivery agent, created and the row's actions (as captured). */
 export function PricingTable({ groups, ...props }: PricingTableProps): ReactNode {
+  const carriers = useCarriers(props.held);
   return (
     <Table>
       <TableHeader>
@@ -103,7 +112,7 @@ export function PricingTable({ groups, ...props }: PricingTableProps): ReactNode
       </TableHeader>
       <TableBody>
         {groups.map((group) => (
-          <GroupRow key={group.id} group={group} {...props} />
+          <GroupRow key={group.id} group={group} carriers={carriers} {...props} />
         ))}
       </TableBody>
     </Table>

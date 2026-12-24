@@ -8,14 +8,14 @@ MAX_PNG_BYTES=$((300 * 1024))
 
 ev_final_checks() {
   local t f secret id
-  for t in "$out"/api/*.md; do normalise_file "$t"; done
+  for t in "$out"/api/*.md; do [[ ! -e "$t" ]] || normalise_file "$t"; done # a session with screens only has none
   if command grep -rqE '^HTTP/1\.1 [^0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   if command grep -rqE '^HTTP/1\.1 [0-9]{3}[^ 0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   for f in "$out"/screens/*.png; do
     (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
   done
   ((${#session_tokens[@]} >= 2)) || fail "the redaction check would be vacuous"
-  ((${#quote_tokens[@]} >= 2)) || fail "the quote-token redaction check would be vacuous"
+  ((${#quote_tokens[@]} >= ${EV_MIN_QUOTE_TOKENS:-2})) || fail "the quote-token redaction check would be vacuous"
   for secret in "${secret_values[@]}" "$TURNSTILE_SECRET_KEY" "${turnstile_tokens[@]}" "$AUTH_TOKEN_SECRET" "$DEMO_OWNER_PASSWORD" \
     "$SUPERADMIN_PASSWORD" "${session_tokens[@]}" "${cookies[@]}" "${quote_tokens[@]}" "$demo" "$second" "$en"; do
     if command grep -rqaF -- "$secret" "$out/api" "$out/README.md"; then fail "a raw secret or token appears in $out"; fi

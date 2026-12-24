@@ -31,9 +31,14 @@ Rules that hold for every procedure:
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
 | A `Customers*` alert | [Customers](#customers) |
+| `QuoteToken*`, `UnresolvedDeliveryHigh` | [Quoting alerts](#quoting-alerts) |
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
-| `IntakeDeadLetterNonEmpty`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
-| `OutboxDeliveriesParked`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `CatalogImportFailing`, `CollectionsVersionCheckFailing` | [Catalog](#catalog) |
+| `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
+| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `ParcelTakeoverFaulted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
+| `ParcelLabelsFailing` | [Tracking](#tracking) |
+| `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -195,6 +200,32 @@ leak. After a leak: revoke first, then investigate.
 | pgBackRest cipher pass | Cannot change on an existing repository: create a new stanza/repository with the new pass, take a full backup, keep the old repository until its retention ends. |
 | gpg dump key | New key pair offline, import the public key, update `DUMP_GPG_RECIPIENT`; keep the old private key while old dumps are retained. |
 
+### Lost key-encryption key
+
+Only when a key of `TENANT_SECRET_KEKS` is gone for good: every vault and backup checked. A key that is merely missing
+from the configuration comes back by restoring it, and deleting first would lose the secrets for nothing.
+
+1. Make sure a new key is in the ring and is the active kid, and the lost kid is not ([Secret rotation](#secret-rotation)).
+2. Take a database backup.
+3. In `psql`, check that you have the right kid, and save who is affected (the deletes remove that list):
+
+```postgresql
+SELECT kid, count(*) FROM tenant_data_key GROUP BY kid;
+SELECT DISTINCT s."businessId", s.provider, s.ref FROM tenant_secret s
+  JOIN tenant_data_key k ON k.id = s."dataKeyId" WHERE k.kid = 'LOST_KID';
+```
+
+4. Type `BEGIN;`, then the two statements with `LOST_KID` replaced by the lost kid:
+
+```sql
+DELETE FROM tenant_secret WHERE "dataKeyId" IN (SELECT id FROM tenant_data_key WHERE kid = 'LOST_KID');
+DELETE FROM tenant_data_key WHERE kid = 'LOST_KID';
+```
+
+5. `COMMIT;` only if the row counts match step 3, else `ROLLBACK;`.
+6. Tell the merchants on the list to enter their carrier and ad credentials again: their integrations fail until then,
+   and `TenantSecretsUnreadable` no longer fires for them.
+
 ## Known failure behaviour
 
 Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops/chaos-local.md`). Short form:
@@ -232,7 +263,7 @@ Rules of the `cod-buying`, `cod-pipeline` and `cod-data-tier` groups of `ops/ale
 | `WebhookBacklog` (page, daytime) | An inbound webhook has waited more than 5 min in `inbound-webhooks`: parcel statuses go stale. | Worker up? Then the queue's failures in Bull Board; a provider that answers `bad-signature` on the "Platform signals" dashboard means its secret changed. |
 | `QueueOldestWaitingCritical`, `QueueOldestWaitingBulk` (notify) | A critical queue waits over 5 min, a bulk one over 30 min (`queue` names it). | Worker concurrency and long-running jobs on the Queues dashboard; check the pool's failed set and the circuit breaker log lines. |
 | `FailedJobsGrowth` (notify) | More than 100 jobs failed in an hour in a pool. | A provider outage or a poison message: open the failed set in Bull Board, read the last error, fix or retry in bulk. |
-| `SchedulerStalled` (page) | `outbox-sweeper` or `job-reconciler` has not succeeded for 3 intervals. | No worker, or a stuck task lock (clears at its timeout): worker logs for `Scheduled task <id> failed`. |
+| `SchedulerStalled` (page) | `outbox-sweeper`, `job-reconciler` or `carrier-poll-tick` has not succeeded for 3 intervals. Without `carrier-poll-tick`, polled carriers give no statuses. | No worker, or a stuck task lock (clears at its timeout): worker logs for `Scheduled task <id> failed`. |
 | `WorkerAbsent` (page) | No platform gauge from the worker for 10 min (the gauges come from the worker only). | Start or fix the worker container; nothing is lost, the backlog drains after. |
 | `ValkeyMemoryHigh` (notify), `ValkeyMemoryCritical` (page) | Valkey above 60 % (cache writes off) or 80 % (writes refused, queues stop). | Find what holds the memory: queue sizes on the Queues dashboard, the spool, big key sets (`MEMORY USAGE`); raise `maxmemory` only after that. |
 | `VisitorWritesShed` (notify) | Page views are dropped because Valkey is above half its `maxmemory`. | As above; analytics and live counts are incomplete until it falls. |
@@ -247,13 +278,35 @@ latency", "Honoured quote drift" and "Intake spool dead-letter" on "Is buying wo
 span `order_intake.submit` carries `result` only. `pricing_quote_mismatch_total` is something else: an order honoured at
 its token total although the history recompute differed.
 
+Where a submit spends its time: `intake_phase_duration_seconds{phase}` and the child spans `order_intake.<phase>`
+(`verify_token`, `buyer_snapshot`, `quote`, `gate`, `place`; "Intake phase latency p95"). `quote` is one engine quote and
+a submit makes two at once; `place` holds the stock-row locks; the worker's replays count too (`job`). Turnstile and the
+rate buckets are outside the phases. `quote_token_verifications_total{surface="intake",result}` counts the token checks,
+`intake_spool_replay_total{outcome}` the spool entries per replay run (`kept` again in each run that keeps one),
+`abandoned_checkout_events_total{outcome}` the sends past the store bucket, `visitor_flush_total{outcome}` the visits.
+
 | Alert | What it means | Do |
 |---|---|---|
 | `IntakeDeadLetterNonEmpty` (page) | An entry moved to the spool's dead-letter stream `{APP_ENV}:intake:spool:dead` (30 days): an order the buyer saw accepted (202) that was never written. | Read only the `dead` field of the entries (`XRANGE <key> - + COUNT 20` prints the whole entry, which holds the buyer's phone and address: never paste it). `unreadable` entries are a bug in the spool format; a token no hold can carry (`delivery_unresolved` and similar) is a store whose delivery was removed while Postgres was down. Contact the merchant with the entry's order details to enter it by hand from the dashboard, then `DEL` the stream once every entry is handled, or the alert keeps firing. File an issue for the cause. |
+| `IntakeSpoolReplayStalled` (notify) | The `intake-spool-replay` task (every 30 s) has not succeeded for 4 intervals: spooled orders would not be written. | Worker up? Then its logs for `Scheduled task intake-spool-replay failed` and the `order_intake.spool.replay` lines; a stuck task lock clears at its timeout. Check `intake_spool_length`: above 0, orders are waiting now. |
 | `IntakeQuoteMismatchRatio` (notify) | More than 1 % of submits over an hour answered 409 `QUOTE_MISMATCH` (at least 20 submits). | Prices, offers, delivery fees or stock changed under buyers: look at what the merchant edited in the last hour (a price import, a new offer). Many mismatches right after a deploy or key rotation point at quote token verification (`QUOTE_HMAC_*` ring). |
 | `IntakeRefusedSpike` (notify) | More than 5 % of submits over 30 min answered 403 (over a rate bucket and failed the gate). | The spam dashboard (hold reasons) and `spam_gate_decisions_total`: a flood from one source is fine (the gate is working); real buyers refused means a limit is too low (`intake-rate-limits.ts`) or a merchant rule is too wide. |
 | `IntakeLatencySlow` (notify) | The submit p95 has been over 600 ms (SLO) for 15 min. | Compare with the Postgres connections and lock waits (stock row locks under a flash sale, ADR 0009), then Turnstile latency (the verify call); the span `order_intake.submit` in traces shows the long ones. |
 | `CartQuoteLatencySlow` (notify) | The `cart-quote` route p95 has been over 250 ms (SLO) for 15 min. | Pricing reads: Postgres load first, then the offers and delivery tables; the p95 by route panel shows whether other routes are slow too. |
+
+## Quoting alerts
+
+Signals of pricing a cart (#552), panels "Quote ..." on "Is buying working?". Token checks are
+`quote_token_verifications_total{surface,result}`; the key id that signs is `quote_signing_key_info{kid}`.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `QuoteTokenBadSignatureSpike` (notify) | More than 10 tokens in 15 min failed their signature or named an unknown key id. | From one source it is forgery (rate limits apply, nothing to do). Otherwise check the api and storefront run the same `QUOTE_HMAC_*` ring. |
+| `QuoteTokenBadSignatureAfterRotation` (page) | The same, within 24 h of a new key id: the old key was probably removed before its tokens expired. | Put the previous key back in `QUOTE_HMAC_KEYS`, deploy, and remove it only after the quote TTL ([Secret rotation](#secret-rotation)). |
+| `QuoteTokenExpiredHigh` (notify) | Over 10 % of checked tokens in an hour were expired. | Check the hosts' clocks, then whether checkout or the intake spool got slow (a replay checks at the receipt time). |
+| `UnresolvedDeliveryHigh` (notify) | Over 50 delivery quotes in 30 min had no price; the panel shows the reason. | `no_default_group` or `no_group`: a store has no default pricing option. `not_offered` (a wilaya or method switched off) is on the panel only. `unreadable_weight`: catalog reads. `unknown_town`: geo data and the storefront commune list differ. |
+
+The offer code and limit panels count priced quotes, not buyers: one code counts on each re-quote and again at intake.
 
 ## Platform alerts
 
@@ -263,15 +316,145 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 |---|---|---|
 | `OutboxDeliveriesParked` (notify) | A consumer ended an outbox delivery `parked` in the last 15 min (`outbox_deliveries_total{result="parked"}`; `consumer` is on the dashboard). The event will not retry by itself. | Find `Outbox delivery <id>:<consumer> of business <id> parked (<code>)` in the worker logs: the code says why. A parked delivery is final: fix the cause, repair the affected data by hand and note it in the incident log. A consumer parking every event is a poisoned consumer: fix it before the backlog grows. |
 | `PartitionMaintenanceStalled` (notify) | `partition-maintenance` (daily 02:00 UTC) has not succeeded for 26 h. Partitions are not premade; inserts into the outbox and webhook tables fail when the last premade day ends (7 days). | Worker logs for `Scheduled task partition-maintenance failed` and the per-table lines; fix the cause (a migration lock, a role without `CREATE`); the task runs again at its next schedule. You have days, not hours, but do not wait. |
-| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`; `account-token-purge` has no heartbeat yet, see its issue) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
+| `RetentionPurgeStalled` (notify) | A purge that keeps buyer data to its retention missed two daily runs (`abandoned-checkout-purge`, `inbound-webhook-key-purge`, `label-file-expiry`, `parcel-action-purge`, `account-token-purge`) or three 10 min runs (`visitor-session-purge`); `task` names it. Data stays past its policy. | Worker logs for the task id; the purges are safe to repeat and resume. If a table grew past its cap check the `PostgresDiskGrowthFast` signals too. |
 | `KekRotationStalled` (notify) | `tenant-secret-kek-rotation` (daily 03:30 UTC) has not succeeded for 26 h. Data keys are not re-wrapped under the current key; nothing breaks while the old key stays in the ring. | Worker logs for `Data key cannot be re-wrapped` and the task failure; do not retire the old key until a run succeeds ([Secret rotation](#secret-rotation)). |
+| `TenantSecretsUnreadable` (notify) | A stored secret of `provider` did not open (`secrets.read_failed` lines name the business and ref): its key left the ring, or the row was altered. | Put a missing key back in `TENANT_SECRET_KEKS`. Only if it is lost for good: [Lost key-encryption key](#lost-key-encryption-key). If the data key still opens, the business types that one credential again. |
+| `KekRewrapFailing` (notify) | A data key was not re-wrapped under the active key; the job retries. | Worker logs for `Data key cannot be re-wrapped` (business and kid). Keep the old key in the ring until `kek_rewrap_pending` is 0. |
 | `CollectionsReconcileStalled` (notify) | The nightly `collections-reconcile` (01:30 UTC) has not succeeded for 26 h; automatic collections may drift from the catalog. | Worker logs for `Store reconcile job dropped` and the task failure; the next successful run repairs the memberships. |
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
+| `SnowflakeLeaseLost` (page) | A process found another owner on its worker id lease (`tenancy_snowflake_lease_events_total{event="lost"}`). It takes a new id at once. | Read the `tenancy.snowflake.lease_lost` line and check Valkey (restart, eviction, failover). Restart the process if `lease_failed` lines follow. |
+| `HostInvalidationFailing` (notify) | Deleting or publishing a store's cached host failed (`tenancy_host_invalidation_failures_total`). | Check Valkey; `tenancy.host_invalidator.*` lines name the step. It retries for about 30 s, then the entry lives until its TTL (1 day). |
+| `JobFailureRatioHigh` (notify) | The queue's runs fail (`jobs_runs_total`); `queue` names it. | Worker logs for that job; the failed set in the dashboard's Scheduled tasks and jobs view. `exhausted` runs do not retry by themselves unless a reconciler owns the row. |
+| `BreakerOpenLong` (notify) | A provider failed, and failed again at each probe, more than 5 times in 15 min; `breaker` names it. | Check the provider's status and the `jobs.breaker.opened` lines. Nothing to restart: the breaker closes at the first successful probe. |
+| `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
+| `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
+| `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
+| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` needs the reconciler or a repair by hand. |
+| `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
+| `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
+| `ProjectionLagHigh` (notify) | More than 10 % of product changes took over 1 min to reach the storefront's projection, for 10 min. | Depth and age of the `catalog-effects` queue; a bulk import or rebuild usually ends by itself. |
+| `StorefrontServerErrorRate` (page, daytime) | More than 2 % of the storefront's requests answered 5xx for 5 min (`storefront_request_duration_seconds`). | The dashboard's latency panel names the route. Check the api and Valkey, then Sentry for the render error. Roll back if it follows a deploy. |
 
 Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
-(`bad-signature` per provider after a carrier changes its secret) and `job_reconciler_requeued_total{queue}`.
+(`WebhookSignatureFailures` watches `bad-signature` only; `no-secret` is an account whose merchant has not saved the
+webhook secret yet) and `job_reconciler_requeued_total{queue}`.
+
+## Auth and access
+
+Rules of the `cod-access` group; dashboard "Auth and access" (`auth.json`). No label or log line carries an address, an e-mail or a token.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `AuthLockoutSpike` (notify) | More than 30 logins refused by a lockout or a limit in 15 min. | Compare `auth_logins_total` by result: many `bad_credentials` with it is stuffing. Check the edge firewall logs and block the source there; `auth.login.locked` lines count the lockouts. |
+| `AuthEmailFailing` (page, daytime) | More than 10 account email attempts failed in 15 min, and most attempts fail. | Read the `auth.email.failed` lines (`reason`). Check the SMTP provider and its settings; queued emails retry, a user can ask again after. |
+| `OAuthProviderFailing` (notify) | More than 5 code exchanges with a provider failed in 15 min. | Read the `auth.oauth.failed` lines (`reason`, `status`). Check the provider status, the client secret and the redirect address. Password login still works. |
+| `TurnstileUnavailable` (notify) | Turnstile did not answer, or refused our secret, more than 3 times in 10 min (`surface`). | `result="unavailable"`: check the provider status; sign-ups are let through meanwhile, watch the spam holds. `result="secret_rejected"`: every check is refused, fix `TURNSTILE_SECRET_KEY`. |
+| `RateLimiterFailingOpen` (notify) | Valkey is unreachable and policies that fail open allow every request. | Fix Valkey first ([Known failure behaviour](#known-failure-behaviour)). Login and token policies keep limiting from memory. |
+
+## Carriers and dispatch
+
+Signals of `plugins/carriers` (P5.S1): dashboard "Are parcels moving?" (`ops/grafana/dashboards/delivery.json`),
+alerts in the `cod-delivery` group. Metrics carry the catalogue key of the carrier system and closed codes; the logs
+carry ids: `carriers.dispatch.{started,succeeded,failed,put_off,not_queued,answer_unsaved,refused,give_up_failed}`,
+`carriers.takeover.{taken,left_outdated,faulted}`, `carriers.call.faulted`,
+`carriers.breaker.open` and `carriers.account.auth_failed`. No line holds a buyer value, a carrier's wording or a
+credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row was over or had its number; look its
+`reference` up in the carrier's portal, and cancel it there unless the order's parcel is that one.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `DispatchFailureRatioHigh` (notify) | For 15 min more than 20 % of a carrier system's parcels failed for a carrier or platform reason (`carrierUnavailable`, `carrierNoAnswer`, `carrierRateLimited`, `carrierRejected`), with at least 5 parcels. | On the dashboard, the reason and the call results say which. `unavailable` / `no_answer` and `carriers.breaker.open`: the carrier is down or slow, tell the merchants to dispatch again later (orders stay Confirmed). `carrierNoAnswer` may mean the carrier has the parcel: the merchant checks its portal before sending again. `rate_limited`: check the system's limit in `plugins/carriers/data/catalogue.json`. `carrierRejected` or `carriers.call.faulted`: the adapter and the carrier's API disagree, read the class name and fix forward. |
+| `DispatchStuck` (notify) | A parcel has been `dispatching` for over 10 min. | Find it: `SELECT id, "businessId", "carrierAccountId", attempts, "callStartedAt", "nextAttemptAt", "trackingNumber" IS NOT NULL AS accepted FROM parcel WHERE state = 'dispatching' ORDER BY "stateAt" LIMIT 20;`. Worker up (`WorkerAbsent`)? The `dispatch` queue and `job-reconciler` on "Queues"; the `carriers.dispatch.put_off` lines name why (`why`). `create_grace`: the carrier says it has no parcel too soon after a create that got no answer; the job asks again when `createGraceSeconds` (`packages/shared/src/carriers/limit-data.json`) is over, and at most five calls later the parcel ends by itself. `not_reached` (the carrier was down while its towns were read) and `breaker_open` (the account's breaker is open): nothing was sent; the job tries again after 60 to 120 s, five tries at most, then ends as `carrierUnavailable`. That takes 4 to 8 minutes, so an outage alone does not raise this alert. A parcel the carrier was never called about, whose attempts keep failing on our side, ends by itself after 15 minutes as `dispatchFailed` (the order's reads are the thing to fix, see `OrderReadModelDrift`); `carriers.dispatch.give_up_failed` says it could not be ended either. `accepted` true: the carrier has the parcel and only our own save fails, so fix that error; never set the row to `failed` by hand, or the order could be sent twice. An order cancelled by hand meanwhile does not hold its parcel up: it ends `dispatched` with its tracking number on the Cancelled order, the order page warns of it, a `carriers.dispatch.order_not_shipped` line names the ids and the order's state (`heldIn`), and `dispatch_attempts_total{result="succeeded",reason="orderNotShipped"}` counts it; the merchant calls the parcel back in the carrier's own portal. |
+| `ParcelTakeoverFaulted` (notify) | Within an hour, asking a carrier about an unconfirmed parcel failed on our side (`parcel_takeovers_total{result="faulted"}`). | `carriers.takeover.faulted` names the parcel and the error class; fix forward. The task asks again. |
+| `CarrierTasksStalled` (notify) | `carrier-price-sync` (every minute) has not succeeded for 15 min, or `carrier-parcel-takeover` (every 5 min, runs up to 30 min) for 45 min. | Worker up? Its logs for `Scheduled task <task> failed`; a stuck task lock clears at its timeout. |
+| `CarrierAuthRefused` (notify) | Within an hour a carrier system refused our login at least 3 times (`carrier_call_duration_seconds_count{result="auth"}`). | `carriers.account.auth_failed` names the account. One account: the merchant types the credentials again. Many: the carrier changed its sign-in; compare `plugins/carrier-<system>/API-SOURCE.md`. |
+| Unconfirmed parcels | The task `carrier-parcel-takeover` and unknown webhook numbers ask the carrier about parcels whose create got no answer (`parcel_takeovers_total`, panel "Unconfirmed parcels found"). | `taken_outdated`: the parcel moving at the carrier may be of an older version of the order, so tell the merchant to check the amount in the carrier's portal. `left_outdated`: the same, not yet moving; the merchant cancels it there or keeps it. `takeover.faulted` is a fault of ours, read the class name. |
+| `CarrierAdapterProblems` (notify) | Within an hour at least 5 answers of a carrier system could not be used (`carrier_adapter_problems_total`, P5.S4). `answer_unreadable`: a status or shape the adapter does not know. `place_unmatched`: a commune (or the departure wilaya) that is not in the carrier's lists by name, or is there twice; its parcels fail as `townUnavailable`, which `DispatchFailureRatioHigh` does not count. `price_unreadable`: a price that is no whole amount above 0. | The `carriers.adapter.problem` lines give the `operation` and the HTTP `status`; they never hold the answer. `create` or `find`: parcels may exist at the carrier without us knowing, so stop new ones first: switch the flag `experimental-carriers.enabled` off ("Feature flags", or the business's override). That stops new connections, new credentials and new parcels; lookups, cancels and tracking go on. Then compare the API with `plugins/carrier-<system>/API-SOURCE.md` and fix forward. Maystro cannot look a parcel up: its unanswered creates (`carrierNoAnswer`) are checked by hand in its portal before anyone dispatches again. Maystro's `create` also covers making its products. `place_unmatched`: find the spelling the carrier uses and correct the name in geo. A 403 while a merchant connects also counts here (`operation: check`): the account is saved unchecked. |
+| `CarrierFeeAdded` (notify) | A carrier's answer to a create named a delivery fee on a parcel we sent with none (`problem="fee_added"`, P5.S7, today Elogistia only). The parcel exists, and its buyer may be asked for more than the order's total. | Stop new parcels first: switch the flag `experimental-carriers.enabled` off. Look the parcel up in the merchant's Elogistia portal: what does the courier collect? If it is more than the order's total, the merchant corrects or cancels it there. Then fix `paramsOf` in `plugins/carrier-elogistia/domain/parcel-params.ts` (D5700). |
+| `CarrierPriceSyncFailing` (notify) | Within 6 hours at least 10 price syncs of a carrier system got no usable prices (`carrier_price_syncs_total`, P5.S4). `unavailable`: no answer, tried again every 15 minutes (a sign-in that could not be checked: daily). `no_prices`: the carrier gave none, usually a wrong departure wilaya. `faulted` (`carrier_system="unknown"`): a fault of ours. `unusable`: prices that cannot be written. `rate_limited`, `auth` and `unused` do not count. The fee groups keep their last prices, so quotes go on. | The `carriers.price_sync.ended` lines name the `accountId` and `result`; `carriers.price_sync.faulted` is a fault of ours. One account: its merchant sees the reason on the Carriers tab. Every account of the system: the carrier is down (see `carrier_call_duration_seconds` and `BreakerOpenLong`), or its API changed (see `CarrierAdapterProblems`). Nothing syncs at all: the task `carrier-price-sync` runs every minute in the worker; look at `scheduler_task_runs_total{task="carrier-price-sync"}`. |
+| `WebhookSignatureFailures` (notify) | Within an hour at least 3 webhooks of `provider` were refused with 401 because their signature did not match the account's secret (`inbound_webhooks_total{result="bad-signature"}`, issue 557). Those accounts get no statuses, silently. | The `Inbound webhook refused: provider=… account=… outcome=bad-signature` lines name the account. One account: its webhook secret is mistyped or was changed at the carrier (one never saved counts as `no-secret`, without an alert); the merchant types it again in the carrier account. Every account of the provider: the carrier changed how it signs; compare `plugins/carrier-<provider>/API-SOURCE.md` and fix forward. Never accept an unsigned webhook meanwhile. |
+| `InboundWebhookFailures` (notify) | Within an hour at least one stored webhook of `provider` ended `failed`: its 10 attempts are used up, or the reconciler found it with none left (`inbound_webhook_processing_total{result="failed"}`, issue 557). Its statuses are not applied, unless `lastError` says `webhooks.prepare-incomplete`: then the known events were applied. Only a webhook with a valid signature gets this far. | The worker's `Inbound webhook … failed: …` lines name the id and the error class; `SELECT "id", "receivedAt", "provider", attempts, "lastError" FROM inbound_webhook WHERE status = 'failed' ORDER BY "receivedAt" DESC LIMIT 20;` lists them (never paste `payload`: it holds buyer data). One error on every row: our handler or the carrier's format changed, fix forward. A failed row does not run again by itself; the carrier's next event or poll brings the parcel up to date. |
+| `WebhookAckSlow` (notify) | For 15 min the p99 of the answer to a verified webhook has been over 1 s (`inbound_webhook_ack_seconds`, at least 20 answers in 15 min). A carrier that gets no answer in time sends again, and may switch the webhook off. Refused requests are not timed. | The span `webhook.receive` in the traces shows where the time goes: the account lookup, the signature, one transaction or the job's queueing. Postgres first (`PostgresConnectionsHigh`, lock waits), then Valkey. |
+| `WebhookKillSwitchOn` (notify) | The flag `inbound-webhooks.enabled` has been off for 5 min (`webhooks_kill_switch_state` is 1): every webhook gets 503 with `Retry-After` and nothing is stored. | Someone switched it off on purpose: ask who and why. Switch it on again as soon as the cause is fixed; carriers give up after their own number of retries, and what they gave up on is lost. Flags that cannot be read count as on for the gateway and leave the gauge without a value. |
+
+Webhook signals without an alert (issue 557, panels on "Platform signals"): `inbound_webhook_processing_seconds{provider}`
+(receipt to handled, retries included; SLO p95 under 2 min), `inbound_webhook_backlog` (stored, not yet handled;
+`WebhookBacklog` watches their waiting time) and `internal_only_rejections_total{reason}` (calls the internal-only guard
+refused). Strangers can raise the last one at will, so it never alerts; `StorefrontStoreRefusalsHigh` covers a key
+mismatch of our own. `webhook.process` is a child of `job.run`, whose link leads to the `webhook.receive` that queued it.
+
+The Ecotrack systems (`ecotrack`, `dhd`, `anderson`, `tsl`, `navex`, `48hr`, `packers`, P5.S5) share one adapter and log
+the lines above under their own `system`; they send no webhook, so `tracking.poll.*` tells of their statuses. For
+`ecotrack` the merchant types the address of the platform, and the account is saved even when that is wrong:
+`carriers.account.credentials_checked` then says `unchecked`. Reason `carriers.unavailable`: no public server is there.
+Reason `carriers.no-answer` with `carriers.adapter.problem` (`operation: check`): a server answers that is no Ecotrack
+platform. One account: the merchant corrects the address and types the token again. Every account of a brand: its host
+in `plugins/carrier-ecotrack/data/systems.json` is wrong (none is confirmed yet), fix it there.
+
+`order_db_conflict_total{flow,outcome}` (panel "Order lock conflicts" on "Platform signals", no alert): an order write
+lost a lock race (`flow` is `checkout` or `action`; the `order_db_conflict` line adds the SQLSTATE). `retried` is normal
+under load; a steady `gave_up` (the caller got the error) means two flows take locks in different orders: compare the
+flow with `ORDER_LOCK_ORDER` (`@cod/shared`), and check `pg_stat_activity` for a transaction holding rows for long.
+
+## Catalog
+
+Signals of `plugins/catalog-import`, `catalog-packs` and `collections-rules` (issue 551): dashboard "Catalog"
+(`ops/grafana/dashboards/catalog.json`), alerts in the `cod-catalog` group. Metrics carry kinds and outcomes only; the
+log events (`catalog_import.job.{failed,dropped}`, `collections.recompute.{failed,dropped}`) carry job ids and codes.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `CatalogImportFailing` (notify) | More than 2 import or export jobs (`kind`) failed in 30 min. | Read the `catalog_import.job.failed` lines. `job-store-unavailable`: the store is archived or suspended. Otherwise find the error of that job id in Sentry and Bull Board (`imports-exports`); a stalled worker shows on "Queues". |
+| `CollectionsVersionCheckFailing` (notify) | A process could not queue the reconciles of collections built with an older rule format. | Check Postgres and Valkey, then restart the process (the check runs at boot; the alert holds until then). The nightly reconcile covers every store meanwhile. |
+
+## Tracking
+
+Signals of `plugins/tracking` (P5.S2): the same dashboard (`delivery.json`), alerts in `cod-delivery`. Logs carry ids and
+codes only: `parcel.event.{failed,after_terminal}`, `parcel.undispatch.{failed,conflict}`, `parcel.late_scan.failed`,
+`tracking.parcel_action.settled` (settled in the request) and `carriers.parcel_action.ended` (settled by the worker).
+The daily `parcel-action-purge` deletes the requests that ended over 30 days ago (`plugins/carriers/data/retention.json`).
+Spans `tracking.apply_event`, `tracking.undispatch`, `tracking.labels`, `tracking.poll`.
+Carriers without webhooks are polled (P5.S5): `carrier-poll-tick` queues one job per account on `carrier-polling` every
+5 minutes. `tracking.poll.unanswered` (warn: `businessId`, `accountId`, `system`, `result`, `why`) is a question without
+an answer; `tracking.poll.faulted` (error) a parcel whose answer we could not apply.
+Label PDFs are jobs on `documents` (`parcel_label_job`): `parcel.labels.failed` names the error class of a run (3 tries),
+`parcel.labels.not_queued` a job the reconciler queues again within minutes, `parcel.labels.pdf_unusable` why a
+carrier's PDF is not printed (`reason`: `too_large`, `job_too_large`, `too_many_pages`, `unpacks_too_large`, `unreadable`,
+`crashed` or `timeout`; `bytes`; the limits are in `plugins/tracking/domain/constants.ts`). The others are printed, and a
+page names the one that is not; a `TypeError` on every label points at our own code. Carriers' PDFs are read in a process
+of their own (`label-join.process.js`), which may end without harm to the worker. The
+daily `label-file-expiry` deletes our own PDFs and their jobs after 7 days
+(`plugins/tracking/domain/labels/label-files.json`); `parcel.labels.expiry_failed` names a file the store would not
+delete, tried again the next day. Carrier labels under `documents/` are never touched.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ParcelActionStuck` (notify) | An undispatch, validation or refresh has been open over 10 min. | `SELECT "id", "businessId", "kind", attempts, "nextAttemptAt", "createdAt" FROM parcel_action WHERE status = 'open' ORDER BY "createdAt" LIMIT 20;`. Worker up (`WorkerAbsent`)? Check the `dispatch` queue, `job-reconciler` and the `carriers.parcel_action.put_off` lines (`why`). |
+| `UndispatchFailing` (notify) | More than 3 undispatches or validations failed in 30 min (`kind` names which). | The `reason` label names why: `carriers.no-answer` (carrier down, safe to ask again), `tracking.settle-failed` (the carrier cancelled but our own save fails: fix that error; see `parcel.undispatch.failed`). `parcel.undispatch.conflict` (delivered or returned first) is expected and not counted. |
+| `CarrierPollFailing` (notify) | For 15 min, over 1 h, at least 10 status questions to a carrier system failed (`carrier_polls_total{result="failed"}`: no answer or unavailable) and they are more than half of those answered or failed. Its parcels keep their old statuses; each is asked again later and later, up to 6 h apart. | `tracking.poll.unanswered` names the account and `why`. Every account: the carrier is down or slow (see `carrier_call_duration_seconds` and `BreakerOpenLong`). Due parcels: `SELECT "id", "businessId", "carrierAccountId", "nextCheckAt", "lastCheckedAt", "failedChecks" FROM parcel WHERE state = 'dispatched' AND "trackingStatus" NOT IN ('delivered', 'returned') AND "carrierDeletedAt" IS NULL AND "nextCheckAt" <= now() ORDER BY "nextCheckAt" LIMIT 20;`. Nothing to reset: polling goes on by itself. |
+| `CarrierPollParcelsLost` (notify) | Over 6 h at least 20 checked parcels of a carrier system got no status (`carrier_polled_parcels_total`, `missing`: not in the answer; `unknown`: the carrier says it has no such parcel; `failed`: applying it threw), more than a fifth of those checked. | `failed`: a fault of ours, read `tracking.poll.faulted` (`parcelId`, error class) and fix forward. `missing` or `unknown`: check in the carrier's portal that the parcels exist and the account is the one that sent them: `SELECT "id", "businessId", "carrierAccountId", "failedChecks", "unknownChecks", "lastCheckedAt", "nextCheckAt" FROM parcel WHERE "failedChecks" + "unknownChecks" > 0 AND "carrierDeletedAt" IS NULL ORDER BY "failedChecks" + "unknownChecks" DESC LIMIT 20;`. After four `unknown` in a row, 6 h apart, a parcel is no longer polled and the merchant sees "No longer at the delivery company". If a carrier said so wrongly, `UPDATE parcel SET "carrierDeletedAt" = NULL, "unknownChecks" = 0, "nextCheckAt" = NULL WHERE …` starts the polls again; a merchant does the same with "Refresh status". |
+| `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
+| `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? A run fails when any business fails: search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
+| `ParcelLabelsFailing` (notify) | More than 2 label requests or job runs failed on our side in 30 min (`parcel_labels_total{outcome="failed"}`; one job has 3 tries). Refusals do not count (`parcel.labels.refused` has the code). | `parcel.labels.failed` names the error class. Check object storage, `parcel.labels.pdf_unusable` and the `documents` queue. |
+
+## Returns and exchanges
+
+Signals of `plugins/returns` (P5.S3): panels on `delivery.json`, alerts in `cod-delivery`. Logs carry ids, codes and
+counts only: `returns.opened`, `returns.open.{refused,failed,skipped}`, `returns.processed`,
+`returns.process.{refused,failed}`, `returns.exchange.{placed,refused,failed,conflict}`. Spans `returns.process`,
+`returns.exchange`. A refusal is counted as `outcome="refused"` and is not a fault.
+
+Returns are opened by the `returns-open` outbox consumer. It is covered by the outbox alerts of "Platform alerts":
+`OutboxConsumerFailingRatio` (`consumer="returns-open"`, from 10 attempts in 15 min), `OutboxDeliveriesParked` (a
+malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ReturnOpenFailing` (notify) | More than 2 returns could not be opened because of a fault in an hour (`returns_opened_total{outcome="failed"}`). | `returns.open.failed` names the order, the kind and the error class. The consumer retries; a return opened by hand is asked for again once fixed. |
+| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
 
 ## Order operations
 
@@ -350,5 +533,6 @@ a stale projection never lets a banned buyer order.
 |---|---|---|
 | `CustomersProjectionFailing` (notify) | More than 5 projection deliveries threw in 15 min, for 15 min (`customers.projection.failed`, with `outboxId`, `topic`, `attempt`, `errorClass`). Lists and records go stale; the outbox retries each delivery. | Check Postgres (lock timeouts on `cod_customer`, pool) and the error class in Sentry. Once fixed, the retries catch up; anything parked (`customers.projection.parked`) or exhausted is repaired by the nightly rebuild, or run the `customers-rebuild` task by hand. |
 | `CustomersBlockCancelsFailing` (notify) | A block with "also cancel unshipped orders" could not cancel some orders (`customers.block.cancel_failed`, with `codOrderId` and `errorClass`). The ban stands. | Find the orders by id; tell the merchant to cancel them from the order page before they ship (an order that moved on is not cancellable, which is expected). |
+| `CustomersBlockAuditLost` (notify) | A block or unblock committed but its activity row failed three times (`customers.block.audit_failed`, with `businessId`, `customerId`, `action`, reason and counts). The ban or unban stands. | Check the database health at that time; tell the merchant what changed. Who did it is in the request's access log at the same time. |
 | `CustomersRebuildStalled` (notify) | The nightly `customers-rebuild` (02:30 UTC) has not succeeded for over 50 h. Counts drift from orders (edited phones, parked events). | Check the worker logs for `Scheduled task customers-rebuild failed` and `customers.rebuild.failed` (per business, `businessId`, `errorClass`); a single business failing does not fail the run (`customers_rebuild_businesses_total{outcome}` counts them). A platform too big for one run stops after 50 min and resumes after the last finished business the next night (`customers.rebuild.done` says `stopped: true`). |
 | `CustomersRebuildNeverFinishes` (notify) | Three or more nightly `customers-rebuild` runs in four days stopped at their 50 min budget and none reached the last business (`customers_rebuild_runs_total{outcome=stopped|complete}`). The businesses after the stop are not reconciled; the events keep counts current. | Usually Valkey lost the place (the run restarts from the first business each night): check Valkey and the key `{APP_ENV}:customers-rebuild:cursor`. Otherwise one business or the platform outgrew the budget: raise `CUSTOMER_REBUILD_BUDGET_MS` and the task timeout together, or shard the rebuild per business (D4931). |

@@ -1,4 +1,4 @@
-import { type BusinessId, DELIVERY_PRICING_ERROR_CODES, DomainError, type StoreId } from '@cod/shared';
+import { type BusinessId, DELIVERY_PRICING_ERROR_CODES, DomainError, type Snowflake, type StoreId } from '@cod/shared';
 import { CONVERGE_REPORTED_FAILURES } from './constants';
 
 const C = DELIVERY_PRICING_ERROR_CODES;
@@ -27,7 +27,15 @@ export class DeliveryFeeGroupInUseError extends DomainError {
   }
 }
 
-/** A carrier id no carrier of the store holds: every non-null id until P5.S1 (D3109). */
+/** The group was written since the client read the prices it saves, so the save would bring old ones back (issue 360). */
+export class StaleFeeGroupError extends DomainError {
+  readonly code = C.STALE;
+  constructor(readonly groupId: Snowflake) {
+    super('The delivery fee group changed since it was read');
+  }
+}
+
+/** A carrier id that is no live carrier account of the business (D3109, issue 622). */
 export class DeliveryCarrierNotFoundError extends DomainError {
   readonly code = C.CARRIER_NOT_FOUND;
   constructor() {

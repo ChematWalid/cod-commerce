@@ -3,7 +3,11 @@
 # tsconfig at once and ran out of heap on GitHub runners. Each workspace under apps/, packages/ and plugins/ is
 # its own chunk, then a last chunk lints `.` minus those workspaces, so the chunks together cover exactly `.`
 # with the same config, ignores and flags. Every chunk runs even after a failure; the exit code reports any.
+# An argument "i/n" lints only every n-th chunk from the i-th, so CI can run the chunks in n jobs.
 set -uo pipefail
+
+shard=${1:-1/1}
+index=0
 
 cd "$(dirname "$0")/../.."
 
@@ -15,6 +19,7 @@ failed=()
 lint_chunk() {
   local name=$1
   shift
+  if ((index++ % ${shard#*/} != ${shard%/*} - 1)); then return; fi
   echo "eslint: ${name}"
   if ! "${ESLINT[@]}" --cache-location ".eslintcache-${name//\//-}" "$@"; then
     failed+=("$name")

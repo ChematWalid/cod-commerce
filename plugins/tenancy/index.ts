@@ -6,10 +6,13 @@ export { platformStaffPermission, tenantBusinessPermission } from './api/permiss
 export { TenantScoped } from './api/tenant-scoped.decorator';
 export { TenantGuard } from './api/tenant.guard';
 export { StorefrontStoreGuard } from './api/storefront-store.guard';
+export { type MemberRef, MemberContexts } from './api/member-contexts';
 export { StorefrontStoreContexts } from './api/storefront-store-contexts';
 export { StorefrontCtx, StorefrontScoped } from './api/storefront-ctx.decorator';
-export { storefrontStoreOf } from './api/storefront-store-of';
+export { findStorefrontStore, storefrontStoreOf } from './api/storefront-store-of';
 export { StorefrontStoreRefusedError } from './api/storefront-store-refused.filter';
+// Every plugin's REST and GraphQL error mapping keeps the text of a server fault out of the logs this way (#593).
+export { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from './api/server-fault';
 export type { StorefrontStoreContext } from './domain/storefront-store';
 export {
   ID_GENERATOR as SNOWFLAKE_ID_GENERATOR,
@@ -34,6 +37,7 @@ export {
   type BusinessSummary,
   type StoreDeliveryLink,
 } from './domain/ports/business-store-directory.port';
+export { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 export { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 export { type StoreSettings, StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 export type {
@@ -56,6 +60,7 @@ export { ownerRolePermissions } from './infrastructure/owner-role-permissions';
 export { OrderNumberService } from './infrastructure/order-number.service';
 export type { HostStoreRow } from './domain/ports/host-store-lookup.port';
 export { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
+export { isUniqueViolation } from './infrastructure/unique-violation';
 export { RequestTenantScope, requestContextOf } from './infrastructure/request-tenant-scope';
 export { TenantContextResolver } from './infrastructure/tenant-context.resolver';
 export { TenantRepository, TenantRepositoryFactory, tenantQuery } from './infrastructure/tenant-repository';

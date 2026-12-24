@@ -61,8 +61,9 @@ Light: canvas `oklch(0.965 0.004 100)` (warm off-white), raised cards white, ink
 pill), brand green `oklch(0.47 0.1 165)` for brand marks, accents and the focus ring, hairline borders
 `oklch(0.89 0.004 100)`. Dark: canvas `oklch(0.16 0.004 160)`, raised `oklch(0.21 0.004 160)`, primary near-white,
 brand green lifted to `oklch(0.72 0.12 165)`. The dashboard's radius scale is fixed by its own design tokens (the
-`radius` override only reaches a few controls). Status colours (success, warning, destructive, info) keep the dashboard's defaults, which
-already pass AA in both schemes.
+`radius` override only reaches a few controls). Status dots are 3:1 or more on the canvas and on a card in both schemes, so
+`DASHBOARD_THEME` sets the defaults that were not, plus an orange (`chart-5`) and a pink (`chart-4`); status words in a
+badge use the subtle foregrounds (4.5:1). `apps/server/tests/unit/dashboard-theme.test.ts` measures both.
 
 ## 3. Typography
 

@@ -1,5 +1,8 @@
 import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
+import { CarriersPlugin } from '@cod/plugin-carriers';
+import { ReturnsPlugin } from '@cod/plugin-returns';
+import { TrackingPlugin } from '@cod/plugin-tracking';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
@@ -29,12 +32,12 @@ import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { parseQuoteKeys, quoteKeyRing } from '@cod/shared/quote-keys';
 import { DashboardPlugin } from '@vendure/dashboard/plugin';
-import { HardenPlugin } from '@vendure/harden-plugin';
 import { BullMQJobQueuePlugin } from '@vendure/job-queue-plugin/package/bullmq';
 import { DefaultSchedulerPlugin, RedisCachePlugin, type VendureConfig } from '@vendure/core';
 import { authEmailTemplates } from '../email';
+import { apiHardeningPlugins } from './api-hardening.config';
 import { assetServerPlugin } from './asset-storage.config';
-import { isDeployed } from './deployed-env';
+import { CARRIER_ADAPTER_PLUGINS } from './carrier-plugins';
 import { MigrateNoSchedulerPlugin } from './migrate-no-scheduler.plugin';
 import { observabilityPlugins } from './observability.config';
 import { storefrontTargetOf } from './storefront-revalidate-env';
@@ -49,27 +52,12 @@ export type VendurePluginEntry = NonNullable<VendureConfig['plugins']>[number];
 export const CACHE_NAMESPACE_PREFIX = 'vendure-cache';
 
 /**
- * The Shop API query cost at which the api rejects a query: twice the heaviest real document, a 48-product list page
- * (323, measured in `query-complexity.test.ts`, #208), rounded up. Nested pages score far above it (173 080).
- * `HardenPlugin` skips the Admin API (`isAdminApi`): merchant queries need a session and only Vendure's
- * `adminListQueryLimit` bounds them; a depth and `take` guard there is a follow-up issue.
- */
-export const HARDEN_MAX_QUERY_COMPLEXITY = 650;
-
-/**
  * The built dashboard (`build:dashboard`). The same relative path holds from `src/config` (host-run) and
  * from `dist/config` (the image): both resolve to `apps/server/dist/dashboard`.
  */
 type AuthOAuthProviderSettings = AuthOAuthOptions['providers']['google'];
 
 const DASHBOARD_APP_DIR = path.join(__dirname, '../../dist/dashboard');
-
-/** The api's GraphQL hardening. It declares no entities, so leaving it out elsewhere keeps the schema equal. */
-const hardenPlugin = (env: AppEnv): VendurePluginEntry =>
-  HardenPlugin.init({
-    maxQueryComplexity: HARDEN_MAX_QUERY_COMPLEXITY,
-    apiMode: isDeployed(env) ? 'prod' : 'dev',
-  });
 
 /** The readiness probes; only the worker serves its own health port. */
 const healthPlugin = (env: AppEnv, role: ServerRole): VendurePluginEntry =>
@@ -212,11 +200,9 @@ const storefrontApiPlugin = (env: AppEnv): VendurePluginEntry => {
  * and registers its order-manager check in the catalog module, so Catalog configures after Auth and before Team
  * (D2137); the offers (D2402) and then the collections (P2.S3) import the catalog module and configure after it.
  * The catalog feature plugins (packs and import) come after Team and write through catalog's exported facade (D2200).
- * Geo comes first: global reference data, not tenant data (D3103), the wilayas and communes delivery pricing reads.
- * Delivery pricing follows geo and the offers whose seams it uses (P3.S1). Order intake comes next: it prices through
- * the offers and serves under the storefront's signed `/store` routes (P3.S4). Spam follows intake: it registers its
- * evaluator in intake's spam-gate registry and reviews intake's holds through its exported entry (D4501). Order ops
- * follows (P4.S1); distribution comes last (P4.S4).
+ * Geo comes first: the global wilayas and communes (D3103) delivery pricing reads. Delivery pricing follows the offers
+ * whose seams it uses (P3.S1), then order intake, priced through them under the signed `/store` routes (P3.S4). Spam
+ * joins intake's gate (D4501); order ops, distribution, customers (P4), then carriers, who ship the orders (P5.S1).
  */
 function memberPlugins(env: AppEnv): VendurePluginEntry[] {
   return [
@@ -235,13 +221,19 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     DeliveryPricingPlugin,
     // Every submit is counted in the rate limiter's intake buckets and checked with the sign-up Turnstile keys (D3412).
     OrderIntakePlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, ...turnstileOptions(env) }),
-    SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV }),
+    SpamPlugin.init({ redisUrl: env.REDIS_URL, appEnv: env.APP_ENV, memberKey: env.COOKIE_SECRET }),
     // After intake: its configuration appends to the order process intake assigns (P4.S1).
     OrderOpsPlugin,
     // After order-ops, whose timeline writer and gates it uses; after team and catalog, whose readers it uses (P4.S4).
     DistributionPlugin,
     // After order-ops: customers project the orders and bans of intake, order-ops and spam (P4.S7).
     CustomersPlugin,
+    CarriersPlugin,
+    // After carriers, whose parcels it tracks (P5.S2).
+    TrackingPlugin,
+    ReturnsPlugin,
+    // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
+    ...CARRIER_ADAPTER_PLUGINS,
   ];
 }
 
@@ -293,7 +285,7 @@ export function buildPlugins(env: AppEnv, role: ServerRole): VendurePluginEntry[
   }
   return [
     ...everyRole,
-    hardenPlugin(env),
+    ...apiHardeningPlugins(env),
     DashboardPlugin.init({ route: DASHBOARD_ROUTE, appDir: DASHBOARD_APP_DIR }),
     MerchantShellPlugin,
   ];

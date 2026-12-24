@@ -30,7 +30,8 @@ import { notFound, parsed, SpamRestFilter, spamCall } from './spam-rest';
 
 /**
  * The business-wide spam lists (D4506): the block list, never-hold numbers and trusted devices. Reads need
- * `orders.spam.view`; writes `orders.spam.manage` on every store of the business (403 otherwise). A row of another
+ * `orders.spam.view`; writes `orders.spam.manage` on every store of the business, and a write naming a phone also
+ * `orders.spam.view-phone` on every store (403 otherwise). A row of another
  * business reads as unknown (404).
  */
 @Controller('spam')

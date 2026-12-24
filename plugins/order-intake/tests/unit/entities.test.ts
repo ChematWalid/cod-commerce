@@ -153,6 +153,39 @@ describe('order intake entities', () => {
     ]);
   });
 
+  it('adds the parcel copies nullable without a default, so no row is rewritten (D5119)', () => {
+    // Act
+    const columns = getMetadataArgsStorage()
+      .columns.filter(
+        ({ target, propertyName }) =>
+          target === CodOrderEntity && ['trackingNumber', 'dispatchedAt'].includes(propertyName),
+      )
+      .map(({ propertyName, options }) => [propertyName, options.type, options.nullable, options.default as unknown]);
+
+    // Assert
+    expect(columns).toEqual([
+      ['trackingNumber', 'text', true, undefined],
+      ['dispatchedAt', 'timestamptz', true, undefined],
+    ]);
+  });
+
+  it('adds the exchange columns nullable without a default, so no row is rewritten (P5.S3)', () => {
+    // Arrange
+    const names = ['exchangeOfOrderId', 'exchangeSiblingOrderId', 'exchangeCredit'];
+
+    // Act
+    const columns = getMetadataArgsStorage()
+      .columns.filter(({ target, propertyName }) => target === CodOrderEntity && names.includes(propertyName))
+      .map(({ propertyName, options }) => [propertyName, options.type, options.nullable, options.default as unknown]);
+
+    // Assert
+    expect(columns).toEqual([
+      ['exchangeOfOrderId', 'bigint', true, undefined],
+      ['exchangeSiblingOrderId', 'bigint', true, undefined],
+      ['exchangeCredit', 'integer', true, undefined],
+    ]);
+  });
+
   it('declares the open assignee index for TypeORM to leave alone: its migration builds it concurrently (D4403)', () => {
     // Act
     const index = getMetadataArgsStorage().indices.find(

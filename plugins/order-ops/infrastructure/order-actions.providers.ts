@@ -1,5 +1,6 @@
 import type { Provider } from '@nestjs/common';
 import { ACTION_REACH } from '../application/action-caller';
+import { ORDER_DISPATCH } from '../application/dispatch/order-dispatch.port';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
 import { OrderTimelineService } from '../application/order-timeline.service';
@@ -17,6 +18,8 @@ import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { OrderStockHold } from './vendure/order-stock-hold';
+import { VendureOrderDispatch } from './vendure/order-dispatch.adapter';
 import { VendureOrderMoves } from './vendure/order-move.adapter';
 
 /** What the order actions use case is built over, in `inject` order. */
@@ -52,6 +55,8 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   { provide: ACTION_REACH, useClass: ActionReach },
   CodOrderRows,
   VendureOrderMoves,
+  OrderStockHold,
+  { provide: ORDER_DISPATCH, useClass: VendureOrderDispatch },
   DeviceTrustOutbox,
   PreConfirmChecks,
   { provide: PRE_CONFIRM_CHECKS, useExisting: PreConfirmChecks },

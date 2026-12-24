@@ -92,8 +92,8 @@ class RunWorld {
     });
   }
 
-  run(): Promise<void> {
-    return this.service().run({} as OperationContext, SCOPE, '900000000000101');
+  async run(): Promise<void> {
+    await this.service().run({} as OperationContext, SCOPE, '900000000000101');
   }
 
   /** Each row's outcome: its product id, or its failure. */

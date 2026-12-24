@@ -8,6 +8,7 @@ import { IntakeTransaction } from '../../application/intake-transaction';
 import { SpoolScopeMismatchError } from '../../domain/errors';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
+import type { SpoolReplayOutcome } from '../../domain/ports/intake-flow-meter.port';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { IntakePricingPort } from '../../domain/ports/intake-pricing.port';
 import type { IntakeSpoolPort, SpoolAppendOutcome } from '../../domain/ports/intake-spool.port';
@@ -170,6 +171,7 @@ export const STORE_CONTEXT = asOperationContext({ store: SPOOL_SCOPE.storeId });
 export interface ReplayLog {
   readonly warnings: string[];
   readonly errors: string[];
+  readonly outcomes: SpoolReplayOutcome[];
 }
 
 /** The spool, its replay and the intake under them, over recording fakes and one fake Postgres. */
@@ -223,7 +225,7 @@ const NO_CACHE = { peek: () => Promise.resolve(null), remember: () => Promise.re
 /** A world whose token is refused by default; `options` change the verdict, the screening and the quotes. */
 export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
   const steps: StepLog = [];
-  const log: ReplayLog = { warnings: [], errors: [] };
+  const log: ReplayLog = { warnings: [], errors: [], outcomes: [] };
   const postgres = new FakePostgres();
   const spool = new FakeSpool();
   const flag = { on: true };
@@ -262,6 +264,7 @@ export function spoolWorld(options: WorldOptions = {}): SpoolWorld {
       },
     },
     logger: { warn: (message) => log.warnings.push(message), error: (message) => log.errors.push(message) },
+    flow: { spoolReplayed: (outcome) => log.outcomes.push(outcome) },
   });
   return { steps, spool, postgres, flag, store, meter, intake, service, replay, log };
 }

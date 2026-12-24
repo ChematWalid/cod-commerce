@@ -1,7 +1,7 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { COMMUNE_PANEL_TEST_ID } from '../constants';
 import type { CommuneRateDto } from '../dto';
 import { useCommuneSave } from '../hooks/use-pricing-writes';
@@ -17,6 +17,7 @@ import type { PricingRow } from '../model/pricing-form';
 import { useFeeGroup, useTowns } from '../queries';
 import { CommunePricesTool } from './commune-prices-tool';
 import { CommuneRow } from './commune-row';
+import { StaleNotice } from './stale-notice';
 
 interface CommunePanelProps {
   readonly scope: StoreScope | null;
@@ -24,10 +25,15 @@ interface CommunePanelProps {
   /** The wilaya row as typed, whose prices and switches the communes inherit. */
   readonly wilaya: PricingRow;
   readonly disabled: boolean;
+  /** Reads the option again after a save refused as stale; its new version starts the communes over. */
+  readonly onReload: () => Promise<boolean>;
 }
 
 interface CommuneEditorProps extends CommunePanelProps {
   readonly initial: readonly CommuneRowState[];
+  /** The version of the option `initial` was read from. */
+  readonly updatedAt: string;
+  readonly panel: RefObject<HTMLElement | null>;
 }
 
 /** The communes as edited, with a change and a reset per commune. */
@@ -48,8 +54,8 @@ function CommuneEditor(props: CommuneEditorProps): ReactNode {
   const { rows, onChange, onReset } = useCommuneRows(props.initial);
   const [refused, setRefused] = useState<ReadonlySet<number>>(new Set());
   const save = useCommuneSave({
-    scope: props.scope,
-    groupId: props.groupId,
+    ...props,
+    expectedUpdatedAt: props.updatedAt,
     provinceCode: props.wilaya.provinceCode,
     onErrors: setRefused,
   });
@@ -66,6 +72,7 @@ function CommuneEditor(props: CommuneEditorProps): ReactNode {
           onReset={onReset}
         />
       ))}
+      <StaleNotice error={save.error} onReload={props.onReload} focusAfter={props.panel} />
       {!props.disabled && (
         <div className="flex justify-end">
           <Button
@@ -93,18 +100,27 @@ export function CommunePanel(props: CommunePanelProps): ReactNode {
   const { i18n } = useLingui();
   const towns = useTowns(props.wilaya.provinceCode);
   const group = useFeeGroup(props.scope, props.groupId);
+  const panel = useRef<HTMLDivElement>(null);
   const stored = group.data?.communeRates ?? NO_COMMUNE_RATES;
   const own = stored.filter((row) => row.provinceCode === props.wilaya.provinceCode);
   let body: ReactNode;
-  if (towns.isError || group.isError) body = <p role="alert">{i18n._('delivery-pricing.error-generic')}</p>;
+  if (towns.isError || (group.isError && group.data === undefined))
+    body = <p role="alert">{i18n._('delivery-pricing.error-generic')}</p>;
   else if (towns.data === undefined || group.data === undefined) body = <p>{i18n._('delivery-pricing.loading')}</p>;
   else if (group.data === null) body = <p role="alert">{i18n._('delivery-pricing.not-found-page')}</p>;
   else {
-    const key = communeEditorKeyOf(group.data.updatedAt, own);
-    body = <CommuneEditor key={key} {...props} initial={communeRowsOf(towns.data, own)} />;
+    const { updatedAt } = group.data;
+    const key = communeEditorKeyOf(updatedAt, own);
+    const initial = communeRowsOf(towns.data, own);
+    body = <CommuneEditor key={key} {...props} updatedAt={updatedAt} initial={initial} panel={panel} />;
   }
   return (
-    <div data-testid={COMMUNE_PANEL_TEST_ID} className="bg-muted/40 rounded-md p-3">
+    <div
+      ref={panel}
+      tabIndex={-1}
+      data-testid={COMMUNE_PANEL_TEST_ID}
+      className="bg-muted/40 rounded-md p-3 outline-none"
+    >
       {!props.disabled && (
         <CommunePricesTool scope={props.scope} groupId={props.groupId} provinceCode={props.wilaya.provinceCode} />
       )}

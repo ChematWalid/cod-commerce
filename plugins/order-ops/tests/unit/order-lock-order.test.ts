@@ -1,3 +1,4 @@
+import { Allocation } from '@vendure/core';
 import { SaleableStockCheck } from '@cod/plugin-order-intake';
 import { ORDER_LOCK_ORDER, type OrderEditPreview, type OrderLock, toBusinessId } from '@cod/shared';
 import type { OrderState, RequestContext } from '@vendure/core';
@@ -5,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
+import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
+import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
@@ -12,6 +15,9 @@ import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const caller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+
+/** Every line holds its units allocated: nothing released or sold. */
+const allocated = (entity: unknown): Promise<number> => Promise.resolve(entity === Allocation ? 100 : 0);
 
 /** The locks in the order a flow first took them: taking a lock the transaction already holds never waits. */
 const firstTaken = (locks: readonly OrderLock[]): OrderLock[] => [...new Set(locks)];
@@ -92,7 +98,12 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   const run: MoveRun = { locks: [], stockIds: [] };
   const take = (lock: OrderLock) => () => (run.locks.push(lock), Promise.resolve(true));
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
-  const connection = { getRepository: () => ({ createQueryBuilder: () => query }) };
+  const connection = {
+    getRepository: (_ctx: unknown, entity: unknown) => ({
+      createQueryBuilder: () => query,
+      sum: () => allocated(entity),
+    }),
+  };
   const stockLevels = {
     lockStockLevelsForVariants: (_ctx: unknown, ids: readonly unknown[]) => {
       run.stockIds.push(ids.map(String));
@@ -104,7 +115,11 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
     { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
     new SaleableStockCheck(stockLevels as never, variants as never),
     { getOrderFulfillments: () => Promise.resolve([]) } as never,
-    { record: () => Promise.resolve(), isMergedAway: () => Promise.resolve(false) } as never,
+    {
+      record: () => Promise.resolve(),
+      isMergedAway: () => Promise.resolve(false),
+      isExchange: () => Promise.resolve(false),
+    } as never,
     { move: take('counters') } as never,
     connection as never,
     recordingSignals().signals,
@@ -121,6 +136,42 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   };
   if ((await transitions.refusalOf(from, to, data)) === undefined) await transitions.afterMove(from, to, data);
   return run;
+}
+
+/** Opening then releasing a fulfilment (P5.S1), each in its own transaction; Vendure's stock writes come last. */
+async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
+  const locks: OrderLock[] = [];
+  const take = (lock: OrderLock, answer?: unknown) => () => (locks.push(lock), Promise.resolve(answer));
+  const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
+  const fulfilments = step === 'open' ? [] : [{ id: 5, state: 'Pending' }];
+  const connection = {
+    getRepository: (_ctx: unknown, entity: unknown) => ({
+      createQueryBuilder: () => query,
+      sum: () => allocated(entity),
+    }),
+  };
+  const stock = new OrderStockHold(
+    { lockStockOf: take('stock'), isOnShelf: take('stock', true), isSaleable: take('stock', true) } as never,
+    { createAllocationsForOrderLines: take('stock') } as never,
+    connection as never,
+  );
+  const dispatch = new VendureOrderDispatch(
+    { findById: () => Promise.resolve({ orderId: '42' }) } as never,
+    { onStore: () => Promise.resolve({}) } as never,
+    {
+      findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
+      getOrderFulfillments: () => Promise.resolve(fulfilments),
+      createFulfillment: take('stock', { id: 5 }),
+      transitionFulfillmentToState: take('stock', { id: 5 }),
+    } as never,
+    { getFulfillmentLines: () => Promise.resolve([]) } as never,
+    stock,
+    connection as never,
+    {} as never,
+  );
+  const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
+  await dispatch[step](A, order);
+  return locks;
 }
 
 const IN_ORDER = ['orderRows', 'counters', 'stock'];
@@ -142,6 +193,17 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
     expect(taken).toEqual(IN_ORDER);
     expect(taken).toEqual(ORDER_LOCK_ORDER.filter((lock) => taken.includes(lock)));
   });
+
+  it.each(['open', 'release'] as const)(
+    "a dispatch's %s locks the order row, then the stock, then writes",
+    async (step) => {
+      // Act
+      const locks = await dispatchRun(step);
+
+      // Assert: an open also reads the shelf under the stock lock.
+      expect(locks).toEqual(['orderRows', 'stock', 'stock', ...(step === 'open' ? ['stock'] : [])]);
+    },
+  );
 
   it("locks the kept order's uses with the merge's counters, so its edit re-takes only held counters", async () => {
     // Act

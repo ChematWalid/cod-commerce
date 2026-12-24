@@ -1,9 +1,7 @@
-import { preBootstrapConfig, resetConfig } from '@vendure/core';
-import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AppEnv, loadEnv } from '../../src/config/env';
-import { buildVendureConfig } from '../../src/config/vendure-config';
 import { runMigrate } from '../../src/roles/migrate.role';
+import { revertThrough } from './support/revert-through';
 import { connectTo, createDatabase, dropDatabase } from './support/test-database';
 
 const DATABASE_NAME = `cod_auditdata_${String(process.pid)}`;
@@ -43,24 +41,6 @@ function seedRows(): SeedRow[] {
     storeId: index % 3 === 0 ? null : '7500000000000000300',
     createdAt,
   }));
-}
-
-/** Reverts newest first until no migration at or after `timestamp` is left. */
-async function revertThrough(env: AppEnv, timestamp: number): Promise<void> {
-  const config = await preBootstrapConfig(buildVendureConfig(env, 'migrate'));
-  const dataSource = await new DataSource({ ...config.dbConnectionOptions, synchronize: false }).initialize();
-  try {
-    for (;;) {
-      const [newest] = await dataSource.query<{ timestamp: string }[]>(
-        'SELECT "timestamp" FROM migrations ORDER BY "timestamp"::bigint DESC LIMIT 1',
-      );
-      if (newest === undefined || Number(newest.timestamp) < timestamp) break;
-      await dataSource.undoLastMigration({ transaction: 'each' });
-    }
-  } finally {
-    await dataSource.destroy();
-    resetConfig();
-  }
 }
 
 // Audit RBAC-2 (D123): the conversion copies live audit rows, which an empty-database round trip never exercises.

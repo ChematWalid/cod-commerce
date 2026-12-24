@@ -1,0 +1,28 @@
+const SECOND_MS = 1_000;
+const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+
+/** How long the carrier's own lists of wilayas, communes and centres are kept. */
+export const REFERENCE_TTL_MS = 6 * HOUR_MS;
+/** How long a fee table is kept: long enough for the runs of one price sync to add up. */
+export const FEES_TTL_MS = HOUR_MS;
+/** The longest page the carrier's lists give. */
+export const LIST_PAGE_SIZE = 1_000;
+
+/** How long one run of a price sync goes on asking; a carrier call is cut off at 30 s. */
+export const PRICE_RUN_MS = 15 * SECOND_MS;
+/** When a price sync that ran out of time goes on. */
+export const PRICE_RETRY_SECONDS = 60;
+
+/** Nobody says how late a create may still land, so an unanswered one is waited out for longer than usual (D5403). */
+export const LATE_CREATE_SECONDS = 900;
+
+/** Why we or the carrier refused a parcel: fixed codes, since the carrier's own words may quote the buyer. */
+export const REJECTION_DETAILS = {
+  refused: 'carrier-refused',
+  cancelled: 'parcel-cancelled',
+  notOpen: 'carrier-not-open',
+  overMaximum: 'amount-over-maximum',
+  departureUnknown: 'departure-wilaya-unknown',
+  placesUnreadable: 'places-unreadable',
+} as const;

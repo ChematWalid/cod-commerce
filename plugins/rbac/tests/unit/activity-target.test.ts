@@ -23,6 +23,7 @@ describe('activity target', () => {
       'rbac.target-assignment-rule',
       'rbac.target-customer',
       'rbac.target-customer-export',
+      'rbac.target-carrier-account',
     ]);
   });
 

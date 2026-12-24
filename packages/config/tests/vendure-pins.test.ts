@@ -56,6 +56,12 @@ describe('findVendurePinViolations', () => {
     ]);
   });
 
+  it('accepts a reviewed patch and nothing else named like it', () => {
+    const patches = ['@vendure__dashboard@3.8.1.patch', '@vendure__dashboard@3.8.2.patch'];
+
+    expect(findVendurePinViolations([], patches)).toEqual([expect.stringContaining('3.8.2')]);
+  });
+
   it('accepts one exact version shared by every manifest', () => {
     const manifests: ManifestDeps[] = [
       { path: 'apps/server/package.json', deps: { '@vendure/core': '3.8.1', typeorm: '0.3.31' } },
@@ -65,7 +71,7 @@ describe('findVendurePinViolations', () => {
     expect(findVendurePinViolations(manifests, ['typeorm@0.3.31.patch'])).toEqual([]);
   });
 
-  it('the workspace has one exact @vendure version and no patches', () => {
+  it('the workspace has one exact @vendure version and only reviewed patches', () => {
     expect(checkWorkspace(repoRoot)).toEqual([]);
   });
 });

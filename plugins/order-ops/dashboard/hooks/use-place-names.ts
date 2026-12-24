@@ -11,6 +11,8 @@ const FOREVER = Number.POSITIVE_INFINITY;
 /** The names a list shows for the wilayas and communes of its rows. */
 export interface PlaceLookups {
   readonly wilayaNames: ReadonlyMap<string, string>;
+  /** True until the wilayas are read, or their read failed. */
+  readonly wilayasPending: boolean;
   readonly communeNames: ReadonlyMap<number, string>;
 }
 
@@ -41,5 +43,5 @@ export function usePlaceNames(wilayaCodes: readonly string[]): PlaceLookups {
       ),
   });
   const wilayaNames = new Map((provinces.data ?? []).map((province) => [province.code, placeNameOf(province, locale)]));
-  return { wilayaNames, communeNames };
+  return { wilayaNames, wilayasPending: provinces.isPending, communeNames };
 }

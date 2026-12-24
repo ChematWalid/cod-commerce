@@ -8,12 +8,18 @@ export const METER_NAME = 'cod-platform';
 export const METRIC_NAMES = {
   outboxPending: 'outbox_pending',
   outboxOldestAge: 'outbox_oldest_age_seconds',
+  outboxParked: 'outbox_parked',
+  outboxFailed: 'outbox_failed',
   schedulerLastSuccessAge: 'scheduler_task_last_success_age_seconds',
   queuePoolJobs: 'queue_pool_jobs',
   queueJobs: 'queue_jobs',
   queueOldestWaitingAge: 'queue_oldest_waiting_age_seconds',
   intakeSpoolLength: 'intake_spool_length',
   intakeSpoolDeadLetterLength: 'intake_spool_dead_letter_length',
+  dispatchOldestAge: 'dispatch_oldest_dispatching_seconds',
+  parcelActionOldestAge: 'parcel_action_oldest_open_seconds',
+  inboundWebhookBacklog: 'inbound_webhook_backlog',
+  webhooksKillSwitch: 'webhooks_kill_switch_state',
 } as const;
 
 /** One of the {@link METRIC_NAMES}. */

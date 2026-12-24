@@ -13,18 +13,23 @@ const ANY_VALUE = 'any';
 interface FilterSelectProps {
   readonly labelId: string;
   readonly value: string | null;
-  readonly options: readonly CatalogNamedDto[];
+  /** Undefined until the store's options have loaded. */
+  readonly options: readonly CatalogNamedDto[] | undefined;
   readonly onChange: (value: string | null) => void;
 }
 
-/** One filter: every option of the store, or "any". */
+/**
+ * One filter: every option of the store, or "any". Disabled until the options are there: `SelectContent` remounts its
+ * popup when its items change, which hands focus back to the trigger, and a focused trigger closes an open popup.
+ */
 function FilterSelect({ labelId, value, options, onChange }: FilterSelectProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
   const label = i18n._(labelId);
-  const chosen = options.find((option) => option.id === value);
+  const chosen = options?.find((option) => option.id === value);
   return (
     <Select
+      disabled={options === undefined}
       value={value ?? ANY_VALUE}
       onValueChange={(next) => {
         onChange(next === null || next === ANY_VALUE ? null : next);
@@ -35,7 +40,7 @@ function FilterSelect({ labelId, value, options, onChange }: FilterSelectProps):
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ANY_VALUE}>{label}</SelectItem>
-        {options.map((option) => (
+        {options?.map((option) => (
           <SelectItem key={option.id} value={option.id}>
             {option.name}
           </SelectItem>
@@ -47,9 +52,9 @@ function FilterSelect({ labelId, value, options, onChange }: FilterSelectProps):
 
 interface ListFiltersProps {
   readonly state: ProductListState;
-  readonly collections: readonly CatalogNamedDto[];
-  readonly brands: readonly CatalogNamedDto[];
-  readonly tags: readonly CatalogNamedDto[];
+  readonly collections: readonly CatalogNamedDto[] | undefined;
+  readonly brands: readonly CatalogNamedDto[] | undefined;
+  readonly tags: readonly CatalogNamedDto[] | undefined;
   readonly onChange: (change: ProductListFilterChange) => void;
 }
 
@@ -65,7 +70,7 @@ const FILTERS: readonly { readonly field: FilterField; readonly labelId: string 
 /** Search by name, SKU or barcode (variants' too), and the collection, brand and tag filters, combined with AND (AC4). */
 export function ListFilters({ state, collections, brands, tags, onChange }: ListFiltersProps): ReactNode {
   const { i18n } = useLingui();
-  const options: Readonly<Record<FilterField, readonly CatalogNamedDto[]>> = {
+  const options: Readonly<Record<FilterField, readonly CatalogNamedDto[] | undefined>> = {
     collectionId: collections,
     brandId: brands,
     tagId: tags,

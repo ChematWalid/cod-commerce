@@ -10,7 +10,14 @@ import {
   UNSHIPPED_STATES,
 } from '@cod/shared';
 import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/customer-detail';
-import { banAuthorityOf, type CustomerCaller, mayBlockOf, seesPhones, seesStanding } from '../domain/customer-reach';
+import {
+  banAuthorityOf,
+  type CustomerCaller,
+  mayBlockOf,
+  mayEditNoteOf,
+  seesPhones,
+  seesStanding,
+} from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
 import { CustomerNotFoundError } from '../domain/errors';
 import { customerWithin, visibleRecords } from './customer-access';
@@ -27,7 +34,7 @@ export interface CustomerDetailPorts {
   readonly customers: CustomerReadStore;
   readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf' | 'contactsOf'>;
   readonly reach: OrderReachPort;
-  readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf'>;
+  readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf' | 'cancelPolicyOf'>;
   readonly transactions: CustomerTransactions;
   readonly activity: CustomerActivityPort;
   /** Spam's ban rule: who may block, and so learn the standing (D4704, D4718). */
@@ -51,7 +58,12 @@ export class CustomerDetailService {
     const { reach } = caller;
     const mayBan = this.ports.bans.mayBan(banAuthorityOf(reach));
     const block = mayBlockOf(reach, mayBan, record.storeIds);
-    const sees = { phone: seesPhones(reach), standing: seesStanding(reach, mayBan), block };
+    const sees = {
+      phone: seesPhones(reach),
+      standing: seesStanding(reach, mayBan),
+      block,
+      editNote: mayEditNoteOf(reach, record.storeIds),
+    };
     return detailOf(record, sees, { ...parts, block: block ? await this.blockCounts(caller, record) : null });
   }
 
@@ -80,7 +92,8 @@ export class CustomerDetailService {
       this.ports.orders.ordersOf(scope, reach.businessStores, record.phoneE164, unshipped),
       this.ports.orders.ordersOf(scope, cancelStores, record.phoneE164, unshipped),
     ]);
-    return { ordersPlaced: placed.total, cancellable: cancellable.total };
+    const policy = await this.ports.cancels.cancelPolicyOf(scope);
+    return { ordersPlaced: placed.total, cancellable: cancellable.total, ...policy };
   }
 
   private async orderParts(

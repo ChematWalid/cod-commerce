@@ -1,5 +1,6 @@
 import { VISITOR_EVENT_SCHEMA } from '@cod/plugin-order-intake';
 import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
+import { PARCEL_EVENT_SCHEMA } from '@cod/plugin-tracking';
 import { ACTIVITY_LOG_SCHEMA } from '@cod/plugin-rbac';
 import { INBOUND_WEBHOOK_SCHEMAS } from '@cod/plugin-platform-webhooks';
 import { OUTBOX_SCHEMAS } from '@cod/plugin-platform-outbox';
@@ -34,6 +35,7 @@ const PARTITIONED_TABLES = [
   'order_event',
   'outbox_delivery',
   'outbox_event',
+  'parcel_event',
   'visitor_event',
 ];
 const SCHEMAS: readonly PartitionedTableSchema[] = [
@@ -42,6 +44,7 @@ const SCHEMAS: readonly PartitionedTableSchema[] = [
   ACTIVITY_LOG_SCHEMA,
   VISITOR_EVENT_SCHEMA,
   ORDER_EVENT_SCHEMA,
+  PARCEL_EVENT_SCHEMA,
 ];
 const DAY_MS = 86_400_000;
 const DAYS_AHEAD = 7;

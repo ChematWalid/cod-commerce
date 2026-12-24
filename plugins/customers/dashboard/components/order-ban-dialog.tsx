@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
 import { type ReactNode, useEffect } from 'react';
 import { useBlocking } from '../hooks/use-blocking';
+import { blockModelOf } from '../model/block-dialog';
 import { errorMessageIdOf } from '../model/errors';
 import { nameOf } from '../model/view';
 import { useCustomer } from '../queries';
@@ -29,8 +30,7 @@ export function OrderBanDialog({ customerId, onClose }: BuyerBlockDialogProps): 
     <BlockDialog
       name={nameOf(customer.name) ?? customer.phone}
       open
-      ordersPlaced={customer.block?.ordersPlaced ?? 0}
-      cancellable={customer.block?.cancellable ?? 0}
+      {...blockModelOf(customer.block)}
       pending={blocking.pending}
       result={blocking.result}
       onConfirm={blocking.block}

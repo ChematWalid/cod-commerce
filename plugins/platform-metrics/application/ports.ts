@@ -1,4 +1,4 @@
-import type { QueuePool } from '@cod/shared';
+import type { DispatchBacklogSource, InboundGatewaySource, QueuePool } from '@cod/shared';
 import type { QueueSnapshot } from '../domain/queue-gauges';
 
 /** Reads one pool's BullMQ queue. */
@@ -9,6 +9,7 @@ export interface QueueSnapshotPort {
 /** The outbox's pending events across businesses: the count and the creation time of the oldest (D120). */
 export interface OutboxBacklogPort {
   pendingSummary(): Promise<{ readonly pending: number; readonly oldest: Date | null }>;
+  deadSummary(): Promise<{ readonly parked: number; readonly failed: number }>;
 }
 
 /** The scheduled tasks: when each last finished a run without error, by task id (D120), and every configured id. */
@@ -38,6 +39,10 @@ export interface PlatformGaugeSources {
   readonly outbox: OutboxBacklogPort;
   readonly tasks: TaskSuccessPort;
   readonly spool: SpoolLengthPort;
+  /** Carriers provides it under a shared token, as order intake does the spool. */
+  readonly dispatch: DispatchBacklogSource;
+  /** Platform-webhooks provides it the same way. */
+  readonly webhooks: InboundGatewaySource;
   readonly now: () => number;
   readonly logger: MetricsLogger;
 }

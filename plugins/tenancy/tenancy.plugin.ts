@@ -3,6 +3,7 @@ import { Logger, PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } 
 import { Redis } from 'ioredis';
 import { platformStaffPermission, tenantBusinessPermission, tenantStorePermission } from './api/permissions';
 import { TenantGuard } from './api/tenant.guard';
+import { MemberContexts } from './api/member-contexts';
 import { StorefrontStoreContexts } from './api/storefront-store-contexts';
 import { StorefrontStoreGuard } from './api/storefront-store.guard';
 import { RequestStoreSettings } from './api/request-store-settings';
@@ -13,12 +14,8 @@ import { adminApiSchema } from './api/schema';
 import { StoreFieldsResolver, StoreMutationResolver, StoreQueryResolver } from './api/store.resolver';
 import { StoreResolveController } from './api/store-resolve.controller';
 import { SubdomainController } from './api/subdomain.controller';
-import { ArchiveStoreService } from './application/archive-store.service';
-import { ChangeSubdomainService } from './application/change-subdomain.service';
-import { CheckSubdomainService } from './application/check-subdomain.service';
 import { CreateStoreService } from './application/create-store.service';
 import { GetBusinessService } from './application/get-business.service';
-import { GetStoresService } from './application/get-stores.service';
 import { StoreNamesService } from './application/store-names.service';
 import { MemberAccountService } from './application/member-account.service';
 import { ProvisionBusinessService } from './application/provision-business.service';
@@ -26,9 +23,6 @@ import type { StoreAdminPorts } from './application/store-admin-ports';
 import type { StoreReferenceChecks } from './application/store-reference.registry';
 import type { TenancyPorts } from './application/tenancy-ports';
 import { type TenantLifecycleRegistrar, TenantLifecycleRegistry } from './application/tenant-lifecycle.registry';
-import { UpdateBusinessService } from './application/update-business.service';
-import { LogoUrlService } from './application/logo-url.service';
-import { UpdateStoreService } from './application/update-store.service';
 import {
   ASSET_ACCESS,
   CHANNEL_PROVISIONER,
@@ -51,6 +45,7 @@ import {
 import type { AssetAccessPort } from './domain/ports/asset-access.port';
 import { BusinessStoreDirectory } from './domain/ports/business-store-directory.port';
 import { StoreSettingsReader } from './domain/ports/store-settings-reader.port';
+import { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 import { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
 import type { ChannelProvisionerPort } from './domain/ports/channel-provisioner.port';
 import type { IdGeneratorPort } from './domain/ports/id-generator.port';
@@ -66,6 +61,7 @@ import { CustomDomainEntity } from './infrastructure/custom-domain.entity';
 import { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
 import { hostResolutionProviders } from './infrastructure/host-resolution.providers';
 import { StoreEntity } from './infrastructure/store.entity';
+import { STORE_USE_CASES } from './infrastructure/store-use-case.providers';
 import { storeReferenceProviders } from './infrastructure/store-reference.providers';
 import { TenantStoreSettingsReader } from './infrastructure/store-settings-reader.adapter';
 import { TenantContextResolver } from './infrastructure/tenant-context.resolver';
@@ -134,23 +130,6 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   return config;
 }
 
-/** The use cases built on {@link StoreAdminPorts}. */
-const STORE_USE_CASES = [
-  GetBusinessService,
-  UpdateBusinessService,
-  LogoUrlService,
-  GetStoresService,
-  UpdateStoreService,
-  ArchiveStoreService,
-  ChangeSubdomainService,
-  CheckSubdomainService,
-  StoreNamesService,
-].map((useCase) => ({
-  provide: useCase,
-  useFactory: (ports: StoreAdminPorts) => new useCase(ports),
-  inject: [STORE_ADMIN_PORTS],
-}));
-
 /** Businesses and stores over Vendure's sellers and channels. This module only wires the layers. */
 @VendurePlugin({
   imports: [PluginCommonModule, RateLimitPlugin],
@@ -178,6 +157,7 @@ const STORE_USE_CASES = [
     TenantContextResolver,
     { provide: TENANT_CONTEXT_RESOLVER, useExisting: TenantContextResolver },
     TenantGuard,
+    MemberContexts,
     VendureStorefrontContexts,
     { provide: STOREFRONT_CONTEXTS, useExisting: VendureStorefrontContexts },
     StorefrontStoreGuard,
@@ -256,12 +236,16 @@ const STORE_USE_CASES = [
     STOREFRONT_CONTEXTS,
     // Its outbox consumer and backfill read as the store outside a request (P3.S2).
     StorefrontStoreContexts,
+    // Tracking's label job checks reach again as the member who asked (P5.S2, D5217).
+    MemberContexts,
     SuperadminContextFactory,
     TENANT_LIFECYCLE_REGISTRAR,
     // Delivery-pricing registers its fee-group check, P5.S1 the carrier one (D3111).
     STORE_REFERENCE_CHECK_REGISTRAR,
     // Delivery-pricing links a new or converged store to its default fee group (D3111, D3112).
     StoreDeliveryDefaults,
+    // Carriers clears a deleted account from the stores that default to it (D5105).
+    StoreCarrierDefaults,
     TenantContextResolver,
     TENANT_CONTEXT_RESOLVER,
     TenantGuard,

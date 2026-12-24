@@ -1,10 +1,9 @@
+import { CANCEL_REFUSAL_CODES } from '@cod/shared';
+
 /** The stable codes of the order-ops domain errors and refusals; the API surfaces map them, never their messages. */
 export const ORDER_OPS_ERROR_CODES = {
   ILLEGAL_TRANSITION: 'order-ops.illegal-transition',
-  CANCEL_REASON_REQUIRED: 'order-ops.cancel-reason-required',
-  CANCEL_NOTE_REQUIRED: 'order-ops.cancel-note-required',
-  CANCEL_REASON_ARCHIVED: 'order-ops.cancel-reason-archived',
-  CANCEL_REASON_UNKNOWN: 'order-ops.cancel-reason-unknown',
+  ...CANCEL_REFUSAL_CODES,
   PRE_CONFIRM_CHECK_FAILED: 'order-ops.pre-confirm-check-failed',
   /** A restore refused because a line's variant no longer has the units (D4112, 422 `RESTORE_OUT_OF_STOCK`). */
   RESTORE_OUT_OF_STOCK: 'order-ops.restore-out-of-stock',
@@ -92,6 +91,8 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_MERGE_NOT_PENDING: 'order-ops.order-merge-not-pending',
   /** A restore of an order merged into another (D4810, 409). */
   ORDER_MERGE_RESTORE_REFUSED: 'order-ops.order-merge-restore-refused',
+  /** A restore of a cancelled exchange: its credit and goods may be on another one by now (P5.S3, D5317, 409). */
+  EXCHANGE_RESTORE_REFUSED: 'order-ops.exchange-restore-refused',
   /** Both carts summed go over the quote bounds: a variant over `MAX_LINE_QUANTITY` or over `MAX_QUOTE_LINES` (422). */
   ORDER_MERGE_TOO_LARGE: 'order-ops.order-merge-too-large',
 } as const;
@@ -100,7 +101,7 @@ export const ORDER_OPS_ERROR_CODES = {
 export const NO_REASON_GIVEN = 'no-reason-given';
 
 /** What an `order_event` row records: a status change, an edit, a comment or an assignment (D4103). */
-export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment'] as const;
+export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment', 'return', 'exchange'] as const;
 
 /**
  * Comments one order may hold, deleted ones counted, so a scripted add/delete loop cannot grow its timeline without

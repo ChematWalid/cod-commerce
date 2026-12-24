@@ -56,11 +56,10 @@ export class FeeGroupsResolver {
   @requirePermission(P.edit)
   setDeliveryFeeCommuneRates(
     @Ctx() ctx: RequestContext,
-    @Args('groupId') groupId: unknown,
-    @Args('provinceCode') provinceCode: unknown,
-    @Args('rows') rows: unknown,
+    @Args() args: Readonly<Record<'groupId' | 'provinceCode' | 'rows' | 'expectedUpdatedAt', unknown>>,
   ): Promise<DeliveryFeeGroup> {
-    return withDeliveryPricingErrors(() => this.actions.setCommuneRates(ctx, groupId, provinceCode, rows));
+    const { groupId, ...input } = args;
+    return withDeliveryPricingErrors(() => this.actions.setCommuneRates(ctx, groupId, input));
   }
 
   /** Raises or lowers the selected wilayas' prices by DZD or % as overrides (delivery.pricing.edit, D3140). */

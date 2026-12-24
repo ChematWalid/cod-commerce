@@ -1,12 +1,17 @@
 import { tenantOf } from '@cod/plugin-tenancy';
-import { vendurePermissionName } from '@cod/shared';
+import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import type { Permission, RequestContext } from '@vendure/core';
 import type { CodOrderCaller } from '../domain/cod-order-reach';
 import { COD_ORDER_PERMISSIONS } from './permissions';
 
+/** The two keys of a list: its own rows, and everyone's. */
+export interface ListPermissions {
+  readonly view: PermissionKey;
+  readonly viewAll: PermissionKey;
+}
+
 // Custom permissions extend the enum at runtime only, so the compiler cannot know these names.
-const VIEW = vendurePermissionName(COD_ORDER_PERMISSIONS.view) as unknown as Permission;
-const VIEW_ALL = vendurePermissionName(COD_ORDER_PERMISSIONS.viewAll) as unknown as Permission;
+const permissionOf = (key: PermissionKey): Permission => vendurePermissionName(key) as unknown as Permission;
 
 /**
  * The channels on which the session holds `permission`. `@requirePermission` checks the request's channel only, and
@@ -23,12 +28,12 @@ function channelsHolding(ctx: RequestContext, permission: Permission): string[] 
  * business, the stores it can reach and the channels holding `orders.view` and `orders.view-all`. No administrator id:
  * `codOrders` adds it for the assigned rows.
  */
-export function listCallerOf(ctx: RequestContext): CodOrderCaller {
+export function listCallerOf(ctx: RequestContext, keys: ListPermissions = COD_ORDER_PERMISSIONS): CodOrderCaller {
   const { businessId, storeIds } = tenantOf(ctx);
   return {
     businessId,
     reachableStoreIds: storeIds,
-    viewChannelIds: channelsHolding(ctx, VIEW),
-    viewAllChannelIds: channelsHolding(ctx, VIEW_ALL),
+    viewChannelIds: channelsHolding(ctx, permissionOf(keys.view)),
+    viewAllChannelIds: channelsHolding(ctx, permissionOf(keys.viewAll)),
   };
 }

@@ -8,7 +8,12 @@ import {
   VALKEY_OUTAGE_RETRY_MS,
   VALKEY_STARTUP_WAIT_MS,
 } from '../domain/constants';
-import { BREAKER_ADMIT_SCRIPT, BREAKER_FAILURE_SCRIPT, BREAKER_PROBE_SUCCESS_SCRIPT } from './breaker-scripts';
+import {
+  BREAKER_ADMIT_SCRIPT,
+  BREAKER_FAILURE_SCRIPT,
+  BREAKER_PROBE_RELEASE_SCRIPT,
+  BREAKER_PROBE_SUCCESS_SCRIPT,
+} from './breaker-scripts';
 import { SEMAPHORE_ACQUIRE_SCRIPT } from './semaphore-scripts';
 
 /** The message of ioredis' `commandTimeout` rejection. */
@@ -19,6 +24,7 @@ export interface PlatformRedis extends Redis {
   semAcquire(key: string, nowMs: number, limit: number, leaseMs: number, token: string): Promise<number>;
   cbAdmit(key: string, nowMs: number, openMs: number, probeLeaseMs: number, token: string): Promise<[number, number]>;
   cbProbeSucceeded(recordKey: string, failuresKey: string, probeToken: string): Promise<number>;
+  cbProbeReleased(recordKey: string, probeToken: string): Promise<number>;
   cbFailure(
     recordKey: string,
     failuresKey: string,
@@ -57,6 +63,7 @@ export function createPlatformRedis(url: string): PlatformRedis {
   redis.defineCommand('semAcquire', { numberOfKeys: 1, lua: SEMAPHORE_ACQUIRE_SCRIPT });
   redis.defineCommand('cbAdmit', { numberOfKeys: 1, lua: BREAKER_ADMIT_SCRIPT });
   redis.defineCommand('cbProbeSucceeded', { numberOfKeys: 2, lua: BREAKER_PROBE_SUCCESS_SCRIPT });
+  redis.defineCommand('cbProbeReleased', { numberOfKeys: 1, lua: BREAKER_PROBE_RELEASE_SCRIPT });
   redis.defineCommand('cbFailure', { numberOfKeys: 2, lua: BREAKER_FAILURE_SCRIPT });
   return redis as PlatformRedis;
 }

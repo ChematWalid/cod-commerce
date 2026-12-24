@@ -3,10 +3,12 @@ import type { OnApplicationShutdown } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { HOST_INVALIDATE_RETRIES, HOST_INVALIDATE_RETRY_BASE_MS, HOST_REDELETE_DELAY_MS } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
+import type { TenancySignalsPort } from '../domain/ports/tenancy-signals.port';
 import type { HostStoreLookupPort } from '../domain/ports/host-store-lookup.port';
 import type { StoreHostChange, StoreHostInvalidatorPort } from '../domain/ports/store-host-invalidator.port';
 import type { ValkeyHostCache } from './valkey-host-cache';
 import { faultLine } from './error-class';
+import { OtelTenancySignals } from './tenancy.signals';
 
 const LOG_CONTEXT = 'HostInvalidator';
 
@@ -19,6 +21,9 @@ export type HostInvalidationTarget = Pick<ValkeyHostCache, 'delete' | 'publish' 
  */
 export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationShutdown {
   private readonly pending = new Map<NodeJS.Timeout, readonly string[]>();
+
+  /** Not a constructor argument: the four of those are the wiring. A test replaces it. */
+  signals: Pick<TenancySignalsPort, 'invalidationFailed'> = new OtelTenancySignals();
 
   constructor(
     private readonly shared: HostInvalidationTarget,
@@ -82,6 +87,7 @@ export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationS
       await step();
       return true;
     } catch (error) {
+      this.signals.invalidationFailed();
       Logger.error(faultLine(`tenancy.host_invalidator.${action}_failed`, error, { hosts }), LOG_CONTEXT);
       return false;
     }
@@ -91,6 +97,7 @@ export class HostInvalidator implements StoreHostInvalidatorPort, OnApplicationS
     try {
       return await this.lookup.findCustomDomains(storeId);
     } catch (error) {
+      this.signals.invalidationFailed();
       Logger.error(faultLine('tenancy.host_invalidator.domains_failed', error, { storeId }), LOG_CONTEXT);
       return [];
     }

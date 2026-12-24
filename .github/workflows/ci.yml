@@ -20,14 +20,31 @@ env:
 # Every job stays well inside the ADR 0001 §6 budget (whole pipeline <= 10 minutes).
 jobs:
   lint:
-    name: lint
+    name: lint (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Uncached lint (D89) takes 5–7 min depending on the runner; 8 cancelled it twice (#615). 10 is the ADR 0001 job ceiling.
+    # Uncached lint (D89) as one job took 9 min on a slow runner, so lint.sh deals the workspaces over three.
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm lint
+      - run: pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3
+      - if: matrix.shard == 1
+        run: pnpm exec prettier --check .
+
+  # Split from lint, which runs near the 10-minute ceiling (issue 617).
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
       # Whole-repo architecture and pin checks, run directly so turbo never replays a cached pass.
       - run: pnpm run test:arch
       # Every dashboard id has its English and Arabic text (D89); it reads plugin files, so no turbo cache.
@@ -36,20 +53,30 @@ jobs:
   typecheck:
     name: typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: pnpm typecheck
 
   unit:
-    name: unit
+    name: unit (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    # Uncached (a change to packages/shared) one job no longer fits ten minutes. The second part is the exact negation
+    # of the first, so a new package lands in it (ci-workflow.test.ts).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            command: pnpm test --filter=@cod/server --filter=@cod/config --filter=@cod/shared --filter=@cod/plugin-order-ops --filter=@cod/plugin-order-intake --filter=@cod/plugin-catalog --filter=@cod/plugin-offers
+          - part: 2
+            command: pnpm test --filter=!@cod/server --filter=!@cod/config --filter=!@cod/shared --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-catalog --filter=!@cod/plugin-offers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm test
+      - run: ${{ matrix.command }}
 
   build:
     name: build
@@ -143,9 +170,11 @@ jobs:
       matrix:
         include:
           - part: others
-            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-team
-          - part: server-e2e
-            command: pnpm exec turbo run test:integration --filter=@cod/server
+            command: pnpm test:integration --filter=!@cod/server --filter=!@cod/plugin-tenancy --filter=!@cod/plugin-auth --filter=!@cod/plugin-rbac --filter=!@cod/plugin-platform-jobs --filter=!@cod/plugin-platform-partitions --filter=!@cod/plugin-platform-outbox --filter=!@cod/plugin-platform-secrets --filter=!@cod/plugin-platform-webhooks --filter=!@cod/plugin-platform-flags --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-geo --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-distribution --filter=!@cod/plugin-spam --filter=!@cod/plugin-customers --filter=!@cod/plugin-carriers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-returns --filter=!@cod/plugin-carrier-yalidine --filter=!@cod/plugin-carrier-ecotrack --filter=!@cod/plugin-carrier-zr --filter=!@cod/plugin-carrier-maystro --filter=!@cod/plugin-carrier-elogistia --filter=!@cod/plugin-team
+          - part: server-e2e-1
+            command: pnpm exec turbo run test:integration --filter=@cod/server -- --shard=1/2
+          - part: server-e2e-2
+            command: pnpm exec turbo run test:integration --filter=@cod/server -- --shard=2/2
           - part: tenancy-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tenancy -- --shard=1/2
           - part: tenancy-2
@@ -170,8 +199,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=1/2
           - part: collections-rules-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-collections-rules -- --shard=2/2
-          - part: offers
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers
+          - part: offers-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers -- --shard=1/2
+          - part: offers-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-offers -- --shard=2/2
           - part: catalog-packs
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-catalog-packs
           - part: catalog-import
@@ -182,8 +213,10 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-delivery-pricing -- --shard=1/2
           - part: delivery-pricing-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-delivery-pricing -- --shard=2/2
-          - part: order-intake
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake
+          - part: order-intake-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake -- --shard=1/2
+          - part: order-intake-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake -- --shard=2/2
           - part: order-ops-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=1/2
           - part: order-ops-2
@@ -194,12 +227,31 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-spam
           - part: customers
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-customers
+          - part: carriers-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=1/2
+          - part: carriers-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=2/2
+          - part: tracking
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
+          - part: returns-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/2
+          - part: returns-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
+          - part: carrier-yalidine
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-yalidine
+          - part: carrier-ecotrack
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-ecotrack
+          - part: carriers-a
+            command: pnpm exec turbo run test:integration --concurrency=1 --filter=@cod/plugin-carrier-zr --filter=@cod/plugin-carrier-maystro
+          - part: carrier-elogistia
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-elogistia
           - part: team
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-team
     # Same images as docker-compose.yml (a test pins them equal). Valkey's default eviction policy is already noeviction.
     services:
       postgres:
-        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        # Same digest as compose, from a mirror without Docker Hub's pull limit.
+        image: mirror.gcr.io/library/postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
         env:
           POSTGRES_USER: cod
           POSTGRES_PASSWORD: change-me-pg
@@ -272,7 +324,8 @@ jobs:
     # Same images as the integration job and docker-compose.yml (a test pins them equal).
     services:
       postgres:
-        image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+        # Same digest as compose, from a mirror without Docker Hub's pull limit.
+        image: mirror.gcr.io/library/postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
         env:
           POSTGRES_USER: cod
           POSTGRES_PASSWORD: change-me-pg
@@ -384,12 +437,21 @@ jobs:
       - run: scripts/verify-stack.sh
       - run: scripts/verify-stack.sh --bad-password
 
+  # promtool checks the alert rules and their unit tests from the image pinned in scripts/ops/tool.sh.
+  alerts:
+    name: alerts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/ops/alerts-check.sh
+
   # Required status check (branch protection): green only when every job above succeeded.
   build-test:
     name: build-test
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [lint, typecheck, unit, build, data-services, integration, storefront-smoke, stack]
+    needs: [lint, checks, typecheck, unit, build, data-services, integration, storefront-smoke, stack, alerts]
     if: always()
     permissions:
       actions: read

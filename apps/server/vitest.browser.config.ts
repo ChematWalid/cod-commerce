@@ -1,5 +1,6 @@
 import { vendurePreset } from '@cod/config/vitest/vendure';
 import { defineConfig } from 'vitest/config';
+import { TimeShardSequencer } from './tests/browser/time-sharding';
 
 /** A page load, a sign-in and a language switch in a real Chromium take seconds, not milliseconds. */
 const BROWSER_TEST_TIMEOUT_MS = 60_000;
@@ -30,5 +31,6 @@ export default defineConfig({
     // Off until this suite is checked in CI (D2118): it cannot run locally (D218); unit suites keep the preset's guard.
     expect: { ...vendurePreset.test?.expect, requireAssertions: false, poll: { timeout: BROWSER_POLL_TIMEOUT_MS } },
     fileParallelism: false,
+    sequence: { sequencer: TimeShardSequencer },
   },
 });

@@ -39,13 +39,29 @@ export interface InboundWebhookHandler {
   resolveAccount(accountKey: string): Promise<WebhookAccount | null>;
   /** True when the request's signature is valid for the account. Never throws for a bad signature. */
   verify(account: WebhookAccount, request: WebhookRequest): Promise<boolean>;
+  /**
+   * Whether the account has a secret to verify with; asked only after a failed `verify`, to count a webhook nobody has
+   * set up yet as `no-secret`. It is refused all the same. Leave it out when every account has one.
+   */
+  hasSecret?(account: WebhookAccount): Promise<boolean>;
   /** The provider's own event id, or null to key the event on the raw body. */
   eventKey(account: WebhookAccount, request: WebhookRequest): string | null;
+  /**
+   * What must happen before `process` and outside its transaction, such as a call to the provider. Runs on every
+   * attempt and commits on its own, so it must be safe to repeat. Throw to retry. `retry`: `process` still runs and
+   * commits, so what is known applies at once, and the webhook stays `received` to run again for the rest.
+   */
+  prepare?(record: InboundWebhookRecord, scope: TenantScope): Promise<'ready' | 'retry'>;
   /**
    * Handles the stored webhook. `scope` is the account's business and carries the transaction the row's `processed`
    * update commits in, so database effects happen exactly once. Throw to retry.
    */
   process(record: InboundWebhookRecord, scope: TenantScope): Promise<'processed' | 'ignored'>;
+  /**
+   * The token of a provider's `GET` subscription check, which the gateway echoes for a known account (D5413), or null
+   * when `query` is no such check. Leave it out when the provider has none: its `GET` is then a 404.
+   */
+  subscriptionToken?(query: Readonly<Record<string, unknown>>): string | null;
 }
 
 /** Where a stored webhook stands. */

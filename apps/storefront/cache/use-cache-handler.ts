@@ -6,6 +6,7 @@ import { boundedClientOf } from './command-timeout';
 import { MS_PER_SECOND } from './constants';
 // Aliased: react-hooks/rules-of-hooks takes any `use…` call for a React hook.
 import { useCacheEntryKey as entryKeyOf, useCacheTagKey as tagKeyOf } from './keys';
+import { countCacheLookup } from './metrics';
 import {
   type CacheHandlerDeps,
   type CacheRedisClient,
@@ -63,6 +64,12 @@ const toCacheEntry = (stored: StoredUseCacheEntry): CacheEntry => ({
 });
 
 async function readEntry(deps: CacheHandlerDeps, cacheKey: string): Promise<CacheEntry | undefined> {
+  const entry = await lookUp(deps, cacheKey);
+  countCacheLookup('data', entry !== undefined);
+  return entry;
+}
+
+async function lookUp(deps: CacheHandlerDeps, cacheKey: string): Promise<CacheEntry | undefined> {
   const client = await boundedClientOf(deps.getClient);
   if (!client) return undefined;
   const stored = await readStored(client, entryKeyOf(deps.deploymentId, cacheKey));

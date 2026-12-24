@@ -47,7 +47,7 @@ describe('the storefront API between two businesses', () => {
       });
 
       // Assert
-      expect([200, 404]).toContain(answer.status);
+      expect([200, 204, 404]).toContain(answer.status);
       expect(answer.text).not.toContain(held.b.product.slug);
       expect(answer.text).not.toContain('Sabbat B');
       expect(answer.text).not.toContain(held.b.collectionSlug);
@@ -71,7 +71,7 @@ describe('the storefront API between two businesses', () => {
       });
 
       // Assert
-      expect([200, 404]).toContain(answer.status);
+      expect([200, 204, 404]).toContain(answer.status);
       expect(answer.text).not.toContain('Sabbat A');
     },
   );
@@ -102,6 +102,25 @@ describe('the storefront API between two businesses', () => {
       collection: { id: held.a.collectionId, slug: held.a.collectionSlug },
       products: { totalItems: 1, items: [{ id: held.a.product.id }] },
     });
+  });
+
+  it('takes a browser failure report of one known name and nothing else (#554)', async () => {
+    // Arrange
+    const storeA = suite.fixtures.a.stores[0].id;
+    const report = (body: unknown, storeId?: string) =>
+      suite.kit.store('/store/client-events', storeId, { method: 'POST', body });
+
+    // Act
+    const known = await report({ event: 'quote_failed' }, storeA);
+    const unknown = await report({ event: 'anything' }, storeA);
+    const extra = await report({ event: 'quote_failed', phone: '0555000000' }, storeA);
+    const unsigned = await report({ event: 'quote_failed' });
+
+    // Assert
+    expect(known).toMatchObject({ status: 204, text: '' });
+    expect(unknown).toMatchObject({ status: 400, text: '' });
+    expect(extra).toMatchObject({ status: 400, text: '' });
+    expect(unsigned.status).toBe(404);
   });
 
   it('lists only the signed store collections', async () => {

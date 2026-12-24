@@ -42,3 +42,19 @@ export const duplicateOrderRequestSchema = z.strictObject({
 export type DashboardOrderClient = z.output<typeof dashboardOrderClientSchema>;
 /** A parsed {@link duplicateOrderRequestSchema} body. */
 export type DuplicateOrderRequest = z.output<typeof duplicateOrderRequestSchema>;
+
+/**
+ * What placing a merchant's order can be refused with, by order-ops' own codes (`ORDER_OPS_ERROR_CODES`): an exchange is
+ * placed the same way, so the returns routes answer them too.
+ */
+export const ORDER_PLACEMENT_CODES = {
+  INVALID_INPUT: 'order-ops.invalid-input',
+  OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
+  ORDER_CHANGED: 'order-ops.order-changed',
+  STORE_UNAVAILABLE: 'order-ops.store-unavailable',
+  TOTAL_CHANGED: 'order-ops.order-total-changed',
+  KEY_REQUIRED: 'order-ops.idempotency-key-required',
+  KEY_REUSED: 'order-ops.idempotency-key-reused',
+  CLAIM_UNFINISHED: 'order-ops.idempotency-claim-unfinished',
+} as const;

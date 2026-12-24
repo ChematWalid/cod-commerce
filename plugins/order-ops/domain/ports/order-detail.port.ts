@@ -45,9 +45,15 @@ export interface ManualDiscountRow {
   readonly createdAt: Date;
 }
 
+/** An order as its child tables index it: within the business, by store then order. */
+export interface OrderKey {
+  readonly id: string;
+  readonly storeId: string;
+}
+
 /** Lists an order's manual discounts, oldest first. */
 export interface ManualDiscountLister {
-  listOf(scope: TenantScope, codOrderId: string): Promise<readonly ManualDiscountRow[]>;
+  listOf(scope: TenantScope, order: OrderKey): Promise<readonly ManualDiscountRow[]>;
 }
 
 /** An order's reclaim state beside its assignee (D4403, D4415). */
@@ -68,6 +74,21 @@ export interface OrderAssignmentStates {
 export interface AdministratorNames {
   /** The name of each administrator the platform still holds; an unknown id is absent. */
   namesOf(scope: TenantScope, ids: readonly number[]): Promise<ReadonlyMap<number, string>>;
+}
+
+/**
+ * Finds an exchange that was delivered while its return could not reopen (P5.S3, R19). Returns registers it; until then
+ * no order has one.
+ */
+export interface ExchangeConflicts {
+  /** The other order of such an exchange of order `codOrderId`, the latest one; null for none. */
+  conflictOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
+}
+
+/** What another plugin sees behind `EXCHANGE_CONFLICT_REGISTRAR`. */
+export interface ExchangeConflictRegistrar {
+  /** @throws Error when one is already registered. */
+  register(conflicts: ExchangeConflicts): void;
 }
 
 /**

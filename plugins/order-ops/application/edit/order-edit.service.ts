@@ -153,7 +153,7 @@ export class OrderEditService {
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
-    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order.id) };
+    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
   private async draftFrom(caller: OrderEditCaller, loaded: LoadedOrder, input: OrderEditInput): Promise<EditDraft> {
@@ -176,7 +176,7 @@ export class OrderEditService {
     };
     const requested = changedFieldsOf(before, wanted);
     const base = { order, input, locked, before, requested, adjustment: adjustments.next };
-    const reach = editReachOf(order.status, locked.hasLiveFulfilment);
+    const reach = editReachOf(order, locked.hasLiveFulfilment);
     if (reach !== 'all' || !needsPricing(requested)) return unpricedDraft({ ...base, reach, after: wanted });
     return this.pricedDraft(caller.scope, { ...base, reach, wanted, stored: adjustments.stored });
   }

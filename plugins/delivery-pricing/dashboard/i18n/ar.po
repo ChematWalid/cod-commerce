@@ -80,6 +80,10 @@ msgid "delivery-pricing.carrier-unknown"
 msgstr "شركة توصيل غير معروفة"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.carriers-failed"
+msgstr "تعذّر تحميل شركات التوصيل."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.page-previous"
 msgstr "السابق"
 
@@ -225,7 +229,7 @@ msgstr "البلديات"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.communes-hint"
-msgstr "السعر الفارغ يأخذ السعر الأساسي للبلدية ثم سعر الولاية. يتبع المفتاح الولاية حتى تغيّره."
+msgstr "إذا تركت السعر فارغًا يُطبَّق سعر الولاية الذي حدّدته. وإن لم تحدّد سعرًا للولاية، يُطبَّق سعر شركة التوصيل للبلدية، ثم السعر الأساسي للولاية. يتبع المفتاح الولاية حتى تغيّره."
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.communes-save"
@@ -333,7 +337,7 @@ msgstr "تضمين البلديات"
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.adjust-communes-note"
-msgstr "تبقى أسعار البلديات كما هي ما لم تُحدِّد خيار \"تضمين البلديات\". تُقرَّب الأسعار إلى أقرب دينار ولا تنزل أبدًا تحت 0."
+msgstr "تبقى أسعار البلديات التي حدّدتها كما هي ما لم تُفعِّل خيار \"تضمين البلديات\". وإذا لم تُفعِّله، يحلّ سعر الولاية الجديد محلّ أسعار شركة التوصيل للبلديات. تُقرَّب الأسعار إلى أقرب دينار ولا تنزل أبدًا تحت 0."
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.adjust-invalid"
@@ -494,6 +498,18 @@ msgstr "يجب أن تكون قيمة التفعيل true أو false."
 #. js-lingui-explicit-id
 msgid "delivery-pricing.csv-issue-missing-value"
 msgstr "صف الولاية يحتاج إلى هذه القيمة."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.reload"
+msgstr "إعادة تحميل الأسعار"
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.reloaded"
+msgstr "تم تحميل الأسعار الحالية."
+
+#. js-lingui-explicit-id
+msgid "delivery-pricing.stale"
+msgstr "تغيّر خيار التسعير هذا منذ أن فتحته، فلم يُحفظ أي شيء. أعد تحميل الأسعار لرؤية الأسعار الحالية ثم أعد إدخال تغييراتك."
 
 #. js-lingui-explicit-id
 msgid "delivery-pricing.csv-invalid-file"

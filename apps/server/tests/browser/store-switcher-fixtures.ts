@@ -6,7 +6,7 @@ import { loginAsOwner } from './dashboard-session';
 
 const SELECTED_CHANNEL_KEY = 'vendure-selected-channel-token';
 /** The owner of the seed's second business, whose stores are foreign to every demo member. */
-const SECOND_BUSINESS_OWNER_EMAIL = 'owner@second.example.test';
+export const SECOND_BUSINESS_OWNER_EMAIL = 'owner@second.example.test';
 
 /** The local channel token of the page. */
 export const selectedToken = (page: Page): Promise<string | null> =>

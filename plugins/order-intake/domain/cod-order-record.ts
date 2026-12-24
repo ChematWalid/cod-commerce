@@ -55,6 +55,8 @@ export interface CodOrderSource {
   readonly productNames: readonly string[];
   /** The gate's suspicious flag (D4605); absent on a plain accept and on a released hold. */
   readonly risk?: AcceptRisk | undefined;
+  /** The carrier account the order starts with; null for none. */
+  readonly carrierAccountId: string | null;
 }
 
 /** What an order's search text is built from; an edit of the order (P4.S3) rebuilds it from the same facts. */
@@ -132,7 +134,7 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
     formMs: draft.formMs,
     fbp: draft.fbp ?? null,
     signals: [...source.signals],
-    carrierAccountId: null,
+    carrierAccountId: source.carrierAccountId,
     trackingStatus: null,
     lastStatusAt: receivedAt,
     scheduledAt: null,

@@ -53,7 +53,13 @@
       "archiver-utils>glob": "14.0.6",
       "http-proxy-middleware@>=3.0.0-beta.0 <3.0.11": "3.0.11",
       "cross-spawn@>=7.0.0 <7.1.1": "7.1.1",
-      "ws@>=8.0.0 <8.23.0": "8.23.0"
+      "ws@>=8.0.0 <8.23.0": "8.23.0",
+      "es-toolkit@<1.53.1": "1.53.1",
+      "domutils@>=4.0.0 <4.1.0": "4.1.0",
+      "semver@>=7.0.0 <7.8.6": "7.8.6"
+    },
+    "patchedDependencies": {
+      "@vendure/dashboard@3.8.1": "patches/@vendure__dashboard@3.8.1.patch"
     }
   }
 }

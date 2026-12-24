@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { type MeterProvider, metrics } from '@opentelemetry/api';
 import { signInternalRequest, type InternalRequest, type InternalSigningKey } from '@cod/shared/internal-auth';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
@@ -245,5 +246,23 @@ describe('internalOnlyMiddleware', () => {
     for (const value of Object.values(h.req.headers as Record<string, string>)) {
       expect(line).not.toContain(value);
     }
+  });
+});
+
+describe('the refusal counter (#550)', () => {
+  it('counts a request whose signature does not verify as an unsigned store refusal', async () => {
+    const added: unknown[] = [];
+    metrics.setGlobalMeterProvider({
+      getMeter: () => ({
+        createCounter: (name: string) => ({ add: (_n: number, labels: unknown) => added.push({ name, labels }) }),
+      }),
+    } as unknown as MeterProvider);
+
+    await expectRejected(harness(SIGNED, { key: { ...OTHER, kid: KEY.kid }, keys: [KEY] }), '');
+
+    expect(added).toEqual([
+      { name: 'internal_only_rejections_total', labels: { reason: 'bad-signature' } },
+      { name: 'tenancy_store_refusals_total', labels: { reason: 'unsigned' } },
+    ]);
   });
 });

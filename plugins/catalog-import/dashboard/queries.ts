@@ -164,7 +164,7 @@ export function useExportJob(scope: StoreScope | null, exportId: string | null) 
   });
 }
 
-/** The store's brands and tags, for the bulk edit's choices. */
+/** The reads of the store's brands and tags, for the bulk edit's choices. */
 export function useBulkTaxonomy(scope: StoreScope | null) {
   const brands = useQuery(
     storeQuery(
@@ -180,7 +180,7 @@ export function useBulkTaxonomy(scope: StoreScope | null) {
       async () => (await api.query<{ readonly catalogTags: readonly NamedDto[] }>(TAGS_QUERY)).catalogTags,
     ),
   );
-  return { brands: brands.data ?? [], tags: tags.data ?? [] };
+  return { brands, tags };
 }
 
 /** Sends the file with exactly the signed headers (D2208); the bytes never pass through our server. */

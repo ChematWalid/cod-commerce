@@ -4,7 +4,6 @@ import {
   type JobPresencePort,
   PLATFORM_CLOCK,
   PlatformJobsPlugin,
-  type PlatformClock,
 } from '@cod/plugin-platform-jobs';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
@@ -122,9 +121,13 @@ const outboxLogger: OutboxLogger = {
     },
     {
       provide: OutboxService,
-      useFactory: (store: OutboxStorePort, announcer: OutboxAnnouncerPort, ids: OutboxIdSource, clock: PlatformClock) =>
-        new OutboxService(store, announcer, ids, clock),
-      inject: [OUTBOX_STORE, OUTBOX_ANNOUNCER, OUTBOX_IDS, OUTBOX_CLOCK],
+      useFactory: (
+        store: OutboxStorePort,
+        announcer: OutboxAnnouncerPort,
+        ids: OutboxIdSource,
+        environment: OutboxEnvironment,
+      ) => new OutboxService(store, announcer, ids, environment),
+      inject: [OUTBOX_STORE, OUTBOX_ANNOUNCER, OUTBOX_IDS, OUTBOX_ENVIRONMENT],
     },
     {
       provide: OutboxRelayService,

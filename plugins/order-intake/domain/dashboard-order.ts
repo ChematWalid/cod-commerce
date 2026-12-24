@@ -12,6 +12,8 @@ export interface DashboardOrderLine {
 export interface DashboardOrder {
   readonly client: DashboardOrderClient;
   readonly lines: readonly DashboardOrderLine[];
+  /** The carrier account of the business's order it duplicates (M14); without one it takes the store's default. */
+  readonly carrierAccountId?: string;
 }
 
 /**

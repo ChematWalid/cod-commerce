@@ -46,6 +46,7 @@
     "order-ops-bulk-internal": "This order could not be changed. Try again.",
     "order-ops-order-merge-no-twin": "This order has no pending duplicate to merge with.",
     "order-ops-order-merge-not-pending": "One of these orders is no longer pending, so they cannot be merged.",
+    "order-ops-exchange-restore-refused": "A cancelled exchange cannot be restored. Make a new exchange from the first order.",
     "order-ops-order-merge-restore-refused": "This order was merged into another one, so it cannot be restored.",
     "order-ops-order-merge-too-large": "These two orders together are too large to merge into one. Edit one of them instead."
   },
@@ -65,7 +66,17 @@
       "discount": "Discount",
       "shipping": "Delivery fee",
       "total": "Total",
-      "offers": "Offers and codes"
+      "collect": "To collect",
+      "offers": "Offers and codes",
+      "carrier": "Carrier",
+      "tracking-number": "Tracking number",
+      "tracking-status": "Delivery status",
+      "carrier-label": "Carrier status",
+      "dispatched-at": "Dispatched",
+      "delivered-at": "Delivered",
+      "days-in-stage": "Days at this stage",
+      "late": "Late",
+      "payout-state": "Payment"
     }
   }
 }

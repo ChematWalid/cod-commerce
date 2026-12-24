@@ -1,4 +1,5 @@
 import {
+  CarriersTabSlot,
   storePathFor,
   type StoreScope,
   type SwitchableStoreView,
@@ -11,7 +12,6 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   ActionBarItem,
   Button,
-  EmptyState,
   FullWidthPageBlock,
   Page,
   PageActionBar,
@@ -25,7 +25,7 @@ import type { ReactNode } from 'react';
 import { PricingList } from '../components/pricing-list';
 import {
   ADD_PRICING_TEST_ID,
-  CARRIERS_PLACEHOLDER_TEST_ID,
+  CARRIERS_TAB_TEST_ID,
   CREATE_PRICING_KEY,
   DELIVERY_PAGE_ID,
   DELIVERY_PAGE_TEST_ID,
@@ -37,9 +37,6 @@ import { type DeliveryTab, deliveryTabsOf, shownTabOf, TAB_LABEL_IDS, tabSearchO
 
 const DELIVERY_BLOCK_ID = 'delivery-tabs';
 const ADD_PRICING_ACTION_ID = 'delivery-pricing-add';
-/** The shell's own "Coming soon" wording, shared by every page no session has built yet. */
-const COMING_SOON_MESSAGE_ID = 'shell.coming-soon';
-const COMING_SOON_TITLE_ID = 'shell.topbar.coming-soon';
 
 function TabBar({ tabs, tab }: { readonly tabs: readonly DeliveryTab[]; readonly tab: DeliveryTab }): ReactNode {
   const { i18n } = useLingui();
@@ -60,17 +57,6 @@ function TabBar({ tabs, tab }: { readonly tabs: readonly DeliveryTab[]; readonly
         ))}
       </TabsList>
     </Tabs>
-  );
-}
-
-/** Carriers arrive with P5.S1: until then the tab shows the shell's coming-soon empty state. */
-function CarriersPlaceholder(): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <EmptyState
-      title={i18n._(COMING_SOON_TITLE_ID)}
-      description={<span data-testid={CARRIERS_PLACEHOLDER_TEST_ID}>{i18n._(COMING_SOON_MESSAGE_ID)}</span>}
-    />
   );
 }
 
@@ -115,7 +101,13 @@ function DeliveryTabs({
   return (
     <div className="grid gap-4">
       <TabBar tabs={tabs} tab={tab} />
-      {tab === 'pricing' ? <PricingList store={store} scope={scope} held={held} /> : <CarriersPlaceholder />}
+      {tab === 'pricing' ? (
+        <PricingList store={store} scope={scope} held={held} />
+      ) : (
+        <div data-testid={CARRIERS_TAB_TEST_ID}>
+          <CarriersTabSlot scope={scope} held={held} />
+        </div>
+      )}
     </div>
   );
 }

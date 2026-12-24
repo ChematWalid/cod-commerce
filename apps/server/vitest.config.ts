@@ -22,7 +22,15 @@ export default defineConfig({
     expect: presetTest.expect,
     setupFiles: ['tests/setup-env.ts'],
     projects: [
-      { extends: true, test: { name: 'unit', include: presetTest.include, exclude: presetTest.exclude } },
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: presetTest.include,
+          // The exchange walk needs a browser and a running server (`pnpm test:exchange`).
+          exclude: [...(presetTest.exclude ?? []), 'tests/browser/**'],
+        },
+      },
       {
         extends: true,
         test: {

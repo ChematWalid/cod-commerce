@@ -158,7 +158,7 @@ describe('customer projection (D4700, D4706)', () => {
     const outcome = await rebuilt.projection.rebuildAll();
 
     // Assert
-    expect(outcome).toEqual({ businesses: 2, phones: 3, failed: 0, stopped: false });
+    expect(outcome).toEqual({ businesses: 2, phones: 3, failed: 0, failedPhones: 0, stopped: false });
     expect(rebuilt.rows()).toEqual(live.rows());
   });
 
@@ -178,7 +178,7 @@ describe('customer projection (D4700, D4706)', () => {
     // Assert
     expect(world.rowOf(A, PHONE)).toMatchObject({ ordersCount: 0, inProgressCount: 0, name: null, wilayaCode: null });
     expect(world.rowOf(A, OTHER)).toMatchObject({ ordersCount: 1, name: 'Buyer' });
-    expect(outcome).toEqual({ businesses: 1, phones: 2, failed: 0, stopped: false });
+    expect(outcome).toEqual({ businesses: 1, phones: 2, failed: 0, failedPhones: 0, stopped: false });
   });
 
   it('keeps the contact of a phone without orders that holds a note or a ban, counters zeroed', async () => {
@@ -227,9 +227,31 @@ describe('customer projection (D4700, D4706)', () => {
     const outcome = await world.projection.rebuildAll();
 
     // Assert
-    expect(outcome).toEqual({ businesses: 2, phones: 1, failed: 1, stopped: false });
+    expect(outcome).toEqual({ businesses: 2, phones: 1, failed: 1, failedPhones: 0, stopped: false });
     expect(world.failures()).toEqual([A.businessId]);
     expect(world.rowOf(B, PHONE)).toMatchObject({ ordersCount: 1 });
+  });
+
+  it('goes past a phone that fails: the others are recounted, stale rows zeroed, the failure counted once', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const world = projectionWorld({ failingPhone: PHONE });
+    const stale = world.place(A, '+213661000103', 'Pending');
+    await world.orderChanged(A, stale);
+    world.edit(stale, { phone: '+213661000104' });
+    world.place(A, PHONE, 'Pending');
+    world.place(A, OTHER, 'Pending');
+    vi.advanceTimersByTime(1000);
+
+    // Act
+    const outcome = await world.projection.rebuildAll();
+
+    // Assert: the failing phone sorts first, so everything after it still ran
+    expect(world.rowOf(A, OTHER)).toMatchObject({ ordersCount: 1 });
+    expect(world.rowOf(A, '+213661000103')).toMatchObject({ ordersCount: 0 });
+    expect(outcome).toEqual({ businesses: 1, phones: 3, failed: 1, failedPhones: 1, stopped: false });
+    expect(world.rebuilt()).toEqual(['failed']);
+    expect(world.failures()).toEqual([A.businessId]);
   });
 
   it('counts the businesses it rebuilt and failed, one counter value each', async () => {
@@ -258,9 +280,9 @@ describe('customer projection (D4700, D4706)', () => {
     const second = await world.projection.rebuildAll(1000);
 
     // Assert
-    expect(first).toEqual({ businesses: 1, phones: 1, failed: 0, stopped: true });
+    expect(first).toEqual({ businesses: 1, phones: 1, failed: 0, failedPhones: 0, stopped: true });
     expect(placeAfterFirst).toBe(A.businessId);
-    expect(second).toEqual({ businesses: 1, phones: 1, failed: 0, stopped: false });
+    expect(second).toEqual({ businesses: 1, phones: 1, failed: 0, failedPhones: 0, stopped: false });
     expect(world.rowOf(B, PHONE)).toMatchObject({ ordersCount: 1 });
     expect(world.cursor()).toBeUndefined();
     expect(world.runs()).toEqual(['stopped', 'complete']);

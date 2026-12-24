@@ -111,3 +111,11 @@ export const LOGIN_RATE_LIMITED_MESSAGE = 'error.auth-login-rate-limited';
 
 /** i18n key of a profile update that must go through the account security flows (D38). */
 export const USE_ACCOUNT_SECURITY_MESSAGE = 'error.auth-use-account-security';
+
+/** The meter the platform's metrics live on (ADR 0015), and the account flows' counters on it. */
+export const AUTH_METER_NAME = 'cod-platform';
+export const AUTH_LOGINS_METRIC = 'auth_logins_total';
+export const AUTH_REGISTRATIONS_METRIC = 'auth_registrations_total';
+export const AUTH_OAUTH_METRIC = 'auth_oauth_total';
+export const AUTH_EMAIL_DELIVERIES_METRIC = 'auth_email_deliveries_total';
+export const TURNSTILE_VERIFICATIONS_METRIC = 'turnstile_verifications_total';

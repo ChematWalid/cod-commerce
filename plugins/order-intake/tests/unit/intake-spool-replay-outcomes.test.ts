@@ -73,6 +73,7 @@ describe('the spool replay outcomes (D3488, D3493)', () => {
 
     // Assert
     expect(report).toMatchObject({ replayed: 1, dead: 1 });
+    expect(world.log.outcomes).toEqual(['dead', 'replayed']);
     expect([...world.spool.dead.values()]).toEqual(['it cannot be read back']);
     expect(await world.spool.length()).toBe(0);
   });

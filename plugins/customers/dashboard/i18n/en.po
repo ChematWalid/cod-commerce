@@ -396,6 +396,10 @@ msgid "customers.block-body"
 msgstr "New orders from this number will be refused on all your stores.{count, plural, =0 {} one { The # order already placed stays as it is.} other { The # orders already placed stay as they are.}}"
 
 #. js-lingui-explicit-id
+msgid "customers.block-body-cancel"
+msgstr "New orders from this number will be refused on all your stores.{count, plural, one { The # order that hasn't shipped yet will be cancelled.} other { The # orders that haven't shipped yet will be cancelled.}}{rest, plural, =0 {} one { The other # order stays as it is.} other { The other # orders stay as they are.}}"
+
+#. js-lingui-explicit-id
 msgid "customers.block-reason"
 msgstr "Reason"
 
@@ -518,3 +522,27 @@ msgstr "Searching by phone needs permission to see phone numbers. Search by name
 #. js-lingui-explicit-id
 msgid "customers.error-standing"
 msgstr "Only members who may see blocked numbers on every store can use this tab."
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason"
+msgstr "Cancel reason"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason-choose"
+msgstr "Choose a reason"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-reason-none"
+msgstr "No reason"
+
+#. js-lingui-explicit-id
+msgid "customers.cancel-note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "customers.error-cancel-reason"
+msgstr "Nothing was changed. Choose a cancel reason and try again; reload the page if the list changed."
+
+#. js-lingui-explicit-id
+msgid "customers.error-cancel-note"
+msgstr "Nothing was changed. This cancel reason needs a note."

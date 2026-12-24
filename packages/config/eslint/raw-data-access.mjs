@@ -165,11 +165,27 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
   // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
   // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
-  // units, and the COD payment's amount after an edit (P4.S3, D4302).
+  // units, the COD payment's amount after an edit (P4.S3, D4302), a fulfilment's tracking code (P5.S1), and
+  // its state set back to Shipped so that an order marked delivered by hand can follow its parcel (#636).
   '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
   // Reads `order_export_job` rows across businesses (ids, scope, status, actor, times; never the stored request) for
   // the imports-exports worker and the job reconciler; every write goes through TenantRepository (P4.S2 Task 8b, M3).
   '**/plugins/order-ops/infrastructure/order-export-job.scan.ts',
+  // Three reads of `carrier_account` across businesses, selecting the id and `businessId` only: the account a webhook
+  // names by its 128-bit key, the pages of the polling task, and the accounts whose prices are due (P5.S4). Everything
+  // after runs in that business's scope (P5.S1, M8).
+  '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
+  // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
+  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
+  '**/plugins/carriers/infrastructure/dispatch.scan.ts',
+  // Reads `parcel_action` rows across businesses for the job reconciler, one row per open job (its id, `businessId`, the
+  // kind, the run count and times), and for the purge of finished ones (id, `businessId`); every write after it goes
+  // through TenantRepository in that business's scope (P5.S2).
+  '**/plugins/carriers/infrastructure/parcel-action.scan.ts',
+  // Reads `parcel_label_job` rows across businesses for the job reconciler and the files' expiry (id, `businessId`,
+  // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
+  // (P5.S2, D5217).
+  '**/plugins/tracking/infrastructure/labels/label-job.scan.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

@@ -1,0 +1,140 @@
+import { exchangeOutcomeOf, type TenantScope } from '@cod/shared';
+import { newReturnOf, skipReasonOf } from '../domain/opening';
+import type {
+  OpenReturnSignals,
+  ReturnedOrder,
+  ReturnedOrders,
+  ReturnJournal,
+} from '../domain/ports/returned-orders.port';
+import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import { isInProgress, PLANNED_BECOMES } from '../domain/return-state';
+import { allLeftOf, areLeft, unitsLeftOf } from '../domain/units';
+
+/** What opening returns works with. */
+export interface OpenReturnPorts<C> {
+  readonly orders: ReturnedOrders<C>;
+  readonly returns: ReturnsStore;
+  readonly journal: ReturnJournal;
+  readonly signals: OpenReturnSignals;
+  readonly now: () => Date;
+}
+
+/**
+ * Brings an order's returns in line with what became of its parcel and its exchanges. `order` is always locked by the
+ * caller, except for {@link standingOf}, which only reads.
+ */
+export class ReturnSettlement {
+  constructor(
+    private readonly ports: Omit<OpenReturnPorts<never>, 'orders'> & {
+      readonly orders: Pick<ReturnedOrders<never>, 'find'>;
+    },
+  ) {}
+
+  /**
+   * Turns the order's planned return into what its exchange's outcome makes of it, and answers the order's returns as
+   * they then are. `order` is locked by the caller. It runs in every flow that writes, so neither a lost event nor a
+   * move by hand leaves an order blocked; one that ends void frees its units for what waited for them.
+   */
+  async settlePlanned(scope: TenantScope, order: ReturnedOrder): Promise<readonly ReturnRecord[]> {
+    const { returns, settled } = await this.standingOf(scope, order);
+    if (settled === undefined) return returns;
+    const { state, openedAt } = settled;
+    await this.changed(scope, { ...settled, state: 'planned' }, { state, openedAt });
+    await this.ports.journal.moved(scope, settled);
+    return state === 'void' ? this.openWaiting(scope, order) : returns;
+  }
+
+  /** The order's returns with the planned one as its exchange's outcome makes it, and that one when it changes. */
+  async standingOf(
+    scope: TenantScope,
+    order: ReturnedOrder,
+  ): Promise<{ returns: readonly ReturnRecord[]; settled?: ReturnRecord }> {
+    const returns = await this.ports.returns.ofOrder(scope, order.id);
+    const planned = returns.find(({ state }) => state === 'planned');
+    const exchange = await this.exchangeOf(scope, planned);
+    if (planned === undefined || exchange === null) return { returns };
+    const state = PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
+    if (state === 'planned') return { returns };
+    const openedAt = state === 'open' ? (exchange.deliveredAt ?? this.ports.now()) : null;
+    const settled = { ...planned, state, openedAt };
+    return { returns: returns.map((record) => (record === planned ? settled : record)), settled };
+  }
+
+  /** The exchange the return was planned for, as it is now. */
+  exchangeOf(scope: TenantScope, record: ReturnRecord | undefined): Promise<ReturnedOrder | null> {
+    if (record === undefined || record.exchangeOrderId === null) return Promise.resolve(null);
+    return this.ports.orders.find(scope, [record.storeId], record.exchangeOrderId);
+  }
+
+  /**
+   * Opens what waited for a return that just ended, if anything did (R18, R19); answers the order's returns. A delivered
+   * exchange's return goes before the order's undelivered one: that one takes every unit left, so it would leave the
+   * exchange's none, while after the exchange's it still gets the rest.
+   */
+  async openWaiting(scope: TenantScope, order: ReturnedOrder): Promise<readonly ReturnRecord[]> {
+    const returns = await this.ports.returns.ofOrder(scope, order.id);
+    const waiting = returns.find((record) => record.conflictAt !== null && canReopen(order, returns, record));
+    if (waiting !== undefined) await this.reopen(scope, waiting);
+    else if (skipReasonOf(order, returns) === undefined) {
+      await this.insertUndelivered(scope, order, returns, { parcelId: null, openedAt: this.ports.now() });
+    } else return returns;
+    return this.ports.returns.ofOrder(scope, order.id);
+  }
+
+  /** Reopens the void `record` of an exchange that was delivered after all, or tells staff once that it cannot (R19). */
+  async reopenOrFlag(
+    scope: TenantScope,
+    order: ReturnedOrder,
+    returns: readonly ReturnRecord[],
+    record: ReturnRecord,
+  ): Promise<void> {
+    if (record.conflictAt !== null) return;
+    if (canReopen(order, returns, record)) {
+      await this.reopen(scope, record);
+      return;
+    }
+    const { parcelId } = record;
+    await this.changed(scope, record, { parcelId, conflictAt: this.ports.now() });
+    await this.ports.journal.conflicted(scope, record);
+    await this.ports.signals.conflicted(scope, record);
+  }
+
+  /** Opens the return of an order that came back undelivered, with every unit left. */
+  async insertUndelivered(
+    scope: TenantScope,
+    order: ReturnedOrder,
+    returns: readonly ReturnRecord[],
+    opening: Pick<ReturnRecord, 'parcelId' | 'openedAt'>,
+  ): Promise<void> {
+    const items = allLeftOf(order.items, unitsLeftOf(order.items, returns));
+    const draft = { ...newReturnOf(order, items), kind: 'undelivered', ...opening } as const;
+    await this.ports.journal.moved(scope, await this.ports.returns.insert(scope, draft));
+  }
+
+  /** `order.returned` may be heard before the parcel's own event, which is the one that names the parcel. */
+  async nameParcel(scope: TenantScope, record: ReturnRecord, parcelId: string | null): Promise<void> {
+    if (parcelId === null || record.parcelId !== null) return;
+    await this.ports.returns.change(scope, record.id, 'open', { parcelId });
+  }
+
+  private async reopen(scope: TenantScope, record: ReturnRecord): Promise<void> {
+    const exchange = await this.exchangeOf(scope, record);
+    const openedAt = exchange?.deliveredAt ?? this.ports.now();
+    const opened = { state: 'open', openedAt, parcelId: record.parcelId, conflictAt: null } as const;
+    await this.changed(scope, record, opened);
+    await this.ports.journal.moved(scope, { ...record, ...opened });
+  }
+
+  private async changed(
+    scope: TenantScope,
+    { id, state }: ReturnRecord,
+    patch: Parameters<ReturnsStore['change']>[3],
+  ): Promise<void> {
+    if (await this.ports.returns.change(scope, id, state, patch)) return;
+    throw new Error(`Return ${id} left "${state}" without the lock of its order`);
+  }
+}
+
+/** Whether nothing of the order is in progress and every unit of the void `record` is still left. */
+const canReopen = (order: ReturnedOrder, returns: readonly ReturnRecord[], { items }: ReturnRecord): boolean =>
+  !returns.some(isInProgress) && areLeft(items, unitsLeftOf(order.items, returns));

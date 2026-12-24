@@ -1,0 +1,11 @@
+{
+  "name": "@cod/testing",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "@cod/source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

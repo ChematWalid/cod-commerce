@@ -1,10 +1,10 @@
-import { Readable } from 'node:stream';
-import ExcelJS from 'exceljs';
-import type { ReadLimits, SheetRow, SheetRows, SpreadsheetReader } from '../application/ports/spreadsheet-format.port';
+import type ExcelJS from 'exceljs';
+import type { ReadLimits, SheetRows, SpreadsheetReader } from '../application/ports/spreadsheet-format.port';
 import { FileTypeError } from '../domain/errors';
 import { inspectZip } from '../domain/zip-inspect';
 import { localHeadersMatch } from '../domain/zip-local-headers';
 import { SheetCollector } from './sheet-limits';
+import { firstSheetRows } from './workbook-parts';
 import { assertSafeParts } from './xml-guard';
 
 /** What exceljs puts in a cell: a scalar, or an object for formulas, rich text, links and errors. */
@@ -35,28 +35,15 @@ function cellsOf(row: ExcelJS.Row): string[] {
   return Array.from({ length: Math.max(0, values.length - 1) }, (_, index) => textOf(values[index + 1]));
 }
 
-/** Reads the first worksheet's rows into `collector`, stopping at its cap whatever the sheet's declared dimension. */
-async function readFirstSheet(workbook: ExcelJS.stream.xlsx.WorkbookReader, collector: SheetCollector): Promise<void> {
-  for await (const sheet of workbook) {
-    for await (const row of sheet) {
-      const sheetRow: SheetRow = { number: row.number, cells: cellsOf(row) };
-      if (!collector.add(sheetRow)) return;
-    }
-    // Only the first worksheet is read (D2222).
-    return;
-  }
-}
-
 /** Whether exceljs failed on the bytes (a broken zip or XML), as opposed to one of our own refusals. */
-const isParseFailure = (error: unknown): boolean => error instanceof Error && !(error instanceof FileTypeError);
+const isParseFailure = (error: unknown): error is Error => error instanceof Error && !(error instanceof FileTypeError);
 
 /**
  * The xlsx reader of the format registry (D2209, D2222, D2266): the zip's central directory checked first
  * (`inspectZip`: entries, sizes, ratio, workbook parts), then its local records matched to it one to one
- * (`localHeadersMatch`: exceljs reads the local records, not the directory), every part inflated within its claimed
- * size and XML parts with a DTD or entity refused (`assertSafeParts`), then exceljs's
- * streaming `WorkbookReader` reads the first worksheet's cached values, with the row, column, cell and deadline limits
- * of {@link SheetCollector}.
+ * (`localHeadersMatch`: no local record the directory hides), every part inflated within its claimed size and XML parts
+ * with a DTD or entity refused (`assertSafeParts`), then exceljs parses the first worksheet's cached values
+ * ({@link firstSheetRows}), with the row, column, cell and deadline limits of {@link SheetCollector}.
  */
 export class XlsxSpreadsheetReader implements SpreadsheetReader {
   async read(bytes: Uint8Array, limits: ReadLimits): Promise<SheetRows> {
@@ -66,17 +53,12 @@ export class XlsxSpreadsheetReader implements SpreadsheetReader {
     }
     assertSafeParts(bytes, verdict.entries);
     const collector = new SheetCollector(limits);
-    const workbook = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([Buffer.from(bytes)]), {
-      worksheets: 'emit',
-      sharedStrings: 'cache',
-      hyperlinks: 'ignore',
-      styles: 'ignore',
-      entries: 'ignore',
-    });
     try {
-      await readFirstSheet(workbook, collector);
+      for await (const row of firstSheetRows(bytes, verdict.entries)) {
+        if (!collector.add({ number: row.number, cells: cellsOf(row) })) break;
+      }
     } catch (error: unknown) {
-      if (isParseFailure(error)) throw new FileTypeError();
+      if (isParseFailure(error)) throw new FileTypeError(error);
       throw error;
     }
     return collector.result();

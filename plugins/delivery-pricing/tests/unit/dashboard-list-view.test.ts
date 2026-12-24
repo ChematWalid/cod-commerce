@@ -9,14 +9,17 @@ import {
 } from '../../dashboard/constants';
 import { deliveryTabsOf, shownTabOf, tabSearchOf } from '../../dashboard/model/delivery-tabs';
 import {
-  carrierLabelIdOf,
+  carrierLabelOf,
+  CARRIERS_FAILED_MESSAGE_ID,
   errorMessageIdOf,
   FORBIDDEN_MESSAGE_ID,
   GENERIC_ERROR_MESSAGE_ID,
+  isStaleSave,
   listInputOf,
   NO_CARRIER_MESSAGE_ID,
   pageWithin,
   rowActionsOf,
+  UNKNOWN_CARRIER_MESSAGE_ID,
 } from '../../dashboard/model/list-view';
 
 describe('delivery page tabs', () => {
@@ -82,12 +85,31 @@ describe('pricing list', () => {
     expect(pageWithin(2, 0)).toBe(1);
   });
 
-  it('names a group without a carrier "No carrier"', () => {
+  it("names a group's carrier, and says why when it cannot", () => {
+    // Arrange
+    const read = { kind: 'choose', options: [{ id: '7', name: 'Ali Express' }] } as const;
+
     // Act
-    const label = carrierLabelIdOf(null);
+    const labels = [
+      carrierLabelOf('7', read),
+      carrierLabelOf(null, read),
+      carrierLabelOf('8', read),
+      carrierLabelOf('7', { kind: 'hidden' }),
+      carrierLabelOf('7', { kind: 'loading' }),
+      carrierLabelOf('7', { kind: 'failed' }),
+      carrierLabelOf(null, { kind: 'failed' }),
+    ];
 
     // Assert
-    expect(label).toBe(NO_CARRIER_MESSAGE_ID);
+    expect(labels).toEqual([
+      { name: 'Ali Express' },
+      { messageId: NO_CARRIER_MESSAGE_ID },
+      { messageId: UNKNOWN_CARRIER_MESSAGE_ID },
+      { messageId: UNKNOWN_CARRIER_MESSAGE_ID },
+      { messageId: 'delivery-pricing.loading' },
+      { messageId: CARRIERS_FAILED_MESSAGE_ID },
+      { messageId: NO_CARRIER_MESSAGE_ID },
+    ]);
   });
 
   it('shows the API code as its own message, forbidden as forbidden, and anything else as generic', () => {
@@ -105,5 +127,17 @@ describe('pricing list', () => {
       GENERIC_ERROR_MESSAGE_ID,
       GENERIC_ERROR_MESSAGE_ID,
     ]);
+  });
+
+  it('tells a save refused as stale from every other failure, so only that one offers a reload', () => {
+    // Arrange
+    const stale = { extensions: { code: DELIVERY_PRICING_ERROR_CODES.STALE } };
+    const inUse = { extensions: { code: DELIVERY_PRICING_ERROR_CODES.GROUP_IN_USE } };
+
+    // Act
+    const answers = [stale, inUse, new Error('network'), null].map(isStaleSave);
+
+    // Assert
+    expect(answers).toEqual([true, false, false, false]);
   });
 });

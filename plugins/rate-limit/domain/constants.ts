@@ -11,6 +11,8 @@ export const IP_CAPACITY = 60;
  * wilaya or two, behind shared mobile addresses; the storefront server reads the signed route, which is not limited.
  */
 export const PROVINCES_IP_CAPACITY = 120;
+/** Webhook subscription checks per minute from one IP (D5413): a carrier sends one per webhook a merchant adds. */
+export const WEBHOOK_SUBSCRIPTION_IP_CAPACITY = 60;
 /** Sign-ups per hour from one IP (D29). */
 export const REGISTER_IP_CAPACITY = 20;
 
@@ -47,6 +49,8 @@ export const CATALOG_IMPORT_BUSINESS_CAPACITY = 200;
 export const CATALOG_EXPORT_BUSINESS_CAPACITY = 120;
 /** Order exports one business may start per hour; each counts up to 20 001 orders and writes a file (D4209). */
 export const ORDER_EXPORT_BUSINESS_CAPACITY = 120;
+/** Label PDFs one business may ask for per hour, often one parcel each; each is a job on the shared worker (D5217). */
+export const PARCEL_LABELS_BUSINESS_CAPACITY = 600;
 /** Link imports and AI polish per hour; each fetches a remote page or calls a model (D2217). */
 export const CATALOG_SCRAPE_ACTOR_CAPACITY = 60;
 export const CATALOG_SCRAPE_BUSINESS_CAPACITY = 300;
@@ -119,6 +123,13 @@ export const STOREFRONT_TRACK_DEVICE_CAPACITY = 30;
 /** Live beacons per minute from one device in one store (D3410): the page sends one every 30 seconds while visible. */
 export const STOREFRONT_BEACON_DEVICE_CAPACITY = 6;
 /**
+ * Browser failure reports (#554): per buyer address and 15 minutes, low enough that one address cannot raise the
+ * alert's 10 by itself; per minute and store when the signature names no buyer.
+ */
+export const STOREFRONT_CLIENT_EVENT_IP_CAPACITY = 5;
+export const STOREFRONT_CLIENT_EVENT_WINDOW_SECONDS = 900;
+export const STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY = 600;
+/**
  * Page views and beacons per minute from one buyer address (D3410): high, since a carrier NAT pool shares one address
  * during an ad spike and every open page beacons twice a minute.
  */
@@ -173,3 +184,5 @@ export const UNKNOWN_CLIENT = 'unknown';
 /** The meter the platform's metrics live on, and the counter of limiter decisions per policy (ADR 0015, S5). */
 export const RATE_LIMIT_METER_NAME = 'cod-platform';
 export const RATE_LIMIT_DECISIONS_METRIC = 'rate_limit_decisions_total';
+/** Decisions of a policy that allows everything while Valkey is unreachable. */
+export const RATE_LIMIT_FAILOPEN_METRIC = 'rate_limit_failopen_total';

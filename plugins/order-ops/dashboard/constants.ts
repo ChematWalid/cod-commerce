@@ -10,12 +10,15 @@ export const CONFIRM_KEY: PermissionKey = 'orders.confirm';
 export const CANCEL_KEY: PermissionKey = 'orders.cancel';
 export const SCHEDULE_KEY: PermissionKey = 'orders.schedule';
 export const EDIT_KEY: PermissionKey = 'orders.edit';
+export const DISPATCH_KEY: PermissionKey = 'orders.dispatch';
 /** Exporting needs every order of the store, not only the caller's own (D4203, D4209). */
 export const VIEW_ALL_KEY: PermissionKey = 'orders.view-all';
 
 /** Reading the settings needs `orders.view`, changing them `store.settings.edit` (D4113); the server checks both. */
 export const EDIT_SETTINGS_KEY: PermissionKey = 'store.settings.edit';
 
+/** The prefix every order-ops read shares. */
+export const ORDER_OPS_QUERY_KEY = ['order-ops'] as const;
 /** Query key prefixes; each adds the store the request goes through (`StoreScope`). */
 export const CUSTOM_STATUSES_QUERY_KEY = ['order-ops', 'custom-statuses'] as const;
 export const CANCEL_REASONS_QUERY_KEY = ['order-ops', 'cancel-reasons'] as const;
@@ -27,7 +30,6 @@ export const ORDER_COUNTS_QUERY_KEY = ['order-ops', 'order-counts'] as const;
 export const PROVINCES_QUERY_KEY = ['order-ops', 'provinces'] as const;
 /** Query key prefixes of the filter option sources; each adds the store, and some the text asked for. */
 export const FILTER_OFFERS_QUERY_KEY = ['order-ops', 'filter-offers'] as const;
-export const FILTER_MEMBERS_QUERY_KEY = ['order-ops', 'filter-members'] as const;
 export const FILTER_PRODUCTS_QUERY_KEY = ['order-ops', 'filter-products'] as const;
 export const EXPORT_QUERY_KEY = ['order-ops', 'order-export'] as const;
 export const STORE_CHANNELS_QUERY_KEY = ['order-ops', 'store-channels'] as const;

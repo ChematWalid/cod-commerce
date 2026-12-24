@@ -1,4 +1,10 @@
-import { COD_ORDER_STATES, type CodOrderState, type OrderDetailAction, type PermissionKey } from '@cod/shared';
+import {
+  COD_ORDER_STATES,
+  type CodOrderState,
+  FINISHED_ORDER_STATES,
+  type OrderDetailAction,
+  type PermissionKey,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
 
@@ -10,8 +16,16 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.edit',
   'orders.create',
   'orders.discount',
+  'orders.dispatch',
 ];
-const FLAGS: ActionFlags = { hasDevice: true, isSpam: false, editReach: 'all', paymentEditable: true };
+const FLAGS: ActionFlags = {
+  hasDevice: true,
+  isSpam: false,
+  mergedAway: false,
+  isExchange: false,
+  editReach: 'all',
+  paymentEditable: true,
+};
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
   allowedActionsOf(status, new Set(permissions), flags);
@@ -53,7 +67,7 @@ describe('allowedActionsOf, per status with every permission', () => {
         'discount',
       ],
     ],
-    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount']],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount', 'dispatch']],
     ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
     ['Shipped', CONTACT, [...OFTEN, 'edit']],
     ['Delivered', NOTE_ONLY, OFTEN],
@@ -97,6 +111,11 @@ describe('allowedActionsOf, per permission', () => {
     expect(withoutIt).not.toContain(action);
   });
 
+  it('lists dispatch only with orders.dispatch', () => {
+    expect(allowed('Confirmed', ['orders.dispatch'])).toEqual(['dispatch']);
+    expect(allowed('Confirmed', ['orders.view', 'orders.edit'])).not.toContain('dispatch');
+  });
+
   it('lists nothing for a caller holding only orders.view', () => {
     expect(allowed('Pending', ['orders.view'])).toEqual([]);
   });
@@ -110,12 +129,16 @@ describe('allowedActionsOf, per permission', () => {
 describe('allowedActionsOf, assign (P4.S4, R1, m12)', () => {
   const MANAGER: readonly PermissionKey[] = ['orders.view', 'orders.edit', 'orders.view-all', 'team.members.view'];
 
-  it.each(COD_ORDER_STATES)(
+  it.each(COD_ORDER_STATES.filter((status) => !FINISHED_ORDER_STATES.includes(status)))(
     'lists assign in %s for a caller holding orders.edit, view-all and team.members.view',
     (status) => {
       expect(allowed(status, MANAGER)).toContain('assign');
     },
   );
+
+  it.each(['Delivered', 'Cancelled', 'Returned'] as const)('leaves assign out of a %s order', (status) => {
+    expect(allowed(status, MANAGER)).not.toContain('assign');
+  });
 
   it.each<PermissionKey>(['orders.edit', 'orders.view-all', 'team.members.view'])(
     'leaves assign out without %s',
@@ -138,6 +161,29 @@ describe('allowedActionsOf, per fact', () => {
   it('lists mark-spam only for a pending order not yet flagged', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).not.toContain('mark_spam');
     expect(allowed('Scheduled')).not.toContain('mark_spam');
+  });
+
+  it('leaves restore out for an order merged into another, which the server never restores (#580)', () => {
+    // Act
+    const actions = allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, mergedAway: true });
+
+    // Assert
+    expect(actions).not.toContain('restore');
+    expect(actions).toContain('duplicate');
+  });
+
+  it('leaves restore out for a cancelled exchange, which is never restored (D5317)', () => {
+    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, isExchange: true })).not.toContain('restore');
+  });
+
+  it('lists exchange for a delivered order only, to a member with both of its keys (D5308)', () => {
+    const both: PermissionKey[] = ['orders.create', 'orders.returns.create'];
+
+    expect(allowed('Delivered', both)).toContain('exchange');
+    for (const key of both) expect(allowed('Delivered', [key])).not.toContain('exchange');
+    for (const status of COD_ORDER_STATES.filter((state) => state !== 'Delivered')) {
+      expect(allowed(status, both)).not.toContain('exchange');
+    }
   });
 
   it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {

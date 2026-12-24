@@ -23,12 +23,18 @@ export class VendureStorefrontContexts implements StorefrontContextsPort<Request
     private readonly contexts: RequestContextService,
   ) {}
 
-  async forStore(rawStoreId: string): Promise<StorefrontContext<RequestContext> | undefined> {
+  async forStore(
+    rawStoreId: string,
+    onRefused?: (reason: 'unknown' | 'inactive') => void,
+  ): Promise<StorefrontContext<RequestContext> | undefined> {
     const id = toSignedStoreId(rawStoreId);
     if (id === undefined) return undefined;
     const row = await this.lookup.findById(id);
     const store = row === null ? undefined : toStorefrontStore(row);
-    if (store === undefined) return undefined;
+    if (store === undefined) {
+      if (row !== null) onRefused?.('inactive');
+      return undefined;
+    }
     const channel = await this.channels.findOne(await this.contexts.create({ apiType: 'shop' }), store.channelId);
     if (channel === undefined) return undefined;
     // No `req`: the tenant is anchored on this context alone, never on the request Vendure's own context shares.

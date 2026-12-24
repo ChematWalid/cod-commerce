@@ -18,6 +18,7 @@ const SAVED = draftOfStore({
   showAddressField: true,
   soldOutBehavior: 'keep',
   defaultDeliveryFeeGroupId: '5',
+  defaultCarrierId: '7',
 });
 
 const SAVED_BUSINESS = draftOfBusiness({ id: '9', name: 'Demo', logoAssetId: '7', logoUrl: 'https://x.test/l.png' });
@@ -126,5 +127,12 @@ describe('canSaveBusiness', () => {
 
   it('is on when only the logo was replaced', () => {
     expect(canSaveBusiness({ ...SAVED_BUSINESS, logoAssetId: '8' }, SAVED_BUSINESS)).toBe(true);
+  });
+});
+
+describe('default carrier', () => {
+  it('sends null to clear it and nothing when it did not change', () => {
+    expect(storePatchOf({ ...SAVED, defaultCarrierId: null }, SAVED)).toEqual({ defaultCarrierId: null });
+    expect(storePatchOf({ ...SAVED, defaultCarrierId: '7' }, SAVED)).toEqual({});
   });
 });

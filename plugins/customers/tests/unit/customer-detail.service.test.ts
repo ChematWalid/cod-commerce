@@ -12,13 +12,21 @@ const BLOCKER = { manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] };
 const query = (input: Record<string, string> = {}) => customerDetailQuerySchema.parse(input);
 
 /** The detail over one customer of A who ordered in S1 and S2, the caller seeing every order on `orderStores`. */
-function detailWorld(orders: FakeBuyerOrder[], orderStores: readonly string[] = [S1, S2], cancelStores = [S1]) {
-  const world = listWorld([aRecord({ storeIds: [S1, S2] })]);
+function detailWorld(
+  orders: FakeBuyerOrder[],
+  orderStores: readonly string[] = [S1, S2],
+  cancelStores = [S1],
+  customerStores = [S1, S2],
+) {
+  const world = listWorld([aRecord({ storeIds: customerStores })]);
   const service = new CustomerDetailService({
     customers: world.customers,
     orders: buyerOrdersFake(orders),
     reach: { fullStoresOf: () => Promise.resolve(orderStores) },
-    cancels: { cancelStoresOf: () => Promise.resolve(cancelStores) },
+    cancels: {
+      cancelStoresOf: () => Promise.resolve(cancelStores),
+      cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+    },
     transactions: { run: (scope: TenantScope, work) => work(scope) },
     activity: world.activity,
     bans: buyerBansFake(),
@@ -84,7 +92,7 @@ describe('customer detail (D4703, D4710)', () => {
     const detail = await service.detail(aCaller({ view: [S1], ...BLOCKER }), '7001', query());
 
     // Assert
-    expect(detail.block).toEqual({ ordersPlaced: 2, cancellable: 1 });
+    expect(detail.block).toEqual({ ordersPlaced: 2, cancellable: 1, reasonRequired: false, cancelReasons: [] });
     expect(detail.mayBlock).toBe(true);
   });
 
@@ -101,6 +109,19 @@ describe('customer detail (D4703, D4710)', () => {
     expect([viewer.mayBlock, viewer.block, partial.mayBlock, partial.block]).toEqual([false, null, false, null]);
   });
 
+  it('answers mayEditNote by the stores the customer ordered in, as the note write decides', async () => {
+    // Arrange
+    const { service } = detailWorld([aBuyerOrder(A.businessId, S1, PHONE)], [S1, S2], [S1], [S1]);
+
+    // Act
+    const inStore = await service.detail(aCaller({ view: [S1], manage: [S1] }), '7001', query());
+    const elsewhere = await service.detail(aCaller({ view: [S1], manage: [S2] }), '7001', query());
+    const viewer = await service.detail(aCaller({ view: [S1] }), '7001', query());
+
+    // Assert
+    expect([inStore.mayEditNote, elsewhere.mayEditNote, viewer.mayEditNote]).toEqual([true, false, false]);
+  });
+
   it('omits the ban standing unless the caller may block or holds spam view on every store (D4718)', async () => {
     // Arrange
     const world = listWorld([aRecord({ storeIds: [S1], isBanned: true, banReason: 'abusive' })]);
@@ -108,7 +129,10 @@ describe('customer detail (D4703, D4710)', () => {
       customers: world.customers,
       orders: buyerOrdersFake([]),
       reach: { fullStoresOf: () => Promise.resolve([S1]) },
-      cancels: { cancelStoresOf: () => Promise.resolve([]) },
+      cancels: {
+        cancelStoresOf: () => Promise.resolve([]),
+        cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+      },
       transactions: { run: (scope: TenantScope, work) => work(scope) },
       activity: world.activity,
       bans: buyerBansFake(),
@@ -148,7 +172,10 @@ describe('customer detail (D4703, D4710)', () => {
       customers: world.customers,
       orders: buyerOrdersFake([]),
       reach: { fullStoresOf: () => Promise.resolve([]) },
-      cancels: { cancelStoresOf: () => Promise.resolve([]) },
+      cancels: {
+        cancelStoresOf: () => Promise.resolve([]),
+        cancelPolicyOf: () => Promise.resolve({ reasonRequired: false, cancelReasons: [] }),
+      },
       transactions: { run: (scope: TenantScope, work) => work(scope) },
       activity: world.activity,
       bans: buyerBansFake(),

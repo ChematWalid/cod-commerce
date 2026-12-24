@@ -25,6 +25,7 @@ import type {
   AbandonedStoreBucketPort,
 } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStoreChannelsPort } from '../domain/ports/cod-order-store-channels.port';
+import type { AbandonedSendOutcome, IntakeFlowMeter } from '../domain/ports/intake-flow-meter.port';
 import type { IntakePricingPort } from '../domain/ports/intake-pricing.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { PurgeCursorPort } from '../domain/ports/purge-cursor.port';
@@ -42,6 +43,7 @@ export interface AbandonedCheckoutPorts {
   readonly cursor: PurgeCursorPort;
   readonly stores: CodOrderStoreChannelsPort;
   readonly logger: AbandonedCheckoutLogger;
+  readonly flow: Pick<IntakeFlowMeter, 'abandonedSent'>;
 }
 
 /** What a merchant asks of the abandoned list, with the caller as the API edge resolved it. */
@@ -98,10 +100,26 @@ export class AbandonedCheckoutService {
   async upsert(ctx: OperationContext, scope: IntakeScope, body: unknown, at: Date): Promise<void> {
     const capture = abandonedCaptureOf(body);
     await this.ports.storeBucket.consume(scope);
+    let outcome: AbandonedSendOutcome = 'error';
+    try {
+      outcome = await this.store(ctx, scope, capture, at);
+    } finally {
+      this.ports.flow.abandonedSent(outcome);
+    }
+  }
+
+  private async store(
+    ctx: OperationContext,
+    scope: IntakeScope,
+    capture: AbandonedCapture,
+    at: Date,
+  ): Promise<AbandonedSendOutcome> {
     const refused = await this.refusedVariantIds(ctx, scope, capture);
-    const sellable = refused === null ? null : withSellableItems(capture, refused);
-    if (sellable === null) return;
+    if (refused === null) return 'check_failed';
+    const sellable = withSellableItems(capture, refused);
+    if (sellable === null) return 'unsellable';
     await this.ports.writer.upsert(ctx, scope, sellable, at);
+    return 'stored';
   }
 
   /** The capture's variants the store does not sell, or null when the check failed (logged); Postgres down rethrows. */

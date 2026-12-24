@@ -6,7 +6,7 @@ import type { PricingSnapshotSource } from '../../domain/ports/pricing-snapshot-
 import type { QuotePayload } from '../../domain/token/quote-token';
 import { T0 } from '../support/builders';
 import { scopeA } from '../support/offer-records';
-import { aRequest, setUpPricing } from '../support/pricing-service';
+import { aRequest, setUpPricing, NO_SIGNALS } from '../support/pricing-service';
 import { aQuoteKey } from '../support/quote-keys';
 import { payloadOf, signedRaw, tampered } from '../support/quote-token';
 
@@ -124,7 +124,7 @@ describe('quote token verification instant and database-free check', () => {
     const { checkoutToken, signer, kinds } = await quotedBothWays();
     const snapshots: PricingSnapshotSource = { load: throwing };
     const stores: ActiveStorePort = { activeStoreOf: throwing, isChannelOf: throwing, isOwnChannelOf: throwing };
-    const offline = new PricingService({ stores, snapshots, signer, kinds });
+    const offline = new PricingService({ stores, snapshots, signer, kinds, signals: NO_SIGNALS });
     const flipped = tampered(checkoutToken, (payload) => {
       payload.bh = 0;
     });

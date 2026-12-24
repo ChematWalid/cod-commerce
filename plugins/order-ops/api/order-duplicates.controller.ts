@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
@@ -27,6 +28,7 @@ export class OrderDuplicatesController {
   @Post('quote')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.create)
+  @RateLimit('order-reprice-ip')
   quote(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<OrderTotals> {
     return this.duplicates.quote(ctx, body);
   }

@@ -35,14 +35,17 @@ function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   return (
     <TableRow>
       <TableCell className="break-words whitespace-normal">
-        <span className="font-medium">
-          {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
-        </span>
-        {tagId !== undefined && (
-          <span className="border-border text-muted-foreground ms-2 rounded-full border px-2 text-xs">
-            {i18n._(tagId)}
+        {/* Its own block: directly in the cell, the name takes the cell's `plaintext` bidi and misses the start. */}
+        <p>
+          <span className="font-medium">
+            {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
           </span>
-        )}
+          {tagId !== undefined && (
+            <span className="border-border text-muted-foreground ms-2 rounded-full border px-2 text-xs">
+              {i18n._(tagId)}
+            </span>
+          )}
+        </p>
         {item.sku !== null && (
           <p className="text-muted-foreground text-xs">
             <LtrRun>{item.sku}</LtrRun>

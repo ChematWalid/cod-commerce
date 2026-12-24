@@ -59,14 +59,20 @@ import { SettingsResolver } from './api/settings.resolver';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { DuplicateOrderService } from './application/duplicate-order.service';
+import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
 import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
+import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
 import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
+import { ExportCarrierNames } from './infrastructure/export-carrier-names';
+import { LabelStatuses } from './infrastructure/label-statuses';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+import { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
 import { DUPLICATE_PROVIDERS } from './infrastructure/duplicate.providers';
@@ -111,7 +117,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
  * settings, the order comments and the monthly-partitioned `order_event` timeline (D4103). Each status change writes
  * its timeline row and its outbox events (D4104) in the transition's transaction. The merchant order actions run
  * through Vendure's transitions; staff read an order's timeline and keep comments on it; other plugins add pre-confirm checks through the exported `PRE_CONFIRM_CHECKS`
- * registrar (D4105), and customers cancels a blocked buyer's unshipped orders through `ORDER_CANCELLER` (D4705); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200) and export them to catalog-import's private bucket (D4207). Settings writes record rbac's
+ * registrar (D4105), and customers cancels a blocked buyer's unshipped orders through `ORDER_CANCELLER` (D4705), and carriers dispatches orders through `ORDER_DISPATCH` (D5111); staff duplicate an order through intake's dashboard placer (D4110) and list orders and tab counts through intake's list (D4200) and export them to catalog-import's private bucket (D4207). Settings writes record rbac's
  * activity rows (D4113), with the client address `RateLimitPlugin` resolves. This module only wires the layers.
  */
 @VendurePlugin({
@@ -171,14 +177,22 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     OrderBulkActions,
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
+    LabelStatuses,
   ],
   exports: [
+    LabelStatuses,
+    OrderExports,
+    ExportCarrierNames,
     PRE_CONFIRM_CHECKS,
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,
+    EXCHANGE_CONFLICT_REGISTRAR,
+    DuplicateOrderService,
     ORDER_CANCELLER,
+    ORDER_DISPATCH,
     SettingsGate,
     ActionStores,
+    OrderCommentsService,
     SettingsActivityAdapter,
   ],
   controllers: ORDER_OPS_REST_CONTROLLERS,

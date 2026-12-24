@@ -14,9 +14,11 @@ import { FeeGroupsController } from './api/fee-groups.controller';
 import { FeeGroupsResolver } from './api/fee-groups.resolver';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { deliveryPricingAdminApiSchema } from './api/schema';
+import { CarrierSyncService } from './application/carrier-sync.service';
 import { DefaultTableService } from './application/default-table.service';
 import { DeliveryDefaultsConvergeService } from './application/delivery-defaults-converge.service';
 import { ShippingQuoteService } from './application/shipping-quote.service';
+import { CARRIER_PRICE_SYNC_REGISTRAR } from './application/tokens';
 import { DELIVERY_PRICING_ENTITIES } from './infrastructure/delivery-pricing-entities';
 import { DELIVERY_PRICING_PROVIDERS } from './infrastructure/delivery-pricing.providers';
 
@@ -41,7 +43,13 @@ export const DELIVERY_PRICING_REST_CONTROLLERS = [FeeGroupsController, FeeGroupC
     FeeGroupCsvActions,
     DeliveryPricingTranslations,
   ],
-  exports: [DefaultTableService, DeliveryDefaultsConvergeService, ShippingQuoteService],
+  exports: [
+    CarrierSyncService,
+    DefaultTableService,
+    DeliveryDefaultsConvergeService,
+    ShippingQuoteService,
+    CARRIER_PRICE_SYNC_REGISTRAR,
+  ],
   adminApiExtensions: { schema: deliveryPricingAdminApiSchema, resolvers: [FeeGroupsResolver, FeeGroupCsvResolver] },
   controllers: DELIVERY_PRICING_REST_CONTROLLERS,
   dashboard: './dashboard/index.tsx',

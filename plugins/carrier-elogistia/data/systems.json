@@ -1,0 +1,8 @@
+{
+  "elogistia": {
+    "baseUrl": "https://api.elogistia.com",
+    "requestRates": [{ "capacity": 50, "windowSeconds": 60 }],
+    "utcOffset": "+01:00",
+    "trackingBatch": 10
+  }
+}

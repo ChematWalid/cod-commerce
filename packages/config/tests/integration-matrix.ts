@@ -55,7 +55,7 @@ const FILE_SPLITS: Readonly<Record<string, readonly string[]>> = { [CATALOG]: CA
  * cancelled at its ten-minute limit (#280), so it runs in two shards.
  */
 const COLLECTIONS = '@cod/plugin-collections-rules';
-/** The offers have a part of their own too: five Vendure test-server suites would overrun `others` (D2433). */
+/** The offers run in two shards of their own (D2433): one part took 524 s of its ten minutes. */
 const OFFERS = '@cod/plugin-offers';
 /** Geo has a part of its own: `others` timed out at ten minutes once geo and delivery pricing joined it (#305). */
 const GEO = '@cod/plugin-geo';
@@ -63,7 +63,7 @@ const GEO = '@cod/plugin-geo';
 const DELIVERY_PRICING = '@cod/plugin-delivery-pricing';
 /** Team has a part of its own: its 17 files took 324 s of `others`, which then overran ten minutes (post-P3 audit). */
 const TEAM = '@cod/plugin-team';
-/** Order intake has a part of its own: its test-server suites (mechanics, intake, concurrency) grow through P3.S4. */
+/** Order intake runs in two shards of its own: one part took 493 s of its ten minutes. */
 const ORDER_INTAKE = '@cod/plugin-order-intake';
 /** Order ops has a part of its own: its order-process and action suites boot Vendure test servers like intake's (P4.S1). */
 /** Order-ops runs in two shards: 31 files took 552 s of tests and the part hit its ten-minute limit with the merge suite (P4.S5b). */
@@ -74,6 +74,20 @@ const DISTRIBUTION = '@cod/plugin-distribution';
 const SPAM = '@cod/plugin-spam';
 /** Customers has a part of its own: its test-server suites sit beside spam's (P4.S7). */
 const CUSTOMERS = '@cod/plugin-customers';
+/** Carriers runs in two shards: its account and dispatch suites boot Vendure test servers; one part took 9m35s. */
+const CARRIERS = '@cod/plugin-carriers';
+/** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
+const TRACKING = '@cod/plugin-tracking';
+/** Returns runs in two shards: 21 files that boot Vendure test servers; one part was cancelled at its ten-minute limit. */
+const RETURNS = '@cod/plugin-returns';
+/** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
+const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
+/** The Ecotrack adapter has a part of its own, like Yalidine's (P5.S5). */
+const CARRIER_ECOTRACK = '@cod/plugin-carrier-ecotrack';
+/** The adapters of P5.S6 share a part. */
+const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
+/** So has the Elogistia adapter (P5.S7). */
+const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -105,6 +119,13 @@ const othersExclusions = [
   DISTRIBUTION,
   SPAM,
   CUSTOMERS,
+  CARRIERS,
+  TRACKING,
+  RETURNS,
+  CARRIER_YALIDINE,
+  CARRIER_ECOTRACK,
+  ...CARRIERS_A,
+  CARRIER_ELOGISTIA,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -113,7 +134,8 @@ const othersExclusions = [
 /** The parts of the matrix, in order (D51, D69, D118, D2116, D2216, D2328, D2433). */
 export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'others', command: `pnpm test:integration ${othersExclusions}` },
-  { part: 'server-e2e', command: unshardedCommand(SERVER) },
+  { part: 'server-e2e-1', command: shardedCommand(SERVER, 1) },
+  { part: 'server-e2e-2', command: shardedCommand(SERVER, 2) },
   { part: 'tenancy-1', command: shardedCommand(TENANCY, 1) },
   { part: 'tenancy-2', command: shardedCommand(TENANCY, 2) },
   { part: 'auth-1', command: shardedCommand(AUTH, 1) },
@@ -126,18 +148,29 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'catalog-2', command: restOfSuiteCommand(CATALOG, CATALOG_HEAVY_FILES) },
   { part: 'collections-rules-1', command: shardedCommand(COLLECTIONS, 1) },
   { part: 'collections-rules-2', command: shardedCommand(COLLECTIONS, 2) },
-  { part: 'offers', command: unshardedCommand(OFFERS) },
+  { part: 'offers-1', command: shardedCommand(OFFERS, 1) },
+  { part: 'offers-2', command: shardedCommand(OFFERS, 2) },
   { part: 'catalog-packs', command: unshardedCommand(CATALOG_PACKS) },
   { part: 'catalog-import', command: unshardedCommand(CATALOG_IMPORT) },
   { part: 'geo', command: unshardedCommand(GEO) },
   { part: 'delivery-pricing-1', command: shardedCommand(DELIVERY_PRICING, 1) },
   { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
-  { part: 'order-intake', command: unshardedCommand(ORDER_INTAKE) },
+  { part: 'order-intake-1', command: shardedCommand(ORDER_INTAKE, 1) },
+  { part: 'order-intake-2', command: shardedCommand(ORDER_INTAKE, 2) },
   { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1) },
   { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
+  { part: 'carriers-1', command: shardedCommand(CARRIERS, 1) },
+  { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
+  { part: 'tracking', command: unshardedCommand(TRACKING) },
+  { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
+  { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
+  { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
+  { part: 'carrier-ecotrack', command: unshardedCommand(CARRIER_ECOTRACK) },
+  { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
+  { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

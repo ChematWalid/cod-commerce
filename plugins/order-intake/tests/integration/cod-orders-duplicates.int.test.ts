@@ -5,6 +5,7 @@ import { CodOrderReader } from '../../infrastructure/cod-order.reader';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { CodOrdersKit } from './cod-orders-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
+import { sqlOf } from './order-mechanics-kit';
 
 const BOOT_TIMEOUT_MS = 300_000;
 const SNOWFLAKE_WORKER_ID = 952;
@@ -108,6 +109,45 @@ describe('codOrders flags duplicate orders', () => {
     expect(seenByB.items.map((item) => [item.id, item.isDuplicate])).toEqual([['9611', false]]);
     expect(duplicatesOfB.items).toEqual([]);
     expect(seenByA.items.map((item) => item.id).sort()).toEqual(['9601', '9602']);
+  });
+
+  it('counts an exchange nowhere as a duplicate: not on its badge, the filter or the merge (P5.S3, R23)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const store = a.stores[0];
+    const phone = '+213555000666';
+    await kit.seed({ id: '9631', business: a, store, createdAt: EARLY, phone, variantId: SHIRT });
+    await kit.seed({ id: '9632', business: a, store, createdAt: MORNING, phone, variantId: SHIRT });
+    await kit.seed({ id: '9633', business: a, store, createdAt: EVENING, phone, variantId: SHIRT });
+    // An exchange and one ordinary order alone: neither is the other's duplicate.
+    const alone = '+213555000777';
+    await kit.seed({ id: '9634', business: a, store, createdAt: MORNING, phone: alone, variantId: SHIRT });
+    await kit.seed({ id: '9635', business: a, store, createdAt: EVENING, phone: alone, variantId: SHIRT });
+    await sqlOf(server.app)(
+      'UPDATE cod_order SET "exchangeOfOrderId" = 9601, "exchangeCredit" = 0 WHERE id = ANY($1)',
+      [['9631', '9634']],
+    );
+    await kit.signIn(a.owner, store);
+
+    // Act
+    const reader = server.app.get(CodOrderReader);
+    const scope = await projectionKit(server.app, 0).scopeOf(a);
+    const page = await kit.codOrders({ storeId: store.id, first: 100 });
+    const duplicates = await kit.codOrders({ storeId: store.id, first: 100, isDuplicate: true });
+    const twinsOf = (id: string) => reader.twinsOf(scope, storesOf(a), id);
+    const twins = await Promise.all(['9631', '9633', '9634', '9635'].map(twinsOf));
+
+    // Assert
+    const seeded = ['9631', '9632', '9633', '9634', '9635'];
+    const badged = page.items.filter((item) => item.isDuplicate && seeded.includes(item.id)).map((item) => item.id);
+    expect(badged.sort()).toEqual(['9632', '9633']);
+    expect(
+      duplicates.items
+        .map((item) => item.id)
+        .filter((id) => seeded.includes(id))
+        .sort(),
+    ).toEqual(['9632', '9633']);
+    expect(twins).toEqual([[], ['9632'], [], []]);
   });
 
   it('reads the twins of one order oldest first, within the reach, and none for a non-pending one (P4.S5b)', async () => {

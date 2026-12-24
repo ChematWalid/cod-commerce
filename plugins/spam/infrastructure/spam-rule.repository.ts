@@ -15,6 +15,7 @@ import {
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { SpamRuleStore } from '../application/ports/spam-rules.port';
+import { withoutDeadPrefixes } from '../domain/rules/predicates';
 import { SpamRuleEntity } from './spam-rule.entity';
 
 /**
@@ -23,7 +24,8 @@ import { SpamRuleEntity } from './spam-rule.entity';
  * neither stops the other rules at the gate nor hides the list from the merchant who must delete it.
  */
 function viewOf({ id, name, enabled, action, conditions, position }: SpamRuleEntity): SpamRuleView {
-  const draft = ruleDraftSchema.safeParse({ name, enabled, action, conditions });
+  const live = Array.isArray(conditions) ? conditions.map(withoutDeadPrefixes) : conditions;
+  const draft = ruleDraftSchema.safeParse({ name, enabled, action, conditions: live });
   if (draft.success) return { ...draft.data, id, position };
   const shownAction = SPAM_RULE_ACTIONS.includes(action) ? action : 'flag';
   return { id, name, enabled: false, action: shownAction, conditions: [], position, invalid: true };

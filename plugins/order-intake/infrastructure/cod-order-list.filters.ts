@@ -1,6 +1,7 @@
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
 import type { CodOrderSearch } from '../domain/cod-order-search';
+import { type Clause, trackingClauses } from './cod-order-tracking.filters';
 
 /** The alias of `cod_order` in the list's select. */
 export const LIST_ALIAS = 'o';
@@ -19,12 +20,13 @@ const windowParameter = `(CAST(:${DUPLICATE_WINDOW_PARAMETER} AS integer) * inte
 
 /**
  * `twin` is a pending order of `own`'s business, store and phone, created within the window either side, sharing a
- * variant with `own` (D4512). The list's flag, its duplicates-only set and the merge's twins read share it, so they never
- * disagree; the window is data.
+ * variant with `own` (D4512). Neither may be an exchange: it is bound to the order it exchanges (P5.S3, R23). The list's
+ * flag, its duplicates-only set and the merge's twins read share it, so they never disagree; the window is data.
  */
 export const twinJoinSql = (own: string, twin: string): TwinJoin => ({
   on: `${twin}."businessId" = ${own}."businessId" AND ${twin}."storeId" = ${own}."storeId" AND ${twin}.id <> ${own}.id
     AND ${twin}.status = 'Pending' AND ${twin}."phoneE164" = ${own}."phoneE164"
+    AND ${own}."exchangeOfOrderId" IS NULL AND ${twin}."exchangeOfOrderId" IS NULL
     AND ${twin}."createdAt" BETWEEN ${own}."createdAt" - ${windowParameter} AND ${own}."createdAt" + ${windowParameter}`,
   lines: `JOIN cod_order_item ${twin}_line ON ${twin}_line."businessId" = ${twin}."businessId"
       AND ${twin}_line."storeId" = ${twin}."storeId" AND ${twin}_line."codOrderId" = ${twin}.id
@@ -76,11 +78,10 @@ const lineWith = (column: 'productId' | 'variantId', parameter: string): string 
   SELECT line."codOrderId" FROM cod_order_item line
   WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
 
-/**
- * A where clause and its own parameters; applied only when the filter names its field. Parameter names never reuse the
- * scope's (`assigneeId`, `allStoreIds`): one would silently replace the reach.
+/*
+ * A clause applies only when the filter names its field. Parameter names never reuse the scope's (`assigneeId`,
+ * `allStoreIds`): one would silently replace the reach.
  */
-type Clause = readonly [sql: string, parameters?: Record<string, unknown>];
 
 /** `column IN (:...parameter)`; an empty IN list is not SQL, and nothing named means no row. */
 const within = (column: string, parameter: string, values: readonly string[]): Clause =>
@@ -154,7 +155,7 @@ function offerClauses(filter: CodOrderListFilter, businessId: string): Clause[] 
  * The search clause (D4205): a number or a phone on its B-tree column alone; words each by word similarity (`<%`, the
  * operator the trigram index serves) against `searchText`, all of them. No rank sort: the list stays keyset-ordered.
  */
-function searchClauses(search: CodOrderSearch | undefined): Clause[] {
+export function searchClauses(search: CodOrderSearch | undefined): Clause[] {
   if (search === undefined) return [];
   if (search.kind === 'orderNumber')
     return [[`${o}.orderNumber = :searchNumber`, { searchNumber: search.orderNumber }]];
@@ -163,6 +164,18 @@ function searchClauses(search: CodOrderSearch | undefined): Clause[] {
     const parameter = `searchWord${String(index)}`;
     return [`CAST(:${parameter} AS text) <% ${o}."searchText"`, { [parameter]: word }];
   });
+}
+
+/** The order search, with an exact tracking number beside it on the tracking page. */
+function textClauses({ search, tracking }: CodOrderListFilter): Clause[] {
+  const clauses = searchClauses(search);
+  if (tracking?.number === undefined) return clauses;
+  const sql = clauses.map(([clause]) => clause).join(' AND ') || 'FALSE';
+  const parameters = Object.assign({ trackingNumber: tracking.number }, ...clauses.map(([, p]) => p)) as Record<
+    string,
+    unknown
+  >;
+  return [[`(${o}."trackingNumber" = :trackingNumber OR (${sql}))`, parameters]];
 }
 
 /**
@@ -177,7 +190,8 @@ export const listFilterWhere = (filter: CodOrderListFilter, businessId: string):
       ...dateClauses(filter),
       ...rowClauses(filter),
       ...offerClauses(filter, businessId),
-      ...searchClauses(filter.search),
+      ...(filter.tracking === undefined ? [] : trackingClauses(o, filter.tracking)),
+      ...textClauses(filter),
     ]) {
       where.andWhere(sql, parameters);
     }

@@ -4,6 +4,7 @@ import {
   type RateLimitDecision,
   RateLimitedError,
   RateLimiter,
+  type RateLimitPolicy,
   type RateLimitPolicyName,
 } from '@cod/plugin-rate-limit';
 import { describe, expect, it } from 'vitest';
@@ -16,10 +17,8 @@ const NOT_LOCKED: LockoutStatus = { locked: false, retryAfterSeconds: 0 };
 class CountingLimiter extends RateLimiter {
   private readonly spent = new Map<string, number>();
 
-  consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
-    const bucket = `${policy}|${key}`;
+  consumeRule({ capacity }: RateLimitPolicy, bucket: string): Promise<RateLimitDecision> {
     const used = this.spent.get(bucket) ?? 0;
-    const capacity = RATE_LIMIT_POLICIES[policy].capacity;
     if (used >= capacity) return Promise.resolve({ allowed: false, retryAfterSeconds: 60, exhausted: true });
     this.spent.set(bucket, used + 1);
     return Promise.resolve({ allowed: true, retryAfterSeconds: 0, exhausted: used + 1 >= capacity });
@@ -27,18 +26,22 @@ class CountingLimiter extends RateLimiter {
 
   /** Gives one token back, never below zero taken. */
   refund(policy: RateLimitPolicyName, key: string): Promise<void> {
-    const bucket = `${policy}|${key}`;
+    const bucket = `${policy}:${key}`;
     this.spent.set(bucket, Math.max(0, (this.spent.get(bucket) ?? 0) - 1));
     return Promise.resolve();
   }
 
   /** Tokens taken from the bucket of `key` under `policy`. */
   tokensTaken(policy: RateLimitPolicyName, key: string): number {
-    return this.spent.get(`${policy}|${key}`) ?? 0;
+    return this.spent.get(`${policy}:${key}`) ?? 0;
   }
 
   lockout(): Promise<LockoutStatus> {
     return Promise.resolve(NOT_LOCKED);
+  }
+
+  hold(): Promise<void> {
+    return Promise.resolve();
   }
 
   isLocked(): Promise<LockoutStatus> {

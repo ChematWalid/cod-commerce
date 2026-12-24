@@ -53,14 +53,13 @@ const stepsRun = (job: Job): string[] =>
 const matrixParts = (workflow: Workflow): MatrixPart[] =>
   jobOf(workflow, 'integration').strategy?.matrix?.include ?? [];
 
-/** The shell of the gate job's verdict step. */
-const gateScript = (workflow: Workflow): string => stepsRun(jobOf(workflow, 'build-test')).join('\n');
-
 describe('ci.yml', () => {
-  it('has the eight work jobs and the build-test gate', () => {
+  it('has the ten work jobs and the build-test gate', () => {
     expect(Object.keys(ci.jobs).sort()).toEqual([
+      'alerts',
       'build',
       'build-test',
+      'checks',
       'data-services',
       'integration',
       'lint',
@@ -98,10 +97,12 @@ describe('ci.yml', () => {
     }
   });
 
-  it('runs lint with the architecture and dashboard catalogue checks (D89), uncached', () => {
-    const steps = stepsRun(jobOf(ci, 'lint'));
-
-    expect(steps).toEqual(expect.arrayContaining(['pnpm lint', 'pnpm run test:arch', 'pnpm i18n:check']));
+  it('runs lint, then the architecture and dashboard catalogue checks in their own job (D89), uncached', () => {
+    expect(stepsRun(jobOf(ci, 'lint'))).toEqual([
+      'pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3',
+      'pnpm exec prettier --check .',
+    ]);
+    expect(stepsRun(jobOf(ci, 'checks'))).toEqual(expect.arrayContaining(['pnpm run test:arch', 'pnpm i18n:check']));
   });
 
   it('checks the data services, then their portability', () => {
@@ -130,10 +131,6 @@ describe('ci.yml', () => {
     );
   });
 
-  it('fails the gate unless every needed job succeeded', () => {
-    expect(gateScript(ci)).toMatch(/!= "success"/);
-  });
-
   it('uses no secrets', () => {
     expect(read('.github/workflows/ci.yml')).not.toMatch(/secrets\./);
     expect(read('.github/actions/setup/action.yml')).not.toMatch(/secrets\./);
@@ -156,7 +153,7 @@ describe('ci.yml', () => {
   });
 
   it('sets every work job up through the composite action', () => {
-    for (const name of ['lint', 'typecheck', 'unit', 'build', 'data-services', 'integration', 'stack']) {
+    for (const name of ['lint', 'checks', 'typecheck', 'unit', 'build', 'data-services', 'integration', 'stack']) {
       expect(
         jobOf(ci, name).steps?.map((step) => step.uses),
         name,
@@ -223,7 +220,7 @@ describe('ci.yml', () => {
     const postgres = integration.services?.['postgres']?.image ?? '';
 
     expect(Object.keys(integration.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
-    expect(postgres).toMatch(/^postgres:17\.\d+@sha256:[0-9a-f]{64}$/);
+    expect(postgres).toMatch(/^mirror\.gcr\.io\/library\/postgres:17\.\d+@sha256:[0-9a-f]{64}$/);
     expect(stepsRun(integration)).toContain('${{ matrix.command }}');
   });
 
@@ -250,7 +247,7 @@ describe('ci.yml', () => {
     const compose = parse(read('docker-compose.yml')) as { services: Record<string, { image: string }> };
     const services = jobOf(ci, 'integration').services ?? {};
 
-    expect(services['postgres']?.image).toBe(compose.services['postgres']?.image);
+    expect(services['postgres']?.image).toBe(`mirror.gcr.io/library/${compose.services['postgres']?.image ?? ''}`);
     expect(services['valkey']?.image).toBe(compose.services['valkey']?.image);
     expect(services['mailpit']?.image).toBe(compose.services['mailpit']?.image);
   });

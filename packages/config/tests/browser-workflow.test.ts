@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -19,12 +19,14 @@ interface Step {
 interface MatrixPart {
   part: string;
   command: string;
+  preload: string;
 }
 interface Job {
   name?: string;
   env?: Record<string, string>;
   strategy?: { 'fail-fast'?: boolean; matrix?: { include?: MatrixPart[] } };
   needs?: string[];
+  if?: string;
   services?: Record<string, { image?: string }>;
   'timeout-minutes'?: number;
   steps?: Step[];
@@ -53,18 +55,27 @@ const allUses = (workflow: Workflow, action: CompositeAction): string[] =>
     .map((step) => step.uses)
     .filter((uses): uses is string => uses !== undefined);
 
-/** The dashboard browser suite takes about 7 minutes on one runner (measured 2026-11-10), so it runs in three parts. */
-const DASHBOARD_SHARDS = 3;
+/** The dashboard browser suite takes 12 to 13 minutes of test time (measured 2026-12-24), so it runs in five parts (#739). */
+const DASHBOARD_SHARDS = 5;
 const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
   ...Array.from({ length: DASHBOARD_SHARDS }, (_, index) => ({
     part: `dashboard-${String(index + 1)}`,
     command: `pnpm --filter @cod/server test:browser --shard=${String(index + 1)}/${String(DASHBOARD_SHARDS)}`,
+    preload: '',
   })),
   {
     part: 'storefront',
     command: 'pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser',
+    preload: '',
+  },
+  {
+    part: 'exchange',
+    command: 'pnpm --filter @cod/server test:exchange',
+    preload: '--require ./apps/server/tests/browser/exchange-carrier.cjs',
   },
 ];
+
+const UPLOADED = /server\/test-results\/\*\.png\n.*storefront.*\.png\n.*server\/test-results\/api\/\*\.md/;
 
 /** The `actions/cache` the composite setup action already pins: one version of it in the repository. */
 const compositeCacheUses = (): string | undefined =>
@@ -102,34 +113,27 @@ describe('browser.yml', () => {
     expect(read('.github/workflows/browser.yml')).not.toMatch(/pull_request/);
   });
 
-  it('has the one browser job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
+  it('has the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['browser']);
+    expect(Object.keys(browser.jobs)).toEqual(['browser', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
   });
 
-  it('starts the compose object storage with the placeholder keys and waits for it before the api (P2.S1 uploads)', () => {
+  it('starts the compose object storage with the placeholder keys before the seed and the api (P2.S1 uploads, P3.S2)', () => {
     const garage = index('docker compose --env-file .env.example up -d --wait garage');
 
     expect(garage).toBeGreaterThanOrEqual(0);
     expect(garage).toBeLessThan(index('apps/server/dist/main-api.js'));
+    // The seed uploads the demo product images, and the browser reaches the signed links on the public endpoint (D2208).
+    expect(garage).toBeLessThan(index('apps/server/dist/main-seed-demo.js'));
+    expect(job.env?.['S3_PUBLIC_ENDPOINT']).toBe('http://localhost:3900');
     expect(job.env?.['S3_ENDPOINT']).toBe('http://localhost:3900');
     expect(read('.env.example')).toContain(`S3_ACCESS_KEY=${job.env?.['S3_ACCESS_KEY'] ?? 'missing'}`);
     expect(read('.env.example')).toContain(`S3_SECRET_KEY=${job.env?.['S3_SECRET_KEY'] ?? 'missing'}`);
     expect(read('.env.example')).toContain(`S3_BUCKET_PRIVATE=${job.env?.['S3_BUCKET_PRIVATE'] ?? 'missing'}`);
-  });
-
-  it('starts the object storage before the seed, which uploads the demo product images (P3.S2)', () => {
-    const garage = index('docker compose --env-file .env.example up -d --wait garage');
-
-    expect(garage).toBeLessThan(index('apps/server/dist/main-seed-demo.js'));
-  });
-
-  it('signs the browser upload and download links on the endpoint the browser reaches (D2208)', () => {
-    expect(job.env?.['S3_PUBLIC_ENDPOINT']).toBe('http://localhost:3900');
   });
 
   it('sets the Garage bucket CORS right after the object storage starts, before the api (D2208)', () => {
@@ -154,15 +158,45 @@ describe('browser.yml', () => {
     );
   });
 
+  it('runs an evidence script only when dispatched with one, instead of the browser parts, never in the shell line', () => {
+    const evidence = jobOf(browser, 'evidence');
+
+    expect(job.if).toBe("github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'");
+    expect(evidence.if).toBe("github.event_name == 'workflow_dispatch' && inputs.evidence != 'none'");
+    expect(stepsRun(evidence).join('\n')).not.toContain('${{ inputs.');
+  });
+
   it('stays inside the ADR 0001 time budget', () => {
     expect(job['timeout-minutes']).toBeLessThanOrEqual(10);
   });
 
-  it('splits the tests into the dashboard shards and the storefront, each its own ten-minute part', () => {
+  it('splits the tests into the dashboard shards, the storefront and the exchange walk, each its own ten-minute part', () => {
     expect(job.strategy?.['fail-fast']).toBe(false);
     expect(job.strategy?.matrix?.include).toEqual(EXPECTED_BROWSER_PARTS);
     expect(job.name).toContain('${{ matrix.part }}');
     expect((job.steps ?? []).filter((step) => step.run === '${{ matrix.command }}')).toHaveLength(1);
+  });
+
+  it('loads the test-only carrier into the api and the worker of the exchange part only', () => {
+    const preloaded = job.strategy?.matrix?.include?.filter(({ preload }) => preload !== '');
+    const starts = runs.filter((run) => /dist\/main-(api|worker)\.js/.test(run));
+
+    expect(preloaded?.map(({ part }) => part)).toEqual(['exchange']);
+    expect(starts).toHaveLength(2);
+    for (const start of starts) expect(start).toContain('${{ matrix.preload }} apps/server/dist/main-');
+    expect(read('.github/workflows/browser.yml').match(/exchange-carrier/g)).toHaveLength(1);
+  });
+
+  it('keeps the test-only carrier out of the server source and the image', () => {
+    const src = join(repoRoot, 'apps/server/src');
+    const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .map((file) => join(src, file))
+      .filter((file) => statSync(file).isFile());
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((file) => readFileSync(file, 'utf8').includes('exchange-carrier'))).toEqual([]);
+    expect(read('Dockerfile')).not.toContain('exchange-carrier');
+    expect(read('Dockerfile')).toContain('/out/server/tests');
   });
 
   it('sets up, installs the browser, builds, migrates, starts the api and the storefront, waits, tests, in that order', () => {
@@ -192,9 +226,6 @@ describe('browser.yml', () => {
     expect(cache.with?.['key']).toBe(`playwright-\${{ runner.os }}-\${{ steps.${version.id ?? ''}.outputs.version }}`);
     expect(install.if).toBe(`steps.${cache.id ?? ''}.outputs.cache-hit != 'true'`);
     expect(install['timeout-minutes']).toBe(5);
-  });
-
-  it('never installs the browser with system dependencies (D119)', () => {
     expect(runs.join('\n')).not.toMatch(/--with-deps|install-deps/);
   });
 
@@ -237,19 +268,17 @@ describe('browser.yml', () => {
 
   it('shows both server logs when a step fails', () => {
     const show = (job.steps ?? []).find((step) => step.if === 'failure()' && step.run?.includes('storefront.log'));
-
     expect(show?.run).toContain('tail -n 200 api.log');
     expect(show?.run).toContain('tail -n 200 storefront.log');
   });
 
   it('uploads the screenshots even when the tests fail, by an action pinned by SHA, one artifact per part', () => {
     const upload = (job.steps ?? []).find((step) => step.uses?.startsWith('actions/upload-artifact@'));
-
     expect(upload?.uses).toBe('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9');
     expect(upload?.if).toBe('always()');
-    expect(upload?.with?.['name']).toContain('${{ matrix.part }}');
-    expect(upload?.with?.['path']).toContain('apps/server/test-results/*.png');
-    expect(upload?.with?.['path']).toContain('apps/storefront/test-results/*.png');
+    const { name, path } = upload?.with ?? {};
+    expect(name).toContain('${{ matrix.part }}');
+    expect(path).toMatch(UPLOADED);
   });
 
   it('pins every action by commit SHA and uses no secrets', () => {

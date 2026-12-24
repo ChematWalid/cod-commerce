@@ -29,6 +29,7 @@ export class PlatformGaugesService {
   async read(): Promise<GaugeReading[]> {
     const parts = await Promise.all([
       this.guarded('outbox backlog', () => this.outboxReadings()),
+      this.guarded('outbox dead deliveries', () => this.deadReadings()),
       this.guarded('scheduler heartbeats', () => this.taskReadings()),
       ...this.sources.pools.map((pool) => this.guarded(`queue pool ${pool}`, () => this.poolReadings(pool))),
       this.guarded('intake spool', async () => [
@@ -36,6 +37,13 @@ export class PlatformGaugesService {
       ]),
       this.guarded('intake spool dead-letter', async () => [
         reading(METRIC_NAMES.intakeSpoolDeadLetterLength, await this.sources.spool.deadLetterLength()),
+      ]),
+      this.guarded('dispatch backlog', () => this.dispatchReadings()),
+      this.guarded('webhook backlog', async () => [
+        reading(METRIC_NAMES.inboundWebhookBacklog, await this.sources.webhooks.backlog()),
+      ]),
+      this.guarded('webhook kill switch', async () => [
+        reading(METRIC_NAMES.webhooksKillSwitch, (await this.sources.webhooks.isEnabled()) ? 0 : 1),
       ]),
     ]);
     return parts.flat();
@@ -57,6 +65,20 @@ export class PlatformGaugesService {
     if (summary.oldest === null) return [pending, reading(METRIC_NAMES.outboxOldestAge, 0)];
     const age = ageSeconds(this.sources.now(), summary.oldest.getTime());
     return [pending, reading(METRIC_NAMES.outboxOldestAge, age)];
+  }
+
+  private async deadReadings(): Promise<GaugeReading[]> {
+    const { parked, failed } = await this.sources.outbox.deadSummary();
+    return [reading(METRIC_NAMES.outboxParked, parked), reading(METRIC_NAMES.outboxFailed, failed)];
+  }
+
+  private async dispatchReadings(): Promise<GaugeReading[]> {
+    const { dispatch } = this.sources;
+    const ageOf = (at: Date | null): number => (at === null ? 0 : ageSeconds(this.sources.now(), at.getTime()));
+    return [
+      reading(METRIC_NAMES.dispatchOldestAge, ageOf(await dispatch.oldestDispatchingAt())),
+      reading(METRIC_NAMES.parcelActionOldestAge, ageOf(await dispatch.oldestOpenActionAt())),
+    ];
   }
 
   /** A task that never succeeded is left without a value: an alert on a missing series catches it. */

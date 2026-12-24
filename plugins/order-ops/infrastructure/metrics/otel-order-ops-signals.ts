@@ -1,3 +1,4 @@
+import { ORDER_DB_CONFLICT_EVENT, type OrderDbConflictLabels } from '@cod/shared';
 import { type Meter, metrics, type Attributes, SpanStatusCode, trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import type {
@@ -6,6 +7,7 @@ import type {
   MoveSignal,
   OrderFlowSignals,
   OrderMoveSignals,
+  PlacementSource,
   PreConfirmSignalResult,
 } from '../../domain/ports/order-signals.port';
 import {
@@ -88,7 +90,7 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
-  placementEnded(source: 'create' | 'duplicate', { outcome, error }: CallEnded, seconds: number): void {
+  placementEnded(source: PlacementSource, { outcome, error }: CallEnded, seconds: number): void {
     this.guard((on) => {
       on.dashboardOrders.add(1, { source, outcome });
       on.placementDuration.record(seconds, { source, outcome });
@@ -130,6 +132,14 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
   actionEnded(action: string, ok: boolean, seconds: number): void {
     this.guard((on) => {
       on.actionDuration.record(seconds, { action, outcome: ok ? OUTCOME_OK : OUTCOME_ERROR });
+    });
+  }
+
+  dbConflicted(code: string): void {
+    this.guard((on) => {
+      const labels: OrderDbConflictLabels = { flow: 'action', outcome: 'gave_up' };
+      on.dbConflicts.add(1, labels);
+      Logger.warn(JSON.stringify({ event: ORDER_DB_CONFLICT_EVENT, ...labels, code }), LOG_CONTEXT);
     });
   }
 

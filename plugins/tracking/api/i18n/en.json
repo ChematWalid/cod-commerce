@@ -1,0 +1,21 @@
+{
+  "error": {
+    "tracking-invalid-input": "Some of the details are not valid.",
+    "tracking-parcel-not-found": "Shipment not found.",
+    "tracking-not-manual-carrier": "This carrier reports the parcel's status itself.",
+    "tracking-parcel-finished": "This shipment is already delivered or returned.",
+    "tracking-order-not-closable": "This order's items are not all marked as delivered. Correct its fulfilment, then try again.",
+    "tracking-parcel-busy": "The carrier is still working on this shipment. Try again shortly.",
+    "tracking-batch-not-found": "Request not found.",
+    "tracking-label-status-not-found": "Label not found.",
+    "tracking-label-status-unusable": "This status cannot be used as a label.",
+    "tracking-carrier-label-unavailable": "This carrier prints its own label. Get it from the carrier for now.",
+    "tracking-labels-busy": "Several label files are still being made. Try again in a moment.",
+    "tracking-labels-failed": "The labels could not be made. Try again.",
+    "tracking-action-not-supported": "This carrier does not offer this.",
+    "tracking-stage-not-eligible": "The shipment has moved too far for this.",
+    "tracking-carrier-refused-cancel": "The carrier refused to cancel the shipment.",
+    "tracking-validation-refused": "The carrier did not validate the shipment.",
+    "tracking-settle-failed": "The carrier's answer could not be recorded. Check the shipment with the carrier."
+  }
+}

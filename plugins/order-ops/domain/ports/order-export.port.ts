@@ -1,5 +1,11 @@
-import type { ExportJobStatus, ImportFormat, OrderExportTemplateId, OrderListQuery } from '@cod/shared';
-import type { OrderExportCell, OrderExportJobRequest, OrderExportSource, PlaceNameScript } from '../order-export';
+import type { ExportJobStatus, ImportFormat, OrderListQuery, TrackingListQuery } from '@cod/shared';
+import type {
+  ExportTemplateId,
+  OrderExportCell,
+  OrderExportJobRequest,
+  OrderExportSource,
+  PlaceNameScript,
+} from '../order-export';
 
 /** One keyset page of the orders an export writes, and where the next one starts. */
 export interface OrderExportPage {
@@ -17,18 +23,20 @@ export interface OrderExportReadsPort<C> {
    * How many orders the query finds, counted no further than `cap`.
    * @throws {@link OrderListRefusedError} for a store the caller may not list, or a filter it cannot apply
    */
-  countUpTo(ctx: C, query: OrderListQuery, cap: number): Promise<number>;
+  countUpTo(ctx: C, query: OrderListQuery, cap: number, tracking?: TrackingListQuery): Promise<number>;
   /**
    * One page of the query, its place names in `script`.
    * @throws {@link OrderListRefusedError} for a store the caller may not list, a cursor the list never issued, or a
    * filter it cannot apply
    */
-  page(ctx: C, query: OrderListQuery, script: PlaceNameScript): Promise<OrderExportPage>;
+  page(ctx: C, query: OrderListQuery, script: PlaceNameScript, tracking?: TrackingListQuery): Promise<OrderExportPage>;
+  /** The name of each carrier account; a deliveries export only. */
+  carrierNames(ctx: C, accountIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   /**
-   * Whether the worker's actor still holds `orders.view` and `orders.view-all` on the job's store (D4203): the
-   * request checked it at enqueue time, and a role can change before the job runs.
+   * Whether the worker's actor still holds what `template` needs on the job's store (D4203): the request checked it
+   * at enqueue time, and a role can change before the job runs.
    */
-  holdsWholeStore(ctx: C): Promise<boolean>;
+  holdsWholeStore(ctx: C, template: ExportTemplateId): Promise<boolean>;
 }
 
 /** A written export file and how it downloads. */
@@ -67,7 +75,7 @@ export interface OrderExportFilesPort<C> {
 export interface OrderExportActivity {
   readonly exportId: string;
   readonly storeId: string;
-  readonly template: OrderExportTemplateId;
+  readonly template: ExportTemplateId;
   readonly format: ImportFormat;
   readonly rowCount: number;
 }
@@ -97,6 +105,8 @@ export interface OrderExportJob {
   readonly request: OrderExportJobRequest | null;
   readonly rowCount: number;
   readonly errorCode: string | null;
+  /** A deliveries export, read from the stored request even when the rest no longer reads. */
+  readonly deliveries?: boolean;
 }
 
 /**

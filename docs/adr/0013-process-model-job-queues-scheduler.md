@@ -78,6 +78,8 @@ If the image grows beyond 1.2 GB, split into two build targets from the same Doc
 |---|---|---|
 | `carrier-poll-tick` | every 5 min | enqueue `carrier-polling` batches for parcels with `next_check_at <= now()` |
 | `late-parcel-scan` | hourly | flag late parcels (P5.S2) |
+| `label-file-expiry` | daily 03:40 | delete our own label PDFs past their days (P5.S2, #637) |
+| `parcel-action-purge` | daily 03:50 | delete finished parcel requests past their days (P5.S2, #638) |
 | `outbox-sweeper` | every 1 min | enqueue outbox rows still `pending` 60 s after commit (relay failure safety net) |
 | `job-reconciler` | every 5 min | re-enqueue non-terminal durable job rows past their SLA (above) |
 | `intake-spool-replay` | every 1 min while the spool is non-empty | replay spooled submits through the intake service once `/readyz` is green (system-design §2.2) |
@@ -229,3 +231,16 @@ Tenant contract of the job `collections.recompute-store`:
 - **Payload (rule d):** ids only, `{ businessId, storeId }`. The processor rebuilds the context and resolves the store through `StoreSettingsReader.settingsOf(ctx, businessId, storeId)`; a store that does not belong to that business, or no longer exists, is acknowledged and logged, never recomputed.
 - **Fairness (rule a):** a whole-store scan takes the per-business semaphore of queue `catalog-reconcile` (max 1), so one business with many stores cannot starve the bulk pool; when it is not acquired, the job is re-delayed with jitter.
 - **Durability:** the job has no durable Postgres row. Losing Valkey loses a queued recompute; that is an accepted loss, healed by the next nightly `collections-reconcile` run. The `product.changed` deliveries that feed the same queue keep their `outbox_delivery` rows (ADR 0016).
+
+## Amendment (2026-12-24): pools for dispatch and documents (P5.S5)
+
+**Status**: Proposed. Decision D5527 of `docs/roadmap/P5-decisions.md`.
+
+Every worker of a pool takes jobs of every queue in it, so the concurrency per queue in the taxonomy above is no limit by itself. Two queues whose jobs wait for a carrier get a pool each, which is one:
+
+| Queue | Concurrency / worker | Retries / backoff | Pool |
+|---|---|---|---|
+| `dispatch` | 6 (was 5) | 5, exp 5 s | dispatch |
+| `documents` | 4 (was 1), per-business semaphore 1 | 3, exp 10 s | documents |
+
+`WORKER_POOL` keeps its values: `critical` also runs dispatch, `bulk` also runs documents, `all` runs every pool.

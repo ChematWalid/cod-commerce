@@ -22,6 +22,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'register-ip': [20, 3600],
       'subdomain-ip': [60, 60],
       'provinces-ip': [120, 60],
+      'webhook-subscription-ip': [60, 60],
       'invitation-accept-ip': [60, 60],
       'team-invite-business': [100, 3600],
       'team-invite-actor': [30, 3600],
@@ -43,6 +44,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'catalog-bulk-edit-business': [600, 3600],
       'catalog-pack-preview-actor': [600, 3600],
       'order-export-business': [120, 3600],
+      'parcel-labels-business': [600, 3600],
       'storefront-render': [6000, 60],
       'storefront-read': [600, 60],
       'storefront-quote': [120, 60],
@@ -60,6 +62,8 @@ describe('RATE_LIMIT_POLICIES', () => {
       'storefront-visitor-signer': [30_000, 60],
       'storefront-visitor-store-all': [30_000, 60],
       'storefront-visitor-platform': [30_000, 60],
+      'storefront-client-event-ip': [5, 900],
+      'storefront-client-event-signer': [600, 60],
     });
   });
 

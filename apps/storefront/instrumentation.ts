@@ -54,7 +54,17 @@ async function startTelemetry(telemetry: StorefrontTelemetry): Promise<void> {
   if (telemetry.otlp) {
     // The OTLP exporter reads OTEL_EXPORTER_OTLP_ENDPOINT itself; the collector scrubs and samples.
     const { registerOTel } = await import('@vercel/otel');
-    registerOTel({ serviceName: STOREFRONT_SERVICE_NAME });
+    const { OTLPMetricExporter } = await import('@opentelemetry/exporter-metrics-otlp-http');
+    const { PeriodicExportingMetricReader } = await import('@opentelemetry/sdk-metrics');
+    const { requestMetrics } = await import('./src/telemetry/request-metrics');
+    registerOTel({
+      serviceName: STOREFRONT_SERVICE_NAME,
+      spanProcessors: ['auto', requestMetrics()],
+      // Exports in the background: an unreachable collector costs a dropped batch, never a page.
+      metricReaders: [
+        new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter(), exportIntervalMillis: 60_000 }),
+      ],
+    });
   }
   if (telemetry.sentryDsn !== undefined) {
     const sentry = await import('@sentry/nextjs');

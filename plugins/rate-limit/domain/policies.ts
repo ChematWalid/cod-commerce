@@ -18,6 +18,7 @@ import {
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
   ORDER_EXPORT_BUSINESS_CAPACITY,
+  PARCEL_LABELS_BUSINESS_CAPACITY,
   MINUTE_WINDOW_SECONDS,
   ORDER_REPRICE_IP_CAPACITY,
   OTP_DAILY_CAPACITY,
@@ -35,6 +36,9 @@ import {
   STOREFRONT_INTAKE_STORE_CAPACITY,
   STOREFRONT_READ_IP_CAPACITY,
   STOREFRONT_BEACON_DEVICE_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_IP_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY,
+  STOREFRONT_CLIENT_EVENT_WINDOW_SECONDS,
   STOREFRONT_TRACK_DEVICE_CAPACITY,
   STOREFRONT_VISITOR_IP_CAPACITY,
   STOREFRONT_VISITOR_PLATFORM_CAPACITY,
@@ -43,6 +47,7 @@ import {
   STOREFRONT_RENDER_CAPACITY,
   TEAM_ACTOR_MAIL_CAPACITY,
   TEAM_INVITE_BUSINESS_CAPACITY,
+  WEBHOOK_SUBSCRIPTION_IP_CAPACITY,
 } from './constants';
 
 /** What a policy does while Valkey is unreachable (D31). */
@@ -95,6 +100,8 @@ export const RATE_LIMIT_POLICIES = {
   'subdomain-ip': perMinute(IP_CAPACITY, 'open'),
   // Public wilaya and commune reference data (D3117): nothing to guess, so it fails open.
   'provinces-ip': perMinute(PROVINCES_IP_CAPACITY, 'open'),
+  // The webhook gateway's `GET` (D5413): it tells a known account key from a wrong one, so it keeps limiting.
+  'webhook-subscription-ip': perMinute(WEBHOOK_SUBSCRIPTION_IP_CAPACITY, 'in-process'),
   // Team invitations (D205): the public accept and preview routes by address, the mail they send by business and actor.
   'invitation-accept-ip': perMinute(IP_CAPACITY, 'in-process'),
   'team-invite-business': mailPerHour(TEAM_INVITE_BUSINESS_CAPACITY),
@@ -108,8 +115,8 @@ export const RATE_LIMIT_POLICIES = {
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
   // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
   'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
-  // Order upsell options and re-price previews by client address (D4304): each runs the pricing engine uncached, so
-  // they keep limiting from memory too.
+  // Order upsell options, re-price and edit previews and the create quote by client address (D4304): each runs the
+  // pricing engine uncached, so they keep limiting from memory too.
   'order-reprice-ip': perMinute(ORDER_REPRICE_IP_CAPACITY, 'in-process'),
   // Customers exports and blocks by client address (D4721): an export builds a file of up to 10,000 rows in memory, a
   // block cancels orders one by one, so they keep limiting from memory too.
@@ -128,6 +135,8 @@ export const RATE_LIMIT_POLICIES = {
   // Order exports (D4209): each counts the filter, then writes a file or queues a job on the shared worker and bucket,
   // so they keep limiting from memory too.
   'order-export-business': perHour(ORDER_EXPORT_BUSINESS_CAPACITY),
+  // Parcel label PDFs (D5217): each is a job on the shared worker and a file in the bucket.
+  'parcel-labels-business': perHour(PARCEL_LABELS_BUSINESS_CAPACITY),
   // Signed storefront renders that name no buyer, keyed by signing key (D3213); reads only, so they fail open.
   'storefront-render': perMinute(STOREFRONT_RENDER_CAPACITY, 'open'),
   // Public storefront catalog reads by buyer address (D3213); reads only, so they fail open.
@@ -162,6 +171,13 @@ export const RATE_LIMIT_POLICIES = {
   // Every page view of every store (#355), keyed by one platform key: the rows the flush writes stay bounded however
   // many stores a flood spreads over. It fails open: during an outage the buffer drops the hit anyway.
   'storefront-visitor-platform': perMinute(STOREFRONT_VISITOR_PLATFORM_CAPACITY, 'open'),
+  // Browser failure reports (#554): they only move a counter that can raise an alert, so they keep limiting.
+  'storefront-client-event-ip': {
+    capacity: STOREFRONT_CLIENT_EVENT_IP_CAPACITY,
+    windowSeconds: STOREFRONT_CLIENT_EVENT_WINDOW_SECONDS,
+    outage: 'in-process',
+  },
+  'storefront-client-event-signer': perMinute(STOREFRONT_CLIENT_EVENT_SIGNER_CAPACITY, 'in-process'),
 } as const satisfies Record<string, RateLimitPolicy>;
 
 /** One of the {@link RATE_LIMIT_POLICIES}. */

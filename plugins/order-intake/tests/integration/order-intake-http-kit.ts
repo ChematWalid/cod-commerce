@@ -81,18 +81,20 @@ export interface IntakeSuiteOptions {
   readonly challenge?: IntakeChallengeOptions;
   /** Partitioned tables the extra plugins need, such as rbac's activity log. */
   readonly partitionedSchemas?: readonly PartitionedTableSchema[];
+  /** The header a test names its client address with; empty (the default) means the socket's address. */
+  readonly clientIpHeader?: string;
 }
 
 /** A test server with the intake behind the stand-in signature, geo's towns and the default fee tables. */
 function intakeEnvironment(
   snowflakeWorkerId: number,
   appEnv: string,
-  { extra = [], challenge, partitionedSchemas = [] }: IntakeSuiteOptions,
+  { extra = [], challenge, partitionedSchemas = [], clientIpHeader = '' }: IntakeSuiteOptions,
 ): ReturnType<typeof createPluginTestEnvironment> {
   const environment = createPluginTestEnvironment({
     plugins: [
       PlatformPartitionsPlugin,
-      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
+      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformJobsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),
       PlatformFlagsPlugin.init({ redisUrl: TEST_REDIS_URL, appEnv }),

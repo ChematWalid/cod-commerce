@@ -12,6 +12,13 @@ const CANCELED = 'canceled' satisfies (typeof ORDER_STATUSES)[number];
 export const STATUS_NAME_MAX_LENGTH = 60;
 /** Longest custom status description. */
 export const STATUS_DESCRIPTION_MAX_LENGTH = 300;
+/** The cancel policy's refusals; customers' block dialog explains them too (issue 619). */
+export const CANCEL_REFUSAL_CODES = {
+  CANCEL_REASON_REQUIRED: 'order-ops.cancel-reason-required',
+  CANCEL_NOTE_REQUIRED: 'order-ops.cancel-note-required',
+  CANCEL_REASON_ARCHIVED: 'order-ops.cancel-reason-archived',
+  CANCEL_REASON_UNKNOWN: 'order-ops.cancel-reason-unknown',
+} as const;
 /** Longest note a cancel carries. */
 export const CANCEL_NOTE_MAX_LENGTH = 500;
 /** Longest order comment. */
@@ -80,6 +87,11 @@ export interface BulkStatusResult {
 
 /** `POST /orders/:id/comments`. */
 export const orderCommentRequestSchema = z.strictObject({ body: textSchema(ORDER_COMMENT_MAX_LENGTH, true) });
+
+/** The codes order-ops refuses a comment with, for the plugins that write one through it: the order is full (422). */
+export const ORDER_COMMENT_LIMIT_CODE = 'order-ops.comment-limit-reached';
+/** The order is unknown or out of the caller's reach (404). */
+export const ORDER_NOT_FOUND_CODE = 'order-ops.order-not-found';
 
 const isApiStatus = (value: string): boolean => (ORDER_STATUSES as readonly string[]).includes(value);
 

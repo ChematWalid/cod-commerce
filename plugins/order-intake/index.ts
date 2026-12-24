@@ -13,15 +13,16 @@ export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-field
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
+export { FixedOrderLinesError } from './domain/errors';
 export {
   type OrderChannelConvergeReport,
   OrderChannelConvergeService,
 } from './infrastructure/vendure/order-channel-converge.service';
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
+export type { CodOrderEditFields } from './infrastructure/cod-order-edit.patch';
 export {
   type CodOrderCancel,
-  type CodOrderEditFields,
   type CodOrderProjection,
   type CodOrderProjectionOutcome,
   CodOrderProjector,
@@ -38,11 +39,12 @@ export {
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
 export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
-export { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
+export { SaleableStockCheck, type StockDemandLine } from './infrastructure/vendure/saleable-stock';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
 export type { CodOrderListItem, CodOrderListPage, CodOrderPageInfo } from './domain/cod-order-list';
+export type { CodOrderTrackingFilter } from './domain/cod-order-list-filter';
 // The list's tab counts (D4213): order-ops serves `GET /orders/counts` through it.
 export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
@@ -54,6 +56,19 @@ export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
+// What carriers send of an order (P5.S1, #509): never read the buyer from the Vendure order.
+export {
+  type CodOrderDispatchItem,
+  CodOrderDispatchReader,
+  type CodOrderForDispatch,
+  type CodOrderPlace,
+} from './infrastructure/cod-order-dispatch.reader';
+// Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
+export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
+export { CodOrderTrackingWriter, type CodOrderTrackingCopy } from './infrastructure/cod-order-tracking.writer';
+// Returns' read of an order and its lines, and the link between an order and its exchange (P5.S3).
+export { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
+export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';
@@ -82,3 +97,8 @@ export {
   type BuyerOrderView,
   type BuyerStats,
 } from './infrastructure/buyer-orders.reader';
+// The pieces of the orders list the returns list is built of (P5.S3): its reach, search, filters and cursor.
+export { decodeCodOrderCursor, encodeCodOrderCursor, type CodOrderListScope } from './domain/cod-order-list';
+export { listFilterOf } from './domain/cod-order-list-filter';
+export { LIST_ALIAS, listFilterWhere, searchClauses } from './infrastructure/cod-order-list.filters';
+export { inScope } from './infrastructure/cod-order-list.repository';

@@ -10,9 +10,9 @@ const FRAMEWORK_MODULES = '^(@nestjs|@vendure)/|^typeorm(/|$)|node_modules/(@nes
 /** The tenancy entry point that exposes the superadmin context and the unscoped business directory. */
 const TENANCY_PROVISIONING_ENTRY = '^plugins/tenancy/provisioning[.]ts$';
 
-/** Platform plugins whose entry points infrastructure/ and api/ may import (D121; platform-health: D3488). */
+/** Platform plugins whose entry points infrastructure/ and api/ may import (D121; platform-health: D3488; platform-webhooks: P5.S4). */
 const PLATFORM_ENTRY =
-  '^plugins/(platform-jobs|platform-outbox|platform-partitions|platform-secrets|platform-flags|platform-health)/index[.]ts$';
+  '^plugins/(platform-jobs|platform-outbox|platform-partitions|platform-secrets|platform-flags|platform-health|platform-webhooks)/index[.]ts$';
 
 /** The rbac entry point that exposes `requirePermission` and nothing else (D58). */
 const RBAC_GUARD_ENTRY = '^plugins/rbac/guard[.]ts$';
@@ -99,7 +99,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
   {
     name: 'no-cross-plugin-internals',
     comment:
-      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), the spam entry (D4704), the order-ops entry (D4705), the team entry (P4.S4, D4422), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. The tests of distribution are left to distribution-tests-only-entries-and-order-kits (P4.S4). Order-ops tests may also use the order-intake integration kits, the only way to a real placed order (D4116; no-intake-test-kits-outside-order-ops-tests narrows the exception). $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
+      'A plugin never imports another plugin, except the tenancy (D10) and rate-limit (D28) entry points, the platform entry points (D121), the rbac guard entry (D58), the rbac member-access and auth invitations entries (D206), the catalog entry (D2104), the collections entry (D2317), the offers entry (D2402), the catalog-packs and catalog-import entries (D2200), the geo and delivery-pricing entries (D3118), the order-intake entry (P3.S4), the spam entry (D4704), the order-ops entry (D4705), the team entry (P4.S4, D4422), and a dashboard may import the merchant shell\'s shell-api (D83); it uses @cod/shared contracts or domain events. The tests of distribution and carriers are left to distribution-tests-only-entries-and-order-kits (P4.S4). Order-ops tests may also use the order-intake integration kits, the only way to a real placed order (D4116; no-intake-test-kits-outside-order-ops-tests narrows the exception). $2 is "dashboard" for a dashboard file and empty otherwise, so only a dashboard matches the shell-api exception.',
     severity: 'error',
     from: { path: '^plugins/([^/]+)/(?:(dashboard)/)?', pathNot: DISTRIBUTION_TESTS },
     to: {
@@ -162,10 +162,10 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
   {
     name: 'production-no-tests',
     comment:
-      "Nothing outside a tests/ folder imports a plugin's tests/: the permission and data access gates do not scan it, so code registered from there would pass them.",
+      "Nothing outside a tests/ folder imports a plugin's tests/, which the permission and data access gates do not scan, nor @cod/testing, which holds a carrier client without the address guard (D5122).",
     severity: 'error',
-    from: { pathNot: '(^|/)tests/' },
-    to: { path: '^plugins/[^/]+/tests/' },
+    from: { pathNot: '(^|/)tests/|^packages/testing/' },
+    to: { path: '^plugins/[^/]+/tests/|^packages/testing/' },
   },
   {
     name: 'layers-no-dashboard',

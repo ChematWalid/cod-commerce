@@ -71,35 +71,11 @@ export const removalOf = (chip: FilterChip): Partial<OrderListQuery> =>
 /** How many panel filters narrow `query`, for the "More filters" button. */
 export const activeFilterCount = (query: OrderListQuery): number => filterChipsOf(query, (_, value) => value).length;
 
-/** A team member as the assignee filter lists them. */
+/** A team member as the chips name the assignee; its own type, since unit tests cannot load the shell's UI. */
 export interface MemberOption {
   readonly administratorId: string | null;
   readonly name: string | null;
   readonly email: string;
-}
-
-/** An assignee choice: its filter value and its text (`labelId` for the built-ins, a member's name otherwise). */
-export interface AssigneeOption {
-  readonly value: string;
-  readonly labelId: string | null;
-  readonly name: string | null;
-}
-
-/**
- * Me and Unassigned, then each member who has signed in. Without a member list (an agent may not read the team,
- * minor 7) the two built-ins are all there is, and they still work.
- */
-export function assigneeOptionsOf(members: readonly MemberOption[] | undefined): readonly AssigneeOption[] {
-  const builtIn: readonly AssigneeOption[] = [
-    { value: 'me', labelId: 'order-ops.assignee-me', name: null },
-    { value: 'none', labelId: 'order-ops.assignee-none', name: null },
-  ];
-  const listed = (members ?? []).flatMap((member) =>
-    member.administratorId === null
-      ? []
-      : [{ value: member.administratorId, labelId: null, name: member.name ?? member.email }],
-  );
-  return [...builtIn, ...listed];
 }
 
 /**

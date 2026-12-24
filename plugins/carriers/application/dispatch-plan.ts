@@ -1,0 +1,147 @@
+import {
+  CARRIER_ACCOUNT_ERROR_CODES,
+  type CarrierAdapter,
+  compareLockIds,
+  type DispatchFailure,
+  type DispatchReason,
+  type DispatchRequest,
+  type Snowflake,
+  type TenantScope,
+} from '@cod/shared';
+import { CarrierAccountRefusalError } from '../domain/errors';
+import { isExchangeBlocked } from '../domain/exchanged-parcel';
+import { isLiveParcel, type NewParcel, type ParcelRecord } from '../domain/parcel';
+import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
+import type { DispatchOrderFacts, DispatchOrders, Places } from '../domain/ports/dispatch-orders.port';
+import type { OrderParcels } from '../domain/ports/dispatch-job.port';
+import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
+import type { DispatchCaller } from '../domain/ports/order-carrier.port';
+import type { StockAvailability } from '../domain/ports/stock-availability.port';
+import { type PreflightFacts, refusalOf } from '../domain/preflight';
+import { reachesOrder } from '../domain/reach';
+import { canReuse, unansweredOf } from '../domain/unanswered';
+import type { CarrierAdapterRegistry } from './adapter-registry';
+
+/** What {@link DispatchPlanner} reads; every port joins the caller's transaction. */
+export interface PlannerPorts {
+  readonly orders: Pick<DispatchOrders, 'placesOf' | 'findForDispatch'>;
+  readonly parcels: Pick<OrderParcels, 'ofOrders'>;
+  readonly accounts: Pick<DispatchAccounts, 'shareAll'>;
+  readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
+  readonly places: Places;
+  readonly stock: StockAvailability;
+}
+
+/** A parcel to open; it takes over the reference of an unanswered one, with what is known of that call (B1). */
+export type PlannedParcel = Pick<NewParcel, 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId'> &
+  Partial<Pick<NewParcel, 'reference' | 'callStartedAt' | 'inputHash' | 'loginStamp'>>;
+
+/** What a dispatch request comes to before any carrier is asked. */
+export interface DispatchPlan {
+  readonly failures: readonly DispatchFailure[];
+  readonly parcels: readonly PlannedParcel[];
+  /** The parcels of the orders that are at a carrier already, or on their way: listed, never dispatched twice. */
+  readonly live: readonly string[];
+}
+
+/** What the orders of one request share. */
+interface Shared {
+  readonly scope: TenantScope;
+  readonly request: DispatchRequest;
+  readonly accounts: ReadonlyMap<string, CarrierAccountRecord>;
+  readonly parcelsOf: ReadonlyMap<string, readonly ParcelRecord[]>;
+  /** The parcels of the orders that exchanges among them give back. */
+  readonly originals: readonly ParcelRecord[];
+  readonly short: ReadonlySet<string>;
+}
+
+const failureOf = (codOrderId: string, reason: DispatchReason): DispatchFailure => ({
+  codOrderId: codOrderId as Snowflake,
+  reason,
+  detail: null,
+});
+
+/** Decides, order by order, what a dispatch request does (D5109, D5112, M11). */
+export class DispatchPlanner {
+  constructor(private readonly ports: PlannerPorts) {}
+
+  /**
+   * The plan of `request` within `caller`'s reach. With `lock` the orders in reach, and no other, stay as they were
+   * read until the transaction ends; their rows are locked before the accounts, as in every flow that takes both.
+   *
+   * @throws {CarrierAccountRefusalError} `account-not-found` when the request names an account the business does not have.
+   */
+  async plan(caller: DispatchCaller, request: DispatchRequest, options: { lock: boolean }): Promise<DispatchPlan> {
+    const { scope, storeIds } = caller;
+    const places = await this.ports.orders.placesOf(scope, storeIds, request.ids);
+    const reached = places.filter((place) => reachesOrder(caller, place)).map(({ id }) => id);
+    const found = await this.ports.orders.findForDispatch(scope, storeIds, reached, options);
+    const orders = new Map(found.filter((order) => reachesOrder(caller, order)).map((order) => [order.id, order]));
+    const parcels = await this.ports.parcels.ofOrders(scope, [...orders.keys()]);
+    const parcelsOf = new Map([...orders.keys()].map((id) => [id, parcels.filter((p) => p.codOrderId === id)]));
+    const open = [...orders.values()].filter(({ id }) => parcelsOf.get(id)?.some(isLiveParcel) !== true);
+    const accounts = await this.accountsOf(scope, request, open);
+    const confirmed = open.filter(({ status }) => status === 'Confirmed');
+    const short = await this.ports.stock.shortOrdersOf(scope, confirmed);
+    const exchanged = open.flatMap(({ exchange }) => (exchange === null ? [] : [exchange.originalId]));
+    const originals = await this.ports.parcels.ofOrders(scope, exchanged);
+    const shared: Shared = { scope, request, accounts, parcelsOf, originals, short };
+    const planned: PlannedParcel[] = [];
+    const failures = request.ids.filter((id) => !orders.has(id)).map((id) => failureOf(id, 'notFound'));
+    for (const order of open) {
+      const decided = await this.decide(shared, order);
+      if (typeof decided === 'string') failures.push(failureOf(order.id, decided));
+      else planned.push(decided);
+    }
+    return { failures, parcels: planned, live: parcels.filter(isLiveParcel).map(({ id }) => id) };
+  }
+
+  private async accountsOf(
+    scope: TenantScope,
+    { agentId }: DispatchRequest,
+    orders: readonly DispatchOrderFacts[],
+  ): Promise<ReadonlyMap<string, CarrierAccountRecord>> {
+    const own = orders.flatMap(({ carrierAccountId }) => (carrierAccountId === null ? [] : [carrierAccountId]));
+    const ids = [...new Set(agentId === undefined ? own : [agentId])].sort(compareLockIds);
+    const accounts = await this.ports.accounts.shareAll(scope, ids);
+    if (agentId !== undefined && accounts.length === 0) {
+      throw new CarrierAccountRefusalError(CARRIER_ACCOUNT_ERROR_CODES.NOT_FOUND);
+    }
+    return new Map(accounts.map((account) => [account.id, account]));
+  }
+
+  private async decide(shared: Shared, order: DispatchOrderFacts): Promise<PlannedParcel | DispatchReason> {
+    const { request, accounts, parcelsOf, originals, short } = shared;
+    const { id: codOrderId, orderId, storeId, recipient, exchange } = order;
+    // An order may still name an account deleted since: that is no carrier (M14).
+    const account = accounts.get(request.agentId ?? order.carrierAccountId ?? '');
+    if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
+    const adapter = this.ports.adapters.find(account.system);
+    const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
+    const reused = unanswered !== undefined && canReuse(unanswered, account, adapter) ? unanswered : undefined;
+    const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
+    const refusal = refusalOf({
+      status: order.status,
+      phoneE164: recipient.phoneE164,
+      accountStatus: account.status,
+      ...adapterFactsOf(adapter),
+      exchangeBlocked: isExchangeBlocked(exchange, originals, { accountId: account.id, adapter }),
+      wilayaKnown: place.wilaya,
+      communeKnown: place.commune,
+      stockShort: short.has(codOrderId),
+      unanswered: unanswered !== reused && request.retryUnanswered !== true,
+    });
+    return refusal ?? { codOrderId, orderId, storeId, carrierAccountId: account.id, ...takenOverOf(reused) };
+  }
+}
+
+const adapterFactsOf = (adapter: CarrierAdapter | undefined): Pick<PreflightFacts, 'hasAdapter' | 'connectOnly'> => ({
+  hasAdapter: adapter !== undefined,
+  connectOnly: adapter?.capabilities.connectOnly === true,
+});
+
+const takenOverOf = (reused: ParcelRecord | undefined): Partial<NewParcel> => {
+  if (reused === undefined) return {};
+  const { reference, callStartedAt, inputHash, loginStamp } = reused;
+  return { reference, callStartedAt, inputHash, loginStamp };
+};

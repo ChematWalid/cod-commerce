@@ -26,6 +26,16 @@ export const DELIVERY_PILLS: Readonly<Record<string, PillStyle>> = {
   delivered: { tone: 'green', labelId: 'order-ops.delivery-delivered' },
   returned: { tone: 'orange', labelId: 'order-ops.delivery-returned' },
   canceled: { tone: 'red', labelId: 'order-ops.delivery-canceled' },
+  // With a live parcel the server names its tracking status instead (issue 625); worded as the shipment card words it.
+  'awaiting-validation': { tone: 'gray', labelId: 'order-ops.tracking-awaiting-validation' },
+  'to-desk': { tone: 'blue', labelId: 'order-ops.tracking-to-desk' },
+  'in-desk': { tone: 'blue', labelId: 'order-ops.tracking-in-desk' },
+  'in-transit': { tone: 'teal', labelId: 'order-ops.tracking-in-transit' },
+  'arrived-at-province': { tone: 'teal', labelId: 'order-ops.tracking-arrived-at-province' },
+  'out-for-delivery': { tone: 'teal', labelId: 'order-ops.tracking-out-for-delivery' },
+  suspended: { tone: 'amber', labelId: 'order-ops.tracking-suspended' },
+  'delivery-failed': { tone: 'red', labelId: 'order-ops.tracking-delivery-failed' },
+  returning: { tone: 'orange', labelId: 'order-ops.tracking-returning' },
 };
 
 /** Where the cash is (the server's payment pill names). */

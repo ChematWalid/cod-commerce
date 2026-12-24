@@ -1,0 +1,17 @@
+{
+  "error": {
+    "carriers-invalid-input": "Some of the details are not valid.",
+    "carriers-fields-invalid": "Check the connection fields that are marked.",
+    "carriers-system-unavailable": "This delivery company is not available yet.",
+    "carriers-assignee-not-eligible": "Choose an active member of your team.",
+    "carriers-auth-failed": "The delivery company refused these credentials. Check them and try again.",
+    "carriers-account-not-found": "Delivery company account not found.",
+    "carriers-account-busy": "Orders are being dispatched with this account, or a pricing option uses it. Wait for the orders, or change the pricing option, then try again.",
+    "carriers-account-has-parcels": "{parcels, plural, one {# parcel} other {# parcels}} sent with this account {parcels, plural, one {is} other {are}} still on the road. Delete the account once every parcel is delivered or returned.",
+    "carriers-account-changed": "This account changed meanwhile. Reload and try again.",
+    "carriers-order-not-found": "Order not found.",
+    "carriers-order-not-confirmed": "Confirm the order before choosing its delivery company.",
+    "carriers-order-has-parcel": "This order is already with a delivery company, so it cannot be changed.",
+    "carriers-batch-not-found": "Dispatch not found."
+  }
+}

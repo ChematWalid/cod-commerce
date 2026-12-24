@@ -1,0 +1,11 @@
+{
+  "awaiting-validation": 24,
+  "to-desk": 48,
+  "in-desk": 48,
+  "in-transit": 72,
+  "arrived-at-province": 48,
+  "out-for-delivery": 24,
+  "suspended": 24,
+  "delivery-failed": 48,
+  "returning": 168
+}

@@ -13,11 +13,16 @@ describeLimiterContract('InProcessBucket', () => {
     uniqueKey: () => `key-${String(counter++)}`,
     limiter: {
       consume: (policy, key) => Promise.resolve(bucket.consume(policy, key)),
+      consumeRule: (rule, key) => Promise.resolve(bucket.consumeRule(rule, key)),
       refund: (policy, key) => {
         bucket.refund(policy, key);
         return Promise.resolve();
       },
       lockout: (key) => Promise.resolve(bucket.lockout(key)),
+      hold: (key, seconds) => {
+        bucket.holdLockout(key, seconds);
+        return Promise.resolve();
+      },
       isLocked: (key) => Promise.resolve(bucket.isLocked(key)),
       clearLockout: (key) => {
         bucket.clearLockout(key);

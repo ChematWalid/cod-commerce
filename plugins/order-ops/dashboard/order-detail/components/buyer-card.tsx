@@ -1,4 +1,4 @@
-import { LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { AddressText, LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -15,7 +15,7 @@ import {
   wilayaNameOf,
 } from '../model/buyer';
 import { useClientHistory } from '../queries';
-import { Count, Fact } from './atoms';
+import { Fact } from './atoms';
 import { CardError } from './states';
 
 const DELIVERY_TYPE_IDS: Readonly<Record<string, string>> = {
@@ -23,7 +23,7 @@ const DELIVERY_TYPE_IDS: Readonly<Record<string, string>> = {
   stopdesk: 'order-ops.detail-delivery-stopdesk',
 };
 
-/** "N orders · N delivered · N returned": each count set apart so Arabic text never reorders the numbers. */
+/** "N orders · N delivered · N returned", each a plural message of its own. */
 function HistoryLine({
   scope,
   order,
@@ -53,9 +53,7 @@ function HistoryLine({
   return (
     <ul aria-label={i18n._('order-ops.history-title')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {historyCountsOf(history.data).map((entry) => (
-        <li key={entry.labelId}>
-          <Count value={entry.count} /> {i18n._(entry.labelId)}
-        </li>
+        <li key={entry.labelId}>{i18n._(entry.labelId, entry.values)}</li>
       ))}
     </ul>
   );
@@ -108,7 +106,7 @@ function BuyerFacts({ buyer }: { readonly buyer: OrderDetailDto['buyer'] }): Rea
       </Fact>
       {buyer.address !== null && (
         <Fact labelId="order-ops.detail-buyer-address">
-          <bdi>{buyer.address}</bdi>
+          <AddressText>{buyer.address}</AddressText>
         </Fact>
       )}
       <Fact labelId="order-ops.detail-buyer-delivery">

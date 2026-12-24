@@ -1,6 +1,11 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { TransactionalConnection } from '@vendure/core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Logger, TransactionalConnection } from '@vendure/core';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  conflictLinesOf,
+  deadlockedOnce,
+  untilOneWaitsOnALock,
+} from '../../../order-intake/tests/integration/deadlock-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderEditKit } from './order-edit-kit';
 import { type LimitedStore, orderUsesKit, ROOMY } from './order-uses-kit';
@@ -14,23 +19,6 @@ const { limitedStoreOf, draftFor, submitDraft, placeFor, usesOf, cancel, restore
 
 /** Enough rounds for a lock cycle to show up as a 40P01 on most runs, few enough for CI. */
 const ROUNDS = 4;
-/** How long a test waits for a request to block on a row lock, in 100 ms steps. */
-const LOCK_WAIT_STEPS = 100;
-
-/**
- * Resolves once another session of the test database waits on a row lock in a statement on `table` (the restore's).
- * @throws Error after 10 s.
- */
-async function untilOneWaitsOnALock(table: string): Promise<void> {
-  const waiting = `SELECT count(*)::int AS n FROM pg_stat_activity
-    WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock' AND query LIKE $1`;
-  for (let step = 0; step < LOCK_WAIT_STEPS; step += 1) {
-    const [row] = await kit.http().sql<{ n: number }>(waiting, [`%${table}%`]);
-    if (Number(row?.n) > 0) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error('no request waited on a lock');
-}
 
 /**
  * A merge, a cancel or a restore racing a placement on the same offer, code and stock variants (issue 529, D4905): both lock the
@@ -109,7 +97,7 @@ describe('offer uses under concurrent moves', () => {
     try {
       await placement.query('SELECT id FROM offers_offer WHERE id = $1 FOR UPDATE', [a.offerId]);
       const restoring = restore(order.codOrderId);
-      await untilOneWaitsOnALock('offers_offer');
+      await untilOneWaitsOnALock(suite.app, 'offers_offer');
 
       // Act
       await placement.query('SELECT id FROM stock_level WHERE "productVariantId" = ANY($1) FOR UPDATE', [
@@ -148,5 +136,28 @@ describe('offer uses under concurrent moves', () => {
         coded: before.coded + 2,
       });
     }
+  });
+
+  it('answers 409 move-conflict for a cancel Postgres aborts on a deadlock, and the cancel works when asked again (#607)', async () => {
+    // Arrange
+    const order = await placeFor(a, '0555790001');
+    await kit.http().asOwner(a.business);
+    const before = await factsOf();
+    const warn = vi.spyOn(Logger, 'warn');
+
+    // Act
+    const refused = await deadlockedOnce(suite.app, { offerId: a.offerId, variantId: a.plain }, () =>
+      cancel(order.codOrderId),
+    );
+
+    // Assert
+    expect(refused).toMatchObject({ status: 409, body: { code: 'order-ops.move-conflict' } });
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Pending' });
+    expect(await factsOf()).toEqual(before);
+    expect(conflictLinesOf(warn)).toEqual([
+      { event: 'order_db_conflict', flow: 'action', outcome: 'gave_up', code: '40P01' },
+    ]);
+    warn.mockRestore();
+    expect((await cancel(order.codOrderId)).status).toBe(200);
   });
 });

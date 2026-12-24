@@ -1,8 +1,11 @@
 import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
-import type { PermissionKey } from '@cod/shared';
+import { lockConflictCodeOf, type PermissionKey, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../application/action-caller';
+import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
+import { OrderMoveRefusedError } from '../domain/errors';
+import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
 
 /** Runs an order action within the orders it may reach ({@link ActionReachPort}, D3446/D4117). */
 @Injectable()
@@ -10,6 +13,7 @@ export class ActionStores {
   constructor(
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
     private readonly transactions: TenantTransaction,
+    @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'dbConflicted'>,
   ) {}
 
   /**
@@ -17,14 +21,29 @@ export class ActionStores {
    * `permission`.
    *
    * @throws ForbiddenError when no store holds both `permission` and `orders.view`.
+   * @throws {OrderMoveRefusedError} `MOVE_CONFLICT` when Postgres rolled it back on a lock conflict: nothing was
+   * written, and asking again succeeds once the other transaction ended (D4809, D5118).
    */
   async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ActionCaller) => Promise<T>): Promise<T> {
     const reach = await this.reach.reachOf(ctx, permission);
     if (reach === undefined) throw new ForbiddenError();
     const { businessId } = tenantOf(ctx);
-    return this.transactions.run(ctx, { businessId }, (txCtx) =>
-      work({ ...reach, scope: new RequestTenantScope(txCtx, businessId) }),
-    );
+    try {
+      return await this.transactions.run(ctx, { businessId }, (txCtx) =>
+        work({ ...reach, scope: new RequestTenantScope(txCtx, businessId) }),
+      );
+    } catch (error: unknown) {
+      const code = lockConflictCodeOf(error);
+      if (code === undefined) throw error;
+      this.signals.dbConflicted(code);
+      throw new OrderMoveRefusedError(ORDER_OPS_ERROR_CODES.MOVE_CONFLICT);
+    }
+  }
+
+  /** Runs `work` on the business's own settings and reasons: no order is read, so no order reach applies. */
+  inBusiness<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.run(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
   }
 
   /**

@@ -26,6 +26,7 @@ export const sourceOf = (index: number): OrderExportSource => ({
   subtotal: 2_000,
   discountTotal: 0,
   total: 2_400,
+  collect: 2_400,
   offers: [],
 });
 
@@ -44,6 +45,10 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
   countUpTo(_ctx: string, query: OrderListQuery, cap: number): Promise<number> {
     this.counted.push({ storeIds: query.storeIds, cap });
     return Promise.resolve(Math.min(this.count, cap));
+  }
+
+  carrierNames(): Promise<ReadonlyMap<string, string>> {
+    return Promise.resolve(new Map());
   }
 
   holdsWholeStore(): Promise<boolean> {

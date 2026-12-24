@@ -29,6 +29,7 @@ image_of() {
     otelcol) echo 'otel/opentelemetry-collector-contrib:0.135.0@sha256:89107a3a8f4636a396927edf7025bb9614b8da2d92f4cc3f43109e8d115736e2' ;;
     # promtool ships in the Prometheus image.
     promtool) echo 'prom/prometheus:v3.6.0@sha256:76947e7ef22f8a698fc638f706685909be425dbe09bd7a2cd7aca849f79b5f64' ;;
+    grafana) echo 'grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8' ;;
     actionlint) echo 'rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9' ;;
     shellcheck) echo 'koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d' ;;
     *) return 1 ;;
@@ -46,7 +47,7 @@ entrypoint_of() {
 }
 
 usage() {
-  echo "usage: $0 <tofu|kamal|ansible-playbook|ansible-lint|ansible-galaxy|ansible-inventory|ansible-vault|k6|trivy|otelcol|promtool|actionlint|shellcheck> [args...]" >&2
+  echo "usage: $0 <tofu|kamal|ansible-playbook|ansible-lint|ansible-galaxy|ansible-inventory|ansible-vault|k6|trivy|otelcol|promtool|grafana|actionlint|shellcheck> [args...]" >&2
   echo "       $0 image <tool>" >&2
   exit "$EX_USAGE"
 }

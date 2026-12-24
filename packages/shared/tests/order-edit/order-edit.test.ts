@@ -4,6 +4,7 @@ import {
   COD_ORDER_ROUTES,
   CUSTOM_FIELD_KINDS,
   IDEMPOTENCY_KEY_HEADER,
+  INT_COLUMN_MAX,
   MAX_QUOTE_LINES,
   OUTBOX_TOPICS,
   SHIPPING_PRICE_SOURCES,
@@ -111,18 +112,21 @@ describe('customFieldDefinitionSchema', () => {
     expect(customFieldDefinitionSchema.safeParse({ ...base, kind: 'choice', options: null }).success).toBe(false);
   });
 
+  it('takes a sort order up to what its column holds', () => {
+    expect(customFieldDefinitionSchema.safeParse({ ...base, sortOrder: INT_COLUMN_MAX }).success).toBe(true);
+    expect(customFieldDefinitionSchema.safeParse({ ...base, sortOrder: INT_COLUMN_MAX + 1 }).success).toBe(false);
+  });
+
   it('refuses a key that is not a lowercase slug', () => {
     expect(customFieldDefinitionSchema.safeParse({ ...base, key: 'Gift Wrap' }).success).toBe(false);
   });
 });
 
 describe('clientHistoryQuerySchema', () => {
-  it('is keyed by order id and takes a phone only as a check, in E.164', () => {
+  it('is keyed by order id and refuses a phone, which would land in access logs (issue 592)', () => {
     expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123' }).success).toBe(true);
-    expect(clientHistoryQuerySchema.parse({ orderId: '1234567890123', phone: '0550123456' }).phone).toBe(
-      '+213550123456',
-    );
-    expect(clientHistoryQuerySchema.safeParse({ phone: '+213550123456' }).success).toBe(false);
+    expect(clientHistoryQuerySchema.safeParse({ orderId: '1234567890123', phone: '0550123456' }).success).toBe(false);
+    expect(clientHistoryQuerySchema.safeParse({}).success).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import {
   ACTIVITY_ACTIONS,
   apiStatusOf,
+  type BlockCancelPolicy,
   type CancelOrderRequest,
   type CodOrderState,
   ORDER_ACTIVITY_FIELDS,
@@ -10,10 +11,11 @@ import {
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
-import { type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
+import { BLOCK_CANCEL, type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
 import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
+  ExchangeRestoreRefusedError,
   IllegalTransitionError,
   OrderConfirmBlockedError,
   OrderDeviceMissingError,
@@ -25,22 +27,23 @@ import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
 import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
 import type { MergedOrderLookup, OrderTimelineWriter } from '../domain/ports/order-event-store.port';
-import type {
-  ActionOrder,
-  ActionOrderReader,
-  DeviceTrustPort,
-  MoveDetails,
-  OrderActivityPort,
-  OrderFlags,
-  OrderFlagsPort,
-  OrderMovePort,
-  PreConfirmPort,
+import {
+  type ActionOrder,
+  type ActionOrderReader,
+  type DeviceTrustPort,
+  isExchange,
+  type MoveDetails,
+  type OrderActivityPort,
+  type OrderFlags,
+  type OrderFlagsPort,
+  type OrderMovePort,
+  type PreConfirmPort,
 } from '../domain/ports/order-actions.port';
 import type { OrderSettingsStore } from '../domain/ports/order-settings-store.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
 import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
-import { cancelDetailsOf } from './cancel-details';
+import { blockCancelPolicyOf, cancelDetailsOf } from './cancel-details';
 
 type ChangedField = (typeof ORDER_ACTIVITY_FIELDS)[number];
 
@@ -141,6 +144,16 @@ export class OrderActionsService {
     return this.resultOf(caller, id);
   }
 
+  /** What a block's cancels must carry (issue 619). */
+  blockCancelPolicy(scope: TenantScope): Promise<BlockCancelPolicy> {
+    return blockCancelPolicyOf(this.ports, scope);
+  }
+
+  /** Refuses, before the ban, what every one of a block's cancels would refuse. @throws the cancel policy's errors */
+  async checkBlockCancel(scope: TenantScope, request: CancelOrderRequest): Promise<void> {
+    await cancelDetailsOf(this.ports, scope, request, BLOCK_CANCEL);
+  }
+
   /** Brings a cancelled order back to pending (the restore). @throws {IllegalTransitionError} from any other state. */
   restore(caller: ActionCaller, id: string): Promise<OrderActionResult> {
     return this.backToPending(caller, id, 'Cancelled');
@@ -215,6 +228,7 @@ export class OrderActionsService {
     if (from === 'Cancelled' && (await this.ports.merges.isMergedAway(caller.scope, order.id))) {
       throw new OrderMergeRestoreRefusedError();
     }
+    if (from === 'Cancelled' && isExchange(order)) throw new ExchangeRestoreRefusedError();
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
   }

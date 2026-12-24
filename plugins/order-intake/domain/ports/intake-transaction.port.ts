@@ -11,7 +11,10 @@ export interface IntakeTx {
   lockBuyer(phoneE164: string): Promise<void>;
 }
 
-/** One tenant transaction for the intake (ADR 0002): everything in `work` commits or rolls back together. */
+/**
+ * One tenant transaction for the intake (ADR 0002): everything in `work` commits or rolls back together. `work` runs
+ * again after a lock conflict (D5118), so it writes to the database only.
+ */
 export interface IntakeTransactionPort {
   run<T>(ctx: OperationContext, scope: IntakeScope, work: (tx: IntakeTx) => Promise<T>): Promise<T>;
 }
