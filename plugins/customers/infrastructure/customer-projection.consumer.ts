@@ -22,8 +22,8 @@ const LOG_CONTEXT = 'CustomerProjectionConsumer';
 
 /**
  * The order events whose payload names the order to recount: every state change (D4104) and every edit of a total or
- * of the buyer's contact (D4310), and a parcel's stage: a carrier may deliver an order staff cancelled, which moves no
- * state but is cash collected (P5.S3, case 12). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
+ * of the buyer's contact (D4310), and a parcel's delivery: a carrier may deliver an exchange staff cancelled, which moves
+ * no state but is cash collected (P5.S3, case 12). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
  */
 const ORDER_PAYLOADS = {
   'order.status_changed': orderStatusChangedPayloadSchema,
@@ -49,7 +49,10 @@ const log = (level: 'info' | 'warn' | 'error', fields: Record<string, unknown>):
   Logger[level](JSON.stringify(fields), LOG_CONTEXT);
 };
 
-/** The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706). */
+/**
+ * The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706), and a parcel changes
+ * no count before it is delivered.
+ */
 function workOf(delivery: OutboxDelivery): ProjectionWork | string {
   if (delivery.topic === 'order.placed') {
     const id = idSchema.safeParse(delivery.aggregateId);
@@ -57,7 +60,9 @@ function workOf(delivery: OutboxDelivery): ProjectionWork | string {
   }
   if (isOrderPayloadTopic(delivery.topic)) {
     const payload = ORDER_PAYLOADS[delivery.topic].safeParse(delivery.payload);
-    return payload.success ? { order: payload.data.codOrderId } : `the ${delivery.topic} payload is malformed`;
+    if (!payload.success) return `the ${delivery.topic} payload is malformed`;
+    const isStillTravelling = 'parcelId' in payload.data && payload.data.to !== 'delivered';
+    return isStillTravelling ? null : { order: payload.data.codOrderId };
   }
   const ban = customerBannedPayloadSchema.safeParse(delivery.payload);
   if (!ban.success) return `the ${delivery.topic} payload is malformed`;
@@ -111,7 +116,7 @@ export class CustomerProjectionConsumer implements OnModuleInit {
     }
   }
 
-  /** Runs the work; a device ban is nothing to count. */
+  /** Runs the work; a device ban or a parcel not yet delivered is nothing to count. */
   private async apply(scope: TenantScope, work: ProjectionWork): Promise<ProjectionOutcome> {
     if (work === null) return 'skipped';
     if ('order' in work) return this.projection.orderChanged(scope, work.order);
