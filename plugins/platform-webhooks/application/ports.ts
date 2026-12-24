@@ -1,5 +1,6 @@
 import type { BusinessId, TenantScope } from '@cod/shared';
-import type { ReceiveResult } from '../domain/gateway-outcome';
+import type { ProcessResult } from '../domain/constants';
+import type { GatewayOutcome, ReceiveResult } from '../domain/gateway-outcome';
 import type { InboundJobData, InboundStatus } from '../domain/inbound-webhook-handler';
 
 /** Whether an operational flag is on; the adapter reads the operational flags (D116). */
@@ -81,6 +82,7 @@ export interface InboundQueuePort {
 /** A received row as the reconciler sees it: a key and its business, nothing of the payload. */
 export interface DueInboundRow {
   readonly id: string;
+  readonly provider: string;
   readonly receivedAt: Date;
   readonly businessId: string;
   readonly attempts: number;
@@ -124,6 +126,16 @@ export interface InboundIdSource {
 export interface InboundReceiveMeter {
   /** One request ended as `outcome`; `provider` is the path segment, labelled only when the outcome vouches for it. */
   received(provider: string, outcome: ReceiveResult): void;
+  /** Runs one `POST` in its span, counts how it ended and times the answer to a sender whose signature verified. */
+  receiving(provider: string, work: () => Promise<GatewayOutcome>): Promise<GatewayOutcome>;
+}
+
+/** Measures what becomes of stored webhooks (issue 557). `provider` is the stored one: a registered handler's name. */
+export interface InboundProcessMeter {
+  /** Runs the handler and its commit in their span. */
+  processing<T>(provider: string, work: () => Promise<T>): Promise<T>;
+  /** One run ended as `result`, `sinceReceivedMs` after the gateway took the webhook. */
+  ended(provider: string, result: ProcessResult, sinceReceivedMs: number): void;
 }
 
 /** What the services need of their surroundings. */
@@ -131,6 +143,7 @@ export interface InboundEnvironment {
   readonly logger: InboundLogger;
   readonly clock: InboundClock;
   readonly ids: InboundIdSource;
+  readonly meter: InboundProcessMeter;
 }
 
 /** The adapters the gateway, the processor and the reconciler source work through. */

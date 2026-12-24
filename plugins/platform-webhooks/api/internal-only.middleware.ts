@@ -8,7 +8,7 @@ import {
 import { type Counter, metrics } from '@opentelemetry/api';
 import type { RequestHandler, Request, Response } from 'express';
 import { header, readBody } from '../application/bounded-body';
-import { STORE_REFUSALS_METRIC, WEBHOOKS_METER_NAME } from '../domain/constants';
+import { STORE_REFUSALS_METRIC, WEBHOOK_METRICS, WEBHOOKS_METER_NAME } from '../domain/constants';
 
 /** Who signed an accepted request, and the store, client address and country the signature covered. */
 export interface InternalAuthContext {
@@ -133,6 +133,19 @@ function refusalCounter(): () => void {
   };
 }
 
+/** Every refusal by its reason, a closed set of codes: nothing the caller sent becomes a label (issue 557). */
+function rejectionCounter(): (reason: string) => void {
+  let rejections: Counter | undefined;
+  return (reason) => {
+    quietly(() => {
+      rejections ??= metrics.getMeter(WEBHOOKS_METER_NAME).createCounter(WEBHOOK_METRICS.internalRejections, {
+        description: 'Calls the internal-only guard refused, by reason',
+      });
+      rejections.add(1, { reason });
+    });
+  };
+}
+
 /** Every refusal is an empty body, and 404 unless the body was too large, so a caller learns nothing about the route (D112). */
 function respond(res: Response, status: number): void {
   res.statusCode = status;
@@ -152,6 +165,7 @@ export function internalOnlyMiddleware(options: InternalOnlyOptions): RequestHan
   const now = options.nowSeconds ?? defaultNow;
   const log = options.log ?? ((): void => undefined);
   const countRefusal = refusalCounter();
+  const countRejection = rejectionCounter();
   const logRefusal = (req: Request, reason: string): void => {
     log(`rejected ${req.method} ${(req.originalUrl || req.url).split('?')[0] ?? ''}: ${reason}`);
   };
@@ -161,6 +175,7 @@ export function internalOnlyMiddleware(options: InternalOnlyOptions): RequestHan
       .then((verdict) => {
         if (!verdict.ok) {
           logRefusal(req, verdict.reason);
+          countRejection(verdict.reason);
           if (verdict.status === 404) countRefusal();
           respond(res, verdict.status);
           return;
@@ -173,6 +188,7 @@ export function internalOnlyMiddleware(options: InternalOnlyOptions): RequestHan
       })
       .catch((error: unknown) => {
         logRefusal(req, error instanceof Error ? error.name : 'error');
+        countRejection('error');
         if (!res.headersSent) {
           respond(res, 404);
         }
