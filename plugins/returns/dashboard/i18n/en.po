@@ -404,6 +404,14 @@ msgid "returns.scan-not-found"
 msgstr "No return or order matches this code. Check the label and scan it again."
 
 #. js-lingui-explicit-id
+msgid "returns.scan-again"
+msgstr "That code did not come through whole. Scan it again."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-latin"
+msgstr "Switch the keyboard to Latin letters, then scan again."
+
+#. js-lingui-explicit-id
 msgid "returns.scan-processed"
 msgstr "Processed"
 

@@ -2,26 +2,30 @@ import { ORDER_LIST_TEXT_MAX_LENGTH } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Checkbox, Input, Label } from '@vendure/dashboard';
 import { type ComponentProps, type ReactNode, type RefObject, useId } from 'react';
+import { NO_BURST, type Reading, readingOf } from '../model/scan-burst';
 
 interface ScanInputProps {
   readonly input: RefObject<HTMLInputElement | null>;
-  readonly onScan: (code: string) => void;
+  readonly onRead: (reading: Reading) => void;
   readonly isSoundOn: boolean;
   readonly onSound: (isOn: boolean) => void;
 }
 
-/** The one field a scanner types into: emptied the moment Enter arrives, so the next code starts clean. */
-export function ScanInput({ input, onScan, isSoundOn, onSound }: ScanInputProps): ReactNode {
+/**
+ * The one field a scanner types into: emptied the moment Enter arrives, so the next code starts clean. The key listener
+ * takes the Enter of a keyboard; the form is for a submit that came without one.
+ */
+export function ScanInput({ input, onRead, isSoundOn, onSound }: ScanInputProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
   const submit: NonNullable<ComponentProps<'form'>['onSubmit']> = (event) => {
     event.preventDefault();
     const field = input.current;
     if (field === null) return;
-    const code = field.value;
+    const reading = readingOf(NO_BURST, field.value);
     field.value = '';
     field.focus();
-    onScan(code);
+    if (reading !== undefined) onRead(reading);
   };
   return (
     <form onSubmit={submit} className="grid gap-2">

@@ -404,6 +404,14 @@ msgid "returns.scan-not-found"
 msgstr "لا يوجد مرتجع أو طلب بهذا الرمز. تحقق من الملصق وامسحه من جديد."
 
 #. js-lingui-explicit-id
+msgid "returns.scan-again"
+msgstr "لم يصل الرمز كاملًا. أعد المسح الضوئي."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-latin"
+msgstr "حوّل لوحة المفاتيح إلى الحروف اللاتينية ثم أعد المسح الضوئي."
+
+#. js-lingui-explicit-id
 msgid "returns.scan-processed"
 msgstr "تمت المعالجة"
 

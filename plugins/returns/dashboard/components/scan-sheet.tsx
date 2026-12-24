@@ -100,7 +100,7 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
       >
         <ScanHeader onClose={onClose} />
         <div className="grid content-start gap-3 px-4">
-          <ScanInput input={input} onScan={sheet.scan} isSoundOn={speaker.isSoundOn} onSound={speaker.setIsSoundOn} />
+          <ScanInput input={input} onRead={sheet.read} isSoundOn={speaker.isSoundOn} onSound={speaker.setIsSoundOn} />
           {notice}
           <ScanRows entries={list.entries} canProcess={sheet.actions.canProcess} onOpen={sheet.setOpenId} />
         </div>

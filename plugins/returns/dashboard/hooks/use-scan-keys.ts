@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { keyed, NO_BURST } from '../model/scan-burst';
+import { isShortcut, type KeyPlace, keyed, NO_BURST, type Reading, readingOf } from '../model/scan-burst';
 
 /** Set by a form that a scan could type into: keeps what it holds now and answers how to put it back. */
 export type Snapshot = () => () => void;
@@ -7,36 +7,66 @@ export type Snapshot = () => () => void;
 interface ScanKeysOptions {
   readonly input: RefObject<HTMLInputElement | null>;
   readonly snapshot: RefObject<Snapshot | null>;
-  readonly onScan: (code: string) => void;
+  readonly onRead: (reading: Reading) => void;
 }
 
+function placeOf(target: EventTarget | null, input: HTMLInputElement | null): KeyPlace {
+  if (target !== null && target === input) return 'scan-field';
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement ? 'field' : 'elsewhere';
+}
+
+const keyOf = (event: KeyboardEvent, place: KeyPlace) => ({
+  key: event.key,
+  code: event.code,
+  isShift: event.shiftKey,
+  at: event.timeStamp,
+  place,
+});
+
+const isTyping = (event: KeyboardEvent): boolean =>
+  !event.isComposing &&
+  !isShortcut({ metaKey: event.metaKey, ctrlKey: event.ctrlKey, isAltGraph: event.getModifierState('AltGraph') });
+
 /**
- * Hears a scanner while its field is not focused, as when a dialog lies over it: the code is looked up, its Enter
- * presses nothing, and what it typed into a form is put back.
+ * One listener for every key, so that a code whose typing began in one place and ended in another is still whole. Its
+ * Enter presses nothing, what it typed into a form is put back, and the scan field is left empty.
  */
-export function useScanKeys({ input, snapshot, onScan }: ScanKeysOptions): void {
-  const latest = useRef(onScan);
+function scanListener({ input, snapshot }: Omit<ScanKeysOptions, 'onRead'>, onRead: ScanKeysOptions['onRead']) {
+  let burst = NO_BURST;
+  let undo: (() => void) | undefined;
+  return (event: KeyboardEvent): void => {
+    if (!isTyping(event)) {
+      // A shortcut may replace what a field holds. `Control` alone is not one yet: AltGr starts with it on Windows.
+      if (event.key.length === 1) burst = NO_BURST;
+      return;
+    }
+    const field = input.current;
+    const place = placeOf(event.target, field);
+    const step = keyed(burst, keyOf(event, place));
+    burst = step.burst;
+    if (step.isStart) undo = snapshot.current?.();
+    if (step.isSpaceHeld) event.preventDefault();
+    if (step.ended === undefined) return;
+    const reading = readingOf(step.ended, place === 'scan-field' ? (field?.value ?? '') : null);
+    if (reading === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    undo?.();
+    if (field !== null) field.value = '';
+    onRead(reading);
+  };
+}
+
+/** Hears a scanner wherever focus is, in the scan field or over a dialog. */
+export function useScanKeys({ input, snapshot, onRead }: ScanKeysOptions): void {
+  const latest = useRef(onRead);
   useEffect(() => {
-    latest.current = onScan;
+    latest.current = onRead;
   });
   useEffect(() => {
-    let burst = NO_BURST;
-    let undo: (() => void) | undefined;
-    const listen = (event: KeyboardEvent): void => {
-      const { target, key, timeStamp: at } = event;
-      if (target === input.current) return;
-      const isInField = target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
-      const step = keyed(burst, { key, at, isInField });
-      burst = step.burst;
-      if (step.isStart) undo = snapshot.current?.();
-      // A space in a code must not press the button that happens to have focus.
-      if (key === ' ' && !isInField && burst.text.length > 1) event.preventDefault();
-      if (step.code === undefined) return;
-      event.preventDefault();
-      event.stopPropagation();
-      undo?.();
-      latest.current(step.code);
-    };
+    const listen = scanListener({ input, snapshot }, (reading) => {
+      latest.current(reading);
+    });
     window.addEventListener('keydown', listen, true);
     return () => {
       window.removeEventListener('keydown', listen, true);

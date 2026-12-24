@@ -2,6 +2,7 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { DialogActions } from '../components/return-dialog';
 import type { BulkOutcome } from '../components/scan-bulk';
+import type { Reading } from '../model/scan-burst';
 import { type ScanReport, settled, without, withoutDone } from '../model/scan-list';
 import { useDialogActions } from './use-dialog-actions';
 import { useScanBulk } from './use-scan-bulk';
@@ -47,9 +48,12 @@ export function useScanSheet({ scope, list, report, input }: ScanSheetOptions) {
     },
   };
   const lookUp = useScanner({ list, report, onFirst: setOpenId });
-  const scan = (code: string) => void lookUp(code);
+  const read = (reading: Reading): void => {
+    if ('code' in reading) void lookUp(reading.code);
+    else report({ tone: 'miss', id: reading.refusal });
+  };
   const snapshot = useRef<Snapshot | null>(null);
-  useScanKeys({ input, snapshot, onScan: scan });
+  useScanKeys({ input, snapshot, onRead: read });
   const bulk = useScanBulk({ scope, list, report });
   const clearDone = (): void => {
     list.change(withoutDone);
@@ -57,5 +61,5 @@ export function useScanSheet({ scope, list, report, input }: ScanSheetOptions) {
     input.current?.focus();
   };
   useFocusWhenClear(input, openId === null && asking === null);
-  return { openId, setOpenId, asking, setAsking, actions, snapshot, scan, bulk, clearDone };
+  return { openId, setOpenId, asking, setAsking, actions, snapshot, read, bulk, clearDone };
 }
