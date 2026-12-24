@@ -55,36 +55,47 @@ msgstr "الكل"
 msgid "tracking.filter-carrier"
 msgstr "شركة التوصيل"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-status"
 msgstr "الحالة"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-wilaya"
 msgstr "الولاية"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-delivery"
 msgstr "التوصيل"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-assignee"
 msgstr "المكلَّف"
 
+#. js-lingui-explicit-id
 msgid "tracking.assignee-me"
 msgstr "أنا"
 
+#. js-lingui-explicit-id
 msgid "tracking.assignee-none"
 msgstr "غير مكلَّف"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-items-min"
 msgstr "عدد العناصر، على الأقل"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-items-max"
 msgstr "عدد العناصر، على الأكثر"
 
+#. js-lingui-explicit-id
 msgid "tracking.more-filters"
 msgstr "المزيد من عوامل التصفية"
 
+#. js-lingui-explicit-id
 msgid "tracking.more-filters-hint"
 msgstr "ضيّق القائمة. يُطبَّق كل عامل تصفية فور ضبطه."
 
+#. js-lingui-explicit-id
 msgid "tracking.filters-done"
 msgstr "تم"
 

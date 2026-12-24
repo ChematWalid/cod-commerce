@@ -55,36 +55,47 @@ msgstr "All"
 msgid "tracking.filter-carrier"
 msgstr "Delivery agent"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-status"
 msgstr "Status"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-wilaya"
 msgstr "Wilaya"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-delivery"
 msgstr "Delivery"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-assignee"
 msgstr "Assigned to"
 
+#. js-lingui-explicit-id
 msgid "tracking.assignee-me"
 msgstr "Me"
 
+#. js-lingui-explicit-id
 msgid "tracking.assignee-none"
 msgstr "Unassigned"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-items-min"
 msgstr "Items, at least"
 
+#. js-lingui-explicit-id
 msgid "tracking.filter-items-max"
 msgstr "Items, at most"
 
+#. js-lingui-explicit-id
 msgid "tracking.more-filters"
 msgstr "More filters"
 
+#. js-lingui-explicit-id
 msgid "tracking.more-filters-hint"
 msgstr "Narrow the list. Each filter applies as you set it."
 
+#. js-lingui-explicit-id
 msgid "tracking.filters-done"
 msgstr "Done"
 
