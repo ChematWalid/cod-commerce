@@ -10,7 +10,7 @@ Read 2026-12-24 from ["Documentation Elogistia API"](https://documenter.getpostm
 | 100 requests a minute; per key, account or IP is not said | our own pace, per account |
 | `POST /insertCommande/`, one parcel a request, all in the query; the number is the value of `success` | create |
 | `GET /updateOrdersStatus/` with `status=2` cancels; `GET /getOrders/?tracking=` gives `Status` | cancel |
-| `GET /getManyTracking/`, numbers joined by commas; no maximum is given, we send 50 | statuses |
+| `GET /getManyTracking/`, numbers joined by commas; no maximum is given, we send 10 | statuses |
 | `getMunicipalities`, `getAgences` (no desk id), `getShippingCost` (per wilaya) | places and prices |
 | `GET /printBordereau_10x15/`; the format of the answer is not said | labels |
 
@@ -23,7 +23,7 @@ A bad key gets 401. A missing parameter gets 400 `{"error":"Missing parameter: ‚
 1. **Money, first of all:** the buyer pays `price` and nothing more when `fraisDeLivraison` is 0. The documents do not say, third parties disagree, and the documented create answer shows a fee. The carrier's label or statement may show no delivery fee.
 2. A new parcel is picked up without another step; it may start as `Brouillon`.
 3. An empty `mail` is accepted, and no `poids` is needed.
-4. Up to which stage `status=2` cancels.
+4. Up to which stage `status=2` really stops a parcel. If it only relabels one already collected, sending the order again makes a second real parcel.
 5. The label is a PDF.
 6. The status texts, `Retour`, `Retour re√ßu`, `Partiel` and `Partiel remis` above all; times are local (`+01:00`).
 7. A `stopdesk` price of `0`: we take the home price.

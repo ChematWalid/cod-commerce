@@ -110,16 +110,19 @@ describe('making a parcel', () => {
 
   it('puts no key in an error, a signal or a pause', async () => {
     // Arrange
-    const { site, signals, pace, create } = world();
-    site.on(CREATE, { status: 429 });
+    const { site, reports, pace, create } = world();
 
     // Act
+    site.on(CREATE, { status: 404, json: 'introuvable' });
+    await create();
+    site.on(CREATE, { status: 429 });
     const error: unknown = await create().catch((thrown: unknown) => thrown);
 
     // Assert
     expect(error).toBeInstanceOf(CarrierRateLimitedError);
     expect(pace.holds.size).toBe(1);
-    expect([String(error), JSON.stringify(error), ...signals.seen, ...pace.holds.keys()].join()).not.toContain(KEY);
+    expect(reports).toHaveLength(1);
+    expect([String(error), JSON.stringify([error, reports]), ...pace.holds.keys()].join()).not.toContain(KEY);
   });
 });
 
@@ -204,9 +207,10 @@ describe('where a parcel goes', () => {
     const { site, create } = world();
 
     // Act
-    await create(parcelOf({ deliveryType: 'desk' }), { ...second, deliveryType: 'desk' });
+    const outcomes = await create(parcelOf({ deliveryType: 'desk' }), { ...second, deliveryType: 'desk' });
 
     // Assert
+    expect(outcomes.map(({ kind }) => kind)).toEqual(['accepted', 'accepted']);
     expect(site.sent('POST').every((address) => address.includes('stop_desk=2'))).toBe(true);
     expect(site.sent('GET')).toHaveLength(3);
   });

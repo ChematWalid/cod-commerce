@@ -1,7 +1,7 @@
 import { type CarrierRate, carrierWilayasOf, MAX_DELIVERY_PRICE, type Province } from '@cod/shared';
 import type { WilayaFee } from './answers';
 
-/** The prices read from the carrier's list, and how many rows of it gave no home price. */
+/** The prices read from the carrier's list, and how many of them could not be used. */
 export interface ReadRates {
   readonly rates: readonly CarrierRate[];
   readonly unreadable: number;
@@ -28,16 +28,19 @@ function priceFor({ code, towns = [] }: Province, prices: ReadonlyMap<number, Pr
   return { home: Math.max(...former.map(({ home }) => home)), desk: Math.max(...former.map(({ desk }) => desk)) };
 }
 
-/** Our wilayas priced from the carrier's list. A desk price it leaves at 0 takes the home price (D5703). */
+/** Our wilayas priced from the carrier's list. A desk price of 0, or one we cannot read, takes the home price (D5703). */
 export function ratesOf(fees: readonly WilayaFee[], provinces: readonly Province[]): ReadRates {
   const prices = new Map<number, Price>();
-  for (const { wilayaID, home, stopdesk } of fees) {
-    const price = priceOf(home);
-    if (price !== null) prices.set(wilayaID, { home: price, desk: priceOf(stopdesk) ?? price });
+  let unreadable = 0;
+  for (const { wilayaID, home: homeFee, stopdesk } of fees) {
+    const home = priceOf(homeFee);
+    const desk = priceOf(stopdesk);
+    if (home === null || (desk === null && Number(stopdesk) !== 0)) unreadable += 1;
+    if (home !== null) prices.set(wilayaID, { home, desk: desk ?? home });
   }
   const rates = provinces.flatMap((province) => {
     const price = priceFor(province, prices);
     return price === null ? [] : [{ provinceCode: province.code, codeOns: null, ...price }];
   });
-  return { rates, unreadable: fees.length - prices.size };
+  return { rates, unreadable };
 }

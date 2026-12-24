@@ -20,6 +20,7 @@ import {
   addsFee,
   communeList,
   createAnswer,
+  feeList,
   historyList,
   missingParameter,
   orderDetails,
@@ -133,8 +134,8 @@ export class ElogistiaAdapter implements CarrierAdapter {
     if (isUsable(response) && change?.tracking === trackingNumber && isCancelled(change.new_statue.label)) return true;
     const details = signedPathOf(account, 'getOrders', { tracking: trackingNumber });
     const asked = { method: 'GET', path: details, schema: orderDetails, operation: 'cancel' } as const;
-    const { body } = await api.ask(account, asked, call);
-    const order = body.find(({ Tracking }) => Tracking === trackingNumber);
+    const { rows } = await api.ask(account, asked, call);
+    const order = rows.find(({ Tracking }) => Tracking === trackingNumber);
     if (order === undefined) throw api.unreadable('cancel');
     return isCancelled(order.Status);
   }
@@ -169,9 +170,13 @@ export class ElogistiaAdapter implements CarrierAdapter {
   }
 
   async syncPrices(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[]> {
-    const { destinations, places, signals } = this.options;
-    const { rates, unreadable } = ratesOf(await destinations.fees(account, call), await places.all());
-    if (unreadable > 0) signals.problem({ system: SYSTEM, operation: 'prices', problem: 'price_unreadable' });
+    const { api, places, signals } = this.options;
+    const path = signedPathOf(account, 'getShippingCost');
+    // Asked afresh: the list kept for dispatches may be hours old.
+    const fees = await api.ask(account, { method: 'GET', path, schema: feeList, operation: 'prices' }, call);
+    const { rates, unreadable } = ratesOf(fees.rows, await places.all());
+    if (unreadable + fees.unreadable > 0)
+      signals.problem({ system: SYSTEM, operation: 'prices', problem: 'price_unreadable' });
     return rates;
   }
 
@@ -223,16 +228,25 @@ export class ElogistiaAdapter implements CarrierAdapter {
     const { api, utcOffset } = this.options;
     const path = signedPathOf(account, 'getManyTracking', { tracking: trackingNumbers.join(',') });
     const response = await api.send(account, { method: 'GET', path }, call);
-    if (response.status === HTTP_NOT_FOUND) {
-      // Said of a parcel without a history yet. For a whole batch it would hide the others, so that is reported.
-      if (trackingNumbers.length > 1) api.unreadable('statuses', response.status);
-      return [];
-    }
+    if (response.status === HTTP_NOT_FOUND) return this.historiesOneByOne(account, trackingNumbers, call);
     const parcels = isUsable(response) ? historyList.safeParse(carrierJsonOf(response.body)).data : undefined;
     if (parcels === undefined) throw api.unreadable('statuses', response.status);
-    const ours = parcels.filter(({ tracking }) => trackingNumbers.includes(tracking));
-    const { events, isWhole } = eventsOf(ours, utcOffset);
+    const { events, isWhole } = eventsOf(parcels, utcOffset);
     if (!isWhole) api.unreadable('statuses');
+    return events.filter(({ trackingNumber }) => trackingNumbers.includes(trackingNumber));
+  }
+
+  /** A 404 says that a parcel has no history yet. Of several numbers it may be one, so each is then asked for alone. */
+  private async historiesOneByOne(
+    account: CarrierAccountView,
+    trackingNumbers: readonly string[],
+    call: CarrierCall,
+  ): Promise<readonly ParcelStatusEvent[]> {
+    if (trackingNumbers.length < 2) return [];
+    const events: ParcelStatusEvent[] = [];
+    for (const trackingNumber of trackingNumbers) {
+      events.push(...(await this.historyOf(account, [trackingNumber], call)));
+    }
     return events;
   }
 }

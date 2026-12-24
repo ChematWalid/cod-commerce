@@ -1,3 +1,4 @@
+import type { AdapterSignals } from '@cod/plugin-carriers';
 import type { CarrierAccountView, ParcelInput } from '@cod/shared';
 import {
   clientWith,
@@ -43,13 +44,21 @@ export function world({ isOpen = true, pace = paceOf() } = {}) {
     .on(DESKS, listed([{ 'Nom du bureau': 'x', 'Code wilaya': '16', Commune: 'Bab Ezzouar', Adresse: 'x' }]))
     .on(CREATE, { json: { success: 'L-214DMUF', 'Frais de livraison': 0 } });
   const signals = recordingSignals();
+  /** Every report as it came, for what must never be in one. */
+  const reports: unknown[] = [];
+  const reporting: AdapterSignals = {
+    problem: (seen) => {
+      reports.push(seen);
+      signals.problem(seen);
+    },
+  };
   const adapter = elogistiaAdapterOf({
-    api: (options) => clientWith({ ...options, pace, signals }).api,
+    api: (options) => clientWith({ ...options, pace, signals: reporting }).api,
     places: PLACES,
-    signals,
+    signals: reporting,
     gate: { isOpen: () => Promise.resolve(isOpen) },
   });
   const create = (...parcels: ParcelInput[]) =>
     adapter.createParcels(account, parcels.length === 0 ? [parcelOf()] : parcels, site.call);
-  return { site, signals, pace, adapter, create };
+  return { site, signals, reports, pace, adapter, create };
 }

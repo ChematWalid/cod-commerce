@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addsFee, createAnswer, missingParameter, statusChange } from '../../domain/answers';
+import { addsFee, createAnswer, feeList, missingParameter, statusChange } from '../../domain/answers';
 
 describe('the answer to a create', () => {
   it('takes the tracking number from success', () => {
@@ -24,10 +24,13 @@ describe('the answer to a create', () => {
     expect(addsFee(createAnswer.parse({ success: 'L-1' }))).toBe(false);
   });
 
-  it.each([{ success: true }, { success: '' }, {}, 'ok'])('cannot be read from %j', (body) => {
-    // Act and assert
-    expect(createAnswer.safeParse(body).success).toBe(false);
-  });
+  it.each([{ success: true }, { success: '' }, { success: 'Commande ajoutée' }, {}, 'ok'])(
+    'cannot be read from %j',
+    (body) => {
+      // Act and assert
+      expect(createAnswer.safeParse(body).success).toBe(false);
+    },
+  );
 
   it('is a sure refusal only for a missing parameter (D5709)', () => {
     // Act
@@ -36,6 +39,24 @@ describe('the answer to a create', () => {
 
     // Assert
     expect([sure.success, unknown.success]).toEqual([true, false]);
+  });
+});
+
+describe('a list', () => {
+  it('keeps the readable rows and counts the others', () => {
+    // Act
+    const read = feeList.parse({ body: [{ wilayaID: '16', home: '400', stopdesk: '250' }, { wilayaID: null }] });
+
+    // Assert
+    expect(read).toEqual({ rows: [{ wilayaID: 16, home: '400', stopdesk: '250' }], unreadable: 1 });
+  });
+
+  it('is none when no row can be read, but may be empty', () => {
+    // Act
+    const read = [{ body: [{ wilayaID: null }] }, { body: [] }].map((body) => feeList.safeParse(body).success);
+
+    // Assert
+    expect(read).toEqual([false, true]);
   });
 });
 

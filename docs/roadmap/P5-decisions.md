@@ -84,6 +84,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5707 | Osen stays form, catalogue row and capabilities (coordinator, 2026-12-24) | Nobody publishes how to call it, and we invent no path | Blocked on Osen's Partner API docs; its parcel-opening criterion stays unmet and goes in the handoff |
 | D5708 | Ecom Delivery's `supportsExchange` stays false | No source shows the v2 exchange field, and an unknown field is refused for the whole call | The exchange criterion stays unmet until the official v2 document is available |
 | D5709 | Only a 400 that says `Missing parameter` is a refusal; every other unclear answer leaves the parcel possibly created | The documents describe no error, and there is no lookup: a wrong "refused" could make a second real parcel | The merchant settles more parcels by hand |
+| D5710 | An undispatch of a parcel Elogistia no longer lists ends as "no answer", not as done | An empty answer for an unknown number is undocumented, and a wrong "cancelled" frees the order for a second real parcel | A merchant who deleted a parcel in the portal cannot undispatch it here until a real account shows what that answer looks like |
 
 ## P5 monitoring
 

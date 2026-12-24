@@ -57,14 +57,13 @@ describe('Elogistia from dispatch to delivery (P5.S7)', { timeout: TEST_TIMEOUT_
     await suite.app.get(FlagAdminService).update('test', { key: FLAG_KEYS.experimentalCarriers, defaultEnabled: true });
   });
 
-  /** A parcel the carrier took as `tracking`, at a new Elogistia account of the business. */
-  const shipped = async (label: 'a' | 'b', tracking: string) => {
+  /** One dispatch at a new Elogistia account of the business, whatever the carrier answers. */
+  const sent = async (label: 'a' | 'b', name: string) => {
     const business: BusinessFixture = suite.fixtures[label];
-    site.on(CREATE, { json: { success: tracking, 'Frais de livraison': 0 } });
     await kit.api().asOwner(business);
     const { id: accountId } = await kit.api().connect({
       system: 'elogistia',
-      name: `Elogistia ${tracking} ${label}`,
+      name: `Elogistia ${name} ${label}`,
       ...{ autoValidate: false, writeOpeningNote: false, openingAllowed: false },
       fields: { apiKey: KEY },
     });
@@ -77,8 +76,15 @@ describe('Elogistia from dispatch to delivery (P5.S7)', { timeout: TEST_TIMEOUT_
       reference: `ref-${order.codOrderId}`,
     });
     await kit.run(parcelId, business);
-    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', trackingNumber: tracking });
     return { order, parcelId, accountId, scope };
+  };
+
+  /** A parcel the carrier took as `tracking`. */
+  const shipped = async (label: 'a' | 'b', tracking: string) => {
+    site.on(CREATE, { json: { success: tracking, 'Frais de livraison': 0 } });
+    const parcel = await sent(label, tracking);
+    expect(await kit.rowOf(parcel.parcelId)).toMatchObject({ state: 'dispatched', trackingNumber: tracking });
+    return parcel;
   };
 
   /** What a poll does: asks the carrier in a guarded call, then applies what it said. */
@@ -132,13 +138,18 @@ describe('Elogistia from dispatch to delivery (P5.S7)', { timeout: TEST_TIMEOUT_
     // Arrange
     const logged = ['info', 'warn', 'error', 'debug', 'verbose'].map((level) => vi.spyOn(Logger, level as 'info'));
     const { accountId } = await shipped('a', 'ELO-masked');
+    site.on(CREATE, { text: '<html>' });
+    const unclear = await sent('a', 'unclear');
 
     // Act
     const answer = await kit.api().rest('GET', CARRIER_ROUTES.accounts);
 
     // Assert
+    expect(await kit.rowOf(unclear.parcelId)).not.toMatchObject({ state: 'dispatched' });
     expect(answer.text).toContain(accountId);
     expect(answer.text).not.toContain(KEY);
-    expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain(KEY);
+    const lines = JSON.stringify(logged.flatMap((spy) => spy.mock.calls));
+    expect(lines).toContain('answer_unreadable');
+    expect(lines).not.toContain(KEY);
   });
 });

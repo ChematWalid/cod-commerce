@@ -21,10 +21,18 @@ describe("the carrier's prices", () => {
 
   it('never sells a free desk: 0 takes the home price (D5703)', () => {
     // Act
-    const { rates } = ratesOf([fee(16, '400', '0')], PROVINCES);
+    const read = ratesOf([fee(16, '400', '0')], PROVINCES);
 
     // Assert
-    expect(rates).toEqual([{ provinceCode: '16', codeOns: null, home: 400, desk: 400 }]);
+    expect(read).toEqual({ rates: [{ provinceCode: '16', codeOns: null, home: 400, desk: 400 }], unreadable: 0 });
+  });
+
+  it('reports a desk price it cannot read, and takes the home price', () => {
+    // Act
+    const read = ratesOf([fee(16, '400', '250.00')], PROVINCES);
+
+    // Assert
+    expect(read).toEqual({ rates: [{ provinceCode: '16', codeOns: null, home: 400, desk: 400 }], unreadable: 1 });
   });
 
   it.each(['0', '', null, '12.5', -4, MAX_DELIVERY_PRICE + 1])('gives no row for the home price %j', (home) => {

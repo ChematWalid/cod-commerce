@@ -4,6 +4,8 @@ import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
 const SHORT_TEXT = 100;
 const LONG_TEXT = 255;
 
+const JOINER = ' + ';
+
 const HOME = '1';
 const DESK = '2';
 const NORMAL_DELIVERY = '1';
@@ -24,11 +26,16 @@ function namesOf(fullName: string): { readonly firstname: string; readonly name:
 }
 
 /** One product text: the carrier's documents split a list at `|` in one place and at `,` in another. */
-const productOf = (items: ParcelInput['items']): string =>
-  items
-    .map(({ label, quantity }) => `${label.replaceAll(/[,|]/g, ' ')} x${String(quantity)}`)
-    .join(' + ')
-    .replaceAll(/\s+/g, ' ');
+function productOf(items: ParcelInput['items']): string {
+  const share = Math.floor(SHORT_TEXT / items.length) - JOINER.length;
+  const texts = items.map(({ label, quantity }) => {
+    const count = ` x${String(quantity)}`;
+    const name = label.replaceAll(/[,|\s]+/g, ' ').trim();
+    // Long names are cut, never the quantities.
+    return `${cut(name, Math.max(1, share - count.length))}${count}`;
+  });
+  return cut(texts.join(JOINER), SHORT_TEXT);
+}
 
 /**
  * The parameters of `insertCommande` without the key. The documents do not say whether the courier collects `price` or
@@ -49,7 +56,7 @@ export function paramsOf(input: ParcelInput, { wilaya, commune }: ParcelDestinat
     remarque: cut(note, LONG_TEXT),
     stop_desk: deliveryType === 'desk' ? DESK : HOME,
     wilaya: String(wilaya),
-    product: cut(productOf(items), SHORT_TEXT),
+    product: productOf(items),
     price: String(collect),
     modeDeLivraison: NORMAL_DELIVERY,
     IdCommande: reference,

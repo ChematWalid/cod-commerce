@@ -12,7 +12,7 @@ const systemsSchema = z.strictObject({
     requestRates: z.array(z.strictObject({ capacity: positive, windowSeconds: positive })).min(1),
     /** The offset of a time, which the carrier writes without one. */
     utcOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/),
-    /** Parcels per status request; the carrier documents no maximum. */
+    /** Parcels per status request, few enough to ask for each alone after a 404; the carrier documents no maximum. */
     trackingBatch: positive,
   }),
 });

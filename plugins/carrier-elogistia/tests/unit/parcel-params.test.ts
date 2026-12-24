@@ -69,7 +69,8 @@ describe('the parameters of a parcel', () => {
 
     // Assert
     const { firstname, name, product, address, remarque } = params as Record<string, string>;
-    expect([firstname, name, product]).toEqual(Array.from({ length: 3 }, () => '😀'.repeat(100)));
+    expect([firstname, name]).toEqual(['😀'.repeat(100), '😀'.repeat(100)]);
+    expect(product).toBe(`${'😀'.repeat(94)} x1`);
     expect([address, remarque]).toEqual(Array.from({ length: 2 }, () => '😀'.repeat(255)));
   });
 });

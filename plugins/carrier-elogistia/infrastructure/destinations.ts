@@ -36,11 +36,6 @@ export const communesPath = (account: CarrierAccountView, wilaya: number): strin
 export class Destinations {
   constructor(private readonly options: DestinationsOptions) {}
 
-  /** The wilayas the carrier serves, with their prices. */
-  async fees(account: CarrierAccountView, call: CarrierCall): Promise<readonly WilayaFee[]> {
-    return (await this.rows(account, signedPathOf(account, 'getShippingCost'), feeList, call)).body;
-  }
-
   /** Where to send a parcel: a commune of a new wilaya goes under the first of its wilayas the carrier serves. */
   async resolve(
     account: CarrierAccountView,
@@ -55,8 +50,8 @@ export class Destinations {
     if (wilaya === undefined) return NO_PROVINCE;
 
     const key = nameKey(town.name);
-    const { body } = await this.rows(account, communesPath(account, wilaya), communeList, call);
-    const [commune, ...others] = body.filter((row) => row.wilaya === wilaya && nameKey(row.name) === key);
+    const { rows } = await this.listed(account, communesPath(account, wilaya), communeList, call);
+    const [commune, ...others] = rows.filter((row) => row.wilaya === wilaya && nameKey(row.name) === key);
     if (commune === undefined || others.length > 0) {
       this.options.signals.problem({ system: SYSTEM, operation: 'places', problem: 'place_unmatched' });
       return NO_TOWN;
@@ -65,17 +60,21 @@ export class Destinations {
     return { ok: true, to: { wilaya, commune: commune.name } };
   }
 
+  private async fees(account: CarrierAccountView, call: CarrierCall): Promise<readonly WilayaFee[]> {
+    return (await this.listed(account, signedPathOf(account, 'getShippingCost'), feeList, call)).rows;
+  }
+
   /** The carrier takes a commune and no desk id, so all we can know is that it has a desk there. */
   private async hasDesk(
     account: CarrierAccountView,
     { wilaya, key }: { readonly wilaya: number; readonly key: string },
     call: CarrierCall,
   ): Promise<boolean> {
-    const { body } = await this.rows(account, signedPathOf(account, 'getAgences'), deskList, call);
-    return body.some((desk) => desk['Code wilaya'] === wilaya && nameKey(desk.Commune) === key);
+    const { rows } = await this.listed(account, signedPathOf(account, 'getAgences'), deskList, call);
+    return rows.some((desk) => desk['Code wilaya'] === wilaya && nameKey(desk.Commune) === key);
   }
 
-  private rows<T>(account: CarrierAccountView, path: string, schema: z.ZodType<T>, call: CarrierCall): Promise<T> {
+  private listed<T>(account: CarrierAccountView, path: string, schema: z.ZodType<T>, call: CarrierCall): Promise<T> {
     return this.options.api.remember(account, { path, schema, ttlMs: REFERENCE_TTL_MS, operation: 'places' }, call);
   }
 }
