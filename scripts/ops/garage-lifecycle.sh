@@ -3,6 +3,8 @@
 # the prefix inside Filter; #270 item 1, D3520), then reads them back and fails unless all three are stored:
 #   - uploads/  (import sources): expire after UPLOADS_EXPIRE_DAYS;
 #   - exports/  (export files and import error reports): expire after EXPORTS_EXPIRE_DAYS;
+#   - documents/ gets none: a prefix takes no wildcard, and it also holds carriers' labels. Our own label PDFs
+#     (documents/b/<business>/labels/) are deleted by the worker's `label-file-expiry` task (#637);
 #   - every key: abort multipart uploads left incomplete for a day.
 # Only lifecycle rules: it never creates, lists or prints a key. The per-bucket, per-role keys are a P3.S5b manual
 # step (garage key create on the node). Never run it against R2: R2 holds public assets only (ADR 0012).

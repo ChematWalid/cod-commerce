@@ -4,6 +4,7 @@
     "tracking-parcel-not-found": "Shipment not found.",
     "tracking-not-manual-carrier": "This carrier reports the parcel's status itself.",
     "tracking-parcel-finished": "This shipment is already delivered or returned.",
+    "tracking-order-not-closable": "This order's items are not all marked as delivered. Correct its fulfilment, then try again.",
     "tracking-parcel-busy": "The carrier is still working on this shipment. Try again shortly.",
     "tracking-batch-not-found": "Request not found.",
     "tracking-label-status-not-found": "Label not found.",

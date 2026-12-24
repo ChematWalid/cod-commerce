@@ -78,6 +78,8 @@ If the image grows beyond 1.2 GB, split into two build targets from the same Doc
 |---|---|---|
 | `carrier-poll-tick` | every 5 min | enqueue `carrier-polling` batches for parcels with `next_check_at <= now()` |
 | `late-parcel-scan` | hourly | flag late parcels (P5.S2) |
+| `label-file-expiry` | daily 03:40 | delete our own label PDFs past their days (P5.S2, #637) |
+| `parcel-action-purge` | daily 03:50 | delete finished parcel requests past their days (P5.S2, #638) |
 | `outbox-sweeper` | every 1 min | enqueue outbox rows still `pending` 60 s after commit (relay failure safety net) |
 | `job-reconciler` | every 5 min | re-enqueue non-terminal durable job rows past their SLA (above) |
 | `intake-spool-replay` | every 1 min while the spool is non-empty | replay spooled submits through the intake service once `/readyz` is green (system-design §2.2) |
