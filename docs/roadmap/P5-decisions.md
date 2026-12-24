@@ -1,6 +1,6 @@
 # P5 decisions
 
-Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499; later sessions take the next hundreds.
+Decisions taken while building phase P5. Each row gives the decision, why, and the cost if it proves wrong. Blocks: P5.S1 D5100–D5199, P5.S2 D5200–D5299, P5.S4 D5400–D5499, P5.S6 D5600–D5699; later sessions take the next hundreds.
 
 ## P5.S1
 
@@ -103,3 +103,17 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5215 | During an open cancel, `delivered`/`returned` wins: it applies, and the action ends `failed` (`tracking.parcel-finished`) even if the carrier accepted, with a log and counter for review. Non-terminal events apply to history but do not stop an accepted cancel. | A delivered parcel is money; a moving one the carrier agreed to cancel is not. | One branch in settle. |
 | D5216 | Tracking's parcel actions follow the order actions' reach (D4117): the route's permission and `orders.view` on the parcel's store, else 404. | One reach rule for an order. | Change the reach check. |
 | D5217 | Label PDFs are made by the worker on `documents` (`parcel_label_job`, pattern of `order_export_job`): the POST checks and queues (202), the page polls `GET /orders/labels/:id`, for the requester only. At most 3 open jobs and 600 requests an hour per business. The worker rebuilds the requester's context (`MemberContexts` in tenancy) and checks permission and reach again. | 100 long Arabic labels took > 90 s in the API and blocked its event loop. | Change the limits in `domain/constants.ts` and the rate policy. |
+
+## P5.S6 (ZR Express, NOEST, Maystro)
+
+| # | Decision | Why | Cost if wrong |
+| --- | --- | --- | --- |
+| D5600 | **ZR Express uses the new API** (`api.zrexpress.app`), never `procolis.com/api_v1`. | Only the new one has official public docs (docs.zrexpress.app). No official retirement date of the old one was found. | A merchant still on the old platform cannot connect. |
+| D5601 | **Shared adapter kit** in `plugins/carriers` (`CarrierAdapterKit`, `CarrierApi`, `SignedWebhookHandler`, signals); Yalidine moved onto it. Its log events are now `carriers.adapter.*`. | S5, S6 and S7 would have copied the same 400 lines for up to nine carriers. | A change of the kit touches every adapter. |
+| D5602 | **Maystro follows the official docs** (hosts `backend.` and `b.`), not the newer API two third-party sources describe. | It is the documented one. | If Maystro retired it, the adapter must move to the other API before the flag opens. |
+| D5603 | **A carrier's product ids live in `carrier_product`** (account, variant, id), not on the variant as `maystroProductId`. | A business may connect several accounts, and an id is only valid in one Maystro store. | One more table. |
+| D5604 | **Maystro statuses come by polling only.** | Its webhooks have no documented signature, and an unsigned webhook is never accepted. | Statuses arrive at the poller's pace. |
+| D5605 | **ZR and Maystro differ on labels:** ZR parcels get our own label, Maystro's come from the carrier. | ZR's official docs only give HTML labels; Maystro's give a PDF. | A ZR hub may want its own label: to ask on a real account. |
+| D5606 | **Maystro gives no prices** (`prices: false`). | One request per commune and mode, some 3,000, against limits nobody documents. | The merchant types Maystro's prices. |
+| D5607 | **Volumetric weight:** the overweight fee is the larger of the real-weight and the volumetric one, at the pricing option's rate. It applies when the option charges overweight and names a volumetric account with an allowance. The divisor (5,000 cm³ per kg) is carrier data. | ZR bills the larger of the two weights. It publishes no divisor; 5,000 is the usual one. | A wrong divisor gives a wrong surcharge on bulky parcels: confirm it before the flag opens. |
+| D5608 | Statuses are polled by the one poller of P5.S5; these adapters only implement `getStatuses`. | One shared piece instead of two. | They wait for S5's merge. |
