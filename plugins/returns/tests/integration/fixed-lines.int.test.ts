@@ -4,12 +4,15 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { fixedLinesKit } from '../../../order-ops/tests/integration/fixed-lines-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { consumerKit } from './consumer-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(1001);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = { ...dispatching, ...returnsKit(suite, dispatching) };
+// Held: the real one opens a return of a parcel that came back too, sometimes before the test does.
+consumerKit(suite, dispatching);
 const { placeFor, discounted, goodsOf, editNote, attemptsOf, gqlAttemptsOf, merge } = fixedLinesKit(suite, orders);
 
 const ORDER_NOT_EDITABLE = 'order-ops.order-not-editable';

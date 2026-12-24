@@ -45,7 +45,15 @@ function MemberField({ field, value, errorId, account, scope, onChange }: Adapte
   const note = members.isError ? i18n._(failure) : members.isPending ? i18n._('carriers.loading') : undefined;
   const label = nameIn(field.label, i18n.locale);
   return (
-    <ChoiceField label={label} value={value} choices={choices} errorId={errorId} note={note} onChange={onChange} />
+    <ChoiceField
+      label={label}
+      value={value}
+      choices={choices}
+      errorId={errorId}
+      note={note}
+      disabled={members.isLoading}
+      onChange={onChange}
+    />
   );
 }
 

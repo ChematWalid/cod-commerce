@@ -79,7 +79,7 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
   });
 
-  it('waits past the open time, holding nothing, and is then sent once, as the order is by then', async () => {
+  it('waits past the open time, a second job spending no try, and is then sent once, as the order is by then', async () => {
     // Arrange
     const accountId = await kit.account('finds');
     const waiting = await aParcelOf(accountId);
@@ -88,6 +88,7 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
 
     // Act
     await kit.run(waiting.parcelId);
+    await kit.runNow(waiting.parcelId);
     const during = { row: await kit.rowOf(waiting.parcelId), jobs: [...kit.jobs], creates: fakes.finds.creates.length };
     await kit
       .api()
@@ -98,7 +99,12 @@ describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_T
     await kit.run(waiting.parcelId);
 
     // Assert
-    expect(during.row).toMatchObject({ state: 'dispatching', attempts: 1, callStartedAt: null, claimedUntil: null });
+    expect(during.row).toMatchObject({
+      state: 'dispatching',
+      attempts: 1,
+      callStartedAt: null,
+      claimedUntil: expect.any(Date) as Date,
+    });
     expect(during.jobs).toMatchObject([{ parcelId: waiting.parcelId }]);
     expect(during.jobs[0]?.delayMs).toBeGreaterThanOrEqual(BREAKER_OPEN_MS);
     expect(during.jobs[0]?.delayMs).toBeLessThanOrEqual(2 * BREAKER_OPEN_MS);

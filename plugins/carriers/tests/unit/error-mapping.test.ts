@@ -1,7 +1,8 @@
 import { DomainError } from '@cod/shared';
 import { HttpStatus } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
-import { restStatusOf } from '../../api/error-mapping';
+import { type ConfigService, Logger } from '@vendure/core';
+import { describe, expect, it, vi } from 'vitest';
+import { CarriersRestErrorFilter, restStatusOf } from '../../api/error-mapping';
 
 /** The refusal order-ops' `ActionStores` throws when Postgres aborts an order action on a lock conflict. */
 class MoveConflict extends DomainError {
@@ -15,5 +16,25 @@ describe("carriers' REST error mapping", () => {
 
     // Assert
     expect(status).toBe(HttpStatus.CONFLICT);
+  });
+
+  it('answers and logs a fault of the server without its text (#593)', () => {
+    // Arrange: a driver error quotes what the caller sent
+    const fault = new Error('invalid input syntax for type bigint: "+213555000111"');
+    const logged = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+    const json = vi.fn();
+    const status = vi.fn(() => ({ json }));
+    const http = { getRequest: () => ({ url: '/x', path: '/x' }), getResponse: () => ({ status }) };
+    const config = { systemOptions: { errorHandlers: [] } } as unknown as ConfigService;
+
+    // Act
+    const host = { getType: () => 'http', switchToHttp: () => http };
+    new CarriersRestErrorFilter(config).catch(fault, host as never);
+
+    // Assert
+    expect(status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(logged).toHaveBeenCalled();
+    expect(JSON.stringify([json.mock.calls, logged.mock.calls])).not.toContain('+213555000111');
+    logged.mockRestore();
   });
 });

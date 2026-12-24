@@ -73,7 +73,47 @@ describe('RunDispatchService, a parcel put off', () => {
 
     // Assert
     const nextAttemptAt = new Date(NOW.getTime() + 60_000);
-    expect(saved).toEqual([{ claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts }]);
+    // Free a moment before its own job runs, which must not find it held (issue 623).
+    const claimedUntil = new Date(nextAttemptAt.getTime() - 1_000);
+    expect(saved).toEqual([{ claimedUntil, nextAttemptAt, callStartedAt, ...attempts }]);
+  });
+});
+
+describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
+  it("frees the parcel, so the queue's own retry finds it", async () => {
+    // Arrange: a row that is only written by whoever holds it
+    let claimedUntil: Date | null = NOW;
+    const service = new RunDispatchService({
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+        abandon: () => Promise.resolve(null),
+      } as never,
+      handover: {
+        run: () => Promise.resolve({ kind: 'later', why: 'rate_limited', delaySeconds: 60, callStartedAt: null }),
+      } as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: {
+        updateHeld: (_scope, _id, lease, patch) => {
+          if (claimedUntil?.getTime() !== lease.getTime()) return Promise.resolve(false);
+          claimedUntil = patch.claimedUntil ?? null;
+          return Promise.resolve(true);
+        },
+      },
+      queue: { later: () => Promise.reject(new Error('queue away')) },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        started: () => undefined,
+        putOff: () => undefined,
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 0,
+    });
+
+    // Act
+    await expect(service.run(SCOPE, JOB)).rejects.toThrow('queue away');
+
+    // Assert
+    expect(claimedUntil).toBeNull();
   });
 });
 

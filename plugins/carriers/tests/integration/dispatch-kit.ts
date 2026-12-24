@@ -134,9 +134,17 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
     return insertParcel(suite.app, await api().scopeOf(suite.fixtures.a), draft);
   };
 
-  /** One attempt of the parcel's job. */
-  const run = async (parcelId: string, business: BusinessFixture = suite.fixtures.a): Promise<void> =>
+  /** A job of the parcel, whatever the time. */
+  const runNow = async (parcelId: string, business: BusinessFixture = suite.fixtures.a): Promise<void> =>
     suite.app.get(RunDispatchService).run(await api().scopeOf(business), dispatchJobOf(business.businessId, parcelId));
+
+  /** The parcel's own next job: one put off runs as if its wait were over. A running job's lease ends with `nextAttemptAt`. */
+  const run = async (parcelId: string, business?: BusinessFixture): Promise<void> => {
+    await api().sql(`UPDATE parcel SET "claimedUntil" = NULL WHERE id = $1 AND "claimedUntil" < "nextAttemptAt"`, [
+      parcelId,
+    ]);
+    await runNow(parcelId, business);
+  };
 
   const rowOf = async (parcelId: string): Promise<Record<string, unknown>> =>
     (await api().sql('SELECT * FROM parcel WHERE id = $1', [parcelId]))[0] ?? {};
@@ -215,6 +223,7 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
     confirmed,
     parcel,
     run,
+    runNow,
     rowOf,
     eventsOf,
     expire,

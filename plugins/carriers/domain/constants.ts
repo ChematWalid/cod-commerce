@@ -40,6 +40,11 @@ export const CARRIER_RESPONSE_MAX_BYTES = 10 * 1_024 * 1_024;
 export const MAX_CARRIER_CALLS = QUEUES.dispatch.attempts;
 /** How long a job holds its parcel (B2): the longest carrier call and a minute to save what came of it. */
 export const DISPATCH_LEASE_MS = CARRIER_CALL_TIMEOUT_MS + 60_000;
+/**
+ * How long before its next attempt a parcel put off is free again: its own job must never find it held, however exact
+ * the queue's timer and our clocks are.
+ */
+export const PUT_OFF_MARGIN_MS = 1_000;
 /** How long a failed attempt keeps the reconciler away: past the queue's own longest wait before the next one. */
 export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QUEUES.dispatch.attempts - 1);
 /** The longest a "too many requests" may put a parcel off, so a wrong `Retry-After` cannot hold an order for a day. */

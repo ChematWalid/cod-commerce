@@ -167,7 +167,10 @@ describe('a carrier that is down before a parcel is asked of it', { timeout: TES
     for (let run = 0; run < 3; run += 1) await kit.run(parcelId).catch(() => undefined);
 
     // Assert
-    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 1, callStartedAt: null, claimedUntil: null });
+    expect(waiting).toMatchObject({ state: 'dispatching', attempts: 1, callStartedAt: null });
+    // Held for any other job, and free a second before its own next one (issue 623).
+    const [free, next] = [waiting['claimedUntil'], waiting['nextAttemptAt']] as [Date, Date];
+    expect(next.getTime() - free.getTime()).toBe(1_000);
     expect(queued).toBe(1);
     expect(atCarrier()).toEqual({ creates: 2, parcels: 1 });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 2 });
