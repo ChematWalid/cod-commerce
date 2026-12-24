@@ -1945,7 +1945,7 @@ msgstr "Merge this duplicate order?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-body"
-msgstr "The newer duplicate is cancelled and its products are added to the oldest order; its gifts become regular products. Totals and delivery are recalculated. Add-ons, a promo code and discounts your team gave on the cancelled order are not carried over."
+msgstr "The newer duplicate is cancelled and its products are added to the oldest order; its gifts may then be charged. Totals and delivery are recalculated. Add-ons, a promo code and discounts your team gave on the cancelled order are not carried over."
 
 #. js-lingui-explicit-id
 msgid "order-ops.merge-keep"
@@ -2061,7 +2061,7 @@ msgstr "CSV (.csv)"
 
 #. js-lingui-explicit-id
 msgid "order-ops.export-csv-phones"
-msgstr "Excel drops the first 0 of phone numbers when it opens a CSV. Choose Excel (.xlsx) to keep it."
+msgstr "Excel drops the first 0 of phone numbers when it opens a CSV. Choose Excel to keep it."
 
 #. js-lingui-explicit-id
 msgid "order-ops.export-start"

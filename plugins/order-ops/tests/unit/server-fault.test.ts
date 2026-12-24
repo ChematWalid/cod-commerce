@@ -42,6 +42,7 @@ describe('a fault of the server (#593)', () => {
     // Assert
     expect(answers).toHaveLength(1);
     expect(answers[0]).toMatchObject({ status: 500, body: { message: 'The request could not be completed' } });
+    expect(reported.map(({ name }) => name)).toEqual(['QueryFailedError']);
     expect(logged).toContain('QueryFailedError');
     expect(logged).toContain('server-fault.test.ts');
     expect(JSON.stringify([answers, logged, reported.map(({ message, stack }) => [message, stack])])).not.toContain(

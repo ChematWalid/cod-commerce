@@ -210,8 +210,8 @@ export class CodOrderEntity extends TenantEntity {
   customFieldValues!: CustomFieldValues;
 
   /*
-   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign,
-   * an unassign included, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
+   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign
+   * and by the unassign of an assigned order, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
    * defaults: metadata-only adds.
    */
 

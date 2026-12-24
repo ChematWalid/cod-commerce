@@ -109,6 +109,7 @@ describe('merging and exporting from the orders list (#515, #529)', () => {
 
     await page.goto(DASHBOARD_URL, { waitUntil: 'domcontentloaded' });
     await page.setViewportSize(DESKTOP);
+    await page.getByTestId('account-menu').waitFor();
     await setDisplayLanguage(page, 'en');
     await openPair(page);
     await openMerge(page, 'Merge duplicate');

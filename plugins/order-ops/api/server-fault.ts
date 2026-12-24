@@ -17,6 +17,7 @@ export function withoutFaultText(error: unknown): Error {
   const fault = error instanceof Error ? error : new Error(typeof error);
   const frames = (fault.stack ?? '').split('\n').filter((line) => STACK_FRAME.test(line));
   const bare = new InternalServerErrorException(INTERNAL_MESSAGE);
+  bare.name = fault.name;
   bare.stack = [`${fault.name}: ${INTERNAL_MESSAGE}`, ...frames].join('\n');
   return bare;
 }

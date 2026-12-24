@@ -156,11 +156,30 @@ describe('POST /orders/assignee', () => {
   );
 
   it(
-    'unassigns with reason unassigned and stamps assignedAt',
+    'answers unchanged when it unassigns an order never assigned: no stamp and no timeline row (#586)',
     async () => {
       // Arrange
       const { a } = fixtures;
       const order = await orderIn(a);
+      await kit.asOwner(a);
+
+      // Act
+      const answer = await assign([order], null);
+
+      // Assert
+      expect(outcomesOf(answer)).toEqual(['unchanged']);
+      expect(await columnsOf(order)).toMatchObject({ assigneeId: null, assignedAt: null });
+      expect((await kit.assignmentOf(order)).events).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'unassigns with reason unassigned and stamps assignedAt',
+    async () => {
+      // Arrange
+      const { a } = fixtures;
+      const order = await orderIn(a, 0, await kit.ownerId(a));
       await kit.asOwner(a);
 
       // Act
