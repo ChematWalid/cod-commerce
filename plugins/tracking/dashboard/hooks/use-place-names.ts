@@ -9,16 +9,34 @@ const FOREVER = Number.POSITIVE_INFINITY;
 
 export type PlaceName = (wilayaCode: string, communeOns: number) => string;
 
-/** "Commune, Wilaya" in the dashboard's language from the public geo reference; the wilaya code until it loads. */
-export function usePlaceNames(wilayaCodes: readonly string[]): PlaceName {
-  const { i18n } = useLingui();
-  const nameOf = (place: { readonly name: string; readonly arabicName: string }): string =>
-    i18n.locale.startsWith('ar') ? place.arabicName : place.name;
-  const provinces = useQuery({
+const placeNameIn =
+  (locale: string) =>
+  (place: { readonly name: string; readonly arabicName: string }): string =>
+    locale.startsWith('ar') ? place.arabicName : place.name;
+
+const useProvinces = () =>
+  useQuery({
     queryKey: PROVINCES_KEY,
     queryFn: () => trackingRequest<readonly Province[]>('/provinces'),
     staleTime: FOREVER,
   });
+
+/** The wilayas as the wilaya filter offers them; `pending` while they load. */
+export function useWilayaChoices() {
+  const { i18n } = useLingui();
+  const provinces = useProvinces();
+  const nameOf = placeNameIn(i18n.locale);
+  return {
+    choices: (provinces.data ?? []).map((province) => ({ value: province.code, label: nameOf(province) })),
+    pending: provinces.isPending,
+  };
+}
+
+/** "Commune, Wilaya" in the dashboard's language from the public geo reference; the wilaya code until it loads. */
+export function usePlaceNames(wilayaCodes: readonly string[]): PlaceName {
+  const { i18n } = useLingui();
+  const nameOf = placeNameIn(i18n.locale);
+  const provinces = useProvinces();
   const towns = useQueries({
     queries: [...new Set(wilayaCodes)].map((code) => ({
       queryKey: [...PROVINCES_KEY, code],

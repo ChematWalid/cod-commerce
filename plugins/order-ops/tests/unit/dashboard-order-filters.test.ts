@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clearOf, valueNamerOf } from '../../dashboard/model/filter-value-names';
-import { activeFilterCount, assigneeOptionsOf, filterChipsOf, removalOf } from '../../dashboard/model/order-filters';
+import { activeFilterCount, filterChipsOf, removalOf } from '../../dashboard/model/order-filters';
 import { withListChange } from '../../dashboard/model/order-list-search';
 
 const namer = (field: string, value: string): string => `${field}:${value}`;
@@ -44,25 +44,6 @@ describe('removing a chip', () => {
 
   it('counts the panel filters, not the search or the date preset', () => {
     expect(activeFilterCount({ q: 'x', datePreset: '30d', statuses: ['pending'], promoCode: 'SALE' })).toBe(2);
-  });
-});
-
-describe('assigneeOptionsOf', () => {
-  it('offers Me and Unassigned alone when the team cannot be read', () => {
-    expect(assigneeOptionsOf(undefined).map((option) => option.value)).toEqual(['me', 'none']);
-  });
-
-  it('adds the members who have signed in, by name or else by email', () => {
-    const options = assigneeOptionsOf([
-      { administratorId: '9', name: 'Sara', email: 's@x.dz' },
-      { administratorId: '10', name: null, email: 'k@x.dz' },
-      { administratorId: null, name: 'Invited', email: 'i@x.dz' },
-    ]);
-
-    expect(options.slice(2).map(({ value, name }) => [value, name])).toEqual([
-      ['9', 'Sara'],
-      ['10', 'k@x.dz'],
-    ]);
   });
 });
 

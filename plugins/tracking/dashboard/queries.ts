@@ -35,9 +35,10 @@ export function useTrackingList(scope: StoreScope | null, search: TrackingSearch
   });
 }
 
-/** Each tab's count within the other filters. */
+/** Each tab's count within the other filters; not the stage, which is picked inside one tab. */
 export function useTrackingCounts(scope: StoreScope | null, search: TrackingSearch) {
-  const filters = scope === null ? {} : without(apiParamsOf(search, scope.storeId), 'view', 'after', 'before');
+  const filters =
+    scope === null ? {} : without(apiParamsOf(search, scope.storeId), 'view', 'status', 'after', 'before');
   return useQuery(
     storeQuery(
       [...TRACKING_QUERY_KEY, 'counts'],

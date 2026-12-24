@@ -1,4 +1,12 @@
-import { PAYOUT_FILTERS, type PayoutFilter, TRACKING_VIEW_STATUSES, type TrackingView } from '@cod/shared';
+import {
+  orderListQuerySchema,
+  PAYOUT_FILTERS,
+  type PayoutFilter,
+  TRACKING_STATUSES,
+  TRACKING_VIEW_STATUSES,
+  type TrackingStatus,
+  type TrackingView,
+} from '@cod/shared';
 
 /** The tab the page opens on: the parcels still on their way, the ones that may need someone. */
 export const DEFAULT_VIEW: TrackingView = 'active';
@@ -14,6 +22,14 @@ export interface TrackingSearch {
   /** Days of dispatch, `YYYY-MM-DD`. */
   readonly dateFrom?: string;
   readonly dateTo?: string;
+  /** One stage, among those of the open tab. */
+  readonly status?: TrackingStatus;
+  /** The order filters, named as the orders list and the API name them; one value each. */
+  readonly wilayaCodes?: string;
+  readonly assignee?: string;
+  readonly deliveryType?: string;
+  readonly itemCountMin?: string;
+  readonly itemCountMax?: string;
   readonly after?: string;
   readonly before?: string;
   /** The order whose parcel drawer is open. */
@@ -21,9 +37,30 @@ export interface TrackingSearch {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const FILTER_KEYS = ['q', 'late', 'payout', 'carrier', 'dateFrom', 'dateTo'] as const;
+const WILAYA = /^\d{1,2}$/;
+/** The filters of the "More filters" panel; the two item bounds count as one. */
+const PANEL_FILTERS = [
+  ['status'],
+  ['wilayaCodes'],
+  ['deliveryType'],
+  ['assignee'],
+  ['itemCountMin', 'itemCountMax'],
+] as const;
+const FILTER_KEYS = ['q', 'late', 'payout', 'carrier', 'dateFrom', 'dateTo', ...PANEL_FILTERS.flat()] as const;
 /** The keys a change of which keeps the page shown. */
 const PAGE_KEEPING_KEYS: ReadonlySet<string> = new Set(['orderId', 'after', 'before']);
+
+/** Keeps a value `GET /orders` would accept for that field. */
+const asTheApiReads =
+  (key: 'assignee' | 'deliveryType' | 'itemCountMin' | 'itemCountMax') =>
+  (text: string): string | undefined =>
+    orderListQuerySchema.safeParse({ [key]: text }).success ? text : undefined;
+
+/** The stages the status filter offers inside `view`; none where the tab is one stage already. */
+export function statusChoicesOf(view: TrackingView = DEFAULT_VIEW): readonly TrackingStatus[] {
+  const statuses = TRACKING_VIEW_STATUSES[view] ?? TRACKING_STATUSES;
+  return statuses.length > 1 ? statuses : [];
+}
 
 /** How each param is read; `undefined` drops it. The router turns `1` and `42` into numbers, so all arrive as text. */
 const READERS: Readonly<Record<keyof TrackingSearch, (text: string) => unknown>> = {
@@ -34,6 +71,12 @@ const READERS: Readonly<Record<keyof TrackingSearch, (text: string) => unknown>>
   carrier: (text) => (/^\d+$/.test(text) ? text : undefined),
   dateFrom: (text) => (DAY.test(text) ? text : undefined),
   dateTo: (text) => (DAY.test(text) ? text : undefined),
+  status: (text) => TRACKING_STATUSES.find((status) => status === text),
+  wilayaCodes: (text) => (WILAYA.test(text) ? text : undefined),
+  assignee: asTheApiReads('assignee'),
+  deliveryType: asTheApiReads('deliveryType'),
+  itemCountMin: asTheApiReads('itemCountMin'),
+  itemCountMax: asTheApiReads('itemCountMax'),
   after: (text) => text,
   before: (text) => text,
   orderId: (text) => (/^\d+$/.test(text) ? text : undefined),
@@ -49,7 +92,19 @@ export function parseTrackingSearch(raw: Readonly<Record<string, unknown>>): Tra
     const text = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
     return [key, text && value !== '' ? reader(String(value)) : undefined];
   });
-  return defined(Object.fromEntries(read));
+  return consistent(defined(Object.fromEntries(read)));
+}
+
+/** Drops what the rest of the state rules out: a stage outside the tab, an upper item bound below the lower one. */
+function consistent(state: TrackingSearch): TrackingSearch {
+  const { status, itemCountMin: min, itemCountMax: max } = state;
+  const outside = status !== undefined && !statusChoicesOf(state.view).includes(status);
+  const reversed = min !== undefined && max !== undefined && Number(min) > Number(max);
+  return defined({
+    ...state,
+    status: outside ? undefined : status,
+    itemCountMax: reversed ? undefined : max,
+  });
 }
 
 /** `params` without the named keys. */
@@ -78,7 +133,11 @@ export function apiParamsOf(state: TrackingSearch, storeId: string): Record<stri
 export function withChange(state: TrackingSearch, change: Partial<TrackingSearch>): TrackingSearch {
   const keepsPage = Object.keys(change).every((key) => PAGE_KEEPING_KEYS.has(key));
   const reset = keepsPage ? {} : { after: undefined, before: undefined };
-  return defined({ ...state, ...reset, ...change });
+  // A stage belongs to its tab, so another tab starts without one.
+  const stage = 'view' in change ? { status: undefined } : {};
+  // A new upper bound below the lower one wins, so both boxes keep showing what narrows the list.
+  const bound = Number(change.itemCountMax) < Number(state.itemCountMin) ? { itemCountMin: undefined } : {};
+  return consistent(defined({ ...state, ...reset, ...stage, ...bound, ...change }));
 }
 
 /** The tab alone: search, filters and position cleared. */
@@ -86,3 +145,7 @@ export const withoutFilters = (state: TrackingSearch): TrackingSearch => defined
 
 /** Whether search or a filter narrows the tab, so an empty result says "no match". */
 export const isNarrowed = (state: TrackingSearch): boolean => FILTER_KEYS.some((key) => state[key] !== undefined);
+
+/** How many panel filters are on, for the "More filters" button. */
+export const panelFilterCount = (state: TrackingSearch): number =>
+  PANEL_FILTERS.filter((keys) => keys.some((key) => state[key] !== undefined)).length;
