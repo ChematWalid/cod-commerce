@@ -49,6 +49,9 @@ export const KEK_ROTATION_SCHEDULE = '30 3 * * *';
 /** Businesses the scan returns, and the rotation queues, per round trip. */
 export const KEK_SCAN_BATCH_SIZE = 500;
 
+/** The one meter every platform signal is read from (ADR 0015). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+
 /** The signals of the store (issue 558): no label or line ever holds a value, a key or a part of one. */
 export const SECRET_OPERATIONS_METRIC = 'tenant_secret_operations_total';
 export const SECRET_UNREADABLE_METRIC = 'tenant_secret_unreadable_total';

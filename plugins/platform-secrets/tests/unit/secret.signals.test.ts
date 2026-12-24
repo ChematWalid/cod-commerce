@@ -73,4 +73,17 @@ describe('tenant secret signals (#558)', () => {
       ['kek_rewrap_pending', 3, undefined],
     ]);
   });
+
+  it('never lets a failing recorder reach the caller', () => {
+    vi.spyOn(Logger, 'warn').mockImplementation(() => {
+      throw new Error('log down');
+    });
+    vi.spyOn(Logger, 'info').mockImplementation(() => {
+      throw new Error('log down');
+    });
+    const signals = build();
+
+    expect(() => signals.changed(scope, 'set', '7')).not.toThrow();
+    expect(() => signals.unreadable(scope, 'carrier', '7')).not.toThrow();
+  });
 });

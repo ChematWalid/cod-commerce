@@ -82,7 +82,8 @@ export class KekRotationService {
       if (result === 'rewrapped') this.deps.signals.rewrapped(businessId, ring.activeKid);
       return result;
     } catch (error) {
-      this.deps.signals.rewrapFailed();
+      // Anything else (a lock timeout, a lost connection) is retried by the job and seen by the job alerts.
+      if (error instanceof SecretUnreadableError) this.deps.signals.rewrapFailed();
       throw error;
     }
   }

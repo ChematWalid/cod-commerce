@@ -1,5 +1,5 @@
 import { requestContextOf } from '@cod/plugin-tenancy';
-import { type BusinessId, PLATFORM_METER_NAME, quietly, type TenantScope } from '@cod/shared';
+import { type BusinessId, quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, type Gauge, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
@@ -7,6 +7,7 @@ import { TenantSecretProviderRegistry } from '../application/provider-registry';
 import {
   KEK_REWRAP_METRIC,
   KEK_REWRAP_PENDING_METRIC,
+  PLATFORM_METER_NAME,
   SECRET_OPERATIONS_METRIC,
   SECRET_UNREADABLE_METRIC,
   SECRETS_LOG_CONTEXT,

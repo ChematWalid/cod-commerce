@@ -204,14 +204,24 @@ from the configuration comes back by restoring it, and deleting first would lose
 
 1. Make sure a new key is in the ring and is the active kid, and the lost kid is not ([Secret rotation](#secret-rotation)).
 2. Take a database backup.
-3. In one `psql` transaction, with `LOST_KID` replaced by the lost kid:
+3. In `psql`, check that you have the right kid, and save who is affected (the deletes remove that list):
+
+```postgresql
+SELECT kid, count(*) FROM tenant_data_key GROUP BY kid;
+SELECT DISTINCT s."businessId", s.provider, s.ref FROM tenant_secret s
+  JOIN tenant_data_key k ON k.id = s."dataKeyId" WHERE k.kid = 'LOST_KID';
+```
+
+4. Type `BEGIN;`, then the two statements with `LOST_KID` replaced by the lost kid:
 
 ```sql
 DELETE FROM tenant_secret WHERE "dataKeyId" IN (SELECT id FROM tenant_data_key WHERE kid = 'LOST_KID');
 DELETE FROM tenant_data_key WHERE kid = 'LOST_KID';
 ```
 
-4. Tell the merchants to enter their carrier and ad credentials again.
+5. `COMMIT;` only if the row counts match step 3, else `ROLLBACK;`.
+6. Tell the merchants on the list to enter their carrier and ad credentials again: their integrations fail until then,
+   and `TenantSecretsUnreadable` no longer fires for them.
 
 ## Known failure behaviour
 
