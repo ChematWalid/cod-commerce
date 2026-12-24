@@ -87,6 +87,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5520 | **`CarrierInconclusiveError`: an answer that proves nothing is no outage.** The parcel stays unconfirmed, and no breaker counts it. | A merchant with a long list would otherwise stop their own dispatches. | None known. |
 | D5521 | **A refused deletion is checked with a second question** before the parcel counts as deleted. | The docs do not say what it means; believing it could free an order whose parcel is on its way. | One more request per such cancel. |
 | D5522 | **What a server answers is counted before it is read**, and at most 1,000 remarks of a parcel are looked at. | The merchant chooses the server, and the worker serves every business: 4 MB of bad entries filled its memory. | None known. |
+| D5523 | **The carrier's status word is stored with spaces for its underscores** ("en livraison"). | The merchant reads it below our own status. | None: words are compared without separators. |
 
 ## P5 monitoring
 

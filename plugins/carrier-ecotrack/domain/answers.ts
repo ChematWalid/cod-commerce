@@ -44,11 +44,11 @@ export const fieldErrors = entriesOf(z.array(text).max(ANSWER_LIMITS.errors), AN
 /** The body of a 422: the fields the carrier refused. */
 export const fieldErrorAnswer = z.object({ errors: fieldErrors });
 
-/** A status word as the carrier writes it, made one safe line: it is stored and shown to the merchant. */
+/** The carrier's own status word as one safe line, `en_livraison` as "en livraison": it is shown to the merchant. */
 export const statusWord = z
   .string()
   .max(ANSWER_LIMITS.text)
-  .transform((word) => lineOf(word, CARRIER_LIMITS.detailMax))
+  .transform((word) => lineOf(word.replaceAll('_', ' '), CARRIER_LIMITS.detailMax))
   .refine((word) => word !== '');
 
 /** `GET get/orders/status`, one entry per tracking number; `eventsOf` reads each by itself. */

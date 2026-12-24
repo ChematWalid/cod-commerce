@@ -66,7 +66,7 @@ describe('getStatuses', () => {
       {
         trackingNumber: 'ECO1',
         status: 'out-for-delivery',
-        rawStatus: 'en_livraison',
+        rawStatus: 'en livraison',
         occurredAt: ASKED_AT,
         isCurrent: true,
         driverPhone: '0555000009',
@@ -99,7 +99,7 @@ describe('getStatuses', () => {
     const { read } = reading(statusesOf({ ECO1: { status: '\u202Een_livraison\n\u0000fin', activity: [] } }));
 
     // Act and assert
-    expect(await read([PARCEL])).toMatchObject([{ status: null, rawStatus: 'en_livraison fin' }]);
+    expect(await read([PARCEL])).toMatchObject([{ status: null, rawStatus: 'en livraison fin' }]);
   });
 
   it('finds no status under the names every object has', async () => {

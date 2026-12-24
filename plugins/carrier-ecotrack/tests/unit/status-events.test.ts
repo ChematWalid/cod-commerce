@@ -26,7 +26,7 @@ describe('eventsOf', () => {
       {
         trackingNumber: 'ECO1',
         status: 'out-for-delivery',
-        rawStatus: 'en_livraison',
+        rawStatus: 'en livraison',
         occurredAt: NOW,
         eventKey: `current|${NOW}`,
         isCurrent: true,
@@ -77,7 +77,7 @@ describe('eventsOf', () => {
     const [event] = read({ status: 'mot_nouveau' });
 
     // Assert
-    expect(event).toMatchObject({ status: null, rawStatus: 'mot_nouveau' });
+    expect(event).toMatchObject({ status: null, rawStatus: 'mot nouveau' });
     expect(event).not.toHaveProperty('isGone');
   });
 
