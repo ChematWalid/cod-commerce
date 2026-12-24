@@ -74,7 +74,7 @@ const DISTRIBUTION = '@cod/plugin-distribution';
 const SPAM = '@cod/plugin-spam';
 /** Customers has a part of its own: its test-server suites sit beside spam's (P4.S7). */
 const CUSTOMERS = '@cod/plugin-customers';
-/** Carriers has a part of its own: its account and dispatch suites boot Vendure test servers (P5.S1). */
+/** Carriers runs in two shards: its account and dispatch suites boot Vendure test servers; one part took 9m35s. */
 const CARRIERS = '@cod/plugin-carriers';
 /** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
 const TRACKING = '@cod/plugin-tracking';
@@ -144,7 +144,8 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
-  { part: 'carriers', command: unshardedCommand(CARRIERS) },
+  { part: 'carriers-1', command: shardedCommand(CARRIERS, 1) },
+  { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
   { part: 'tracking', command: unshardedCommand(TRACKING) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
