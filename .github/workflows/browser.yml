@@ -33,22 +33,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The dashboard suite alone took about 7 minutes on one machine (2026-11-10), which with the build does not fit the
-    # ten-minute job budget (ADR 0001), so it runs in vitest shards, and the storefront tests in a part of their own.
+    # ten-minute job budget (ADR 0001), so it runs in vitest shards (split by measured time), and the storefront tests in a part of their own.
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: dashboard-1
-            command: pnpm --filter @cod/server test:browser --shard=1/4
+            command: pnpm --filter @cod/server test:browser --shard=1/5
             preload: ''
           - part: dashboard-2
-            command: pnpm --filter @cod/server test:browser --shard=2/4
+            command: pnpm --filter @cod/server test:browser --shard=2/5
             preload: ''
           - part: dashboard-3
-            command: pnpm --filter @cod/server test:browser --shard=3/4
+            command: pnpm --filter @cod/server test:browser --shard=3/5
             preload: ''
           - part: dashboard-4
-            command: pnpm --filter @cod/server test:browser --shard=4/4
+            command: pnpm --filter @cod/server test:browser --shard=4/5
+            preload: ''
+          - part: dashboard-5
+            command: pnpm --filter @cod/server test:browser --shard=5/5
             preload: ''
           - part: storefront
             command: pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser
