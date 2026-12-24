@@ -6,23 +6,12 @@ const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_MULTI_STATUS = 207;
 const HTTP_BAD_REQUEST = 400;
-const HTTP_NOT_FOUND = 404;
-const HTTP_CONFLICT = 409;
-const HTTP_UNPROCESSABLE = 422;
 /** The statuses `POST /parcels/bulk` lists its parcels with: all made, some made, none made. */
 const BULK_STATUSES = [HTTP_OK, HTTP_CREATED, HTTP_MULTI_STATUS, HTTP_BAD_REQUEST];
-/** The statuses that can say no: a bad request, something not found, a conflict, a rule not met. */
-const REFUSALS = [HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE];
 
 const bulkAnswer = z.object({ successes: z.array(z.unknown()), failures: z.array(z.unknown()) });
 /** The carrier's lists of made and refused parcels; each entry is read by itself. */
 export type BulkAnswer = z.output<typeof bulkAnswer>;
-
-const problem = z.object({ title: z.string().min(1), status: z.number().int() });
-
-/** Whether an answer is the carrier's own "no" (problem details of that status), not a page of something in between. */
-export const isRefusal = (status: number, json: unknown): boolean =>
-  REFUSALS.includes(status) && problem.safeParse(json).data?.status === status;
 
 /** The lists of a bulk create, or null when the answer has none. */
 export const bulkAnswerOf = (status: number, json: unknown): BulkAnswer | null =>
@@ -58,6 +47,13 @@ const failure = z.object({ errorCode: z.string() });
 const entriesOf = (entries: readonly unknown[], reference: string): unknown[] =>
   entries.filter((entry) => named.safeParse(entry).data?.externalId === reference);
 
+/** What one of the carrier's codes says, of a parcel or of the whole request. */
+export function verdictOfCode(code: string | null): Exclude<CreateVerdict, { kind: 'accepted' }> {
+  if (code === DUPLICATE_CODE) return { kind: 'duplicate' };
+  const detail = REFUSAL_CODES.get(code ?? '');
+  return detail === undefined ? { kind: 'unclear' } : { kind: 'refused', detail };
+}
+
 /** What the carrier says of the parcel `reference`. */
 export function verdictOf({ successes, failures }: BulkAnswer, reference: string): CreateVerdict {
   const yes = entriesOf(successes, reference);
@@ -65,10 +61,7 @@ export function verdictOf({ successes, failures }: BulkAnswer, reference: string
   if (yes.length + no.length !== 1) return { kind: 'unclear' };
   const { data: parcel } = made.safeParse(yes[0]);
   if (parcel !== undefined) return { kind: 'accepted', id: parcel.parcelId, trackingNumber: parcel.trackingNumber };
-  const code = failure.safeParse(no[0]).data?.errorCode ?? '';
-  if (code === DUPLICATE_CODE) return { kind: 'duplicate' };
-  const detail = REFUSAL_CODES.get(code);
-  return detail === undefined ? { kind: 'unclear' } : { kind: 'refused', detail };
+  return verdictOfCode(failure.safeParse(no[0]).data?.errorCode ?? null);
 }
 
 /** `POST /parcels/exchange`: it names the new parcel, without its tracking number. */

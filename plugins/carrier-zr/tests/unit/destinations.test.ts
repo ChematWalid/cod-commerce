@@ -100,4 +100,17 @@ describe('the list of places', () => {
     expect(carrier.asked).toHaveLength(requests);
     expect(signals.seen).toEqual(['places answer_unreadable']);
   });
+
+  it('is asked for again after one that did not add up, and then kept', async () => {
+    // Arrange
+    const { carrier, resolve } = world();
+    carrier.on(SEARCH_TERRITORIES, listed(TERRITORIES, { totalCount: TERRITORIES.length + 1 }));
+    await expect(resolve('16', 1630)).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    carrier.on(SEARCH_TERRITORIES, listed(TERRITORIES));
+
+    // Act and assert
+    expect(await resolve('16', 1630)).toMatchObject({ ok: true });
+    expect(await resolve('06', 601)).toMatchObject({ ok: true });
+    expect(carrier.asked).toHaveLength(2);
+  });
 });

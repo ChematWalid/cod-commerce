@@ -51,17 +51,26 @@ describe('an exchange', () => {
     expect(bodiesOf(carrier, 'POST', '/v1/parcels/exchange')).toHaveLength(1);
   });
 
-  it.each<[string, Reply, unknown[]]>([
-    ['there is none: refused', listed([]), [no('carrier-refused')]],
-    ['it is there: accepted', listed([row()]), [yes]],
-    ['it cannot tell: left out', { status: 500 }, []],
-  ])('that is refused is looked up, and when %s', async (_name, found, expected) => {
+  it('that is refused is the parcel the carrier has under our reference', async () => {
+    // Arrange
+    const { carrier, create } = world();
+    carrier.on(EXCHANGE, problem(400)).on(FIND, listed([row({ amount: 0 })]));
+
+    // Act and assert
+    expect(await create(exchange())).toEqual([yes]);
+  });
+
+  it.each<[string, Reply]>([
+    ['finds none', listed([])],
+    ['cannot tell', { status: 500 }],
+    ['finds one that collects another amount', listed([row({ amount: 4500 })])],
+  ])('that is refused stays open when the lookup %s, since a duplicate has no code here', async (_name, found) => {
     // Arrange
     const { carrier, create } = world();
     carrier.on(EXCHANGE, problem(400)).on(FIND, found);
 
     // Act and assert
-    expect(await create(exchange())).toEqual(expected);
+    await expect(create(exchange())).rejects.toBeInstanceOf(CarrierNoAnswerError);
   });
 
   it.each<[string, Reply, new () => Error]>([

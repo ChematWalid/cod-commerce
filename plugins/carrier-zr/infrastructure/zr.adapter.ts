@@ -13,19 +13,16 @@ import {
   type ParcelStatusEvent,
 } from '@cod/shared';
 import { z } from 'zod';
-import { LATE_CREATE_SECONDS, STATE_NAMES } from '../domain/constants';
-import { isRefusal } from '../domain/create-answer';
+import { LATE_CREATE_SECONDS } from '../domain/constants';
 import { ZR_FORM } from '../domain/form';
-import { isWaiting } from '../domain/statuses';
+import { isSuccess, PARCEL_NOT_FOUND, problemTitleOf } from '../domain/problems';
 import { eventsOf } from '../domain/webhook';
 import type { ParcelCreator } from './parcel-creator';
 import type { ParcelReader } from './parcel-reader';
+import type { ParcelValidator } from './parcel-validator';
 import type { PriceReader } from './price-reader';
 
-const HTTP_SUCCESS_FROM = 200;
-const HTTP_SUCCESS_TO = 299;
 const HTTP_NOT_FOUND = 404;
-const isSuccess = (status: number): boolean => status >= HTTP_SUCCESS_FROM && status <= HTTP_SUCCESS_TO;
 
 /** What {@link ZrAdapter} works with. */
 export interface ZrAdapterOptions {
@@ -33,6 +30,7 @@ export interface ZrAdapterOptions {
   readonly api: CarrierApi;
   readonly creator: ParcelCreator;
   readonly reader: ParcelReader;
+  readonly validator: ParcelValidator;
   readonly prices: PriceReader;
   /** How many cm³ the carrier bills as one kilogram. */
   readonly volumetricCm3PerKg: number;
@@ -85,30 +83,25 @@ export class ZrAdapter implements CarrierAdapter {
   }
 
   findParcel(account: CarrierAccountView, reference: string, call: CarrierCall): Promise<ParcelOutcome | null> {
-    return this.options.reader.byReference(account, reference, call);
+    return this.options.reader.byReference(account, { reference }, call);
   }
 
   /** The carrier deletes by its own id only, so a parcel we know by its number is looked up first. */
   async cancel(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
     const { api, reader } = this.options;
-    const id = parcel.carrierParcelId ?? (await reader.parcel(account, parcel, { operation: 'cancel', call })).id;
+    const id = parcel.carrierParcelId ?? (await reader.idOf(account, parcel.trackingNumber, call));
     const path = `parcels/${encodeURIComponent(id)}`;
     const { status, body } = await api.send(account, { method: 'DELETE', path }, call);
-    if (isSuccess(status) || status === HTTP_NOT_FOUND) return true;
-    if (isRefusal(status, carrierJsonOf(body))) return false;
+    if (isSuccess(status)) return true;
+    const title = problemTitleOf(status, carrierJsonOf(body));
+    // Any other 404 may come from something in between, and the parcel may still go out.
+    if (status === HTTP_NOT_FOUND && title === PARCEL_NOT_FOUND) return true;
+    if (status !== HTTP_NOT_FOUND && title !== null) return false;
     throw api.unreadable('cancel', status);
   }
 
-  async validate(
-    account: CarrierAccountView,
-    parcels: readonly ParcelRef[],
-    call: CarrierCall,
-  ): Promise<readonly string[]> {
-    const validated: string[] = [];
-    for (const parcel of parcels) {
-      if (await this.isReady(account, parcel, call)) validated.push(parcel.trackingNumber);
-    }
-    return validated;
+  validate(account: CarrierAccountView, parcels: readonly ParcelRef[], call: CarrierCall): Promise<readonly string[]> {
+    return this.options.validator.validate(account, parcels, call);
   }
 
   getStatuses(
@@ -128,20 +121,5 @@ export class ZrAdapter implements CarrierAdapter {
     const { events, isWhole } = eventsOf(rawBody);
     if (!isWhole) this.options.api.unreadable('webhook');
     return events;
-  }
-
-  /** Whether the parcel is ready now. It is read first: moving one that already left could bring it back to the start. */
-  private async isReady(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
-    const { api, reader } = this.options;
-    const { id: parcelId, state } = await reader.parcel(account, parcel, { operation: 'statuses', call });
-    const waits = isWaiting(state.name);
-    if (waits === false) return true;
-    const newStateId = await reader.stateId(account, STATE_NAMES.ready, call);
-    if (waits === null || newStateId === null) throw api.unreadable('statuses');
-    const move = { method: 'PATCH', path: `parcels/${parcelId}/state`, body: { parcelId, newStateId } } as const;
-    const { status, body } = await api.send(account, move, call);
-    if (isSuccess(status)) return true;
-    if (isRefusal(status, carrierJsonOf(body))) return false;
-    throw api.unreadable('statuses', status);
   }
 }

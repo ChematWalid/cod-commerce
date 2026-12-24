@@ -6,6 +6,7 @@ import { isSigned, webhookIdOf } from '../domain/webhook';
 import { Destinations } from './destinations';
 import { ParcelCreator } from './parcel-creator';
 import { ParcelReader } from './parcel-reader';
+import { ParcelValidator } from './parcel-validator';
 import { PriceReader } from './price-reader';
 import { ZrAdapter } from './zr.adapter';
 
@@ -29,8 +30,9 @@ export function zrAdapterOf(
   const destinations = new Destinations({ system, api, places, signals });
   const reader = new ParcelReader(api);
   const creator = new ParcelCreator({ api, createApi, destinations, reader, gate, maxCollect });
+  const validator = new ParcelValidator(api, reader);
   const prices = new PriceReader({ system, api, destinations, places, signals });
-  return new ZrAdapter({ system, api, creator, reader, prices, volumetricCm3PerKg });
+  return new ZrAdapter({ system, api, creator, reader, validator, prices, volumetricCm3PerKg });
 }
 
 /** How the carrier's webhooks are signed and read. */

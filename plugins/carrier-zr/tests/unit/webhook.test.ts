@@ -79,7 +79,7 @@ const parcel = (over: object = {}) => ({
 });
 const heard = (eventType: string, data: unknown, occurredAt = LATER) =>
   eventsOf(bytes({ eventType, occurredAt, data }));
-const polled = (data: unknown) => eventsOfParcel(parcelSnapshot.parse(data));
+const polled = (data: unknown) => eventsOfParcel(parcelSnapshot.parse(data)).events;
 
 describe('eventsOf', () => {
   it('reads a new state', () => {
@@ -112,12 +112,49 @@ describe('eventsOf', () => {
   });
 
   it('gives each change the key a poll of the same parcel gives it', () => {
-    for (const data of [
-      parcel(),
-      parcel({ isReturn: true }),
-      parcel({ situation: { slug: 'sms_envoye' }, lastSituationUpdateAt: LATER }),
-    ])
-      expect(heard('parcel.isReturn.updated', data).events).toEqual(polled(data));
+    for (const [eventType, data] of [
+      ['parcel.state.updated', parcel()],
+      ['parcel.isReturn.updated', parcel({ isReturn: true })],
+      ['parcel.isReturn.updated', parcel({ isReturn: true, lastSituationUpdateAt: LATER })],
+      ['parcel.state.situation.created', parcel({ situation: { slug: 'sms_envoye' }, lastSituationUpdateAt: LATER })],
+    ] as const)
+      expect(heard(eventType, data).events).toEqual(polled(data));
+  });
+
+  it('counts a turn back from the failed attempt before it, or it would be stale', () => {
+    // Arrange
+    const refused = { situation: { slug: 'ne_repond_pas_3' }, lastSituationUpdateAt: LATER };
+
+    // Act
+    const [back, attempt] = polled(parcel({ ...refused, isReturn: true }));
+
+    // Assert
+    expect(back).toMatchObject({ status: 'returning', occurredAt: LATER });
+    expect(attempt).toMatchObject({ status: null, occurredAt: LATER });
+  });
+
+  it('gives a turn undone a key and a time of its own', () => {
+    // Arrange
+    const undoneAt = '2026-12-23T12:00:00.000Z';
+    const earlier = [...polled(parcel()), ...polled(parcel({ isReturn: true }))].map(({ eventKey }) => eventKey);
+
+    // Act
+    const [restored] = heard('parcel.isReturn.updated', parcel(), undoneAt).events;
+
+    // Assert
+    expect(restored).toMatchObject({ status: 'out-for-delivery', occurredAt: undoneAt });
+    expect(earlier).not.toContain(restored?.eventKey);
+  });
+
+  it('takes a situation older than the state for a note only', () => {
+    // Arrange
+    const situation = { slug: 'ne_repond_pas_1' };
+
+    // Act
+    const [, note] = polled(parcel({ lastStateUpdateAt: LATER, situation, lastSituationUpdateAt: AT }));
+
+    // Assert
+    expect(note).toMatchObject({ status: null, note: 'ne_repond_pas_1', occurredAt: AT });
   });
 
   it('gives the turn back a key of its own, though the state stays', () => {
@@ -139,6 +176,21 @@ describe('eventsOf', () => {
     expect(state.map(({ eventKey }) => eventKey)).toEqual([`state|${LATER}|sortie_en_livraison`]);
     expect(situation.map(({ eventKey }) => eventKey)).toEqual([`situation|${LATER}|sms_envoye`]);
     expect(polled(undated)).toEqual([]);
+  });
+
+  it('says when the state has no time, though the situation has one', () => {
+    // Arrange
+    const halfDated = parcel({
+      lastStateUpdateAt: null,
+      situation: { slug: 'sms_envoye' },
+      lastSituationUpdateAt: AT,
+    });
+
+    // Act
+    const read = heard('parcel.state.situation.created', halfDated);
+
+    // Assert
+    expect([read.events.length, read.isWhole]).toEqual([1, false]);
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import { CARRIER_LIMITS, carrierIdSchema, type ParcelStatusEvent } from '@cod/shared';
+import { CARRIER_LIMITS, carrierIdSchema, type ParcelStatusEvent, type TrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import { situationStatusOf, trackingStatusOf } from './statuses';
 
@@ -16,10 +16,12 @@ export const parcelSnapshot = z.object({
 /** One parcel at one moment. */
 export type ParcelSnapshot = z.output<typeof parcelSnapshot>;
 
-/** When the state or the situation changed, for a snapshot that does not say it. */
+/** What a webhook's own time is the time of: only it can date what the snapshot leaves undated. */
 export interface HeardAt {
   readonly state?: string;
   readonly situation?: string;
+  /** The parcel was turned back, or its way out was restored. */
+  readonly turn?: string;
 }
 
 const HAS_OFFSET = /(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -31,29 +33,49 @@ function instantOf(text: string | null | undefined): string | null {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
+/**
+ * When the parcel's direction makes its state news again, and the mark of that in the event's key. The state and its time
+ * stay as they were, so a turn back counts from the last thing noted, or it would be older than a failed attempt and
+ * lost. A turn undone looks to a poll like the parcel before the turn: only the webhook that says so can tell.
+ */
+function directionOf(parcel: ParcelSnapshot, stateAt: string, heardAt: HeardAt): { at: string; mark: string } {
+  if (parcel.isReturn === true) {
+    const situationAt = instantOf(parcel.lastSituationUpdateAt) ?? stateAt;
+    return { at: situationAt > stateAt ? situationAt : stateAt, mark: '|return' };
+  }
+  const restoredAt = parcel.isReturn === false ? instantOf(heardAt.turn) : null;
+  return restoredAt === null ? { at: stateAt, mark: '' } : { at: restoredAt, mark: '|restored' };
+}
+
 function stateEventOf(parcel: ParcelSnapshot, heardAt: HeardAt): ParcelStatusEvent | null {
-  const occurredAt = instantOf(parcel.lastStateUpdateAt) ?? instantOf(heardAt.state);
-  if (occurredAt === null) return null;
-  const isReturn = parcel.isReturn === true;
+  const stateAt = instantOf(parcel.lastStateUpdateAt) ?? instantOf(heardAt.state);
+  if (stateAt === null) return null;
+  const { at, mark } = directionOf(parcel, stateAt, heardAt);
   const { trackingNumber, state } = parcel;
   return {
     trackingNumber,
-    status: trackingStatusOf(state.name, isReturn),
+    status: trackingStatusOf(state.name, parcel.isReturn === true),
     rawStatus: state.name,
-    occurredAt,
-    // The turn back is news of its own, although the state and its time stay the same.
-    eventKey: `state|${occurredAt}|${state.name}${isReturn ? '|return' : ''}`,
+    occurredAt: at,
+    eventKey: `state|${at}|${state.name}${mark}`,
   };
 }
 
+/** What a situation says of the parcel; null when the parcel has moved to another state since. */
+function situationStatusAt(parcel: ParcelSnapshot, situation: string, occurredAt: string): TrackingStatus | null {
+  const stateAt = instantOf(parcel.lastStateUpdateAt);
+  if (stateAt !== null && occurredAt < stateAt) return null;
+  return situationStatusOf(situation, trackingStatusOf(parcel.state.name, parcel.isReturn === true));
+}
+
 function situationEventOf(parcel: ParcelSnapshot, heardAt: HeardAt): ParcelStatusEvent | null {
-  const { trackingNumber, situation, state } = parcel;
-  const rawStatus = situation?.slug ?? situation?.name;
+  const { trackingNumber, situation } = parcel;
+  const rawStatus = situation?.slug ?? situation?.name ?? null;
   const occurredAt = instantOf(parcel.lastSituationUpdateAt) ?? instantOf(heardAt.situation);
-  if (rawStatus === null || rawStatus === undefined || occurredAt === null) return null;
+  if (rawStatus === null || occurredAt === null) return null;
   return {
     trackingNumber,
-    status: situationStatusOf(rawStatus, trackingStatusOf(state.name, parcel.isReturn === true)),
+    status: situationStatusAt(parcel, rawStatus, occurredAt),
     rawStatus,
     occurredAt,
     eventKey: `situation|${occurredAt}|${rawStatus}`,
@@ -61,12 +83,15 @@ function situationEventOf(parcel: ParcelSnapshot, heardAt: HeardAt): ParcelStatu
   };
 }
 
-/**
- * The events a snapshot shows. A webhook and a poll that see one change give it the same key, so it is applied once. No
- * state event means the snapshot could not be dated.
- */
-export const eventsOfParcel = (parcel: ParcelSnapshot, heardAt: HeardAt = {}): readonly ParcelStatusEvent[] => {
+/** The events of something the carrier sent, and whether it said where every parcel of it is. */
+export interface ReadEvents {
+  readonly events: readonly ParcelStatusEvent[];
+  readonly isWhole: boolean;
+}
+
+/** The events a snapshot shows. A webhook and a poll that see one change give it the same key, so it is applied once. */
+export function eventsOfParcel(parcel: ParcelSnapshot, heardAt: HeardAt = {}): ReadEvents {
   const state = stateEventOf(parcel, heardAt);
   const situation = situationEventOf(parcel, heardAt);
-  return [state, situation].filter((event) => event !== null);
-};
+  return { events: [state, situation].filter((event) => event !== null), isWhole: state !== null };
+}

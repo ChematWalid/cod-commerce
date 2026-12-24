@@ -12,6 +12,14 @@ export const LIST_MAX_PAGES = 5;
 /** Nobody says how late a create may still land, so an unanswered one is waited out as long as Yalidine's (D5403). */
 export const LATE_CREATE_SECONDS = 900;
 
+/** How long one run of a validation goes on moving parcels: a last one may still wait its turn before the call's 30 s. */
+export const VALIDATE_RUN_MS = 18 * SECOND_MS;
+/** When a validation that ran out of time goes on: our pace is then full again. */
+export const VALIDATE_RETRY_SECONDS = 12;
+
+/** How many accounts' lists of places one process keeps. */
+export const PLACE_LISTS_MAX = 100;
+
 /** How far a webhook's time may be from ours, so that a recorded one cannot be sent again later. */
 export const WEBHOOK_TOLERANCE_SECONDS = 300;
 

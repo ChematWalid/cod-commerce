@@ -11,9 +11,10 @@ import {
   type ParcelOutcome,
 } from '@cod/shared';
 import { REJECTION_DETAILS as D, STATE_NAMES } from '../domain/constants';
-import { type BulkAnswer, bulkAnswerOf, exchangeAnswer, isRefusal, verdictOf } from '../domain/create-answer';
+import { bulkAnswerOf, type CreateVerdict, exchangeAnswer, verdictOf, verdictOfCode } from '../domain/create-answer';
 import { accepted, rejected } from '../domain/outcomes';
 import { payloadOf, type ZrParcel } from '../domain/parcel-payload';
+import { isSuccess, problemTitleOf } from '../domain/problems';
 import type { Destinations } from './destinations';
 import type { ParcelReader } from './parcel-reader';
 
@@ -92,25 +93,32 @@ export class ParcelCreator {
     const { status, body } = await createApi.send(account, request, call);
     const json = carrierJsonOf(body);
     const answer = bulkAnswerOf(status, json);
-    if (answer !== null) return this.outcomesOf(account, { answer, payloads }, call);
-    // The request itself was refused, before any parcel of it was looked at.
-    if (isRefusal(status, json)) return payloads.map(({ externalId }) => rejected(externalId, D.refused));
-    throw api.unreadable('create', status);
+    if (answer !== null) {
+      return this.outcomesOf(account, { payloads, verdictFor: (reference) => verdictOf(answer, reference) }, call);
+    }
+    // One code for the whole request: a refused parcel gets a new reference, so only a sure no may refuse it.
+    const verdict = verdictOfCode(problemTitleOf(status, json));
+    if (verdict.kind === 'unclear') throw api.unreadable('create', status);
+    return this.outcomesOf(account, { payloads, verdictFor: () => verdict }, call);
   }
 
   private async outcomesOf(
     account: CarrierAccountView,
-    { answer, payloads }: { readonly answer: BulkAnswer; readonly payloads: readonly ZrParcel[] },
+    {
+      payloads,
+      verdictFor,
+    }: { readonly payloads: readonly ZrParcel[]; readonly verdictFor: (reference: string) => CreateVerdict },
     call: CarrierCall,
   ): Promise<ParcelOutcome[]> {
     const outcomes: ParcelOutcome[] = [];
-    for (const { externalId: reference } of payloads) {
-      const verdict = verdictOf(answer, reference);
+    for (const payload of payloads) {
+      const reference = payload.externalId;
+      const verdict = verdictFor(reference);
       if (verdict.kind === 'accepted') outcomes.push(accepted(reference, verdict, !account.autoValidate));
       if (verdict.kind === 'refused') outcomes.push(rejected(reference, verdict.detail));
       if (verdict.kind === 'unclear') this.options.api.unreadable('create');
-      const found = verdict.kind === 'duplicate' ? await this.lookedUp(account, reference, call) : null;
-      if (found !== null && found !== 'none') outcomes.push(found);
+      const found = verdict.kind === 'duplicate' ? await this.lookedUp(account, payload, call) : null;
+      if (found !== null) outcomes.push(found);
     }
     return outcomes;
   }
@@ -126,12 +134,12 @@ export class ParcelCreator {
     const body = { ...payload, originalParcelId: originalId };
     const response = await api.send(account, { method: 'POST', path: 'parcels/exchange', body }, call);
     const json = carrierJsonOf(response.body);
-    // The page names no code for a reference that exists already, so a no is looked up before it is believed.
-    if (isRefusal(response.status, json)) {
-      const found = await this.lookedUp(account, reference, call);
-      return found === 'none' ? rejected(reference, D.refused) : found;
+    // No code for a reference that exists already is documented here, so a no may mean just that and is never believed.
+    if (problemTitleOf(response.status, json) !== null) {
+      const found = await this.lookedUp(account, payload, call);
+      if (found !== null) return found;
     }
-    const { data: answer } = exchangeAnswer.safeParse(json);
+    const answer = isSuccess(response.status) ? exchangeAnswer.safeParse(json).data : undefined;
     if (answer === undefined) throw api.unreadable('create', response.status);
     try {
       return accepted(reference, await reader.made(account, answer.newParcelId, call), !account.autoValidate);
@@ -174,16 +182,16 @@ export class ParcelCreator {
   }
 
   /**
-   * The parcel under `reference`, `none` when the carrier has none, or null when it cannot tell: a create is out, so no
-   * error of this lookup may say that nothing was made.
+   * The parcel the carrier has under this reference, or null when there is none like it or it cannot tell: a create is
+   * out, so no error of this lookup may say that nothing was made.
    */
   private async lookedUp(
     account: CarrierAccountView,
-    reference: string,
+    { externalId: reference, amount }: ZrParcel,
     call: CarrierCall,
-  ): Promise<ParcelOutcome | 'none' | null> {
+  ): Promise<ParcelOutcome | null> {
     try {
-      return (await this.options.reader.byReference(account, reference, call)) ?? 'none';
+      return await this.options.reader.byReference(account, { reference, amount }, call);
     } catch (error: unknown) {
       this.reportFault(error, 'find');
       return null;

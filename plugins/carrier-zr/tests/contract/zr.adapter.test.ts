@@ -120,6 +120,8 @@ describe('createParcels', () => {
 
   it.each<[string, Reply]>([
     ['403', problem(403)],
+    ['an unknown code for the whole request', problem(409, 'Something.New')],
+    ['a database error for the whole request', problem(400, 'DatabaseError')],
     ['a 400 that is not its own', { status: 400, text: '<html></html>' }],
     ['500', { status: 500 }],
     ['an HTML page', { text: '<html></html>' }],
@@ -162,8 +164,21 @@ describe('createParcels', () => {
 });
 
 describe('a reference the carrier has already', () => {
+  it.each([400, 409])('is never a refusal when a %s says so of the whole request', async (status) => {
+    // Arrange
+    const { carrier, create } = world();
+    carrier.on(CREATE, problem(status, DUPLICATE));
+
+    // Act and assert: nothing found leaves it open, and the parcel itself is taken
+    expect(await create()).toEqual([]);
+    carrier.on(FIND, listed([row()]));
+    expect(await create()).toEqual([yes]);
+  });
+
   it.each<[string, Reply, unknown[]]>([
     ['the parcel is there: accepted', listed([row()]), [yes]],
+    ['the parcel collects what ours does: accepted', listed([row({ amount: 4500 })]), [yes]],
+    ['it collects an older amount: left out', listed([row({ amount: 4000 })]), []],
     ['there seems to be none: left out', listed([]), []],
     ['the lookup has no answer: left out', { status: 500 }, []],
     ['the lookup is rate limited: left out', { status: 429 }, []],

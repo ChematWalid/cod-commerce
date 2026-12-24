@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { carrierJsonOf, type ParcelStatusEvent } from '@cod/shared';
+import { carrierJsonOf } from '@cod/shared';
 import { z } from 'zod';
 import { WEBHOOK_TOLERANCE_SECONDS } from './constants';
-import { eventsOfParcel, type HeardAt, parcelSnapshot } from './parcel-events';
+import { eventsOfParcel, type HeardAt, parcelSnapshot, type ReadEvents } from './parcel-events';
 
 const SECOND_MS = 1_000;
 const SECRET_PREFIX = 'whsec_';
@@ -39,20 +39,16 @@ const bodySchema = z.object({ eventType: z.string(), occurredAt: z.string(), dat
 /** What the time of each kind of webhook is the time of; other kinds are ignored. */
 const HEARD_AT: ReadonlyMap<string, (occurredAt: string) => HeardAt> = new Map([
   ['parcel.state.updated', (state: string): HeardAt => ({ state })],
-  ['parcel.isReturn.updated', (state: string): HeardAt => ({ state })],
+  ['parcel.isReturn.updated', (turn: string): HeardAt => ({ state: turn, turn })],
   ['parcel.state.situation.created', (situation: string): HeardAt => ({ situation })],
 ]);
 
 /** The parcel events of a webhook, and whether it could be read. */
-export function eventsOf(rawBody: Uint8Array): {
-  readonly events: readonly ParcelStatusEvent[];
-  readonly isWhole: boolean;
-} {
+export function eventsOf(rawBody: Uint8Array): ReadEvents {
   const { data: body } = bodySchema.safeParse(carrierJsonOf(rawBody));
   if (body === undefined) return { events: [], isWhole: false };
   const heardAt = HEARD_AT.get(body.eventType);
   if (heardAt === undefined) return { events: [], isWhole: true };
   const { data: parcel } = parcelSnapshot.safeParse(body.data);
-  const events = parcel === undefined ? [] : eventsOfParcel(parcel, heardAt(body.occurredAt));
-  return { events, isWhole: events.length > 0 };
+  return parcel === undefined ? { events: [], isWhole: false } : eventsOfParcel(parcel, heardAt(body.occurredAt));
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bulkAnswerOf, isRefusal, verdictOf } from '../../domain/create-answer';
+import { bulkAnswerOf, verdictOf } from '../../domain/create-answer';
+import { problemTitleOf } from '../../domain/problems';
 import { DUPLICATE, failed, ID, made } from '../fixtures/adapter-world';
 
 const read = (successes: unknown[], failures: unknown[] = []) => verdictOf({ successes, failures }, '9001');
@@ -42,9 +43,9 @@ describe('the answer as a whole', () => {
     expect(bulkAnswerOf(200, {})).toBeNull();
   });
 
-  it("is a refusal only as the carrier's own problem of that status", () => {
-    expect(isRefusal(404, { title: 'Parcels.NotFound', status: 404 })).toBe(true);
-    for (const body of [undefined, {}, { title: 'x', status: 500 }]) expect(isRefusal(404, body)).toBe(false);
-    expect(isRefusal(403, { title: 'x', status: 403 })).toBe(false);
+  it("has a code only as the carrier's own problem of that status", () => {
+    expect(problemTitleOf(404, { title: 'Parcels.NotFound', status: 404 })).toBe('Parcels.NotFound');
+    for (const body of [undefined, {}, { title: 'x', status: 500 }]) expect(problemTitleOf(404, body)).toBeNull();
+    expect(problemTitleOf(403, { title: 'x', status: 403 })).toBeNull();
   });
 });

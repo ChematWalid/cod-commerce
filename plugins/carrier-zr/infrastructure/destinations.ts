@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import type { AdapterSignals, CarrierApi, CarrierPlaces } from '@cod/plugin-carriers';
 import type { CarrierAccountView, CarrierCall, CarrierRejection, ParcelInput } from '@cod/shared';
 import { hubList, type Territory, territoryPage } from '../domain/answers';
-import { LIST_MAX_PAGES, LIST_PAGE_SIZE, REFERENCE_TTL_MS } from '../domain/constants';
+import { LIST_MAX_PAGES, LIST_PAGE_SIZE, PLACE_LISTS_MAX, REFERENCE_TTL_MS } from '../domain/constants';
 import { TerritoryIndex } from '../domain/territories';
 
 /** Where the carrier takes a parcel, by its own ids, or why it cannot. */
@@ -30,20 +31,36 @@ export interface DestinationsOptions {
  * refused and reported; no nearest one is ever guessed.
  */
 export class Destinations {
+  /** By account and login, so no account sees another's; only whole lists get here. */
+  private readonly kept = new Map<string, { readonly index: TerritoryIndex; readonly until: number }>();
+
   constructor(private readonly options: DestinationsOptions) {}
 
   /**
-   * Every wilaya and commune the carrier lists, which is more than one page.
+   * Every wilaya and commune the carrier lists, kept for a while.
    *
-   * @throws {CarrierNoAnswerError}, reported, when the pages do not add up to the whole list.
+   * @throws {CarrierNoAnswerError}, reported, when its pages do not add up to the whole list; that one is not kept.
    */
   async territories(account: CarrierAccountView, call: CarrierCall): Promise<TerritoryIndex> {
+    const login = createHash('sha256').update(JSON.stringify(account.credentials)).digest('hex');
+    const key = `${account.accountId}:${login}`;
+    const kept = this.kept.get(key);
+    if (kept !== undefined && kept.until > Date.now()) return kept.index;
+    const index = await this.readTerritories(account, call);
+    this.kept.delete(key);
+    this.kept.set(key, { index, until: Date.now() + REFERENCE_TTL_MS });
+    const [oldest] = this.kept.keys();
+    if (this.kept.size > PLACE_LISTS_MAX && oldest !== undefined) this.kept.delete(oldest);
+    return index;
+  }
+
+  private async readTerritories(account: CarrierAccountView, call: CarrierCall): Promise<TerritoryIndex> {
     const { api } = this.options;
     const found = new Map<string, Territory>();
     for (let pageNumber = 1; pageNumber <= LIST_MAX_PAGES; pageNumber += 1) {
       const body = { pageNumber, pageSize: LIST_PAGE_SIZE, orderBy: ['code asc', 'name asc'] };
       const asked = { method: 'POST', path: 'territories/search', body, schema: territoryPage } as const;
-      const page = await api.remember(account, { ...asked, ttlMs: REFERENCE_TTL_MS, operation: 'places' }, call);
+      const page = await api.ask(account, { ...asked, operation: 'places' }, call);
       for (const territory of page.items) found.set(territory.id, territory);
       if (page.hasNext) continue;
       if (found.size === page.totalCount) return new TerritoryIndex([...found.values()]);

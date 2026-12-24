@@ -49,14 +49,15 @@ export const madeParcel = z.object({ id: z.guid(), trackingNumber: carrierIdSche
 export const parcelRow = madeParcel.extend({
   externalId: z.string().nullish(),
   state: z.object({ name: z.string().min(1) }),
+  amount: z.number().nullish(),
 });
 /** One parcel as the carrier lists it. */
 export type CarrierParcelRow = z.output<typeof parcelRow>;
 
 /** `POST /parcels/search`. */
 export const parcelList = wholeListOf(parcelRow);
-/** The same search for statuses: each row is read by itself, so one bad row does not hide the others. */
-export const statusList = wholeListOf(z.unknown());
+/** The same search for many parcels: each row is read by itself, so one bad row does not hide the others. */
+export const rowList = wholeListOf(z.unknown());
 
 /** `GET /delivery-pricing/rates`; each price is checked by itself, so one bad price does not hide the others. */
 export const ratesAnswer = z.object({

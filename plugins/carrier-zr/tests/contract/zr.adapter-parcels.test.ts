@@ -2,7 +2,6 @@ import { CarrierAuthError, CarrierNoAnswerError, CarrierRateLimitedError, Carrie
 import { describe, expect, it } from 'vitest';
 import { AT, FIND, ID, PARCEL, row, world, yes } from '../fixtures/adapter-world';
 import { accountOf, bodiesOf, guid, listed, problem, type Reply } from '../fixtures/fake-zr';
-import { READY_ID, SEARCH_WORKFLOWS } from '../fixtures/places';
 
 const BY_NUMBER = { ...PARCEL, carrierParcelId: null };
 
@@ -76,6 +75,19 @@ describe('cancel', () => {
     expect(carrier.sent('DELETE')).toEqual([AT]);
   });
 
+  it.each<[string, Reply]>([
+    ['an empty 404', { status: 404 }],
+    ["a 404 of another code than the parcel's", problem(404, 'Route.NotFound')],
+  ])('does not take %s for a cancelled parcel', async (_name, reply) => {
+    // Arrange
+    const { adapter, carrier, signals } = world();
+    carrier.on(`DELETE ${AT}`, reply);
+
+    // Act and assert
+    await expect(adapter.cancel(accountOf(), PARCEL, carrier.call)).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    expect(signals.seen).toEqual(['cancel answer_unreadable']);
+  });
+
   it.each(FAILURES)('throws on %s', async (_name, reply, expected) => {
     // Arrange
     const { adapter, carrier } = world();
@@ -83,67 +95,6 @@ describe('cancel', () => {
 
     // Act and assert
     await expect(adapter.cancel(accountOf(), PARCEL, carrier.call)).rejects.toBeInstanceOf(expected);
-  });
-});
-
-describe('validate', () => {
-  const MOVE = `PATCH ${AT}/state`;
-  const waiting = (state = 'commande_recue') => {
-    const { adapter, carrier } = world();
-    carrier.on(`GET ${AT}`, { json: row({ state: { name: state } }) }).on(MOVE, { json: {} });
-    return { carrier, validate: () => adapter.validate(accountOf(), [PARCEL], carrier.call) };
-  };
-
-  it('moves a waiting parcel to the ready state', async () => {
-    // Arrange
-    const { carrier, validate } = waiting();
-
-    // Act and assert
-    expect(await validate()).toEqual(['zr-1']);
-    expect(carrier.asked.at(-1)?.body).toEqual({ parcelId: ID, newStateId: READY_ID });
-  });
-
-  it.each(['pret_a_expedier', 'livre'])(
-    'takes one that is already %s for validated, and never moves it',
-    async (state) => {
-      // Arrange
-      const { carrier, validate } = waiting(state);
-
-      // Act and assert
-      expect(await validate()).toEqual(['zr-1']);
-      expect(carrier.sent('PATCH')).toEqual([]);
-    },
-  );
-
-  it('leaves out a parcel the carrier refuses to move', async () => {
-    // Arrange
-    const { carrier, validate } = waiting();
-    carrier.on(MOVE, problem(404, 'ParcelStates.NotFound'));
-
-    // Act and assert
-    expect(await validate()).toEqual([]);
-  });
-
-  it('throws, moving nothing, when it knows neither the state of the parcel nor the id of the ready one', async () => {
-    // Arrange
-    const unknown = waiting('un_etat_inconnu');
-    const stateless = waiting();
-    stateless.carrier.on(SEARCH_WORKFLOWS, listed([]));
-
-    // Act and assert
-    for (const { carrier, validate } of [unknown, stateless]) {
-      await expect(validate()).rejects.toBeInstanceOf(CarrierNoAnswerError);
-      expect(carrier.sent('PATCH')).toEqual([]);
-    }
-  });
-
-  it.each(FAILURES)('throws on %s', async (_name, reply, expected) => {
-    // Arrange
-    const { carrier, validate } = waiting();
-    carrier.on(MOVE, reply);
-
-    // Act and assert
-    await expect(validate()).rejects.toBeInstanceOf(expected);
   });
 });
 
