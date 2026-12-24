@@ -38,7 +38,7 @@ async function addressOrder(scope, text, where) {
 }
 
 async function blockShots(page) {
-  await open(page, `/customers/${facts.customer}`);
+  await open(page, `/cod-orders/customers/${facts.customer}`);
   await named(page, 'button', 'customers.more-actions').click();
   await named(page, 'menuitem', 'customers.block').click();
   const dialog = page.getByRole('dialog');
