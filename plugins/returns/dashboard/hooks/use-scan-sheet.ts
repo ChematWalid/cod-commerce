@@ -3,7 +3,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { DialogActions } from '../components/return-dialog';
 import type { BulkOutcome } from '../components/scan-bulk';
 import type { Reading } from '../model/scan-burst';
-import { type ScanReport, settled, without, withoutDone } from '../model/scan-list';
+import { type ScanList, type ScanReport, settled, without, withoutDone } from '../model/scan-list';
 import { useDialogActions } from './use-dialog-actions';
 import { useScanBulk } from './use-scan-bulk';
 import { type Snapshot, useScanKeys } from './use-scan-keys';
@@ -27,6 +27,22 @@ function useFocusWhenClear(input: RefObject<HTMLInputElement | null>, isClear: b
       cancelAnimationFrame(frame);
     };
   }, [input, isClear]);
+}
+
+/** Takes rows off the list; the pressed button leaves with them, so focus goes back to the scan field. */
+function useRowRemoval(list: ScanListState, input: RefObject<HTMLInputElement | null>) {
+  const drop = (next: (current: ScanList) => ScanList): void => {
+    list.change(next);
+    input.current?.focus();
+  };
+  return {
+    remove: (id: string) => {
+      drop((current) => without(current, id));
+    },
+    clearDone: () => {
+      drop(withoutDone);
+    },
+  };
 }
 
 /** What the sheet does: look codes up, process one in its dialog or all at once. */
@@ -55,11 +71,8 @@ export function useScanSheet({ scope, list, report, input }: ScanSheetOptions) {
   const snapshot = useRef<Snapshot | null>(null);
   useScanKeys({ input, snapshot, onRead: read });
   const bulk = useScanBulk({ scope, list, report });
-  const clearDone = (): void => {
-    list.change(withoutDone);
-    // The button that was pressed leaves with the rows.
-    input.current?.focus();
-  };
+  const { remove, clearDone } = useRowRemoval(list, input);
+  const rows = { canProcess: actions.canProcess, onOpen: setOpenId, sending: bulk.sending, onRemove: remove };
   useFocusWhenClear(input, openId === null && asking === null);
-  return { openId, setOpenId, asking, setAsking, actions, snapshot, read, bulk, clearDone };
+  return { openId, asking, setAsking, actions, snapshot, read, bulk, rows, clearDone };
 }

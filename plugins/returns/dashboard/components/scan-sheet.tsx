@@ -110,7 +110,7 @@ export function ScanSheet({ scope, list, speaker, onClose }: ScanSheetProps): Re
         <div className="grid content-start gap-3 px-4">
           <ScanInput input={input} onRead={sheet.read} isSoundOn={speaker.isSoundOn} onSound={speaker.setIsSoundOn} />
           {notice}
-          <ScanRows entries={list.entries} canProcess={sheet.actions.canProcess} onOpen={sheet.setOpenId} />
+          <ScanRows entries={list.entries} {...sheet.rows} />
         </div>
         <ScanFooter sheet={sheet} list={list} notice={notice} />
         <OpenedReturn sheet={sheet} notice={notice} />

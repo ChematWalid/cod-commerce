@@ -409,7 +409,15 @@ msgstr "الطلب {number} موجود في القائمة من قبل"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-full"
-msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل ما تمت معالجته من القائمة."
+msgstr "امتلأت القائمة ({max} مرتجع). عالِجها ثم أزل ما تمت معالجته من القائمة، أو أزل ما لا تحتاج إليه."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove-label"
+msgstr "إزالة الطلب {number} من القائمة"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-not-found"

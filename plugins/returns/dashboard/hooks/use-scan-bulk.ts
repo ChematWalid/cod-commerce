@@ -47,5 +47,6 @@ export function useScanBulk({ scope, list, report }: ScanBulkOptions) {
     isSending.current = true;
     void write.mutateAsync({ path: RETURN_ROUTES.bulk, body: { ids, outcome } }).then(answered, refused);
   };
-  return { run, pending: write.isPending };
+  const sending: readonly string[] = write.isPending ? (write.variables.body as BulkProcessBody).ids : [];
+  return { run, pending: write.isPending, sending };
 }

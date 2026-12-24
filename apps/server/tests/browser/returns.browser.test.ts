@@ -220,6 +220,9 @@ describe('returns', () => {
     await sheet.getByRole('status').filter({ hasText: 'تمت معالجة' }).waitFor();
     await sheet.getByText('تمت المعالجة', { exact: true }).waitFor();
     await shoot(page, 'scan-done-ar-phone');
+    await sheet.getByRole('button', { name: /^إزالة الطلب/ }).click();
+    await expect.poll(() => sheet.getByRole('listitem').count()).toBe(0);
+    await expect.poll(() => input.evaluate((field) => field === document.activeElement)).toBe(true);
     await page.setViewportSize(DESKTOP);
     await setDisplayLanguage(page, 'en');
   });

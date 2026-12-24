@@ -409,7 +409,15 @@ msgstr "Order {number} is already in the list"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-full"
-msgstr "The list is full at {max} returns. Process them, then clear the processed ones."
+msgstr "The list is full at {max} returns. Process them and clear the processed ones, or remove the ones you don't need."
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "returns.scan-remove-label"
+msgstr "Remove order {number} from the list"
 
 #. js-lingui-explicit-id
 msgid "returns.scan-not-found"
