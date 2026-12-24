@@ -1,6 +1,11 @@
 import { SPAM_RULE_SCHEMA, type SpamRuleCondition } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { compileCondition, conditionMatches, RULE_PREDICATES } from '../../domain/rules/predicates';
+import {
+  compileCondition,
+  conditionMatches,
+  RULE_PREDICATES,
+  withoutDeadPrefixes,
+} from '../../domain/rules/predicates';
 import type { RuleSubject } from '../../domain/rules/subject';
 import { countedList } from '../fakes/counted-list';
 
@@ -116,4 +121,12 @@ describe('rule predicates (D4602, D4610 a)', () => {
       expect(matches(SUBJECT)).toBe(true);
     },
   );
+});
+
+describe('saved phone prefixes (issue 576)', () => {
+  it('drops the ones no number can start with and keeps the others', () => {
+    const saved = { field: 'phone', op: 'starts_with', value: ['0033', '0555'] } as const;
+
+    expect(withoutDeadPrefixes(saved)).toEqual({ ...saved, value: ['0555'] });
+  });
 });

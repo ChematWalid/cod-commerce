@@ -1073,7 +1073,7 @@ msgstr "One of the numbers is not an Algerian phone number."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.invalid-prefix"
-msgstr "A prefix is digits only, with an optional + at the start."
+msgstr "Use digits that a mobile number can start with, such as 0555, 213555, +213555 or 00213555."
 
 #. js-lingui-explicit-id
 msgid "spam.rule.out-of-range"
