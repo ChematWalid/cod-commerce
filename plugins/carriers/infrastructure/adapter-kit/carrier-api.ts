@@ -49,6 +49,8 @@ export interface CarrierApiOptions {
   readonly loginOf?: (account: CarrierAccountView) => string;
   /** The statuses that say the login is wrong; 401 when left out. */
   readonly authStatuses?: readonly number[];
+  /** Whether a usable status carries a refused login in its JSON, for a carrier that answers 200 to one. */
+  readonly isLoginRefused?: (json: unknown) => boolean;
   readonly signals: AdapterSignals;
   readonly pace: RequestPace;
   readonly now: () => number;
@@ -124,16 +126,16 @@ export class CarrierApi {
    * @throws {CarrierUnavailableError} or {CarrierNoAnswerError} when it may have done what was asked.
    */
   async send(account: CarrierAccountView, request: CarrierSend, call: CarrierCall): Promise<CarrierHttpResponse> {
-    const { system, baseUrl, headersOf, loginOf, pace } = this.options;
+    const { system, headersOf, loginOf, pace } = this.options;
     const signIn = headersOf(account);
-    // Of the login too: new credentials are not the ones the carrier asked to wait.
-    const login = hashOf(loginOf?.(account) ?? JSON.stringify(signIn));
+    const base = this.baseOf(account);
+    // Of the host and the login too: another host, or new credentials, were not asked to wait.
+    const login = hashOf(`${base} ${loginOf?.(account) ?? JSON.stringify(signIn)}`);
     const holdKey = `carrier-hold:${system}:${account.accountId}:${login}`;
     const { locked, retryAfterSeconds } = await pace.isLocked(holdKey);
     if (locked) throw putOff(retryAfterSeconds);
     await this.takeTurn(account.accountId, call.signal);
     const { method, path, body, accept = 'application/json' } = request;
-    const base = typeof baseUrl === 'string' ? baseUrl : baseUrl(account);
     const response = await call.http.request(`${base}/${path}`, {
       method,
       headers: { accept, ...signIn, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
@@ -146,18 +148,21 @@ export class CarrierApi {
   /**
    * {@link send} for an answer that is usable only as a 200 or 201 of the request's `schema`.
    *
+   * @throws {CarrierAuthError} when the answer says the login is wrong.
    * @throws {CarrierNoAnswerError}, reported, for any other answer.
    */
   async ask<T>(account: CarrierAccountView, request: CarrierRequest<T>, call: CarrierCall): Promise<T> {
     const { status, body } = await this.send(account, request, call);
-    const answer =
-      status === HTTP_OK || status === HTTP_CREATED ? request.schema.safeParse(carrierJsonOf(body)) : undefined;
-    if (answer?.success !== true) throw this.unreadable(request.operation, status);
+    if (status !== HTTP_OK && status !== HTTP_CREATED) throw this.unreadable(request.operation, status);
+    const json = carrierJsonOf(body);
+    if (this.options.isLoginRefused?.(json) === true) throw new CarrierAuthError();
+    const answer = request.schema.safeParse(json);
+    if (!answer.success) throw this.unreadable(request.operation, status);
     return answer.data;
   }
 
   /**
-   * A read whose answer is kept for `ttlMs`, for this account and this login only: no account sees another's. It is a GET
+   * A read whose answer is kept for `ttlMs`, for this account, host and login only: no account sees another's. It is a GET
    * unless the carrier searches with a POST.
    */
   async remember<T>(
@@ -166,7 +171,7 @@ export class CarrierApi {
     call: CarrierCall,
   ): Promise<T> {
     const { ttlMs, method = 'GET', ...asked } = request;
-    const login = hashOf(JSON.stringify(account.credentials));
+    const login = hashOf(`${this.baseOf(account)} ${JSON.stringify(account.credentials)}`);
     // Hashed: some carriers take their key in the address.
     const what = hashOf(`${method} ${asked.path} ${JSON.stringify(asked.body ?? null)}`);
     const key = `${account.accountId}:${login}:${what}`;
@@ -200,6 +205,11 @@ export class CarrierApi {
     if (status === HTTP_OK && isPdf(body)) return body;
     this.unreadable('labels', status);
     return null;
+  }
+
+  private baseOf(account: CarrierAccountView): string {
+    const { baseUrl } = this.options;
+    return typeof baseUrl === 'string' ? baseUrl : baseUrl(account);
   }
 
   /** Reports an answer that cannot be used and gives the error to throw for it. */
