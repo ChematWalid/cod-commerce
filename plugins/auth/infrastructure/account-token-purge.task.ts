@@ -1,4 +1,5 @@
-import { ScheduledTask, TransactionalConnection } from '@vendure/core';
+import { catchUpTask } from '@cod/plugin-platform-jobs';
+import { type ScheduledTask, TransactionalConnection } from '@vendure/core';
 import { ACCOUNT_TOKEN_RETENTION_MS } from '../domain/constants';
 import { AccountTokenEntity } from './account-token.entity';
 
@@ -20,12 +21,12 @@ export async function purgeFinishedAccountTokens(connection: TransactionalConnec
   return result.affected ?? 0;
 }
 
-/** The daily purge; Vendure's scheduler runs it on one worker. */
-export const accountTokenPurgeTask = new ScheduledTask({
+/** The daily purge; its heartbeat feeds `RetentionPurgeStalled` (issue 572). */
+export const accountTokenPurgeTask: ScheduledTask = catchUpTask({
   id: PURGE_TASK_ID,
   description: 'Deletes account tokens seven days after they expired or were used',
   schedule: DAILY_AT_03_UTC,
-  execute: async ({ injector }) => ({
-    deleted: await purgeFinishedAccountTokens(injector.get(TransactionalConnection), new Date()),
+  run: async (injector, now) => ({
+    deleted: await purgeFinishedAccountTokens(injector.get(TransactionalConnection), now),
   }),
 });
