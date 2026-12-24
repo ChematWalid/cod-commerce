@@ -1,9 +1,13 @@
 import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
+import { orderListQuerySchema } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
+import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CodOrderQueryService } from '../../application/cod-order-query.service';
+import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
 import type { ExchangeLink } from '../../infrastructure/cod-order-returns.writer';
+import { TenancyStoreChannels } from '../../infrastructure/tenancy-store-channels.adapter';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 import { aVariant } from './order-mechanics-kit';
@@ -131,6 +135,46 @@ describe('cod order returns reader and writer', () => {
       { exchangeOfOrderId: first, exchangeSiblingOrderId: third, exchangeCredit: 3_000 },
       { exchangeOfOrderId: second, exchangeSiblingOrderId: null, exchangeCredit: 0 },
     ]);
+  });
+
+  it('awaits no payment for an exchange whose credit covered its total (P5.S3)', async () => {
+    // Arrange
+    const { a } = fixtures;
+    const seeded: string[] = [];
+    for (const credit of [null, 500, 1_000, 1_500]) {
+      const { id } = await kit.seedOrder(a, a.stores[0], { status: 'Delivered', total: 1_000 });
+      await kit.sql(
+        `UPDATE cod_order SET "dispatchedAt" = $2, "trackingStatus" = 'delivered', "exchangeCredit" = $3 WHERE id = $1`,
+        [id, DISPATCHED_AT, credit],
+      );
+      seeded.push(id);
+    }
+    const ctx = asOperationContext(await server.app.get(RequestContextService).create({ apiType: 'admin' }));
+    const stores = await server.app.get(TenancyStoreChannels).storeChannelsOf(ctx, a.businessId);
+    const channels = stores.map((store) => store.channelId);
+    const caller = {
+      businessId: a.businessId,
+      reachableStoreIds: stores.map((store) => store.storeId),
+      viewChannelIds: channels,
+      viewAllChannelIds: channels,
+    };
+
+    // Act
+    const page = await server.app.get(CodOrderQueryService).page(ctx, {
+      caller,
+      query: orderListQuerySchema.parse({ limit: 100 }),
+      now: DELIVERED_AT,
+      tracking: { statusSets: [], payout: 'awaiting' },
+    });
+
+    // Assert
+    const [ordinary, partly] = seeded;
+    expect(
+      page.items
+        .map((item) => item.id)
+        .filter((id) => seeded.includes(id))
+        .sort(),
+    ).toEqual([ordinary, partly]);
   });
 
   /** Links inside the caller's transaction, as the exchange does; it rolls back when the writer throws. */

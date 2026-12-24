@@ -117,7 +117,7 @@ export function StatusCell({ row }: CellProps): ReactNode {
         </Badge>
       )}
       {row.hasCourierNotes && <span className="text-xs">{i18n._('tracking.has-notes')}</span>}
-      {row.trackingStatus === 'delivered' && (
+      {row.trackingStatus === 'delivered' && row.total > 0 && (
         <span className="text-muted-foreground text-xs">
           {i18n._(
             PAYOUT_LABEL_IDS[

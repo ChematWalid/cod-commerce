@@ -54,6 +54,12 @@ describe('the deliveries export rows', () => {
     expect(templateColumnsOf('cash-reconciliation')).not.toContain('customerName');
   });
 
+  it('awaits no payment for an exchange whose courier collected nothing', () => {
+    const exchange = { ...sourceOf(1), collect: 0, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
+
+    expect(deliveryExportRowOf(exchange, 'Noest', NOW).payoutState).toBe('');
+  });
+
   it('reconciles an exchange by what its courier collected', () => {
     const columns = templateColumnsOf('cash-reconciliation');
     const exchange = { ...sourceOf(1), collect: 900, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
