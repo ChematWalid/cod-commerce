@@ -1,15 +1,14 @@
-import { type TenantScope, toBusinessId } from '@cod/shared';
+import { toBusinessId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { StoreCarrierProducts } from '../../../infrastructure/adapter-kit/store-carrier-products';
+import type { CarrierProductRepository } from '../../../infrastructure/carrier-product.repository';
 
 const OWNER = { storeId: '3', accountId: '7' };
 
 /** The kit's products over one store, `3` of business 5. */
 function world({ isServed = true } = {}) {
-  const idsOf = vi.fn((_scope: TenantScope, _account: string, _variants: readonly string[]) =>
-    Promise.resolve(new Map([['1', 'product-1']])),
-  );
-  const save = vi.fn((_scope: TenantScope, _row: object) => Promise.resolve('product-1'));
+  const idsOf = vi.fn<CarrierProductRepository['idsOf']>(() => Promise.resolve(new Map([['1', 'product-1']])));
+  const save = vi.fn<CarrierProductRepository['save']>(() => Promise.resolve('product-1'));
   const products = new StoreCarrierProducts(
     { findById: (id) => Promise.resolve(isServed && id === '3' ? ({ businessId: '5' } as never) : null) },
     { of: (businessId) => Promise.resolve({ businessId } as never) },

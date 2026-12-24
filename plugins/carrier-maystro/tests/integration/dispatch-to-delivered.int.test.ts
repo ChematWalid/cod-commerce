@@ -15,16 +15,17 @@ import {
   historyOf,
   PRODUCT_CREATE,
   productNumbered,
+  siteWithPlaces,
   STORE,
   WILAYAS,
 } from '../fixtures/maystro-site';
-import { liveSite } from '../fixtures/live-site';
 
 // Every request of the server goes to the fake Maystro, so no test can reach the real one.
-vi.mock('../../../carriers/infrastructure/guarded-carrier-http', async () => {
-  const { liveSite: site } = await import('../fixtures/live-site');
-  return { guardedCarrierHttp: () => site.call.http };
-});
+const liveSite = siteWithPlaces();
+vi.mock('../../../carriers/infrastructure/guarded-carrier-http', () => ({
+  // Read when a call is made: this runs before the line above.
+  guardedCarrierHttp: () => liveSite.call.http,
+}));
 
 const suite = dispatchSuite(1008, {
   after: [TrackingPlugin, CarrierMaystroPlugin],
@@ -64,7 +65,7 @@ describe('Maystro, from dispatch to delivered (P5.S6)', { timeout: TEST_TIMEOUT_
   /** A confirmed order dispatched with the account; Maystro lists the commune it goes to. */
   const shipped = async (business: BusinessFixture, agentId: string) => {
     const order = await kit.confirmed(business.stores[0]);
-    const { wilayaCode, communeOns } = (await kit.orderRowOf(order)) as { wilayaCode: string; communeOns: number };
+    const { wilayaCode, communeOns } = (await kit.orderRowOf(order)) as { wilayaCode: string; communeOns: string };
     const province = await suite.app.get(CarrierAdapterKit).places.provinceOf(wilayaCode);
     const town = province?.towns?.find(({ codeOns }) => codeOns === Number(communeOns));
     liveSite

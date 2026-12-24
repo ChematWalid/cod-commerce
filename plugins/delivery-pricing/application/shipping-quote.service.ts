@@ -4,7 +4,13 @@ import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.po
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { ProductWeights, ProductWeightsPort } from '../domain/ports/product-weights.port';
 import type { TownReference } from '../domain/ports/town-directory.port';
-import { type OverweightSettings, type ParcelVolume, quoteDelivery, UNRESOLVED_QUOTE } from '../domain/quote';
+import {
+  type DeliveryQuoteInput,
+  type OverweightSettings,
+  type ParcelVolume,
+  quoteDelivery,
+  UNRESOLVED_QUOTE,
+} from '../domain/quote';
 import {
   isReadableParcel,
   parcelVolumeOf,
@@ -47,17 +53,14 @@ export class ShippingQuoteService {
       codeOns: request.townOns ?? null,
     });
     if (rows === undefined) return UNRESOLVED_QUOTE;
-    const weightGrams = await this.weightOf(ctx, scope, rows.group, request.items);
-    if (weightGrams === 'unreadable') return UNRESOLVED_QUOTE;
-    const volume = await this.volumeOf(ctx, scope, rows.group, request.items);
-    if (volume === 'unreadable') return UNRESOLVED_QUOTE;
+    const size = await this.sizeOf(ctx, scope, rows.group, request.items);
+    if (size === 'unreadable') return UNRESOLVED_QUOTE;
     return quoteDelivery({
       group: rows.group,
       rate: rows.rate,
       communeRate: rows.communeRate,
       town,
-      weightGrams,
-      volume,
+      ...size,
       method: request.stopdesk ? 'desk' : 'home',
       waive: request.waive ?? false,
     });
@@ -66,6 +69,18 @@ export class ShippingQuoteService {
   private async townOf({ provinceCode, townOns }: ShippingQuoteRequest): Promise<NamedTown> {
     if (townOns === undefined) return null;
     return this.ports.towns.townOf(provinceCode, townOns);
+  }
+
+  private async sizeOf(
+    ctx: OperationContext,
+    scope: StoreScope,
+    group: FeeGroupHeader,
+    items: readonly ShippingQuoteItem[],
+  ): Promise<Pick<DeliveryQuoteInput, 'weightGrams' | 'volume'> | 'unreadable'> {
+    const weightGrams = await this.weightOf(ctx, scope, group, items);
+    if (weightGrams === 'unreadable') return weightGrams;
+    const volume = await this.volumeOf(ctx, scope, group, items);
+    return volume === 'unreadable' ? volume : { weightGrams, volume };
   }
 
   /**

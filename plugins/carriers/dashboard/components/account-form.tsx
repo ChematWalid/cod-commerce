@@ -34,6 +34,11 @@ function AdapterFields({ draft, scope, system, account }: AccountFormInput & { r
   const { i18n } = useLingui();
   return (
     <>
+      {system.connectOnly && (
+        <p role="note" className="bg-muted rounded-md border p-3 text-sm">
+          {i18n._('carriers.connect-only-notice')}
+        </p>
+      )}
       {system.fields.map((field) => (
         <AdapterField
           key={field.key}
@@ -71,11 +76,6 @@ export function AccountFormBody(props: AccountFormInput): ReactNode {
         draft.submit();
       }}
     >
-      {props.system.connectOnly && (
-        <p role="note" className="bg-muted rounded-md border p-3 text-sm">
-          {i18n._('carriers.connect-only-notice')}
-        </p>
-      )}
       <AdapterFields {...props} draft={draft} />
       {props.system.webhook && <WebhookSection account={props.account} />}
       <NameField draft={draft} />

@@ -1,5 +1,6 @@
 import {
   CARRIER_ACCOUNT_ERROR_CODES,
+  type CarrierAdapter,
   compareLockIds,
   type DispatchFailure,
   type DispatchReason,
@@ -15,7 +16,7 @@ import type { OrderParcels } from '../domain/ports/dispatch-job.port';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller } from '../domain/ports/order-carrier.port';
 import type { StockAvailability } from '../domain/ports/stock-availability.port';
-import { refusalOf } from '../domain/preflight';
+import { type PreflightFacts, refusalOf } from '../domain/preflight';
 import { reachesOrder } from '../domain/reach';
 import { canReuse, unansweredOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
@@ -118,8 +119,7 @@ export class DispatchPlanner {
       status: order.status,
       phoneE164: recipient.phoneE164,
       accountStatus: account.status,
-      hasAdapter: adapter !== undefined,
-      connectOnly: adapter?.capabilities.connectOnly === true,
+      ...adapterFactsOf(adapter),
       wilayaKnown: place.wilaya,
       communeKnown: place.commune,
       stockShort: short.has(codOrderId),
@@ -128,6 +128,11 @@ export class DispatchPlanner {
     return refusal ?? { codOrderId, orderId, storeId, carrierAccountId: account.id, ...takenOverOf(reused) };
   }
 }
+
+const adapterFactsOf = (adapter: CarrierAdapter | undefined): Pick<PreflightFacts, 'hasAdapter' | 'connectOnly'> => ({
+  hasAdapter: adapter !== undefined,
+  connectOnly: adapter?.capabilities.connectOnly === true,
+});
 
 const takenOverOf = (reused: ParcelRecord | undefined): Partial<NewParcel> => {
   if (reused === undefined) return {};
