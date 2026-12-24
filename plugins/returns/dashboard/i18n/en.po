@@ -1,0 +1,360 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "returns.title"
+msgstr "Returns"
+
+#. js-lingui-explicit-id
+msgid "returns.views"
+msgstr "Return views"
+
+#. js-lingui-explicit-id
+msgid "returns.view-to-process"
+msgstr "To process"
+
+#. js-lingui-explicit-id
+msgid "returns.view-processed"
+msgstr "Processed"
+
+#. js-lingui-explicit-id
+msgid "returns.view-all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "returns.search"
+msgstr "Search order, tracking, name, phone"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "returns.any-wilaya"
+msgstr "All wilayas"
+
+#. js-lingui-explicit-id
+msgid "returns.sort"
+msgstr "Sort"
+
+#. js-lingui-explicit-id
+msgid "returns.sort-newest"
+msgstr "Newest first"
+
+#. js-lingui-explicit-id
+msgid "returns.sort-oldest"
+msgstr "Oldest first"
+
+#. js-lingui-explicit-id
+msgid "returns.opened-from"
+msgstr "Returned from"
+
+#. js-lingui-explicit-id
+msgid "returns.opened-to"
+msgstr "Returned to"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-clear"
+msgstr "Remove product filter"
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-none"
+msgstr "No product matches."
+
+#. js-lingui-explicit-id
+msgid "returns.filter-product-failed"
+msgstr "Couldn't search products. Try again."
+
+#. js-lingui-explicit-id
+msgid "returns.loading"
+msgstr "Loading returns"
+
+#. js-lingui-explicit-id
+msgid "returns.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "returns.queue-empty-title"
+msgstr "Nothing to process"
+
+#. js-lingui-explicit-id
+msgid "returns.queue-empty-body"
+msgstr "Parcels that come back will show here."
+
+#. js-lingui-explicit-id
+msgid "returns.empty-title"
+msgstr "No returns yet"
+
+#. js-lingui-explicit-id
+msgid "returns.empty-body"
+msgstr "Returns appear here once goods come back."
+
+#. js-lingui-explicit-id
+msgid "returns.no-match-title"
+msgstr "No return matches"
+
+#. js-lingui-explicit-id
+msgid "returns.no-match-body"
+msgstr "Check the number, or remove some filters."
+
+#. js-lingui-explicit-id
+msgid "returns.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "returns.pager"
+msgstr "Pages"
+
+#. js-lingui-explicit-id
+msgid "returns.previous"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "returns.next"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "returns.col-order"
+msgstr "Order"
+
+#. js-lingui-explicit-id
+msgid "returns.col-customer"
+msgstr "Customer"
+
+#. js-lingui-explicit-id
+msgid "returns.col-items"
+msgstr "Returned items"
+
+#. js-lingui-explicit-id
+msgid "returns.col-shipment"
+msgstr "Carrier and tracking"
+
+#. js-lingui-explicit-id
+msgid "returns.col-date"
+msgstr "Return date"
+
+#. js-lingui-explicit-id
+msgid "returns.col-action"
+msgstr "Action"
+
+#. js-lingui-explicit-id
+msgid "returns.kind-after-delivery"
+msgstr "Sent back after delivery"
+
+#. js-lingui-explicit-id
+msgid "returns.kind-exchange"
+msgstr "Exchange"
+
+#. js-lingui-explicit-id
+msgid "returns.item-unnamed"
+msgstr "Product without a name"
+
+#. js-lingui-explicit-id
+msgid "returns.no-parcel"
+msgstr "No parcel"
+
+#. js-lingui-explicit-id
+msgid "returns.processed-on"
+msgstr "Processed"
+
+#. js-lingui-explicit-id
+msgid "returns.process"
+msgstr "Process"
+
+#. js-lingui-explicit-id
+msgid "returns.process-of"
+msgstr "Process the return of order {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.view"
+msgstr "View"
+
+#. js-lingui-explicit-id
+msgid "returns.view-of"
+msgstr "View the return of order {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.see-result"
+msgstr "See result"
+
+#. js-lingui-explicit-id
+msgid "returns.see-result-of"
+msgstr "See the result of order {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-title"
+msgstr "Return of order {number}"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-loading"
+msgstr "Return"
+
+#. js-lingui-explicit-id
+msgid "returns.dialog-loading-hint"
+msgstr "Getting this return."
+
+#. js-lingui-explicit-id
+msgid "returns.close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "returns.hint-undelivered"
+msgstr "This parcel was not delivered. Check what is inside, then process it."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-after-delivery"
+msgstr "The buyer is sending these back after delivery. Processing records no refund."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-exchange"
+msgstr "These are the old goods of an exchange. Check them, then process them."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-processed"
+msgstr "This return is processed. It can't be changed."
+
+#. js-lingui-explicit-id
+msgid "returns.expected"
+msgstr "Expected: {quantity}"
+
+#. js-lingui-explicit-id
+msgid "returns.damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "returns.missing"
+msgstr "Didn't arrive"
+
+#. js-lingui-explicit-id
+msgid "returns.missing-hint"
+msgstr "These stay counted with the carrier, not in your stock."
+
+#. js-lingui-explicit-id
+msgid "returns.at-most"
+msgstr "You can enter at most {max}."
+
+#. js-lingui-explicit-id
+msgid "returns.ask-missing"
+msgstr "Some units didn't arrive?"
+
+#. js-lingui-explicit-id
+msgid "returns.split"
+msgstr "Back to stock {restock} · Damaged {damaged}"
+
+#. js-lingui-explicit-id
+msgid "returns.split-missing"
+msgstr "Didn't arrive {missing}"
+
+#. js-lingui-explicit-id
+msgid "returns.notes"
+msgstr "Team notes"
+
+#. js-lingui-explicit-id
+msgid "returns.notes-hint"
+msgstr "Also shown in the order's comments."
+
+#. js-lingui-explicit-id
+msgid "returns.process-return"
+msgstr "Process return"
+
+#. js-lingui-explicit-id
+msgid "returns.done"
+msgstr "Return processed"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-return"
+msgstr "Cancel this return"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-title"
+msgstr "Cancel the return of order {number}?"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-body"
+msgstr "Nothing is recorded as back. You can open a return for these units again from the order."
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-keep"
+msgstr "Keep return"
+
+#. js-lingui-explicit-id
+msgid "returns.cancel-confirm"
+msgstr "Cancel return"
+
+#. js-lingui-explicit-id
+msgid "returns.cancelled"
+msgstr "Return cancelled"
+
+#. js-lingui-explicit-id
+msgid "returns.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "returns.error-offline"
+msgstr "Can't reach the server. Check your connection, then try again."
+
+#. js-lingui-explicit-id
+msgid "returns.error-forbidden"
+msgstr "You don't have access to this. Ask the store owner."
+
+#. js-lingui-explicit-id
+msgid "returns.code-invalid-input"
+msgstr "Some details are not valid. Check the filters and quantities, then try again."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-found"
+msgstr "This return was not found. Reload the list and pick it again."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-returned"
+msgstr "These goods have not come back. If the buyer has them, open this return again and cancel it."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-waiting"
+msgstr "Nothing is waiting for this order. If the goods came back, open a return from the order's page."
+
+#. js-lingui-explicit-id
+msgid "returns.code-already-processed"
+msgstr "Someone already processed this return. Look for it under Processed."
+
+#. js-lingui-explicit-id
+msgid "returns.code-quantity-invalid"
+msgstr "The quantities don't match what this return expects. Close it, open it again, then count once more."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-delivered"
+msgstr "This order was not delivered, so nothing can come back yet. Wait for delivery."
+
+#. js-lingui-explicit-id
+msgid "returns.code-in-progress"
+msgstr "This order already has a return in progress. Finish it first."
+
+#. js-lingui-explicit-id
+msgid "returns.code-units-exceeded"
+msgstr "Choose only units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "returns.code-not-cancellable"
+msgstr "This return can no longer be cancelled. Reload the list to see where it stands."
+
+#. js-lingui-explicit-id
+msgid "returns.code-internal"
+msgstr "This return could not be processed. Try again."
+
+#. js-lingui-explicit-id
+msgid "returns.code-move-conflict"
+msgstr "The order changed while you were working. Try again."
+
+#. js-lingui-explicit-id
+msgid "returns.code-comment-limit"
+msgstr "This order can't take more comments. Clear the team notes, then process again."
+
+#. js-lingui-explicit-id
+msgid "returns.code-order-not-found"
+msgstr "The order of this return was not found. Reload the list."

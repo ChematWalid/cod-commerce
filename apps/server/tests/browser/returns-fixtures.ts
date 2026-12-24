@@ -1,0 +1,64 @@
+import { type CarrierAccountDetails, CARRIER_ROUTES, RETURN_ROUTES, type ReturnsPage } from '@cod/shared';
+import type { Page } from 'playwright-core';
+import { expect } from 'vitest';
+import { carriersApi, connectCourier } from './carriers-fixtures';
+import { DASHBOARD_URL } from './dashboard-pages';
+import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+
+const ORIGIN = new URL(DASHBOARD_URL).origin;
+/** A dispatch and a parcel's event are both handled by the worker. */
+const WORKER_WAIT = { timeout: 60_000, interval: 1_000 };
+
+const post = <T>(page: Page, path: string, body: unknown = {}): Promise<T> =>
+  carriersApi<T>(page, `${ORIGIN}${path}`, 'POST', body);
+
+/** One confirmed order per name, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
+export async function dispatchedOrders(page: Page, account: string, names: readonly string[]): Promise<PlacedOrder[]> {
+  await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
+  await connectCourier(page, account);
+  const accounts = await carriersApi<CarrierAccountDetails[]>(page, `${ORIGIN}${CARRIER_ROUTES.accounts}`);
+  const agentId = accounts.find(({ name }) => name === account)?.id ?? '';
+  const store = await storeAndVariant(page, `${ORIGIN}/admin-api`);
+  const orders: PlacedOrder[] = [];
+  for (const name of names) orders.push(await placeOrder(page, ORIGIN, { ...store, name, confirm: true }));
+  await post(page, '/orders/dispatch', { ids: orders.map(({ id }) => id), agentId });
+  return orders;
+}
+
+/** The courier hands the parcel over, or brings it back; asked until the dispatch has gone through. */
+export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        post(page, `/orders/${end}/${id}`).then(
+          () => true,
+          () => false,
+        ),
+      WORKER_WAIT,
+    )
+    .toBe(true);
+}
+
+/** The id of the order's return, once it is there. */
+export async function returnIdOf(page: Page, { orderNumber }: PlacedOrder): Promise<string> {
+  const query = new URLSearchParams({ q: orderNumber, view: 'all' }).toString();
+  const list = () => carriersApi<ReturnsPage>(page, `${ORIGIN}${RETURN_ROUTES.list}?${query}`);
+  await expect.poll(async () => (await list()).items.length, WORKER_WAIT).toBe(1);
+  return (await list()).items[0]?.id ?? '';
+}
+
+/** Staff say the goods of a delivered order are coming back. */
+export async function openAfterDelivery(page: Page, { id }: PlacedOrder): Promise<void> {
+  const { items } = await carriersApi<{ items: { itemId: string; left: number }[] }>(
+    page,
+    `${ORIGIN}${RETURN_ROUTES.returnable.replace(':id', id)}`,
+  );
+  await post(page, RETURN_ROUTES.open.replace(':id', id), {
+    items: items.map(({ itemId, left }) => ({ itemId, quantity: left })),
+  });
+}
+
+/** Processes a return behind the page's back, as a colleague would. */
+export async function processElsewhere(page: Page, returnId: string): Promise<void> {
+  await post(page, RETURN_ROUTES.bulk, { ids: [returnId], outcome: 'restock' });
+}

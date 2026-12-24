@@ -1,0 +1,75 @@
+import type { ReturnRow } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import {
+  bodyOf,
+  countOf,
+  expectedOf,
+  resultOf,
+  setDamaged,
+  setMissing,
+  splitTotalsOf,
+} from '../../dashboard/model/split';
+
+const items: ReturnRow['items'] = [
+  { productId: '1', variantId: '10', label: 'Tee / M', quantity: 2 },
+  { productId: '1', variantId: '10', label: 'Tee / M', quantity: 1 },
+  { productId: null, variantId: '11', label: null, quantity: 1 },
+];
+const products = expectedOf(items);
+const [tee] = products;
+if (tee === undefined) throw new Error('no product');
+
+describe('what a return expects', () => {
+  it('adds the lines of one variant up and keeps a variant without a name', () => {
+    expect(products).toEqual([
+      { variantId: '10', label: 'Tee / M', quantity: 3 },
+      { variantId: '11', label: null, quantity: 1 },
+    ]);
+  });
+});
+
+describe('a typed count', () => {
+  it('is held between nothing and the most there can be, and says when it was', () => {
+    expect(countOf('2', 3)).toEqual({ value: 2, clamped: false });
+    expect(countOf('9', 3)).toEqual({ value: 3, clamped: true });
+    expect(countOf('', 3)).toEqual({ value: 0, clamped: false });
+    expect(countOf('-1', 3)).toEqual({ value: 1, clamped: false });
+    expect(countOf('02', 3)).toEqual({ value: 2, clamped: false });
+  });
+});
+
+describe('the live split', () => {
+  it('never lets damaged pass what arrived', () => {
+    const draft = setMissing(setDamaged({}, tee, 3), tee, 2);
+
+    expect(draft['10']).toEqual({ damaged: 1, missing: 2 });
+    expect(setDamaged(draft, tee, 3)['10']).toEqual({ damaged: 1, missing: 2 });
+    expect(splitTotalsOf(products, draft)).toEqual({ restock: 1, damaged: 1, missing: 2 });
+  });
+
+  it('starts with everything back to stock', () => {
+    expect(splitTotalsOf(products, {})).toEqual({ restock: 4, damaged: 0, missing: 0 });
+  });
+
+  it('names every variant once in the body, with what arrived, and leaves blank notes out', () => {
+    const draft = setMissing(setDamaged({}, tee, 1), tee, 1);
+
+    expect(bodyOf(products, draft, '  ')).toEqual({
+      products: [
+        { variantId: '10', totalQuantity: 2, damageQuantity: 1 },
+        { variantId: '11', totalQuantity: 1, damageQuantity: 0 },
+      ],
+    });
+    expect(bodyOf(products, {}, ' torn box ').notes).toBe('torn box');
+  });
+});
+
+describe('a processed return', () => {
+  it('names each result line by the item it was', () => {
+    const result = [{ productId: null, variantId: '11', restockQty: 0, damagedQty: 1, missingQty: 0 }];
+
+    expect(resultOf({ items, result })).toEqual([
+      { variantId: '11', label: null, restockQty: 0, damagedQty: 1, missingQty: 0 },
+    ]);
+  });
+});

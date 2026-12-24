@@ -34,6 +34,7 @@ const CONTROLLERS = [ReturnsListController, OrderReturnsController, ExchangeCont
   ],
   controllers: CONTROLLERS,
   compatibility: '^3.8.0',
+  dashboard: './dashboard/index.tsx',
 })
 export class ReturnsPlugin implements NestModule {
   /** REST refusals are translated, like GraphQL ones. */

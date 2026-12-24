@@ -1,0 +1,50 @@
+import { useLingui } from '@lingui/react';
+import { Input, Label } from '@vendure/dashboard';
+import { type ReactNode, useId, useState } from 'react';
+import { countOf } from '../model/split';
+
+interface QuantityFieldProps {
+  readonly label: string;
+  /** The product the field is about, for a screen reader moving between fields. */
+  readonly product: string;
+  readonly value: number;
+  readonly max: number;
+  readonly hint?: string | undefined;
+  readonly onChange: (value: number) => void;
+}
+
+/** A count that stays between nothing and `max`, and says when it had to be held. */
+export function QuantityField({ label, product, value, max, hint, onChange }: QuantityFieldProps): ReactNode {
+  const { i18n } = useLingui();
+  const id = useId();
+  const [held, setHeld] = useState(false);
+  return (
+    <div className="grid content-start gap-1">
+      <Label htmlFor={id}>
+        {label}
+        <span className="sr-only"> {product}</span>
+      </Label>
+      <Input
+        id={id}
+        inputMode="numeric"
+        autoComplete="off"
+        dir="ltr"
+        className="min-h-11 w-24 tabular-nums"
+        aria-describedby={`${id}-hint`}
+        value={String(value)}
+        onFocus={(event) => {
+          event.target.select();
+        }}
+        onChange={(event) => {
+          const count = countOf(event.target.value, max);
+          setHeld(count.clamped);
+          onChange(count.value);
+        }}
+      />
+      <div id={`${id}-hint`} className="text-muted-foreground text-xs">
+        {hint !== undefined && <p>{hint}</p>}
+        <p role="status">{held ? i18n._('returns.at-most', { max }) : ''}</p>
+      </div>
+    </div>
+  );
+}
