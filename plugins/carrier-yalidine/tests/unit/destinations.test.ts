@@ -1,9 +1,8 @@
 import type { DeliveryType } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { Destinations } from '../../infrastructure/destinations';
-import { GeoPlaces } from '../../infrastructure/geo-places';
 import { accountOf, apiWith, FakeYalidine, listed } from '../fixtures/fake-yalidine';
-import { commune, COMMUNES, PLACES, PROVINCES, wilaya, WILAYAS, withPlaces } from '../fixtures/places';
+import { commune, COMMUNES, PLACES, wilaya, WILAYAS, withPlaces } from '../fixtures/places';
 
 function world() {
   const carrier = withPlaces(new FakeYalidine());
@@ -140,21 +139,5 @@ describe('Destinations.departureOf', () => {
     // Assert
     if (expected === null) expect(found).toBeNull();
     else expect(found).toMatchObject(expected);
-  });
-});
-
-describe('GeoPlaces', () => {
-  it('answers a wilaya with its communes, all of them, and undefined for an unknown code', async () => {
-    // Arrange
-    const [first] = PROVINCES;
-    const places = new GeoPlaces({
-      list: () => Promise.resolve(PROVINCES.map((province) => ({ ...province, towns: undefined }))),
-      byCode: (code) => Promise.resolve(PROVINCES.find((province) => province.code === code) ?? (first as never)),
-    });
-
-    // Act and assert
-    expect(await places.provinceOf('06')).toEqual(first);
-    expect(await places.provinceOf('99')).toBeUndefined();
-    expect(await places.all()).toEqual(PROVINCES);
   });
 });

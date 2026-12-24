@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carrierWilayasOf, nameKey } from '../../domain/place-match';
+import { carrierWilayasOf, nameKey } from '../src/carriers/place-match';
 
 describe('nameKey', () => {
   it.each([

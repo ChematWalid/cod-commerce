@@ -8,5 +8,6 @@ export * from './http';
 export * from './limits';
 export * from './order-carrier';
 export * from './parcel-actions';
+export * from './place-match';
 export * from './schemas';
 export * from './views';

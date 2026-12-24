@@ -263,7 +263,7 @@ describe('every metric a dashboard or an alert reads is emitted', () => {
     ['rbac', 'plugins/rbac/domain/constants.ts'],
     ['auth', 'plugins/auth/domain/constants.ts'],
     ['carriers', 'plugins/carriers/domain/constants.ts'],
-    ['carrier-yalidine', 'plugins/carrier-yalidine/domain/constants.ts'],
+    ['carriers-adapter-kit', 'plugins/carriers/domain/adapter-kit.ts'],
     ['tracking', 'plugins/tracking/domain/constants.ts'],
   ] as const)('names only %s metrics the plugin really creates', (source, file) => {
     // Arrange
