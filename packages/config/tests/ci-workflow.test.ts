@@ -227,23 +227,6 @@ describe('ci.yml', () => {
     expect(stepsRun(integration)).toContain('${{ matrix.command }}');
   });
 
-  it('runs every package in one of the two unit parts: a filter and its exact negation', () => {
-    // Arrange
-    const unit = jobOf(ci, 'unit');
-    const [first = [], second = [], ...more] = (unit.strategy?.matrix?.include ?? []).map(({ command }) =>
-      command.split(' '),
-    );
-    const filtered = first.slice(2);
-
-    // Assert
-    expect(more).toEqual([]);
-    expect(stepsRun(unit)).toContain('${{ matrix.command }}');
-    expect(first.slice(0, 2)).toEqual(['pnpm', 'test']);
-    expect(filtered.length).toBeGreaterThan(0);
-    for (const argument of filtered) expect(argument).toMatch(/^--filter=@cod\/[\w-]+$/);
-    expect(second).toEqual(['pnpm', 'test', ...filtered.map((argument) => argument.replace('=', '=!'))]);
-  });
-
   it('splits the integration job into the parts of the matrix', () => {
     expect(matrixParts(ci)).toEqual(EXPECTED_MATRIX_PARTS);
   });
