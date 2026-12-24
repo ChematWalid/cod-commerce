@@ -1,19 +1,17 @@
+import type { AdapterSignals, CarrierApi, CarrierPlaces } from '@cod/plugin-carriers';
 import { type CarrierAccountView, type CarrierCall, type CarrierRate, CarrierRateLimitedError } from '@cod/shared';
 import { type FeesAnswer, feesAnswer } from '../domain/answers';
 import { FEES_TTL_MS, PRICE_RETRY_SECONDS, PRICE_RUN_MS } from '../domain/constants';
-import type { Places } from '../domain/ports/places.port';
-import type { YalidineSignals } from '../domain/ports/signals.port';
 import { ratesOf } from '../domain/rates';
 import type { Destinations } from './destinations';
-import type { YalidineApi } from './yalidine-api';
 
 /** What {@link PriceReader} works with. */
 export interface PriceReaderOptions {
   readonly system: string;
-  readonly api: YalidineApi;
+  readonly api: CarrierApi;
   readonly destinations: Destinations;
-  readonly places: Places;
-  readonly signals: YalidineSignals;
+  readonly places: CarrierPlaces;
+  readonly signals: AdapterSignals;
   readonly now: () => number;
 }
 

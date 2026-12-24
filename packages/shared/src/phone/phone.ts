@@ -119,3 +119,10 @@ export const buyerPhoneSchema = z.string().transform((input, context) => {
   context.addIssue({ code: 'custom', message: result.reason, params: { reason: result.reason } });
   return z.NEVER;
 });
+
+/** A buyer's E.164 number as it is dialled at home (`0555…`); a number of another country stays as it is. */
+export function nationalPhoneOf(phoneE164: string): string {
+  const { countryCode, trunkPrefix } = BUYER_PHONE_FORMAT;
+  const international = `${INTERNATIONAL_PREFIX}${countryCode}`;
+  return phoneE164.startsWith(international) ? `${trunkPrefix}${phoneE164.slice(international.length)}` : phoneE164;
+}

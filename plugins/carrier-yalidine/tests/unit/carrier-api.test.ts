@@ -21,7 +21,7 @@ const UNUSABLE: [string, Reply][] = [
   ['a list that has more', { json: { has_more: true, total_data: 2, data: [{ id: 1 }] } }],
 ];
 
-describe('YalidineApi.ask', () => {
+describe('CarrierApi.ask, signed in at Yalidine', () => {
   it('sends both login headers and reads the answer', async () => {
     // Arrange
     const carrier = new FakeYalidine().on(ROUTE, listed([{ id: 16 }]));
@@ -248,7 +248,7 @@ describe('after "too many requests"', () => {
   });
 });
 
-describe('YalidineApi.remember', () => {
+describe('CarrierApi.remember', () => {
   it('serves an answer from memory until its time is up', async () => {
     // Arrange
     const { api, clock } = apiWith();

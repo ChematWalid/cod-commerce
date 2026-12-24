@@ -4,6 +4,8 @@ import type { OrderActorKind, TenantScope } from '@cod/shared';
 export interface DispatchOrder {
   readonly codOrderId: string;
   readonly storeId: string;
+  /** Set once a carrier has the parcel: the goods have left, so a short hold refuses nothing. */
+  readonly trackingNumber?: string | null;
 }
 
 /** An order whose fulfilment is open. */
@@ -43,6 +45,8 @@ export interface OrderDispatchPort {
   /**
    * Opens a fulfilment of every unit a Confirmed order holds: its stock is sold and the order stays Confirmed, but can
    * no longer be cancelled or have its items edited. An order with an open fulfilment of every unit answers that one.
+   * An order that holds fewer units than that, its allocation having been capped, takes the missing ones first, or
+   * refuses `stockShort`: they are another order's (#635).
    * One made by hand for some of them, or that an admin moved on (Vendure lets it go to Delivered and leaves the order
    * Confirmed), refuses `partlyFulfilled`: shipping would send half the order, or one the buyer has.
    */
@@ -56,6 +60,11 @@ export interface OrderDispatchPort {
   release(scope: TenantScope, order: OpenedOrder): Promise<void>;
   /** A Shipped order's parcel reached the buyer (P5.S2): the order is Delivered and its cash payment settled. */
   deliver(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /**
+   * A Confirmed order whose fulfilments were all marked delivered by hand, and whose parcel was delivered too: the order
+   * goes through Shipped to Delivered and its cash payment is settled (#636). `left` when they do not hold every unit.
+   */
+  closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**

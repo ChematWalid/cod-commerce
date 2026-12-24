@@ -24,6 +24,7 @@ import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
+import { CarrierAdapterKit } from './infrastructure/adapter-kit/carrier-adapter-kit';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
 import { CarrierShipments } from './infrastructure/carrier-shipments';
@@ -34,6 +35,7 @@ import { DispatchBatchRepository } from './infrastructure/dispatch-batch.reposit
 import { DISPATCH_REQUEST_PROVIDERS } from './infrastructure/dispatch-request.providers';
 import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.providers';
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
+import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
@@ -78,6 +80,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
     PRICE_SYNC_PROVIDER,
+    CarrierAdapterKit,
     StoreCarrierCheck,
     DispatchBatchRepository,
     ParcelRepository,
@@ -87,6 +90,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [
     CARRIER_ADAPTER_REGISTRAR,
+    CarrierAdapterKit,
     STOCK_AVAILABILITY,
     CarrierAccounts,
     CarrierShipments,
@@ -96,7 +100,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActions,
     ParcelActionHandlers,
   ],
-  configuration: configurePriceSync,
+  configuration: (config) => configurePriceSync(configureParcelActionPurge(config)),
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

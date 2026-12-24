@@ -26,7 +26,7 @@ export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): R
     <Modal
       title={i18n._('tracking.update-title')}
       description={i18n._('tracking.parcel-of', { number: isolateLtr(number) })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._('tracking.update-save'),
         pending: write.isPending,
@@ -62,6 +62,14 @@ const FINAL = {
     button: 'tracking.return-confirm',
     destructive: true,
   },
+  // The parcel is delivered and its order is not: the same route brings the order there.
+  close: {
+    route: TRACKING_ROUTES.deliver,
+    title: 'tracking.close-title',
+    body: 'tracking.close-body',
+    button: 'tracking.close-order',
+    destructive: false,
+  },
 } as const;
 
 /** Confirms a move that cannot be taken back. */
@@ -79,7 +87,7 @@ export function FinalMoveDialog({
     <Modal
       title={i18n._(words.title)}
       description={i18n._(words.body, { number: isolateLtr(number) })}
-      closeLabel={i18n._('tracking.cancel')}
+      closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._(words.button),
         destructive: words.destructive,

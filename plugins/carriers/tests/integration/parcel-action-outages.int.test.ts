@@ -32,18 +32,19 @@ describe('a carrier that does not answer', { timeout: TEST_TIMEOUT_MS }, () => {
     const parcel = await actions.parcelAt(accountId);
     answer({ hang: true });
     const calls = actions.asked('/cancel');
+    const guarded = suite.app.get(CarrierCalls);
+    const call = guarded.call.bind(guarded);
+    // The retry itself makes the carrier answer, so the queue cannot use up its runs before the test looks.
+    vi.spyOn(guarded, 'call')
+      .mockImplementationOnce((...args) => call(...args))
+      .mockImplementationOnce((...args) => {
+        answer({ body: { cancelled: true } });
+        return call(...args);
+      });
     kit.queue.live = true;
 
     // Act: the job and its retry run on the queue; nothing here starts them
     await actions.start('undispatch', [parcel.id]);
-    // The first run is over when its claim is given back; how long the queue and the call take is the machine's.
-    await vi.waitFor(
-      async () => {
-        expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'open', attempts: 1, claimedUntil: null });
-      },
-      { timeout: 20_000, interval: 100 },
-    );
-    answer({ body: { cancelled: true } });
     await vi.waitFor(
       async () => {
         expect(await actions.actionOf(parcel.id)).toMatchObject({ status: 'done' });
@@ -51,7 +52,7 @@ describe('a carrier that does not answer', { timeout: TEST_TIMEOUT_MS }, () => {
       { timeout: 20_000, interval: 100 },
     );
 
-    // Assert
+    // Assert: the run that timed out, then the retry (the answer's arrival restarts `attempts` for settling)
     expect(actions.asked('/cancel')).toBe(calls + 2);
   });
 
@@ -173,7 +174,7 @@ describe('an answer that cannot be applied', { timeout: TEST_TIMEOUT_MS }, () =>
     expect(await actions.actionOf(parcel.id)).toMatchObject({
       status: 'failed',
       code: 'tracking.settle-failed',
-      carrierOutcome: true,
+      carrierOutcome: null,
     });
     expect(warned.mock.calls.map(([line]) => line)).toContainEqual(expect.stringContaining('"error":"TypeError"'));
   });

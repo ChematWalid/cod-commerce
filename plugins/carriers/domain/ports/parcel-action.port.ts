@@ -20,6 +20,12 @@ export interface ParcelActionStore {
   updateHeld(scope: TenantScope, hold: ActionHold, patch: ParcelActionPatch, id?: string): Promise<number>;
 }
 
+/** The actions that are over, of every business. */
+export interface SettledParcelActions {
+  /** Deletes up to `limit` that ended before `before`; answers how many. */
+  deleteSettledBefore(before: Date, limit: number): Promise<number>;
+}
+
 /** The queue payload of one job's actions: ids only, and a hint; the rows say what is left to do. */
 export interface ParcelActionJob {
   readonly jobId: string;
