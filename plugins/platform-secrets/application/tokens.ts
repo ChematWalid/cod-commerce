@@ -27,3 +27,6 @@ export const KEK_REWRAP_STORE: unique symbol = Symbol('TenantSecretKekRewrapStor
 
 /** Injection token of the adapters bundled as `KekRotationPorts`. */
 export const KEK_ROTATION_PORTS: unique symbol = Symbol('TenantSecretKekRotationPorts');
+
+/** Injection token of the `SecretSignalsPort` adapter. */
+export const SECRET_SIGNALS: unique symbol = Symbol('PlatformSecretSignals');

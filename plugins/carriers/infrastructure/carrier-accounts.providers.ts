@@ -17,6 +17,7 @@ import { CarrierAccountUsage } from './account-usage';
 import { CarrierAccountDirectory } from './carrier-account-directory';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { CarrierAccounts } from './carrier-accounts';
+import { CarrierProductRepository } from './carrier-product.repository';
 import { CarrierShipments } from './carrier-shipments';
 import { CarrierActivityAdapter } from './carrier-activity.adapter';
 import { credentialCheckSignals } from './credential-check.signals';
@@ -50,11 +51,12 @@ const REGISTRY_PROVIDERS: Provider[] = [
 const ACCOUNTS_SERVICE: Provider = {
   provide: CarrierAccountsService,
   useFactory: (
-    ...[adapters, transactions, accounts, secrets, members, usage, storeDefaults, activity, experimental]: [
+    ...[adapters, transactions, accounts, secrets, products, members, usage, storeDefaults, activity, experimental]: [
       CarrierAdapterRegistry,
       TenantScopedTransactions,
       CarrierAccountRepository,
       TenantAccountSecrets,
+      CarrierProductRepository,
       TeamCarrierMembers,
       CarrierAccountUsage,
       StoreCarrierDefaults,
@@ -71,6 +73,7 @@ const ACCOUNTS_SERVICE: Provider = {
       transactions,
       accounts,
       secrets,
+      products,
       members,
       usage,
       storeDefaults,
@@ -83,6 +86,7 @@ const ACCOUNTS_SERVICE: Provider = {
     TenantScopedTransactions,
     CarrierAccountRepository,
     TenantAccountSecrets,
+    CarrierProductRepository,
     TeamCarrierMembers,
     CarrierAccountUsage,
     StoreCarrierDefaults,
@@ -95,6 +99,7 @@ const ACCOUNTS_SERVICE: Provider = {
 export const CARRIER_ACCOUNT_PROVIDERS: Provider[] = [
   ...REGISTRY_PROVIDERS,
   CarrierAccountRepository,
+  CarrierProductRepository,
   CarrierAccountDirectory,
   CarrierAccounts,
   CarrierShipments,

@@ -260,7 +260,7 @@ describe('what an edit records as changed', () => {
 });
 
 describe('CarrierAccountsService.delete', () => {
-  it('refuses while the account is in use, then removes the secrets, the store defaults and the account', async () => {
+  it('refuses while the account is in use, then removes what hangs on the account and the account', async () => {
     // Arrange
     const world = accountsWorld();
     const id = await world.service.connect(SCOPE, CONNECT, 'en');
@@ -273,7 +273,7 @@ describe('CarrierAccountsService.delete', () => {
     // Act and assert
     world.state.inUse = false;
     await world.service.delete(SCOPE, id);
-    expect([world.accounts.size, world.secrets.size, world.cleared]).toEqual([0, 0, [id]]);
+    expect([world.accounts.size, world.secrets.size, world.cleared, world.forgotten]).toEqual([0, 0, [id], [id]]);
   });
 });
 

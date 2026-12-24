@@ -80,6 +80,16 @@ describe('CarrierAdapterRegistry (D5101)', () => {
     }).toThrow(message);
   });
 
+  it.each([undefined, 0, 0.5])('refuses a carrier that bills volume at %s cm³ per kilogram', (divisor) => {
+    // Arrange
+    const capabilities = { volumetric: true, ...(divisor === undefined ? {} : { volumetricCm3PerKg: divisor }) };
+
+    // Act and assert
+    expect(() => {
+      registry().register(new FakeCarrier({ capabilities }));
+    }).toThrow('gives no whole cm³ per kilogram');
+  });
+
   it.each<[keyof CarrierCapabilities, keyof CarrierAdapter]>([
     ['polling', 'getStatuses'],
     ['webhook', 'parseWebhook'],

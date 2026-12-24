@@ -8,7 +8,7 @@ import {
 } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { STOCK_AVAILABILITY, type StockAvailability } from '../../index';
-import { refusing } from '../fixtures/dispatching-carrier';
+import { DISPATCH_FAKES, refusing } from '../fixtures/dispatching-carrier';
 import { pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 
@@ -258,7 +258,7 @@ describe('reading a dispatch', { timeout: TEST_TIMEOUT_MS }, () => {
 
     // Assert
     const agents = answer.body as unknown as { id: string }[];
-    expect(agents).toContainEqual({ id: own, name: 'Depot', system: 'maystro' });
+    expect(agents).toContainEqual({ id: own, name: 'Depot', system: DISPATCH_FAKES.idempotent });
     expect(agents.map(({ id }) => id)).not.toContain(ofB);
     expect(agents.every((agent) => Object.keys(agent).length === 3)).toBe(true);
   });

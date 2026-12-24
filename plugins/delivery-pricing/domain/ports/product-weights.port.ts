@@ -7,11 +7,16 @@ import type { StoreScope } from '../store-scope';
  */
 export type ProductWeights = ReadonlyMap<string, number | null> | 'unreadable';
 
-/** The catalog's batched product weight reader (D3119), scoped to the store's channel. */
+/** The volume in cm³ of each product read, `null` when a dimension is not set; `'unreadable'` as for the weights. */
+export type ProductVolumes = ProductWeights;
+
+/** The catalog's batched product weight and volume reader (D3119), scoped to the store's channel. */
 export interface ProductWeightsPort {
   /**
    * The weight in grams of each of the store's live products among `productIds`, `null` when none is set. Unknown,
    * deleted, other-store and malformed ids are left out.
    */
   weightsOf(ctx: OperationContext, scope: StoreScope, productIds: readonly string[]): Promise<ProductWeights>;
+  /** The volume of the same products, left out alike; read only when the group's carrier bills volume. */
+  volumesOf(ctx: OperationContext, scope: StoreScope, productIds: readonly string[]): Promise<ProductVolumes>;
 }

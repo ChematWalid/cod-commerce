@@ -84,6 +84,8 @@ const RETURNS = '@cod/plugin-returns';
 const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
 /** The Ecotrack adapter has a part of its own, like Yalidine's (P5.S5). */
 const CARRIER_ECOTRACK = '@cod/plugin-carrier-ecotrack';
+/** The adapters of P5.S6 share a part. */
+const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
 /** So has the Elogistia adapter (P5.S7). */
 const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
 /** The platform plugins of part `platform-1` (D118). */
@@ -122,6 +124,7 @@ const othersExclusions = [
   RETURNS,
   CARRIER_YALIDINE,
   CARRIER_ECOTRACK,
+  ...CARRIERS_A,
   CARRIER_ELOGISTIA,
   TEAM,
 ]
@@ -164,6 +167,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
   { part: 'carrier-ecotrack', command: unshardedCommand(CARRIER_ECOTRACK) },
+  { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
   { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];

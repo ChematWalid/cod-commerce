@@ -1,12 +1,18 @@
+import { asOperationContext, ShippingQuoteService } from '@cod/plugin-delivery-pricing';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   CARRIER_ROUTES as R,
   DELIVERY_PRICING_ERROR_CODES,
+  toBusinessId,
+  toSnowflake,
+  toStoreId,
   WILAYA_CODES,
 } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { TransactionalConnection } from '@vendure/core';
+import { ProductService, RequestContextService, TransactionalConnection } from '@vendure/core';
+import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from '../../index';
+import { FakeCarrier } from '../fixtures/fake-carrier';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody } from './endpoint-registry';
 
@@ -23,12 +29,19 @@ interface GroupResult {
 }
 
 const UNKNOWN_ID = '9007199254740993';
+/** A system whose carrier bills one kilogram per 5 000 cm³. */
+const VOLUMETRIC_SYSTEM = 'maystro';
 const { server, adminClient } = carriersTestEnvironment(945);
 let fixtures: TwoBusinesses;
 let kit: ReturnType<typeof carriersKit>;
 
 beforeAll(async () => {
   await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+  server.app
+    .get<CarrierAdapterRegistrar>(CARRIER_ADAPTER_REGISTRAR)
+    .register(
+      new FakeCarrier({ system: VOLUMETRIC_SYSTEM, capabilities: { volumetric: true, volumetricCm3PerKg: 5000 } }),
+    );
   fixtures = await createTwoBusinesses(adminClient);
   kit = carriersKit(server.app, adminClient);
 }, BOOT_TIMEOUT_MS);
@@ -176,5 +189,48 @@ describe("a fee group's carrier (issue 622)", { timeout: TEST_TIMEOUT_MS }, () =
     // Assert
     expect((await saving).carrierId).toBe(id);
     expect(await deleting).toMatchObject({ status: 409, body: { code: C.BUSY } });
+  });
+});
+
+/** The first store's quote for one weightless product of 40 × 30 × 25 cm, on a group that charges overweight. */
+const bulkyQuoteOf = async (business: BusinessFixture, carrierId: string) => {
+  const [store] = business.stores;
+  await kit.asOwner(business);
+  const { id: groupId } = await groupOf(CREATE_GROUP, { input: { ...inputWith(null), chargeOverweight: true } });
+  // By hand: no API lets a business name another's account.
+  await kit.sql('UPDATE delivery_fee_group SET "carrierId" = $1 WHERE id = $2', [carrierId, groupId]);
+  await kit.sql('UPDATE "store" SET "defaultDeliveryFeeGroupId" = $1 WHERE id = $2', [groupId, store.id]);
+  const ctx = await server.app
+    .get(RequestContextService)
+    .create({ apiType: 'admin', channelOrToken: store.channelToken });
+  const { id } = await server.app.get(ProductService).create(ctx, {
+    enabled: true,
+    translations: [
+      { languageCode: ctx.channel.defaultLanguageCode, name: 'Bulky', slug: `bulky-${groupId}`, description: '' },
+    ],
+    customFields: { width: 40, height: 30, length: 25 },
+  });
+  return server.app
+    .get(ShippingQuoteService)
+    .quote(
+      asOperationContext(ctx),
+      { businessId: toBusinessId(business.businessId), storeId: toStoreId(toSnowflake(store.id)) },
+      { provinceCode: '16', stopdesk: false, items: [{ productId: String(id), quantity: 1 }] },
+    );
+};
+
+describe('the volumetric weight a carrier bills', { timeout: TEST_TIMEOUT_MS }, () => {
+  it("counts in the fee of the account's own business, and never through another's account", async () => {
+    // Arrange: 30 000 cm³ is 6 kg, 4 over the account's allowance
+    await kit.asOwner(fixtures.a);
+    const { id } = await kit.connect(connectBody({ system: VOLUMETRIC_SYSTEM, volumetricAllowance: 2 }));
+
+    // Act
+    const ofA = await bulkyQuoteOf(fixtures.a, id);
+    const ofB = await bulkyQuoteOf(fixtures.b, id);
+
+    // Assert
+    expect(ofA).toMatchObject({ resolved: true, baseFee: 600, overweightFee: 200, totalFee: 800 });
+    expect(ofB).toMatchObject({ resolved: true, baseFee: 600, overweightFee: 0, totalFee: 600 });
   });
 });
