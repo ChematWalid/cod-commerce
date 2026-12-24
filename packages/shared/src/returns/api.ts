@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
+import { duplicateOrderRequestSchema } from '../orders/duplicate-order';
 import { orderCommentRequestSchema } from '../orders/order-actions';
 import { ORDER_BULK_MAX } from '../orders/order-list';
 import { MAX_LINE_OFFERS_APPLIED, MAX_QUOTE_ADDONS, MAX_QUOTE_LINES } from '../pricing/constants';
@@ -39,14 +40,15 @@ export const RETURN_PRODUCTS_MAX = 120;
 const quantity = z.int().min(0);
 const allDifferent = (values: readonly string[]): boolean => new Set(values).size === values.length;
 
+/** Units of an order's lines, each line once. */
+const chosenUnitsSchema = z
+  .array(z.strictObject({ itemId: idSchema, quantity: z.int().min(1) }))
+  .min(1)
+  .max(RETURN_ITEMS_MAX)
+  .refine((items) => allDifferent(items.map(({ itemId }) => itemId)), { message: 'duplicate lines' });
+
 /** The body that opens a return of a delivered order: which of its lines come back, and how many units (D5323). */
-export const openReturnBodySchema = z.strictObject({
-  items: z
-    .array(z.strictObject({ itemId: idSchema, quantity: z.int().min(1) }))
-    .min(1)
-    .max(RETURN_ITEMS_MAX)
-    .refine((items) => allDifferent(items.map(({ itemId }) => itemId)), { message: 'duplicate lines' }),
-});
+export const openReturnBodySchema = z.strictObject({ items: chosenUnitsSchema });
 export type OpenReturnBody = z.output<typeof openReturnBodySchema>;
 
 /** The body of a return's processing: what arrived of every expected variant, and how much of that is damaged (D5302). */
@@ -67,6 +69,17 @@ export const processReturnBodySchema = z.strictObject({
   notes: orderCommentRequestSchema.shape.body.optional(),
 });
 export type ProcessReturnBody = z.output<typeof processReturnBodySchema>;
+
+/** The body that prices an exchange: the new order, and which units of the first one come back (D5319). */
+export const exchangeQuoteBodySchema = duplicateOrderRequestSchema.extend({ returned: chosenUnitsSchema });
+export type ExchangeQuoteBody = z.output<typeof exchangeQuoteBodySchema>;
+
+/** The body that places an exchange: the same, with the total and the credit staff were shown (R13). */
+export const exchangeOrderBodySchema = exchangeQuoteBodySchema.extend({
+  total: z.int().min(0),
+  credit: z.int().min(0),
+});
+export type ExchangeOrderBody = z.output<typeof exchangeOrderBodySchema>;
 
 /** Where every expected unit of a bulk goes (D5306). */
 export const BULK_RETURN_OUTCOMES = ['restock', 'damaged'] as const;
@@ -125,6 +138,9 @@ export const EXCHANGE_REASONS = [
 ] as const;
 export type ExchangeReason = (typeof EXCHANGE_REASONS)[number];
 
+/** The code that refuses an exchange for `reason` (409). */
+export const exchangeErrorCodeOf = <R extends ExchangeReason>(reason: R) => `returns.exchange-${reason}` as const;
+
 /** Why nothing can come back of an order now, or `ok`. */
 export type ReturnableStatus = 'ok' | Extract<ExchangeReason, 'not-delivered' | 'in-progress' | 'nothing-left'>;
 
@@ -145,4 +161,23 @@ export interface ReturnableItem {
 export interface ReturnableOrderView {
   readonly status: ReturnableStatus;
   readonly items: readonly ReturnableItem[];
+}
+
+/** One line of an order that staff may choose to exchange, with the units that can still come back. */
+export interface ExchangeableItem {
+  readonly itemId: string;
+  readonly productId: string | null;
+  readonly variantId: string;
+  /** Null for a variant deleted since. */
+  readonly label: string | null;
+  readonly quantity: number;
+  /** The price one unit was placed at, after line offers, whole DZD. */
+  readonly unitPrice: number;
+}
+
+/** What an exchange would cost, beside the new order's own totals, whole DZD (D5307). */
+export interface ExchangeAmounts {
+  readonly credit: number;
+  readonly collect: number;
+  readonly owed: number;
 }
