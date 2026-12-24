@@ -1,0 +1,32 @@
+import { carrierIdSchema } from '@cod/shared';
+import { z } from 'zod';
+
+/** `GET shared/wilayas/`: pairs of the wilaya's number and name. */
+export const wilayaList = z.array(z.tuple([z.number().int(), z.string()]));
+
+/** `GET shared/communes/?wilaya=`. */
+export const communeList = z.array(
+  z.object({ id: z.number().int(), wilaya: z.number().int(), name: z.string().min(1) }),
+);
+
+/** `GET stores/delivery_price/`. */
+export const deliveryPrice = z.object({ delivery_price: z.number() });
+
+/** `POST stores/orders/`; its `product_price` is without the delivery, so it is never compared with ours. */
+export const createdOrder = z.object({ id: carrierIdSchema, display_id: carrierIdSchema });
+
+/** `POST stores/product/`. */
+export const createdProduct = z.object({ id: carrierIdSchema });
+
+/** `GET stores/product`, read for the store its products are in. */
+export const productPage = z.object({ list: z.object({ results: z.array(z.object({ store: z.guid() })) }) });
+
+/** `PATCH shared/status/{id}/`. */
+export const statusChange = z.object({ new_status: z.number().int() });
+
+/** `GET stores/history_order/{id}`. */
+export const orderHistory = z.array(
+  z.object({ status: z.number().int(), created_at: z.iso.datetime({ offset: true }) }),
+);
+/** The changes of one order, in no promised order. */
+export type OrderHistory = z.output<typeof orderHistory>;
