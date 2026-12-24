@@ -35,7 +35,7 @@ function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   return (
     <TableRow>
       <TableCell className="break-words whitespace-normal">
-        {/* Its own block: left in the cell, the name takes the cell's `plaintext` bidi and leaves the start (#676). */}
+        {/* Its own block: directly in the cell, the name takes the cell's `plaintext` bidi and misses the start. */}
         <p>
           <span className="font-medium">
             {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
