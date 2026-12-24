@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { CARRIER_LIMITS, carrierIdSchema, type ParcelStatusEvent } from '@cod/shared';
+import { CARRIER_LIMITS, carrierIdSchema, carrierJsonOf, type ParcelStatusEvent } from '@cod/shared';
 import { z } from 'zod';
-import { jsonOf } from './answers';
 import { trackingStatusOf } from './statuses';
 
 /** The header that holds the lower-case hex HMAC-SHA-256 of the raw body (API-SOURCE.md, one source). */
@@ -66,7 +65,7 @@ export function eventsOf(
   rawBody: Uint8Array,
   utcOffset: string,
 ): { readonly events: readonly ParcelStatusEvent[]; readonly isWhole: boolean } {
-  const { data: body } = bodySchema.safeParse(jsonOf(rawBody));
+  const { data: body } = bodySchema.safeParse(carrierJsonOf(rawBody));
   if (body === undefined) return { events: [], isWhole: false };
   if (body.type !== STATUS_UPDATED) return { events: [], isWhole: true };
   const events = body.events.map((raw) => eventOf(raw, utcOffset)).filter((event) => event !== null);
@@ -75,7 +74,7 @@ export function eventsOf(
 
 /** The carrier's id of a webhook that brings one event; null for any other, which is known by its whole body. */
 export function singleEventIdOf(rawBody: Uint8Array): string | null {
-  const { data: body } = bodySchema.safeParse(jsonOf(rawBody));
+  const { data: body } = bodySchema.safeParse(carrierJsonOf(rawBody));
   if (body?.events.length !== 1) return null;
   return eventSchema.safeParse(body.events[0]).data?.event_id ?? null;
 }

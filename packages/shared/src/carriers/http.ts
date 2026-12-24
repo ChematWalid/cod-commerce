@@ -30,3 +30,13 @@ export interface CarrierCall {
   readonly signal: AbortSignal;
   readonly http: CarrierHttp;
 }
+
+/** The JSON of a carrier's body, or undefined, which no schema accepts, when it is not JSON. */
+export function carrierJsonOf(body: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    // Not JSON: the caller reports it as unreadable.
+    return undefined;
+  }
+}

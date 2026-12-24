@@ -1,3 +1,4 @@
+import type { AdapterOperation, CarrierApi, CreateGate } from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierAdapter,
@@ -21,18 +22,15 @@ import { createAnswer, verdictOf } from '../domain/create-answer';
 import { YALIDINE_FORM } from '../domain/form';
 import { labelUrlOf } from '../domain/label-url';
 import { payloadOf, type YalidineParcel } from '../domain/parcel-payload';
-import type { CreateGate } from '../domain/ports/create-gate.port';
-import type { Operation } from '../domain/ports/signals.port';
 import { isCancelled } from '../domain/statuses';
 import { eventsOf } from '../domain/webhook';
 import type { Destinations } from './destinations';
 import type { PriceReader } from './price-reader';
-import type { YalidineApi } from './yalidine-api';
 
 /** What {@link YalidineAdapter} works with. */
 export interface YalidineAdapterOptions {
   readonly system: string;
-  readonly api: YalidineApi;
+  readonly api: CarrierApi;
   readonly destinations: Destinations;
   readonly prices: PriceReader;
   readonly gate: CreateGate;
@@ -239,7 +237,7 @@ export class YalidineAdapter implements CarrierAdapter {
   }
 
   /** The typed errors were reported where they were made; anything else, such as our own database, is told here. */
-  private reportFault(error: unknown, operation: Operation): void {
+  private reportFault(error: unknown, operation: AdapterOperation): void {
     if (!(error instanceof DomainError)) this.options.api.unreadable(operation);
   }
 }

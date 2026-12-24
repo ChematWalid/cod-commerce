@@ -1,8 +1,8 @@
 import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROBLEMS_METRIC } from '../../domain/constants';
-import { seedProblems, yalidineSignals } from '../../infrastructure/yalidine.signals';
+import { ADAPTER_PROBLEMS_METRIC } from '../../../domain/adapter-kit';
+import { adapterSignals, seedProblems } from '../../../infrastructure/adapter-kit/adapter.signals';
 
 const PROBLEM = { system: 'yalidine', operation: 'create', problem: 'answer_unreadable', status: 400 } as const;
 
@@ -27,12 +27,12 @@ afterEach(() => {
 describe('the adapter signals', () => {
   it('counts a problem once by system, operation and problem, and logs the status beside them', () => {
     // Act
-    yalidineSignals.problem(PROBLEM);
+    adapterSignals.problem(PROBLEM);
 
     // Assert
     const labels = { carrier_system: 'yalidine', operation: 'create', problem: 'answer_unreadable' };
-    expect(added).toEqual([[PROBLEMS_METRIC, 1, labels]]);
-    expect(lines).toEqual([{ event: 'carrier_yalidine.problem', ...PROBLEM }]);
+    expect(added).toEqual([[ADAPTER_PROBLEMS_METRIC, 1, labels]]);
+    expect(lines).toEqual([{ event: 'carriers.adapter.problem', ...PROBLEM }]);
   });
 
   it('never lets a throwing meter reach the caller, and still logs', () => {
@@ -43,7 +43,7 @@ describe('the adapter signals', () => {
 
     // Act and assert
     expect(() => {
-      yalidineSignals.problem(PROBLEM);
+      adapterSignals.problem(PROBLEM);
       seedProblems('yalidine');
     }).not.toThrow();
     expect(lines).toHaveLength(1);
@@ -54,7 +54,7 @@ describe('the adapter signals', () => {
     seedProblems('yalidine');
 
     // Assert
-    expect(added).toHaveLength(24);
+    expect(added).toHaveLength(27);
     expect(added.every(([, value]) => value === 0)).toBe(true);
   });
 });
