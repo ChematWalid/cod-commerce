@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # The API part of scripts/evidence/P5.S5.sh: the experimental flag, a generic and a brand Ecotrack account, the refusals,
-# the price sync, then three parcels dispatched, validated, refreshed and labelled. Defines flag_api, accounts_api,
+# the price sync, then four parcels dispatched, validated, refreshed and labelled. Defines flag_api, accounts_api,
 # prices_api, parcels_api.
 # shortcut: the transcript, group, wait and label helpers come from P5.S4-api.sh, which only defines when sourced.
 # shellcheck source=P5.S4-api.sh
@@ -89,8 +89,8 @@ act() {
 
 parcels_api() {
   local f="$out/api/dispatch.md" name batch ids=() numbers=()
-  begin "$f" "POST /orders/dispatch with an Ecotrack account" "Three orders, three parcels at the (synthetic) carrier, waiting to be validated."
-  for name in 'Nour Belaid' 'Karim Messaoudi' 'Lina Haddad'; do
+  begin "$f" "POST /orders/dispatch with an Ecotrack account" "Four orders, four parcels at the (synthetic) carrier, waiting to be validated."
+  for name in 'Nour Belaid' 'Karim Messaoudi' 'Lina Haddad' 'Yacine Brahimi'; do
     new_order "$name" yes
     ids+=("$ORDER_ID"); numbers+=("$ORDER_NUMBER")
   done
@@ -98,7 +98,7 @@ parcels_api() {
   emit_rest "$f" "Dispatch: 202" POST /orders/dispatch "$(dispatch_body "${ACCOUNTS[ok]}" "${ids[@]}")"
   batch=$(js 'b.dispatchBatchId' "$work/b")
   wait_batch "$batch"
-  assert_js sent 'b.dispatchedOrders.length===3' "$work/b"
+  assert_js sent 'b.dispatchedOrders.length===4' "$work/b"
   emit_rest "$f" "The worker has created the parcels at the carrier" GET "/orders/dispatch/$batch" -
   ORDER_SENT=${ids[0]}
   rest GET "/orders/$ORDER_SENT/parcel" - "$owner" "$demo"; expect_status parcel 200
@@ -114,6 +114,21 @@ parcels_api() {
   emit_rest "$out/api/refresh.md" "One parcel afterwards" GET "/orders/tracking/$ORDER_SENT" -
   labels_api
   ORDER_NUMBERS=$(ids_json "${numbers[@]}")
+  gone_api "${ids[3]}"; ORDER_GONE=${numbers[3]}
 }
 
-write_facts() { printf '{"channelToken":"%s","orders":%s}' "$demo" "$ORDER_NUMBERS" >"$work/facts.json"; }
+# The scheduled poll itself asks the last time; the earlier answers, six hours apart, are set in the database.
+gone_api() {
+  local f="$out/api/gone-at-carrier.md" deadline=$((SECONDS + SETTLE_SECONDS + 120)) last
+  begin "$f" "GET /orders/tracking/:id of a parcel the carrier no longer has" "The merchant deleted it on the carrier's own site. The poller has heard \"no such parcel\" several times, and hears it once more."
+  last=$(node -p 'require("./plugins/tracking/data/poll-schedule.json").unknown.answers - 1')
+  emit_rest "$f" "Before the last answer: still followed" GET "/orders/tracking/$1" -
+  sql_one "UPDATE parcel SET \"unknownChecks\" = $last, \"nextCheckAt\" = NULL WHERE \"codOrderId\" = $1" >/dev/null
+  until rest GET "/orders/tracking/$1" - "$owner" "$demo" && [[ "$(js 'b.carrierDeletedAt!==null' "$work/b")" == true ]]; do
+    ((SECONDS < deadline)) || fail "the poll did not mark the parcel: $(command cat "$work/b")"
+    sleep 5
+  done
+  emit_rest "$f" "After it: no longer at the carrier, and not asked for again" GET "/orders/tracking/$1" -
+}
+
+write_facts() { printf '{"channelToken":"%s","orders":%s,"gone":"%s"}' "$demo" "$ORDER_NUMBERS" "$ORDER_GONE" >"$work/facts.json"; }

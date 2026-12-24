@@ -10,7 +10,11 @@ describe('trackedRowOf', () => {
     ['an exchange', 1_500],
     ['an exchange its credit covers', 0],
   ])('shows the cash the courier collects for %s', (_case, collect) => {
-    const row = trackedRowOf({ ...ITEM, collect }, undefined, null, new Map());
+    const row = trackedRowOf({ ...ITEM, collect }, undefined, {
+      carrier: null,
+      labels: new Map(),
+      carrierDeletedAt: null,
+    });
 
     expect(row.total).toBe(collect);
   });

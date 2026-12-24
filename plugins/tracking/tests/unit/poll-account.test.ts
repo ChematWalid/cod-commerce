@@ -6,6 +6,7 @@ import {
   POLL_CALLS_PER_RUN,
   POLL_FAILURES_PER_RUN,
   POLL_PARCELS_PER_RUN,
+  POLL_UNKNOWN_ANSWERS,
 } from '../../domain/poll-schedule';
 import type { PollAnswer, PollMark } from '../../domain/ports/poll.port';
 
@@ -18,13 +19,16 @@ interface Parcel {
   readonly trackingNumber: string;
   trackingStatus: TrackingStatus;
   readonly failedChecks: number;
+  unknownChecks: number;
 }
-const parcelOf = (id: number, failedChecks = 0): Parcel => ({
+const parcelOf = (id: number, failedChecks = 0, unknownChecks = 0): Parcel => ({
   id: String(id),
   trackingNumber: `T-${String(id)}`,
   trackingStatus: 'to-desk',
   failedChecks,
+  unknownChecks,
 });
+const UNKNOWN = { status: null, rawStatus: '', isUnknown: true } as const;
 const says = (id: number, over: Partial<ParcelStatusEvent> = {}): ParcelStatusEvent => ({
   trackingNumber: `T-${String(id)}`,
   status: 'in-transit',
@@ -109,7 +113,12 @@ describe('the poll of one account', () => {
 
     // Assert: the second parcel, asked about in vain before, has a question of its own.
     expect(seen).toEqual(['asked answered none', 'moved', 'asked answered none', 'same']);
-    expect(marks.get('1')).toEqual({ nextCheckAt: expect.any(Date) as Date, lastCheckedAt: NOW, failedChecks: 0 });
+    expect(marks.get('1')).toEqual({
+      nextCheckAt: expect.any(Date) as Date,
+      lastCheckedAt: NOW,
+      failedChecks: 0,
+      unknownChecks: 0,
+    });
     expect(secondsTo(marks.get('1'))).toBe(1800);
     expect(marks.get('2')?.failedChecks).toBe(0);
   });
@@ -125,6 +134,64 @@ describe('the poll of one account', () => {
     expect(seen).toEqual(['asked answered none', 'moved', 'gone']);
     expect(marks.get('1')?.nextCheckAt).toBeNull();
     expect(marks.get('2')).toMatchObject({ nextCheckAt: null, carrierDeletedAt: NOW });
+  });
+
+  it('takes a parcel for gone only once its carrier has said often enough that it has none', async () => {
+    // Arrange
+    const last = POLL_UNKNOWN_ANSWERS - 1;
+    const { run, marks, seen } = world(
+      [parcelOf(1), parcelOf(2, 0, last - 1), parcelOf(3, 0, last)],
+      answered(says(1, UNKNOWN), says(2, UNKNOWN), says(3, UNKNOWN)),
+    );
+
+    // Act
+    await run();
+
+    // Assert
+    expect(seen).toEqual(['asked answered none', 'unknown', 'unknown', 'gone']);
+    expect(marks.get('1')).toMatchObject({ unknownChecks: 1, failedChecks: 0 });
+    expect(marks.get('1')?.carrierDeletedAt).toBeUndefined();
+    expect(secondsTo(marks.get('1'))).toBe(21_600);
+    expect(marks.get('2')?.carrierDeletedAt).toBeUndefined();
+    expect(marks.get('3')).toMatchObject({ nextCheckAt: null, carrierDeletedAt: NOW });
+  });
+
+  it('counts from what it is now when news of the parcel came while the carrier was asked', async () => {
+    // Arrange
+    const parcel = parcelOf(1, 0, POLL_UNKNOWN_ANSWERS - 1);
+    const { run, marks } = world([parcel], () => {
+      parcel.unknownChecks = 0;
+      return answered(says(1, UNKNOWN));
+    });
+
+    // Act
+    await run();
+
+    // Assert
+    expect(marks.get('1')).toMatchObject({ unknownChecks: 1 });
+    expect(marks.get('1')?.carrierDeletedAt).toBeUndefined();
+  });
+
+  it('starts counting again when the carrier has the parcel after all', async () => {
+    const { run, marks } = world([parcelOf(1, 0, POLL_UNKNOWN_ANSWERS - 1)], answered(says(1)));
+
+    await run();
+
+    expect(marks.get('1')).toMatchObject({ unknownChecks: 0, nextCheckAt: expect.any(Date) as Date });
+  });
+
+  it.each<[string, PollAnswer]>([
+    ['an outage', { kind: 'failed', why: 'unavailable' }],
+    ['a pause', { kind: 'paused', seconds: 90, why: 'rate_limited' }],
+    ['an answer without the parcel', answered()],
+  ])('never counts %s as "no such parcel"', async (_name, answer) => {
+    const { run, marks } = world([parcelOf(1, 0, POLL_UNKNOWN_ANSWERS - 1)], answer);
+
+    await run();
+
+    expect(marks.get('1')?.nextCheckAt).not.toBeNull();
+    expect(marks.get('1')).not.toHaveProperty('unknownChecks');
+    expect(marks.get('1')).not.toHaveProperty('carrierDeletedAt');
   });
 
   it('checks a parcel the answer leaves out later and later, and never takes it for gone', async () => {

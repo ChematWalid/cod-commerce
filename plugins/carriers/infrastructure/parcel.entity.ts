@@ -150,7 +150,11 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   failedChecks!: number;
 
-  /** When the carrier said it cancelled the parcel or has none under this number: it is not asked for again. */
+  /** How often the carrier said it has no such parcel since it last told anything of it. */
+  @Column({ type: 'integer', default: 0 })
+  unknownChecks!: number;
+
+  /** When the carrier cancelled the parcel, or had said often enough that it has none: it is not asked for again. */
   @Column({ type: 'timestamptz', nullable: true })
   carrierDeletedAt!: Date | null;
 }

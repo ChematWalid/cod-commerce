@@ -140,6 +140,14 @@ msgid "tracking.late"
 msgstr "متأخر"
 
 #. js-lingui-explicit-id
+msgid "tracking.gone"
+msgstr "لم يعد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.gone-hint"
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، لذلك توقّف التحقق من حالته. تواصلوا مع الشركة. إن كان الطرد موجودًا فاستعملوا «تحديث الحالة» لمتابعته من جديد، وإلا فاستعملوا «إلغاء الإرسال» إن كان متاحًا ثم أعيدوا إرسال الطلب."
+
+#. js-lingui-explicit-id
 msgid "tracking.has-notes"
 msgstr "ملاحظات المندوب"
 

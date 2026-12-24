@@ -91,6 +91,8 @@ export class ApplyParcelEventService {
       // Under the lock, so two polls that heard the same change apply it once.
       if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
       if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return 'duplicate';
+      // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
+      if (input.source === 'carrier') await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0 });
       return this.judged({ tx, parcel, input });
     });
   }
@@ -141,7 +143,7 @@ export class ApplyParcelEventService {
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {
     const { tx, parcel, input } = held;
     // A parcel that moves is at the carrier, whatever was heard before, so it is polled again.
-    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null };
+    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };

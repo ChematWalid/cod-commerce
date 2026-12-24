@@ -18,6 +18,7 @@ const schedule = z
   .strictObject({
     checkEverySeconds: z.record(z.enum(moving), positive),
     backoff: z.strictObject({ firstSeconds: positive, maxSeconds: positive }),
+    unknown: z.strictObject({ answers: positive.min(2), everySeconds: positive }),
     claimSeconds: positive,
     batchParcels: positive,
     parcelsPerRun: positive,
@@ -33,6 +34,8 @@ export const POLL_PARCELS_PER_RUN = schedule.parcelsPerRun;
 export const POLL_CALLS_PER_RUN = schedule.callsPerRun;
 /** How many questions in vain end a run: past that, it is the carrier and not one of the parcels. */
 export const POLL_FAILURES_PER_RUN = schedule.failuresPerRun;
+/** How many times in a row a carrier must say that it has no such parcel before we believe it. */
+export const POLL_UNKNOWN_ANSWERS = schedule.unknown.answers;
 /** How long a run keeps the parcels it asks about; past it, a run that died is made up for. */
 export const POLL_CLAIM_MS = schedule.claimSeconds * MS_PER_SECOND;
 
@@ -51,6 +54,9 @@ export function backoffOf(failedChecks: number, now: Date, random: number): Date
   const { firstSeconds, maxSeconds } = schedule.backoff;
   return after(now, Math.min(firstSeconds * BACKOFF_FACTOR ** Math.max(failedChecks - 1, 0), maxSeconds), random);
 }
+
+/** When a parcel its carrier does not know is asked for again: late enough that one outage gives one such answer. */
+export const unknownCheckOf = (now: Date, random: number): Date => after(now, schedule.unknown.everySeconds, random);
 
 /** When a carrier that asked for a pause of `seconds` is asked again. */
 export const pauseOf = (seconds: number, now: Date, random: number): Date => after(now, seconds, random);

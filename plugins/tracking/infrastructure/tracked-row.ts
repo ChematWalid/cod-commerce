@@ -29,12 +29,19 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
   };
 }
 
-/** One list item of intake's, its parcel copies and the two reads beside it, as the tracking page shows it. */
+/** What is read beside the order of a row. */
+export interface ReadBeside {
+  readonly carrier: CarrierShipment | null;
+  readonly labels: Awaited<ReturnType<LabelStatuses['shown']>>;
+  /** When the carrier of the order's live parcel no longer had it. */
+  readonly carrierDeletedAt: Date | null;
+}
+
+/** One list item of intake's, its parcel copies and the reads beside it, as the tracking page shows it. */
 export function trackedRowOf(
   item: CodOrderListItem,
   order: CodOrderForDispatch | undefined,
-  carrier: CarrierShipment | null,
-  labels: Awaited<ReturnType<LabelStatuses['shown']>>,
+  { carrier, labels, carrierDeletedAt }: ReadBeside,
 ): TrackingRow {
   const label = labels.get(item.tracking?.labelStatusId ?? '');
   return {
@@ -51,6 +58,7 @@ export function trackedRowOf(
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
+    carrierDeletedAt: isoOf(carrierDeletedAt),
     labelStatus: label === undefined ? null : { id: label.id, name: label.name, color: label.color },
   };
 }

@@ -48,7 +48,13 @@ export interface TrackedParcels {
   update(
     scope: TenantScope,
     id: string,
-    patch: { trackingStatus?: TrackingStatus; lastEventAt?: Date; rawStatus?: string; carrierDeletedAt?: null },
+    patch: {
+      trackingStatus?: TrackingStatus;
+      lastEventAt?: Date;
+      rawStatus?: string;
+      carrierDeletedAt?: null;
+      unknownChecks?: 0;
+    },
   ): Promise<void>;
 }
 

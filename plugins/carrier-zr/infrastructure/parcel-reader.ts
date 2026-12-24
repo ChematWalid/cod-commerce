@@ -1,11 +1,24 @@
 import type { CarrierApi } from '@cod/plugin-carriers';
-import type { CarrierAccountView, CarrierCall, ParcelRef, ParcelStatusEvent } from '@cod/shared';
+import {
+  type CarrierAccountView,
+  type CarrierCall,
+  carrierJsonOf,
+  DomainError,
+  type ParcelRef,
+  type ParcelStatusEvent,
+} from '@cod/shared';
 import { type CarrierParcelRow, madeParcel, parcelList, parcelRow, rowList, workflowList } from '../domain/answers';
-import { LIST_PAGE_SIZE, REFERENCE_TTL_MS } from '../domain/constants';
+import { LIST_PAGE_SIZE, REFERENCE_TTL_MS, UNKNOWN_CHECKS_MAX } from '../domain/constants';
 import { accepted } from '../domain/outcomes';
 import { eventsOfParcel, parcelSnapshot } from '../domain/parcel-events';
 import { stateIdOf } from '../domain/parcel-states';
+import { isNoSuchParcel, problemTitleOf } from '../domain/problems';
 import { isWaiting } from '../domain/statuses';
+
+const unknownParcel = ({ trackingNumber }: ParcelRef): ParcelStatusEvent => ({
+  ...{ trackingNumber, status: null, rawStatus: '', occurredAt: new Date().toISOString(), eventKey: 'unknown' },
+  isUnknown: true,
+});
 
 /** Everything the adapter reads about parcels; it changes nothing at the carrier. */
 export class ParcelReader {
@@ -58,20 +71,41 @@ export class ParcelReader {
     return stateIdOf((await this.api.remember(account, kept, call)).items, name);
   }
 
-  /** Where these parcels are now; one the carrier does not list has no event. */
+  /** Where these parcels are now, or that the carrier has none; one it only leaves out of its list has no event. */
   async events(
     account: CarrierAccountView,
     parcels: readonly ParcelRef[],
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]> {
     const numbers = new Set(parcels.map(({ trackingNumber }) => trackingNumber));
+    const unlisted = new Set(numbers);
     const read = (await this.search(account, numbers, call)).map((item) => {
       const { data: parcel } = parcelSnapshot.safeParse(item);
-      const isAsked = parcel !== undefined && numbers.has(parcel.trackingNumber);
-      return isAsked ? eventsOfParcel(parcel) : { events: [], isWhole: false };
+      if (parcel === undefined || !numbers.has(parcel.trackingNumber)) return { events: [], isWhole: false };
+      unlisted.delete(parcel.trackingNumber);
+      return eventsOfParcel(parcel);
     });
     if (read.some(({ isWhole }) => !isWhole)) this.api.unreadable('statuses');
-    return read.flatMap(({ events }) => events);
+    const events = read.flatMap((part) => part.events);
+    // Another login never had the parcel, so its "not found" proves nothing.
+    const doubtful = parcels.filter((parcel) => parcel.isSameLogin === true && unlisted.has(parcel.trackingNumber));
+    for (const parcel of doubtful.slice(0, UNKNOWN_CHECKS_MAX)) {
+      if (await this.isUnknown(account, parcel, call)) events.push(unknownParcel(parcel));
+    }
+    return events;
+  }
+
+  /** Whether the carrier, asked for this parcel alone, says that it has none. */
+  private async isUnknown(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
+    const path = `parcels/${encodeURIComponent(parcel.carrierParcelId ?? parcel.trackingNumber)}`;
+    try {
+      const { status, body } = await this.api.send(account, { method: 'GET', path }, call);
+      return isNoSuchParcel(status, problemTitleOf(status, carrierJsonOf(body)));
+    } catch (error: unknown) {
+      // Where the other parcels are is read, and this one is asked for again later.
+      if (error instanceof DomainError) return false;
+      throw error;
+    }
   }
 
   /** These parcels as the carrier has them, by tracking number; one it does not list, or lists unreadably, is missing. */
