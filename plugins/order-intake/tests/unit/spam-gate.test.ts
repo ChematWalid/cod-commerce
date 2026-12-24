@@ -11,8 +11,6 @@ const intakeWith = (overrides: Partial<SpamGateInput>): SpamGateInput => ({
   scope: SCOPE,
   draft: aDraft(),
   holdReasons: [],
-  signals: [],
-  clientIp: '198.51.100.7',
   receivedAt: new Date('2026-12-01T10:00:00Z'),
   ...overrides,
 });
@@ -30,16 +28,12 @@ const evaluatorAnswering = (verdict: SpamGateVerdict): SpamGate & { asked: SpamG
 };
 
 describe('the default spam gate (D3411)', () => {
-  it('default gate holds on any hold reason and accepts on signals only', async () => {
+  it('default gate holds on any hold reason and accepts without one', async () => {
     // Arrange
     const gate = new DefaultSpamGate();
 
     // Act
     const held = await gate.evaluate(A_CONTEXT, intakeWith({ holdReasons: ['RATE_LIMIT_DEVICE', 'TURNSTILE_FAILED'] }));
-    const signalled = await gate.evaluate(
-      A_CONTEXT,
-      intakeWith({ signals: ['TURNSTILE_MISSING', 'TURNSTILE_UNAVAILABLE'] }),
-    );
     const clean = await gate.evaluate(A_CONTEXT, intakeWith({}));
 
     // Assert
@@ -48,7 +42,6 @@ describe('the default spam gate (D3411)', () => {
       reasons: [{ code: 'RATE_LIMIT_DEVICE' }, { code: 'TURNSTILE_FAILED' }],
       device: null,
     });
-    expect(signalled).toEqual({ verdict: 'accept' });
     expect(clean).toEqual({ verdict: 'accept' });
   });
 });

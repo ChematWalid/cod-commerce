@@ -1,4 +1,5 @@
 import {
+  BUYER_PHONE_FORMAT,
   type HeldDevice,
   type HeldOrderRecord,
   type HoldReason,
@@ -87,3 +88,9 @@ export function heldOrderRecordOf(row: IntakeHoldRow): HeldOrderRecord {
     device: row.device,
   };
 }
+
+/** `0555…`, `213555…`, `+213 555…` and `00213 555…` all name the digits after the country or trunk prefix. */
+const PHONE_PREFIX = new RegExp(`^(?:(?:00)?${BUYER_PHONE_FORMAT.countryCode}|${BUYER_PHONE_FORMAT.trunkPrefix})`, 'u');
+
+/** The phone digits a held-order search names, as they appear inside the stored E.164 number. */
+export const searchedPhoneDigits = (search: string): string => search.replace(/\D/gu, '').replace(PHONE_PREFIX, '');

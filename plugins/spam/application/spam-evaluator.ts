@@ -81,6 +81,7 @@ export class SpamEvaluator {
   /** The device's counts with this submit, or `null` when velocity is unavailable (already logged, fail open). */
   private velocityOf(tenant: TenantScope, { draft, receivedAt }: SpamGateInput): Promise<DeviceVelocity | null> {
     return this.ports.velocity.record(tenant, {
+      submitId: draft.quoteToken,
       deviceKey: draft.deviceId,
       phoneE164: draft.orderClient.phone,
       provinceCode: draft.orderClient.provinceCode,

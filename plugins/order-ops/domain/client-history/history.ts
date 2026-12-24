@@ -20,7 +20,7 @@ export interface HistorySubject {
   readonly isMasked: boolean;
 }
 
-/** A history the caller may not read: a phone that is not the order's, or a masked order (D4305). */
+/** A history the caller may not read: a masked order (D4305). */
 export class ClientHistoryRefusedError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.CLIENT_HISTORY_REFUSED;
   constructor() {
@@ -29,14 +29,12 @@ export class ClientHistoryRefusedError extends DomainError {
 }
 
 /**
- * Checks a history may be read for `subject`; a `phone` the caller names must be the order's own, so a caller can
- * never count the orders of a phone they choose.
+ * Checks a history may be read for `subject`.
  *
- * @throws {ClientHistoryRefusedError} for a masked order or another phone.
+ * @throws {ClientHistoryRefusedError} for a masked order.
  */
-export function assertHistoryReadable(subject: HistorySubject, phone: string | undefined): void {
+export function assertHistoryReadable(subject: HistorySubject): void {
   if (subject.isMasked) throw new ClientHistoryRefusedError();
-  if (phone !== undefined && phone !== subject.phoneE164) throw new ClientHistoryRefusedError();
 }
 
 /** The counts of `byStatus` as the API reads them: a partial delivery counts as delivered (ADR 0009 §2). */

@@ -1,8 +1,8 @@
 import { QueryFailedError } from 'typeorm';
 
-/** Postgres' unique-violation code. */
+/** Postgres' code for a unique violation. */
 const UNIQUE_VIOLATION = '23505';
 
-/** True when a unique index refused the write: a concurrent writer added the same entry first. */
+/** Whether `error` is Postgres refusing a row that breaks a unique index. */
 export const isUniqueViolation = (error: unknown): boolean =>
   error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;

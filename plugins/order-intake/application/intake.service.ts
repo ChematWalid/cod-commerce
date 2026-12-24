@@ -169,8 +169,6 @@ export class IntakeService {
       scope,
       draft,
       holdReasons: screening.holdReasons,
-      signals: screening.signals,
-      clientIp: signals.client.ip,
       receivedAt: signals.receivedAt,
     });
   }

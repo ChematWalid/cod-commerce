@@ -1,19 +1,13 @@
-import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
+import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
-
-/** Postgres' unique-violation code. */
-const UNIQUE_VIOLATION = '23505';
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
 
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
@@ -68,7 +62,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]> {
     const { askedBefore, answeredBefore, since, limit, numbers } = query;
-    // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
+    // On the partial index `parcel_unconfirmed`.
     const asked = tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)

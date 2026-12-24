@@ -27,7 +27,7 @@ import {
   type OrderReachPort,
 } from '../application/ports/customers-api.port';
 import { CUSTOMERS_SIGNALS, type CustomersSignals } from '../application/ports/customers-signals.port';
-import { logBlockCancelFailure, logBlocked } from './customer-block-log';
+import { logBlockCancelFailure, logBlockAuditFailure, logBlocked } from './customer-block-log';
 import { CustomerActivityAdapter } from './customer-activity.adapter';
 import { CustomerExportFilesAdapter } from './customer-export-files.adapter';
 import { TypeOrmCustomerReads } from './customer-read.repository';
@@ -115,6 +115,7 @@ export const CUSTOMERS_API_PROVIDERS: Provider[] = [
         cancelCap: BLOCK_CANCEL_INLINE_MAX,
         onCancelFailure: logBlockCancelFailure,
         onBlocked: logBlocked,
+        onAuditFailure: logBlockAuditFailure,
       }),
     inject: [
       CUSTOMER_READS,

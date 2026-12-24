@@ -45,7 +45,7 @@ const standingOf = (record: CustomerRecord) => ({
  */
 export function detailOf(
   record: CustomerRecord,
-  sees: CustomerSight & { readonly block: boolean },
+  sees: CustomerSight & { readonly block: boolean; readonly editNote: boolean },
   parts: CustomerOrderParts,
 ): CustomerDetailView {
   const seesPhone = sees.phone;
@@ -62,6 +62,7 @@ export function detailOf(
     internalNote: record.internalNote,
     ...(sees.standing ? standingOf(record) : {}),
     mayBlock: sees.block,
+    mayEditNote: sees.editNote,
     ...parts,
   };
 }

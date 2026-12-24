@@ -1,4 +1,4 @@
-import type { IntakeHoldReason, IntakeSignalFlag } from '../intake/signals';
+import type { IntakeHoldReason } from '../intake/signals';
 import type { PublicOrderDraft } from '../intake/order-draft';
 import type { StoreId } from '../tenancy/tenant-context';
 import type { TenantScope } from '../tenancy/tenant-scope';
@@ -42,15 +42,13 @@ export interface SpamGateScope extends TenantScope {
 }
 
 /**
- * What the spam gate weighs for one verified submit: the store, the draft, the screening's hold reasons and signals,
- * the buyer IP the storefront signed (`null` when none) and when intake received it.
+ * What the spam gate weighs for one verified submit: the store, the draft, the screening's hold reasons and when
+ * intake received it.
  */
 export interface SpamGateInput {
   readonly scope: SpamGateScope;
   readonly draft: PublicOrderDraft;
   readonly holdReasons: readonly IntakeHoldReason[];
-  readonly signals: readonly IntakeSignalFlag[];
-  readonly clientIp: string | null;
   readonly receivedAt: Date;
 }
 

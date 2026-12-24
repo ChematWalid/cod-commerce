@@ -23,16 +23,26 @@ export interface LabelReads {
 /** The carriers' own labels. Worker only: each one is a request to a carrier. */
 export interface CarrierLabels {
   /**
-   * The PDF of each parcel, by its reference.
+   * The PDF of each parcel, by its reference; null for one that is larger than we print.
    *
    * @throws {TrackingRefusalError} `carrier-label-unavailable` when a carrier will not give one; any other error may pass.
    */
-  fetch(scope: TenantScope, refs: readonly CarrierLabelRef[]): Promise<ReadonlyMap<string, Uint8Array>>;
+  fetch(scope: TenantScope, refs: readonly CarrierLabelRef[]): Promise<ReadonlyMap<string, Uint8Array | null>>;
+}
+
+/** One place in the PDF. */
+export interface LabelSheet {
+  readonly label: ParcelLabel;
+  /** The carrier's PDF to print instead of our label; null when it was refused; absent when the label is ours. */
+  readonly carrierPdf?: Uint8Array | null;
 }
 
 export interface LabelRenderer {
-  /** One PDF in order: a page per label of ours, and the pages of a carrier's PDF. */
-  render(labels: readonly (ParcelLabel | Uint8Array)[]): Promise<Uint8Array>;
+  /**
+   * One PDF in order: a page per label of ours, the pages of a carrier's PDF, and a page that says so for each carrier's
+   * PDF that cannot be printed; `refused` is how many those are.
+   */
+  render(sheets: readonly LabelSheet[]): Promise<{ readonly pdf: Uint8Array; readonly refused: number }>;
 }
 
 /** The private bucket's label files, one per job. */

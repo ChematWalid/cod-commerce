@@ -2,9 +2,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { type CarrierCallFailure, CarrierCalls, CarrierWorkerScopes } from '@cod/plugin-carriers';
 import { type TenantScope, TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { CARRIER_LABELS_WAIT_MS } from '../../domain/constants';
+import { CARRIER_LABEL_BYTES_MAX, CARRIER_LABELS_BYTES_MAX, CARRIER_LABELS_WAIT_MS } from '../../domain/constants';
 import { TrackingRefusalError } from '../../domain/errors';
 import type { CarrierLabelRef, CarrierLabels } from '../../domain/ports/labels.port';
+import { labelRefused } from './label-refused.log';
 
 const MS_PER_SECOND = 1000;
 /** The failures only a person can end; after any other the queue's next run may succeed. */
@@ -24,6 +25,14 @@ export class CarrierLabelFault extends Error {
   }
 }
 
+/** The label, or null, reported, for one that is too large by itself or for what the job may still hold. */
+function printableOf(label: Uint8Array, bytesLeft: number): Uint8Array | null {
+  const bytes = label.byteLength;
+  if (bytes <= Math.min(CARRIER_LABEL_BYTES_MAX, bytesLeft)) return label;
+  labelRefused({ reason: bytes > CARRIER_LABEL_BYTES_MAX ? 'too_large' : 'job_too_large', bytes });
+  return null;
+}
+
 /** {@link CarrierLabels} through `CarrierCalls`, a parcel a call so that each PDF is known to be that parcel's. */
 @Injectable()
 export class CarrierLabelsAdapter implements CarrierLabels {
@@ -32,16 +41,22 @@ export class CarrierLabelsAdapter implements CarrierLabels {
     private readonly scopes: CarrierWorkerScopes,
   ) {}
 
-  async fetch({ businessId }: TenantScope, refs: readonly CarrierLabelRef[]): Promise<ReadonlyMap<string, Uint8Array>> {
+  async fetch(
+    { businessId }: TenantScope,
+    refs: readonly CarrierLabelRef[],
+  ): Promise<ReadonlyMap<string, Uint8Array | null>> {
     const scope = await this.scopes.of(businessId);
-    const files = new Map<string, Uint8Array>();
+    const files = new Map<string, Uint8Array | null>();
+    let bytesLeft = CARRIER_LABELS_BYTES_MAX;
     // shortcut: waits for the account's rate inside the one `documents` slot, a job per account if labels queue up
     let mayWaitMs = CARRIER_LABELS_WAIT_MS;
     for (const ref of refs) {
       while (!files.has(ref.parcel.reference)) {
         const answer = await this.ask(scope, ref);
         if (typeof answer !== 'number') {
-          files.set(ref.parcel.reference, answer);
+          const label = printableOf(answer, bytesLeft);
+          bytesLeft -= label?.byteLength ?? 0;
+          files.set(ref.parcel.reference, label);
           continue;
         }
         mayWaitMs -= answer;

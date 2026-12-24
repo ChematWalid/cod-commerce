@@ -1,9 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
-import { TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { Logger } from '@vendure/core';
 import { grayscale, PDFDocument, type PDFPage } from 'pdf-lib';
-import { TrackingRefusalError } from '../../domain/errors';
 import { code128B, isCode128B } from '../../domain/labels/code128';
 import { fitText, LINE_HEIGHT, type TextBox } from '../../domain/labels/fit-text';
 import layout from '../../domain/labels/label-layout.json';
@@ -13,9 +10,12 @@ import {
   labelTextsOf,
   moreItemsOf,
   type ParcelLabel,
+  UNPRINTABLE_LABEL,
 } from '../../domain/labels/label-model';
-import type { LabelRenderer } from '../../domain/ports/labels.port';
+import type { LabelRenderer, LabelSheet } from '../../domain/ports/labels.port';
 import { type FontPair, labelFontsOf } from './label-fonts';
+import { joinLabels } from './label-joiner';
+import { labelRefused } from './label-refused.log';
 
 type Align = 'start' | 'left' | 'right' | 'center';
 /** A box in points, its origin at the page's top left. */
@@ -89,52 +89,60 @@ function drawBarcode(page: PDFPage, value: string): void {
   });
 }
 
-/** The pages of a carrier's PDF, copied for `into`; one that is damaged or encrypted is no label, today or on a retry. */
-async function pagesOf(label: Uint8Array, into: PDFDocument): Promise<PDFPage[]> {
-  try {
-    const source = await PDFDocument.load(label);
-    return await into.copyPages(source, source.getPageIndices());
-  } catch (error: unknown) {
-    const { name: errorClass, message: said } = error instanceof Error ? error : { name: typeof error, message: '' };
-    // pdf-lib quotes the values it could not read, and the file is a buyer's label.
-    const message = said.replace(/".*"/gs, '"…"');
-    Logger.warn(JSON.stringify({ event: 'parcel.labels.pdf_unusable', errorClass, message }), 'Tracking');
-    throw new TrackingRefusalError(TRACKING_ERROR_CODES.CARRIER_LABEL_UNAVAILABLE);
-  }
+interface Fonts {
+  readonly regular: FontPair;
+  readonly bold: FontPair;
 }
 
-/** {@link LabelRenderer} with pdf-lib (D5210), one page a label of ours, a carrier's as they are; where everything goes is `label-layout.json` (D5211). */
+/**
+ * {@link LabelRenderer} with pdf-lib (D5210), one page a label of ours, a carrier's as they are; where everything goes is
+ * `label-layout.json` (D5211). A carrier's PDF is never read here but in a process of its own.
+ */
 @Injectable()
 export class PdfLabelRenderer implements LabelRenderer {
-  async render(labels: readonly (ParcelLabel | Uint8Array)[]): Promise<Uint8Array> {
-    const pdf = await PDFDocument.create();
-    const fonts = await labelFontsOf(pdf);
-    const { width, height } = layout.pageMm;
-    for (const label of labels) {
-      if (label instanceof Uint8Array) {
-        for (const page of await pagesOf(label, pdf)) pdf.addPage(page);
-        continue;
-      }
-      const page = pdf.addPage([points(width), points(height)]);
-      drawBarcode(page, label.trackingNumber);
+  async render(sheets: readonly LabelSheet[]): Promise<{ pdf: Uint8Array; refused: number }> {
+    const own = await PDFDocument.create();
+    const fonts = await labelFontsOf(own);
+    for (const { label, carrierPdf } of sheets) {
+      const page = own.addPage([points(layout.pageMm.width), points(layout.pageMm.height)]);
       write(page, fonts.bold, label.trackingNumber, { box: placed(layout.trackingNumber), align: 'center' });
-      const texts = labelTextsOf(label);
-      for (const field of FIELDS) {
-        this.drawField(page, fonts, field, texts[field]);
-        // Drawing is CPU work: let the worker's other jobs and lock renewals in between.
-        await setImmediate();
-      }
+      if (carrierPdf === undefined) await this.drawLabel(page, fonts, label);
+      else this.drawStandIn(page, fonts, label);
+      // Drawing is CPU work: let the worker's other jobs and lock renewals in between.
+      await setImmediate();
     }
-    return pdf.save();
+    const ours = await own.save();
+    const theirs = sheets.map(({ carrierPdf }) => carrierPdf ?? null);
+    // Those refused before they came here.
+    const missing = sheets.filter(({ carrierPdf }) => carrierPdf === null).length;
+    if (theirs.every((file) => file === null)) return { pdf: ours, refused: missing };
+    const { pdf, refused } = await joinLabels(ours, theirs);
+    for (const { index, reason, errorClass } of refused) {
+      labelRefused({ reason, errorClass, bytes: theirs[index]?.byteLength ?? 0 });
+    }
+    return { pdf, refused: missing + refused.length };
+  }
+
+  private async drawLabel(page: PDFPage, fonts: Fonts, label: ParcelLabel): Promise<void> {
+    drawBarcode(page, label.trackingNumber);
+    const texts = labelTextsOf(label);
+    for (const field of FIELDS) {
+      this.drawField(page, fonts, field, texts[field]);
+      await setImmediate();
+    }
+  }
+
+  /** The page of a carrier's label we could not print. No barcode: it must not go on a parcel. */
+  private drawStandIn(page: PDFPage, fonts: Fonts, label: ParcelLabel): void {
+    const { carrier, orderNumber } = labelTextsOf(label);
+    this.drawField(page, fonts, 'carrier', carrier);
+    this.drawField(page, fonts, 'orderNumber', orderNumber);
+    write(page, fonts.bold, UNPRINTABLE_LABEL.fr, { box: placed(layout.fields.address), align: 'start' });
+    write(page, fonts.bold, UNPRINTABLE_LABEL.ar, { box: placed(layout.fields.items), align: 'start' });
   }
 
   /** A heading in French on the left and Arabic on the right, and the value below. */
-  private drawField(
-    page: PDFPage,
-    fonts: { readonly regular: FontPair; readonly bold: FontPair },
-    field: LabelField,
-    text: string,
-  ): void {
+  private drawField(page: PDFPage, fonts: Fonts, field: LabelField, text: string): void {
     const data = layout.fields[field];
     const box = placed(data);
     const headingHeight = points(layout.headingHeightMm);

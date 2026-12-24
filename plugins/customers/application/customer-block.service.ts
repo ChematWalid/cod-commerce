@@ -9,14 +9,19 @@ import {
   type TenantScope,
   UNSHIPPED_STATES,
 } from '@cod/shared';
-import { CUSTOMERS_SPANS } from '../domain/constants';
+import { BLOCK_AUDIT_ATTEMPTS, CUSTOMERS_SPANS } from '../domain/constants';
 import { banAuthorityOf, type CustomerCaller } from '../domain/customer-reach';
 import type { CustomerRecord } from '../domain/customer-record';
-import { CustomersForbiddenError } from '../domain/errors';
+import { BlockAuditError, CustomersForbiddenError } from '../domain/errors';
 import { customerWithin } from './customer-access';
 import type { CustomerProjection } from './customer-projection.service';
 import type { BuyerBanPort, BuyerOrdersPort, CustomerTransactions } from './ports/customer-projection.port';
-import type { CustomerActivityPort, CustomerReadStore, OrderCancellerPort } from './ports/customers-api.port';
+import type {
+  CustomerActivity,
+  CustomerActivityPort,
+  CustomerReadStore,
+  OrderCancellerPort,
+} from './ports/customers-api.port';
 import type { BlockCancels, CustomersSignals } from './ports/customers-signals.port';
 
 /** What a block reads and writes through. */
@@ -34,6 +39,8 @@ export interface CustomerBlockPorts {
   readonly cancelCap: number;
   /** Called with an unshipped order whose cancel failed; the ban and the other cancels stand. */
   readonly onCancelFailure: (scope: TenantScope, codOrderId: string, error: unknown) => void;
+  /** Called when a ban or unban committed and its activity row could not be written; the entry is what was lost. */
+  readonly onAuditFailure: (scope: TenantScope, customerId: string, entry: CustomerActivity, error: unknown) => void;
   /** Called once a block is done, with its counts. */
   readonly onBlocked: (scope: TenantScope, customerId: string, outcome: CustomerBlockView) => void;
 }
@@ -56,8 +63,9 @@ export class CustomerBlockService {
         signals.blockEnded(outcome.created ? 'banned' : 'already_banned');
         return outcome;
       } catch (error: unknown) {
-        signals.blockEnded(error instanceof DomainError ? 'refused' : 'failed');
-        throw error;
+        if (!(error instanceof BlockAuditError))
+          signals.blockEnded(error instanceof DomainError ? 'refused' : 'failed');
+        throw error instanceof BlockAuditError ? error.cause : error;
       }
     });
   }
@@ -70,15 +78,12 @@ export class CustomerBlockService {
     const { created } = await this.ports.bans.ban(scope, banAuthorityOf(caller.reach), phone, body.reason);
     const cancels = body.alsoCancelUnshipped ? await this.cancelUnshipped(caller, phone, request) : NO_CANCELS;
     const outcome = { created, ...cancels };
-    await this.ports.transactions.run(scope, async (tx) => {
-      await this.ports.standings.banChanged(tx, phone);
-      await this.ports.activity.record(tx, {
-        action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED,
-        entityType: ACTIVITY_ENTITY_TYPES.CUSTOMER,
-        entityId: id,
-        summary: 'Customer blocked',
-        diff: { reason: body.reason, alsoCancelUnshipped: body.alsoCancelUnshipped, ...outcome },
-      });
+    await this.settle(scope, phone, {
+      action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED,
+      entityType: ACTIVITY_ENTITY_TYPES.CUSTOMER,
+      entityId: id,
+      summary: 'Customer blocked',
+      diff: { reason: body.reason, alsoCancelUnshipped: body.alsoCancelUnshipped, ...outcome },
     });
     this.ports.onBlocked(scope, id, outcome);
     return outcome;
@@ -89,17 +94,38 @@ export class CustomerBlockService {
     const { scope } = caller;
     const phone = (await this.writable(caller, id)).phoneE164;
     const unbanned = await this.ports.bans.unban(scope, banAuthorityOf(caller.reach), phone);
-    await this.ports.transactions.run(scope, async (tx) => {
-      await this.ports.standings.banChanged(tx, phone);
-      await this.ports.activity.record(tx, {
-        action: ACTIVITY_ACTIONS.CUSTOMER_UNBLOCKED,
-        entityType: ACTIVITY_ENTITY_TYPES.CUSTOMER,
-        entityId: id,
-        summary: 'Customer unblocked',
-        diff: { unbanned },
-      });
+    await this.settle(scope, phone, {
+      action: ACTIVITY_ACTIONS.CUSTOMER_UNBLOCKED,
+      entityType: ACTIVITY_ENTITY_TYPES.CUSTOMER,
+      entityId: id,
+      summary: 'Customer unblocked',
+      diff: { unbanned },
+    }).catch((error: unknown) => {
+      throw error instanceof BlockAuditError ? error.cause : error;
     });
     return { unbanned };
+  }
+
+  /**
+   * Re-reads the standing and records who changed the ban, after the ban committed: retried, and reported when every
+   * try fails, so a ban never stands unrecorded in silence.
+   * shortcut: not atomic with the ban, which spam commits itself; pass the row into spam's transaction if it must be.
+   */
+  private async settle(scope: TenantScope, phoneE164: string, entry: CustomerActivity): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.ports.transactions.run(scope, async (tx) => {
+          await this.ports.standings.banChanged(tx, phoneE164);
+          await this.ports.activity.record(tx, entry);
+        });
+        return;
+      } catch (error: unknown) {
+        if (attempt < BLOCK_AUDIT_ATTEMPTS) continue;
+        this.ports.onAuditFailure(scope, entry.entityId, entry, error);
+        this.ports.signals.blockEnded('audit_failed');
+        throw new BlockAuditError(error);
+      }
+    }
   }
 
   private mayBan(caller: CustomerCaller): boolean {

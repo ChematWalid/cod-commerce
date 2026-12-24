@@ -52,6 +52,17 @@ export class OtelCustomersSignals implements CustomersSignals {
     private readonly tracerOf: () => Tracer = () => trace.getTracer(CUSTOMERS_TRACER_NAME),
   ) {}
 
+  /**
+   * The series an alert takes `increase()` of start at 0: one that first appears at 1 shows no increase, so the first
+   * lost activity row or failed cancel would not notify.
+   */
+  onApplicationBootstrap(): void {
+    this.guard((on) => {
+      on.blocks.add(0, { outcome: 'audit_failed' });
+      on.blockCancels.add(0, { outcome: 'failed' });
+    });
+  }
+
   projectionEvent(outcome: ProjectionEventOutcome): void {
     this.guard((on) => {
       on.projectionEvents.add(1, { outcome });

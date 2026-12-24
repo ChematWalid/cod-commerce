@@ -89,6 +89,7 @@ The B and M references are the review amendments of `docs/roadmap/plans/P5.S1-pl
 | D5521 | **A refused deletion is checked with a second question** before the parcel counts as deleted. | The docs do not say what it means; believing it could free an order whose parcel is on its way. | One more request per such cancel. |
 | D5522 | **What a server answers is counted before it is read**, and at most 1,000 remarks of a parcel are looked at. | The merchant chooses the server, and the worker serves every business: 4 MB of bad entries filled its memory. | None known. |
 | D5523 | **The carrier's status word is stored with spaces for its underscores** ("en livraison"). | The merchant reads it below our own status. | None: words are compared without separators. |
+| D5526 | **Limits for carrier label files.** 1.5 MiB and 6 pages a label, 30 MiB a job (`plugins/tracking/domain/constants.ts`). They are read in a process of their own with its own memory and time limits. A label that cannot be printed costs itself only: a page of ours names the parcel, the job is `done` with `errorCode: tracking.carrier-label-unavailable`, and the dialog says so. | One label must not stop the others or the worker. | A carrier with larger labels needs a higher number. |
 
 ## P5.S7
 

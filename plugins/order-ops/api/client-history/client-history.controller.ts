@@ -18,8 +18,7 @@ export class ClientHistoryController {
 
   /**
    * `ClientHistory` of `?orderId`'s buyer, counted by the order's own phone across the business's stores; `latest` only
-   * the orders the caller may list. Another business's or an unreachable order is 404; a `?phone` other than the
-   * order's, or a masked order, 403.
+   * the orders the caller may list. Another business's or an unreachable order is 404; a masked order 403.
    */
   @Get('client-history')
   @requirePermission(P.view)

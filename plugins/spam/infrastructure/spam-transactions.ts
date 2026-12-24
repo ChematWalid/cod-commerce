@@ -1,10 +1,9 @@
-import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
+import { RequestTenantScope, TenantTransaction, isUniqueViolation } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SpamTransactionPort } from '../application/ports/spam-blocks.port';
 import { SpamEntryExistsError } from '../domain/errors';
 import { requestOf } from './request-of';
-import { isUniqueViolation } from './unique-violation';
 
 /**
  * {@link SpamTransactionPort} over tenancy's {@link TenantTransaction}: the work runs on the transaction's own

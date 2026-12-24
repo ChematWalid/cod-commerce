@@ -23,18 +23,34 @@ export interface CustomerProjectionPorts {
   readonly signals: Pick<CustomersSignals, 'rebuildBusiness' | 'rebuildRun'>;
   /** Epoch milliseconds, for the rebuild's time budget. */
   readonly now: () => number;
-  /** Called with a business whose rebuild failed; the others still run. */
-  readonly onRebuildFailure: (scope: TenantScope, error: unknown) => void;
+  /** Called with a business whose rebuild failed, at most once per run; the others still run. */
+  readonly onRebuildFailure: (scope: TenantScope, error: unknown, failedPhones: number) => void;
 }
 
 /** What an order event did: `skipped` when its order is not the business's (nothing to count). */
 export type ProjectionOutcome = 'applied' | 'skipped';
 
+/** The phones one business's rebuild could not recount. */
+interface PhoneFailures {
+  readonly phones: Set<string>;
+  firstError: unknown;
+}
+
+/** What one business's rebuild did. */
+export interface ScopeRebuild {
+  readonly phones: number;
+  readonly failedPhones: number;
+  /** The first phone's error, when one failed. */
+  readonly firstError: unknown;
+}
+
 /** What one rebuild of every business did. */
 export interface RebuildOutcome {
   businesses: number;
   phones: number;
+  /** Businesses with at least one phone, or their whole walk, failed. */
   failed: number;
+  failedPhones: number;
   /** True when the time budget ended the pass before the last business; the next run resumes after it. */
   stopped: boolean;
 }
@@ -68,7 +84,7 @@ export class CustomerProjection {
    * shortcut: a run that resumes does not go back to the businesses before its place, so they wait for the pass after.
    */
   async rebuildAll(budgetMs = Number.POSITIVE_INFINITY): Promise<RebuildOutcome> {
-    const outcome: RebuildOutcome = { businesses: 0, phones: 0, failed: 0, stopped: false };
+    const outcome: RebuildOutcome = { businesses: 0, phones: 0, failed: 0, failedPhones: 0, stopped: false };
     const deadline = this.ports.now() + budgetMs;
     let after = await this.ports.cursor.get();
     for (;;) {
@@ -91,49 +107,71 @@ export class CustomerProjection {
   }
 
   /**
-   * Every buyer phone of the scope's business, each in its own transaction; how many. Then every row the walk did not
-   * reach (a phone whose orders all moved to another number by a contact edit, D4714, or banned before any order),
-   * which a recount zeroes and strips of its contact unless it holds a ban or a note.
+   * Every buyer phone of the scope's business, each in its own transaction. Then every row the walk did not reach (a
+   * phone whose orders all moved to another number by a contact edit, D4714, or banned before any order), which a
+   * recount zeroes and strips of its contact unless it holds a ban or a note. A phone that fails is skipped, so one
+   * bad row never leaves the others stale.
    */
-  async rebuild(scope: TenantScope): Promise<number> {
+  async rebuild(scope: TenantScope): Promise<ScopeRebuild> {
     const since = new Date();
-    const withOrders = await this.walk((after) => this.ports.orders.phonesAfter(scope, after, PAGE), scope);
-    const left = await this.walk((after) => this.ports.customers.untouchedSince(scope, since, after, PAGE), scope);
-    return withOrders + left;
+    const failures: PhoneFailures = { phones: new Set(), firstError: undefined };
+    const withOrders = await this.walk((after) => this.ports.orders.phonesAfter(scope, after, PAGE), scope, failures);
+    const untouched = (after: string | null) => this.ports.customers.untouchedSince(scope, since, after, PAGE);
+    const left = await this.walk(untouched, scope, failures);
+    return { phones: withOrders + left, failedPhones: failures.phones.size, firstError: failures.firstError };
   }
 
-  /** Re-reads and recounts every phone `pageAfter` lists, a page at a time; how many. */
+  /** Re-reads and recounts every phone `pageAfter` lists, a page at a time; how many succeeded. */
   private async walk(
     pageAfter: (after: string | null) => Promise<readonly string[]>,
     scope: TenantScope,
+    failures: PhoneFailures,
   ): Promise<number> {
     let after: string | null = null;
     let phones = 0;
     for (;;) {
       const page = await pageAfter(after);
       for (const phone of page) {
-        await this.ports.transactions.run(scope, async (tx) => {
-          await this.ports.customers.lock(tx, phone);
-          await this.writeStanding(tx, phone);
-          await this.countOrders(tx, phone);
-        });
+        // A phone that failed in the first walk is still untouched, so the second lists it again.
+        if (!failures.phones.has(phone) && (await this.rebuildPhone(scope, phone, failures))) phones += 1;
       }
-      phones += page.length;
       if (page.length < PAGE) return phones;
       after = page.at(-1) ?? null;
+    }
+  }
+
+  private async rebuildPhone(scope: TenantScope, phone: string, failures: PhoneFailures): Promise<boolean> {
+    try {
+      await this.ports.transactions.run(scope, async (tx) => {
+        await this.ports.customers.lock(tx, phone);
+        await this.writeStanding(tx, phone);
+        await this.countOrders(tx, phone);
+      });
+      return true;
+    } catch (error: unknown) {
+      failures.phones.add(phone);
+      failures.firstError ??= error;
+      return false;
     }
   }
 
   private async rebuildOne(scope: TenantScope, outcome: RebuildOutcome): Promise<void> {
     outcome.businesses += 1;
     try {
-      outcome.phones += await this.rebuild(scope);
-      this.ports.signals.rebuildBusiness('rebuilt');
+      const { phones, failedPhones, firstError } = await this.rebuild(scope);
+      outcome.phones += phones;
+      outcome.failedPhones += failedPhones;
+      if (failedPhones > 0) this.rebuildFailed(scope, outcome, firstError, failedPhones);
+      else this.ports.signals.rebuildBusiness('rebuilt');
     } catch (error: unknown) {
-      outcome.failed += 1;
-      this.ports.signals.rebuildBusiness('failed');
-      this.ports.onRebuildFailure(scope, error);
+      this.rebuildFailed(scope, outcome, error, 0);
     }
+  }
+
+  private rebuildFailed(scope: TenantScope, outcome: RebuildOutcome, error: unknown, failedPhones: number): void {
+    outcome.failed += 1;
+    this.ports.signals.rebuildBusiness('failed');
+    this.ports.onRebuildFailure(scope, error, failedPhones);
   }
 
   private async recount(scope: TenantScope, phoneE164: string): Promise<void> {

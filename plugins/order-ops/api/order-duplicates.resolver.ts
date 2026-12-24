@@ -1,3 +1,4 @@
+import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -17,6 +18,7 @@ export class OrderDuplicatesResolver {
   /** The create form's live total in the active store (orders.create); writes nothing. */
   @Query()
   @requirePermission(P.create)
+  @RateLimit('order-reprice-ip')
   codOrderQuote(@Ctx() ctx: RequestContext, @Args('input') input: unknown): Promise<OrderTotals> {
     return withOrderOpsErrors(() => this.duplicates.quote(ctx, input));
   }

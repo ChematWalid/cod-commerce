@@ -58,25 +58,10 @@ describe('the shape of a client history (D4305)', () => {
     expect(history).toEqual({ orders: 11, delivered: 4, returned: 1, cancelled: 4, latest: [aLatest('1')] });
   });
 
-  it("refuses a masked order and a phone that is not the order's, and reads the order's own phone", () => {
-    // Act
-    const answers = [
-      [{ phoneE164: PHONE, isMasked: true }, undefined],
-      [{ phoneE164: PHONE, isMasked: false }, '+213555000999'],
-    ].map(([subject, phone]) => {
-      try {
-        assertHistoryReadable(subject as { phoneE164: string; isMasked: boolean }, phone as string | undefined);
-        return 'ok';
-      } catch (error: unknown) {
-        return (error as { code: string }).code;
-      }
-    });
-
-    // Assert
-    expect(answers).toEqual([C.CLIENT_HISTORY_REFUSED, C.CLIENT_HISTORY_REFUSED]);
+  it('refuses a masked order', () => {
     expect(() => {
-      assertHistoryReadable({ phoneE164: PHONE, isMasked: false }, PHONE);
-    }).not.toThrow();
+      assertHistoryReadable({ phoneE164: PHONE, isMasked: true });
+    }).toThrow(expect.objectContaining({ code: C.CLIENT_HISTORY_REFUSED }) as Error);
   });
 });
 
@@ -133,13 +118,5 @@ describe('ClientHistoryService', () => {
     // Assert
     expect([foreign, unassigned]).toEqual([C.ORDER_NOT_FOUND, C.ORDER_NOT_FOUND]);
     expect(history.reaches).toEqual([]);
-  });
-
-  it("refuses a phone other than the order's own", async () => {
-    // Act
-    const code = await codeOf(service.historyOf(caller, '1001', '+213555000999'));
-
-    // Assert
-    expect(code).toBe(C.CLIENT_HISTORY_REFUSED);
   });
 });

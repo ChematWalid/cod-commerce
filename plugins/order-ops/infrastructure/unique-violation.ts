@@ -1,8 +1,5 @@
+import { isUniqueViolation } from '@cod/plugin-tenancy';
 import type { DomainError } from '@cod/shared';
-import { QueryFailedError } from 'typeorm';
-
-/** Postgres' code for a unique violation. */
-const UNIQUE_VIOLATION = '23505';
 
 /**
  * Awaits `write`, turning a unique-index refusal into the domain error `toError` makes, so the driver error (which
@@ -12,8 +9,7 @@ export async function onUniqueViolation<T>(write: Promise<T>, toError: () => Dom
   try {
     return await write;
   } catch (error: unknown) {
-    const code = error instanceof QueryFailedError ? (error.driverError as { code?: unknown }).code : undefined;
-    if (code === UNIQUE_VIOLATION) throw toError();
+    if (isUniqueViolation(error)) throw toError();
     throw error;
   }
 }

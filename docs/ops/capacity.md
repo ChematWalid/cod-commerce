@@ -66,6 +66,7 @@ is killed by its own heap limit, with a stack trace, before the kernel's OOM kil
 |---|---|---|---|
 | api | 1000m | `--max-old-space-size=768` | P3.S5a image check (`scripts/ops/image-check.sh`), then staging |
 | worker | 1000m (`cpus: 1.0`) | `--max-old-space-size=768` | idem |
+| ↳ label reader | in the worker's | `--max-old-space-size=128` | a process per label job while it joins carriers' PDFs, seconds as a rule and at most 6 minutes: ≤ ~350 MB with its files; the kernel ends it before the worker |
 | storefront | 700m | `--max-old-space-size=512` | idem |
 | otel-collector | 150m | `memory_limiter` 120 MiB, spike 25 MiB | idem |
 
