@@ -128,7 +128,7 @@ same adapter call), and the address check of what a public name resolves to (in 
 
 | File | Endpoint |
 | --- | --- |
-$(for f in "$out"/api/*.md; do printf '| [\`api/%s\`](api/%s) | %s |\n' "$(basename "$f")" "$(basename "$f")" "$(command head -1 "$f" | command sed 's/^# //')"; done)
+$(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basename "$f")" "$(basename "$f")" "$(command head -1 "$f" | command sed 's/^# //')"; done)
 
 ## Screenshots
 

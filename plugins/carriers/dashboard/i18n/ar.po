@@ -269,7 +269,7 @@ msgstr "تحقق من صيغة هذه القيمة."
 
 #. js-lingui-explicit-id
 msgid "carriers.field-url"
-msgstr "أدخل عنوانًا كاملًا يبدأ بـ https:// وباسم نطاق عام."
+msgstr "أدخل عنوانًا كاملًا يبدأ بـ https://‎ وباسم نطاق عام."
 
 #. js-lingui-explicit-id
 msgid "carriers.field-unknown"
