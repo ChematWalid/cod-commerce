@@ -22,6 +22,7 @@ import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './appli
 import { CarrierCalls } from './application/carrier-calls';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
+import { ParcelTakeoverService } from './application/parcel-takeover.service';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
@@ -36,6 +37,7 @@ import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.prov
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
+import { configureParcelTakeover } from './infrastructure/parcel-takeover.task';
 import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
 import { configurePriceSync } from './infrastructure/price-sync.task';
 import { PRIVATE_COURIER } from './infrastructure/private-courier/private-courier.adapter';
@@ -95,8 +97,9 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelRepository,
     ParcelActions,
     ParcelActionHandlers,
+    ParcelTakeoverService,
   ],
-  configuration: configurePriceSync,
+  configuration: (config) => configureParcelTakeover(configurePriceSync(config)),
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

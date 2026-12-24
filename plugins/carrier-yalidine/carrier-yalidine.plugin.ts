@@ -4,6 +4,7 @@ import {
   CarrierAccounts,
   CarriersPlugin,
   CarrierWorkerScopes,
+  ParcelTakeoverService,
 } from '@cod/plugin-carriers';
 import { GeoPlugin, ProvinceReadService } from '@cod/plugin-geo';
 import { FeatureFlags, PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
@@ -46,16 +47,17 @@ export class CarrierYalidinePlugin implements OnModuleInit {
     @Inject(CarrierAccounts) private readonly accounts: CarrierAccounts,
     @Inject(CarrierWorkerScopes) private readonly scopes: CarrierWorkerScopes,
     @Inject(CarrierEventsService) private readonly events: CarrierEventsService,
+    @Inject(ParcelTakeoverService) private readonly takeover: ParcelTakeoverService,
   ) {}
 
   onModuleInit(): void {
     const places = new GeoPlaces(this.provinces);
     const gate = new FlagCreateGate(this.flags, this.stores);
-    const { accounts, scopes, events } = this;
+    const { accounts, scopes, events, takeover } = this;
     for (const [system, settings] of Object.entries(SYSTEMS)) {
       const adapter = yalidineAdapterOf(system, settings, { places, gate, pace: this.pace });
       this.registrar.register(adapter);
-      this.webhooks.register(new YalidineWebhookHandler({ adapter, accounts, scopes, events }));
+      this.webhooks.register(new YalidineWebhookHandler({ adapter, accounts, scopes, events, takeover }));
       seedProblems(system);
     }
   }

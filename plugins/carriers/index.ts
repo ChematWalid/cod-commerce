@@ -18,6 +18,8 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export type { ParcelPatch, ParcelRecord } from './domain/parcel';
 export { CarrierWorkerScopes } from './infrastructure/worker-scopes';
+// A carrier plugin's webhook says which tracking numbers it heard, so a parcel we never got one for is found (issue 662).
+export { ParcelTakeoverService } from './application/parcel-takeover.service';
 // Tracking asks the carrier through `ParcelActions` and says what each answer means in `ParcelActionHandlers` (D5214).
 export {
   type ParcelActionRequest,

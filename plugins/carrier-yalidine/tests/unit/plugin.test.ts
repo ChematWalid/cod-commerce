@@ -13,7 +13,7 @@ describe('CarrierYalidinePlugin', () => {
     const registrar = { register: (adapter: CarrierAdapter) => void registered.push(adapter) };
 
     // Act
-    const built = [unused, unused, unused, unused, webhooks, unused, unused, unused] as const;
+    const built = [unused, unused, unused, unused, webhooks, unused, unused, unused, unused] as const;
     new CarrierYalidinePlugin(registrar, ...built).onModuleInit();
 
     // Assert

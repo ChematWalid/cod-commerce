@@ -1,4 +1,4 @@
-import type { CarrierAccounts, CarrierWorkerScopes } from '@cod/plugin-carriers';
+import type { CarrierAccounts, CarrierWorkerScopes, ParcelTakeoverService } from '@cod/plugin-carriers';
 import type {
   InboundWebhookHandler,
   InboundWebhookRecord,
@@ -8,7 +8,7 @@ import type {
 import type { CarrierEventsService } from '@cod/plugin-tracking';
 import type { TenantScope } from '@cod/shared';
 import { WEBHOOK_SECRET_FIELD } from '../domain/form';
-import { isSigned, SIGNATURE_HEADER, singleEventIdOf, subscriptionTokenOf } from '../domain/webhook';
+import { eventsOf, isSigned, SIGNATURE_HEADER, singleEventIdOf, subscriptionTokenOf } from '../domain/webhook';
 import type { YalidineAdapter } from './yalidine.adapter';
 
 /** What {@link YalidineWebhookHandler} works with. */
@@ -17,6 +17,12 @@ export interface YalidineWebhookPorts {
   readonly accounts: Pick<CarrierAccounts, 'byWebhookKey' | 'webhookSecret' | 'hasCredential'>;
   readonly scopes: Pick<CarrierWorkerScopes, 'of'>;
   readonly events: Pick<CarrierEventsService, 'apply'>;
+  readonly takeover: Pick<ParcelTakeoverService, 'byNumbers'>;
+}
+
+/** The carrier could not be asked about a parcel this webhook may name; the gateway runs it again. */
+export class ParcelLookupUnansweredError extends Error {
+  override readonly name = 'ParcelLookupUnansweredError';
 }
 
 /**
@@ -49,6 +55,15 @@ export class YalidineWebhookHandler implements InboundWebhookHandler {
 
   eventKey(_account: WebhookAccount, { rawBody }: WebhookRequest): string | null {
     return singleEventIdOf(rawBody);
+  }
+
+  /** A number we do not know may be of a parcel whose create got no answer: the carrier is asked (issue 662). */
+  async prepare({ accountId, payload }: InboundWebhookRecord, scope: TenantScope): Promise<void> {
+    // Only the numbers are read here, so the offset of the carrier's times does not matter.
+    const numbers = eventsOf(payload, 'Z').events.map(({ trackingNumber }) => trackingNumber);
+    if ((await this.ports.takeover.byNumbers(scope, accountId, numbers)) === 'unanswered') {
+      throw new ParcelLookupUnansweredError();
+    }
   }
 
   async process({ accountId, payload }: InboundWebhookRecord, scope: TenantScope): Promise<'processed' | 'ignored'> {

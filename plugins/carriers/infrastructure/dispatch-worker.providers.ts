@@ -7,6 +7,7 @@ import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
 import { ParcelSettlement } from '../application/parcel-settlement';
+import { ParcelTakeoverService } from '../application/parcel-takeover.service';
 import { RunDispatchService } from '../application/run-dispatch.service';
 import { RunParcelActionService } from '../application/run-parcel-action.service';
 import type { DispatchJob } from '../domain/ports/dispatch-job.port';
@@ -97,6 +98,43 @@ const RUNNER: Provider = {
   inject: [ParcelSettlement, CarrierHandover, CarrierAccountRepository, ParcelRepository, DispatchQueue],
 };
 
+const TAKEOVER: Provider = {
+  provide: ParcelTakeoverService,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    parcels: ParcelRepository,
+    due: DispatchScan,
+    scopes: CarrierWorkerScopes,
+    accounts: CarrierAccountRepository,
+    calls: CarrierCalls,
+    orders: CodOrderDispatchReader,
+    products: ProductParcelFactsReader,
+    settlement: ParcelSettlement,
+  ) =>
+    new ParcelTakeoverService({
+      parcels,
+      due,
+      scopes,
+      accounts,
+      calls,
+      orders,
+      products,
+      settlement,
+      signals: carrierSignals,
+      now,
+    }),
+  inject: [
+    ParcelRepository,
+    DispatchScan,
+    CarrierWorkerScopes,
+    CarrierAccountRepository,
+    CarrierCalls,
+    CodOrderDispatchReader,
+    ProductParcelFactsReader,
+    ParcelSettlement,
+  ],
+};
+
 /** The worker side of a dispatch: one job per parcel over the guarded carrier call (B1, B2). */
 export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
   CarrierWorkerScopes,
@@ -108,5 +146,6 @@ export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
   SETTLEMENT,
   HANDOVER,
   RUNNER,
+  TAKEOVER,
   DispatchRegistration,
 ];

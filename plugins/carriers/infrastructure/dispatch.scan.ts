@@ -1,6 +1,7 @@
-import type { DispatchBacklogSource } from '@cod/shared';
+import type { BusinessId, DispatchBacklogSource } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
+import type { DueUnconfirmed, UnconfirmedQuery } from '../domain/ports/takeover.port';
 
 /** A parcel still dispatching that nobody touched for a while. */
 export interface StaleParcel {
@@ -30,6 +31,14 @@ const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   ORDER BY "stateAt", "id"
   LIMIT $4`;
 
+// shortcut: no index of its own, add a partial one when the five-minute run shows in the slow queries
+const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
+  FROM "parcel"
+  WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "stateAt" > $1
+    AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" < $2)
+  ORDER BY "nextAttemptAt" NULLS FIRST, "id"
+  LIMIT $3`;
+
 const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state" = 'dispatching'`;
 
 const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_action" WHERE "status" = 'open'`;
@@ -39,7 +48,7 @@ const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_acti
  * call count and times only. Every write after it runs in that business's scope.
  */
 @Injectable()
-export class DispatchScan implements DispatchBacklogSource {
+export class DispatchScan implements DispatchBacklogSource, DueUnconfirmed {
   constructor(private readonly connection: TransactionalConnection) {}
 
   /** For the platform gauge: a time only, on the partial index `parcel_dispatching`. */
@@ -52,6 +61,10 @@ export class DispatchScan implements DispatchBacklogSource {
   async oldestOpenActionAt(): Promise<Date | null> {
     const [row] = await this.connection.rawConnection.query<{ oldest: Date | null }[]>(OLDEST_ACTION_SQL);
     return row?.oldest ?? null;
+  }
+
+  unconfirmedDue({ since, askedBefore, limit }: UnconfirmedQuery): Promise<{ id: string; businessId: BusinessId }[]> {
+    return this.connection.rawConnection.query(UNCONFIRMED_SQL, [since, askedBefore, limit]);
   }
 
   /** Oldest first, on the partial index `parcel_dispatching`. */

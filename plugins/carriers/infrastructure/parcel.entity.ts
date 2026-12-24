@@ -96,7 +96,10 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   claimedUntil!: Date | null;
 
-  /** When a requeued job runs next, so the reconciler does not take it for lost (B2). */
+  /**
+   * When a requeued job runs next, so the reconciler does not take it for lost (B2). On a `failed` parcel the carrier
+   * may have: when the carrier was last asked about it (issue 662).
+   */
   @Column({ type: 'timestamptz', nullable: true })
   nextAttemptAt!: Date | null;
 

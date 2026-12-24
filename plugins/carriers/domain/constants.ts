@@ -48,6 +48,17 @@ export const DISPATCH_GIVE_UP_MS = 15 * 60_000;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
+/** How long after a parcel failed unanswered the carrier is still asked about it (issue 662). */
+export const TAKEOVER_WINDOW_MS = 30 * 24 * 60 * 60_000;
+/** How long after a carrier had no such parcel an unknown tracking number may ask again. */
+export const TAKEOVER_EVENT_ASK_AGAIN_MS = 60_000;
+/** The most parcels one report with an unknown number asks about. */
+export const TAKEOVER_EVENT_PARCELS = 5;
+/** How often the timed check asks about one parcel. */
+export const TAKEOVER_TIMED_ASK_AGAIN_MS = 60 * 60_000;
+/** The most parcels one timed run asks about. */
+export const TAKEOVER_RUN_PARCELS = 50;
+
 /** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';
 
@@ -63,6 +74,7 @@ export const CARRIERS_METRICS = {
   callDuration: 'carrier_call_duration_seconds',
   parcelActions: 'parcel_actions_total',
   priceSyncs: 'carrier_price_syncs_total',
+  takeovers: 'parcel_takeovers_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

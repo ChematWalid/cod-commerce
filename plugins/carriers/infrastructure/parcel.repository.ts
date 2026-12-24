@@ -6,6 +6,7 @@ import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
+import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
 
 /** Postgres' unique-violation code. */
@@ -22,7 +23,7 @@ const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { st
  * a parcel through, in the caller's own scope and transaction; `lock` comes after the order's row (`ORDER_LOCK_ORDER`).
  */
 @Injectable()
-export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels {
+export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels, UnconfirmedParcels {
   private readonly parcels: TenantRepository<ParcelEntity>;
 
   constructor(repositories: TenantRepositoryFactory) {
@@ -59,6 +60,27 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels 
     const state = In([...LIVE_PARCEL_STATES]);
     const where = { carrierAccountId, trackingNumber: In([...trackingNumbers]), state };
     return (await this.parcels.find(scope, { where })).map(recordOf);
+  }
+
+  async unconfirmed(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { askedBefore, since, limit }: UnconfirmedQuery,
+  ): Promise<readonly ParcelRecord[]> {
+    // shortcut: no index of its own, add a partial one when a business's failed parcels make this slow
+    const rows = await tenantQuery(scope, this.parcels, 'parcel')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
+      .andWhere('parcel.stateAt > :since', { since })
+      .andWhere('(parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :askedBefore)', { askedBefore })
+      .orderBy('parcel.nextAttemptAt', 'ASC', 'NULLS FIRST')
+      .limit(limit)
+      .getMany();
+    return rows.map(recordOf);
+  }
+
+  async asked(scope: TenantScope, id: string, at: Date): Promise<void> {
+    await this.parcels.update(scope, { id, state: 'failed' }, { nextAttemptAt: at });
   }
 
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {

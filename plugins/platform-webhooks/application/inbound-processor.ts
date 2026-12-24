@@ -35,6 +35,7 @@ export class InboundProcessor {
     const key: InboundWebhookKey = { id: data.inboundId, receivedAt: new Date(data.receivedAt) };
     if (!(await this.beginAttempt(data, key))) return;
     try {
+      await this.prepare(data, key);
       await this.ports.scopes.transactional(businessId, async (scope) => {
         const row = await this.ports.store.lock(scope, key);
         if (row === null || isTerminalInbound(row.status)) return;
@@ -47,6 +48,15 @@ export class InboundProcessor {
     } catch (error) {
       await this.fail(error, data, key, job);
     }
+  }
+
+  /** The handler's work outside a transaction, when it has any. */
+  private prepare(data: InboundJobData, key: InboundWebhookKey): Promise<void> {
+    return this.ports.scopes.plain(toBusinessId(data.businessId), async (scope) => {
+      const row = await this.ports.store.find(scope, key);
+      if (row?.payload == null) return;
+      await this.registry.find(row.provider)?.prepare?.(recordOf(row, row.payload), scope);
+    });
   }
 
   /** Counts the attempt on its own commit; false when the row is already over. */

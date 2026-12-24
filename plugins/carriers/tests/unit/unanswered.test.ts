@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loginStampOf } from '../../domain/login-stamp';
-import { canAskAgain, canReuse, unansweredOf } from '../../domain/unanswered';
+import { canAskAgain, canReuse, mayBeTakenOver, unansweredOf } from '../../domain/unanswered';
 import { DispatchingCarrier } from '../fixtures/dispatching-carrier';
 
 const AT = new Date('2026-12-22T10:00:00Z');
@@ -47,5 +47,20 @@ describe('a parcel the carrier may already have (B1)', () => {
     expect(canReuse(parcel, { ...account, credentialsVersion: 2 }, finds)).toBe(false);
     expect(canReuse(parcel, { ...account, config: { user: 'two' } }, idempotent)).toBe(false);
     expect(canReuse({ ...parcel, loginStamp: null }, account, finds)).toBe(false);
+  });
+});
+
+describe('mayBeTakenOver (issue 662)', () => {
+  const parcel = { id: '5', reference: 'r1', state: 'failed', callStartedAt: AT, trackingNumber: null } as const;
+
+  it('takes the newest parcel of its reference while the order has no live one', () => {
+    expect(mayBeTakenOver(parcel, [parcel])).toBe(true);
+  });
+
+  it.each([
+    ['another parcel of the order is live', { id: '6', reference: 'r2', state: 'dispatched' }],
+    ['a later parcel reused its reference', { id: '6', reference: 'r1', state: 'failed' }],
+  ] as const)('leaves it once %s', (_name, later) => {
+    expect(mayBeTakenOver(parcel, [later, parcel])).toBe(false);
   });
 });

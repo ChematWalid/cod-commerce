@@ -33,6 +33,8 @@ function settlementOf(opening: Opening | Error, row: Partial<ParcelRecord> = {})
       update: (_scope, _id, patch) => (patches.push(patch), Promise.resolve()),
       updateHeld: () => Promise.resolve(true),
       accept: () => Promise.resolve('saved'),
+      ofOrders: () => Promise.resolve([parcel]),
+      ofTracking: () => Promise.resolve([]),
     },
     fulfilments: {
       lock: () => step('lock'),
@@ -139,5 +141,33 @@ describe('ParcelSettlement', () => {
       patches: [],
       released: [],
     });
+  });
+
+  const LOST = { state: 'failed', reference: 'r1', callStartedAt: NOW } as const;
+  const FOUND = {
+    trackingNumber: 'T-1',
+    carrierParcelId: null,
+    trackingStatus: 'to-desk',
+    reasonDetail: null,
+  } as const;
+
+  it('takes over a parcel found at the carrier: number saved, mark cleared, order shipped (issue 662)', async () => {
+    const { settlement, steps, patches } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
+
+    const shipped = await settlement.takeOver(SCOPE, '5', FOUND);
+
+    expect(shipped).toEqual({ heldIn: null });
+    expect(steps).toEqual(['lock', 'ship 71', 'announce']);
+    expect(patches).toMatchObject([
+      { trackingNumber: 'T-1', callStartedAt: null, reason: null },
+      { state: 'dispatched', fulfilmentId: '71' },
+    ]);
+  });
+
+  it('takes over nothing that is no longer unanswered', async () => {
+    const { settlement, patches } = settlementOf(PARTLY, { ...LOST, callStartedAt: null });
+
+    expect(await settlement.takeOver(SCOPE, '5', FOUND)).toBeNull();
+    expect(patches).toEqual([]);
   });
 });
