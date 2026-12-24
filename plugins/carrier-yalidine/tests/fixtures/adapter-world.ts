@@ -11,6 +11,9 @@ export const FIND = 'GET /v1/parcels/';
 export const PARCEL = { reference: '9001', trackingNumber: 'yal-1', carrierParcelId: null };
 export const AT = '/v1/parcels/yal-1';
 
+/** When the adapter believes it asks. */
+export const ASKED_AT = '2026-12-24T10:00:00.000Z';
+
 export const row = (over: object = {}) => ({
   order_id: '9001',
   tracking: 'yal-1',
@@ -41,7 +44,15 @@ export function world({ isOpen = true, pace = paceOf() } = {}) {
   const prices = new PriceReader({ system: SYSTEM, api, destinations, places: PLACES, signals, now: () => 0 });
   const gate = { isOpen: () => Promise.resolve(isOpen) };
   const limits = { maxCollect: 150_000, utcOffset: '+01:00', labelHosts: ['yalidine.app'] };
-  const adapter = new YalidineAdapter({ system: SYSTEM, api, destinations, prices, gate, ...limits });
+  const adapter = new YalidineAdapter({
+    system: SYSTEM,
+    api,
+    destinations,
+    prices,
+    gate,
+    ...limits,
+    now: () => Date.parse(ASKED_AT),
+  });
   const create = (...parcels: ParcelInput[]) =>
     adapter.createParcels(accountOf(), parcels.length === 0 ? [parcelOf()] : parcels, carrier.call);
   return { carrier, signals, adapter, create };

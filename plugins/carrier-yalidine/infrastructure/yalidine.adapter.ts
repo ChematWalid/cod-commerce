@@ -22,7 +22,7 @@ import { createAnswer, verdictOf } from '../domain/create-answer';
 import { YALIDINE_FORM } from '../domain/form';
 import { labelUrlOf } from '../domain/label-url';
 import { payloadOf, type YalidineParcel } from '../domain/parcel-payload';
-import { isCancelled } from '../domain/statuses';
+import { isCancelled, presentEventOf } from '../domain/statuses';
 import { eventsOf } from '../domain/webhook';
 import type { Destinations } from './destinations';
 import type { PriceReader } from './price-reader';
@@ -40,6 +40,8 @@ export interface YalidineAdapterOptions {
   readonly utcOffset: string;
   /** The sites a label may be fetched from. */
   readonly labelHosts: readonly string[];
+  /** Milliseconds since the epoch. */
+  readonly now: () => number;
 }
 
 type Rejected = Extract<ParcelOutcome, { kind: 'rejected' }>;
@@ -58,6 +60,8 @@ const accepted = (reference: string, trackingNumber: string): ParcelOutcome => (
   carrierParcelId: null,
   awaitingValidation: false,
 });
+
+const pathOf = (trackingNumber: string): string => `parcels/${encodeURIComponent(trackingNumber)}`;
 
 /** The errors that say the carrier did nothing and stop the whole call: they are for the account, not one parcel. */
 const isAboutAccount = (error: unknown): boolean =>
@@ -79,7 +83,8 @@ export class YalidineAdapter implements CarrierAdapter {
     manualStatus: false,
     undispatch: true,
     webhook: true,
-    polling: false,
+    polling: true,
+    pollBatchSize: 1,
     prices: true,
     supportsExchange: true,
     lateCreateSeconds: LATE_CREATE_SECONDS,
@@ -141,7 +146,7 @@ export class YalidineAdapter implements CarrierAdapter {
   }
 
   async cancel(account: CarrierAccountView, { trackingNumber }: ParcelRef, call: CarrierCall): Promise<boolean> {
-    const path = `parcels/${encodeURIComponent(trackingNumber)}`;
+    const path = pathOf(trackingNumber);
     const answer = await this.options.api.ask(
       account,
       { method: 'DELETE', path, schema: deleteAnswer, operation: 'cancel' },
@@ -149,7 +154,24 @@ export class YalidineAdapter implements CarrierAdapter {
     );
     if (answer.some(({ tracking, deleted }) => tracking === trackingNumber && deleted)) return true;
     // "Not deleted" is also what an earlier cancel gets, so the parcel itself has the last word.
-    return isCancelled((await this.parcelAt(account, { path, trackingNumber }, call)).last_status);
+    const row = await this.rowOf(account, { trackingNumber, operation: 'cancel' }, call);
+    if (row === undefined) throw this.options.api.unreadable('cancel');
+    return isCancelled(row.last_status);
+  }
+
+  /** One parcel a request: no source names a filter for several. One missing from the list says nothing. */
+  async getStatuses(
+    account: CarrierAccountView,
+    parcels: readonly ParcelRef[],
+    call: CarrierCall,
+  ): Promise<readonly ParcelStatusEvent[]> {
+    const events: ParcelStatusEvent[] = [];
+    for (const { trackingNumber } of parcels) {
+      const askedAt = new Date(this.options.now()).toISOString();
+      const row = await this.rowOf(account, { trackingNumber, operation: 'statuses' }, call);
+      if (row !== undefined) events.push(presentEventOf(row, askedAt));
+    }
+    return events;
   }
 
   syncPrices(account: CarrierAccountView, call: CarrierCall): Promise<readonly CarrierRate[] | null> {
@@ -164,7 +186,7 @@ export class YalidineAdapter implements CarrierAdapter {
   ): Promise<Uint8Array | null> {
     if (parcel === undefined || others.length > 0) return null;
     const { api, labelHosts } = this.options;
-    const path = `parcels/${encodeURIComponent(parcel.trackingNumber)}`;
+    const path = pathOf(parcel.trackingNumber);
     const asked = { method: 'GET', path, schema: labelList, operation: 'labels' } as const;
     const { data } = await api.ask(account, asked, call);
     const url = labelUrlOf(data.find(({ tracking }) => tracking === parcel.trackingNumber)?.label, labelHosts);
@@ -180,16 +202,14 @@ export class YalidineAdapter implements CarrierAdapter {
     return events;
   }
 
-  private async parcelAt(
+  private async rowOf(
     account: CarrierAccountView,
-    { path, trackingNumber }: { path: string; trackingNumber: string },
+    { trackingNumber, operation }: { trackingNumber: string; operation: AdapterOperation },
     call: CarrierCall,
-  ): Promise<CarrierParcelRow> {
-    const { api } = this.options;
-    const { data } = await api.ask(account, { method: 'GET', path, schema: parcelList, operation: 'cancel' }, call);
-    const row = data.find(({ tracking }) => tracking === trackingNumber);
-    if (row === undefined) throw api.unreadable('cancel');
-    return row;
+  ): Promise<CarrierParcelRow | undefined> {
+    const asked = { method: 'GET', path: pathOf(trackingNumber), schema: parcelList, operation } as const;
+    const { data } = await this.options.api.ask(account, asked, call);
+    return data.find(({ tracking }) => tracking === trackingNumber);
   }
 
   /** What to send for one parcel, or why nothing is sent. Nothing is out yet, so even a failed lookup is a sure no. */
