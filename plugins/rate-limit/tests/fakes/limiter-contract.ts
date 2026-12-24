@@ -255,6 +255,23 @@ export function describeLimiterContract(name: string, create: () => LimiterHarne
       expect(free).toEqual({ locked: false, retryAfterSeconds: 0 });
     });
 
+    it('holds a key for the time it is told, never shorter than a hold it has', async () => {
+      // Arrange
+      const { limiter, uniqueKey } = create();
+      const key = uniqueKey();
+
+      // Act
+      await limiter.hold(key, 100);
+      await limiter.hold(key, 10);
+      const { locked, retryAfterSeconds } = await limiter.isLocked(key);
+      await limiter.hold(key, 200);
+
+      // Assert
+      expect(locked).toBe(true);
+      expect(retryAfterSeconds).toBeGreaterThan(90);
+      expect((await limiter.isLocked(key)).retryAfterSeconds).toBeGreaterThan(190);
+    });
+
     it('forgets a key and its history when cleared', async () => {
       // Arrange
       const { limiter, uniqueKey } = create();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type LimiterRedis, ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
+import { type LimiterRedis } from '../../infrastructure/limiter-redis';
+import { ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
 import { ManualClock } from '../fakes/manual-clock';
 
 const QUIT_REFUSAL = 'connection is closed';

@@ -47,6 +47,7 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
   };
   const asked: string[] = [];
   const outages: unknown[] = [];
+  const neutral: unknown[] = [];
   const patches: CarrierAccountPatch[] = [];
   const faults: unknown[] = [];
   const reported: string[] = [];
@@ -83,7 +84,7 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
         asked.push(`breaker ${provider} ${accountId}`);
         if (world.breakerOpen) throw new CircuitOpen('open');
         return work().catch((error: unknown) => {
-          if (!isNeutral(error)) outages.push(error);
+          (isNeutral(error) ? neutral : outages).push(error);
           throw error;
         });
       },
@@ -100,7 +101,7 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
     },
     settings: { timeoutMs, httpOf: NO_HTTP },
   });
-  return { calls, adapter, asked, outages, patches, faults, reported };
+  return { calls, adapter, asked, outages, neutral, patches, faults, reported };
 }
 
 const failure = (kind: CarrierCallFailure['kind'], more: object = {}) => ({ ok: false, failure: { kind, ...more } });
@@ -192,6 +193,24 @@ describe('CarrierCalls', () => {
     // Assert
     expect(result).toEqual(expected);
     expect(outages).toEqual([]);
+  });
+
+  it.each([
+    [12, 12],
+    [86_400, 300],
+  ])('takes a request put off for %s s before it was sent for an empty bucket of %s s', async (asked, waited) => {
+    // Arrange
+    const { calls, outages, neutral, reported } = callsOf();
+
+    // Act
+    const result = await calls.call(SCOPE, '9', () =>
+      Promise.reject(new CarrierRateLimitedError(asked, { notSent: true })),
+    );
+
+    // Assert: it says nothing about the carrier, so a breaker's probe is not used up either
+    expect(result).toEqual(failure('bucket_empty', { retryAfterSeconds: waited }));
+    expect(reported).toEqual(['called bucket_empty']);
+    expect({ outages, neutral: neutral.length }).toEqual({ outages: [], neutral: 1 });
   });
 
   it.each([

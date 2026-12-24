@@ -32,7 +32,7 @@
           },
           "rateLimit": {
             "capacity": 5,
-            "windowSeconds": 1
+            "windowSeconds": 8
           }
         },
         {

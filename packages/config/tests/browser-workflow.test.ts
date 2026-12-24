@@ -25,6 +25,7 @@ interface Job {
   env?: Record<string, string>;
   strategy?: { 'fail-fast'?: boolean; matrix?: { include?: MatrixPart[] } };
   needs?: string[];
+  if?: string;
   services?: Record<string, { image?: string }>;
   'timeout-minutes'?: number;
   steps?: Step[];
@@ -102,10 +103,10 @@ describe('browser.yml', () => {
     expect(read('.github/workflows/browser.yml')).not.toMatch(/pull_request/);
   });
 
-  it('has the one browser job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
+  it('has the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['browser']);
+    expect(Object.keys(browser.jobs)).toEqual(['browser', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
@@ -152,6 +153,14 @@ describe('browser.yml', () => {
     expect(read('scripts/check-presigned-put.mjs')).toContain(
       'plugins/catalog-import/dist/infrastructure/garage-object-storage.js',
     );
+  });
+
+  it('runs an evidence script only when dispatched with one, instead of the browser parts, never in the shell line', () => {
+    const evidence = jobOf(browser, 'evidence');
+
+    expect(job.if).toBe("github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'");
+    expect(evidence.if).toBe("github.event_name == 'workflow_dispatch' && inputs.evidence != 'none'");
+    expect(stepsRun(evidence).join('\n')).not.toContain('${{ inputs.');
   });
 
   it('stays inside the ADR 0001 time budget', () => {

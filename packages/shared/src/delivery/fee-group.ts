@@ -24,8 +24,8 @@ const hasDistinctProvinces = (rates: readonly { provinceCode: string }[]): boole
   new Set(rates.map(({ provinceCode }) => provinceCode)).size === rates.length;
 
 /**
- * A carrier id as sent: kept as a bounded string so the API answers an unknown or foreign one "not found" (D3109,
- * until P5.S1 every non-null id is). A missing one is no carrier.
+ * A carrier id as sent: kept as a bounded string so the API answers an unknown or foreign one "not found" (D3109).
+ * A missing one is no carrier.
  */
 const carrierIdSchema = z
   .string(issue)

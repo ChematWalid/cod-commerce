@@ -6,7 +6,7 @@ import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { CarrierFieldsError } from '../../domain/errors';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { CarrierActivity } from '../../domain/ports/carrier-activity.port';
-import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
+import { FAKE_FORM, FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
 import { NO_HTTP } from '../fixtures/no-http';
 
 export const SCOPE: TenantScope = { businessId: toBusinessId('1000000000000000001') };
@@ -21,16 +21,20 @@ export const CONNECT: CarrierAccountCreate = {
 };
 
 /** The accounts use case over in-memory ports; `inTransaction` says whether one is open right now. */
-export function accountsWorld() {
+export function accountsWorld({ experimental = false, prices = false, form = FAKE_FORM } = {}) {
   const accounts = new Map<string, CarrierAccountRecord>();
   const secrets = new Map<string, Record<string, string>>();
   const activity: CarrierActivity[] = [];
   const cleared: string[] = [];
+  /** The businesses the experimental gate was asked about. */
+  const gated: string[] = [];
   const counted: string[] = [];
-  const adapter = new FakeCarrier();
+  const adapter = Object.assign(new FakeCarrier({ experimental, form, capabilities: { prices } }), {
+    syncPrices: () => Promise.resolve(null),
+  });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
-  const state = { inTransaction: false, inUse: false, lastId: 100, clock: 0 };
+  const state = { inTransaction: false, inUse: false, isOpen: true, lastId: 100, clock: 0 };
   /** What another request commits just before the credentials' keys, or their values, are read. */
   const race = { beforeStates: () => Promise.resolve(), beforeReveal: () => Promise.resolve() };
   /** The keys asked for by each read of values, and the ones that can no longer be decrypted. */
@@ -41,6 +45,12 @@ export function accountsWorld() {
 
   const service = new CarrierAccountsService({
     signals: { accountChanged: ({ action, system }) => counted.push(`${action} ${system}`) },
+    experimental: {
+      isOpen: ({ businessId }) => {
+        gated.push(businessId);
+        return Promise.resolve(state.isOpen);
+      },
+    },
     adapters: registry,
     check: new CredentialCheck({ credentialsChecked: () => undefined }, { timeoutMs: 1000, httpOf: NO_HTTP }),
     transactions: {
@@ -66,6 +76,8 @@ export function accountsWorld() {
           returnFeeHome: null,
           returnFeeDesk: null,
           credentialsVersion: 0,
+          pricesSyncedAt: null,
+          pricesProblem: null,
           createdAt: at,
           updatedAt: at,
         });
@@ -74,6 +86,11 @@ export function accountsWorld() {
       update: (_scope, id, patch) => {
         accounts.set(id, { ...(accounts.get(id) as CarrierAccountRecord), ...patch, updatedAt: now() });
         return Promise.resolve();
+      },
+      note: (_scope, id, note) => {
+        const account = accounts.get(id);
+        if (account !== undefined) accounts.set(id, { ...account, ...note });
+        return Promise.resolve(account !== undefined);
       },
       markDeleted: (_scope, id) => {
         accounts.delete(id);
@@ -126,5 +143,5 @@ export function accountsWorld() {
       },
     },
   });
-  return { counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
+  return { gated, counted, service, adapter, accounts, secrets, activity, cleared, state, race, revealed, unreadable };
 }

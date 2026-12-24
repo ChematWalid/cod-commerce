@@ -166,3 +166,7 @@ msgstr "Run the AI features (suggestions and replies). Turning it off stops ever
 #. js-lingui-explicit-id
 msgid "flags.description.capi.enabled"
 msgstr "Send server-side conversion events to the ad platforms. Turning it off stops the sends."
+
+#. js-lingui-explicit-id
+msgid "flags.description.experimental-carriers.enabled"
+msgstr "Let merchants connect delivery companies whose API is not confirmed yet. Turning it off stops new connections and new shipments with them."

@@ -4,13 +4,14 @@ import { FLAG_KEYS, FLAG_SEEDS, isFlagKey } from '../src/flags/flag-keys';
 const DOTTED_KEY = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
 
 describe('FLAG_KEYS', () => {
-  it('names the four operational flags', () => {
+  it('names the five operational flags', () => {
     // Assert
     expect(FLAG_KEYS).toEqual({
       intakeSpool: 'intake.spool.enabled',
       inboundWebhooks: 'inbound-webhooks.enabled',
       ai: 'ai.enabled',
       capi: 'capi.enabled',
+      experimentalCarriers: 'experimental-carriers.enabled',
     });
   });
 
@@ -41,12 +42,19 @@ describe('FLAG_SEEDS', () => {
     }
   });
 
-  it('describes every flag in at most 200 characters and starts all of them on (D116)', () => {
+  it('describes every flag in at most 200 characters', () => {
     for (const seed of FLAG_SEEDS) {
       expect(seed.description.length).toBeGreaterThan(0);
       expect(seed.description.length).toBeLessThanOrEqual(200);
-      expect(seed.defaultEnabled).toBe(true);
-      expect(seed.rolloutPercent).toBe(100);
     }
+  });
+
+  it('starts every kill switch on, and experimental carriers off (D116, D5403)', () => {
+    // Act
+    const off = FLAG_SEEDS.filter((seed) => !seed.defaultEnabled).map((seed) => seed.key);
+
+    // Assert
+    expect(off).toEqual([FLAG_KEYS.experimentalCarriers]);
+    for (const seed of FLAG_SEEDS) expect(seed.rolloutPercent).toBe(100);
   });
 });

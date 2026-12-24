@@ -22,6 +22,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'register-ip': [20, 3600],
       'subdomain-ip': [60, 60],
       'provinces-ip': [120, 60],
+      'webhook-subscription-ip': [60, 60],
       'invitation-accept-ip': [60, 60],
       'team-invite-business': [100, 3600],
       'team-invite-actor': [30, 3600],
