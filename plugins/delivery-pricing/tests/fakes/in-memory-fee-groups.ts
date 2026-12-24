@@ -1,4 +1,4 @@
-import { type Snowflake, type StoreId, toSnowflake, type WilayaCode } from '@cod/shared';
+import { type Snowflake, type StoreId, type TenantScope, toSnowflake, toStoreId, type WilayaCode } from '@cod/shared';
 import type {
   CommuneRateRow,
   FeeGroupHeader,
@@ -11,6 +11,7 @@ import type {
 } from '../../domain/fee-group';
 import type {
   CommuneRowsChange,
+  FeeGroupRef,
   FeeGroupRepositoryPort,
   QuoteRows,
   QuoteRowsQuery,
@@ -42,6 +43,21 @@ export class InMemoryFeeGroups implements FeeGroupRepositoryPort {
 
   find(_ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined> {
     return Promise.resolve(this.of(scope).get(id));
+  }
+
+  namingCarrier(
+    _ctx: OperationContext,
+    { businessId }: TenantScope,
+    carrierId: Snowflake,
+  ): Promise<readonly FeeGroupRef[]> {
+    const named = [...this.stores].flatMap(([key, groups]) => {
+      const [business, storeId = ''] = key.split(':');
+      if (business !== businessId) return [];
+      return [...groups.values()]
+        .filter((group) => group.carrierId === carrierId)
+        .map(({ id }) => ({ id, storeId: toStoreId(toSnowflake(storeId)) }));
+    });
+    return Promise.resolve(named);
   }
 
   share(_ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<boolean> {
@@ -245,9 +261,14 @@ export class FixedWeights implements ProductWeightsPort {
   }
 }
 
-/** {@link CarrierPriceSyncPort} answering fixed rates (`null` = the no-op default); records each carrier id asked. */
+/**
+ * {@link CarrierPriceSyncPort} answering fixed rates (`null` = the no-op default); records each carrier id asked.
+ * `accounts` are the live ones as `businessId:carrierId`; `held` records each one asked to be held, with its context.
+ */
 export class FixedCarrierRates implements CarrierPriceSyncPort {
   readonly asked: (Snowflake | null)[] = [];
+  readonly accounts = new Set<string>();
+  readonly held: { readonly ctx: OperationContext; readonly carrierId: Snowflake }[] = [];
 
   constructor(private readonly rates: readonly CarrierRate[] | null) {}
 
@@ -258,6 +279,11 @@ export class FixedCarrierRates implements CarrierPriceSyncPort {
   ): Promise<readonly CarrierRate[] | null> {
     this.asked.push(carrierId);
     return Promise.resolve(this.rates);
+  }
+
+  holdsAccount(ctx: OperationContext, { businessId }: StoreScope, carrierId: Snowflake): Promise<boolean> {
+    this.held.push({ ctx, carrierId });
+    return Promise.resolve(this.accounts.has(`${businessId}:${carrierId}`));
   }
 }
 

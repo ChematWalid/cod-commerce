@@ -9,7 +9,7 @@ import { RATE_LIMIT_POLICIES, type RateLimitPolicy, type RateLimitPolicyName } f
  * policy's capacity, for a caller that takes the token before the work it guards and then finds the work
  * should not count (a correct password, RL-1). A lockout is a separate, doubling
  * penalty on a key (D29): `lockout` starts the next one, `isLocked` reads it, `clearLockout` forgets the
- * key's history (a correct login).
+ * key's history (a correct login). `hold` locks a key for a time someone else decided (a carrier's `Retry-After`).
  */
 export abstract class RateLimiter {
   consume(policy: RateLimitPolicyName, key: string): Promise<RateLimitDecision> {
@@ -20,6 +20,8 @@ export abstract class RateLimiter {
   abstract consumeRule(rule: RateLimitPolicy, key: string): Promise<RateLimitDecision>;
   abstract refund(policy: RateLimitPolicyName, key: string): Promise<void>;
   abstract lockout(key: string): Promise<LockoutStatus>;
+  /** Locks `key` for `seconds`; a hold or lockout that ends later stays. */
+  abstract hold(key: string, seconds: number): Promise<void>;
   abstract isLocked(key: string): Promise<LockoutStatus>;
   abstract clearLockout(key: string): Promise<void>;
 }

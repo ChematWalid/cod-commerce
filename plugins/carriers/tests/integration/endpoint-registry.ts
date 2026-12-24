@@ -48,6 +48,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { method: 'PATCH', route: R.account, access: EDIT, notFound, body: { name: 'Taken over' } },
   { method: 'DELETE', route: R.account, access: 'delivery.carriers.delete', notFound },
   { method: 'PUT', route: R.refundRates, access: EDIT, notFound, body: { home: 1, desk: 1 } },
+  { method: 'POST', route: R.priceSync, access: EDIT, notFound },
   {
     method: 'PATCH',
     route: ORDER_CARRIER_ROUTE,

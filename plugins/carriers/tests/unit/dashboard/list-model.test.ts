@@ -17,9 +17,18 @@ const CATALOGUE: CarrierCatalogueView = {
 
 describe('accounts list', () => {
   it('offers each row action only with its permission', () => {
-    expect(accountActionsOf(new Set())).toEqual([]);
-    expect(accountActionsOf(new Set(['delivery.carriers.edit']))).toEqual(['edit', 'rates']);
-    expect(accountActionsOf(new Set(['delivery.carriers.delete']))).toEqual(['delete']);
+    expect(accountActionsOf(new Set(), {})).toEqual([]);
+    expect(accountActionsOf(new Set(['delivery.carriers.edit']), {})).toEqual(['edit', 'rates']);
+    expect(accountActionsOf(new Set(['delivery.carriers.delete']), {})).toEqual(['delete']);
+  });
+
+  it('offers a price update only for a carrier that gives prices, and only to who may edit', () => {
+    // Arrange
+    const priced = { priceSync: { syncedAt: null, problem: null, pending: false } };
+
+    // Act and assert
+    expect(accountActionsOf(new Set(['delivery.carriers.edit']), priced)).toEqual(['edit', 'rates', 'sync']);
+    expect(accountActionsOf(new Set(['delivery.carriers.delete']), priced)).toEqual(['delete']);
   });
 
   it('words a busy account, a refused permission and anything else', () => {

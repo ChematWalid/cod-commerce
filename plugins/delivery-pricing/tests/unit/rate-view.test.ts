@@ -50,7 +50,7 @@ describe('wilayaRateView', () => {
 
 describe('communeRateView', () => {
   it('answers null prices and switches that inherit the wilaya', () => {
-    expect(communeRateView(commune({ deskEnabled: false }))).toEqual({
+    expect(communeRateView(commune({ deskEnabled: false }), wilaya())).toEqual({
       codeOns: 1601,
       provinceCode: '16',
       homePrice: null,
@@ -65,9 +65,28 @@ describe('communeRateView', () => {
 
   it('answers override ?? base as the price', () => {
     // Act
-    const view = communeRateView(commune({ baseHome: 450, baseDesk: 300, overrideDesk: 350 }));
+    const view = communeRateView(commune({ baseHome: 450, baseDesk: 300, overrideDesk: 350 }), wilaya());
 
     // Assert
     expect(view).toMatchObject({ homePrice: 450, deskPrice: 350, overridden: true });
+  });
+
+  it("leaves a carrier's price null for the method whose wilaya price the merchant set", () => {
+    // Act
+    const view = communeRateView(commune({ baseHome: 450, baseDesk: 300 }), wilaya({ overrideHome: 600 }));
+
+    // Assert
+    expect(view).toMatchObject({ homePrice: null, baseHomePrice: 450, deskPrice: 300, baseDeskPrice: 300 });
+  });
+
+  it('answers no base where an override equals it, so an editor cannot read the override as inherited', () => {
+    // Arrange
+    const row = commune({ baseHome: 450, overrideHome: 450, baseDesk: 300 });
+
+    // Act
+    const view = communeRateView(row, wilaya({ overrideDesk: 400 }));
+
+    // Assert
+    expect(view).toMatchObject({ homePrice: 450, baseHomePrice: null, deskPrice: null, baseDeskPrice: null });
   });
 });

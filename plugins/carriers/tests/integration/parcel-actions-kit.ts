@@ -10,7 +10,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { type BusinessFixture, carrierMockServer, type CarrierMockServer, carrierTestCall } from '@cod/testing';
-import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import type { ParcelActionJob } from '../../domain/ports/parcel-action.port';
 import {
@@ -92,6 +92,8 @@ export function parcelActionsKit(suite: IntakeSuite, kit: ReturnType<typeof disp
     settleFaults.length = 0;
     kit.jobs.length = 0;
   });
+  // What a failed test left open: its job on the real queue finds nothing to run.
+  afterEach(() => kit.api().sql(`DELETE FROM parcel_action WHERE status = 'open'`));
   afterAll(() => server.close());
 
   /** A parcel the carrier has, of no real order. */

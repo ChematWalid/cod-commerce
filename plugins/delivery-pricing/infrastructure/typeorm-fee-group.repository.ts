@@ -4,7 +4,7 @@ import {
   type TenantRepository,
   type TenantRepositoryFactory,
 } from '@cod/plugin-tenancy';
-import { type Snowflake, toSnowflake, type WilayaCode } from '@cod/shared';
+import { type Snowflake, type TenantScope, toSnowflake, toStoreId, type WilayaCode } from '@cod/shared';
 import { In } from 'typeorm';
 import { DeliveryFeeGroupNotFoundError } from '../domain/errors';
 import type {
@@ -19,6 +19,7 @@ import type {
 } from '../domain/fee-group';
 import type {
   CommuneRowsChange,
+  FeeGroupRef,
   FeeGroupRepositoryPort,
   QuoteRows,
   QuoteRowsQuery,
@@ -39,7 +40,8 @@ const inStore = (scope: StoreScope): { storeId: string } => ({ storeId: scope.st
 
 /**
  * The Postgres adapter of {@link FeeGroupRepositoryPort}: `delivery_fee_group`, `delivery_fee_rate` and
- * `delivery_fee_commune_rate` through `TenantRepository` (ADR 0002), every filter naming the store too. Every call
+ * `delivery_fee_commune_rate` through `TenantRepository` (ADR 0002), every filter naming the store too, but for the groups that name
+ * a carrier. Every call
  * joins the transaction `ctx` carries; one query at a time, as a transaction's one connection requires.
  */
 export class TypeOrmFeeGroupRepository implements FeeGroupRepositoryPort {
@@ -83,6 +85,19 @@ export class TypeOrmFeeGroupRepository implements FeeGroupRepositoryPort {
     const rates = await this.rates.find(tenant, { where, order: { provinceCode: 'ASC' } });
     const communes = await this.communes.find(tenant, { where, order: { codeOns: 'ASC' } });
     return { ...headerOf(row), rates: rates.map(wilayaRowOf), communeRates: communes.map(communeRowOf) };
+  }
+
+  async namingCarrier(
+    ctx: OperationContext,
+    scope: TenantScope,
+    carrierId: Snowflake,
+  ): Promise<readonly FeeGroupRef[]> {
+    const rows = await this.groups.find(requestScope(ctx, scope), {
+      select: { id: true, storeId: true },
+      where: { carrierId },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ id, storeId }) => ({ id: toSnowflake(id), storeId: toStoreId(toSnowflake(String(storeId))) }));
   }
 
   async share(ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<boolean> {

@@ -41,6 +41,8 @@ const accountDraft = (webhookKey: string): Omit<NewCarrierAccount, 'id'> => ({
   volumetricAllowance: null,
   config: { member: '12' },
   assigneeId: '12',
+  credentialsUnchecked: false,
+  pricesDueAt: null,
   webhookKey,
 });
 

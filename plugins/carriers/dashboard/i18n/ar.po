@@ -305,7 +305,7 @@ msgstr "وكيل التوصيل هذا لم يعد موجودًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-busy"
-msgstr "يجري إرسال طلبات عبر وكيل التوصيل هذا. أعد المحاولة بعد انتهائها."
+msgstr "يجري إرسال طلبات عبر وكيل التوصيل هذا، أو يستعمله أحد خيارات التسعير. انتظر انتهاء الإرسال أو اختر وكيل توصيل آخر في خيار التسعير."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-changed"
@@ -590,3 +590,95 @@ msgstr "أُلغي هذا الطلب، لكنّ طرده لدى شركة الت�
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast-none"
 msgstr "لم يُرسل أي طلب من أصل {total}"
+
+#. js-lingui-explicit-id
+msgid "carriers.status-unchecked"
+msgstr "لم يتم التحقق"
+
+#. js-lingui-explicit-id
+msgid "carriers.unchecked-hint"
+msgstr "حُفظ الحساب، لكن تعذّر التحقق من بيانات الدخول لدى شركة التوصيل. تأكد منها أو أدخلها من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.unchecked-ask"
+msgstr "تعذّر التحقق من بيانات الدخول لدى شركة التوصيل. اطلب ممن يملك صلاحية تعديل شركات التوصيل التأكد منها."
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-connected-unchecked"
+msgstr "حُفظ {name}، لكن تعذّر التحقق من بيانات الدخول"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-saved-unchecked"
+msgstr "تم الحفظ، لكن تعذّر التحقق من بيانات الدخول"
+
+#. js-lingui-explicit-id
+msgid "carriers.action-sync-prices"
+msgstr "تحديث الأسعار"
+
+#. js-lingui-explicit-id
+msgid "carriers.toast-sync-asked"
+msgstr "سيتم تحديث الأسعار خلال دقائق"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-pending"
+msgstr "جارٍ تحديث الأسعار"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-synced"
+msgstr "آخر تحديث للأسعار: {date}"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-never"
+msgstr "لم تُحدَّث الأسعار بعد"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unused"
+msgstr "لا يستعمل أي خيار تسعير هذا الحساب. اختره في أحد خيارات التسعير لتحديث أسعاره."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-auth"
+msgstr "لم تُحدَّث الأسعار: رُفض تسجيل الدخول"
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-rate-limited"
+msgstr "ما زلنا نقرأ الأسعار. سيتواصل ذلك تلقائيًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unavailable"
+msgstr "تعذّر الحصول على جواب من شركة التوصيل. ستُعاد المحاولة تلقائيًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-no-prices"
+msgstr "لم تقدّم شركة التوصيل أسعارًا لهذا الحساب. تحقق من ولاية الانطلاق."
+
+#. js-lingui-explicit-id
+msgid "carriers.prices-unusable"
+msgstr "تعذّر استعمال أسعار شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-title"
+msgstr "تحديثات حالة الطرود"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-later"
+msgstr "بعد الربط، افتح تعديل الحساب لنسخ العنوان الذي ترسل إليه شركة التوصيل تحديثاتها. يمكنك ترك رمز Webhook السري فارغًا الآن."
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-steps"
+msgstr "أضف هذا العنوان في إعدادات Webhook لدى شركة التوصيل واختر تحديثات حالة الطرود. ثم أدخل الرمز السري الذي تعطيك إياه في خانة رمز Webhook السري، فمن دونه تُرفض التحديثات."
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-address"
+msgstr "عنوان Webhook"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copy"
+msgstr "نسخ العنوان"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copied"
+msgstr "تم نسخ العنوان"
+
+#. js-lingui-explicit-id
+msgid "carriers.webhook-copy-failed"
+msgstr "تعذّر النسخ. حدّد العنوان وانسخه."

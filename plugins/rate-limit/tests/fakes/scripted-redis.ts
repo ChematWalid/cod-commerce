@@ -1,4 +1,4 @@
-import type { LimiterRedis } from '../../infrastructure/valkey-rate-limiter';
+import type { LimiterRedis } from '../../infrastructure/limiter-redis';
 
 const VALKEY_DOWN = 'connect ECONNREFUSED 127.0.0.1:6380';
 const PTTL_NO_KEY = -2;
@@ -38,6 +38,25 @@ export class ScriptedRedis {
     return this.run(() => {
       this.locks.set(lockKey, this.now() + initial * 1000);
       return initial;
+    });
+  }
+
+  /** `EXPIRE key seconds GT`. */
+  expire(key: string, seconds: number): Promise<number> {
+    return this.run(() => {
+      const until = this.now() + seconds * 1000;
+      if ((this.locks.get(key) ?? Infinity) >= until) return 0;
+      this.locks.set(key, until);
+      return 1;
+    });
+  }
+
+  /** `SET key 1 EX seconds NX`. */
+  set(key: string, _value: string, _ex: 'EX', seconds: number): Promise<string | null> {
+    return this.run(() => {
+      if ((this.locks.get(key) ?? 0) > this.now()) return null;
+      this.locks.set(key, this.now() + seconds * 1000);
+      return 'OK';
     });
   }
 

@@ -9,6 +9,7 @@ import { fieldErrorKey, urlChanged } from '../model/account-form';
 import { errorMessageIdOf } from '../model/errors';
 import { AdapterField } from './adapter-field';
 import { SettingFields } from './setting-fields';
+import { WebhookSection } from './webhook-section';
 
 type Draft = ReturnType<typeof useAccountForm>;
 
@@ -71,6 +72,7 @@ export function AccountFormBody(props: AccountFormInput): ReactNode {
       }}
     >
       <AdapterFields {...props} draft={draft} />
+      {props.system.webhook && <WebhookSection account={props.account} />}
       <NameField draft={draft} />
       <SettingFields
         form={draft.form}

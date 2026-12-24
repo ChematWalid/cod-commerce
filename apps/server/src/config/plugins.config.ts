@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { AuthPlugin, type AuthOAuthOptions, type AuthPluginOptions, type SmtpOptions } from '@cod/plugin-auth';
+import { CarrierYalidinePlugin } from '@cod/plugin-carrier-yalidine';
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import { CatalogPlugin } from '@cod/plugin-catalog';
@@ -229,6 +230,8 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     CarriersPlugin,
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
+    // After carriers and tracking, which get its adapters and its webhooks' events (P5.S4).
+    CarrierYalidinePlugin,
   ];
 }
 

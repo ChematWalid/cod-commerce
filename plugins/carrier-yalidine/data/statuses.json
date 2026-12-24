@@ -1,0 +1,31 @@
+{
+  "mapped": {
+    "to-desk": [
+      "Pas encore expédié",
+      "A vérifier",
+      "En préparation",
+      "Pas encore ramassé",
+      "Prêt à expédier",
+      "En passation"
+    ],
+    "in-desk": ["Ramassé", "Centre"],
+    "in-transit": ["Transfert", "Expédié", "Vers Wilaya", "En transit", "Débloqué", "Alerte résolue"],
+    "arrived-at-province": ["Reçu à Wilaya", "En attente du client", "Prêt pour livreur"],
+    "out-for-delivery": ["Sorti en livraison"],
+    "suspended": ["Bloqué", "En localisation", "En attente", "En alerte"],
+    "delivery-failed": ["Tentative échouée", "Echèc livraison"],
+    "returning": [
+      "Retour vers centre",
+      "Retourné au centre",
+      "Retour transfert",
+      "Retour groupé",
+      "Retour à retirer",
+      "Retour non retiré",
+      "Retour vers vendeur"
+    ],
+    "delivered": ["Livré"],
+    "returned": ["Retourné au vendeur"]
+  },
+  "cancelled": ["Annulé", "Supprimé"],
+  "unmapped": ["Colis abandonné", "Echange échoué", "Vers Station", "En station", "Dispatché"]
+}
