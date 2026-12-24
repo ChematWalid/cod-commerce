@@ -59,7 +59,7 @@ export function TotalText({ row }: { readonly row: OrderRowView }): ReactNode {
     <span className="grid gap-1">
       <span>{total}</span>
       <span className="text-muted-foreground text-xs">
-        {i18n._('order-ops.exchange-collect')} <LtrRun>{formatCurrency(row.collect, PLATFORM_CURRENCY_CODE)}</LtrRun>
+        {i18n._(row.collectLabelId)} <LtrRun>{formatCurrency(row.collect, PLATFORM_CURRENCY_CODE)}</LtrRun>
       </span>
     </span>
   );

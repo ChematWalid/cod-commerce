@@ -32,6 +32,8 @@ export interface OrderRowView {
   readonly total: number;
   /** The cash to collect, only when it is not the total (an exchange). */
   readonly collect: number | null;
+  /** What the list calls that cash: still to collect, or collected once delivered. */
+  readonly collectLabelId: string;
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
@@ -46,6 +48,7 @@ export const DELIVERY_LABEL_IDS: Readonly<Record<string, string>> = {
 };
 
 const SCHEDULED_STATE = 'Scheduled';
+const DELIVERED_STATE = 'Delivered';
 
 /** The view of one `GET /orders` row. */
 export function orderRowViewOf(row: OrderListRowDto, context: RowContext): OrderRowView {
@@ -68,6 +71,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     assigned: row.assigneeId !== null,
     total: row.total,
     collect: row.collect === row.total ? null : row.collect,
+    collectLabelId: row.status === DELIVERED_STATE ? 'order-ops.exchange-collected' : 'order-ops.exchange-collect',
     returning: row.buyerOrdersBefore > 0 ? row.buyerOrdersBefore : null,
     isDuplicate: row.isDuplicate,
     isBanned: row.standing?.isBanned ?? false,

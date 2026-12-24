@@ -59,7 +59,8 @@ async function shoot(page: Page, name: string, open: () => Promise<Locator>): Pr
       await page.setViewportSize(size);
       // Opened at its size: a page redrawn for another width loses what was typed.
       const focus = await open();
-      await focus.filter({ visible: true }).first().scrollIntoViewIfNeeded();
+      // The page may still redraw the element once its data is refreshed.
+      await vi.waitFor(() => focus.filter({ visible: true }).first().scrollIntoViewIfNeeded(), { timeout: 10_000 });
       const wider = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

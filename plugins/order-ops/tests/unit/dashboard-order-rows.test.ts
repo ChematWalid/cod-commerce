@@ -49,6 +49,15 @@ describe('orderRowViewOf', () => {
     });
   });
 
+  it('names the cash of an exchange only, as collected once it is delivered', () => {
+    const waiting = orderRowViewOf({ ...ROW, collect: 0 }, CONTEXT);
+    const delivered = orderRowViewOf({ ...ROW, collect: 0, status: 'Delivered' }, CONTEXT);
+
+    expect(orderRowViewOf(ROW, CONTEXT).collect).toBeNull();
+    expect(waiting).toMatchObject({ collect: 0, collectLabelId: 'order-ops.exchange-collect' });
+    expect(delivered).toMatchObject({ collect: 0, collectLabelId: 'order-ops.exchange-collected' });
+  });
+
   it('flags only the exceptions', () => {
     const plain = orderRowViewOf(ROW, CONTEXT);
     const flagged = orderRowViewOf({ ...ROW, buyerOrdersBefore: 3, isDuplicate: true, assigneeId: '9' }, CONTEXT);
