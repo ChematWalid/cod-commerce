@@ -106,6 +106,6 @@ export class CodOrderReturnsReader {
       });
     if (reach !== undefined) select.andWhere(inScope(reach));
     const rows = await select.getRawMany<{ id: string }>();
-    return rows.map(({ id }) => String(id));
+    return rows.map(({ id }) => id);
   }
 }
