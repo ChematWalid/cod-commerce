@@ -21,3 +21,7 @@ export const PACK_PRODUCT_TYPE = 'pack';
 
 /** The product status that takes a product off sale, and a pack holding it out of pricing (D2203). */
 export const DRAFT_STATUS = 'draft';
+
+/** The platform meter and the pack saves counted on it (issue 551). */
+export const PLATFORM_METER_NAME = 'cod-platform';
+export const PACK_SAVES_METRIC = 'catalog_pack_saves_total';

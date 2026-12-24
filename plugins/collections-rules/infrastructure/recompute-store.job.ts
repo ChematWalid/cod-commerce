@@ -9,6 +9,7 @@ import {
 import {
   DURABLE_JOB_KINDS,
   type DurableJobData,
+  DomainError,
   durableJobId,
   isSnowflake,
   NORMAL_FORM_VERSION,
@@ -20,7 +21,8 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { z } from 'zod';
 import { RecomputeStoreService } from '../application/recompute-store.service';
-import { ID_GENERATOR } from '../application/tokens';
+import { COLLECTION_SIGNALS, ID_GENERATOR } from '../application/tokens';
+import type { CollectionSignalsPort } from '../domain/ports/collection-signals.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import { asOperationContext } from '../domain/ports/operation-context';
 import type { ReconcileReason, StoreReconcileQueuePort } from '../domain/ports/store-reconcile.port';
@@ -81,14 +83,22 @@ export class PlatformStoreReconcileQueue implements StoreReconcileQueuePort {
   }
 }
 
+/** A domain error's code, else the error's class: never its message, which may quote row data. */
+function errorCodeOf(error: unknown): string {
+  if (error instanceof DomainError) return error.code;
+  return error instanceof Error ? error.name : typeof error;
+}
+
 /** The processor of `collections.recompute-store`: rebuilds one store's automatic collections on its channel. */
 @Injectable()
 export class RecomputeStoreJob implements OnModuleInit {
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the job holds
   constructor(
     private readonly queues: PlatformQueues,
     private readonly semaphore: BusinessSemaphore,
     private readonly storeContexts: StoreChannelContexts,
     private readonly stores: RecomputeStoreService,
+    @Inject(COLLECTION_SIGNALS) private readonly signals: CollectionSignalsPort,
   ) {}
 
   onModuleInit(): void {
@@ -100,6 +110,7 @@ export class RecomputeStoreJob implements OnModuleInit {
     const parsed = jobDataSchema.safeParse(data);
     if (!parsed.success) {
       Logger.error(`Store reconcile job ${data.jobId} dropped: its payload is malformed`, LOG_CONTEXT);
+      this.signals.recomputed('dropped', data.jobId, 'malformed-payload');
       return;
     }
     const scope: StoreScope = {
@@ -108,23 +119,33 @@ export class RecomputeStoreJob implements OnModuleInit {
     };
     const key = { queue: RECONCILE_QUEUE, businessId: scope.businessId };
     try {
-      await this.semaphore.withBusinessSemaphore(key, RECONCILES_PER_BUSINESS, () => this.rebuild(scope));
+      await this.semaphore.withBusinessSemaphore(key, RECONCILES_PER_BUSINESS, () => this.run(data.jobId, scope));
     } catch (error) {
       if (!(error instanceof SemaphoreBusyError)) throw error;
       await this.queues.requeueWithDelay(RECONCILE_QUEUE, data, semaphoreRetryDelayMs(Math.random));
     }
   }
 
-  private async rebuild(scope: StoreScope): Promise<void> {
+  private async run(jobId: string, scope: StoreScope): Promise<void> {
+    try {
+      this.signals.recomputed(await this.signals.recomputeStore(() => this.rebuild(scope)), jobId);
+    } catch (error) {
+      this.signals.recomputed('failed', jobId, errorCodeOf(error));
+      throw error;
+    }
+  }
+
+  private async rebuild(scope: StoreScope): Promise<'done' | 'skipped'> {
     const onStore = await this.storeContexts.forJob(scope.businessId, scope.storeId);
     if (onStore === undefined) {
       Logger.info(
         `Store ${scope.storeId} of business ${scope.businessId} is missing or archived: no reconcile`,
         LOG_CONTEXT,
       );
-      return;
+      return 'skipped';
     }
     const rebuilt = await this.stores.run(asOperationContext(onStore), scope);
     Logger.verbose(`Store ${scope.storeId} reconciled: ${String(rebuilt)} automatic collections rebuilt`, LOG_CONTEXT);
+    return 'done';
   }
 }

@@ -23,6 +23,7 @@ import {
   BUSINESS_DIRECTORY,
   COLLECTION_EVENTS,
   COLLECTION_PORTS,
+  COLLECTION_SIGNALS,
   DEFINITION_REPOSITORY,
   DESCRIPTION_SANITIZER,
   ID_GENERATOR,
@@ -41,6 +42,7 @@ import { CatalogCollectionsReadService } from './catalog-collections-read';
 import { CatalogProductFactsAdapter } from './catalog-product-facts.adapter';
 import { CatalogVisibleProducts } from './catalog-visible-products.adapter';
 import { OutboxCollectionEvents } from './collection-events';
+import { OtelCollectionSignals } from './collection-signals';
 import { CollectionsMembershipSource } from './collections-membership.source';
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
 import { CollectionsMembershipConsumer } from './membership.consumer';
@@ -113,6 +115,8 @@ const RECONCILE_PROVIDERS: Provider[] = [
   },
   CollectionsMembershipConsumer,
   MatchVersionCheck,
+  OtelCollectionSignals,
+  { provide: COLLECTION_SIGNALS, useExisting: OtelCollectionSignals },
 ];
 
 /** Wires the persistence, the store lock, Vendure, the outbox and the catalog facts to their ports (D2300). */

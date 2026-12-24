@@ -8,6 +8,7 @@ import type { JobRowScope, JobRowSource } from '../../application/ports/job-repo
 import { tableRowSource } from '../../infrastructure/job-row-sources';
 import { JobStoreContext } from '../../infrastructure/job-store-context';
 import { FakeJobs, type FakeJobRow, RecordingLogger } from '../fakes/fake-jobs';
+import { RecordingSignals } from '../fakes/recording-signals';
 
 class StoreGoneError extends DomainError {
   readonly code = CATALOG_ERROR_CODES.PRODUCT_NOT_FOUND;
@@ -37,7 +38,13 @@ function contextWith(storeContext: CatalogProductsPort['storeContext']) {
   const catalog = { storeContext: vi.fn(storeContext) };
   const logger = new RecordingLogger();
   const rows = tableRowSource('import', { scan: jobs, jobs });
-  return { context: new JobStoreContext({ catalog, logger }), rows, jobs, catalog, logger };
+  return {
+    context: new JobStoreContext({ catalog, logger, signals: new RecordingSignals() }),
+    rows,
+    jobs,
+    catalog,
+    logger,
+  };
 }
 
 const STORE_CTX = asOperationContext({ channel: 'store-22' });

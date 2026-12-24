@@ -10,6 +10,7 @@ import { ImportsExportsJobRegistry } from '../../infrastructure/job-registry';
 import { ownRowSourceOf } from '../../infrastructure/job-row-sources';
 import { JobStoreContext, type OpenedJob } from '../../infrastructure/job-store-context';
 import { FakeJobs, RecordingLogger } from '../fakes/fake-jobs';
+import { RecordingSignals } from '../fakes/recording-signals';
 import { SCOPE } from '../support/scope';
 
 const K = IMPORTS_EXPORTS_JOB_KINDS;
@@ -45,9 +46,18 @@ function registryWith(options: { busy?: boolean; opened?: OpenedJob | undefined 
   const stores = { open: vi.fn(() => Promise.resolve('opened' in options ? options.opened : OPENED)) };
   const jobs = new FakeJobs();
   const logger = new RecordingLogger();
+  const signals = new RecordingSignals();
   const ownRows = (kind: string) => ownRowSourceOf(kind, { scan: jobs, jobs });
-  const registry = new ImportsExportsJobRegistry({ semaphore, queues, stores, ownRows, logger, random: () => 0.5 });
-  return { registry, semaphore, queues, stores, jobs, logger };
+  const registry = new ImportsExportsJobRegistry({
+    semaphore,
+    queues,
+    stores,
+    ownRows,
+    logger,
+    signals,
+    random: () => 0.5,
+  });
+  return { registry, semaphore, queues, stores, jobs, logger, signals };
 }
 
 /** A row source another plugin brings for its own table, holding one queued row of business 11, store 22. */
@@ -150,9 +160,10 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
     const registry = new ImportsExportsJobRegistry({
       semaphore: semaphoreOf(),
       queues: { requeueWithDelay: vi.fn(() => Promise.resolve()) },
-      stores: new JobStoreContext({ catalog, logger }),
+      stores: new JobStoreContext({ catalog, logger, signals: new RecordingSignals() }),
       ownRows: (kind) => ownRowSourceOf(kind, { scan: jobs, jobs }),
       logger,
+      signals: new RecordingSignals(),
     });
     const rows = foreignRows();
     const handler = vi.fn(() => Promise.reject(new Error('boom')));
@@ -193,6 +204,25 @@ describe('ImportsExportsJobRegistry (D2212, D2252)', () => {
     // Assert
     expect(stores.open).not.toHaveBeenCalled();
     expect(logger.errors).toEqual([expect.stringMatching(/no handler for its kind/)]);
+  });
+
+  it('signals a run that reports, and only the last failing attempt', async () => {
+    // Arrange
+    const { registry, signals } = registryWith();
+    const report = { outcome: 'done', rows: { exported: 3 } } as const;
+    registry.register(K.productExport, () => Promise.resolve(report));
+    registry.register(K.productImport, () => Promise.reject(new Error('boom')));
+
+    // Act
+    await registry.run(dataOf(K.productExport), FIRST_RUN);
+    await expect(registry.run(dataOf(K.productImport), FIRST_RUN)).rejects.toThrow('boom');
+    await expect(registry.run(dataOf(K.productImport), LAST_RUN)).rejects.toThrow('boom');
+
+    // Assert
+    expect(signals.ends.map((end) => end.report)).toEqual([
+      report,
+      { outcome: 'failed', errorCode: JOB_ERROR_CODES.FAILED },
+    ]);
   });
 
   it('a handler failing on its last attempt fails the job row and rethrows', async () => {
