@@ -16,6 +16,14 @@ const PHONE = { width: 375, height: 812 };
 const shoot = (page: Page, name: string) =>
   page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/unheard-${name}.png` });
 
+/** The same screen on a desktop and a phone. */
+async function shootBoth(page: Page, name: string): Promise<void> {
+  for (const [size, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
+    await page.setViewportSize(viewport);
+    await shoot(page, `${name}-${size}`);
+  }
+}
+
 /** The server's rules have their own tests; no carrier of this stack refuses a login, so its answers are changed here. */
 describe('a delivery agent that reports its parcels no more', () => {
   let browser: Browser;
@@ -60,7 +68,6 @@ describe('a delivery agent that reports its parcels no more', () => {
   ] as const)('%s (%s): says why and what to check before %s', async (unheard, language, move, button, words) => {
     // Arrange
     await setDisplayLanguage(page, language);
-    await page.setViewportSize(language === 'ar' ? PHONE : DESKTOP);
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
       const response = await route.fetch();
       const goneAt = unheard === 'parcel-gone' ? new Date().toISOString() : null;
@@ -71,7 +78,7 @@ describe('a delivery agent that reports its parcels no more', () => {
     const drawer = page.getByTestId('tracking-drawer');
 
     await drawer.getByRole('button', { name: button }).waitFor();
-    if (unheard === 'parcel-gone') await shoot(page, `hint-${language}`);
+    if (unheard === 'parcel-gone') await shootBoth(page, `hint-${language}`);
 
     // Act
     await drawer.getByRole('button', { name: button }).click();
@@ -80,7 +87,7 @@ describe('a delivery agent that reports its parcels no more', () => {
     const confirmation = page.getByRole('dialog').filter({ hasText: words });
     await confirmation.waitFor();
     await expect(confirmation.innerText()).resolves.toContain(order.orderNumber);
-    await shoot(page, `${unheard}-${move}-${language}`);
+    await shootBoth(page, `${unheard}-${move}-${language}`);
   });
 
   it('is not deleted while its parcels are on the road, and says how many', async () => {
