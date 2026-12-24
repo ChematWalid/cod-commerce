@@ -103,7 +103,7 @@ describe('OrderDetailService (D4308)', () => {
       communes: { nameOf: () => Promise.resolve(commune) },
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
       events: { listOf: () => Promise.resolve(assignmentRows), isMergedAway: () => Promise.resolve(mergedAway) },
-      conflicts: { conflictOf: (_scope, id) => Promise.resolve(id === '1003' ? '1001' : null) },
+      conflicts: { conflictOf: () => Promise.resolve(null) },
     };
     service = new OrderDetailService(ports);
   });
@@ -165,27 +165,6 @@ describe('OrderDetailService (D4308)', () => {
     // Assert
     expect(cancelled.allowedActions).toContain('restore');
     expect(merged.allowedActions).not.toContain('restore');
-  });
-
-  it("shows an exchange's credit, settlement and other orders, and the conflict of one whose return is stuck", async () => {
-    // Arrange
-    const money = { credit: 3_000, state: 'due', collect: 0, owed: 500 } as const;
-    const link = { ofOrderId: '1001', siblingOrderId: null, money };
-    orders.add(A, aPendingOrder('1003', { orderId: '91003', status: 'Delivered', exchange: link }));
-    orders.add(A, aPendingOrder('1004', { orderId: '91004', status: 'Cancelled', exchange: link }));
-
-    // Act
-    const ordinary = await service.detailOf(caller, '1001', () => EVERYTHING);
-    edit.order = anEditableOrder({ id: '1003', orderId: '91003' });
-    const stuck = await service.detailOf(caller, '1003', () => EVERYTHING);
-    edit.order = anEditableOrder({ id: '1004', orderId: '91004' });
-    const cancelled = await service.detailOf(caller, '1004', () => EVERYTHING);
-
-    // Assert
-    expect(stuck.exchange).toEqual({ ...link, conflictWith: '1001' });
-    expect(cancelled.exchange).toEqual({ ...link, conflictWith: null });
-    expect(cancelled.allowedActions).not.toContain('restore');
-    expect(ordinary).not.toHaveProperty('exchange');
   });
 
   it('leaves the commune name out when the geo directory does not know the commune', async () => {

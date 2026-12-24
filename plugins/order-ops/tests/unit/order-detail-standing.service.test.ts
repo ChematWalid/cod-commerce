@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import { OrderDetailService } from '../../application/detail/order-detail.service';
 import type { BuyerStandingView, OrderSource } from '../../domain/ports/order-detail.port';
+import { PLAIN_SOURCE as SOURCE, plainDetailPorts } from '../fakes/detail-fakes';
 import { anEditableOrder, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 
 const caller: ActionCaller = { scope: { businessId: toBusinessId('1') }, storeIds: ['1'] };
 const EVERYTHING: ReadonlySet<PermissionKey> = new Set(['orders.view', 'orders.confirm', 'orders.cancel']);
-const SOURCE: OrderSource = { channel: 'storefront', source: 'direct', attribution: null, isMasked: false };
 
 describe("the order page's ban standing and capability (#525)", () => {
   let source: OrderSource;
@@ -25,27 +25,14 @@ describe("the order page's ban standing and capability (#525)", () => {
     const edit = new InMemoryEditPorts();
     edit.order = anEditableOrder({ total: 2_900, discountTotal: 0 });
     service = new OrderDetailService({
-      orders,
-      projection: edit,
-      editor: edit,
+      ...plainDetailPorts(orders, edit),
       sources: { sourceOf: () => Promise.resolve(source) },
-      variants: { namesOf: () => Promise.resolve(new Map()) },
-      manual: { listOf: () => Promise.resolve([]) },
-      statuses: { find: () => Promise.resolve(null) },
-      fields: { list: () => Promise.resolve([]) },
-      values: { read: () => Promise.resolve({}), write: () => Promise.resolve() },
-      comments: { list: () => Promise.resolve([]) },
-      administrators: { namesOf: () => Promise.resolve(new Map()) },
       ban: {
         standingsOf: (_scope, phones) => {
           askedPhones = phones;
           return Promise.resolve(new Map(standing === undefined ? [] : [[phones[0] ?? '', standing]]));
         },
       },
-      communes: { nameOf: () => Promise.resolve(null) },
-      assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 0, flagged: false }) },
-      events: { listOf: () => Promise.resolve([]), isMergedAway: () => Promise.resolve(false) },
-      conflicts: { conflictOf: () => Promise.resolve(null) },
     });
   });
 
