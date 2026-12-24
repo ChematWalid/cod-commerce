@@ -69,6 +69,8 @@ describe('an address the token must not go to', () => {
     'https:carrier.example',
     'https:///carrier.example',
     'https://carrier.example%2Fother.example',
+    'https://carrier.example%3A8443',
+    ' https://carrier.example',
     'https://carrier.example\n',
     'https://carr\tier.example',
     'https://１２７.0.0.1',

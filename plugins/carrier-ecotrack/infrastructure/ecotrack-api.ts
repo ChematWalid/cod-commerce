@@ -84,15 +84,6 @@ export class EcotrackApi {
     return { ok: false, fields: Object.keys(refusal.data.errors) };
   }
 
-  /** {@link CarrierApi.remember}. */
-  remember<T>(
-    account: CarrierAccountView,
-    request: Omit<CarrierRequest<T>, 'method'> & { readonly ttlMs: number },
-    call: CarrierCall,
-  ): Promise<T> {
-    return this.http.remember(account, request, call);
-  }
-
   /** The PDF of a request, or null, reported, when the answer is none. */
   async fetchPdf(account: CarrierAccountView, path: string, call: CarrierCall): Promise<Uint8Array | null> {
     const { status, body } = await this.http.send(account, { method: 'GET', path }, call);

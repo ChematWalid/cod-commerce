@@ -5,14 +5,8 @@ import { BASE_URL_FIELD, originOfUrl } from './base-url';
 
 const positive = z.number().int().positive();
 
-const systemsSchema = z.record(
-  z.string().min(1),
-  z.strictObject({
-    /** The merchant's token is sent here; null when the merchant types the address. */
-    origin: z
-      .string()
-      .refine((origin) => originOfUrl(origin) === origin)
-      .nullable(),
+const systemsSchema = z
+  .strictObject({
     /**
      * Requests per account, shortest window first; the catalogue's own rate counts calls, and one call may make several
      * requests. A bucket lets through its capacity and its refill, so the hour's and the day's are half of what is allowed.
@@ -20,8 +14,18 @@ const systemsSchema = z.record(
     requestRates: z.array(z.strictObject({ capacity: positive, windowSeconds: positive })).min(1),
     /** The offset of a time the carrier writes without one. */
     utcOffset: z.string().regex(/^[+-]\d{2}:\d{2}$/),
-  }),
-);
+    /** Where each system's tokens are sent, by catalogue key; null when the merchant types the address. */
+    origins: z.record(
+      z.string().min(1),
+      z
+        .string()
+        .refine((origin) => originOfUrl(origin) === origin)
+        .nullable(),
+    ),
+  })
+  .transform(({ origins, ...shared }) =>
+    Object.fromEntries(Object.entries(origins).map(([system, origin]) => [system, { origin, ...shared }])),
+  );
 
 /** One company on the Ecotrack platform. */
 export type EcotrackSystem = z.output<typeof systemsSchema>[string];

@@ -142,7 +142,7 @@ export class EcotrackAdapter implements CarrierAdapter {
 
   /** The carrier deletes a parcel until it is validated; after that the merchant can only ask it for a return. */
   async cancel(account: CarrierAccountView, parcel: ParcelRef, call: CarrierCall): Promise<boolean> {
-    const { api, statuses, validator } = this.options;
+    const { api, statuses } = this.options;
     const path = `delete/order?tracking=${encodeURIComponent(parcel.trackingNumber)}`;
     const asked = { method: 'DELETE', path, schema: simpleAnswer, operation: 'cancel' } as const;
     const answer = await api.ask(account, asked, call);
@@ -150,7 +150,7 @@ export class EcotrackAdapter implements CarrierAdapter {
     // docs do not say what else a refused deletion means, so the question is put again on its own.
     if (!answer.ok) return parcel.isSameLogin === true && (await statuses.isUnknown(account, parcel, call));
     if (answer.data.success) return true;
-    const status = await validator.statusOf(account, parcel.trackingNumber, call);
+    const status = await statuses.wordOf(account, parcel.trackingNumber, call);
     return status !== null && isCancelled(status);
   }
 

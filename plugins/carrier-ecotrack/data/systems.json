@@ -1,128 +1,26 @@
 {
-  "ecotrack": {
-    "origin": null,
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "dhd": {
-    "origin": "https://platform.dhd-dz.com",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "anderson": {
-    "origin": "https://anderson.ecotrack.dz",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "tsl": {
-    "origin": "https://tsl.ecotrack.dz",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "navex": {
-    "origin": "https://navexdelivery.ecotrack.dz",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "48hr": {
-    "origin": "https://48hr.ecotrack.dz",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
-  },
-  "packers": {
-    "origin": "https://packers.ecotrack.dz",
-    "requestRates": [
-      {
-        "capacity": 5,
-        "windowSeconds": 8
-      },
-      {
-        "capacity": 750,
-        "windowSeconds": 3600
-      },
-      {
-        "capacity": 7500,
-        "windowSeconds": 86400
-      }
-    ],
-    "utcOffset": "+01:00"
+  "requestRates": [
+    {
+      "capacity": 5,
+      "windowSeconds": 8
+    },
+    {
+      "capacity": 750,
+      "windowSeconds": 3600
+    },
+    {
+      "capacity": 7500,
+      "windowSeconds": 86400
+    }
+  ],
+  "utcOffset": "+01:00",
+  "origins": {
+    "ecotrack": null,
+    "dhd": "https://platform.dhd-dz.com",
+    "anderson": "https://anderson.ecotrack.dz",
+    "tsl": "https://tsl.ecotrack.dz",
+    "navex": "https://navexdelivery.ecotrack.dz",
+    "48hr": "https://48hr.ecotrack.dz",
+    "packers": "https://packers.ecotrack.dz"
   }
 }

@@ -17,15 +17,17 @@ export function ecotrackAdapterOf(
 ): EcotrackAdapter {
   const { utcOffset } = settings;
   const { places, gate, signals } = kit;
-  const api = new EcotrackApi(kit.api({ system, ...ecotrackLoginOf(settings) }));
+  const client = kit.api({ system, ...ecotrackLoginOf(settings) });
+  const api = new EcotrackApi(client);
+  const statuses = new StatusReader({ api, utcOffset, now });
   return new EcotrackAdapter({
     system,
     form: formOf(settings),
     api,
-    destinations: new Destinations({ system, api, places, signals }),
+    destinations: new Destinations({ system, api: client, places, signals }),
     finder: new ParcelFinder({ api, now }),
-    validator: new ParcelValidator({ api, utcOffset }),
-    statuses: new StatusReader({ api, utcOffset, now }),
+    validator: new ParcelValidator({ api, statuses }),
+    statuses,
     places,
     gate,
     signals,

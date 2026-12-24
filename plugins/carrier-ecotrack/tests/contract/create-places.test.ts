@@ -83,6 +83,11 @@ describe.each([WILAYAS_ROUTE, COMMUNES_ROUTE])('when %s cannot be read', (route)
   it.each<[string, Reply, Error]>([
     ['a 401', { status: 401 }, new CarrierAuthError()],
     ['a 200 that refuses the token', { json: { success: false, message: 'INVALID_TOKEN' } }, new CarrierAuthError()],
+    [
+      'a 403 that refuses the token',
+      { status: 403, json: { success: false, message: 'TOKEN_NOT_ALLOWED' } },
+      new CarrierAuthError(),
+    ],
     ['a 429', { status: 429, headers: { 'retry-after': '9' } }, new CarrierRateLimitedError(9)],
   ])('stops the whole call on %s', async (_name, reply, expected) => {
     // Arrange

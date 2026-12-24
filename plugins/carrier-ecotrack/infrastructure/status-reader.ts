@@ -63,6 +63,13 @@ export class StatusReader {
     return events;
   }
 
+  /** The carrier's present word for one parcel, or null when it does not tell. */
+  async wordOf(account: CarrierAccountView, trackingNumber: string, call: CarrierCall): Promise<string | null> {
+    // Without `isSameLogin`: an unknown number is not asked about a second time.
+    const [present] = await this.read(account, [{ reference: '', trackingNumber, carrierParcelId: null }], call);
+    return present?.rawStatus ?? null;
+  }
+
   /** What the carrier tells of these parcels, or null when it refuses the question. */
   private async batch(reading: Reading, parcels: readonly ParcelRef[]): Promise<ParcelStatusEvent[] | null> {
     const { api, now, utcOffset } = this.options;

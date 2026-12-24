@@ -1,4 +1,4 @@
-import type { AdapterSignals, CarrierPlaces } from '@cod/plugin-carriers';
+import type { AdapterSignals, CarrierApi, CarrierPlaces } from '@cod/plugin-carriers';
 import {
   type CarrierAccountView,
   type CarrierCall,
@@ -10,7 +10,6 @@ import {
 import { type CarrierCommune, communeList, wilayaList } from '../domain/answers';
 import { REFERENCE_TTL_MS } from '../domain/constants';
 import type { ParcelRoute } from '../domain/parcel-payload';
-import type { EcotrackApi } from './ecotrack-api';
 
 /** Where the carrier takes a parcel, in its own spelling, or why it cannot. */
 export type Destination =
@@ -23,7 +22,7 @@ const NO_TOWN: Destination = { ok: false, reason: 'townUnavailable' };
 /** What {@link Destinations} works with. */
 export interface DestinationsOptions {
   readonly system: string;
-  readonly api: EcotrackApi;
+  readonly api: CarrierApi;
   readonly places: CarrierPlaces;
   readonly signals: AdapterSignals;
 }

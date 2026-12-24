@@ -1,4 +1,4 @@
-import { CarrierNoAnswerError } from '@cod/shared';
+import { CarrierInconclusiveError, CarrierNoAnswerError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   accepted,
@@ -62,20 +62,25 @@ describe('findParcel', () => {
     // Act and assert
     expect(await search(listOf(pagesOf(15))).found).toBeNull();
     const tooLong = search(listOf(pagesOf(16)));
-    await expect(tooLong.found).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    await expect(tooLong.found).rejects.toBeInstanceOf(CarrierInconclusiveError);
     expect(tooLong.sentTo(ROUTES.find)).toHaveLength(1);
   });
 
-  it.each<[string, Reply | ((asked: Asked) => Reply)]>([
+  it.each([
     ['whose total moves', listOf([[other('ECO2')], [other('ECO3')]], [2, 3])],
     ['that shows a parcel twice', listOf([[other('ECO2')], [other('ECO2')]])],
+  ])('proves nothing by a list %s, which is no outage', async (_name, answer) => {
+    await expect(search(answer).found).rejects.toBeInstanceOf(CarrierInconclusiveError);
+  });
+
+  it.each<[string, Reply]>([
     ['that answers another page', pageOf([], { current_page: 2 })],
     ['with a parcel it cannot read', pageOf([other('ECO\u202E2')])],
     ['with a reference written as a number', pageOf([row({ reference: 9001 })])],
     ['with more parcels than a page holds', pageOf(Array.from({ length: 101 }, (_, i) => other(`E${String(i)}`)))],
     ['that refuses the question', { status: 422, json: { errors: { start_date: ['synthetic'] } } }],
-  ])('proves nothing by a list %s', async (_name, answer) => {
-    await expect(search(answer).found).rejects.toBeInstanceOf(CarrierNoAnswerError);
+  ])('counts as no answer at all a list %s', async (_name, answer) => {
+    await expect(search(answer).found).rejects.toStrictEqual(new CarrierNoAnswerError());
   });
 
   it.each([
@@ -86,7 +91,7 @@ describe('findParcel', () => {
     const { found, sentTo } = search(pageOf([]), options);
 
     // Assert
-    await expect(found).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    await expect(found).rejects.toBeInstanceOf(CarrierInconclusiveError);
     expect(sentTo(ROUTES.find)).toEqual([]);
   });
 
@@ -104,7 +109,7 @@ describe('findParcel', () => {
     const { found } = search(listOf([[CANCELLED], [other('ECO2')]], [2, 3]));
 
     // Assert
-    await expect(found).rejects.toBeInstanceOf(CarrierNoAnswerError);
+    await expect(found).rejects.toBeInstanceOf(CarrierInconclusiveError);
   });
 
   it('never validates a found parcel, which may carry an older version of the order', async () => {

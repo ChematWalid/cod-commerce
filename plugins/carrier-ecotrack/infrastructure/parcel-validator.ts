@@ -1,13 +1,13 @@
 import { type CarrierAccountView, type CarrierCall, CarrierRateLimitedError, DomainError } from '@cod/shared';
-import { simpleAnswer, statusAnswer } from '../domain/answers';
+import { simpleAnswer } from '../domain/answers';
 import { ERROR_CODES, SECOND_MS, VALIDATE_RETRY_MS, VALIDATE_WAIT_MS } from '../domain/constants';
-import { eventsOf } from '../domain/status-events';
 import { isCancelled } from '../domain/statuses';
 import type { EcotrackApi } from './ecotrack-api';
+import type { StatusReader } from './status-reader';
 
 /** Validates parcels: the carrier takes one only after that, and then it can no longer be changed or deleted. */
 export class ParcelValidator {
-  constructor(private readonly options: { readonly api: EcotrackApi; readonly utcOffset: string }) {}
+  constructor(private readonly options: { readonly api: EcotrackApi; readonly statuses: StatusReader }) {}
 
   /** Whether the parcel is validated now, by this request or an earlier one. */
   async validate(account: CarrierAccountView, trackingNumber: string, call: CarrierCall): Promise<boolean> {
@@ -18,7 +18,7 @@ export class ParcelValidator {
     if (answer.data.success) return true;
     if (answer.data.error !== ERROR_CODES.notChangeable) return false;
     // "Can no longer be changed" is what an earlier validation gets, and a cancelled parcel.
-    const status = await this.statusOf(account, trackingNumber, call);
+    const status = await this.options.statuses.wordOf(account, trackingNumber, call);
     return status !== null && !isCancelled(status);
   }
 
@@ -51,20 +51,11 @@ export class ParcelValidator {
         return await ask();
       } catch (error: unknown) {
         if (!(error instanceof CarrierRateLimitedError) || !error.notSent) throw error;
-        const seconds = error.retryAfterSeconds ?? 0;
-        await new Promise((resolve) => setTimeout(resolve, Math.max(seconds * SECOND_MS, VALIDATE_RETRY_MS)));
+        const wait = Math.max((error.retryAfterSeconds ?? 0) * SECOND_MS, VALIDATE_RETRY_MS);
+        if (wait >= VALIDATE_WAIT_MS) return false;
+        await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
     return false;
-  }
-
-  /** The carrier's present word for one parcel, or null when it does not tell. */
-  async statusOf(account: CarrierAccountView, trackingNumber: string, call: CarrierCall): Promise<string | null> {
-    const path = `get/orders/status?trackings=${encodeURIComponent(trackingNumber)}&status=all`;
-    const asked = { method: 'GET', path, schema: statusAnswer, operation: 'statuses', hasTokenInUrl: true } as const;
-    const answer = await this.options.api.ask(account, asked, call);
-    if (!answer.ok || !Object.hasOwn(answer.data.data, trackingNumber)) return null;
-    const clock = { askedAt: new Date(0).toISOString(), utcOffset: this.options.utcOffset };
-    return eventsOf(trackingNumber, answer.data.data[trackingNumber], clock)[0]?.rawStatus ?? null;
   }
 }
