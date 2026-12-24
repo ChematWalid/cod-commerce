@@ -1,19 +1,13 @@
-import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { isSnowflake, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, QueryFailedError } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
-
-/** Postgres' unique-violation code. */
-const UNIQUE_VIOLATION = '23505';
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError && (error.driverError as { code?: unknown }).code === UNIQUE_VIOLATION;
 
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
