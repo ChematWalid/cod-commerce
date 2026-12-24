@@ -1,5 +1,6 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { TWIN_CLAIM_POLL_MS, TWIN_CLAIM_WAIT_MS } from '../../domain/constants';
 import type { IntakeClaim } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
 import type { InFlightMarkerPort } from '../../domain/ports/intake-effects.port';
@@ -31,17 +32,30 @@ const markerSeeing = (steps: StepLog, twin: boolean): InFlightMarkerPort => ({
   twinInFlight: () => Promise.resolve(twin),
 });
 
-/** A read model where the twin's order shows up from the `appearsAt`th claim lookup on (never when 0). */
+/** A read model where the twin's order shows up from the `appearsAt`th claim lookup on (never when 0); each is logged. */
 function ordersClaimedAt(steps: StepLog, appearsAt: number): CodOrderStore {
   let lookups = 0;
   return {
     ...recordingOrders(steps),
     findClaim: () => {
       lookups += 1;
+      steps.push('findClaim');
       return Promise.resolve(appearsAt > 0 && lookups >= appearsAt ? TWIN_ORDER : null);
     },
   };
 }
+
+/** A replay cache that holds the twin's claim from the `appearsAt`th look on. */
+function cacheClaimedAt(appearsAt: number): () => Promise<string | null> {
+  let looks = 0;
+  return () => {
+    looks += 1;
+    return Promise.resolve(looks >= appearsAt ? `order:${TWIN_ORDER.id}` : null);
+  };
+}
+
+/** How often the claim tables were read. */
+const tableReads = (steps: StepLog): number => steps.filter((step) => step === 'findClaim').length;
 
 describe('a copy the screening would hold while its twin is in flight (#334, D4508)', () => {
   it("answers its twin's order with the number and writes no hold", async () => {
@@ -50,7 +64,13 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     const service = serviceWith(
       steps,
       { ok: true, token: aVerifiedToken() },
-      { overBuckets: ['RATE_LIMIT_DEVICE'], inflight: markerSeeing(steps, true), orders: ordersClaimedAt(steps, 3) },
+      {
+        overBuckets: ['RATE_LIMIT_DEVICE'],
+        inflight: markerSeeing(steps, true),
+        // The first look and the first read are the replay check, before the wait.
+        peek: cacheClaimedAt(5),
+        orders: ordersClaimedAt(steps, 2),
+      },
     );
 
     // Act
@@ -61,6 +81,7 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
     expect(steps).toContain('enterInFlight');
     expect(steps.at(-1)).toBe('leaveInFlight');
     expect(steps).not.toContain('insertHold');
+    expect(tableReads(steps)).toBe(2);
   });
 
   it('leaves the in-flight count even when the copy fails, so a retry never waits on it', async () => {
@@ -119,5 +140,24 @@ describe('a copy the screening would hold while its twin is in flight (#334, D45
 
     // Assert
     expect(result).toMatchObject({ kind: 'held', answer: { track: null } });
+  });
+
+  it('reads the claim tables once however long it waits, and finds a claim the cache missed (#574)', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const service = serviceWith(
+      steps,
+      { ok: true, token: aVerifiedToken() },
+      { overBuckets: ['RATE_LIMIT_DEVICE'], inflight: markerSeeing(steps, true), orders: ordersClaimedAt(steps, 2) },
+    );
+
+    // Act
+    const startedAt = Date.now();
+    const result = await service.accept(A_CONTEXT, SCOPE, aDraft(), SIGNALS);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'accepted', answer: { track: '#00000007' } });
+    expect(tableReads(steps)).toBe(2);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(TWIN_CLAIM_WAIT_MS - TWIN_CLAIM_POLL_MS);
   });
 });

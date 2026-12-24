@@ -85,7 +85,8 @@ export class IntakeClaims {
   /**
    * The claim of the submit's in-flight twin (#334, D4508), for a copy the screening would hold: waits up to
    * {@link TWIN_CLAIM_WAIT_MS} for it, so the copy answers its twin's order instead of a hold with no number. Null when
-   * no twin is in flight or none claimed in time; a spool replay never waits.
+   * no twin is in flight or none claimed in time; a spool replay never waits. The wait watches the replay cache and
+   * reads the claim tables once at its end, so many copies of one submit cost the database one read each (#574).
    */
   async twinClaim(submit: Submit): Promise<IntakeClaim | null> {
     const { quoteHash, draft } = submit;
@@ -93,10 +94,9 @@ export class IntakeClaims {
       return null;
     for (let waited = 0; waited < TWIN_CLAIM_WAIT_MS; waited += TWIN_CLAIM_POLL_MS) {
       await sleep(TWIN_CLAIM_POLL_MS);
-      const claim = await this.ports.orders.findClaim(submit.ctx, submit.scope, quoteHash);
-      if (claim !== null) return claim;
+      if ((await this.ports.replay.peek(quoteHash)) !== null) break;
     }
-    return null;
+    return this.ports.orders.findClaim(submit.ctx, submit.scope, quoteHash);
   }
 
   private async tableClaim(submit: Submit): Promise<IntakeClaim | null> {
