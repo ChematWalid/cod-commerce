@@ -35,7 +35,7 @@ export interface StoreListAnswer {
 
 /**
  * The stores a rule may act on: none while the list is a placeholder. The dashboard keeps the previous channel's list
- * until the new one answers, and a store created since is missing from it, which would move the merchant back (#700).
+ * until the new one answers, and a store created since is missing from it, which would move the merchant back (issue 700).
  */
 export function settledStoresOf({
   data,
