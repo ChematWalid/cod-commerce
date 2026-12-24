@@ -1,4 +1,4 @@
-# Where we stopped: onboarding for the next agent (2026-12-24, P5 complete pending the phase PR, P6 next)
+# Where we stopped: onboarding for the next agent (2026-12-25, P5 complete, P6 next)
 
 Read this first, then `CLAUDE.md` (session rules, mandatory) and `docs/roadmap/CONTRIBUTING.md`.
 
@@ -66,7 +66,7 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 | **P5.S6** ZR Express, NOEST, Maystro: `plugins/carrier-zr`, `plugins/carrier-maystro` (experimental, flag off), `plugins/carrier-noest` (connect form only), shared adapter kit (#673), form-only carriers (#680), volumetric weight in the overweight fee | #32 | `feat/p5-s6-carriers-a` | #693 | **merged** into `phase/P5` (squash, ADR 0018); handoff `handoff/P5.S6.md`; evidence `docs/evidence/P5.S6/`; decisions D5600-D5611; follow-ups #674, #689, #692, #715, #716, #734 |
 | **P5.S7** Elogistia, Ecom Delivery, Zimou, Osen: `plugins/carrier-elogistia` (experimental, flag off), and connect forms only for the other three, which have no public documents | #33 | `feat/p5-s7-carriers-b` | #681 | **merged** into `phase/P5` (squash, ADR 0018); handoff `handoff/P5.S7.md`; evidence `docs/evidence/P5.S7/`; decisions D5700-D5713; follow-ups #670, #671, #672 |
 | **P5 monitoring** Signals, alerts and dashboards for the platform and the earlier phases, stored-secret signals, gap audit of P5, CI split | #549-#556, #628 | `feat/p5-monitoring-*` | see the handoff | **merged** into `phase/P5` (squash, ADR 0018); handoff `handoff/P5.monitoring.md`; evidence `docs/evidence/P5.monitoring/`; decisions D5800-D5848 |
-| **P5 phase → `main`** | — | `phase/P5` | not opened yet | waits for green CI and browser; tag `phase-P5-final` to be set on the final tip |
+| **P5 phase → `main`** | — | `phase/P5` | #767 | **merged** (squash 36339e24); tag `phase-P5-final` |
 
 **Merge order:** P0.S2a (#71–#77) and the P0.S2b split (#84) are merged. **P0.S2b runs as six sequential parts** (`P0-setup.md` split table); each part branches from `main` after the previous one merges.
 
@@ -116,8 +116,8 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 ## What to do next
 1. Check PR state: `gh pr list --state all --limit 10`.
 2. Branch from an up-to-date `main` (all earlier PRs are merged).
-3. **P5 is complete pending the phase PR** (2026-12-24): P5.S1-S7 and the monitoring lane are on `phase/P5`. The phase PR into `main` needs green CI and browser tests. `/ponytail-audit` ran on 2026-12-24 (`8efe630f`): 10 findings, nine fixed (#733, #744, #747, #751, #759), one for later (#761); a second look at the dispatch and money paths (`fbe3701d`) found nothing that blocks the release; tag `phase-P5-final` on the final tip. The criteria still open are unticked in `P5-delivery.md`, each with its reason.
-4. Next is **P6** (inventory and finance; brief `docs/roadmap/P6-inventory-finance.md`): create `phase/P6` from `main` once the phase PR has merged (ADR 0018). Load the skills CLAUDE.md §3b requires. Read the P5 handoffs and `P5-decisions.md` first: P6.S1 rebinds `STOCK_AVAILABILITY` and consumes `order.dispatched` and `return.processed`; P6.S3 writes `cod_order.payoutState` (D5209) and uses `exchangeSettlementOf` (D5322). #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred.
+3. **P5 is complete** (2026-12-25): P5.S1-S7 and the monitoring lane are on `main` (phase PR #767, 36339e24; 52 CI checks and 7 browser parts green; tag `phase-P5-final`). `/ponytail-audit` ran on 2026-12-24 (`8efe630f`): 10 findings, nine fixed (#733, #744, #747, #751, #759), one for later (#761); a second look at the dispatch and money paths (`fbe3701d`) found nothing that blocks the release. The criteria still open are unticked in `P5-delivery.md`, each with its reason.
+4. Next is **P6** (inventory and finance; brief `docs/roadmap/P6-inventory-finance.md`): create `phase/P6` from `main` (ADR 0018). Load the skills CLAUDE.md §3b requires. Read the P5 handoffs and `P5-decisions.md` first: P6.S1 rebinds `STOCK_AVAILABILITY` and consumes `order.dispatched` and `return.processed`; P6.S3 writes `cod_order.payoutState` (D5209) and uses `exchangeSettlementOf` (D5322). #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred.
 5. **Before any real carrier is switched on.** Yalidine, Ecotrack, ZR Express, Maystro and Elogistia are experimental, off by default (`experimental-carriers.enabled`) and only tested against simulated carriers. For each, with a real account, go through "Before turning the flag on" in its handoff and its `API-SOURCE.md`. What matters most:
    - **All:** the finished rollout first (`P5.S1.md`, deploy notes); what a create, a refusal and a cancel really answer, so that no second parcel is made.
    - **Yalidine** (`P5.S4.md`): hosts, limits, webhook signature and subscription check, labels, exchange fields.
