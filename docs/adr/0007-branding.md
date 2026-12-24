@@ -41,6 +41,8 @@ Option 2.
 
 6. **Carrier names (amendment, Accepted 2026-12-22, user; CLAUDE.md §3a.18)**: carrier company names may appear in the carrier catalogue and wherever a merchant's account or parcel is shown, as plain text with no logo. They stay in Latin letters on Arabic screens.
 
+7. **"WhatsApp" as a channel name (amendment, Accepted 2026-12-22, user; CLAUDE.md §3a.18)**: the word may name the channel a button opens (the customer page's "WhatsApp" button), as plain text only, with no logo and no claim of partnership.
+
 ## Consequences
 
 ### Positive

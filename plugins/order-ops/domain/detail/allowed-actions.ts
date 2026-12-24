@@ -1,5 +1,6 @@
 import {
   type CodOrderState,
+  FINISHED_ORDER_STATES,
   isLegalTransition,
   ORDER_DETAIL_ACTIONS,
   type OrderDetailAction,
@@ -61,7 +62,11 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
   },
   // A manager's action (D4401, R1): an assigned-only agent never hands work away; the picker lists the members.
-  assign: { permission: 'orders.edit', also: ['orders.view-all', 'team.members.view'], when: () => true },
+  assign: {
+    permission: 'orders.edit',
+    also: ['orders.view-all', 'team.members.view'],
+    when: (status) => !FINISHED_ORDER_STATES.includes(status),
+  },
   dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
 

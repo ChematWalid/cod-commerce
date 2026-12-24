@@ -1,4 +1,10 @@
-import type { AssignOutcome, AssignRequest, AssignResult, TenantScope } from '@cod/shared';
+import {
+  type AssignOutcome,
+  type AssignRequest,
+  type AssignResult,
+  FINISHED_ORDER_STATES,
+  type TenantScope,
+} from '@cod/shared';
 import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
 import { canTakeManually } from '../domain/eligibility';
 import { DistributionRefusalError } from '../domain/errors';
@@ -13,7 +19,7 @@ import type { AssignCaller, OrderReach } from './order-reach';
 /**
  * Why `caller` may not move `order` to `target`, or null when they may: out of reach is `not-found`; on an
  * assigned-only store the caller's own order is `refused`, another's `not-found` (R1); a target blind to the order's
- * store is `refused` (R3).
+ * store is `refused` (R3); a finished order within reach is `refused` too (issue 618).
  */
 function blockedOutcomeOf(
   { storeIds, assigned }: AssignCaller,
@@ -24,6 +30,7 @@ function blockedOutcomeOf(
   if (assigned?.storeIds.includes(order.storeId) === true) {
     return order.assigneeId === assigned.administratorId ? 'refused' : 'not-found';
   }
+  if (FINISHED_ORDER_STATES.includes(order.status)) return 'refused';
   return target !== null && !canTakeManually(target, order.storeId) ? 'refused' : null;
 }
 
