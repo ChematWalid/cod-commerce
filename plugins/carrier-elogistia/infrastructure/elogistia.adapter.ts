@@ -30,6 +30,7 @@ import { ELOGISTIA_FORM } from '../domain/form';
 import { paramsOf } from '../domain/parcel-params';
 import { ratesOf } from '../domain/rates';
 import { eventsOf, isCancelled } from '../domain/statuses';
+import { ELOGISTIA_SYSTEM } from '../domain/systems';
 import { communesPath, type Destinations } from './destinations';
 import { signedPathOf } from './signed-path';
 
@@ -87,6 +88,8 @@ export class ElogistiaAdapter implements CarrierAdapter {
     prices: true,
     supportsExchange: false,
     lateCreateSeconds: LATE_CREATE_SECONDS,
+    // One request a poll.
+    pollBatchSize: ELOGISTIA_SYSTEM.trackingBatch,
   };
 
   constructor(private readonly options: ElogistiaAdapterOptions) {}

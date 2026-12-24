@@ -57,6 +57,7 @@ export function eventsOf(parcels: readonly ParcelHistory[], utcOffset: string): 
         rawStatus,
         occurredAt,
         eventKey: `${occurredAt} ${rawStatus}`,
+        ...(isCancelled(rawStatus) ? { isGone: true } : {}),
       });
     }
   }

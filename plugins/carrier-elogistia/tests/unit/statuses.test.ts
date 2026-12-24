@@ -62,6 +62,17 @@ describe("a parcel's history", () => {
     expect(second).toEqual(first);
   });
 
+  it('says a cancelled parcel is gone, and no other', () => {
+    // Act
+    const { events } = read(step('En transit'), step('Annulée'));
+
+    // Assert
+    expect(events.map(({ status, isGone }) => [status, isGone])).toEqual([
+      ['in-transit', undefined],
+      [null, true],
+    ]);
+  });
+
   it('keeps two statuses of one second apart, and skips a step without a status', () => {
     // Act
     const { events, isWhole } = read(step('En transit'), step(''), step('En hub'));
