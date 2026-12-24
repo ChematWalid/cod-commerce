@@ -6,6 +6,7 @@ import { losing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
+import { consumerKit } from './consumer-kit';
 import { exchangeKit } from './exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
@@ -13,7 +14,10 @@ const suite = returnsSuite(1010);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const returns = returnsKit(suite, dispatching);
-const kit = { ...dispatching, ...returns, ...exchangeKit(suite, orders, dispatching, returns) };
+const kit = {
+  ...{ ...dispatching, ...returns, ...consumerKit(suite, dispatching) },
+  ...exchangeKit(suite, orders, dispatching, returns),
+};
 
 /** An exchange parcel the carrier made and never confirmed (issue 662). */
 describe('taking over an unconfirmed exchange parcel', { timeout: TEST_TIMEOUT_MS }, () => {
