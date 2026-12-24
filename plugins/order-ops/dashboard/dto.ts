@@ -51,6 +51,8 @@ export interface OrderListRowDto {
   readonly customerName: string;
   readonly itemCount: number;
   readonly total: number;
+  /** The cash the courier collects: the total, less the credit on an exchange. */
+  readonly collect: number;
   readonly createdAt: string;
   readonly scheduledAt: string | null;
   readonly standing: OrderStandingDto | null;

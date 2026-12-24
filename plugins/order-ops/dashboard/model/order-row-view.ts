@@ -30,6 +30,8 @@ export interface OrderRowView {
   readonly callbackAt: string | null;
   readonly assigned: boolean;
   readonly total: number;
+  /** The cash to collect, only when it is not the total (an exchange). */
+  readonly collect: number | null;
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
@@ -65,6 +67,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     callbackAt: row.status === SCHEDULED_STATE ? row.scheduledAt : null,
     assigned: row.assigneeId !== null,
     total: row.total,
+    collect: row.collect === row.total ? null : row.collect,
     returning: row.buyerOrdersBefore > 0 ? row.buyerOrdersBefore : null,
     isDuplicate: row.isDuplicate,
     isBanned: row.standing?.isBanned ?? false,

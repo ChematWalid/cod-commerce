@@ -1,5 +1,7 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { ORDER_TIMELINE_TEST_ID } from '../constants';
 import type { OrderDetailDto, OrderTimelineDto, StatusStageDto } from '../dto';
@@ -66,6 +68,19 @@ function RowMeta({ at, actor }: { readonly at: string; readonly actor: string | 
   );
 }
 
+function OtherOrderLink({ orderId }: { readonly orderId: string }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Link
+      to={COD_ORDER_ROUTES.detail}
+      params={{ orderId }}
+      className="inline-flex min-h-11 w-fit items-center text-sm underline"
+    >
+      {i18n._('order-ops.exchange-view-other')}
+    </Link>
+  );
+}
+
 function EventRow({
   row,
   people,
@@ -95,6 +110,7 @@ function EventRow({
           <Money amount={row.total.after} />
         </span>
       )}
+      {row.otherOrderId !== null && <OtherOrderLink orderId={row.otherOrderId} />}
       <RowMeta at={row.at} actor={actor} />
     </li>
   );

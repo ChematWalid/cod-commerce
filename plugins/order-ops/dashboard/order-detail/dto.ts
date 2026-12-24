@@ -1,4 +1,10 @@
 /** The Admin API's answers for the order page; a `DateTime` arrives as an ISO string, an unset field as `null`. */
+import type { OrderExchange } from '@cod/shared';
+
+/** An order's place among exchanges, and the other order of one whose return could not reopen (R19). */
+export interface OrderExchangeDto extends OrderExchange {
+  readonly conflictWith: string | null;
+}
 
 export interface OrderDetailItemDto {
   readonly variantId: string;
@@ -59,6 +65,8 @@ export interface AssignmentDto {
 
 export interface OrderDetailDto {
   readonly carrierAccountId: string | null;
+  /** Null on an order that is no exchange and has none. */
+  readonly exchange?: OrderExchangeDto | null;
   readonly id: string;
   readonly storeId: string;
   readonly orderNumber: string | null;
@@ -118,6 +126,9 @@ export interface TimelineEventDto {
   readonly diff: { readonly totalBefore: number; readonly totalAfter: number } | null;
   /** The other order of a merge, on the row that links the two; null on every other row. */
   readonly mergedWith: string | null;
+  /** The other order of an exchange, and what its row warns of; null on every other row. */
+  readonly exchangeWith?: string | null;
+  readonly exchangeCode?: string | null;
 }
 
 export interface OrderTimelineDto {

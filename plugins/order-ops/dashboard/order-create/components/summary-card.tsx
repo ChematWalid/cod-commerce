@@ -113,6 +113,7 @@ interface SummaryCardProps {
   readonly blockId: string | null;
   readonly mayTypeShipping: boolean;
   readonly submitLabelId: string;
+  readonly extra?: ReactNode;
 }
 
 /** What the server said about the delivery, the total and the last attempt, each announced as it appears. */
@@ -148,6 +149,7 @@ export function SummaryCard(props: SummaryCardProps): ReactNode {
   return (
     <div className="grid gap-4">
       <Totals pricing={pricing} />
+      {props.extra}
       {props.mayTypeShipping && <ShippingField binding={props.binding} />}
       <Notices pricing={pricing} submit={submit} />
       {blockId !== null && (

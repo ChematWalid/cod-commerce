@@ -2334,3 +2334,195 @@ msgstr "فشل التوصيل"
 #. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "في طريق الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-exchange"
+msgstr "استبدال الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-open-return"
+msgstr "سلع ستعود"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return"
+msgstr "مرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-exchange"
+msgstr "استبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-exchange-conflict"
+msgstr "تم تسليم الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. تحققوا من السلع والمبلغ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-amounts-changed"
+msgstr "تغيّرت المبالغ أثناء عملك. لم يتم إنشاء أي طلب. راجعوها ثم أكّدوا من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-blocked-title"
+msgstr "لا يمكن استبدال هذا الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-block-returned"
+msgstr "اختاروا ما الذي سيرجع."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-card-title"
+msgstr "الاستبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-collect"
+msgstr "للتحصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-conflict"
+msgstr "تم تسليم هذا الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. قد تكون سلع الطلب الأول محسوبة من قبل في مرتجع أو استبدال آخر. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-credit"
+msgstr "رصيد السلع المرتجعة"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-is-exchange"
+msgstr "هذا الطلب استبدال لسلع من طلب آخر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-new-title"
+msgstr "ما الذي سيُرسل؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-of-order"
+msgstr "استبدال للطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-owed-due"
+msgstr "يُرَدّ إلى الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-owed-pending"
+msgstr "يُرَدّ بعد تسليم الاستبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-page-title"
+msgstr "استبدال الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-process-return"
+msgstr "معالجة المرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-returned-hint"
+msgstr "اختاروا الوحدات التي سيعيدها الزبون. يُحسب رصيدها تلقائيًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-returned-title"
+msgstr "ما الذي سيرجع؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-submit"
+msgstr "إنشاء الاستبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-total"
+msgstr "قيمة الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-exchange"
+msgstr "فتح طلب الاستبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-original"
+msgstr "فتح الطلب الأول"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-view-other"
+msgstr "فتح الطلب الآخر"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void"
+msgstr "لم يتم هذا الاستبدال. لا شيء للتحصيل ولا للرد، ويحتفظ الزبون بسلع الطلب الأول."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-was-exchanged"
+msgstr "استُبدلت سلع من هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-all"
+msgstr "رجع هذا الطلب، لذلك يشمل المرتجع كل الوحدات المتبقية مهما كان اختياركم."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-note"
+msgstr "يسجّل هذا السلع فقط. المبالغ المردودة لا تُتابَع بعد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-nothing-left"
+msgstr "لم تبق في هذا الطلب أي وحدة يمكن إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-opened"
+msgstr "تم فتح المرتجع."
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-submit"
+msgstr "فتح المرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-view"
+msgstr "عرض المرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-max"
+msgstr "حتى {max}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-invalid-input"
+msgstr "بعض المعلومات غير صحيحة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-not-found"
+msgstr "الطلب أو المرتجع غير موجود."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-not-delivered"
+msgstr "لم يُسلَّم هذا الطلب، فلا شيء يمكن إرجاعه بعد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-in-progress"
+msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهوه أولًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-units-exceeded"
+msgstr "اختاروا وحدات ما زال يمكن إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-not-delivered"
+msgstr "لا يُستبدل إلا طلب تم تسليمه. انتظروا تسليم هذا الطلب. إذا أُلغي أو رجع، فأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-no-parcel"
+msgstr "لا يوجد طرد مُسلَّم لهذا الطلب لدى شركة توصيل، فلا يمكن لأي موزّع استرجاع سلعه. افتحوا مرتجعًا لهذا الطلب وأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-carrier-unsupported"
+msgstr "حساب التوصيل الذي سلّم هذا الطلب لا يقوم بالاستبدال. افتحوا مرتجعًا لهذا الطلب وأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-already-exchanged"
+msgstr "لهذا الطلب استبدال من قبل. تابعوا ذلك الاستبدال. إذا تم تسليمه، فافتحوا مرتجعًا للوحدات المتبقية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-in-progress"
+msgstr "لهذا الطلب مرتجع أو استبدال سابق لم ينته بعد. أنهوا المرتجع أو ألغوه، أو انتظروا انتهاء طرد الاستبدال السابق، ثم حاولوا مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-parcel-unconfirmed"
+msgstr "لم تؤكّد شركة التوصيل طرد استبدال سابق لهذا الطلب، فقد تسلّمه لاحقًا. اسألوا شركة التوصيل. وإذا كان لا بد من تبديل السلع الآن، فافتحوا مرتجعًا لهذا الطلب وأنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-reason-nothing-left"
+msgstr "لم تبق في هذا الطلب أي وحدة يمكن استبدالها. أنشئوا طلبًا جديدًا."

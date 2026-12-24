@@ -1,0 +1,177 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { EXCHANGE_REASONS, exchangeErrorCodeOf, RETURN_ERROR_CODES } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { errorMessageIdOf } from '../../dashboard/model/api-error';
+import { EXCHANGE_REASON_MESSAGE_IDS } from '../../dashboard/model/return-messages';
+import type { OrderForm } from '../../dashboard/order-create/model/form';
+import { pricingOfExchangeQuote } from '../../dashboard/order-create/model/pricing';
+import { attemptOf } from '../../dashboard/order-create/model/refusal';
+import { exchangeBodyOf } from '../../dashboard/order-create/model/requests';
+import { exchangeMoneyLinesOf } from '../../dashboard/order-detail/model/exchange-money';
+import { goodsBackLinesOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
+import { chosenUnitsOf } from '../../dashboard/order-detail/model/line-picks';
+import { dialogOfAction, menuItemsOf, orderMenuOf } from '../../dashboard/order-detail/model/menu';
+import { timelineRowsOf } from '../../dashboard/order-detail/model/timeline';
+
+const catalogue = (language: 'ar' | 'en'): string =>
+  readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+
+const textOf = (po: string, id: string): string | undefined =>
+  new RegExp(`msgid "${id}"\\nmsgstr "([^"]+)"`, 'u').exec(po)?.[1];
+
+const RETURNABLE = {
+  itemId: '1',
+  productId: '5',
+  variantId: '11',
+  label: 'Shoe',
+  ordered: 3,
+  left: 2,
+  suggested: 1,
+};
+
+describe('order page menu for exchanges and returns', () => {
+  it('lists the exchange the server allows and opens a return only while returnable answers ok', () => {
+    const returnable = { status: 'ok' as const, items: [RETURNABLE] };
+
+    const menu = orderMenuOf(['exchange'], undefined, returnable);
+    const waiting = orderMenuOf(['exchange'], undefined, { ...returnable, status: 'in-progress' });
+
+    expect(menuItemsOf(menu.actions).map((item) => item.action)).toEqual(['exchange', 'open_return']);
+    expect(menuItemsOf(waiting.actions).map((item) => item.action)).toEqual(['exchange']);
+    expect(menu.blocked).toEqual({});
+    expect(dialogOfAction('open_return')).toBe('goods-back');
+    expect(dialogOfAction('exchange')).toBeNull();
+  });
+
+  it('keeps an ineligible exchange listed, with its reason', () => {
+    const menu = orderMenuOf(['exchange'], { eligible: false, reason: 'carrier-unsupported' }, undefined);
+
+    expect(menu.actions).toEqual(['exchange']);
+    expect(menu.blocked).toEqual({ exchange: 'order-ops.exchange-reason-carrier-unsupported' });
+  });
+});
+
+describe('exchange reason texts', () => {
+  it.each(EXCHANGE_REASONS)('says in Arabic and English why %s, for the menu and a refused POST', (reason) => {
+    const id = EXCHANGE_REASON_MESSAGE_IDS[reason];
+
+    const refused = errorMessageIdOf({ status: 409, code: exchangeErrorCodeOf(reason) });
+
+    expect(refused).toBe(id);
+    expect(textOf(catalogue('en'), id)).toBeDefined();
+    expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
+  });
+
+  it.each(['INVALID_INPUT', 'NOT_FOUND', 'NOT_DELIVERED', 'IN_PROGRESS', 'UNITS_EXCEEDED'] as const)(
+    'has its own sentence for %s',
+    (name) => {
+      const id = errorMessageIdOf({ status: 409, code: RETURN_ERROR_CODES[name] });
+
+      expect(id).not.toBe('order-ops.error-generic');
+      expect(textOf(catalogue('ar'), id)).toBeDefined();
+    },
+  );
+});
+
+describe('exchange money wording', () => {
+  const money = { credit: 3000, collect: 0, owed: 500 };
+  const labelsOf = (state: 'pending' | 'due' | 'void') =>
+    exchangeMoneyLinesOf({ ...money, state }).rows.map((row) => row.labelId);
+
+  it('words what is owed by whether the exchange was delivered', () => {
+    expect(labelsOf('pending')).toContain('order-ops.exchange-owed-pending');
+    expect(labelsOf('due')).toContain('order-ops.exchange-owed-due');
+  });
+
+  it('asks for nothing when the exchange did not happen', () => {
+    const lines = exchangeMoneyLinesOf({ ...money, state: 'void' });
+
+    expect(lines).toEqual({ rows: [], noteId: 'order-ops.exchange-void' });
+  });
+
+  it('shows no amount to give back when nothing is owed', () => {
+    const { rows } = exchangeMoneyLinesOf({ credit: 3000, collect: 1400, owed: 0, state: 'due' });
+
+    expect(rows).toEqual([
+      { labelId: 'order-ops.exchange-credit', amount: 3000 },
+      { labelId: 'order-ops.exchange-collect', amount: 1400 },
+    ]);
+  });
+});
+
+describe('exchange form state', () => {
+  const lines = goodsBackLinesOf([RETURNABLE, { ...RETURNABLE, itemId: '2', left: 0, suggested: 0 }]);
+
+  it('sends only the chosen units, never more than can come back', () => {
+    expect(chosenUnitsOf(lines, {})).toEqual([]);
+    expect(chosenUnitsOf(lines, { '1': 9, '2': 1 })).toEqual([{ itemId: '1', quantity: 2 }]);
+  });
+
+  it('fills in the goods a refused exchange was to bring back', () => {
+    expect(suggestedPicksOf([RETURNABLE])).toEqual({ '1': 1 });
+  });
+
+  it("posts the server's quoted total and credit, and keeps them with the quote", () => {
+    const form: OrderForm = {
+      name: 'Amina',
+      phone: '+213551234567',
+      wilayaCode: '16',
+      communeOns: '1601',
+      deliveryType: 'home',
+      address: '',
+      note: '',
+      lines: [],
+      shippingOverride: '',
+    };
+    const quote = { goods: 5000, shipping: 400, discounts: 0, total: 5400, credit: 3000, collect: 2400, owed: 0 };
+    const priced = pricingOfExchangeQuote({ ...quote, unavailableVariantIds: [], deliveryPriced: true });
+
+    const body = exchangeBodyOf(form, [{ itemId: '1', quantity: 1 }], { total: 5400, credit: 3000 });
+
+    expect(body).toMatchObject({ returned: [{ itemId: '1', quantity: 1 }], total: 5400, credit: 3000 });
+    expect(priced.amounts).toEqual({ credit: 3000, collect: 2400, owed: 0 });
+  });
+
+  it('keeps one idempotency key while the body is the same and takes a new one when it changes', () => {
+    let count = 0;
+    const newKey = (): string => `key-${String(++count)}`;
+
+    const first = attemptOf(null, 'a', newKey);
+    const again = attemptOf(first, 'a', newKey);
+    const changed = attemptOf(again, 'b', newKey);
+
+    expect([first.key, again.key, changed.key]).toEqual(['key-1', 'key-1', 'key-2']);
+  });
+});
+
+describe('exchange timeline rows', () => {
+  const event = {
+    at: '2026-12-05T10:00:00Z',
+    kind: 'exchange',
+    from: null,
+    to: null,
+    actorKind: 'system',
+    actorId: null,
+    changedFields: [],
+    diff: null,
+    mergedWith: null,
+  };
+
+  it('links the other order, and warns when its return could not be reopened', () => {
+    const rows = timelineRowsOf({
+      statusHistory: [],
+      events: [
+        { ...event, exchangeWith: '12', exchangeCode: null },
+        { ...event, at: '2026-12-05T11:00:00Z', exchangeWith: '12', exchangeCode: 'return-not-reopened' },
+        { ...event, at: '2026-12-05T12:00:00Z', kind: 'return' },
+      ],
+    });
+
+    expect(rows.map((row) => [row.kindId, row.otherOrderId])).toEqual([
+      ['order-ops.event-return', null],
+      ['order-ops.event-exchange-conflict', '12'],
+      ['order-ops.event-exchange', '12'],
+    ]);
+  });
+});

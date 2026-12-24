@@ -21,6 +21,7 @@ const ROW: OrderListRowDto = {
   customerName: 'Amine B.',
   itemCount: 2,
   total: 4500,
+  collect: 4500,
   createdAt: '2026-12-01T09:30:00.000Z',
   scheduledAt: null,
 };

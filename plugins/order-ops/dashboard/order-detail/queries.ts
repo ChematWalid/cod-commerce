@@ -20,6 +20,7 @@ import type {
 
 const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(id: $id) {
   id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId carrierAccountId editable editReach
+  exchange { ofOrderId siblingOrderId conflictWith money { credit state collect owed } }
   customStatus { id name color }
   pills { delivery payment }
   items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind }
@@ -36,7 +37,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
 } }`;
 const TIMELINE_QUERY = `query OrderOpsOrderTimeline($id: String!) { codOrderTimeline(id: $id) {
   statusHistory { date status duration }
-  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter } mergedWith }
+  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter } mergedWith exchangeWith exchangeCode }
 } }`;
 const COMMENTS_QUERY = `query OrderOpsOrderComments($id: String!) { codOrderComments(id: $id) {
   id body authorId createdAt } }`;

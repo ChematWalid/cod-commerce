@@ -10,7 +10,7 @@ import { LineList } from './line-list';
 import { ProductPickerDialog } from './product-picker-dialog';
 import { SummaryCard } from './summary-card';
 
-function Section({ titleId, children }: { readonly titleId: string; readonly children: ReactNode }): ReactNode {
+export function Section({ titleId, children }: { readonly titleId: string; readonly children: ReactNode }): ReactNode {
   const { i18n } = useLingui();
   const headingId = useId();
   return (
@@ -36,16 +36,21 @@ export interface OrderFormViewProps {
   readonly submitLabelId: string;
   /** Notices, the duplicate banner and the store choice, above the sections. */
   readonly top: ReactNode;
+  /** The cart's heading, where "Products" would not say which ones. */
+  readonly linesTitleId?: string;
+  /** More of the server's money, under the total (an exchange's amounts). */
+  readonly summaryExtra?: ReactNode;
 }
 
-type LinesSectionProps = Pick<OrderFormViewProps, 'binding' | 'scope' | 'pricing' | 'linesLocked'>;
+type LinesSectionProps = Pick<OrderFormViewProps, 'binding' | 'scope' | 'pricing' | 'linesLocked' | 'linesTitleId'>;
 
 /** The cart and the dialog that adds to it. */
-function LinesSection({ binding, scope, pricing, linesLocked }: LinesSectionProps): ReactNode {
+function LinesSection(props: LinesSectionProps): ReactNode {
+  const { binding, scope, pricing, linesLocked, linesTitleId = 'order-ops.form-lines-title' } = props;
   const [picking, setPicking] = useState(false);
   const unavailable = useMemo(() => new Set(pricing.unavailableVariantIds), [pricing.unavailableVariantIds]);
   return (
-    <Section titleId="order-ops.form-lines-title">
+    <Section titleId={linesTitleId}>
       <LineList
         lines={binding.form.lines}
         unavailable={unavailable}
@@ -74,7 +79,7 @@ function LinesSection({ binding, scope, pricing, linesLocked }: LinesSectionProp
 }
 
 /**
- * The form the create, duplicate and edit pages share: cart, buyer, then the total and the one action, in reading
+ * The form the create, duplicate, exchange and edit pages share: cart, buyer, then the total and the one action, in reading
  * order; a second column from 64rem puts the total beside them. It holds no rule: what to show comes from the server.
  */
 export function OrderFormView(props: OrderFormViewProps): ReactNode {
@@ -97,6 +102,7 @@ export function OrderFormView(props: OrderFormViewProps): ReactNode {
             blockId={props.blockId}
             mayTypeShipping={props.mayTypeShipping}
             submitLabelId={props.submitLabelId}
+            extra={props.summaryExtra}
           />
         </Section>
       </div>

@@ -27,6 +27,13 @@ export const EVENT_KIND_IDS: Readonly<Record<string, string>> = {
   merge: 'order-ops.event-merged',
   comment: 'order-ops.event-comment',
   assignment: 'order-ops.event-assignment',
+  return: 'order-ops.event-return',
+  exchange: 'order-ops.event-exchange',
+};
+
+/** The warnings an exchange's row may carry (`exchangeCode`), each with its own sentence. */
+const EXCHANGE_CODE_IDS: Readonly<Record<string, string>> = {
+  'return-not-reopened': 'order-ops.event-exchange-conflict',
 };
 
 const FALLBACK_KIND_ID = 'order-ops.event-other';
@@ -44,10 +51,14 @@ export interface TimelineRow {
   readonly fieldIds: readonly string[];
   /** An edit's total before and after, when it recorded them. */
   readonly total: { readonly before: number; readonly after: number } | null;
+  /** The other order of an exchange, which the row links. */
+  readonly otherOrderId: string | null;
 }
 
 /** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
-const kindIdOf = ({ kind, mergedWith }: TimelineEventDto): string => {
+const kindIdOf = ({ kind, mergedWith, exchangeCode }: TimelineEventDto): string => {
+  if (exchangeCode != null && Object.hasOwn(EXCHANGE_CODE_IDS, exchangeCode))
+    return EXCHANGE_CODE_IDS[exchangeCode] ?? FALLBACK_KIND_ID;
   const known = mergedWith === null ? kind : 'merge';
   return Object.hasOwn(EVENT_KIND_IDS, known) ? (EVENT_KIND_IDS[known] ?? FALLBACK_KIND_ID) : FALLBACK_KIND_ID;
 };
@@ -66,6 +77,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     actorId: event.actorId,
     fieldIds: event.kind === 'status' ? [] : knownFields,
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
+    otherOrderId: event.exchangeWith ?? null,
   };
 }
 

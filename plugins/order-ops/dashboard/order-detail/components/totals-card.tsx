@@ -6,6 +6,7 @@ import type { OrderDetailDiscountDto, OrderDetailDto } from '../dto';
 import { useOrderWrite } from '../hooks/use-order-write';
 import { removeOrderDiscount } from '../writes';
 import { Money } from './atoms';
+import { ExchangeMoneyList } from './exchange-money';
 
 const REMOVE_DIALOG_IDS = {
   title: 'order-ops.detail-discount-remove-title',
@@ -147,6 +148,7 @@ export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode 
   const removal = useRemoveDiscount(scope, order.id, order.totals.total);
   const canRemove = ready && order.allowedActions.includes('discount');
   const { totals } = order;
+  const money = order.exchange?.money;
   const manualShipping =
     totals.shippingPriceSource === 'manual' ? (
       <span className="text-muted-foreground ms-2 text-xs">{i18n._('order-ops.detail-shipping-manual')}</span>
@@ -165,8 +167,14 @@ export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode 
       ))}
       <MoneyLine labelId="order-ops.detail-shipping" extra={manualShipping} amount={totals.shipping} />
       <div className="border-border border-t pt-3">
-        <MoneyLine strong labelId="order-ops.detail-total" amount={totals.total} />
+        {/* An exchange's total is its value, not the cash: that is what the credit leaves of it. */}
+        <MoneyLine
+          strong
+          labelId={money ? 'order-ops.exchange-total' : 'order-ops.detail-total'}
+          amount={totals.total}
+        />
       </div>
+      {money && <ExchangeMoneyList money={money} />}
       <RemoveDialog removal={removal} />
     </div>
   );
