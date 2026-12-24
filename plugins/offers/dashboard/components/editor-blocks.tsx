@@ -28,7 +28,6 @@ export const OFFER_EDITOR_BLOCK_IDS = {
   codes: 'offers-editor-codes',
   summary: 'offers-editor-summary',
   preview: 'offers-editor-preview',
-  footer: 'offers-editor-footer',
 } as const;
 
 export interface EditorBlocksProps extends SectionProps {
@@ -110,18 +109,21 @@ function mainBlocks(props: EditorBlocksProps, t: Translate): ReactNode[] {
 export function EditorBlocks(props: EditorBlocksProps): ReactNode {
   const { i18n } = useLingui();
   const t: Translate = (id) => i18n._(id);
+  // Outside PageLayout, which puts a full-width block first in the DOM: on a phone Save would be read before the fields.
   return (
-    <PageLayout>
-      {mainBlocks(props, t)}
-      <PageBlock column="side" blockId={ids.summary} title={t('offers.block-summary')}>
-        <SummaryCard form={props.form} preview={props.preview.preview} />
-      </PageBlock>
-      <PageBlock column="side" blockId={ids.preview} title={t('offers.block-preview')}>
-        <ArabicPreview {...props.preview} />
-      </PageBlock>
-      <PageBlock column="full" blockId={ids.footer} layout="bare">
+    <>
+      <PageLayout>
+        {mainBlocks(props, t)}
+        <PageBlock column="side" blockId={ids.summary} title={t('offers.block-summary')}>
+          <SummaryCard form={props.form} preview={props.preview.preview} />
+        </PageBlock>
+        <PageBlock column="side" blockId={ids.preview} title={t('offers.block-preview')}>
+          <ArabicPreview {...props.preview} />
+        </PageBlock>
+      </PageLayout>
+      <div className="mt-4">
         <EditorFooter {...props.footer} />
-      </PageBlock>
-    </PageLayout>
+      </div>
+    </>
   );
 }
