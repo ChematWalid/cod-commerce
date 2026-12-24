@@ -54,13 +54,21 @@ export class DispatchRegistration implements OnModuleInit {
 
 const SETTLEMENT: Provider = {
   provide: ParcelSettlement,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
     transactions: TenantScopedTransactions,
     parcels: ParcelRepository,
+    accounts: CarrierAccountRepository,
     fulfilments: OrderOpsFulfilments,
     announcer: OutboxDispatchAnnouncer,
-  ) => new ParcelSettlement({ transactions, parcels, fulfilments, announcer, now }),
-  inject: [TenantScopedTransactions, ParcelRepository, OrderOpsFulfilments, OutboxDispatchAnnouncer],
+  ) => new ParcelSettlement({ transactions, parcels, accounts, fulfilments, announcer, now }),
+  inject: [
+    TenantScopedTransactions,
+    ParcelRepository,
+    CarrierAccountRepository,
+    OrderOpsFulfilments,
+    OutboxDispatchAnnouncer,
+  ],
 };
 
 const HANDOVER: Provider = {

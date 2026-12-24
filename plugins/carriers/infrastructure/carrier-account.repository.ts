@@ -83,8 +83,8 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
   async ofParcel(
     scope: TenantScope,
     id: string,
-  ): Promise<Pick<CarrierAccountEntity, 'id' | 'name' | 'system' | 'status'> | null> {
-    const select = { id: true, name: true, system: true, status: true };
+  ): Promise<Pick<CarrierAccountEntity, 'id' | 'name' | 'system' | 'status' | 'deletedAt'> | null> {
+    const select = { id: true, name: true, system: true, status: true, deletedAt: true };
     const [row] = await this.accounts.find(scope, { select, where: { id: In([id]) } });
     return row ?? null;
   }

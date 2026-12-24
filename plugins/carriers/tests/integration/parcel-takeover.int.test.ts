@@ -1,4 +1,5 @@
 import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
+import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { failing, losing } from '../fixtures/dispatching-carrier';
@@ -219,6 +220,33 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     await service().runDue();
 
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+  });
+
+  it('takes nothing over for an account that is being deleted', async () => {
+    // Arrange: the delete is done but not committed, so the takeover still reads a live account
+    const accountId = await kit.account('finds');
+    const { order, parcelId } = await planted(accountId, 'T-deleted');
+    const deleting = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    await deleting.startTransaction();
+    await deleting.query('UPDATE carrier_account SET "deletedAt" = now() WHERE id = $1', [accountId]);
+
+    // Act
+    const taking = service().byNumbers(await scopeOfA(), accountId, reportOf('T-deleted'));
+    const waiting = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    await vi
+      .waitFor(
+        async () => {
+          expect(await kit.api().sql(waiting)).toHaveLength(1);
+        },
+        { timeout: 10_000 },
+      )
+      .finally(() => deleting.commitTransaction());
+    await deleting.release();
+    await taking;
+
+    // Assert
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', trackingNumber: null });
   });
 
   it('looks again, locked, for a parcel the order got during the lookup', async () => {

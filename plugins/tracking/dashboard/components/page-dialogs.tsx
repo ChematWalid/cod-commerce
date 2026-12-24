@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import type { UnheardReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { OrderNumbers, ParcelActions } from '../hooks/use-parcel-actions';
@@ -18,7 +19,7 @@ export type PageDialog =
       readonly type: 'deliver' | 'return';
       readonly id: string;
       readonly number: string;
-      readonly loginRefused: boolean;
+      readonly unheard: UnheardReason | null;
     }
   | { readonly type: 'labels' | 'label-status'; readonly ids: readonly string[] }
   | { readonly type: 'export'; readonly pageIds: readonly string[] };
@@ -69,7 +70,7 @@ function ChosenDialog({
       return <StatusDialog scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     case 'deliver':
     case 'return': {
-      const move = dialog.loginRefused ? (`${dialog.type}-unheard` as const) : dialog.type;
+      const move = dialog.unheard === null ? dialog.type : (`${dialog.type}-${dialog.unheard}` as const);
       return <FinalMoveDialog move={move} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     }
     case 'close':

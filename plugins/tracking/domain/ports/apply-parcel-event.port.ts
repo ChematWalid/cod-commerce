@@ -41,6 +41,8 @@ export interface TrackedParcel {
   readonly lastEventAt: Date | null;
   /** The carrier's last word for the stage. */
   readonly rawStatus: string | null;
+  /** When the carrier said it no longer has the parcel. */
+  readonly carrierDeletedAt: Date | null;
   /** When the carrier last said it ended otherwise than a member said. */
   readonly disputedAt: Date | null;
 }

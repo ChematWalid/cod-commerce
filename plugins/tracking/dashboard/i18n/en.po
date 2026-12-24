@@ -145,7 +145,7 @@ msgstr "No longer at the delivery company"
 
 #. js-lingui-explicit-id
 msgid "tracking.gone-hint"
-msgstr "The delivery company says it no longer has this parcel, so its status is not checked any more. Ask the company. If the parcel does exist, use “Refresh status” to follow it again; if not, use “Undispatch” where it is offered and send the order again."
+msgstr "The delivery company says it no longer has this parcel, so its status is not checked any more. Ask the company. If the parcel does exist, use “Refresh status” to follow it again. If it was delivered or came back to you, mark that yourself. If it never left, use “Undispatch” where it is offered and send the order again."
 
 #. js-lingui-explicit-id
 msgid "tracking.has-notes"
@@ -520,6 +520,14 @@ msgid "tracking.deliver-unheard-body"
 msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-account-deleted-body"
+msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.deliver-gone-body"
+msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
 msgstr "Mark delivered"
 
@@ -545,11 +553,19 @@ msgstr "Mark as returned?"
 
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
-msgstr "Order {number}: the order is returned and its items go back to stock. This cannot be undone."
+msgstr "Order {number}: the order is returned, and its items wait under Returns to be processed. This cannot be undone."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-unheard-body"
-msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} came back: it is then returned and its items go back to stock. This cannot be undone."
+msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} came back: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-account-deleted-body"
+msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-gone-body"
+msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"

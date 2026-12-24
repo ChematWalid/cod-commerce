@@ -176,6 +176,9 @@ export interface TrackingListPage {
   };
 }
 
+/** Why nobody but a member can say how a parcel ended (D5126, D5127). */
+export type UnheardReason = 'account-deleted' | 'login-refused' | 'parcel-gone';
+
 /** The parcel drawer: the row, the address and note, the history and what the caller may do now. */
 export interface TrackingDetail extends TrackingRow {
   readonly address: string | null;
@@ -187,8 +190,8 @@ export interface TrackingDetail extends TrackingRow {
   readonly canUpdateStatus: boolean;
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
-  /** The carrier refuses the account's login, so it reports nothing: a member may only say how the parcel ended. */
-  readonly loginRefused: boolean;
+  /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
+  readonly unheard: UnheardReason | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
   readonly canCloseOrder: boolean;
   readonly canUndispatch: boolean;
