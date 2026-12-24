@@ -25,10 +25,10 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P5.S2 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=13
-# list, filters, bulk bar, undispatch confirm, results, export ready, labels busy, labels ready, drawer overview,
+# list, filters, filter panel, filtered list, bulk bar, undispatch confirm, results, export ready, labels busy, labels ready, drawer overview,
 # history, notes, deliver confirm, close confirm, order notice, two parcel warnings on the order page and in the drawer =
-# 18 x {ar, en} x {desktop, mobile}, plus the two labels.
-SCREEN_COUNT=74
+# 20 x {ar, en} x {desktop, mobile}, plus the two labels.
+SCREEN_COUNT=82
 ev_stack_env
 # The private download links of labels and exports must be reachable from this host.
 export S3_PUBLIC_ENDPOINT="http://127.0.0.1:$GARAGE_S3_HOST_PORT"

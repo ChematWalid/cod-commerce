@@ -2,7 +2,7 @@
 //
 //   node P5.S2-screens.mjs <dashboard-url> <out-dir> <facts.json> <language-viewport>
 //
-// The demo owner on the tracking page: the list, filters, bulk actions and their dialogs, the export, the label PDF while
+// The demo owner on the tracking page: the list, filters and the filter panel, bulk actions and their dialogs, the export, the label PDF while
 // the worker is paused (busy) and after, the parcel drawer's tabs, two final moves' confirmations and the order page
 // whose status disagrees with its parcel. Each PNG goes to stdout as `shot <name>`.
 // shortcut: the shot helpers repeat P5.S1-screens.mjs, which runs when imported; move them to lib/ on the next copy.
@@ -184,6 +184,27 @@ async function listShots(page) {
   await snap(page, 'tracking-filters');
 }
 
+/** The check that a filter narrows the list: one stage picked in "More filters" leaves only its parcel. */
+async function panelShots(page) {
+  await openList(page);
+  const rows = byTestId(page, 'tracking-row').filter({ visible: true });
+  const before = await rows.count();
+  await byTestId(page, 'tracking-more-filters').click();
+  const panel = byTestId(page, 'tracking-filter-panel');
+  await panel.getByRole('combobox', { name: T('tracking.filter-status'), exact: true }).click();
+  await page.getByRole('option', { name: T('tracking.status-suspended'), exact: true }).click();
+  await page.waitForURL(/status=suspended/);
+  await snap(page, 'tracking-filter-panel', { whole: false });
+  await button(panel, 'tracking.filters-done').click();
+  await panel.waitFor({ state: 'hidden' });
+  await rows.filter({ hasText: order('suspended').number }).waitFor();
+  await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
+  const after = await rows.count();
+  if (before < 2 || after !== 1) fail(`the status filter shows ${after} of ${before} parcels, wanted 1`);
+  proved('a filter picked in "More filters" narrows the list to its parcel');
+  await snap(page, 'tracking-filtered');
+}
+
 async function bulkShots(page) {
   await openList(page);
   await tick(page, ['awaiting', 'desk', 'arabic']);
@@ -298,7 +319,7 @@ const browser = await chromium.launch();
 try {
   const { page } = await signedIn(browser, OWNER, lang, vp);
   // Every step runs, so one run tells all that is broken; the driver's screenshot count then fails it.
-  for (const step of [listShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot, checkShots]) {
+  for (const step of [listShots, panelShots, bulkShots, fileShots, drawerShots, closeShot, noticeShot, checkShots]) {
     await step(page).catch((error) => {
       finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
       process.exitCode = 1;
