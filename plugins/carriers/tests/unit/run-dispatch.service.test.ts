@@ -12,7 +12,10 @@ const JOB = { jobId: 'dsp-5', parcelId: '5', businessId: SCOPE.businessId };
 async function failedAttempt(held: boolean): Promise<string[]> {
   const putOff: string[] = [];
   const service = new RunDispatchService({
-    settlement: { claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }) } as never,
+    settlement: {
+      claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+      abandon: () => Promise.resolve(null),
+    } as never,
     handover: { run: () => Promise.reject(new TypeError('synthetic')) } as never,
     accounts: { find: () => Promise.resolve(null) },
     parcels: { updateHeld: () => Promise.resolve(held) },
@@ -70,5 +73,52 @@ describe('RunDispatchService, a parcel put off', () => {
     // Assert
     const nextAttemptAt = new Date(NOW.getTime() + 60_000);
     expect(saved).toEqual([{ claimedUntil: null, nextAttemptAt, callStartedAt, ...attempts }]);
+  });
+});
+
+describe('RunDispatchService, a claim that fails (issue 627)', () => {
+  /** A job whose claim throws; `abandon` answers what giving up came to. */
+  function broken(abandon: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
+    const told: string[] = [];
+    const service = new RunDispatchService({
+      settlement: { claim: () => Promise.reject(error), abandon } as never,
+      handover: {} as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: { updateHeld: () => Promise.resolve(true) },
+      queue: { later: () => Promise.resolve() },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        failed: ({ reason }: { reason: string }) => told.push(reason),
+        giveUpFailed: ({ error }: { error: string }) => told.push(error),
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 0,
+    });
+    return { run: () => service.run(SCOPE, JOB), told };
+  }
+
+  it.each([
+    [
+      'says so when the parcel is given up',
+      () => Promise.resolve({ parcel: PARCEL, reason: 'dispatchFailed' }),
+      'dispatchFailed',
+    ],
+    ['says so when giving up fails too', () => Promise.reject(new RangeError('other')), 'RangeError'],
+  ])('%s, and throws its own error', async (_name, abandon, told) => {
+    const world = broken(abandon);
+
+    await expect(world.run()).rejects.toThrow('synthetic');
+
+    expect(world.told).toEqual([told]);
+  });
+
+  it('gives nothing up when the database was only away', async () => {
+    let asked = 0;
+    const away = Object.assign(new Error('synthetic'), { driverError: { code: '57P01' } });
+    const world = broken(() => ((asked += 1), Promise.resolve(null)), away);
+
+    await expect(world.run()).rejects.toThrow('synthetic');
+
+    expect(asked).toBe(0);
   });
 });

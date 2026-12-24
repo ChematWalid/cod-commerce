@@ -20,6 +20,8 @@ export type Handover =
 export interface Answer {
   readonly outcome: ParcelOutcome | undefined;
   readonly hash: string | null;
+  /** When the create it answers for began. */
+  readonly startedAt: Date | null;
   /** False while an earlier create may still make a parcel: a refusal of this one says nothing of that. */
   readonly isAlone: boolean;
 }

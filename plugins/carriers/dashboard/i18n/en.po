@@ -536,6 +536,10 @@ msgid "carriers.reason-partly-fulfilled"
 msgstr "Some items were already fulfilled by hand."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-dispatch-failed"
+msgstr "We could not prepare the shipment, so nothing was sent to the carrier. Check the order and dispatch it again."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-business-suspended"
 msgstr "The business is suspended."
 
@@ -582,6 +586,14 @@ msgstr "Delivered"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-amount"
+msgstr "The delivery company already had this parcel, possibly with an older amount. Check with them what will be collected."
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-check-not-shipped"
+msgstr "The delivery company has this parcel, but the order could not be marked as shipped. Check the order and its stock."
 
 #. js-lingui-explicit-id
 msgid "carriers.shipment-order-disagrees"

@@ -6,7 +6,12 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { SHIPMENT_TEST_ID } from '../constants';
 import { useDispatchAgents, useOrderParcel } from '../dispatch-queries';
 import { needsRecall, parcelSettled } from '../model/dispatch';
-import { REASON_MESSAGE_IDS, STATE_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
+import {
+  CHECK_MESSAGE_IDS,
+  REASON_MESSAGE_IDS,
+  STATE_MESSAGE_IDS,
+  TRACKING_MESSAGE_IDS,
+} from '../model/dispatch-messages';
 import { useCarrierWrite } from '../queries';
 import { CarrierName } from './carrier-name';
 import { AgentSelect } from './dispatch-choices';
@@ -113,6 +118,11 @@ function ParcelAlerts({
       {needsRecall(cancelled, parcel) && (
         <Alert variant="destructive">
           <AlertDescription>{i18n._('carriers.shipment-cancelled-recall')}</AlertDescription>
+        </Alert>
+      )}
+      {parcel !== null && parcel.check !== null && (
+        <Alert variant="destructive">
+          <AlertDescription>{i18n._(CHECK_MESSAGE_IDS[parcel.check])}</AlertDescription>
         </Alert>
       )}
       {parcel?.orderDisagrees === true && (

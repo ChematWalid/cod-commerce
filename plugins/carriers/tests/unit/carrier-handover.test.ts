@@ -151,7 +151,13 @@ describe('CarrierHandover after an unanswered create (B1)', () => {
 
     // Assert
     expect(result).toEqual({ kind: 'accepted' });
-    expect(steps).toEqual(['mark attempts', `mark attempts,callStartedAt,${SENT}`, 'create', 'accept']);
+    expect(steps).toEqual([
+      'mark attempts',
+      // The new create is of another version, so the row stops naming one (issue 691).
+      'mark attempts,callStartedAt,inputHash,loginStamp,openingAllowed',
+      'create',
+      'accept',
+    ]);
     expect(row).toMatchObject({ callStartedAt: NOW, attempts: 2 });
   });
 

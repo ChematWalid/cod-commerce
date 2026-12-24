@@ -28,9 +28,11 @@ export const testAccounts = new Map<string, WebhookAccount>();
 export const processing = {
   calls: new Map<string, number>(),
   failuresLeft: 0,
+  pendingLeft: 0,
   reset(): void {
     this.calls.clear();
     this.failuresLeft = 0;
+    this.pendingLeft = 0;
   },
   total(): number {
     return [...this.calls.values()].reduce((sum, count) => sum + count, 0);
@@ -55,6 +57,11 @@ const testHandler = (outbox: OutboxService): InboundWebhookHandler => ({
   eventKey: (_account: WebhookAccount, request: WebhookRequest): string | null =>
     request.headers[TEST_EVENT_HEADER] ?? null,
   subscriptionToken: ({ challenge }) => (typeof challenge === 'string' ? challenge : null),
+  prepare: (): Promise<'ready' | 'retry'> => {
+    if (processing.pendingLeft === 0) return Promise.resolve('ready');
+    processing.pendingLeft -= 1;
+    return Promise.resolve('retry');
+  },
   async process(record: InboundWebhookRecord, scope): Promise<'processed' | 'ignored'> {
     processing.calls.set(record.id, (processing.calls.get(record.id) ?? 0) + 1);
     if (processing.failuresLeft > 0) {

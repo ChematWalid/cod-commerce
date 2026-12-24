@@ -91,6 +91,20 @@ describe('inbound webhook processing', () => {
     expect(await kit.sql(`SELECT 1 FROM "outbox_event"`)).toHaveLength(1);
   });
 
+  it('commits what process did while prepare is not done, and runs the webhook again for the rest', async () => {
+    // Arrange
+    processing.pendingLeft = 1;
+
+    // Act
+    await kit.post('test', 'acme-a', { body: '{"k":"pending"}' });
+    const id = await idOfLatest();
+    const row = await waitFor(id, 'processed');
+
+    // Assert: the fixture writes an event each time, so two show the first run's was kept
+    expect(row['attempts']).toBe(2);
+    expect(await kit.sql(`SELECT 1 FROM "outbox_event"`)).toHaveLength(2);
+  });
+
   it('ends failed on the last attempt, with an error that does not quote the body', async () => {
     // Arrange
     processing.failuresLeft = 1000;
