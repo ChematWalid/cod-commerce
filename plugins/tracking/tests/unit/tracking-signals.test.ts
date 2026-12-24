@@ -103,6 +103,17 @@ describe('tracking signals', () => {
     expect(lines).toEqual([{ event: 'parcel.labels.refused', code: C.NOT_FOUND }]);
   });
 
+  it('counts a job whose labels are all missing for an outage as failed, for the alert', async () => {
+    const { signals, of } = recording();
+
+    await expect(
+      signals.labelling('printed', () => Promise.reject(new TrackingRefusalError(C.LABELS_FAILED))),
+    ).rejects.toThrow();
+
+    expect(of(M.labels)).toEqual([[{ outcome: 'failed' }, 1]]);
+    expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
+  });
+
   it('counts the label files deleted by age and those that could not be, naming the job in the log', () => {
     const { signals, of } = recording();
 
