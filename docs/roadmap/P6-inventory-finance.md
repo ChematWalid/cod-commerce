@@ -190,6 +190,7 @@ link and stop without merging.
 - Plan gate: full finance on Advanced only — *call `requireFeature('finance')`; enforced in P9.S1*
 
 **Read first**
+- docs/roadmap/plans/P6.S3-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S1.md`, `P5.S2.md`, `P5.S3.md`
 - `docs/research/second-pass.md`: "Cash collection and finance (performed)" (Record a collection, Automatic wallet ledger, What's coming, "Your money right now")
