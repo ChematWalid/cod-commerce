@@ -7,7 +7,8 @@ describe('domain event names', () => {
   it('follows the aggregate.event-name format', () => {
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
-      expect(name).toMatch(/^[a-z]+\.[a-z-]+$/);
+      // A name that is also an outbox topic is spelled as the topic, which takes `_`.
+      expect(name).toMatch(/^[a-z]+\.[a-z_-]+$/);
     }
   });
 
