@@ -1,10 +1,9 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import { TRACKING_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { useLabelStatuses, useTrackingWrite } from '../queries';
-import { SelectField } from './fields';
-import { Modal } from './modal';
 
 const NO_LABEL = 'none';
 

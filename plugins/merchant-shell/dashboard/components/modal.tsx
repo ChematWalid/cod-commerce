@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@vendure/dashboard';
 import { type ReactNode, useRef } from 'react';
-import { TapButton } from './atoms';
+import { TapButton } from './tap-button';
 
 interface ModalProps {
   readonly title: string;
@@ -11,18 +11,26 @@ interface ModalProps {
     readonly label: string;
     readonly destructive?: boolean;
     readonly pending?: boolean;
+    /** The pending work is a job the server runs by itself, such as a file being made: it may be left. */
+    readonly background?: boolean;
     readonly onSubmit: () => void;
   };
+  /**
+   * For a page a barcode scanner types into: focus starts on the dialog itself, never on a field or a button, and
+   * there is no corner button, so a scanner still typing changes no quantity and presses nothing.
+   */
+  readonly scannerSafe?: boolean;
   readonly testId?: string;
   readonly onClose: () => void;
   readonly children?: ReactNode;
 }
 
+const isSaving = (submit: ModalProps['submit']): boolean => submit?.pending === true && submit.background !== true;
+
 function ModalButtons({ closeLabel, submit, onClose }: Pick<ModalProps, 'closeLabel' | 'submit' | 'onClose'>) {
-  const isBusy = submit?.pending === true;
   return (
     <DialogFooter>
-      <TapButton variant={submit === undefined ? 'default' : 'outline'} disabled={isBusy} onClick={onClose}>
+      <TapButton variant={submit === undefined ? 'default' : 'outline'} disabled={isSaving(submit)} onClick={onClose}>
         {closeLabel}
       </TapButton>
       {submit !== undefined && (
@@ -40,23 +48,22 @@ function ModalButtons({ closeLabel, submit, onClose }: Pick<ModalProps, 'closeLa
 }
 
 /**
- * A dialog with a title, what it is about, its fields and its buttons. Focus starts on the dialog itself, never on a
- * field or a button: a scanner still typing must change no quantity and press nothing. While its write is in flight it
- * cannot be closed: the outcome is told by callbacks that a closed dialog would never hear.
+ * A dialog with a title, what it is about, its fields and its buttons. While its write is in flight it cannot be closed:
+ * the outcome is told by callbacks that a closed dialog would never hear.
  */
-export function Modal({ title, description, closeLabel, submit, testId, onClose, children }: ModalProps): ReactNode {
+export function Modal(props: ModalProps): ReactNode {
+  const { title, description, closeLabel, submit, scannerSafe = false, testId, onClose, children } = props;
   const popup = useRef<HTMLDivElement>(null);
   return (
     <Dialog
       open
       onOpenChange={(next) => {
-        if (!next && submit?.pending !== true) onClose();
+        if (!next && !isSaving(submit)) onClose();
       }}
     >
       <DialogContent
         ref={popup}
-        initialFocus={popup}
-        showCloseButton={false}
+        {...(scannerSafe ? { initialFocus: popup, showCloseButton: false } : {})}
         data-testid={testId}
         className="max-h-[90dvh] overflow-y-auto"
       >

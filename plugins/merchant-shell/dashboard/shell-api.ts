@@ -66,3 +66,11 @@ export {
 export { placeholderWithinStore } from './store-bound/store-placeholder';
 export { useStoreScope } from './store-bound/use-store-scope';
 export { HELD_PERMISSIONS_QUERY_KEY, useHeldPermissions } from './store-bound/use-held-permissions';
+// Building blocks of the list and dialog pages (issue 682); the text ids are the calling plugin's.
+export { TapButton } from './components/tap-button';
+export { Fact } from './components/fact';
+export { LoadError, LoadingRows, Pager } from './components/list-states';
+export { DateField, SelectField } from './components/fields';
+export { Modal } from './components/modal';
+export { createApiRequest } from './store-bound/create-api-request';
+export type { ApiRequestOptions } from './model/api-request';

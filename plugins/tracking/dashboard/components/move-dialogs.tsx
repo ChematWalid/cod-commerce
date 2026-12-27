@@ -1,11 +1,10 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { STATUS_STYLES } from '../model/statuses';
 import { useTrackingWrite } from '../queries';
-import { SelectField } from './fields';
-import { Modal } from './modal';
 
 interface MoveDialogProps {
   readonly scope: StoreScope | null;

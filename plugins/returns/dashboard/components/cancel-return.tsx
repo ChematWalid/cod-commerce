@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, RETURN_ROUTES, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
@@ -7,8 +8,6 @@ import { useIsShown } from '../hooks/use-is-shown';
 import { errorMessageIdOf } from '../model/errors';
 import { numberOf } from '../model/split';
 import { routeOf, useReturnsWrite } from '../queries';
-import { TapButton } from './atoms';
-import { Modal } from './modal';
 
 interface CancelReturnProps {
   readonly scope: StoreScope | null;
@@ -56,6 +55,7 @@ export function CancelReturn(props: CancelReturnProps): ReactNode {
       </TapButton>
       {isAsking && (
         <Modal
+          scannerSafe
           title={i18n._('returns.cancel-title', { number: isolateLtr(numberOf(props.row)) })}
           description={i18n._('returns.cancel-body')}
           closeLabel={i18n._('returns.cancel-keep')}
