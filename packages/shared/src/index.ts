@@ -65,3 +65,4 @@ export * from './events/order-dispatched';
 export * from './events/return-processed';
 export * from './returns';
 export * from './carriers';
+export * from './simulator';
