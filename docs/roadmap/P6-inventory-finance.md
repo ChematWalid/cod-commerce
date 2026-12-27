@@ -39,6 +39,7 @@
 - Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations — *transfers deferred to P6.S2*
 
 **Read first**
+- docs/roadmap/plans/P6.S1-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S3.md`, `P5.S1.md` (`StockAvailability` port), `P4.S1.md` (`PreConfirmCheck` registry)
 - `docs/research/data-model.md`: "Inventory" (batch endpoint, Inventory, Movement, reasons, KPI tiles, Add Stock UI, "stock is only tracked once a product has inventory")
