@@ -6,11 +6,13 @@ import {
   TRACKING_ROUTES,
   type TrackingDetail,
 } from '@cod/shared';
-import type { Page } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
+import { setDisplayLanguage } from './dashboard-session';
 import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
 /** A dispatch and a parcel's event are both handled by the worker. */
@@ -20,7 +22,14 @@ const post = <T>(page: Page, path: string, body: unknown = {}): Promise<T> =>
   carriersApi<T>(page, `${ORIGIN}${path}`, 'POST', body);
 
 /** One confirmed order per name, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
-export async function dispatchedOrders(page: Page, account: string, names: readonly string[]): Promise<PlacedOrder[]> {
+export async function dispatchedOrders(
+  browser: Browser,
+  page: Page,
+  account: string,
+  names: readonly string[],
+): Promise<PlacedOrder[]> {
+  await setDisplayLanguage(page, 'en');
+  await addActiveMember(browser, page, uniqueEmail('courier'));
   await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
   await connectCourier(page, account);
   const accounts = await carriersApi<CarrierAccountDetails[]>(page, `${ORIGIN}${CARRIER_ROUTES.accounts}`);
