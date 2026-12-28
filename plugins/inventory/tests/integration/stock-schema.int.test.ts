@@ -35,7 +35,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
     const foreignKeyRefusal = { driverError: { code: '23503' } };
     const goodsOutOf = async (business: BusinessFixture, variantId = kit.variantId(storeOf(business))) => {
       const { codOrderId } = await kit.confirmed(storeOf(business));
-      return { id: newId(), storeId: storeOf(business).id, codOrderId, variantId, countedSinceMovementId: '0' };
+      return { id: newId(), storeId: storeOf(business).id, codOrderId, variantId };
     };
 
     it("refuse goods out on another business's variant or order", async () => {
@@ -57,7 +57,6 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
           id: newId(),
           storeId: storeOf(taker).id,
           variantId: kit.variantId(storeOf(owner)),
-          countedSinceMovementId: '0',
         };
         const taken = rowsOf(InventoryItemEntity).insert(await kit.api().scopeOf(taker), row);
         await expect(taken).rejects.toMatchObject({ driverError: { code: '23505' } });
@@ -134,7 +133,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       const storeId = storeOf(a()).id;
       const { codOrderId } = await kit.confirmed();
       const line = { storeId, codOrderId, variantId: kit.variantId() };
-      await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId(), countedSinceMovementId: '0' });
+      await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId() });
       await rowsOf(GoodsBackEntity).insert(scope, {
         ...line,
         id: newId(),

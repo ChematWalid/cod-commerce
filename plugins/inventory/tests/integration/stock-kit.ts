@@ -46,7 +46,6 @@ export function stockKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>
       id: newId(),
       storeId: store.id,
       variantId,
-      countedSinceMovementId: '0',
     });
   };
 

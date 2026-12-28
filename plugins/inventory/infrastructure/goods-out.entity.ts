@@ -33,9 +33,6 @@ export class GoodsOutEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   journalledLost!: number;
 
-  @Column(CORE_ID_COLUMN)
-  countedSinceMovementId!: string;
-
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 

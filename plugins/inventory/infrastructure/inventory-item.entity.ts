@@ -26,9 +26,6 @@ export class InventoryItemEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 
-  @Column(CORE_ID_COLUMN)
-  countedSinceMovementId!: string;
-
   @ManyToOne(() => ProductVariant, { nullable: false })
   @JoinColumn({ name: 'variantId' })
   variant?: ProductVariant;
