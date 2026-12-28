@@ -61,11 +61,19 @@ export interface VariantPlaces {
   forget(caller: StockCaller, variantId: string): Promise<void>;
 }
 
+export interface StockMoved {
+  readonly transferId: string;
+  readonly fromLocationId: string;
+  readonly toLocationId: string;
+  readonly quantity: number;
+}
+
 export interface StockActivity {
   readonly action: ActivityAction;
   readonly variant: StockVariant;
   readonly summary: string;
   readonly reason?: string;
+  readonly moved?: StockMoved;
 }
 
 export interface StockActivityLog {

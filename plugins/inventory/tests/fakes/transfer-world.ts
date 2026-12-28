@@ -1,7 +1,8 @@
 import { toSnowflake } from '@cod/shared';
 import { TransferStockService } from '../../application/locations/transfer-stock.service';
+import type { LocationActivity } from '../../domain/ports/locations.port';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { StockItem, StockRequest, StockVariant } from '../../domain/ports/stock-desk.port';
+import type { StockActivity, StockItem, StockRequest, StockVariant } from '../../domain/ports/stock-desk.port';
 import { LocationWorld } from './location-world';
 import { CALLER, RequestKeys } from './stock-world';
 
@@ -9,7 +10,7 @@ export class TransferWorld {
   readonly caller = CALLER;
   readonly locationWorld = new LocationWorld();
   readonly movements: MovementDraft[] = [];
-  readonly activities: string[] = [];
+  readonly activities: (StockActivity | LocationActivity)[] = [];
   readonly locked: string[] = [];
   readonly deleted = new Set<string>();
   readonly stopsWhileLocked = new Set<string>();
@@ -36,8 +37,8 @@ export class TransferWorld {
     },
     requests: this.requests,
     activity: {
-      record: (_caller, { action }) => Promise.resolve(void this.activities.push(action)),
-      recordLocation: (_caller, { action }) => Promise.resolve(void this.activities.push(action)),
+      record: (_caller, activity) => Promise.resolve(void this.activities.push(activity)),
+      recordLocation: (_caller, activity) => Promise.resolve(void this.activities.push(activity)),
     },
     nextId: () => `9${String((this.lastId += 1))}`,
   });

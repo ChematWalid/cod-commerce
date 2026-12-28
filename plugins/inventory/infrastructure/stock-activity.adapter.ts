@@ -22,20 +22,21 @@ export class StockActivityAdapter implements StockActivityLog, LocationActivityL
     private readonly ips: ClientIpResolver,
   ) {}
 
-  record(caller: StockCaller, { action, variant, summary, reason }: StockActivity): Promise<void> {
+  record(caller: StockCaller, { action, variant, summary, reason, moved }: StockActivity): Promise<void> {
     return this.publish(caller, {
       action,
       summary,
       entityType: T.STOCK_ITEM,
       entityId: variant.variantId,
-      diff: { name: variant.name, ...(reason === undefined ? {} : { reason }) },
+      diff: { name: variant.name, ...(reason === undefined ? {} : { reason }), ...moved },
     });
   }
 
-  recordLocation(caller: StockCaller, { action, locationId, name, changedFields }: LocationActivity): Promise<void> {
+  recordLocation(caller: StockCaller, activity: LocationActivity): Promise<void> {
+    const { action, locationId, name, changedFields, summary = `Stock location changed: ${name}` } = activity;
     return this.publish(caller, {
       action,
-      summary: `Stock location changed: ${name}`,
+      summary,
       entityType: T.STOCK_LOCATION,
       entityId: locationId,
       diff: { name, ...(changedFields === undefined ? {} : { changedFields }) },

@@ -41,6 +41,7 @@ export interface LocationActivity {
   readonly action: ActivityAction;
   readonly locationId: string;
   readonly name: string;
+  readonly summary?: string;
   readonly changedFields?: readonly string[];
 }
 

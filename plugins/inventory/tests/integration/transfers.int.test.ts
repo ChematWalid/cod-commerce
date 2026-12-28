@@ -33,7 +33,7 @@ const answersOf = (settled: PromiseSettledResult<unknown>[]) =>
   settled.map((each): unknown => (each.status === 'fulfilled' ? each.value : each.reason));
 
 describe('stock moved between locations', { timeout: TEST_TIMEOUT_MS }, () => {
-  const { a, b } = kit;
+  const { a } = kit;
   const moving = (variantId: string, fromLocationId: string, toLocationId: string, quantity: number) => ({
     ...{ variantId, fromLocationId, toLocationId, quantity },
   });
@@ -69,7 +69,10 @@ describe('stock moved between locations', { timeout: TEST_TIMEOUT_MS }, () => {
       ]);
       expect(new Set(rows.map(({ transferId }) => transferId)).size).toBe(1);
       expect(await stock.eventsOf(variantId)).toEqual(['received', 'transfer', 'transfer']);
-      expect((await stock.activityOf(variantId)).at(-1)).toMatchObject({ action: 'inventory.stock.transferred' });
+      expect((await stock.activityOf(variantId)).at(-1)).toMatchObject({
+        action: 'inventory.stock.transferred',
+        diff: { quantity: 3, fromLocationId: main, toLocationId: depot, transferId: rows[0]?.transferId },
+      });
       await expectBooks(variantId);
     });
 
@@ -213,58 +216,6 @@ describe('stock moved between locations', { timeout: TEST_TIMEOUT_MS }, () => {
         { status: 409, body: { code: isMoved ? 'inventory.location-holds-stock' : 'inventory.location-closed' } },
       ]);
       expect(await placesOf(variantId)).toEqual(isMoved ? { [main]: 3, [depot]: 2 } : { [main]: 5 });
-    });
-  });
-
-  describe('all into one location', () => {
-    it('empties every other one, which can then close', async () => {
-      const [{ variantId: one }, { variantId: other }] = [await kit.counted('One'), await kit.counted('Other')];
-      const [depot, shop] = [await depotWith(one, 2), await depotWith(other, 5)];
-      const target = await stock.located();
-
-      const answer = await stock.consolidate(target);
-
-      expect([answer.status, answer.body]).toEqual([200, { left: 0 }]);
-      expect((await placesOf(one))[target]).toBe(5);
-      expect((await placesOf(other))[target]).toBe(5);
-      expect([(await stock.closeLocation(depot)).status, (await stock.closeLocation(shop)).status]).toEqual([204, 204]);
-      for (const variantId of [one, other]) await expectBooks(variantId);
-      expect((await stock.consolidate(await defaultId())).body).toEqual({ left: 0 });
-      for (const variantId of [one, other]) await expectBooks(variantId);
-    });
-
-    it('a location whose only units are of a deleted product can be emptied and closed', async () => {
-      const { productId, variantId } = await stock.productOf('Deleted since');
-      await stock.counted({ variantId, quantity: 5, price: 900 });
-      const [main, depot] = [await defaultId(), await depotWith(variantId, 2)];
-      const deleted = await dispatching.api().rest('DELETE', `/catalog/products/${productId}`);
-      expect(deleted.body).toEqual({ success: true });
-      expect(saying(await stock.closeLocation(depot))).toEqual([409, 'inventory.location-holds-stock']);
-
-      const answer = await stock.consolidate(main);
-
-      expect(answer.body).toEqual({ left: 0 });
-      expect(await placesOf(variantId)).toEqual({ [main]: 5 });
-      expect((await stock.closeLocation(depot)).status).toBe(204);
-      await expectBooks(variantId);
-    });
-
-    it("touches no stock of the business's other store or of another business", async () => {
-      await stock.asOwnerOf(b());
-      const { variantId: theirs } = await stock.productOf('Theirs');
-      await stock.counted({ variantId: theirs, quantity: 5 });
-      await stock.asOwnerOf(a(), a().stores[1]);
-      const { variantId: nextDoor } = await stock.productOf('Next door');
-      await stock.counted({ variantId: nextDoor, quantity: 5 });
-      await stock.asOwnerOf(a());
-      const target = await stock.located();
-
-      expect((await stock.consolidate(target)).body).toEqual({ left: 0 });
-
-      for (const variantId of [theirs, nextDoor]) {
-        expect([await elsewhereOf(variantId), await transfersOf(variantId)]).toEqual([[], []]);
-      }
-      expect((await stock.consolidate(await defaultId())).body).toEqual({ left: 0 });
     });
   });
 

@@ -29,7 +29,12 @@ describe('a transfer', () => {
     expect(out?.links.transferId).toBeDefined();
     expect(back?.links.transferId).toBe(out?.links.transferId);
     expect(out).toMatchObject({ unitCost: 900, actorId: 1, item: { name: `V${VARIANT}`, sku: `S${VARIANT}` } });
-    expect(world.activities).toEqual(['inventory.stock.transferred']);
+    expect(world.activities).toMatchObject([
+      {
+        action: 'inventory.stock.transferred',
+        moved: { transferId: out?.links.transferId, fromLocationId: rest, toLocationId: depot, quantity: 4 },
+      },
+    ]);
   });
 
   it('takes no more than the location holds, the one that holds the rest included', async () => {
@@ -110,7 +115,14 @@ describe('bringing all stock into one location', () => {
       ['transfer', 'in', 4, shop],
     ]);
     expect(new Set(world.movements.map(({ links }) => links.transferId)).size).toBe(2);
-    expect(world.activities).toEqual(['inventory.stock.consolidated']);
+    expect(world.activities).toEqual([
+      {
+        action: 'inventory.stock.consolidated',
+        locationId: shop,
+        name: 'Depot',
+        summary: 'Stock brought together at one location: Depot',
+      },
+    ]);
   });
 
   it('moves nothing and says nothing when all is there already', async () => {
@@ -119,16 +131,36 @@ describe('bringing all stock into one location', () => {
     expect([world.movements, world.activities, world.locked]).toEqual([[], [], []]);
   });
 
-  it('takes a hundred variants at a time, says how many are left, and goes on when run again', async () => {
+  it('makes fifty moves at a time, says how many are left, and goes on when run again', async () => {
     const variantIds = Array.from({ length: 101 }, (_each, index) => String(1_000 + index));
     for (const variantId of variantIds) world.counted(variantId, 2);
 
     const left = [await world.consolidate(depot), await world.consolidate(depot), await world.consolidate(depot)];
 
-    expect(left).toEqual([2, 0, 0]);
+    expect(left).toEqual([52, 2, 0]);
     for (const variantId of [...variantIds, VARIANT]) {
       expect((await world.places(variantId))[rest]).toBe(0);
     }
+  });
+
+  it('counts moves, not variants, and asks for the locations once', async () => {
+    const depots = [depot];
+    while (depots.length < 9) depots.push(await world.locationWorld.added(DEPOT));
+    const variantIds = ['51', '52', '53', '54', '55', '56'];
+    for (const variantId of variantIds) {
+      world.counted(variantId, 20);
+      for (const from of depots) await world.transfer(variantId, [rest, from], 1);
+    }
+    world.movements.length = 0;
+    world.locationWorld.calls.length = 0;
+
+    expect(await world.consolidate(rest)).toBe(1);
+
+    expect(world.movements).toHaveLength(100);
+    expect(world.locationWorld.calls).toEqual(['lock for share']);
+    expect(await world.consolidate(rest)).toBe(0);
+    expect(world.movements).toHaveLength(108);
+    for (const variantId of variantIds) expect(await world.places(variantId)).toEqual({ [rest]: 20 });
   });
 
   it('takes the units of a deleted product too, by its SKU', async () => {
@@ -147,7 +179,7 @@ describe('bringing all stock into one location', () => {
 
     expect(await world.consolidate(depot)).toBe(0);
 
-    expect(world.movements).toEqual([]);
+    expect([world.movements, world.activities]).toEqual([[], []]);
   });
 
   it('leaves a short location as short as it is', async () => {
