@@ -63,6 +63,7 @@ export { listCallerOf } from './api/list-caller';
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
 // What carriers send of an order (P5.S1, #509): never read the buyer from the Vendure order.
 export {
+  type CodOrderDispatchGoods,
   type CodOrderDispatchItem,
   CodOrderDispatchReader,
   type CodOrderForDispatch,

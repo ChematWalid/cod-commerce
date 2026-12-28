@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import type { ParcelInput, ParcelRef } from '@cod/shared';
+import { byCoreId, type ParcelInput, type ParcelRef } from '@cod/shared';
 import { PARCEL_TEXTS } from './parcel-texts';
 import type { CarrierAccountRecord } from './ports/account-store.port';
-import type { DispatchOrderFacts, ProductFacts } from './ports/dispatch-orders.port';
+import type { DispatchGoods, DispatchOrderFacts, DispatchOrderItem, ProductFacts } from './ports/dispatch-orders.port';
 import type { ReturnedGood } from './ports/returned-goods.port';
 
 /** What only an exchange parcel is built from. */
@@ -31,6 +31,14 @@ function noteOf({ order, account }: ParcelSources, openingAllowed: boolean): str
   return [account.writeOpeningNote ? opening : '', order.buyerNote ?? ''].filter((part) => part !== '').join('. ');
 }
 
+export const linesAndPackedGoodsOf = ({ items }: Pick<DispatchOrderFacts, 'items'>): readonly DispatchGoods[] =>
+  items.flatMap((line) => [line, ...line.components]);
+
+const goodsToPackOf = (line: DispatchOrderItem): readonly DispatchGoods[] =>
+  line.components.length === 0
+    ? [line]
+    : [...line.components].sort((left, right) => byCoreId(left.variantId, right.variantId));
+
 /** The name a parcel carries for a line's goods. */
 const labelOf = (label: string | null, facts: ProductFacts | undefined): string =>
   facts?.nameInDelivery ?? label ?? PARCEL_TEXTS.unnamedItem;
@@ -48,13 +56,12 @@ function exchangeMembersOf({ exchange, products }: ParcelSources) {
 /** What the carrier is asked to carry. */
 export function parcelInputOf(sources: ParcelSources): ParcelInput {
   const { reference, order, account, products } = sources;
-  const lines = order.items.map((item) => ({
-    ...item,
-    facts: item.productId === null ? undefined : products.get(item.productId),
-  }));
+  const factsOf = ({ productId }: DispatchGoods) => (productId === null ? undefined : products.get(productId));
   // One refusal is enough to protect a sealed product (D5107).
-  const openingAllowed = account.openingAllowed && lines.every(({ facts }) => facts?.allowParcelOpening === true);
-  const weights = lines.map(({ facts, quantity }) => (facts?.weightGrams ?? NaN) * quantity);
+  const openingAllowed =
+    account.openingAllowed &&
+    linesAndPackedGoodsOf(order).every((goods) => factsOf(goods)?.allowParcelOpening === true);
+  const weights = order.items.map((line) => (factsOf(line)?.weightGrams ?? NaN) * line.quantity);
   const weight = weights.reduce((sum, grams) => sum + grams, 0);
   return {
     reference,
@@ -65,10 +72,10 @@ export function parcelInputOf(sources: ParcelSources): ParcelInput {
     collect: order.collect,
     note: noteOf(sources, openingAllowed),
     openingAllowed,
-    items: lines.map(({ variantId, label, quantity, facts }) => ({
-      variantId,
-      label: labelOf(label, facts),
-      quantity,
+    items: order.items.flatMap(goodsToPackOf).map((goods) => ({
+      variantId: goods.variantId,
+      label: labelOf(goods.label, factsOf(goods)),
+      quantity: goods.quantity,
     })),
     // A partly known weight would understate the parcel, so it is all or nothing.
     weightGrams: Number.isNaN(weight) ? null : weight,

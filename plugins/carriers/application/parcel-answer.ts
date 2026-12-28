@@ -6,7 +6,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { type ExchangeCarrier, exchangedParcelOf } from '../domain/exchanged-parcel';
-import { type ExchangeSources, parcelInputOf } from '../domain/parcel-input';
+import { type ExchangeSources, linesAndPackedGoodsOf, parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, ParcelProducts } from '../domain/ports/dispatch-orders.port';
 import type { AcceptedParcel, OrderParcels } from '../domain/ports/dispatch-job.port';
@@ -51,7 +51,7 @@ export async function inputOf(
   const { reference, order, account, adapter, asSent = false } = parcel;
   const exchange = await exchangeOf(ports, scope, order, { accountId: account.id, adapter, asSent });
   if (exchange === null && order.exchange !== null) return null;
-  const ids = [...order.items, ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
+  const ids = [...linesAndPackedGoodsOf(order), ...(exchange?.returned ?? [])].flatMap(({ productId }) =>
     productId === null ? [] : [productId],
   );
   const products = await ports.products.of(scope, order.storeId, ids);

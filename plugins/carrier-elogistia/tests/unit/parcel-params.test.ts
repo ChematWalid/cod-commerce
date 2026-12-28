@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { paramsOf } from '../../domain/parcel-params';
-import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
+import { packParcelOf, parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 const TO = { wilaya: 16, commune: 'Bab Ezzouar' };
 const withRecipient = (over: object) => parcelOf({ recipient: { ...parcelOf().recipient, ...over } });
@@ -27,6 +27,10 @@ describe('the parameters of a parcel', () => {
       modeDeLivraison: '1',
       IdCommande: '9001',
     });
+  });
+
+  it('names the products of a pack', () => {
+    expect(paramsOf(packParcelOf(), TO)).toMatchObject({ product: 'Cap x2 + Shirt x4' });
   });
 
   it('asks for a desk', () => {

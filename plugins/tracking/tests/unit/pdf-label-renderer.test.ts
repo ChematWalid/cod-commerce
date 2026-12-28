@@ -1,7 +1,8 @@
 import { formatDzd } from '@cod/shared';
 import { Logger } from '@vendure/core';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFPage } from 'pdf-lib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import layout from '../../domain/labels/label-layout.json';
 import { directionOf } from '../../domain/labels/visual-runs';
 import {
   LABEL_HEADINGS,
@@ -25,8 +26,29 @@ const label: ParcelLabel = {
   address: 'حي (ب) 12/أ شارع 12 Bd Khemisti',
   collect: 4500,
   openingAllowed: true,
-  items: [{ label: 'Montre é', quantity: 2 }],
+  items: [{ label: 'Montre é', quantity: 2, components: [] }],
 };
+
+const MM_PER_POINT = 25.4 / 72;
+const { xMm, yMm, widthMm, heightMm } = layout.fields.items;
+
+/** The lines drawn in the box of the items, from the top, each as its runs are seen from the left. */
+async function itemLinesOf(items: ParcelLabel['items']): Promise<string[]> {
+  const draw = vi.spyOn(PDFPage.prototype, 'drawText');
+  await new PdfLabelRenderer().render([{ label: { ...label, items } }]);
+  const lines = new Map<number, string>();
+  for (const [text, { x = 0, y = 0 } = {}] of draw.mock.calls) {
+    const [left, top] = [x * MM_PER_POINT, layout.pageMm.height - y * MM_PER_POINT];
+    if (top < yMm + layout.headingHeightMm) continue;
+    expect(top).toBeLessThanOrEqual(yMm + heightMm);
+    expect(left).toBeGreaterThanOrEqual(xMm);
+    expect(left).toBeLessThan(xMm + widthMm);
+    lines.set(y, (lines.get(y) ?? '') + text);
+  }
+  return [...lines].sort(([above], [below]) => below - above).map(([, text]) => text);
+}
+const products = (count: number, name: string) =>
+  Array.from({ length: count }, (_, index) => ({ label: `${name} ${String(index + 1)}`, quantity: 2 }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -93,6 +115,29 @@ describe('PdfLabelRenderer', { timeout: 60_000 }, () => {
     ]);
   });
 
+  it.each([
+    ['English', 'Summer pack', 'Cotton shirt'],
+    ['Arabic', 'باقة الصيف', 'قميص قطني'],
+  ])('draws a pack of 10 products whole, a line each: %s', async (_language, pack, name) => {
+    const lines = await itemLinesOf([{ label: pack, quantity: 2, components: products(10, name) }]);
+
+    expect(lines).toHaveLength(11);
+    expect(lines.filter((line) => line.includes('-'))).toHaveLength(10);
+    expect(lines.join('\n')).not.toMatch(/autre|\[…\]/);
+  });
+
+  it.each([
+    ['English', 'Summer pack', 'Cotton shirt with long sleeves and a pocket'],
+    ['Arabic', 'باقة الصيف', 'قميص قطني بأكمام طويلة وجيب على الصدر'],
+  ])('says how many it leaves out when two packs are too long for the label: %s', async (_language, pack, name) => {
+    const items = [1, 2].map((quantity) => ({ label: pack, quantity, components: products(10, name) }));
+
+    const lines = await itemLinesOf(items);
+
+    const hidden = 2 * 11 - (lines.length - 1);
+    expect(lines.at(-1)).toContain(`+ ${String(hidden)} autres`);
+  });
+
   it('has a glyph for every text of ours', async () => {
     // Arrange
     const { regular, bold } = await labelFontsOf(await PDFDocument.create());
@@ -107,7 +152,7 @@ describe('PdfLabelRenderer', { timeout: 60_000 }, () => {
       opening,
       refused,
       formatDzd('fr', 1_234_500),
-      '2 × a[…]',
+      '- 2 × a[…]',
       moreItemsOf(1),
       moreItemsOf(5),
     ].flatMap((text) =>

@@ -3,7 +3,13 @@ import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import { type CodOrderDispatchItem, CodOrderDispatchReader, namedLineOf } from './cod-order-dispatch.reader';
+import {
+  type CodOrderDispatchItem,
+  CodOrderDispatchReader,
+  linesAndPackedGoodsOf,
+  namedLineOf,
+} from './cod-order-dispatch.reader';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { LIST_ALIAS } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
@@ -54,6 +60,7 @@ export class CodOrderReturnsReader {
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly dispatch: CodOrderDispatchReader,
+    private readonly components: CodOrderItemComponentRepository,
   ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
@@ -77,11 +84,12 @@ export class CodOrderReturnsReader {
       ...(lock ? { lock: { mode: 'pessimistic_write' } } : {}),
     });
     if (row === undefined) return null;
-    const lines = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
-    const looked = names ? lines : lines.filter(({ productId }) => productId === null);
+    const stored = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
+    const lines = await this.components.withComponents(scope, stored);
+    const looked = names ? linesAndPackedGoodsOf(lines) : lines.filter(({ productId }) => productId === null);
     const variants = await this.dispatch.variantsOf(scope, looked);
     const items = lines.map((line) => ({
-      ...namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`)),
+      ...namedLineOf(line, variants),
       id: line.id,
       unitPrice: line.unitPrice,
     }));

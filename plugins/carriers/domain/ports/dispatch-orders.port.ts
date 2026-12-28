@@ -1,12 +1,18 @@
 import type { CodOrderState, ParcelInput, TenantScope } from '@cod/shared';
 
-/** One line of an order to dispatch. */
-export interface DispatchOrderItem {
+/** Units of one variant in an order to dispatch. */
+export interface DispatchGoods {
   readonly variantId: string;
   readonly productId: string | null;
   /** The variant's name today, or null once it is gone. */
   readonly label: string | null;
   readonly quantity: number;
+}
+
+/** One line of an order to dispatch. */
+export interface DispatchOrderItem extends DispatchGoods {
+  /** The products of a pack, for the whole line; empty for any other line. */
+  readonly components: readonly DispatchGoods[];
 }
 
 /** An order as a dispatch reads it: every buyer value is `cod_order`'s (#509). */

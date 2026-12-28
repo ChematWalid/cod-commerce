@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { code128B } from '../../domain/labels/code128';
 import { fitText, type FittedLine } from '../../domain/labels/fit-text';
-import { labelTextsOf, moreItemsOf } from '../../domain/labels/label-model';
+import { labelTextsOf, moreItemsOf, type ParcelLabel } from '../../domain/labels/label-model';
 import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
 
 /** The two font files, roughly: no script is in both. */
@@ -110,24 +110,45 @@ describe('moreItemsOf', () => {
   });
 });
 
+const PARCEL: Omit<ParcelLabel, 'items'> = {
+  carrier: 'Private courier',
+  orderNumber: '1001',
+  orderedAt: new Date('2026-12-21T23:30:00Z'),
+  trackingNumber: 'T1',
+  recipient: 'Ali',
+  phone: '0555000111',
+  wilaya: '09 Blida',
+  commune: 'Boufarik',
+  address: null,
+  collect: 4500,
+  openingAllowed: false,
+};
+
 describe('labelTextsOf', () => {
+  it("lists what to pack under the pack's name, a line each", () => {
+    const components = [
+      { label: 'Shirt\n M', quantity: 4 },
+      { label: null, quantity: 2 },
+    ];
+
+    const { items } = labelTextsOf({
+      ...PARCEL,
+      items: [
+        { label: 'Summer pack', quantity: 2, components },
+        { label: 'Montre', quantity: 1, components: [] },
+      ],
+    });
+
+    expect(items.split('\n')).toEqual(['2 × Summer pack', '- 4 × Shirt M', '- 2 × Article', '1 × Montre']);
+  });
+
   it('dates an order placed at 00:30 in Algiers that day, and names an item the store no longer has', () => {
     // Act
     const texts = labelTextsOf({
-      carrier: 'Private courier',
-      orderNumber: '1001',
-      orderedAt: new Date('2026-12-21T23:30:00Z'),
-      trackingNumber: 'T1',
-      recipient: 'Ali',
-      phone: '0555000111',
-      wilaya: '09 Blida',
-      commune: 'Boufarik',
-      address: null,
-      collect: 4500,
-      openingAllowed: false,
+      ...PARCEL,
       items: [
-        { label: 'Montre', quantity: 2 },
-        { label: null, quantity: 1 },
+        { label: 'Montre', quantity: 2, components: [] },
+        { label: null, quantity: 1, components: [] },
       ],
     });
 

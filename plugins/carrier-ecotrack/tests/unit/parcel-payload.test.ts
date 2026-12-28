@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payloadOf } from '../../domain/parcel-payload';
-import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
+import { packParcelOf, parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 const ROUTE = { wilayaId: 16, commune: 'Bab Ezzouar', postalCode: '1630' };
 
@@ -26,6 +26,10 @@ describe('payloadOf', () => {
       stop_desk: 0,
       weight: 2,
     });
+  });
+
+  it("names the products of a pack, and weighs the pack's own weight", () => {
+    expect(payloadOf(packParcelOf(), ROUTE)).toMatchObject({ produit: 'Cap x2, Shirt x4', weight: 3 });
   });
 
   it('marks a desk parcel', () => {
