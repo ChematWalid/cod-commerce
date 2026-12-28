@@ -14,16 +14,6 @@ export { packPrice, type PricedComponent } from './domain/pack-price';
 export { packWeight, type WeighedComponent } from './domain/pack-weight';
 export { sharedOptionMatrix, type ComponentOptions, type SharedMatrix } from './domain/shared-option';
 export type { PackComponentLine, PackDefinition, PackPricing, PackStatus, PackWeighting } from './domain/pack';
-export {
-  expandPackLine,
-  type ComponentVariantPrice,
-  type ExpandablePack,
-  type ExpandedPackChild,
-  type ExpandedPackParent,
-  type PackLine,
-  type PackLineExpansion,
-  type PackLineExpansionInput,
-} from './domain/expand-pack-line';
 // The block's test ids, for the browser spec and the evidence script (framework-free, `dashboard-shared-is-pure`).
 export {
   PACK_BLOCK_TEST_ID,
