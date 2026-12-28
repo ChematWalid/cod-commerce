@@ -100,6 +100,10 @@ export const ACTIVITY_ACTIONS = {
   CASH_MOVED: 'finance.cash.moved',
   CAPITAL_ADDED: 'finance.capital.added',
   CAPITAL_REDUCED: 'finance.capital.reduced',
+  CARRIER_CHARGE_PAID: 'finance.carrier-charge.paid',
+  CARRIER_CHARGE_CORRECTED: 'finance.carrier-charge.corrected',
+  CARRIER_CHARGE_PAYMENT_UNDONE: 'finance.carrier-charge.payment-undone',
+  RETURN_FEE_CHANGED: 'finance.return-fee.changed',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -131,12 +135,21 @@ export const ACTIVITY_ENTITY_TYPES = {
   WALLET: 'wallet',
   WALLET_ENTRY: 'wallet-entry',
   WALLET_TRANSFER: 'wallet-transfer',
+  CARRIER_CHARGE: 'carrier-charge',
+  FINANCE_SETTINGS: 'finance-settings',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[keyof typeof ACTIVITY_ENTITY_TYPES];
 
-const ALL_STORES_ONLY_PREFIXES = ['team.', 'finance.wallet.', 'finance.cash.', 'finance.capital.'] as const;
+const ALL_STORES_ONLY_PREFIXES = [
+  'team.',
+  'finance.wallet.',
+  'finance.cash.',
+  'finance.capital.',
+  'finance.carrier-charge.',
+  'finance.return-fee.',
+] as const;
 
 /**
  * Actions whose rows carry no store and describe a team member, its access or a commission (D217), or the money of

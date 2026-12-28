@@ -2,7 +2,7 @@
   "name": "@cod/plugin-finance",
   "version": "0.0.0",
   "private": true,
-  "description": "Finance: a business's wallets and their append-only ledger (P6.S3).",
+  "description": "Finance: a business's wallets, their append-only ledger and what its carriers charge (P6.S3).",
   "exports": {
     ".": {
       "@cod/source": "./index.ts",
@@ -16,6 +16,8 @@
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@cod/plugin-carriers": "workspace:*",
+    "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",

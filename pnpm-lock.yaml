@@ -1748,6 +1748,12 @@ importers:
 
   plugins/finance:
     dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
+      '@cod/plugin-platform-outbox':
+        specifier: workspace:*
+        version: link:../platform-outbox
       '@cod/plugin-platform-partitions':
         specifier: workspace:*
         version: link:../platform-partitions

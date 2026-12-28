@@ -2,8 +2,10 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
-import type { LedgerFilter, LedgerReads, LedgerRow, LedgerWindow } from '../../domain/ports/ledger-reads.port';
+import type { PageWindow } from '../../domain/page';
+import type { LedgerFilter, LedgerReads, LedgerRow } from '../../domain/ports/ledger-reads.port';
 import type { WalletFlow } from '../../domain/wallets/totals';
+import { newestFirst } from '../newest-first';
 import { WalletTransactionEntity } from './wallet-transaction.entity';
 
 const DIRECTION_SQL = { in: 'entry.amount > 0', out: 'entry.amount < 0' } as const;
@@ -33,22 +35,8 @@ export class LedgerListQuery implements LedgerReads {
     this.entries = repositories.for(WalletTransactionEntity);
   }
 
-  async newestFirst(
-    scope: TenantScope,
-    filter: LedgerFilter,
-    { after, limit }: LedgerWindow,
-  ): Promise<readonly LedgerRow[]> {
-    const page = this.matching(scope, filter)
-      .orderBy('entry.occurredAt', 'DESC')
-      .addOrderBy('entry.id', 'DESC')
-      .limit(limit);
-    if (after !== undefined) {
-      page.andWhere('(entry.occurredAt, entry.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))', {
-        afterAt: after.occurredAt,
-        afterId: after.id,
-      });
-    }
-    return (await page.getMany()).map(rowOf);
+  async newestFirst(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<readonly LedgerRow[]> {
+    return (await newestFirst(this.matching(scope, filter), window).getMany()).map(rowOf);
   }
 
   async flows(scope: TenantScope, filter: LedgerFilter): Promise<readonly WalletFlow[]> {

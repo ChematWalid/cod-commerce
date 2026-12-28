@@ -7,7 +7,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { WalletNotFoundError } from '../../domain/errors';
+import { LedgerGroupMissingError, WalletNotFoundError } from '../../domain/errors';
 import type { Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import { CAPITAL_TYPES, type LedgerEntry } from '../../domain/wallets/ledger-types';
@@ -37,6 +37,12 @@ export class LedgerRepository implements Ledger {
     await this.entries.insert(tx, { ...facts, ...item, amount: String(amount), id, recordedAt: new Date() });
     await this.signals.posted(tx, id, entry);
     return id;
+  }
+
+  async walletOfGroup(scope: TenantScope, groupId: string, occurredAt: Date): Promise<string> {
+    const entry = await this.entries.findOne(scope, { groupId, occurredAt });
+    if (entry === null) throw new LedgerGroupMissingError();
+    return entry.walletId;
   }
 
   async balances(scope: TenantScope, walletIds?: readonly string[]): Promise<ReadonlyMap<string, WalletSums>> {

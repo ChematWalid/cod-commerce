@@ -80,6 +80,8 @@ export function walletWorld() {
     },
     ledger: {
       postToOpenWallet: (_tx, entry) => Promise.resolve().then(() => post(entry)),
+      walletOfGroup: (_scope, group) =>
+        Promise.resolve(entries.find(({ groupId }) => groupId === group)?.walletId ?? ''),
       balances: (_scope, ids = [...wallets.keys()]) =>
         Promise.resolve(new Map(ids.filter((id) => amountsOf(id).length > 0).map((id) => [id, sumsOf(id)]))),
     },

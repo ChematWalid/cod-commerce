@@ -1,4 +1,5 @@
 import type { LedgerDirection, LedgerRowView, LedgerType, TenantScope } from '@cod/shared';
+import type { PagePosition, PageWindow } from '../page';
 import type { WalletFlow } from '../wallets/totals';
 
 export interface LedgerFilter {
@@ -9,20 +10,10 @@ export interface LedgerFilter {
   readonly before?: Date;
 }
 
-export interface LedgerPosition {
-  readonly occurredAt: Date;
-  readonly id: string;
-}
-
-export interface LedgerWindow {
-  readonly after?: LedgerPosition;
-  readonly limit: number;
-}
-
-export type LedgerRow = Omit<LedgerRowView, 'occurredAt'> & LedgerPosition;
+export type LedgerRow = Omit<LedgerRowView, 'occurredAt'> & PagePosition;
 
 export interface LedgerReads {
-  newestFirst(scope: TenantScope, filter: LedgerFilter, window: LedgerWindow): Promise<readonly LedgerRow[]>;
+  newestFirst(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<readonly LedgerRow[]>;
   flows(scope: TenantScope, filter: LedgerFilter): Promise<readonly WalletFlow[]>;
 }
 

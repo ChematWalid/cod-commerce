@@ -1,11 +1,10 @@
 import { z } from 'zod';
 import { isCleanLine } from '../collections/fields';
 import { idSchema } from '../ids/id-schema';
-import { idempotencyKeySchema } from '../order-edit/edit';
-import { hasControlCharacter } from '../text/control-characters';
 import { WALLET_CURRENCY_DECIMALS, type WalletCurrency } from './currencies';
+import { amountOrNoneSchema, amountSchema, noteSchema, once } from './fields';
 import type { LedgerType } from './ledger';
-import { FINANCE_AMOUNT_MAX, FINANCE_NOTE_MAX, WALLET_NAME_MAX } from './limits';
+import { WALLET_NAME_MAX } from './limits';
 
 export const MOVEMENT_KINDS = [
   'add-cash',
@@ -15,18 +14,10 @@ export const MOVEMENT_KINDS = [
 ] as const satisfies readonly LedgerType[];
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
-const once = { idempotencyKey: idempotencyKeySchema };
 const nameSchema = z.string().trim().min(1).max(WALLET_NAME_MAX).refine(isCleanLine);
-const noteSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(FINANCE_NOTE_MAX)
-  .refine((note) => !hasControlCharacter(note, { allowLineBreaks: true }));
 const currencySchema = z
   .string()
   .refine((value): value is WalletCurrency => Object.hasOwn(WALLET_CURRENCY_DECIMALS, value));
-const amountSchema = z.int().min(1).max(FINANCE_AMOUNT_MAX);
 
 export const createWalletBodySchema = z.strictObject({ name: nameSchema, currency: currencySchema, ...once });
 
@@ -35,7 +26,7 @@ export const updateWalletBodySchema = z
   .refine(({ name, archived }) => name !== undefined || archived !== undefined);
 
 export const setBalanceBodySchema = z.strictObject({
-  actual: z.int().min(0).max(FINANCE_AMOUNT_MAX),
+  actual: amountOrNoneSchema,
   note: noteSchema,
   ...once,
 });

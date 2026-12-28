@@ -21,6 +21,8 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.WALLET]: 'rbac.target-wallet',
   [ACTIVITY_ENTITY_TYPES.WALLET_ENTRY]: 'rbac.target-wallet-entry',
   [ACTIVITY_ENTITY_TYPES.WALLET_TRANSFER]: 'rbac.target-wallet-transfer',
+  [ACTIVITY_ENTITY_TYPES.CARRIER_CHARGE]: 'rbac.target-carrier-charge',
+  [ACTIVITY_ENTITY_TYPES.FINANCE_SETTINGS]: 'rbac.target-finance-settings',
 };
 
 function isKnownEntityType(entityType: string): entityType is ActivityEntityType {

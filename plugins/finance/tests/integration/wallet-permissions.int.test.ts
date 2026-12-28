@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R, PERMISSION_CATALOG, type PermissionKey } from '@cod/shared';
+import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R, type PermissionKey } from '@cod/shared';
 import type { BusinessFixture, StoreRestAnswer } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { financeApiKit } from './finance-api-kit';
+import { BUY_PRICES, EVERY_KEY, refusalsKit } from './refusals-kit';
 
-const kit = financeApiKit(944, { plugin: RbacPlugin, activityLog: ACTIVITY_LOG_SCHEMA });
+const kit = financeApiKit(944);
 const { wallets, create, update, setBalance, record, move, ledger, a, b, store } = kit;
+const { refusedWithoutAWrite, anonymously, without } = refusalsKit(kit);
 
-const BUY_PRICES = 'inventory.buy-prices';
-const EVERY_KEY = PERMISSION_CATALOG.map(({ key }) => key).filter(
-  (key) => key.startsWith('finance.') || key === BUY_PRICES,
-);
 const NAMING_A_WALLET: readonly PermissionKey[] = [
   'finance.collections.record',
   'finance.carrier-charges.pay',
@@ -88,17 +85,6 @@ const seeded = async (business: BusinessFixture): Promise<Rows> => {
   await wallets();
   return { full: await kit.holding(1_000), empty: await kit.made() };
 };
-const refusedWithoutAWrite = async (call: () => Promise<StoreRestAnswer>, status: number): Promise<StoreRestAnswer> => {
-  const before = [await kit.writtenIn(a()), await kit.writtenIn(b())];
-  const answer = await call();
-  expect(answer.status, answer.text).toBe(status);
-  expect([await kit.writtenIn(a()), await kit.writtenIn(b())]).toEqual(before);
-  return answer;
-};
-const anonymously = async (): Promise<void> => {
-  await store().client.asAnonymousUser();
-  store().client.setChannelToken(a().stores[0].channelToken);
-};
 
 beforeAll(async () => {
   rows = await seeded(a());
@@ -113,10 +99,7 @@ describe('who may use a wallet route', () => {
   });
 
   it.each(MISSING_ONE)('$name: refuses a member with every finance key but $missing', async ({ call, missing }) => {
-    await store().signInAsMember(
-      a(),
-      EVERY_KEY.filter((key) => key !== missing),
-    );
+    await without(missing);
 
     await refusedWithoutAWrite(() => call(rows), 403);
   });

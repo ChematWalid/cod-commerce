@@ -1,0 +1,59 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import type { CarrierChargeKind } from '@cod/shared';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
+
+@Entity('carrier_charge_entry')
+@Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
+@Index('carrier_charge_entry_undo_once', ['businessId', 'aboutEntryId'], { unique: true, where: `"kind" = 'undo'` })
+@Index('carrier_charge_entry_reversal_once', ['businessId', 'aboutEntryId'], {
+  unique: true,
+  where: `"kind" = 'fee-reversed'`,
+})
+@Index('carrier_charge_entry_owed_back_once', ['businessId', 'coverageId'], {
+  unique: true,
+  where: `"kind" = 'payout-owed-back'`,
+})
+@Index('carrier_charge_entry_open', { synchronize: false })
+export class CarrierChargeEntryEntity extends TenantEntity {
+  @PrimaryColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ type: 'bigint' })
+  carrierAccountId!: string;
+
+  @Column({ type: 'text' })
+  kind!: CarrierChargeKind;
+
+  @Column({ type: 'bigint' })
+  amount!: string;
+
+  @Column({ type: 'timestamptz' })
+  occurredAt!: Date;
+
+  @Column({ type: 'bigint', nullable: true })
+  codOrderId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  parcelId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  collectionId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  coverageId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  dueEntryId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  aboutEntryId!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  note!: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  actorId!: number | null;
+
+  @Column({ type: 'timestamptz' })
+  createdAt!: Date;
+}
