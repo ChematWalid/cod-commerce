@@ -58,6 +58,7 @@
   "cart.continue": "متابعة التسوق",
   "cart.eachPrice": "{price} للواحدة",
   "pack.contents": "محتوى الحزمة",
+  "pack.contentsOf": "محتوى الحزمة: {pack}",
   "pack.units": "{units} × {product}",
   "pack.chosen": "تم اختيار {chosen} من {total}",
   "pack.allChosen": "تم اختيار {total} من {total}. استعمل − و + للتغيير.",

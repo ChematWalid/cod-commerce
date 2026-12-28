@@ -1,5 +1,5 @@
 import { productInputSchema, type ProductInput, productPatchSchema } from '@cod/shared';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogReadService } from '../../application/catalog-read.service';
 import { CreateProductService } from '../../application/create-product.service';
 import { UpdateProductService } from '../../application/update-product.service';
@@ -186,6 +186,22 @@ describe('CatalogReadService public shape (#246, P3.S2 image previews)', () => {
     expect(Object.keys(packed?.variants[0] ?? {}).sort()).toEqual(
       ['featuredAssetPreview', 'id', 'optionValues', 'orderable', 'soldOut'].sort(),
     );
+  });
+
+  it('reads no tag, highlight, collection or gallery image of a product inside a pack', async () => {
+    const cover = await image();
+    const id = await product({ featuredAssetId: cover, assetIds: [cover] });
+    const unused = [
+      vi.spyOn(world.tags, 'tagIdsOf'),
+      vi.spyOn(world.highlights, 'highlightIdsOf'),
+      vi.spyOn(world.membership, 'collectionIdsOf'),
+    ];
+    world.storage.previewCalls.length = 0;
+
+    await reads.packedProducts(ctx(), [toCoreId(id)]);
+
+    expect(unused.map((read) => read.mock.calls.length)).toEqual([0, 0, 0]);
+    expect(world.storage.previewCalls).toEqual([]);
   });
 
   it('finds a product by its id only where its slug would find it', async () => {

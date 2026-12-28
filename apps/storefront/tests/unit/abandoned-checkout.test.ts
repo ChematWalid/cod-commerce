@@ -102,6 +102,20 @@ describe('the debounced abandoned sender', () => {
     expect(post).toHaveBeenCalledWith(send?.body);
   });
 
+  it("sends again once a pack's contents become known, and when they change, but not for a new quantity", () => {
+    const { post, sender } = senderWith();
+    const pack = (quantity: number, variantId?: string) => [
+      { variantId: '12', quantity, ...(variantId !== undefined && { contents: [{ variantId, quantity: 2 }] }) },
+    ];
+
+    for (const lines of [pack(1), pack(1, '71'), pack(3, '71'), pack(3, '72')]) {
+      sender.update(abandonedSendOf(VALID, lines, DEVICE_ID));
+      vi.advanceTimersByTime(ABANDONED_DEBOUNCE_MS);
+    }
+
+    expect(post.mock.calls.map(([{ orderItems }]) => orderItems)).toEqual([pack(1), pack(1, '71'), pack(3, '72')]);
+  });
+
   it('sends again when the four fields change after a send, and drops a pending send when paused', () => {
     // Arrange
     const { post, sender } = senderWith();

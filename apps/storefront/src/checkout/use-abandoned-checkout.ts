@@ -26,7 +26,7 @@ function browserSender(): AbandonedSender {
 
 /**
  * Sends the form's abandoned checkout (D3422), debounced, once its name, phone, wilaya and commune are valid, and again
- * when they change. `active` is false while an order is being submitted, so no send races the order's conversion.
+ * when they or the contents of its packs change. `active` is false while an order is being submitted, so no send races the order's conversion.
  */
 export function useAbandonedCheckout(values: AbandonedFormValues, lines: readonly QuoteLine[], active: boolean): void {
   const sender = useRef<AbandonedSender | null>(null);

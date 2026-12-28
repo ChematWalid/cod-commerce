@@ -1,6 +1,11 @@
-import { MAX_ORDER_PACKED_PRODUCTS, type StorefrontProduct, storefrontIdSchema } from '@cod/shared';
+import {
+  DISPLAY_NAME_SEPARATOR,
+  MAX_ORDER_PACKED_PRODUCTS,
+  type StorefrontProduct,
+  storefrontIdSchema,
+} from '@cod/shared';
 import { toAssetPath } from '../images/asset-path';
-import { DISPLAY_IMAGE_PATH_MAX, DISPLAY_NAME_MAX, DISPLAY_NAME_SEPARATOR } from './constants';
+import { DISPLAY_IMAGE_PATH_MAX, DISPLAY_NAME_MAX } from './constants';
 
 /**
  * What a cart line shows besides its quantity, copied from the product page when the line is added (D3308): never a

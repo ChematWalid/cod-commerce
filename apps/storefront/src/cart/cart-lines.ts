@@ -1,6 +1,7 @@
 import {
   asksToChooseAgain,
   cartLineKeyOf,
+  DISPLAY_NAME_SEPARATOR,
   type LineProblem,
   type LineProblemReason,
   type PublicQuote,
@@ -8,8 +9,8 @@ import {
 } from '@cod/shared';
 import type { LiveQuoteSnapshot } from '../checkout/live-quote';
 import type { CartLine } from '../client/cart-store';
+import type { ChosenPack } from '../client/pack-selection';
 import { isolated } from '../i18n/bidi';
-import { DISPLAY_NAME_SEPARATOR } from './constants';
 import type { PackedDisplay } from './line-display';
 
 export interface CartLineView {
@@ -47,10 +48,11 @@ type LinePrices = Pick<CartLineView, 'totalPrice' | 'eachPrice'>;
 
 function pricesOf(line: CartLine, lines: readonly CartLine[], quote: PublicQuote | null): LinePrices {
   const bought = boughtLineOf(quote, line.variantId);
+  const isPartlyFree = quote?.lines.some((each) => each.variantId === line.variantId && each.giftOf !== undefined);
   const isPricedAlone = lines.filter(({ variantId }) => variantId === line.variantId).length === 1;
   return {
     totalPrice: isPricedAlone ? (bought?.totalPrice ?? null) : null,
-    eachPrice: isPricedAlone ? null : (bought?.unitPrice ?? null),
+    eachPrice: isPricedAlone || isPartlyFree === true ? null : (bought?.unitPrice ?? null),
   };
 }
 
@@ -67,6 +69,9 @@ export function cartLineViews(lines: readonly CartLine[], quoted: QuotedCart, fa
     problems: problemsOf(line, quoted),
   }));
 }
+
+export const keyOnceChosen = ({ variantId }: CartLineView, { contents }: ChosenPack): string =>
+  cartLineKeyOf({ variantId, contents });
 
 export const isToChooseAgain = ({ problems }: CartLineView): boolean => problems.some(asksToChooseAgain);
 

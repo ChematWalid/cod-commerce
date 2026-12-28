@@ -1,8 +1,8 @@
-import { formatMessage } from '@cod/shared';
+import { formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { savePack, updateProduct } from './admin-api';
-import { ADD_TO_CART, BUYER, fillForm, hasFocus, urlOf } from './cod-form';
+import { ADD_TO_CART, BUYER, fillForm, hasFocus, recordSignedQuotes, untilChosenMethodSigned, urlOf } from './cod-form';
 import {
   choiceOf,
   contentsOrdered,
@@ -14,7 +14,6 @@ import {
   stepOf,
   storeOldCart,
   twoCapsAndAMug,
-  untilSigned,
   variantIdOf,
 } from './pack-kit';
 
@@ -74,9 +73,9 @@ describe('a pack in the storefront', () => {
         await page.locator(ADD_TO_CART).press('Enter');
         await page.goto(urlOf(hostOf(store), '/checkout'));
         const line = await page.locator('.cart-line .packed').textContent();
-        const signed = untilSigned(page);
+        const signed = recordSignedQuotes(page);
         await fillForm(page, store.locale);
-        await signed;
+        await untilChosenMethodSigned(page, signed);
         const contents = await contentsOrdered(page);
         await page.waitForURL(/\/success$/, { timeout: SETTLE_MS });
 
@@ -108,9 +107,9 @@ describe('a pack in the storefront', () => {
       try {
         await openPack(page, store, sold);
         await choiceOf(page, 'Red').click();
-        const signed = untilSigned(page);
+        const signed = recordSignedQuotes(page);
         await fillForm(page, store.locale);
-        await signed;
+        await untilChosenMethodSigned(page, signed);
         await savePack(sold.session, sold.pack.id, [
           { productId: sold.cap.id, quantity: 3 },
           { productId: sold.mug.id, quantity: 2 },
@@ -121,9 +120,9 @@ describe('a pack in the storefront', () => {
         const told = await page.locator(`${PRODUCT_PACK} [role="alert"]`).textContent();
         const typed = [await page.inputValue(NAME), await page.inputValue(PHONE)];
         const kept = await page.locator('.pack-progress').textContent();
-        const signedAgain = untilSigned(page);
+        const signedAgain = recordSignedQuotes(page);
         await stepOf(page, store, 'pack.oneMore', 'Blue').click();
-        await signedAgain;
+        await untilChosenMethodSigned(page, signedAgain);
         const contents = await contentsOrdered(page);
         await page.waitForURL(/\/success$/, { timeout: SETTLE_MS });
 
@@ -178,24 +177,73 @@ describe('a pack in the storefront', () => {
     TEST_MS,
   );
 
-  it.each(STORES)(
-    'is chosen again inside the checkout form, which keeps the name and phone: $locale',
-    async (store) => {
+  it.each(SCREENS)(
+    'with one mug more tells it by the confirm button until the buyer orders it: $locale, $size',
+    async ({ viewport, ...store }) => {
       const sold = await twoCapsAndAMug(store);
-      const page = await browser.newPage();
+      const page = await browser.newPage({ viewport });
+      try {
+        await openPack(page, store, sold);
+        await choiceOf(page, 'Red').click();
+        const signed = recordSignedQuotes(page);
+        await fillForm(page, store.locale);
+        await untilChosenMethodSigned(page, signed);
+        await savePack(sold.session, sold.pack.id, [
+          { productId: sold.cap.id, quantity: 2 },
+          { productId: sold.mug.id, quantity: 2 },
+        ]);
+
+        const refused = page.waitForResponse((response) => response.url().endsWith(STOREFRONT_RELAY_PATHS.orders));
+        const signedAgain = recordSignedQuotes(page);
+        await page.locator(SUBMIT).click();
+        const status = (await refused).status();
+        await untilChosenMethodSigned(page, signedAgain);
+        const told = page.locator(`${SUBMIT}[aria-describedby]`);
+        await told.waitFor({ timeout: SETTLE_MS });
+        const noticeId = (await told.getAttribute('aria-describedby')) ?? '';
+        const notice = page.locator(`[id="${noticeId}"]`);
+        const text = await notice.textContent();
+        const isOnScreen = await notice.evaluate((element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          return top >= 0 && bottom <= window.innerHeight;
+        });
+        const contents = await contentsOrdered(page);
+        await page.waitForURL(/\/success$/, { timeout: SETTLE_MS });
+
+        expect(status).toBe(409);
+        expect(text).toBe(formatMessage(store.locale, 'pack.changed'));
+        expect(isOnScreen).toBe(true);
+        expect(contents).toEqual([
+          withUnits([
+            [variantIdOf(sold.cap, 'Red'), 2],
+            [variantIdOf(sold.mug), 2],
+          ]),
+        ]);
+      } finally {
+        await page.close();
+      }
+    },
+    TEST_MS,
+  );
+
+  it.each(SCREENS)(
+    'is chosen again inside the checkout form, which keeps the name and phone: $locale, $size',
+    async ({ viewport, ...store }) => {
+      const sold = await twoCapsAndAMug(store);
+      const page = await browser.newPage({ viewport });
       try {
         await storeOldCart(page, store, sold);
         await page.goto(urlOf(hostOf(store), '/checkout'));
-        await fillForm(page, store.locale);
         await page.locator('#cod-form .pack-again').waitFor({ timeout: SETTLE_MS });
+        await fillForm(page, store.locale);
 
         await page.locator(SUBMIT).press('Enter');
         await expect.poll(() => hasFocus(page, '#cod-form .pack-choice')).toBe(true);
         await page.keyboard.press('Enter');
-        const signed = untilSigned(page);
+        const signed = recordSignedQuotes(page);
         await page.locator('#cod-form .pack-again > .button').press('Enter');
         const isOnConfirm = await hasFocus(page, SUBMIT);
-        await signed;
+        await untilChosenMethodSigned(page, signed);
         const typed = [await page.inputValue(NAME), await page.inputValue(PHONE)];
         await contentsOrdered(page);
         await page.waitForURL(/\/success$/, { timeout: SETTLE_MS });

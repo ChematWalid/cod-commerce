@@ -25,7 +25,7 @@ export interface CartLineRowProps {
   readonly labels: CartLineRowLabels;
   readonly onQuantity: (lineKey: string, quantity: number) => void;
   readonly onRemove: (lineKey: string) => void;
-  readonly onChooseAgain: (lineKey: string, chosen: ChosenPack) => void;
+  readonly onChooseAgain: (line: CartLineView, chosen: ChosenPack) => void;
 }
 
 function LinePrice({ locale, line, currency }: Pick<CartLineRowProps, 'locale' | 'line' | 'currency'>): ReactNode {
@@ -115,8 +115,9 @@ export function CartLineRow(props: CartLineRowProps): ReactNode {
           locale={locale}
           assetBase={assetBase}
           variantId={line.variantId}
+          packName={lineTitle(line)}
           onChosen={(chosen) => {
-            onChooseAgain(line.key, chosen);
+            onChooseAgain(line, chosen);
           }}
         />
       ) : null}

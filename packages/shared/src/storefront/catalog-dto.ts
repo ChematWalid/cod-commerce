@@ -14,6 +14,9 @@ export const STOREFRONT_SEARCH_MIN_QUERY = 2;
 /** Longest search query read; the rest is cut off. */
 export const STOREFRONT_SEARCH_MAX_QUERY = 100;
 
+/** What joins a product's name and its options, or the options alone, on one line ("Wool Scarf · Red"). */
+export const DISPLAY_NAME_SEPARATOR = ' · ';
+
 /** The orders a storefront product list can take; an unknown sort falls back to the first. */
 export const STOREFRONT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 

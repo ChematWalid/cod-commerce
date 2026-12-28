@@ -105,6 +105,20 @@ describe('two packs of one variant with different contents', () => {
     ]);
   });
 
+  it('shows no price on either when the quote gives some of them free', () => {
+    const [bought] = publicQuoteFixture().lines;
+    if (bought === undefined) throw new Error('the fixture prices a line');
+    const free = { ...bought, unitPrice: 0, totalPrice: 0, giftOf: '9' };
+    const quote = publicQuoteFixture({ lines: [bought, free] });
+
+    const views = cartLineViews(lines, { quote, body }, FALLBACK);
+
+    expect(views.map(({ totalPrice, eachPrice }) => [totalPrice, eachPrice])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+  });
+
   it('asks again only on the line the server names', () => {
     const quoted = refused({ variantId: '6001', reason: 'pack-changed', line: 1 });
 

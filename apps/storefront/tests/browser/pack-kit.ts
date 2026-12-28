@@ -87,15 +87,6 @@ export async function sellOut(page: Page, label: string): Promise<void> {
   });
 }
 
-export const untilSigned = (page: Page): Promise<unknown> =>
-  page.waitForResponse(
-    async (response) =>
-      response.url().endsWith(STOREFRONT_RELAY_PATHS.cartQuote) &&
-      (response.request().postData() ?? '').includes('townOns') &&
-      ((await response.json()) as { quoteToken: string | null }).quoteToken !== null,
-    { timeout: SETTLE_MS },
-  );
-
 export async function contentsOrdered(page: Page): Promise<unknown> {
   const sent = page.waitForRequest(
     (request) => request.url().endsWith(STOREFRONT_RELAY_PATHS.orders) && request.method() === 'POST',

@@ -2,14 +2,14 @@
 
 import type { StorefrontLocale } from '@cod/shared';
 import Image from 'next/image';
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { LineDisplay } from '../cart/line-display';
 import { addToCart, browserCartStorage, type CartLine } from './cart-store';
 import { goToOrderForm, goToPackChoice } from './order-form-focus';
 import { StillToChoose } from './pack-picker';
 import { PackSection } from './pack-section';
 import { chosenPackOf, stillOpen } from './pack-selection';
-import { usePackLoad } from './pack-store';
+import { forgetPacks, usePackLoad } from './pack-store';
 import { publishSelection } from './product-selection';
 import { Quantity, type QuantityLabels } from './quantity';
 import { usePackPicks } from './use-pack-picks';
@@ -151,13 +151,30 @@ function OrderButtons({ labels, isOrderable, waitsFor, onAdd }: OrderButtonsProp
   );
 }
 
-function usePack(variant: VariantChoice | undefined) {
+function usePagePacks(variants: readonly VariantChoice[]): void {
+  useLayoutEffect(() => {
+    forgetPacks(variants.map(({ id }) => id));
+  }, [variants]);
+}
+
+function usePagePack(variant: VariantChoice | undefined) {
   const load = usePackLoad(variant?.id);
-  const pack = load?.pack ?? variant?.pack ?? null;
+  return { load, isReadAgain: load?.pack !== undefined, pack: load?.pack ?? variant?.pack ?? null };
+}
+
+function usePack(variant: VariantChoice | undefined) {
+  const { load, isReadAgain, pack } = usePagePack(variant);
   const picking = usePackPicks(pack);
   const isPack = pack !== null;
-  const isOrderable = variant?.orderable === true && (!isPack || picking.states.length > 0);
-  return { ...picking, load, isPack, isOrderable, isChoiceNeeded: stillOpen(picking.states).length > 0 };
+  const canBePacked = picking.states.length > 0;
+  return {
+    ...picking,
+    load,
+    isPack,
+    isOrderable: variant?.orderable === true && (!isPack || canBePacked),
+    isPackChanged: isReadAgain && canBePacked,
+    isChoiceNeeded: stillOpen(picking.states).length > 0,
+  };
 }
 
 type PackOfVariant = ReturnType<typeof usePack>;
@@ -166,7 +183,7 @@ function useOrderLine(
   variantId: string | undefined,
   quantity: number,
   display: LineDisplay | undefined,
-  { states, isChoiceNeeded }: PackOfVariant,
+  { states, isChoiceNeeded, isPackChanged }: PackOfVariant,
 ): CartLine | null {
   const line = useMemo(
     (): CartLine | null =>
@@ -176,8 +193,8 @@ function useOrderLine(
     [variantId, quantity, states, display],
   );
   useEffect(() => {
-    publishSelection(line === null ? null : { ...line, isChoiceNeeded });
-  }, [line, isChoiceNeeded]);
+    publishSelection(line === null ? null : { ...line, isChoiceNeeded, isPackChanged });
+  }, [line, isChoiceNeeded, isPackChanged]);
   return line;
 }
 
@@ -187,6 +204,7 @@ export function VariantPicker(props: VariantPickerProps): ReactNode {
   const [quantity, setQuantity] = useState(1);
   const missingId = useId();
   const variant = variantOf(variants, selection);
+  usePagePacks(variants);
   const pack = usePack(variant);
   const line = useOrderLine(variant?.id, quantity, variant && lineDisplays?.[variant.id], pack);
   const add = (): void => {

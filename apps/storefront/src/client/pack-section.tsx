@@ -12,11 +12,12 @@ export interface PackSectionProps extends PackPicking {
   readonly assetBase: string;
   readonly variantId: string | undefined;
   readonly isPack: boolean;
+  readonly isPackChanged: boolean;
   readonly load: PackLoad | undefined;
 }
 
 export function PackSection(props: PackSectionProps): ReactNode {
-  const { locale, assetBase, variantId, isPack, load, states, pick } = props;
+  const { locale, assetBase, variantId, isPack, isPackChanged, load, states, pick } = props;
   const titleId = useId();
   const canBePacked = states.length > 0;
   if (!isPack || variantId === undefined) return null;
@@ -26,7 +27,7 @@ export function PackSection(props: PackSectionProps): ReactNode {
         {formatMessage(locale, 'pack.contents')}
       </h2>
       {load?.status === 'failed' ? <PackLoadFailed locale={locale} variantId={variantId} /> : null}
-      {load?.status === 'ready' && canBePacked ? (
+      {isPackChanged ? (
         <p className="checkout-notice" role="alert">
           {formatMessage(locale, 'pack.changed')}
         </p>

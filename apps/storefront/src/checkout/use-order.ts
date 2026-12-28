@@ -23,16 +23,23 @@ const NO_LINES: readonly CartLine[] = [];
 const noSnapshot = (): null => null;
 
 const linesOfSelection = (selection: ProductSelection | null): readonly CartLine[] =>
-  selection === null || selection.isChoiceNeeded ? NO_LINES : [selection];
+  selection === null ? NO_LINES : [selection];
 
 function useFormLines(mode: OrderMode) {
   const selection = useSyncExternalStore(subscribeSelection, selectionSnapshot, noSnapshot);
   const cartText = useSyncExternalStore(subscribeCart, cartSnapshot, noSnapshot);
-  const lines = useMemo(
+  const wantedLines = useMemo(
     () => (mode === 'product' ? linesOfSelection(selection) : cartLinesOf(cartText)),
     [mode, selection, cartText],
   );
-  return { lines, isChoiceNeeded: mode === 'product' && selection?.isChoiceNeeded === true };
+  const picked = mode === 'product' ? selection : null;
+  const isChoiceNeeded = picked?.isChoiceNeeded === true;
+  return {
+    wantedLines,
+    lines: isChoiceNeeded ? NO_LINES : wantedLines,
+    isChoiceNeeded,
+    isPackChanged: picked?.isPackChanged === true,
+  };
 }
 
 function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly string[]) {
@@ -50,19 +57,24 @@ function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly
     selected.retry();
     other.retry();
   };
-  return { selected: selected.snapshot, other: other.snapshot, retry, adopt: selected.adopt };
+  const askAgain = (): void => {
+    selected.askAgain();
+    other.askAgain();
+  };
+  return { selected: selected.snapshot, other: other.snapshot, retry, askAgain, adopt: selected.adopt };
 }
 
 export function useOrder({ mode, lineNames, lineFallback }: OrderSource, state: FormState) {
   const [codes, setCodes] = useState<readonly string[]>(NO_CODES);
-  const { lines, isChoiceNeeded } = useFormLines(mode);
+  const formLines = useFormLines(mode);
+  const { lines } = formLines;
   const quoteCodes = mode === 'checkout' ? codes : NO_CODES;
   const quotes = useQuotes(state, lines, quoteCodes);
   const summaryNames = useMemo(
     () => (mode === 'checkout' ? lineNamesOf(lines, lineFallback) : lineNames),
     [mode, lines, lineFallback, lineNames],
   );
-  return { lines, isChoiceNeeded, quotes, codes, quoteCodes, setCodes, summaryNames };
+  return { ...formLines, quotes, codes, quoteCodes, setCodes, summaryNames };
 }
 
 export type Order = ReturnType<typeof useOrder>;

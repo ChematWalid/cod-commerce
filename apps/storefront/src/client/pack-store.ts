@@ -20,11 +20,15 @@ class PackReadError extends Error {
   override readonly name = 'PackReadError';
 }
 
-function settle(variantId: string, load: PackLoad): void {
-  loads.set(variantId, load);
+function tellListeners(): void {
   listeners.forEach((listener) => {
     listener();
   });
+}
+
+function settle(variantId: string, load: PackLoad): void {
+  loads.set(variantId, load);
+  tellListeners();
 }
 
 export async function fetchPack(fetchImpl: typeof fetch, variantId: string): Promise<StorefrontPack> {
@@ -37,19 +41,28 @@ export async function fetchPack(fetchImpl: typeof fetch, variantId: string): Pro
 }
 
 export function reloadPack(variantId: string): void {
-  const before = loads.get(variantId);
-  if (before?.status === 'loading') return;
-  settle(variantId, { status: 'loading', pack: before?.pack });
+  const loading: PackLoad = { status: 'loading', pack: loads.get(variantId)?.pack };
+  const finish = (load: PackLoad): void => {
+    if (loads.get(variantId) === loading) settle(variantId, load);
+  };
+  settle(variantId, loading);
   fetchPack(window.fetch.bind(window), variantId).then(
     (pack) => {
-      settle(variantId, { status: 'ready', pack });
+      finish({ status: 'ready', pack });
     },
     (error: unknown) => {
       logClientIssue('storefront.pack.load_failed', error);
-      settle(variantId, { status: 'failed', pack: before?.pack });
+      finish({ status: 'failed', pack: loading.pack });
     },
   );
 }
+
+export function forgetPacks(variantIds: readonly string[]): void {
+  variantIds.forEach((variantId) => loads.delete(variantId));
+  tellListeners();
+}
+
+export const packLoadOf = (variantId: string): PackLoad | undefined => loads.get(variantId);
 
 function subscribePacks(listener: () => void): () => void {
   listeners.add(listener);
@@ -61,6 +74,6 @@ function subscribePacks(listener: () => void): () => void {
 const noLoad = (): undefined => undefined;
 
 export function usePackLoad(variantId: string | undefined): PackLoad | undefined {
-  const snapshot = (): PackLoad | undefined => (variantId === undefined ? undefined : loads.get(variantId));
+  const snapshot = (): PackLoad | undefined => (variantId === undefined ? undefined : packLoadOf(variantId));
   return useSyncExternalStore(subscribePacks, snapshot, noLoad);
 }

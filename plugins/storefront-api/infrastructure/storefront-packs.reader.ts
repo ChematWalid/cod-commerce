@@ -2,13 +2,13 @@ import {
   asCatalogOperationContext,
   CatalogReadService,
   CatalogStockVariants,
+  PACK_PRODUCT_TYPE,
   PackOptionsReader,
   toCoreId,
   type VisibleProduct,
 } from '@cod/plugin-catalog';
 import type { StorefrontPack } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { PACK_PRODUCT_TYPE } from '../domain/constants';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { toRequestContext } from './request-scope';
 import { storefrontPackOf } from './storefront-pack-of';

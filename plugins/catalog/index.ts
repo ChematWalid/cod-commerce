@@ -76,7 +76,7 @@ export type {
   CollectionOption as CatalogCollectionOption,
 } from './domain/ports/collection-membership-source.port';
 export { CollectionMembershipSourceAlreadyRegisteredError } from './domain/errors';
-export { CATALOG_MAX_AMONG_IDS } from './domain/constants';
+export { CATALOG_MAX_AMONG_IDS, PACK_PRODUCT_TYPE } from './domain/constants';
 export { type CoreId, parseCoreId, toCoreId } from './domain/core-id';
 export type { OrderManagerCheck, OrderManagerCheckRegistrar } from './domain/ports/order-manager-check.port';
 export {

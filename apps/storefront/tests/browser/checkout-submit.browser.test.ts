@@ -1,10 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { publicOrderAcceptedSchema, STOREFRONT_RELAY_PATHS } from '@cod/shared';
-import { type Browser, chromium, type Page, type Response } from 'playwright-core';
+import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codOrdersOf, onStore, signIn } from './admin-api';
-import { digitsOf, fillForm, openOrderableProduct } from './cod-form';
+import { digitsOf, fillForm, openOrderableProduct, recordSignedQuotes, untilChosenMethodSigned } from './cod-form';
 
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
@@ -22,28 +22,6 @@ const PENDING = 'Pending';
 interface OrderAnswer {
   readonly status: number;
   readonly body: unknown;
-}
-
-/**
- * Records the delivery method (`stopdesk`) of every signed quote of a body naming a commune. Confirm is tappable at
- * once (#454) but places no order until the chosen method's signed quote is held, so a tap before it does nothing.
- */
-function recordSignedQuotes(page: Page): boolean[] {
-  const signed: boolean[] = [];
-  page.on('response', (response: Response) => {
-    if (!response.url().endsWith(STOREFRONT_RELAY_PATHS.cartQuote) || response.status() !== 200) return;
-    const sent = response.request().postDataJSON() as { destination?: { townOns?: string; stopdesk?: boolean } } | null;
-    const destination = sent?.destination;
-    if (destination?.townOns === undefined) return;
-    response
-      .json()
-      .then((body: { quoteToken: string | null }) => {
-        if (body.quoteToken !== null) signed.push(destination.stopdesk === true);
-      })
-      // A late answer whose body Chromium dropped on the way to /success is not the quote this test waits for.
-      .catch(() => undefined);
-  });
-  return signed;
 }
 
 /**
@@ -90,9 +68,7 @@ describe('a cash-on-delivery order placed in a browser reaches the merchant', ()
       await openOrderableProduct(page, DEMO_HOST);
       const signed = recordSignedQuotes(page);
       await fillForm(page, 'ar');
-      const desk =
-        (await page.locator('#cod-form input[name="deliveryType"]:checked').getAttribute('value')) === 'desk';
-      await expect.poll(() => signed.includes(desk), { timeout: SUBMIT_SETTLE_MS }).toBe(true);
+      await untilChosenMethodSigned(page, signed);
       const submit = page.locator('#cod-form button[type="submit"]');
 
       const orderAnswer = await captureOrderAnswer(page);

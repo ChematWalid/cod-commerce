@@ -9,6 +9,7 @@ import {
   canTake,
   isAsked,
   type PackChoice,
+  type PackPosition,
   type PositionState,
   stillOpen,
   unitsPicked,
@@ -132,28 +133,36 @@ function SplitChoice(props: ChoiceProps): ReactNode {
 
 function progressText(locale: StorefrontLocale, { position, open }: PositionState): string {
   const total = position.quantity;
-  if (open === 0 && total > 1) return formatMessage(locale, 'pack.allChosen', { total });
-  return formatMessage(locale, 'pack.chosen', { chosen: total - open, total });
+  if (open === 0) return formatMessage(locale, 'pack.allChosen', { total });
+  const chosen = total - open;
+  return formatMessage(locale, 'pack.chosen', { chosen, total, count: chosen });
 }
 
-function AskedPosition(props: PositionProps): ReactNode {
+function OneUnit(props: PositionProps): ReactNode {
   const { locale, state } = props;
   const { position, open } = state;
+  return (
+    <fieldset className="option-group pack-position" data-pack-open={open > 0 ? '' : undefined}>
+      <legend>{formatMessage(locale, 'product.selectOption', { option: isolated(position.productName) })}</legend>
+      {position.choices.map((choice) => (
+        <ChoiceButton key={choice.variantId} {...props} choice={choice} />
+      ))}
+    </fieldset>
+  );
+}
+
+function SeveralUnits(props: PositionProps): ReactNode {
+  const { locale, state } = props;
   const progressId = useId();
-  const Choice = position.quantity === 1 ? ChoiceButton : SplitChoice;
-  const legend =
-    position.quantity === 1
-      ? formatMessage(locale, 'product.selectOption', { option: isolated(position.productName) })
-      : unitsText(locale, state);
   return (
     <fieldset
       className="option-group pack-position"
       aria-describedby={progressId}
-      data-pack-open={open > 0 ? '' : undefined}
+      data-pack-open={state.open > 0 ? '' : undefined}
     >
-      <legend>{legend}</legend>
-      {position.choices.map((choice) => (
-        <Choice key={choice.variantId} {...props} choice={choice} />
+      <legend>{unitsText(locale, state)}</legend>
+      {state.position.choices.map((choice) => (
+        <SplitChoice key={choice.variantId} {...props} choice={choice} />
       ))}
       <p id={progressId} className="pack-progress" role="status">
         {progressText(locale, state)}
@@ -177,9 +186,14 @@ function PinnedPosition({ locale, assetBase, state }: PositionProps): ReactNode 
   );
 }
 
+function positionViewOf(position: PackPosition): (props: PositionProps) => ReactNode {
+  if (!isAsked(position)) return PinnedPosition;
+  return position.quantity === 1 ? OneUnit : SeveralUnits;
+}
+
 export function PackPicker({ states, ...view }: PackView & PackPicking): ReactNode {
   return states.map((state) => {
-    const Position = isAsked(state.position) ? AskedPosition : PinnedPosition;
+    const Position = positionViewOf(state.position);
     return <Position key={state.position.position} state={state} {...view} />;
   });
 }

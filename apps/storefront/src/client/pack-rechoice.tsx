@@ -13,10 +13,18 @@ export interface PackRechoiceProps {
   readonly locale: StorefrontLocale;
   readonly assetBase: string;
   readonly variantId: string;
+  readonly packName: string;
   readonly onChosen: (chosen: ChosenPack, picker: Element | null) => void;
 }
 
-function PackChooser({ locale, assetBase, onChosen, states, pick }: PackRechoiceProps & PackPicking): ReactNode {
+function PackChooser({
+  locale,
+  assetBase,
+  packName,
+  onChosen,
+  states,
+  pick,
+}: PackRechoiceProps & PackPicking): ReactNode {
   const missingId = useId();
   const box = useRef<HTMLDivElement>(null);
   const chosen = chosenPackOf(states);
@@ -29,7 +37,7 @@ function PackChooser({ locale, assetBase, onChosen, states, pick }: PackRechoice
       ref={box}
       className="pack pack-again"
       role="group"
-      aria-label={formatMessage(locale, 'pack.contents')}
+      aria-label={formatMessage(locale, 'pack.contentsOf', { pack: packName })}
       tabIndex={-1}
       data-choose-again
     >

@@ -2,7 +2,7 @@
 
 import { asksToChooseAgain, formatMessage, type StorefrontLocale } from '@cod/shared';
 import type { ReactNode } from 'react';
-import { cartLineViews, isToChooseAgain, lineTitle } from '../cart/cart-lines';
+import { type CartLineView, cartLineViews, isToChooseAgain, keyOnceChosen, lineTitle } from '../cart/cart-lines';
 import { browserCartStorage, choosePackAgain } from '../client/cart-store';
 import { goPastChosenPack, goToPackChoice } from '../client/order-form-focus';
 import { PackRechoice } from '../client/pack-rechoice';
@@ -38,11 +38,12 @@ export function PickedPackNotice({ locale, texts, order }: PackNoticeProps): Rea
 
 export function RefusedPacks({ locale, assetBase, texts, lineFallback, order }: PackNoticeProps): ReactNode {
   const refused = cartLineViews(order.lines, order.quotes.selected, lineFallback).filter(isToChooseAgain);
-  const chooseAgain = (lineKey: string, chosen: ChosenPack, picker: Element | null): void => {
+  const chooseAgain = (line: CartLineView, chosen: ChosenPack, picker: Element | null): void => {
     const storage = browserCartStorage();
     if (storage === null) return;
     goPastChosenPack(picker);
-    choosePackAgain(storage, lineKey, chosen);
+    choosePackAgain(storage, line.key, chosen);
+    if (keyOnceChosen(line, chosen) === line.key) order.quotes.askAgain();
   };
   return refused.map((line) => (
     <div key={line.key} className="refused-pack">
@@ -58,8 +59,9 @@ export function RefusedPacks({ locale, assetBase, texts, lineFallback, order }: 
         locale={locale}
         assetBase={assetBase}
         variantId={line.variantId}
+        packName={lineTitle(line)}
         onChosen={(chosen, picker) => {
-          chooseAgain(line.key, chosen, picker);
+          chooseAgain(line, chosen, picker);
         }}
       />
     </div>

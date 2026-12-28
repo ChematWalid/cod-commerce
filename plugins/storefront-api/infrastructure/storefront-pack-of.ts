@@ -1,6 +1,5 @@
 import type { PackedProduct, PackPosition } from '@cod/plugin-catalog';
-import type { StorefrontPack } from '@cod/shared';
-import { CHOICE_LABEL_SEPARATOR } from '../domain/constants';
+import { DISPLAY_NAME_SEPARATOR, type StorefrontPack } from '@cod/shared';
 
 type StorefrontPackPosition = StorefrontPack['positions'][number];
 
@@ -17,7 +16,7 @@ function positionOf(
     quantity,
     choices: variants.map((variant) => ({
       variantId: variant.id,
-      label: variant.optionValues.join(CHOICE_LABEL_SEPARATOR),
+      label: variant.optionValues.join(DISPLAY_NAME_SEPARATOR),
       imagePath: variant.featuredAssetPreview,
       soldOut: variant.soldOut,
       orderable: variant.orderable,

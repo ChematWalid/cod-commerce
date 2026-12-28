@@ -16,6 +16,7 @@ import { goToPackChoice, holdsFocus } from '../client/order-form-focus';
 import { type BuyerFieldsProps, PlaceFields, type TextFieldName, TextFields } from './buyer-fields';
 import { QuoteNoticeLine, SubmitNoticeLine } from './checkout-notice';
 import type { CodFormLabels } from './cod-form-labels';
+import { ConfirmOrder } from './confirm-order';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions } from './delivery-options';
 import { DiscountCode } from './discount-code';
@@ -91,6 +92,11 @@ function QuoteBlock({ props, order, state, form }: QuoteBlockProps): ReactNode {
   );
 }
 
+function confirmPack(mode: OrderMode, { isChoiceNeeded, quotes }: Order): void {
+  if (mode === 'product' && !isChoiceNeeded) quotes.askAgain();
+  else goToPackChoice();
+}
+
 function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch<FormAction>, order: Order) {
   const turnstile = useTurnstileFrame(props.challengeOrigin, props.labels.securityCheck, props.locale);
   const submitter = useSubmitOrder(turnstile.takeToken);
@@ -100,7 +106,7 @@ function useFormSubmit(props: CodFormProps, state: FormState, dispatch: Dispatch
     event.preventDefault();
     dispatch({ type: 'validateAll' });
     if (submitter.status === 'submitting' || !isFormComplete(state)) return;
-    if (waitsForPack) goToPackChoice();
+    if (waitsForPack) confirmPack(props.mode, order);
     if (waitsForPack || !verdict.canSubmit) return;
     const { lines, quoteCodes: codes, quotes } = order;
     submitter.submit({ mode: props.mode, state, lines, codes, held: quotes.selected, adopt: quotes.adopt });
@@ -114,7 +120,6 @@ type FormSubmit = ReturnType<typeof useFormSubmit>;
 function FormFooter({ props, order, form }: { props: CodFormProps; order: Order; form: FormSubmit }): ReactNode {
   const { labels, locale, mode } = props;
   const PackNotice = mode === 'product' ? PickedPackNotice : RefusedPacks;
-  const submitting = form.status === 'submitting';
   return (
     <>
       {form.waitsForPack ? (
@@ -136,9 +141,12 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
       <SubmitNoticeLine locale={locale} labels={labels} submit={form} />
       <p>{labels.cod}</p>
       {form.challengeFrame}
-      <button type="submit" className="button" aria-disabled={submitting || undefined} aria-busy={submitting}>
-        {labels.confirm}
-      </button>
+      <ConfirmOrder
+        locale={locale}
+        label={labels.confirm}
+        isBusy={form.status === 'submitting'}
+        isPackChanged={order.isPackChanged}
+      />
     </>
   );
 }
@@ -152,7 +160,7 @@ export function CodForm(props: CodFormProps): ReactNode {
   const order = useOrder({ mode, lineNames, lineFallback: labels.lineFallback }, state);
   const form = useFormSubmit(props, state, dispatch, order);
   const focusWasInForm = useRef(false);
-  useAbandonedCheckout(state.values, order.lines, form.status !== 'submitting');
+  useAbandonedCheckout(state.values, order.wantedLines, form.status !== 'submitting');
   if (form.verdict.notice === 'unavailable') {
     return (
       <LineProblemsNotice

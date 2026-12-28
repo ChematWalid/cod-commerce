@@ -1,11 +1,12 @@
 import { formatMessage, STOREFRONT_RELAY_PATHS, type StorefrontLocale } from '@cod/shared';
-import type { Page } from 'playwright-core';
+import type { Page, Response } from 'playwright-core';
 import { expect } from 'vitest';
 
 /** The storefront port; Chromium resolves every `*.localhost` name to the loopback address. */
 const STOREFRONT_PORT = process.env['STOREFRONT_PORT'] ?? '3001';
 /** Algiers: a wilaya every store's default fee table prices, home and desk. */
 const ALGIERS = '16';
+const QUOTE_SETTLE_MS = 20_000;
 /** Synthetic buyer: a mobile in the national spelling, a made-up name and address. */
 export const BUYER = { name: 'Amina Buyer', phone: '0555123456', address: 'Rue de test 1' } as const;
 
@@ -57,6 +58,7 @@ export async function openOrderableProduct(page: Page, host: string, needed = '#
 
 /** Fills the buyer, Algiers and a commune with a desk, so both methods are open and priced. */
 export async function fillForm(page: Page, locale: StorefrontLocale): Promise<void> {
+  await untilHydrated(page, '#cod-form');
   await page.fill('#cod-form input[name="name"]', BUYER.name);
   await page.fill('#cod-form input[name="phone"]', BUYER.phone);
   await page.locator('#cod-form select[name="wilaya"]:not([disabled])').selectOption(ALGIERS);
@@ -72,6 +74,30 @@ export async function fillForm(page: Page, locale: StorefrontLocale): Promise<vo
   await communes.selectOption(value);
   const address = page.locator('#cod-form input[name="address"]');
   if ((await address.count()) === 1) await address.fill(BUYER.address);
+}
+
+const bodyDroppedByNavigation = (): void => undefined;
+
+export function recordSignedQuotes(page: Page): readonly boolean[] {
+  const signed: boolean[] = [];
+  page.on('response', (response: Response) => {
+    if (!response.url().endsWith(STOREFRONT_RELAY_PATHS.cartQuote) || response.status() !== 200) return;
+    const sent = response.request().postDataJSON() as { destination?: { townOns?: string; stopdesk?: boolean } } | null;
+    const destination = sent?.destination;
+    if (destination?.townOns === undefined) return;
+    response
+      .json()
+      .then((body: { quoteToken: string | null }) => {
+        if (body.quoteToken !== null) signed.push(destination.stopdesk === true);
+      })
+      .catch(bodyDroppedByNavigation);
+  });
+  return signed;
+}
+
+export async function untilChosenMethodSigned(page: Page, signed: readonly boolean[]): Promise<void> {
+  const chosen = await page.locator('#cod-form input[name="deliveryType"]:checked').getAttribute('value');
+  await expect.poll(() => signed.includes(chosen === 'desk'), { timeout: QUOTE_SETTLE_MS }).toBe(true);
 }
 
 export const soldOutQuoteOf = (quote: object, variantId: string) => ({

@@ -16,12 +16,13 @@ import {
   statusesShownIn,
 } from '../domain/visibility';
 import type { ProductPorts } from './catalog-ports';
-import { viewsOf } from './product-view';
+import { saleViewsOf, viewsOf } from './product-view';
 import {
   imageIdsOf,
   type ImagePreviews,
   type PackedProduct,
   packedProductOf,
+  variantImageIdsOf,
   type VisibleProduct,
   visibleProductOf,
 } from './visible-product';
@@ -164,8 +165,8 @@ export class CatalogReadService {
     const found = await Promise.all(parsedIdsOf(productIds).map((id) => this.ports.products.findOne(ctx, id)));
     const records = found.filter((record) => record !== undefined);
     if (records.length === 0) return [];
-    const views = await viewsOf(this.ports, ctx, scope, records);
-    const previews = await this.previewsOf(ctx, views.flatMap(imageIdsOf));
+    const views = await saleViewsOf(this.ports, ctx, scope, records);
+    const previews = await this.previewsOf(ctx, views.flatMap(variantImageIdsOf));
     return views.map((view) => packedProductOf(view, previews));
   }
 

@@ -38,6 +38,7 @@ export interface LiveQuote {
   readonly request: (body: StorefrontCartQuoteBodyInput | null) => void;
   /** Asks again for the last body after a failed call; does nothing otherwise. */
   readonly retry: () => void;
+  readonly askAgain: () => void;
   /**
    * Holds `quote`, which answered `body`, as if this machine had asked for it (submit's re-quote or a server 409,
    * D3315): the pending call is dropped and the same body is not asked again.
@@ -100,6 +101,11 @@ class LiveQuoteMachine implements LiveQuote {
 
   readonly retry = (): void => {
     if (this.state.status !== 'failed') return;
+    this.request(this.requestedBody);
+  };
+
+  readonly askAgain = (): void => {
+    this.requestedKey = null;
     this.request(this.requestedBody);
   };
 

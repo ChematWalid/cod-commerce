@@ -1,9 +1,10 @@
 import type { StorefrontLocale } from '@cod/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PackPicker } from '../../src/client/pack-picker';
 import { type PackPicks, positionStatesOf } from '../../src/client/pack-selection';
-import { fetchPack } from '../../src/client/pack-store';
+import { ConfirmOrder } from '../../src/checkout/confirm-order';
+import { fetchPack, forgetPacks, packLoadOf, reloadPack } from '../../src/client/pack-store';
 import { packFixture } from '../support/storefront-fixtures';
 
 const [CAPS, SHIRT, MUGS] = packFixture().positions;
@@ -22,6 +23,7 @@ describe('the picker of a pack', () => {
     expect(shirt).toContain('<legend>Choose \u2068Shirt\u2069</legend>');
     expect(shirt).toContain('aria-pressed="true">M</button>');
     expect(shirt).not.toContain('pack-step');
+    expect(shirt).not.toMatch(/pack-progress|role="status"|aria-describedby/);
   });
 
   it('names the units of a position of more, and says how many are chosen', () => {
@@ -59,9 +61,65 @@ describe('the picker of a pack', () => {
 
   it.each([
     ['ar', 'تم اختيار 0 من 2'],
-    ['fr', '0 sur 2 choisis'],
+    ['fr', '0 sur 2 choisi<'],
   ] as const)('speaks the language of the store: %s', (locale, text) => {
     expect(html(CAPS, {}, locale)).toContain(text);
+  });
+});
+
+describe('the confirm button', () => {
+  const confirm = (isPackChanged: boolean) =>
+    renderToStaticMarkup(<ConfirmOrder locale="en" label="Confirm" isBusy={false} isPackChanged={isPackChanged} />);
+
+  it('says right above it that the pack has changed, and is described by it', () => {
+    const noticeId = /<p id="([^"]+)" class="checkout-notice">This pack has changed/.exec(confirm(true))?.[1] ?? 'none';
+
+    expect(confirm(true)).toContain(`aria-describedby="${noticeId}"`);
+  });
+
+  it('says nothing while the pack is the one the page showed', () => {
+    expect(confirm(false)).toBe('<button type="submit" class="button" aria-busy="false">Confirm</button>');
+  });
+});
+
+describe('the packs this page read again', () => {
+  const answers: ((response: Response) => void)[] = [];
+  const answer = async (index: number, pack: object): Promise<void> => {
+    answers[index]?.(Response.json(pack));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  beforeEach(() => {
+    answers.length = 0;
+    vi.stubGlobal('window', { fetch: () => new Promise<Response>((resolve) => answers.push(resolve)) });
+  });
+
+  afterEach(() => {
+    forgetPacks(['6001']);
+    vi.unstubAllGlobals();
+  });
+
+  it('are forgotten when another page opens, an answer still on its way included', async () => {
+    reloadPack('6001');
+    await answer(0, packFixture());
+    const read = packLoadOf('6001');
+    reloadPack('6001');
+
+    forgetPacks(['6001']);
+    await answer(1, packFixture());
+
+    expect(read).toEqual({ status: 'ready', pack: packFixture() });
+    expect(packLoadOf('6001')).toBeUndefined();
+  });
+
+  it('keep the answer to the latest read, whichever comes last', async () => {
+    reloadPack('6001');
+    reloadPack('6001');
+
+    await answer(1, packFixture());
+    await answer(0, { positions: [] });
+
+    expect(packLoadOf('6001')?.pack).toEqual(packFixture());
   });
 });
 

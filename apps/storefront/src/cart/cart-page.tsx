@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  cartLineKeyOf,
-  formatMoney,
-  type PublicQuote,
-  STOREFRONT_PAGE_PATHS,
-  type StorefrontLocale,
-} from '@cod/shared';
+import { formatMoney, type PublicQuote, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { buildCartQuoteBody, type QuoteFormValues } from '../checkout/quote-request';
@@ -26,7 +20,7 @@ import { goToCartLine } from '../client/order-form-focus';
 import type { ChosenPack } from '../client/pack-selection';
 import { CheckoutLink } from './checkout-link';
 import { CartLineRow, type CartLineRowLabels } from './cart-line-row';
-import { blockingLineOf, cartLineViews } from './cart-lines';
+import { blockingLineOf, type CartLineView, cartLineViews, keyOnceChosen } from './cart-lines';
 
 export interface CartPageLabels extends CartLineRowLabels {
   readonly empty: string;
@@ -58,17 +52,24 @@ function editCart(edit: (storage: NonNullable<ReturnType<typeof browserCartStora
   if (storage !== null) edit(storage);
 }
 
-function useChooseAgain(lines: readonly CartLine[]): (lineKey: string, chosen: ChosenPack) => void {
+function useChooseAgain(
+  lines: readonly CartLine[],
+  askAgain: () => void,
+): (line: CartLineView, chosen: ChosenPack) => void {
   const chosenLine = useRef<string | null>(null);
   useEffect(() => {
     if (chosenLine.current !== null) goToCartLine(chosenLine.current);
     chosenLine.current = null;
   }, [lines]);
-  return (lineKey, chosen) => {
-    const refused = lines.find((line) => cartLineKeyOf(line) === lineKey);
-    if (refused === undefined) return;
-    chosenLine.current = cartLineKeyOf({ variantId: refused.variantId, contents: chosen.contents });
-    editCart((storage) => choosePackAgain(storage, lineKey, chosen));
+  return (line, chosen) => {
+    const key = keyOnceChosen(line, chosen);
+    if (key === line.key) {
+      askAgain();
+      goToCartLine(key);
+    } else {
+      chosenLine.current = key;
+    }
+    editCart((storage) => choosePackAgain(storage, line.key, chosen));
   };
 }
 
@@ -99,10 +100,10 @@ function CartSubtotal({ locale, labels, quote }: CartSubtotalProps): ReactNode {
 export function CartPage({ locale, labels, assetBase, priced, checkoutLabel }: CartPageProps): ReactNode {
   const lines = useCartLines();
   const body = useMemo(() => (priced ? buildCartQuoteBody(NO_DESTINATION, lines, NO_CODES) : null), [priced, lines]);
-  const { snapshot } = useLiveQuote(body);
+  const { snapshot, askAgain } = useLiveQuote(body);
   const { quote } = snapshot;
   useChangedPacks(quote);
-  const chooseAgain = useChooseAgain(lines);
+  const chooseAgain = useChooseAgain(lines, askAgain);
   if (lines.length === 0) return <EmptyCart labels={labels} />;
   const views = cartLineViews(lines, snapshot, labels.lineFallback);
   return (

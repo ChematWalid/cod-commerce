@@ -1,6 +1,5 @@
-import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
+import { DISPLAY_NAME_SEPARATOR, type StorefrontLocale, type StorefrontProduct } from '@cod/shared';
 import { lineTitle } from '../cart/cart-lines';
-import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
 import { type LineProblemTexts, lineProblemTextsOf } from '../i18n/line-problem-texts';
 import type { SubmitNoticeLabels } from './checkout-notice';

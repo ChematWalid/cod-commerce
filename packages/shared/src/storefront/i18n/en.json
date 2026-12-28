@@ -44,6 +44,7 @@
   "cart.continue": "Continue shopping",
   "cart.eachPrice": "{price} each",
   "pack.contents": "In this pack",
+  "pack.contentsOf": "In this pack: {pack}",
   "pack.units": "{units} × {product}",
   "pack.chosen": "{chosen} of {total} chosen",
   "pack.allChosen": "{total} of {total} chosen. Use − and + to change.",
