@@ -16,7 +16,6 @@ export interface OrderDetailItemDto {
   readonly lineTotal: number;
   readonly originalUnitPrice: number | null;
   readonly kind: string;
-  /** What is in one pack; null when the line is no pack or it was never recorded. */
   readonly contents: readonly PackedUnits[] | null;
 }
 

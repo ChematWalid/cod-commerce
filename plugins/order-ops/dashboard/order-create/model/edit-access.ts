@@ -12,15 +12,18 @@ export const mayEditDetailsOf = (order: OrderDetailDto): boolean => allows(order
 /** The server's reach word for an order whose items and delivery may still change. */
 const FULL_REACH = 'all';
 const BLOCKED_TITLE_ID = 'order-ops.form-edit-blocked-title';
+const BLOCKED_BODY_IDS: Readonly<Record<string, string>> = {
+  'note-only': 'order-ops.form-edit-blocked-closed',
+  contact: 'order-ops.form-edit-blocked-shipped',
+};
 
 /** Why an order cannot be edited, as the catalogue ids of a title and a sentence; null when it can. */
 export function blockedReasonOf(order: OrderDetailDto): { titleId: string; bodyId: string } | null {
   if (isMasked(order)) return { titleId: BLOCKED_TITLE_ID, bodyId: 'order-ops.form-edit-blocked-masked' };
   if (mayEditDetailsOf(order) || allows(order, EDIT_ITEMS_ACTION)) return null;
-  const closed = order.editReach === 'note-only';
   return {
     titleId: BLOCKED_TITLE_ID,
-    bodyId: closed ? 'order-ops.form-edit-blocked-closed' : 'order-ops.form-edit-blocked-denied',
+    bodyId: BLOCKED_BODY_IDS[order.editReach] ?? 'order-ops.form-edit-blocked-denied',
   };
 }
 

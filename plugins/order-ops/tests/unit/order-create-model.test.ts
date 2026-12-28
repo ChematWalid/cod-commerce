@@ -109,17 +109,23 @@ describe('order form requests', () => {
   it('sends a typed delivery price only for a caller the server allowed, and names it manual', () => {
     const typed = { ...VALID, shippingOverride: '600' };
 
-    const allowed = editBodyOf(typed, 7900, { mayTypeShipping: true, mayEditDetails: true });
-    const refused = editBodyOf(typed, 7900, { mayTypeShipping: false, mayEditDetails: true });
+    const allowed = editBodyOf(typed, 7900, { mayTypeShipping: true, mayEditDetails: true, mayEditItems: true });
+    const refused = editBodyOf(typed, 7900, { mayTypeShipping: false, mayEditDetails: true, mayEditItems: true });
 
     expect(allowed).toMatchObject({ shippingPrice: 600, shippingPriceSource: 'manual', expectedTotal: 7900 });
     expect(refused).not.toHaveProperty('shippingPrice');
   });
 
   it('sends no buyer for a member who may only change the products, so none of it can count as a change', () => {
-    const body = editBodyOf(VALID, 7900, { mayTypeShipping: false, mayEditDetails: false });
+    const body = editBodyOf(VALID, 7900, { mayTypeShipping: false, mayEditDetails: false, mayEditItems: true });
 
     expect(body).toEqual({ lines: [{ variantId: '11', quantity: 2 }], expectedTotal: 7900 });
+  });
+
+  it('sends no lines for a member who may only change the details, so an old form cannot ask for old products', () => {
+    const body = editBodyOf(VALID, 7900, { mayTypeShipping: false, mayEditDetails: true, mayEditItems: false });
+
+    expect(Object.keys(body).sort()).toEqual(['client', 'expectedTotal']);
   });
 
   it('sends an empty address and note as null', () => {

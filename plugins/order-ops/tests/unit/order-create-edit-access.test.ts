@@ -8,14 +8,16 @@ import {
 import { ORDER } from './order-create-fixtures';
 
 describe('edit access', () => {
-  it('blocks a masked order, a closed one and a caller without edit, each with its own sentence', () => {
+  it('blocks a masked order, a closed one, a shipped one and a caller without edit, each with its own sentence', () => {
     const masked = { ...ORDER, buyer: { ...ORDER.buyer, phone: null } };
     const closed = { ...ORDER, allowedActions: [], editReach: 'note-only' };
     const denied = { ...ORDER, allowedActions: [] };
+    const shipped = { ...denied, editReach: 'contact' };
 
     expect(blockedReasonOf(masked)?.bodyId).toBe('order-ops.form-edit-blocked-masked');
     expect(blockedReasonOf(closed)?.bodyId).toBe('order-ops.form-edit-blocked-closed');
     expect(blockedReasonOf(denied)?.bodyId).toBe('order-ops.form-edit-blocked-denied');
+    expect(blockedReasonOf(shipped)?.bodyId).toBe('order-ops.form-edit-blocked-shipped');
     expect(blockedReasonOf(ORDER)).toBeNull();
   });
 

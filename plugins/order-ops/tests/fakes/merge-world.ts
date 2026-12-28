@@ -7,7 +7,6 @@ import { anEditableOrder } from './edit-fakes';
 import { InMemoryOrders } from './in-memory-orders';
 
 const A = { businessId: toBusinessId('1') };
-/** What every edit of a {@link MergeWorld} answers. */
 export const PREVIEW: OrderEditPreview = {
   before: { goods: 2_500, shipping: 600, discounts: 0, total: 3_100 },
   after: { goods: 5_000, shipping: 600, discounts: 0, total: 5_600 },
@@ -17,7 +16,6 @@ export const PREVIEW: OrderEditPreview = {
   fields: ['items', 'total'],
 };
 
-/** The merge's ports in memory, every write and lock in one ordered log. */
 export class MergeWorld {
   readonly orders = new InMemoryOrders();
   readonly log: string[] = [];
@@ -25,7 +23,6 @@ export class MergeWorld {
   readonly edited: { caller: OrderEditCaller; id: string; input: OrderEditInput }[] = [];
   readonly accepted: unknown[] = [];
   refuseEdit: Error | null = null;
-  /** Runs once a lock is taken: what a sibling request commits while this one waited for it. */
   onLock: (orderId: string) => void = () => undefined;
   readonly variantsOfVendureOrder = new Map<string, readonly string[]>();
 

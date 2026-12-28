@@ -18,7 +18,6 @@ export interface PricingView {
   readonly unavailableVariantIds: readonly string[];
   /** False when the store's fees price nothing for the place. */
   readonly deliveryPriced: boolean;
-  /** Priced lines by `lineKeyOf`, when the answer lists them (an edit preview). */
   readonly lineTotals: ReadonlyMap<string, number>;
   /** The refusal's message id, when status is `error`. */
   readonly errorId: string | null;

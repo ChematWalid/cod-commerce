@@ -16,7 +16,7 @@ const BEFORE: EditSnapshot = {
   shipping: 600,
   shippingSource: 'quote',
   quantities: new Map([['7', 1]]),
-  packs: [],
+  cart: { lines: [], addons: [] },
   buyer: BUYER,
 };
 
@@ -144,7 +144,10 @@ describe('the audit diff of an edit (D4309)', () => {
   it('counts another colour in a pack as a change of items, though no variant of the order gains a unit', () => {
     // Arrange
     const [red, blue] = ['31', '32'];
-    const packs = (inside: string): EditSnapshot => ({ ...BEFORE, packs: [aPackOf(inside, 1)] });
+    const packs = (inside: string): EditSnapshot => ({
+      ...BEFORE,
+      cart: { lines: [aPackOf(inside, 1)], addons: [] },
+    });
 
     // Act
     const fields = [
@@ -155,6 +158,21 @@ describe('the audit diff of an edit (D4309)', () => {
 
     // Assert
     expect(fields).toEqual([[EDIT_FIELDS.items], [EDIT_FIELDS.items], []]);
+  });
+
+  it('counts an add-on that becomes a normal line as a change of items, though no variant gains a unit', () => {
+    const line = { variantId: '8', quantity: 1, contents: null };
+    const addon = { offerId: '503', variantId: '8', quantity: 1 };
+    const sideOf = (cart: EditSnapshot['cart']): EditSnapshot => ({ ...BEFORE, cart });
+
+    const { changedFields, payload } = buildEditDiff(
+      sideOf({ lines: [], addons: [addon] }),
+      sideOf({ lines: [line], addons: [] }),
+      0,
+    );
+
+    expect(changedFields).toEqual([EDIT_FIELDS.items]);
+    expect([payload['qtyChanges'], payload['contentsChanged']]).toEqual([[], []]);
   });
 
   it.each([
@@ -181,7 +199,7 @@ describe('the audit diff of an edit (D4309)', () => {
     const sideOf = (packs: Packs, units: number): EditSnapshot => ({
       ...BEFORE,
       quantities: new Map([['90', units]]),
-      packs: packs.map(([variantId, quantity]) => aPackOf(variantId, quantity)),
+      cart: { lines: packs.map(([variantId, quantity]) => aPackOf(variantId, quantity)), addons: [] },
     });
 
     // Act
@@ -195,7 +213,7 @@ describe('the audit diff of an edit (D4309)', () => {
     // Act
     const { payload } = buildEditDiff(
       BEFORE,
-      { ...BEFORE, quantities: new Map([['90', 1]]), packs: [aPackOf('31', 1)] },
+      { ...BEFORE, quantities: new Map([['90', 1]]), cart: { lines: [aPackOf('31', 1)], addons: [] } },
       0,
     );
 

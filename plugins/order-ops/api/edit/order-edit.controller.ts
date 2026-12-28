@@ -9,9 +9,7 @@ import { OrderEdits } from './order-edits';
 
 /**
  * Editing a placed order over REST (ADR 0017, D4301): the cart, buyer and delivery the agent wants and the total they
- * saw. `:id` is the public `cod_order` id (ADR 0003); an order outside the stores where the caller holds `orders.edit`
- * or `orders.items.edit` is 404; products need the second and all else the first (403, D6726), and a typed shipping
- * price also needs `orders.discount` (403).
+ * saw. `:id` is the public `cod_order` id (ADR 0003).
  */
 @Controller('orders')
 @RequireJson()

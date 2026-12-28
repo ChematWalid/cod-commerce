@@ -397,7 +397,7 @@ msgstr "التخفيض"
 
 #. js-lingui-explicit-id
 msgid "order-ops.changed-contents"
-msgstr "محتوى باقة"
+msgstr "محتوى حزمة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.changed-items"
@@ -1404,6 +1404,10 @@ msgid "order-ops.form-edit-blocked-closed"
 msgstr "الطلب مغلق. لا يمكن تغيير سوى ملاحظته من صفحة الطلب."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-shipped"
+msgstr "الطرد عند شركة التوصيل، لذا لم يعد ممكنًا تغيير منتجاته، ولا يسمح لك دورك بتغيير بيانات المشتري."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-denied"
 msgstr "ليست لديك صلاحية تعديل هذا الطلب."
 
@@ -1457,15 +1461,15 @@ msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله �
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-refused"
-msgstr "لا يمكن طلب باقة في هذا الطلب كما هي: لم تُختر منتجاتها، أو تغيّرت، أو لم تعد متوفرة. اختر منتجاتها من جديد."
+msgstr "لا يمكن طلب حزمة في هذا الطلب كما هي: لم تُختر منتجاتها، أو تغيّرت، أو لم تعد متوفرة. اختر منتجاتها من جديد."
 
 #. js-lingui-explicit-id
 msgid "order-ops.too-many-units"
-msgstr "لا يمكن أن يتجاوز الطلب الواحد 5000 قطعة، بما فيها المنتجات داخل الباقات. خفّض الكميات."
+msgstr "لا يمكن أن يتجاوز الطلب الواحد 5000 قطعة، بما فيها المنتجات داخل الحزم. خفّض الكميات."
 
 #. js-lingui-explicit-id
 msgid "order-ops.too-many-products"
-msgstr "تحتوي باقات هذا الطلب على عدد كبير جدًا من المنتجات المختلفة (200 كحد أقصى). قسّمه إلى طلبين."
+msgstr "تحتوي حزم هذا الطلب على عدد كبير جدًا من المنتجات المختلفة (200 كحد أقصى). قسّمه إلى طلبين."
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"

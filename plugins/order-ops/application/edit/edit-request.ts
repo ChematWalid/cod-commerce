@@ -1,6 +1,6 @@
 import type { OrderEditInput } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { type EditCart, editedCartOf, packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
+import { type EditCart, editedCartOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buyerOf, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
@@ -58,28 +58,29 @@ export function requestedEditOf(caller: EditPricingCaller, loaded: LoadedOrder, 
   const { order, locked } = loaded;
   const { stored: storedAdjustment, next: adjustment } = adjustmentsOf(caller, loaded, input);
   const stored = storedCartOf(order.items);
-  const edited = editedCartOf(stored, input);
+  const sent = editedCartOf(stored, input);
   const before: EditSnapshot = {
     total: order.total,
     shipping: locked.quotedShipping,
     shippingSource: order.shippingPriceSource,
     quantities: quantitiesOf(stored),
-    packs: packsOf(stored),
+    cart: stored,
     buyer: order.buyer,
   };
-  const wanted: EditSnapshot = {
+  const asked: EditSnapshot = {
     ...before,
     shipping: adjustment.shippingOverride ?? before.shipping,
     shippingSource: adjustment.shippingOverride === null ? 'quote' : 'manual',
-    quantities: quantitiesOf(edited),
-    packs: packsOf(edited),
+    quantities: quantitiesOf(sent),
+    cart: sent,
     buyer: input.client === undefined ? order.buyer : buyerOf(input.client),
   };
-  const requested = changedFieldsOf(before, wanted);
+  const requested = changedFieldsOf(before, asked);
+  const edited = requested.includes(EDIT_FIELDS.items) ? sent : stored;
   const reach = editReachOf(order, locked.hasLiveFulfilment);
   return {
     draft: { order, input, locked, reach, before, requested, adjustment },
-    wanted,
+    wanted: { ...asked, cart: edited },
     cart: stored,
     edited,
     storedAdjustment,

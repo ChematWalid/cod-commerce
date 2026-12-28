@@ -11,7 +11,6 @@ import type { CodOrderItemComponentEntity } from './cod-order-item-component.ent
 import type { CodOrderItemEntity } from './cod-order-item.entity';
 import type { CodOrderEntity } from './cod-order.entity';
 
-/** An order as an edit rebuilds it (D4310): its totals, offers, buyer, delivery and every line with its token facts. */
 export interface CodOrderEditSource {
   readonly id: string;
   readonly orderId: string;
@@ -27,13 +26,10 @@ export interface CodOrderEditSource {
   readonly address: string | null;
   readonly deliveryType: string;
   readonly buyerNote: string | null;
-  /** Null on a row an edit never touched: the engine's quote. */
   readonly shippingPriceSource: ShippingPriceSource | null;
   readonly appliedOffers: readonly AppliedOfferRecord[];
   readonly buyerOrdersBefore: number;
-  /** Its goods reached the buyer or came back: only the note may still change (P5.S3). */
   readonly hasFixedLines: boolean;
-  /** It gives goods of another order back (P5.S3). */
   readonly isExchange: boolean;
   readonly items: readonly CodOrderStoredItem[];
   readonly recordedContents: readonly RecordedContents[];

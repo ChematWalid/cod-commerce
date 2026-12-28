@@ -59,7 +59,6 @@ export const anItem = (
   ...over,
 });
 
-/** What a pack of variant 90 held when the order was placed. */
 export const aRecordedPack = (contents: RecordedPack['contents'], listPrice = 2_000): RecordedPack => ({
   variantId: '90',
   contents,

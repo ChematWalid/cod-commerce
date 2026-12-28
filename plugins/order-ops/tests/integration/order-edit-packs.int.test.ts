@@ -153,6 +153,28 @@ describe('editing an order with packs', () => {
     expect(await allocatedOf(made)).toEqual([1, 0, 1]);
   });
 
+  it('leaves lines, rows and stock as they were when what is in the packs cannot be recorded after Vendure took the lines', async () => {
+    const made = await goods.aShirtAndCap(store(), 'Unrecorded');
+    const id = await goods.place(store(), [packLine(made.pack, [made.red, made.cap])]);
+    const before = await everything(id);
+    const body = await bodyWith(id, [packLine(made.pack, [made.blue, made.cap])]);
+    const { after } = fieldsOf(await kit.preview(id, body)) as unknown as PreviewBody;
+    await kit
+      .http()
+      .sql(
+        `ALTER TABLE cod_order_item_component ADD CONSTRAINT refuse_blue CHECK ("variantId" <> ${made.blue}) NOT VALID`,
+      );
+
+    const refused = await kit
+      .edit(id, { ...body, expectedTotal: after.total })
+      .finally(() => kit.http().sql('ALTER TABLE cod_order_item_component DROP CONSTRAINT refuse_blue'));
+
+    expect(refused.status).toBe(500);
+    expect(await everything(id)).toEqual(before);
+    expect(await allocatedOf(made)).toEqual([1, 0, 1]);
+    await goods.expectStockMatchesUnits(id);
+  });
+
   it('gives the last unit to the first of two edits that want it, one in a pack and one alone', async () => {
     const made = await goods.aShirtAndCap(store(), 'Contested', 1);
     const cap = { variantId: made.cap, quantity: 1 };
@@ -229,20 +251,38 @@ describe('editing an order whose packs were sold before their contents were kept
 });
 
 describe('merging two orders with packs', () => {
-  it('adds up the same choice, keeps another apart and holds what both held', async () => {
+  it('adds up the same choice, keeps one the pack no longer allows, and shares at the prices both were sold at', async () => {
     const made = await goods.aShirtAndCap(store(), 'Merged');
     const [red, blue] = [made.red, made.blue].map((shirt) => packLine(made.pack, [shirt, made.cap]));
     if (red === undefined || blue === undefined) throw new Error('no lines');
-    const kept = await goods.place(store(), [red], '0555777003');
+    const kept = await goods.place(store(), [blue], '0555777003');
     const merged = await goods.place(store(), [red, blue], '0555777003');
     await redAndCapNoLongerFit(made);
+    await price(made.red, 500);
+    await price(made.cap, 500);
     await kit.http().asOwner(suite.fixtures.a);
 
     const answer = await kit.http().rest('POST', `/orders/${merged}/merge`);
 
     expect(answer.status, JSON.stringify(answer.body)).toBe(200);
-    expect(await allocatedOf(made)).toEqual([2, 1, 3]);
+    expect(await allocatedOf(made)).toEqual([1, 2, 3]);
     expect((await goods.itemsOf(kept)).map(({ quantity }) => quantity)).toEqual([2, 1]);
+    expect(await sharesOf(kept)).toEqual([
+      [
+        4_800,
+        [
+          [2_000, 3_200],
+          [1_000, 1_600],
+        ],
+      ],
+      [
+        2_400,
+        [
+          [2_000, 1_600],
+          [1_000, 800],
+        ],
+      ],
+    ]);
     await goods.expectStockMatchesUnits(kept);
   });
 });

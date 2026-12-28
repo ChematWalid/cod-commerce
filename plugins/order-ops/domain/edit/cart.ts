@@ -2,6 +2,7 @@ import {
   type CartLineFacts,
   cartLineKeyOf,
   cartLineOf,
+  type OrderEditInput,
   type PackedUnits,
   type QuoteLine,
   quoteLineOf,
@@ -29,10 +30,8 @@ export interface EditItem {
   readonly contents: readonly PackedUnits[] | null;
 }
 
-/** A line an edit writes, under the id its row takes. */
 export type NewEditItem = EditItem & { readonly id: string };
 
-/** What a pack held when it was recorded, with the product and list price of each part as they were. */
 export interface RecordedPack {
   readonly variantId: string;
   readonly contents: readonly PackedUnits[];
@@ -41,13 +40,8 @@ export interface RecordedPack {
 
 type SoldAs = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId' | 'parentVariantId'>;
 
-/** A line as it is sold, at the engine's unit price. */
 export type SoldLine = SoldAs & Pick<EditItem, 'quantity' | 'unitPrice'>;
 
-/**
- * What keeps a Vendure line apart from another of the same variant: the gift or add-on offer behind it, an add-on's
- * parent line (D4302 gotcha 4), and whether it only holds the stock of what is inside packs (D6708).
- */
 export type LineIdentity = SoldAs & { readonly isPackContent: boolean };
 
 export type KeyedQuantity = LineIdentity & { readonly quantity: number };
@@ -98,10 +92,10 @@ export function storedCartOf(items: readonly EditItem[]): EditCart {
 }
 
 /** The edited cart: the agent's lines (a variant sent twice counts once), and the stored add-ons it keeps. */
-export function editedCartOf(stored: EditCart, input: CartInput): EditCart {
+export function editedCartOf(stored: EditCart, input: Pick<OrderEditInput, 'lines' | 'removeAddonOfferIds'>): EditCart {
   const removed = new Set(input.removeAddonOfferIds ?? []);
   return {
-    lines: mergedByVariant(input.lines.map(cartLineOf)),
+    lines: input.lines === undefined ? stored.lines : mergedByVariant(input.lines.map(cartLineOf)),
     addons: stored.addons.filter((addon) => !removed.has(addon.offerId)),
   };
 }
@@ -109,9 +103,6 @@ export function editedCartOf(stored: EditCart, input: CartInput): EditCart {
 /** Units per variant of a cart, add-ons included: what the audit diff compares. */
 export const quantitiesOf = ({ lines, addons }: CartUnits): ReadonlyMap<string, number> =>
   unitsPerVariant([...lines, ...addons]);
-
-export const packsOf = ({ lines }: Pick<EditCart, 'lines'>): readonly CartLineFacts[] =>
-  lines.filter(({ contents }) => contents !== null);
 
 /**
  * The quote request of `cart` for `buyer` on the order's pricing `channel`, with the codes the order was placed with
@@ -135,7 +126,6 @@ export const quoteRequestOf = (
   addons: cart.addons.map(({ offerId, variantId, quantity }) => ({ offerId, variantId, quantity })),
 });
 
-/** The lines the Vendure order must hold: each sold line once, and one free line per product inside its packs. */
 export function vendureLinesOf(sold: readonly SoldLine[], contents: readonly PackedUnits[]): TargetLine[] {
   const held = new Map<string, TargetLine>();
   for (const line of sold) {
@@ -170,7 +160,6 @@ const itemOf = (line: QuoteLine): Omit<EditItem, 'contents'> => ({
     : { offerIds: [line.addonOf], kind: 'addon', originalUnitPrice: null }),
 });
 
-/** The engine's priced lines as read-model rows (#353), each pack with what the edited `cart` put in it (D6703). */
 export const itemsOf = (lines: readonly QuoteLine[], cart: readonly CartLineFacts[]): readonly EditItem[] =>
   withContentsOf(lines.map(itemOf), cart);
 

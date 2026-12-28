@@ -1404,6 +1404,10 @@ msgid "order-ops.form-edit-blocked-closed"
 msgstr "The order is closed. Only its note can still change, from the order page."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-shipped"
+msgstr "The parcel is already with the carrier, so its products can no longer change, and your role does not allow changing the buyer's details."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-denied"
 msgstr "You do not have permission to edit this order."
 

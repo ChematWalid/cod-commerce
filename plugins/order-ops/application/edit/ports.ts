@@ -41,7 +41,6 @@ export interface EditableOrder {
   readonly recordedContents: readonly RecordedPack[];
 }
 
-/** Contents of a pack the engine takes as they are, whatever the pack holds today (D6716). */
 export type AcceptedPack = Pick<RecordedPack, 'variantId' | 'contents'>;
 
 /** The `cod_order` columns an edit rewrites; `itemCount` and `searchText` follow from them and the lines. */
@@ -77,7 +76,6 @@ export interface RepriceRequest {
   readonly storedTotal: number;
   readonly appliedOffers: readonly HeldOffer[];
   readonly buyerOrdersBefore: number;
-  /** Never a request's: only what trusted code read from an order. */
   readonly acceptedContents: readonly AcceptedPack[];
 }
 
@@ -128,7 +126,6 @@ export interface LockedOrder {
   readonly variantIds: readonly string[];
 }
 
-/** The packs of an edited order; what they held before keeps its list prices (D6706). */
 export interface OrderPacksEdit {
   readonly lines: readonly NewEditItem[];
   readonly recorded: readonly RecordedPack[];
@@ -137,7 +134,6 @@ export interface OrderPacksEdit {
 /** The Vendure side of an edit (D4302 path b): lines, order fields, stock and the COD payment. */
 export interface OrderLinesEdit {
   readonly lines: readonly SoldLine[];
-  /** Null leaves what is recorded of the packs, and the stock it holds, as it is. */
   readonly packs: OrderPacksEdit | null;
   readonly quotedShipping: number;
   readonly quoteDiscounts: string;

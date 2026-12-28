@@ -22,7 +22,6 @@ export interface LineDraft {
   /** The catalogue's price, shown as a hint only: the server prices the cart. Null when not known. */
   readonly listPrice: number | null;
   readonly quantity: number;
-  /** What is in one pack, as the server gave it; null for a product that is not a pack. */
   readonly contents: readonly PackedUnits[] | null;
 }
 
@@ -91,7 +90,6 @@ const formOfClient = (client: ClientDto): Omit<OrderForm, 'lines' | 'shippingOve
 export const lineKeyOf = ({ variantId, contents }: Pick<LineDraft, 'variantId' | 'contents'>): string =>
   cartLineKeyOf({ variantId, contents });
 
-/** Merges lines of the same variant with the same contents, as the server does. */
 export function mergedLines(lines: readonly LineDraft[]): readonly LineDraft[] {
   const merged = new Map<string, LineDraft>();
   for (const line of lines) {
@@ -173,7 +171,6 @@ export const clientOf = (form: OrderForm): ClientDto => ({
   note: form.note.trim() === '' ? null : form.note.trim(),
 });
 
-/** The cart as the server takes it: the variant, the quantity and what is in a pack, never a price (ADR 0004). */
 export const itemsOf = (form: OrderForm) => form.lines.map(quoteLineOf);
 
 /** The typed delivery price: null when empty, undefined when it is not a whole number of dinars. */

@@ -26,7 +26,6 @@ export async function untilSessionsWaitOnALock(app: INestApplication, table: str
   throw new Error(`fewer than ${String(sessions)} requests waited on a lock`);
 }
 
-/** Starts `requests` one after another while another connection holds the stock of `variantId`, then lets them go on. */
 export async function whileStockIsHeld<T>(
   app: INestApplication,
   variantId: string,

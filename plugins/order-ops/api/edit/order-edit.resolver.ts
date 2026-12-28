@@ -12,7 +12,6 @@ import { OrderEdits } from './order-edits';
 export class OrderEditResolver {
   constructor(private readonly edits: OrderEdits) {}
 
-  /** What the edit would do at today's prices (orders.edit or orders.items.edit); writes nothing. */
   @Query()
   @requireAnyPermission(P.edit, P.itemsEdit)
   @RateLimit('order-reprice-ip')
@@ -24,7 +23,6 @@ export class OrderEditResolver {
     return withOrderOpsErrors(() => this.edits.preview(ctx, id, input));
   }
 
-  /** Applies the edit when the re-price still equals `expectedTotal` (orders.items.edit for products, orders.edit for the rest; a typed shipping price orders.discount). */
   @Mutation()
   @requireAnyPermission(P.edit, P.itemsEdit)
   editCodOrder(

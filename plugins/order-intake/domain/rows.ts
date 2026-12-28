@@ -136,7 +136,6 @@ export interface CodOrderItemComponentRow extends ReadModelScope {
  */
 export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
 
-/** A {@link CodOrderEditItem} with the id its row takes, which the products of a pack are recorded under. */
 export type CodOrderNewItem = CodOrderEditItem & Pick<CodOrderItemRow, 'id'>;
 
 /** The {@link CodOrderEditItem} columns of `item`, named one by one so a wider object writes or reads nothing else. */

@@ -39,7 +39,7 @@ describe('the API messages of order-ops, as Vendure formats them', () => {
 
   it.each([
     ['en', /^The packs in this order hold too many different products \(at most (\d+)\)\. /],
-    ['ar', /^تحتوي باقات هذا الطلب على عدد كبير جدًا من المنتجات المختلفة \((\d+) كحد أقصى\)\. /],
+    ['ar', /^تحتوي حزم هذا الطلب على عدد كبير جدًا من المنتجات المختلفة \((\d+) كحد أقصى\)\. /],
   ])('name the limit of products in packs in %s', async (language, text) => {
     const message = await messageIn(language, packRefusalOf([{ variantId: '7', reason: 'too-many-products' }]));
 

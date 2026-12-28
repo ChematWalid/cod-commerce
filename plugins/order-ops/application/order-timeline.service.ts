@@ -51,7 +51,6 @@ export interface OrderEditDiff {
   readonly manualDiscount: number;
   /** `"<variantId>:<before>:<after>"` per variant whose units changed. */
   readonly qtyChanges: readonly string[];
-  /** The packs whose choice of products changed; empty on rows written before it was kept. */
   readonly contentsChanged: readonly string[];
 }
 

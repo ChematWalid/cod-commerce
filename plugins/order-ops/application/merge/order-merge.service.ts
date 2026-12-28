@@ -52,10 +52,6 @@ const variantIdsOf = ({ items }: MergeSide): string[] =>
 
 const MERGE_SUMMARY = 'Duplicate orders merged';
 
-/**
- * The caller of a merge (D4807, D6726): the stores where it holds `orders.items.edit` and `orders.cancel` reach, an
- * assignment of either limiting it.
- */
 export function mergeCallerOf(edit: ActionCaller, cancel: Omit<ActionCaller, 'scope'>): ActionCaller {
   const storeIds = edit.storeIds.filter((storeId) => cancel.storeIds.includes(storeId));
   const assigned = [edit.assigned, cancel.assigned].filter((reach) => reach !== undefined);

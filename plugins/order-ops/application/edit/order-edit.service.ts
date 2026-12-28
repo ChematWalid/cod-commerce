@@ -1,6 +1,6 @@
 import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { itemsOf, type NewEditItem, quantitiesOf, quoteRequestOf } from '../../domain/edit/cart';
+import { itemsOf, type NewEditItem, quantitiesOf, quoteRequestOf, type RecordedPack } from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
@@ -29,7 +29,6 @@ import {
 } from './edit-request';
 import { codesOf, type EditDraft, engineOf, fieldsOf, type PricedDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
-  AcceptedPack,
   EditableOrder,
   EditItemIds,
   LockedOrder,
@@ -60,10 +59,9 @@ export type EditRequest = OrderEditInput | ((order: EditableOrder) => OrderEditI
 /** Previews an edit of an order already read; each call is one engine call and no read of the order. */
 export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
 
-/** What only trusted code adds to an edit: where its signal learns from, and contents another order already had. */
 export interface EditOptions {
   readonly seen?: EditSeen;
-  readonly acceptedContents?: readonly AcceptedPack[];
+  readonly acceptedContents?: readonly RecordedPack[];
 }
 
 /**
@@ -87,8 +85,8 @@ export class OrderEditService {
     request: EditRequest,
     { acceptedContents }: Pick<EditOptions, 'acceptedContents'> = {},
   ): Promise<OrderEditPreview> {
-    const loaded = await this.loadOf(caller, id, false);
-    const draft = await this.draftOf(caller, loaded, request, acceptedContents);
+    const loaded = await this.loadOf(caller, id, false, acceptedContents);
+    const draft = await this.draftOf(caller, loaded, request);
     assertEditable(draft.reach, draft.requested);
     return draft.preview;
   }
@@ -125,8 +123,8 @@ export class OrderEditService {
     request: EditRequest,
     { seen = newEditSeen(), acceptedContents }: EditOptions = {},
   ): Promise<OrderEditPreview> {
-    const loaded = await this.loadOf(caller, id, true);
-    const draft = await this.draftOf(caller, loaded, request, acceptedContents);
+    const loaded = await this.loadOf(caller, id, true, acceptedContents);
+    const draft = await this.draftOf(caller, loaded, request);
     seen.kinds = editKindsOf(draft.requested);
     seen.drift = draft.priced === null ? null : Math.abs(draft.preview.drift);
     seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
@@ -142,41 +140,34 @@ export class OrderEditService {
     return draft.preview;
   }
 
-  private async draftOf(
-    caller: OrderEditCaller,
-    loaded: LoadedOrder,
-    request: EditRequest,
-    acceptedContents?: readonly AcceptedPack[],
-  ): Promise<EditDraft> {
+  private async draftOf(caller: OrderEditCaller, loaded: LoadedOrder, request: EditRequest): Promise<EditDraft> {
     const input = typeof request === 'function' ? request(loaded.order) : request;
     const edit = requestedEditOf(caller, loaded, input);
     assertPermitted(caller, edit);
-    return this.draftFrom(caller.scope, edit, acceptedContents);
+    return this.draftFrom(caller.scope, edit);
   }
 
-  private async loadOf(caller: ActionCaller, id: string, forUpdate: boolean): Promise<LoadedOrder> {
+  private async loadOf(
+    caller: ActionCaller,
+    id: string,
+    forUpdate: boolean,
+    acceptedContents: readonly RecordedPack[] = [],
+  ): Promise<LoadedOrder> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
-    const order = await this.ports.projection.find(caller.scope, reached.id);
-    if (order === null) throw new OrderNotFoundError();
+    const found = await this.ports.projection.find(caller.scope, reached.id);
+    if (found === null) throw new OrderNotFoundError();
+    const order = { ...found, recordedContents: [...acceptedContents, ...found.recordedContents] };
     return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
-  private draftFrom(
-    scope: TenantScope,
-    edit: RequestedEdit,
-    acceptedContents: readonly AcceptedPack[] = [],
-  ): Promise<EditDraft> | EditDraft {
+  private draftFrom(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> | EditDraft {
     const { draft, wanted } = edit;
     if (draft.reach !== 'all' || !needsPricing(draft.requested)) return unpricedDraft({ ...draft, after: wanted });
-    return this.pricedDraft(scope, edit, acceptedContents);
+    return this.pricedDraft(scope, edit);
   }
 
-  private async pricedDraft(
-    scope: TenantScope,
-    edit: RequestedEdit,
-    acceptedContents: readonly AcceptedPack[],
-  ): Promise<EditDraft> {
+  private async pricedDraft(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> {
     const { draft, wanted, cart, edited, storedAdjustment } = edit;
     const { order, adjustment } = draft;
     const repriced = await this.ports.signals.traced(ORDER_OPS_SPANS.editReprice, () =>
@@ -186,7 +177,7 @@ export class OrderEditService {
         storedTotal: engineStoredTotalOf(order.total, storedAdjustment),
         appliedOffers: order.appliedOffers,
         buyerOrdersBefore: order.buyerOrdersBefore,
-        acceptedContents: [...order.recordedContents, ...acceptedContents],
+        acceptedContents: order.recordedContents,
       }),
     );
     if (!repriced.available) {
@@ -208,10 +199,6 @@ export class OrderEditService {
     return { ...draft, after, preview, priced: { ...repriced, items } };
   }
 
-  /**
-   * The offer uses the edited cart holds, then Vendure (it refuses short stock before its own writes); answers the
-   * lines under the ids their rows take.
-   */
   private async applyPriced(
     scope: TenantScope,
     draft: EditDraft,

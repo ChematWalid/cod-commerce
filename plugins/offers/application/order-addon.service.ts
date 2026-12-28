@@ -35,8 +35,7 @@ type QuoteAddon = QuoteRequest['addons'][number];
 
 /**
  * The thank-you page's quote options for `order`: only its add-ons are priced, the order form's are refused (D2506),
- * the order's own uses are given back, so it does not count against itself (D2542), and what is in its packs stays as
- * the buyer ordered it (D6716).
+ * and the order's own uses are given back, so it does not count against itself (D2542).
  */
 const thankYouOptionsOf = (order: AddonOrder): ScopedQuoteOptions => ({
   addonPlacement: 'thank_you',

@@ -74,7 +74,6 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
 
-/** Every key {@link allowedActionsOf} may ask for. */
 export const DETAIL_ACTION_PERMISSIONS: readonly PermissionKey[] = [
   ...new Set(Object.values(RULES).flatMap(({ permission, also = [] }) => [permission, ...also])),
 ];

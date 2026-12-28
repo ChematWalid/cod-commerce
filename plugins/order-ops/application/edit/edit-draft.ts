@@ -5,7 +5,6 @@ import type { EditReach } from '../../domain/edit/edit-rules';
 import type { EngineTotals, ManualAdjustment } from '../../domain/edit/manual-adjustment';
 import type { EditableOrder, EditedOrderFields, LockedOrder, PricedEdit } from './ports';
 
-/** Both carts priced, and the edited one's lines as the order will keep them. */
 export interface PricedDraft extends PricedEdit {
   readonly items: readonly EditItem[];
 }
@@ -42,7 +41,6 @@ export const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTot
   total: order.total,
 });
 
-/** A priced edit's preview: both totals, measured from the stored total (D4303), and the lines at the engine's prices. */
 export function previewOf(
   order: EditableOrder,
   [before, after]: readonly [OrderTotals, OrderTotals],

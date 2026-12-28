@@ -33,14 +33,15 @@ export const exchangeBodyOf = (
 export interface EditRights {
   readonly mayTypeShipping: boolean;
   readonly mayEditDetails: boolean;
+  readonly mayEditItems: boolean;
 }
 
-export function editBodyOf(form: OrderForm, expectedTotal: number, { mayTypeShipping, mayEditDetails }: EditRights) {
+export function editBodyOf(form: OrderForm, expectedTotal: number, rights: EditRights) {
   const typed = shippingOverrideOf(form);
-  const manual = mayTypeShipping && typeof typed === 'number';
+  const manual = rights.mayTypeShipping && typeof typed === 'number';
   return {
-    lines: itemsOf(form),
-    ...(mayEditDetails ? { client: clientOf(form) } : {}),
+    ...(rights.mayEditItems ? { lines: itemsOf(form) } : {}),
+    ...(rights.mayEditDetails ? { client: clientOf(form) } : {}),
     expectedTotal,
     ...(manual ? { shippingPrice: typed, shippingPriceSource: MANUAL_SHIPPING_SOURCE } : {}),
   };

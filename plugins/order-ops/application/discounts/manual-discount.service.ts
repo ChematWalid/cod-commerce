@@ -1,6 +1,6 @@
 import type { ManualDiscount, ManualDiscountInput, OrderEditPreview, OrderTotals, TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
+import { quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buildEditDiff, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { ManualDiscountNotFoundError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
@@ -194,7 +194,7 @@ export class ManualDiscountService {
       shipping: locked.quotedShipping,
       shippingSource: order.shippingPriceSource,
       quantities: quantitiesOf(cart),
-      packs: packsOf(cart),
+      cart,
       buyer: order.buyer,
     };
     const { changedFields, payload } = buildEditDiff(before, { ...before, total }, manual);

@@ -108,8 +108,20 @@ describe('an edit of an order with packs', () => {
       // Assert
       expect(ports.requests.map(({ acceptedContents }) => acceptedContents)).toEqual([
         recorded,
-        [...recorded, ...added],
+        [...added, ...recorded],
       ]);
+    });
+
+    it('records the packs another order had at their own list prices, its own winning for equal contents (D6706)', async () => {
+      // Arrange
+      const others = [aRecordedPack(RED, 900), aRecordedPack(BLUE, 1_500)];
+      const input = anEditInput(1, 2_600, { lines: [inPack(RED), inPack(BLUE)] });
+
+      // Act
+      await service.edit(caller, '1001', input, { acceptedContents: others });
+
+      // Assert
+      expect(ports.applied[0]?.packs?.recorded).toEqual([...others, ...recorded]);
     });
 
     it('hands the lines to Vendure and to the read model under the same ids, with what was recorded', async () => {

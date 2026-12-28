@@ -67,7 +67,6 @@ export function changedStepOf(step: SwitchStep, error: unknown): SwitchStep | nu
 /** The cart line an upsell changes: the order's one plain line (the server refuses any other shape). */
 const cartLineOf = (order: OrderDetailDto) => order.items.find((item) => item.kind === KIND_CART);
 
-/** Whether this caller may switch this order: the server lists `edit_items` and the order has its one plain line. */
 export const canSwitchOf = (order: OrderDetailDto): boolean =>
   order.allowedActions.includes(EDIT_ITEMS_ACTION) && cartLineOf(order) !== undefined;
 

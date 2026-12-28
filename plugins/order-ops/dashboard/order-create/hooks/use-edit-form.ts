@@ -17,7 +17,11 @@ export function useEditForm(order: OrderDetailDto, scope: StoreScope | null, rea
   const initial = formOfOrder(order);
   const binding = useOrderForm(initial);
   const { lines: linesLocked, ...locks } = formLocksOf(order);
-  const rights = { mayTypeShipping: mayTypeShippingOf(order), mayEditDetails: mayEditDetailsOf(order) };
+  const rights = {
+    mayTypeShipping: mayTypeShippingOf(order),
+    mayEditDetails: mayEditDetailsOf(order),
+    mayEditItems: !linesLocked,
+  };
   const changed = differs(initial, binding.form);
   const { pricing, refresh } = useOrderPricing({
     kind: 'edit',

@@ -389,7 +389,7 @@ msgstr "بعض المنتجات المختارة لم تعد موجودة في �
 
 #. js-lingui-explicit-id
 msgid "offers.addon-pack-unsupported"
-msgstr "لا يمكن استعمال باقة كعرض إضافي حاليًا. اختر منتجًا بدلًا منها."
+msgstr "لا يمكن استعمال حزمة كعرض إضافي حاليًا. اختر منتجًا بدلًا منها."
 
 #. js-lingui-explicit-id
 msgid "offers.publish-invalid"

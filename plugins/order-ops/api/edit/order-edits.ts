@@ -20,11 +20,6 @@ import { idOf, parseInput } from '../request-body';
 
 type EditWork = (caller: OrderEditCaller, orderId: string, input: OrderEditInput) => Promise<OrderEditPreview>;
 
-/**
- * One path per edit handler for both API surfaces: parse with the shared schema (no business, store, channel or
- * price from the body), then run the use case as the caller limited to the stores holding `orders.edit` or
- * `orders.items.edit`, in one tenant transaction; the use case checks each changed field (D6726). A shipping source in the body also reads where the caller holds `orders.discount` (D4303).
- */
 @Injectable()
 export class OrderEdits {
   constructor(

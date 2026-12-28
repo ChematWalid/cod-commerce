@@ -1,5 +1,6 @@
 import { type CartLineFacts, cartLineKeyOf, type DashboardOrderClient, type ShippingPriceSource } from '@cod/shared';
 import type { OrderEventPayload } from '../ports/order-event-store.port';
+import type { EditCart } from './cart';
 
 /** The buyer and delivery of an order as an edit compares them; their values never reach the timeline (D4309). */
 export interface EditBuyer {
@@ -29,8 +30,7 @@ export interface EditSnapshot {
   readonly shipping: number;
   readonly shippingSource: ShippingPriceSource;
   readonly quantities: ReadonlyMap<string, number>;
-  /** The packs whose contents are recorded, one line per content. */
-  readonly packs: readonly CartLineFacts[];
+  readonly cart: EditCart;
   readonly buyer: EditBuyer;
 }
 
@@ -70,14 +70,21 @@ export function qtyChangesOf(before: ReadonlyMap<string, number>, after: Readonl
   });
 }
 
-const packUnitsOf = (packs: readonly CartLineFacts[]): ReadonlyMap<string, number> =>
-  new Map(packs.map((pack) => [cartLineKeyOf(pack), pack.quantity]));
+const unitsPerLineOf = ({ lines, addons }: EditCart): ReadonlyMap<string, number> => {
+  const units = new Map(lines.map((line) => [cartLineKeyOf(line), line.quantity]));
+  for (const { offerId, variantId, quantity } of addons) {
+    const key = cartLineKeyOf({ variantId, addonOfferId: offerId });
+    units.set(key, (units.get(key) ?? 0) + quantity);
+  }
+  return units;
+};
 
-/** The packs of which some contents gain more units than the pack itself does: another choice was made (D6704). */
+const packsOf = ({ lines }: EditCart): readonly CartLineFacts[] => lines.filter(({ contents }) => contents !== null);
+
 export function contentsChangedOf(before: EditSnapshot, after: EditSnapshot): string[] {
-  const held = packUnitsOf(before.packs);
+  const held = unitsPerLineOf(before.cart);
   const gained = new Map<string, number>();
-  for (const pack of after.packs) {
+  for (const pack of packsOf(after.cart)) {
     const rise = Math.max(0, pack.quantity - (held.get(cartLineKeyOf(pack)) ?? 0));
     gained.set(pack.variantId, (gained.get(pack.variantId) ?? 0) + rise);
   }
@@ -91,7 +98,7 @@ export function changedFieldsOf(before: EditSnapshot, after: EditSnapshot): stri
   const fields: string[] = [];
   const changesItems =
     qtyChangesOf(before.quantities, after.quantities).length > 0 ||
-    qtyChangesOf(packUnitsOf(before.packs), packUnitsOf(after.packs)).length > 0;
+    qtyChangesOf(unitsPerLineOf(before.cart), unitsPerLineOf(after.cart)).length > 0;
   if (changesItems) fields.push(EDIT_FIELDS.items);
   for (const [key, field] of BUYER_FIELDS) if (before.buyer[key] !== after.buyer[key]) fields.push(field);
   if (before.shippingSource !== after.shippingSource) fields.push(EDIT_FIELDS.shippingSource);

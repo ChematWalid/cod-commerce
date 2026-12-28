@@ -112,6 +112,17 @@ describe('who may change what of an order (D6726)', () => {
     expect([answer.status, fieldsOf(answer)['code']]).toEqual([404, C.ORDER_NOT_FOUND]);
   });
 
+  it('orders.edit here and orders.items.edit on another store: the address is applied, products are refused', async () => {
+    const order = await kit.place(store());
+    const { products, address } = await bodiesOf(order);
+    await kit.http().orders.signInAsSplitMember(a(), [...READS, 'orders.edit'], [...READS, 'orders.items.edit']);
+
+    await isRefused(order, products);
+    await isApplied(order, address);
+
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ itemCount: 1, address: 'Rue 5' });
+  });
+
   it('the order page lists the products action by its own key', async () => {
     const order = await kit.place(store());
     const listed = async (key: PermissionKey): Promise<unknown> => {

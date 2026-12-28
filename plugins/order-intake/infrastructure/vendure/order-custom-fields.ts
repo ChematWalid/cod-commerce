@@ -75,7 +75,7 @@ export const ORDER_LINE_CUSTOM_FIELDS: CustomFieldConfig[] = [
     name: 'isPackContent',
     type: 'boolean',
     ...INTAKE_ONLY,
-    ...label('Product in a pack', "Produit d'un pack", 'منتج داخل باقة'),
+    ...label('Product in a pack', "Produit d'un pack", 'منتج داخل حزمة'),
   },
 ];
 

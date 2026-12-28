@@ -74,7 +74,6 @@ export interface AcceptedContents {
   readonly contents: readonly PackedUnits[];
 }
 
-/** The contents the packs of an order already placed or sent hold, as trusted server code passes them on. */
 export const contentsHeldBy = (lines: readonly SentCartLine[]): AcceptedContents[] =>
   lines.flatMap(({ variantId, contents }) => (contents ? [{ variantId, contents }] : []));
 

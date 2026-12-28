@@ -16,7 +16,6 @@ export interface GoodsLine {
   readonly contents: readonly PackedUnits[] | null;
 }
 
-/** What one pack of an order holds, with its products as they were when it was recorded. */
 export interface RecordedContents {
   readonly variantId: string;
   readonly contents: readonly PackedUnits[];

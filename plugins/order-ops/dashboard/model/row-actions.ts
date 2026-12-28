@@ -19,7 +19,6 @@ export interface RowActionPlan {
   readonly restore: boolean;
   /** Setting one of the business's custom order statuses. */
   readonly setStatus: boolean;
-  /** Merging a pending duplicate into its oldest twin (D4807, D6726: changes products and cancels). */
   readonly merge: boolean;
 }
 
