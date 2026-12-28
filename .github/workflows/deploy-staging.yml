@@ -23,10 +23,6 @@ concurrency:
   group: deploy-staging
   cancel-in-progress: false
 
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
-  GIT_HTTP_LOW_SPEED_TIME: '60'
-
 jobs:
   # No environment here: a job that names one creates it, and the switch must work before it exists.
   gate:
@@ -98,10 +94,23 @@ jobs:
     env:
       VERSION: ${{ needs.gate.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.VERSION }}
           persist-credentials: false
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &checkout-trace
+          GIT_TRACE_CURL: '1'
+          GIT_TRACE_CURL_NO_DATA: '1'
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+        timeout-minutes: 1
+        env: *checkout-trace
       # The server's host key is pinned in a variable (ssh-keyscan on a trusted machine): never trusted on first use.
       - name: Load the deploy key
         env:
