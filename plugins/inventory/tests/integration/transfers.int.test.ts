@@ -147,7 +147,7 @@ describe('stock moved between locations', { timeout: TEST_TIMEOUT_MS }, () => {
     it('is refused for a variant nobody counts and for a pack', async () => {
       const [main, depot] = [await defaultId(), await stock.located()];
       const uncounted = await kit.aProduct('Never counted');
-      const { variantId: pack } = await stock.productOf('A pack', { type: 'pack', price: undefined });
+      const { variantId: pack } = await stock.productOf('A pack', { type: 'pack', price: 0 });
 
       const answers = [uncounted, pack].map((variantId) => stock.transfer(moving(variantId, main, depot, 1)));
 
