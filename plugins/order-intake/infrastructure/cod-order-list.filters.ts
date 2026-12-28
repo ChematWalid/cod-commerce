@@ -1,5 +1,6 @@
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
+import { STATES_WITH_GOODS_TO_SEND } from '../domain/order-line-stock';
 import type { CodOrderSearch } from '../domain/cod-order-search';
 import { type Clause, trackingClauses } from './cod-order-tracking.filters';
 import { shortOrderIdsSql } from './order-stock.sql';
@@ -80,16 +81,23 @@ const lineWith = (column: 'productId' | 'variantId', parameter: string): string 
   WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
 
 const SHORT_STORES_PARAMETER = 'shortInStores';
-const SHORT_IDS_SQL = shortOrderIdsSql({
-  businessId: `CAST(:${SET_BUSINESS_PARAMETER} AS bigint)`,
-  among: `own."storeId" IN (:...${SHORT_STORES_PARAMETER})`,
-});
+const SHORT_IDS_PARAMETER = 'shortAmongIds';
+const IN_THE_STORES = `own."storeId" IN (:...${SHORT_STORES_PARAMETER})`;
+const AMONG_THE_IDS = `${IN_THE_STORES} AND own.id IN (:...${SHORT_IDS_PARAMETER})`;
 
-function stockClauses({ shortInStores }: CodOrderListFilter, businessId: string): Clause[] {
+function stockClauses({ shortInStores, ids }: CodOrderListFilter, businessId: string): Clause[] {
   if (shortInStores === undefined) return [];
-  if (shortInStores.length === 0) return [['FALSE']];
-  const parameters = { [SET_BUSINESS_PARAMETER]: businessId, [SHORT_STORES_PARAMETER]: [...shortInStores] };
-  return [[`${o}.id IN (${SHORT_IDS_SQL})`, parameters]];
+  if (shortInStores.length === 0 || ids?.length === 0) return [['FALSE']];
+  const shortIds = shortOrderIdsSql({
+    businessId: `CAST(:${SET_BUSINESS_PARAMETER} AS bigint)`,
+    among: ids === undefined ? IN_THE_STORES : AMONG_THE_IDS,
+  });
+  const parameters = {
+    [SET_BUSINESS_PARAMETER]: businessId,
+    [SHORT_STORES_PARAMETER]: [...shortInStores],
+    ...(ids === undefined ? {} : { [SHORT_IDS_PARAMETER]: [...ids] }),
+  };
+  return [within('status', 'statesToSend', STATES_WITH_GOODS_TO_SEND), [`${o}.id IN (${shortIds})`, parameters]];
 }
 
 /*

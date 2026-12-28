@@ -2,12 +2,12 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { PermissionKey } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { aTrackedVariant, aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
-import { shortOrdersPlan } from '../../../order-intake/tests/integration/short-orders-plan-kit';
 import { dispatchStockKit } from './dispatch-stock-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit } from './order-edit-kit';
 import { fileRowsOf } from './order-export-kit';
+import { planOfList } from './query-plan-kit';
 import { fieldsOf, type RestAnswer } from './settings-api-kit';
 
 const suite = orderActionsSuite(1015, 'test-order-stock-filter', {
@@ -22,6 +22,7 @@ const SHORT_LIST = '/orders?tab=all&stock=short&limit=100';
 const REFUSED = [403, 'order-ops.list-store-refused'];
 const WITHOUT_WARNINGS: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
 const DELIVERED = 5_000;
+const OPEN = 3_000;
 const PLAN_TIMEOUT_MS = 120_000;
 
 describe('the short on stock filter', () => {
@@ -34,13 +35,35 @@ describe('the short on stock filter', () => {
   const codeOf = (answer: RestAnswer) => [answer.status, fieldsOf(answer)['code']];
   let short: Awaited<ReturnType<typeof confirmedOf>>;
   let shipped: Awaited<ReturnType<typeof confirmedOf>>;
+  let enough: Awaited<ReturnType<typeof confirmedOf>>;
+
+  interface Clones {
+    readonly firstId: number;
+    readonly count: number;
+    readonly status: string;
+  }
+  const clone = ({ codOrderId, orderId }: typeof short, { firstId, count, status }: Clones) => {
+    const [first, copies] = [String(firstId), `generate_series(1, ${String(count)}) n`];
+    return kit.http().sql(`
+      SET LOCAL session_replication_role = replica;
+      INSERT INTO cod_order SELECT (jsonb_populate_record(o, jsonb_build_object('id', ${first} + n,
+        'orderId', ${first} + n, 'orderNumber', NULL, 'quoteHash', NULL, 'status', '${status}'))).*
+        FROM cod_order o, ${copies} WHERE o.id = ${codOrderId};
+      INSERT INTO order_line SELECT (jsonb_populate_record(l, jsonb_build_object('id', ${first} + n,
+        'orderId', ${first} + n))).*
+        FROM order_line l, ${copies} WHERE l."orderId" = ${orderId};
+      INSERT INTO stock_movement SELECT (jsonb_populate_record(m, jsonb_build_object('id', ${first} + n,
+        'orderLineId', ${first} + n))).*
+        FROM stock_movement m, ${copies} WHERE m.id = (SELECT min(moved.id) FROM stock_movement moved
+          JOIN order_line line ON line.id = moved."orderLineId" WHERE line."orderId" = ${orderId});`);
+  };
 
   beforeAll(async () => {
     const scarce = await aTrackedVariant(suite.app, store(), 'Scarce', { listPrice: 900, stockOnHand: 10 });
     const plenty = await aTrackedVariant(suite.app, store(), 'Plenty', { listPrice: 900, stockOnHand: 10 });
     const uncounted = await aVariant(suite.app, store(), 'Never counted', 900);
     [shipped, short] = [await confirmedOf(scarce, 5), await confirmedOf(scarce, 5)];
-    await confirmedOf(plenty, 5);
+    enough = await confirmedOf(plenty, 5);
     await confirmedOf(uncounted, 50);
     const fulfilmentId = await dispatch.opened(a(), shipped);
     await dispatch.ship(a(), { ...shipped, fulfilmentId });
@@ -98,31 +121,38 @@ describe('the short on stock filter', () => {
     expect([idsOf(before), idsOf(after)]).toEqual([[], [short.codOrderId]]);
   });
 
-  it(
-    'reads the open orders through their index, never whole tables, however many were delivered',
-    async () => {
-      await kit.http().sql(`
-        SET LOCAL session_replication_role = replica;
-        INSERT INTO cod_order SELECT (jsonb_populate_record(o, jsonb_build_object('id', 900000000000 + n,
-          'orderId', 1000000000 + n, 'orderNumber', NULL, 'quoteHash', NULL, 'status', 'Delivered'))).*
-          FROM cod_order o, generate_series(1, ${String(DELIVERED)}) n WHERE o.id = ${shipped.codOrderId};
-        INSERT INTO order_line SELECT (jsonb_populate_record(l, jsonb_build_object('id', 1000000000 + n,
-          'orderId', 1000000000 + n))).*
-          FROM order_line l, generate_series(1, ${String(DELIVERED)}) n WHERE l."orderId" = ${shipped.orderId};
-        INSERT INTO stock_movement SELECT (jsonb_populate_record(m, jsonb_build_object('id', 1000000000 + n,
-          'orderLineId', 1000000000 + n))).*
-          FROM stock_movement m, generate_series(1, ${String(DELIVERED)}) n
-          WHERE m.id = (SELECT min(id) FROM stock_movement WHERE type = 'SALE');
-        ANALYZE cod_order; ANALYZE order_line; ANALYZE stock_movement;`);
+  describe('with thousands of delivered and open orders', () => {
+    beforeAll(async () => {
+      await clone(shipped, { firstId: 1_000_000_000, count: DELIVERED, status: 'Delivered' });
+      await clone(enough, { firstId: 1_100_000_000, count: OPEN, status: 'Confirmed' });
+      await kit.http().sql('ANALYZE cod_order; ANALYZE order_line; ANALYZE stock_movement;');
+      await kit.http().asOwner(a());
+    }, PLAN_TIMEOUT_MS);
 
-      const http = kit.http();
-      const plan = await shortOrdersPlan((...query) => http.sql(...query), a().businessId, [store().id]);
+    const readBy = async (path: string) => {
+      const { answer, plan } = await planOfList(suite.app, () => get(path));
+      expect(idsOf(answer)).toEqual([short.codOrderId]);
+      return plan;
+    };
+
+    it('reads each order and line a few times at most, and the ledger only of what may be short', async () => {
+      const plan = await readBy(SHORT_LIST);
+
+      expect(plan.rowsRead('cod_order')).toBeLessThan(3 * (DELIVERED + OPEN));
+      expect(plan.rowsRead('order_line')).toBeLessThan(3 * (DELIVERED + OPEN));
+      expect(plan.rowsRead('cod_order_item')).toBeLessThan(200);
+      expect(plan.rowsRead('stock_movement')).toBeLessThan(200);
+      expect(plan.scannedWhole).not.toContain('cod_order_item');
+      expect(plan.scannedWhole).not.toContain('stock_movement');
+    });
+
+    it('reads only the asked orders when some are named, as the bulk confirm does', async () => {
+      const plan = await readBy(`${SHORT_LIST}&ids=${short.codOrderId},${enough.codOrderId}`);
 
       for (const table of ['cod_order', 'cod_order_item', 'order_line', 'stock_movement']) {
         expect(plan.scannedWhole).not.toContain(table);
         expect(plan.rowsRead(table), table).toBeLessThan(200);
       }
-    },
-    PLAN_TIMEOUT_MS,
-  );
+    });
+  });
 });
