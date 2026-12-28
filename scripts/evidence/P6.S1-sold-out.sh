@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-SOLD_SCREEN_COUNT=70
+SOLD_SCREEN_COUNT=76
 SOLD_PHONE=0
 declare -A SOLD_STORE=()
 

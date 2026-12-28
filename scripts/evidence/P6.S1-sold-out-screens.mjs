@@ -149,6 +149,7 @@ const chooseMiddle = (store) => async (page, soldOut) => {
   await page.waitForTimeout(RETRY_MS);
 };
 
+const lineOf = (page, product) => page.locator('.cart-line').filter({ hasText: product.title });
 const increase = (scope) => scope.locator('.quantity button').last();
 
 async function chooseTwoLarge(page, store) {
@@ -177,15 +178,34 @@ async function addToCart(page, store, product, { lines, choose }) {
   await until(page, urlOf(store, `/product/${encodeURIComponent(product.slug)}`), added, `${store.key} cart`);
 }
 
+async function pressedShot(page, store, file) {
+  const line = lineOf(page, store.sizes).locator('.cart-line-info');
+  await page.locator('.cart-page > a.button[aria-disabled="true"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    (element) =>
+      new Promise((resolve) => {
+        const from = window.scrollY;
+        const isSettled = () => document.activeElement === element && window.scrollY === from;
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve(isSettled())));
+      }),
+    await line.elementHandle(),
+    { timeout: STEP_TIMEOUT_MS },
+  );
+  if (!page.url().endsWith('/cart')) fail(`${file}: a refused cart led on to ${page.url()}`);
+  await shopShot(page, store, file);
+}
+
 async function cartShot(page, store, file) {
   await addToCart(page, store, store.plain, { lines: 1 });
   await addToCart(page, store, store.sizes, { lines: 2, choose: chooseTwoLarge });
   await page.goto(urlOf(store, '/cart'), { waitUntil: 'load', timeout: STEP_TIMEOUT_MS });
-  const lineOf = (product) => page.locator('.cart-line').filter({ hasText: product.title });
-  await increase(lineOf(store.sizes)).click();
-  const notice = lineOf(store.sizes).locator('.checkout-notice');
+  await increase(lineOf(page, store.sizes)).click();
+  const notice = lineOf(page, store.sizes).locator('.checkout-notice');
   await buyerIsTold(page, store, { notice, reason: 'too-few-left', file });
-  if ((await lineOf(store.plain).locator('.checkout-notice').count()) !== 0) fail(`${file}: a good line is refused`);
+  if ((await lineOf(page, store.plain).locator('.checkout-notice').count()) !== 0)
+    fail(`${file}: a good line is refused`);
+  await pressedShot(page, store, `${file}-pressed`);
 }
 
 async function listShot(page, store, shown, file) {

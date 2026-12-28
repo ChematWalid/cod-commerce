@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CartLineRow, type CartLineRowLabels } from '../../src/cart/cart-line-row';
+import { cartLineInfoId } from '../../src/cart/constants';
 import type { CartLineView } from '../../src/cart/cart-lines';
 import { lineProblemTextsOf } from '../../src/i18n/line-problem-texts';
 import { DiscountCode, type DiscountCodeLabels } from '../../src/checkout/discount-code';
@@ -54,6 +55,15 @@ describe('cart line row', () => {
     // Assert
     expect(html).toMatch(/<div class="cart-line-info"><span class="cart-line-name">/);
     expect(html).toMatch(/<div class="cart-line-actions"><div class="quantity"/);
+  });
+
+  it('names a refused line by its product and the reason, and lets it take the focus', () => {
+    const id = cartLineInfoId('6001');
+
+    expect(rowHtml({ problems: ['sold-out'] })).toContain(
+      `<div class="cart-line-info" id="${id}" role="group" aria-labelledby="${id}" tabindex="-1">`,
+    );
+    expect(rowHtml()).not.toContain(id);
   });
 
   it('styles remove as a store button, not the browser default', () => {

@@ -1,4 +1,5 @@
-import type { LineProblemReason, PublicQuote } from '@cod/shared';
+import type { LineProblemReason, PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import type { LiveQuoteSnapshot } from '../checkout/live-quote';
 import type { CartLine } from '../client/cart-store';
 import { isolated } from '../i18n/bidi';
 import { DISPLAY_NAME_SEPARATOR } from './constants';
@@ -47,6 +48,15 @@ export function cartLineViews(
     totalPrice: boughtLineOf(quote, variantId)?.totalPrice ?? null,
     problems: problemsOf(quote, variantId),
   }));
+}
+
+export function blockingLineOf(
+  views: readonly CartLineView[],
+  { status, body: quotedBody }: LiveQuoteSnapshot,
+  body: StorefrontCartQuoteBodyInput | null,
+): CartLineView | undefined {
+  const isForThisCart = status === 'ready' && JSON.stringify(quotedBody) === JSON.stringify(body);
+  return isForThisCart ? views.find(({ problems }) => problems.length > 0) : undefined;
 }
 
 /**

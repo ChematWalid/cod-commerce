@@ -1,5 +1,4 @@
-import { inPageCheckoutSettingsOf, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
-import Link from 'next/link';
+import { inPageCheckoutSettingsOf, type StorefrontLocale } from '@cod/shared';
 import type { ReactNode } from 'react';
 import { CartPage, type CartPageLabels } from '../../cart/cart-page';
 import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
@@ -29,18 +28,13 @@ function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
  * by the COD form's summary.
  */
 function CartSummary({ locale, step }: { locale: StorefrontLocale; step: 'cart' | 'checkout' }): ReactNode {
-  const toCheckout = (
-    <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
-      {t(locale, 'cart.checkout')}
-    </Link>
-  );
   return (
     <CartPage
       locale={locale}
       labels={cartPageLabelsOf(locale)}
       assetBase={assetBase()}
       priced={step === 'cart'}
-      next={step === 'cart' ? toCheckout : undefined}
+      checkoutLabel={step === 'cart' ? t(locale, 'cart.checkout') : undefined}
     />
   );
 }

@@ -14,8 +14,9 @@ import {
   subscribeCart,
   updateQuantity,
 } from '../client/cart-store';
+import { CheckoutLink } from './checkout-link';
 import { CartLineRow, type CartLineRowLabels } from './cart-line-row';
-import { cartLineViews } from './cart-lines';
+import { blockingLineOf, cartLineViews } from './cart-lines';
 
 /** The cart page's labels in the store's language, written by the server. */
 export interface CartPageLabels extends CartLineRowLabels {
@@ -37,8 +38,7 @@ export interface CartPageProps {
    * prices the same lines with the destination, so a second quote would only cost a request.
    */
   readonly priced: boolean;
-  /** What follows a cart with lines (the cart page's link to checkout); an empty cart shows its own way back. */
-  readonly next?: ReactNode;
+  readonly checkoutLabel?: string | undefined;
 }
 
 /** The server renders the empty cart: the cart lives in the browser only. */
@@ -74,15 +74,17 @@ function EmptyCart({ labels }: { labels: CartPageLabels }): ReactNode {
   );
 }
 
-export function CartPage({ locale, labels, assetBase, priced, next }: CartPageProps): ReactNode {
+export function CartPage({ locale, labels, assetBase, priced, checkoutLabel }: CartPageProps): ReactNode {
   const lines = useCartLines();
   const body = useMemo(() => (priced ? buildCartQuoteBody(NO_DESTINATION, lines, NO_CODES) : null), [priced, lines]);
-  const { quote } = useLiveQuote(body).snapshot;
+  const { snapshot } = useLiveQuote(body);
+  const { quote } = snapshot;
   if (lines.length === 0) return <EmptyCart labels={labels} />;
+  const views = cartLineViews(lines, quote, labels.lineFallback);
   return (
     <div className="cart-page">
       <ul className="cart-lines">
-        {cartLineViews(lines, quote, labels.lineFallback).map((line) => (
+        {views.map((line) => (
           <CartLineRow
             key={line.variantId}
             locale={locale}
@@ -105,7 +107,9 @@ export function CartPage({ locale, labels, assetBase, priced, next }: CartPagePr
           <span data-testid="cart-subtotal">{formatMoney(locale, quote.subtotal, quote.currency)}</span>
         </p>
       )}
-      {next}
+      {checkoutLabel === undefined ? null : (
+        <CheckoutLink label={checkoutLabel} blockedBy={blockingLineOf(views, snapshot, body)?.variantId} />
+      )}
     </div>
   );
 }
