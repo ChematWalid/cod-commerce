@@ -2,6 +2,7 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { DUPLICATE_SEARCH_KEY, EXCHANGE_SEARCH_KEY } from '../../order-create/constants';
+import { type ConfirmCheck, useConfirmCheck } from '../../hooks/use-confirm-check';
 import { dialogOfAction, type OrderDialog } from '../model/menu';
 import { confirmOrder, setOrderStatus } from '../writes';
 import { useOrderWrite } from './use-order-write';
@@ -16,7 +17,7 @@ const CREATE_PAGE_SEARCH_KEYS: Readonly<Record<string, string>> = {
 
 interface OrderCommands {
   readonly confirmPending: boolean;
-  readonly confirm: () => void;
+  readonly confirmCheck: ConfirmCheck;
   /** Runs a menu action: opens its dialog, does it at once (restore, unschedule) or opens the create page. */
   readonly select: (action: string) => void;
   readonly busy: boolean;
@@ -30,6 +31,15 @@ export function useOrderCommands(
 ): OrderCommands {
   const navigate = useNavigate();
   const confirm = useOrderWrite({ write: () => confirmOrder(scope, orderId), doneId: 'order-ops.detail-confirmed' });
+  const confirmCheck = useConfirmCheck({
+    scope,
+    orderId,
+    confirm: () =>
+      confirm.mutateAsync().then(
+        () => true,
+        () => false,
+      ),
+  });
   const toPending = useOrderWrite({
     write: () => setOrderStatus(scope, orderId, PENDING_STATUS),
     doneId: 'order-ops.detail-restored',
@@ -42,10 +52,8 @@ export function useOrderCommands(
     } else if (action === 'restore' || action === 'unschedule') toPending.mutate();
   };
   return {
-    confirmPending: confirm.isPending,
-    confirm: () => {
-      confirm.mutate();
-    },
+    confirmPending: confirm.isPending || confirmCheck.checking,
+    confirmCheck,
     select,
     busy: confirm.isPending || toPending.isPending,
   };

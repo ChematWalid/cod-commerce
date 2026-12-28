@@ -15,8 +15,11 @@ import { ROW_CALL_TEST_ID, ROW_CONFIRM_TEST_ID, ROW_MENU_TEST_ID } from '../cons
 import type { OrderActions } from '../hooks/use-order-actions';
 import type { OrderRowView } from '../model/order-row-view';
 import { RESTORE_STATUS, type RowActionPlan, rowActionPlanOf } from '../model/row-actions';
+import { useConfirmCheck } from '../hooks/use-confirm-check';
 import { CancelOrderDialog } from './cancel-order-dialog';
+import { ConfirmWarningDialog } from './confirm-warning-dialog';
 import { MergeOrderDialog } from './merge-order-dialog';
+import { OrderLabel } from './order-label';
 import { ScheduleDialog } from './schedule-dialog';
 
 /** A custom order status the menu can set. */
@@ -182,18 +185,43 @@ function RowDialogs({
   return null;
 }
 
-/** The primary buttons: Call is a link to the buyer's number, Confirm waits while its own action is under way. */
+function ConfirmButton({ scope, row, actions }: Pick<RowActionsProps, 'scope' | 'row' | 'actions'>): ReactNode {
+  const { i18n } = useLingui();
+  const check = useConfirmCheck({
+    scope,
+    orderId: row.id,
+    confirm: (hasSeenWarnings) => actions.perform(row, { kind: 'confirm', hasSeenWarnings }),
+  });
+  const busy = actions.busyId === row.id;
+  return (
+    <>
+      <Button
+        size="sm"
+        data-testid={ROW_CONFIRM_TEST_ID}
+        disabled={busy}
+        aria-busy={busy || check.checking}
+        onClick={check.start}
+      >
+        {i18n._('order-ops.row-confirm')}
+      </Button>
+      <ConfirmWarningDialog check={check} label={<OrderLabel row={row} />} />
+    </>
+  );
+}
+
+/** The primary buttons: Call is a link to the buyer's number, Confirm asks first when a check warns, and waits while its own action is under way. */
 function PrimaryActions({
+  scope,
   row,
   plan,
   actions,
 }: {
+  readonly scope: StoreScope | null;
   readonly row: OrderRowView;
   readonly plan: RowActionPlan;
   readonly actions: OrderActions;
 }): ReactNode {
   const { i18n } = useLingui();
-  const busy = actions.busyId === row.id;
   return (
     <>
       <Button
@@ -206,19 +234,7 @@ function PrimaryActions({
       >
         {i18n._('order-ops.row-call')}
       </Button>
-      {plan.confirm && (
-        <Button
-          size="sm"
-          data-testid={ROW_CONFIRM_TEST_ID}
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() => {
-            void actions.perform(row, { kind: 'confirm' });
-          }}
-        >
-          {i18n._('order-ops.row-confirm')}
-        </Button>
-      )}
+      {plan.confirm && <ConfirmButton scope={scope} row={row} actions={actions} />}
     </>
   );
 }
@@ -235,7 +251,7 @@ export function RowActions(props: RowActionsProps): ReactNode {
     plan.schedule || plan.cancel || plan.restore || plan.merge || (plan.setStatus && props.statuses.length > 0);
   return (
     <div className="flex items-center justify-end gap-2">
-      <PrimaryActions row={props.row} plan={plan} actions={props.actions} />
+      <PrimaryActions scope={props.scope} row={props.row} plan={plan} actions={props.actions} />
       {hasMenu && <RowMenu {...props} plan={plan} onOpen={setOpen} />}
       <RowDialogs
         {...props}

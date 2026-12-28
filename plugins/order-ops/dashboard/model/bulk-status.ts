@@ -1,13 +1,14 @@
 import { type BulkStatusResult, ORDER_BULK_MAX } from '@cod/shared';
 
-/** The statuses a bulk change always offers, as the API names them; the business's custom ones follow. */
-export const BULK_BUILT_IN_TARGETS = [
-  { status: 'confirmed', labelId: 'order-ops.status-confirmed' },
-  { status: 'canceled', labelId: 'order-ops.status-canceled' },
-] as const;
-
+export const BULK_CONFIRM_STATUS = 'confirmed';
 /** The target that takes a reason and a note. */
 export const BULK_CANCEL_STATUS = 'canceled';
+
+/** The statuses a bulk change always offers, as the API names them; the business's custom ones follow. */
+export const BULK_BUILT_IN_TARGETS = [
+  { status: BULK_CONFIRM_STATUS, labelId: 'order-ops.status-confirmed' },
+  { status: BULK_CANCEL_STATUS, labelId: 'order-ops.status-canceled' },
+] as const;
 
 /** What the dialog sends: the target and, for a cancel, its reason and note. */
 export interface BulkStatusRequest {

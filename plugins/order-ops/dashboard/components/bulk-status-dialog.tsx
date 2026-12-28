@@ -6,9 +6,10 @@ import { type ReactNode, useId, useState } from 'react';
 import { BULK_DIALOG_TEST_ID, BULK_SUMMARY_TEST_ID } from '../constants';
 import { useBulkStatus } from '../hooks/use-bulk-status';
 import { errorMessageIdOf } from '../model/api-error';
-import { BULK_BUILT_IN_TARGETS, BULK_CANCEL_STATUS, bulkSummaryOf } from '../model/bulk-status';
+import { BULK_BUILT_IN_TARGETS, BULK_CANCEL_STATUS, BULK_CONFIRM_STATUS, bulkSummaryOf } from '../model/bulk-status';
 import type { OrderRowView } from '../model/order-row-view';
 import { ActionDialog } from './action-dialog';
+import { BulkStockWarning } from './bulk-stock-warning';
 import { CancelReasonFields, useCancelForm } from './cancel-reason-fields';
 import type { StatusChoice } from './row-actions';
 
@@ -143,6 +144,7 @@ export function BulkStatusDialog({ scope, rows, statuses, onDone, onClose }: Bul
       {results === undefined ? (
         <>
           <TargetChoice statuses={statuses} value={change.target} onChange={change.setTarget} />
+          {change.target === BULK_CONFIRM_STATUS && <BulkStockWarning scope={scope} rows={rows} />}
           {change.cancelling && <CancelReasonFields form={change.cancelForm} />}
         </>
       ) : (

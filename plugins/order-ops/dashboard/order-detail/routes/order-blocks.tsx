@@ -81,7 +81,7 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       column: 'main',
       id: BLOCKS.items,
       titleId: 'order-ops.detail-items-title',
-      content: <ItemsCard items={order.items} />,
+      content: <ItemsCard items={order.items} orderId={order.id} scope={scope} />,
     },
     {
       column: 'main',

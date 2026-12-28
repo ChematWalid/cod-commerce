@@ -1,4 +1,4 @@
-import { DispatchDialogSlot, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { DispatchDialogSlot, LtrRun, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { idSchema, ORDER_DETAIL_TEST_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { useParams } from '@tanstack/react-router';
 import { Button, EmptyState, FullWidthPageBlock, Page, PageLayout, PageTitle, Skeleton } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY } from '../../constants';
+import { ConfirmWarningDialog } from '../../components/confirm-warning-dialog';
 import { OrderDialogs } from '../components/order-dialogs';
 import {
   ORDER_DETAIL_BLOCK_IDS as BLOCKS,
@@ -147,7 +148,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
     showFields: definitions.data === undefined || definitions.data.some((field) => field.active),
     busy: commands.busy,
     confirmPending: commands.confirmPending,
-    onConfirm: commands.confirm,
+    onConfirm: commands.confirmCheck.start,
     onSelect: commands.select,
     onEditContact: () => {
       setDialog('contact');
@@ -160,6 +161,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       <PageLayout>{blocks}</PageLayout>
       {ban.slot}
       {dispatch.slot}
+      <ConfirmWarningDialog check={commands.confirmCheck} label={<LtrRun>{order.orderNumber ?? order.id}</LtrRun>} />
       <OrderDialogs
         dialog={state === 'ready' ? dialog : null}
         scope={scope}

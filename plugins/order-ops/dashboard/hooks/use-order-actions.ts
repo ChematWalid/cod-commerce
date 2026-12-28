@@ -5,9 +5,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
 import { OrdersApiError, ordersSend } from '../api';
 import { ORDER_COUNTS_QUERY_KEY, ORDER_LIST_QUERY_KEY } from '../constants';
-import type { OrderActionResultDto, OrderListPageDto } from '../dto';
+import type { OrderActionResultDto, OrderListPageDto, PreConfirmWarningDto } from '../dto';
 import { CONFIRM_BLOCKED_CODE } from '../model/api-error';
 import type { OrderRowView } from '../model/order-row-view';
+import { warningTextOf } from '../model/pre-confirm';
 import {
   doneMessageIdOf,
   isMergeResult,
@@ -36,10 +37,16 @@ export interface OrderActions {
 const failureDetailOf = (error: unknown): string | undefined =>
   error instanceof OrdersApiError && error.code === CONFIRM_BLOCKED_CODE ? error.detail : undefined;
 
+function toastWarnings(warnings: readonly PreConfirmWarningDto[], text: (id: string) => string): void {
+  for (const warning of warnings) {
+    toast.warning(warningTextOf(warning, text).what, { description: warning.lines.join(', ') });
+  }
+}
+
 /**
  * Confirm, cancel, schedule, set-status and merge on an order through the P4.S1 and P4.S5b routes, as the order's own
- * store. A success patches the row where it stands (no reload, no jump), refetches the tab counts and toasts, with any
- * pre-confirm warnings; a merge changes two rows, so it refetches the list instead. A refusal toasts its reason.
+ * store. A success patches the row where it stands (no reload, no jump), refetches the tab counts and toasts, with the
+ * pre-confirm warnings the caller has not seen yet; a merge changes two rows, so it refetches the list instead. A refusal toasts its reason.
  */
 export function useOrderActions(scope: StoreScope | null): OrderActions {
   const { i18n } = useLingui();
@@ -61,8 +68,7 @@ export function useOrderActions(scope: StoreScope | null): OrderActions {
           page === undefined ? page : pageWithResult(page, result),
         );
         toast.success(i18n._(doneMessageIdOf(job)));
-        for (const warning of result.warnings)
-          toast.warning(warning.message, { description: warning.lines.join(', ') });
+        if (job.kind !== 'confirm' || !job.hasSeenWarnings) toastWarnings(result.warnings, (id) => i18n._(id));
       }
       await queryClient.invalidateQueries({ queryKey: ORDER_COUNTS_QUERY_KEY });
     },

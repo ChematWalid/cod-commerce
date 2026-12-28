@@ -101,6 +101,11 @@ export interface PreConfirmWarningDto {
   readonly lines: readonly string[];
 }
 
+export interface PreConfirmDto {
+  readonly warnings: readonly PreConfirmWarningDto[];
+  readonly blocked?: { readonly checkId: string; readonly reason: string };
+}
+
 /** What an order action answers: the order as it now stands (status in the API vocabulary). */
 export interface OrderActionResultDto {
   readonly id: string;

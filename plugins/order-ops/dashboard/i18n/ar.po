@@ -2586,3 +2586,67 @@ msgstr "أدخل عددًا صحيحًا من الأيام ضمن الحدود،
 #. js-lingui-explicit-id
 msgid "order-ops.silence-days-save"
 msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-stock"
+msgstr "المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-short"
+msgstr "مخزونها غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-checking"
+msgstr "جارٍ التحقق من المخزون…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-check-failed"
+msgstr "تعذّر التحقق من المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough"
+msgstr "متوفر في المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough-count"
+msgstr "متوفر في المخزون · المتاح {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short"
+msgstr "المخزون غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short-count"
+msgstr "المخزون غير كافٍ · المتبقي بعد الطلبات الأخرى {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-title"
+msgstr "تحقّق قبل التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-confirm-anyway"
+msgstr "تأكيد على أي حال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short"
+msgstr "الطلبات المفتوحة تحتاج من هذه المنتجات أكثر مما لديك في المخزون:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short-then"
+msgstr "إذا أكّدت الطلب، تأخذ الطلبات التي ترسلها أولًا المخزون، وتنتظر البقية حتى تضيف كمية أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-sells-on-then"
+msgstr "يمكنك تأكيد هذا الطلب وإرساله، وسينزل المخزون تحت الصفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short"
+msgstr "{count, plural, zero {لا طلب من هذه الطلبات مخزونه غير كافٍ:} one {طلب واحد من هذه الطلبات مخزونه غير كافٍ:} two {طلبان من هذه الطلبات مخزونهما غير كافٍ:} few {# طلبات من هذه الطلبات مخزونها غير كافٍ:} many {# طلبًا من هذه الطلبات مخزونها غير كافٍ:} other {# طلب من هذه الطلبات مخزونها غير كافٍ:}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short-then"
+msgstr "يمكنك تأكيدها على أي حال. الطلبات التي ترسلها أولًا تأخذ المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-failed"
+msgstr "تعذّر التحقق من المخزون. يمكنك تأكيد هذه الطلبات على أي حال."

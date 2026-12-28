@@ -107,7 +107,7 @@ describe('rowActionPlanOf', () => {
 
 describe('requestOf', () => {
   it('maps each job to its P4.S1 route', () => {
-    expect(requestOf('11', { kind: 'confirm' })).toEqual({
+    expect(requestOf('11', { kind: 'confirm', hasSeenWarnings: false })).toEqual({
       method: 'POST',
       path: '/orders/confirm/11',
       body: undefined,
