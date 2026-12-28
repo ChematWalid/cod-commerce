@@ -16,7 +16,7 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog)\.[a-z]+(-[a-z]+)+\b/;
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
@@ -39,8 +39,8 @@ export function poCatalogue(lang, plugins) {
 export const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 export const visible = (locator) => locator.filter({ visible: true }).first();
 
-async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
+async function settle(page, idle) {
+  if (idle) await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
     content:
@@ -89,10 +89,10 @@ async function withWholeContent(page, work) {
   }
 }
 
-/** Saves `<outDir>/<name>.png`. */
+/** Saves `<outDir>/<name>.png`; `idle: false` for a caller that has waited for the shown content itself. */
 export async function shoot(page, name, lang, options) {
-  const { whole = true } = options;
-  await settle(page);
+  const { whole = true, idle = true } = options;
+  await settle(page, idle);
   const dir = await page.evaluate(() => document.documentElement.dir);
   if (dir !== (lang === 'ar' ? 'rtl' : 'ltr')) fail(`${name}: dir is ${dir}`);
   const overflow = await page.evaluate(() => {

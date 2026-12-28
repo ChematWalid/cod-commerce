@@ -37,6 +37,7 @@ const DETAIL_IDS: Readonly<Record<string, string>> = {
   open: 'order-ops.event-return-open',
   processed: 'order-ops.event-return-processed',
   void: 'order-ops.event-return-void',
+  reversed: 'order-ops.event-return-reversed',
 };
 
 const CHANGED_CONTENTS_ID = 'order-ops.changed-contents';

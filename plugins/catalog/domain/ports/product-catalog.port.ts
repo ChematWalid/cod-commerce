@@ -1,6 +1,7 @@
 import type { ProductStatus, Snowflake } from '@cod/shared';
 import type { CoreId } from '../core-id';
 import type { ProductDraft, ProductRecord, ProductUpdate } from '../product';
+import type { StoreScope } from '../store-scope';
 import type { MatrixPlan } from '../variant-matrix';
 import type { OperationContext } from './operation-context';
 
@@ -8,8 +9,7 @@ import type { OperationContext } from './operation-context';
 export interface ProductCriteria {
   /** Only these products, when given (search, tag and collection pre-queries); an empty list matches nothing. */
   readonly productIds?: readonly CoreId[];
-  /** Never these products (sold-out ones a store hides, D2109). */
-  readonly excludedProductIds?: readonly CoreId[];
+  readonly soldOut?: { readonly scope: StoreScope; readonly is: boolean };
   readonly status?: ProductStatus;
   /** Only products in one of these statuses (a public context, D2109); `status` narrows further. */
   readonly statuses?: readonly ProductStatus[];
@@ -20,8 +20,7 @@ export interface ProductCriteria {
   readonly take: number;
 }
 
-/** What a public context shows (D2109): only these statuses, never these products. */
-export type VisibilityCriteria = Pick<ProductCriteria, 'statuses' | 'excludedProductIds'>;
+export type VisibilityCriteria = Pick<ProductCriteria, 'statuses' | 'soldOut'>;
 
 /** The products of one list page, newest first, and how many match in all. */
 export interface ProductPage {

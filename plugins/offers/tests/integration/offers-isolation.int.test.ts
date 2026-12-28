@@ -2,7 +2,7 @@ import type { OfferInput } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OfferAdminService } from '../../application/offer-admin.service';
-import { PricingService } from '../../application/pricing.service';
+import { PricingService, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import {
   anActiveOfferIn,
   aRequestFor,
@@ -51,7 +51,12 @@ async function quoteInA1(codes: string[] = []) {
   const quoteOnce = async () =>
     server.app
       .get(PricingService)
-      .quoteForScope(await storeContext(server, store), scopeOf(a, store), aRequestFor(variantId, 1, { codes }));
+      .quoteForScope(
+        await storeContext(server, store),
+        scopeOf(a, store),
+        aRequestFor(variantId, 1, { codes }),
+        STAFF_QUOTE_OPTIONS,
+      );
   return { variantId, quoteOnce };
 }
 
@@ -111,10 +116,19 @@ describe('offers isolation between businesses and stores (ADR 0002)', () => {
     // Act
     const quote = await server.app
       .get(PricingService)
-      .quoteForScope(await storeContext(server, store), scopeOf(a, store), aRequestFor(sibling.variantId, 1));
+      .quoteForScope(
+        await storeContext(server, store),
+        scopeOf(a, store),
+        aRequestFor(sibling.variantId, 1),
+        STAFF_QUOTE_OPTIONS,
+      );
 
     // Assert
-    expect(quote).toMatchObject({ available: false, quoteToken: null, unavailableVariantIds: [sibling.variantId] });
+    expect(quote).toMatchObject({
+      available: false,
+      quoteToken: null,
+      lineProblems: [{ variantId: sibling.variantId, reason: 'not-available' }],
+    });
   });
 
   it('fails a token signed for store A when verified in store B', async () => {
@@ -166,7 +180,7 @@ describe('offers isolation between businesses and stores (ADR 0002)', () => {
     // Act
     const quote = await server.app
       .get(PricingService)
-      .quoteForScope(await storeContext(server, store), scopeOf(a, store), request);
+      .quoteForScope(await storeContext(server, store), scopeOf(a, store), request, STAFF_QUOTE_OPTIONS);
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: addonOfB.id, variantId, reason: 'not_offered' }]);

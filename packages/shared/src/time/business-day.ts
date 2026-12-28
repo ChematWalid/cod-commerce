@@ -36,8 +36,9 @@ export const dateTimeOf = (at: Date, timeZone: string): string => {
   return new Date(second + offsetAt(second, timeZone)).toISOString().slice(0, DATE_TIME_LENGTH).replace('T', ' ');
 };
 
-const nextDay = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
+/** The day (`YYYY-MM-DD`) that is `count` days after `day`. */
+export const daysAfter = (day: string, count: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
 
 /** A range of whole days in `timeZone`: from the start of `first`, and before the start of the day after `last`. */
 export interface DayRange {
@@ -49,6 +50,6 @@ export interface DayRange {
 export function dayRangeIn(first: string | undefined, last: string | undefined, timeZone: string): DayRange {
   return {
     from: first === undefined ? undefined : dayStartIn(first, timeZone),
-    before: last === undefined ? undefined : dayStartIn(nextDay(last), timeZone),
+    before: last === undefined ? undefined : dayStartIn(daysAfter(last, 1), timeZone),
   };
 }

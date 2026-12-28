@@ -1797,6 +1797,9 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -1891,6 +1894,9 @@ importers:
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -1919,9 +1925,6 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
-      '@cod/plugin-tracking':
-        specifier: workspace:*
-        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -2089,6 +2092,9 @@ importers:
 
   plugins/order-intake:
     dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-offers':
         specifier: workspace:*
         version: link:../offers
@@ -2147,9 +2153,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-catalog':
-        specifier: workspace:*
-        version: link:../catalog
       '@cod/plugin-delivery-pricing':
         specifier: workspace:*
         version: link:../delivery-pricing
@@ -2848,6 +2851,9 @@ importers:
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -2882,9 +2888,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-tracking':
-        specifier: workspace:*
-        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

@@ -1,5 +1,6 @@
 import type { TenantScope } from '@cod/shared';
-import type { Movement } from '../movement-types';
+import type { Movement, StockBucket } from '../movement-types';
+import type { SellableChange } from '../sellable';
 
 export interface ItemRef {
   readonly storeId: string;
@@ -12,6 +13,7 @@ export interface MovementLinks {
   readonly codOrderId?: string;
   readonly parcelId?: string | null;
   readonly returnId?: string;
+  readonly endId?: string | null;
 }
 
 export interface MovementDraft extends Movement {
@@ -36,12 +38,28 @@ export interface ShelfVariant {
 
 export interface Shelf {
   variantOf(scope: TenantScope, variantId: string): Promise<ShelfVariant | null>;
-  change(scope: TenantScope, variantId: string, change: number): Promise<void>;
+  change(scope: TenantScope, variantId: string, change: number): Promise<SellableChange>;
+}
+
+export interface StorefrontNews {
+  changed(scope: TenantScope, storeId: string, productId: string): Promise<void>;
+}
+
+export type CountedBucket = Exclude<StockBucket, 'carrier'>;
+
+export type BucketCounts = Readonly<Record<CountedBucket, number>>;
+
+export interface DamagedGoods {
+  readonly damagedQty: number;
+  readonly mendedSinceCount: number;
 }
 
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
+  countsOf(scope: TenantScope, item: ItemRef): Promise<BucketCounts | null>;
+  counted(scope: TenantScope, item: ItemRef, bucket: CountedBucket): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
+  mended(scope: TenantScope, item: ItemRef, quantity: number): Promise<void>;
 }
 
 export interface MovementJournal {
@@ -55,7 +73,8 @@ export interface MovementEvents {
 
 export interface MovementRecorderPorts {
   readonly shelf: Shelf;
-  readonly items: StockItems;
+  readonly items: Omit<StockItems, 'countsOf'>;
+  readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;
   readonly events: MovementEvents;
   readonly signals: MovementEvents;

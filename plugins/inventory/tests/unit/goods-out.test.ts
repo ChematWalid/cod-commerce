@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { type GoodsMove, type GoodsOut, goodsOutAfter } from '../../domain/goods-out';
+import { type GoodsMove, type GoodsOut, goodsOutAfter, nothingOutOf } from '../../domain/goods-out';
 
 const AT = new Date('2026-12-28T10:00:00Z');
 const LATER = new Date('2026-12-29T10:00:00Z');
-const PARCEL = { id: '70', dispatchedAt: AT };
+const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 
 const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   variantId: '42',
+  fulfilmentId: '31',
   units: 2,
   isCounted: true,
   unitCost: 900,
   fulfilmentState: 'Shipped',
   soldAt: AT,
+  shelfCounts: 0,
   ...change,
 });
 const undone = (change: Partial<GoodsMove> = {}): GoodsMove[] => [
@@ -25,6 +27,9 @@ const OUT: GoodsOut = {
   unitCost: 900,
   parcelId: '70',
   dispatchedAt: AT,
+  journalledLost: 0,
+  journalledLostFromShelf: 0,
+  lostEndId: null,
 };
 const after = (before: GoodsOut | undefined, moves: readonly GoodsMove[], parcel: typeof PARCEL | null = PARCEL) =>
   goodsOutAfter(before, moves, parcel);
@@ -50,7 +55,7 @@ describe('what of a variant is out for an order', () => {
 
   it('takes the new price and parcel when goods leave again, also when both moves are heard at once', () => {
     const moves = [...undone(), sale({ unitCost: 1_000 })];
-    const next = { id: '71', dispatchedAt: LATER };
+    const next = { id: '71', dispatchedAt: LATER, fulfilmentId: '32' };
 
     for (const before of [OUT, after(OUT, undone(), null)]) {
       expect(after(before, moves, next)).toEqual({ ...OUT, unitCost: 1_000, parcelId: '71', dispatchedAt: LATER });
@@ -83,5 +88,35 @@ describe('what of a variant is out for an order', () => {
     const moves = [sale({ fulfilmentState: 'Cancelled' }), sale({ units: -2, isCounted: false, unitCost: null })];
 
     expect(after(OUT, moves, null)).toMatchObject({ outQty: 0, journalledNet: 2 });
+  });
+});
+
+describe('goods of which nothing is out', () => {
+  it('keeps the price and the parcel of goods that left and were cancelled before anybody heard', () => {
+    expect(nothingOutOf(undone(), PARCEL)).toEqual({
+      outQty: 0,
+      journalledNet: 0,
+      isCounted: true,
+      unitCost: 900,
+      parcelId: '70',
+      dispatchedAt: AT,
+      journalledLost: 0,
+      journalledLostFromShelf: 0,
+      lostEndId: null,
+    });
+  });
+
+  it('has no price, and is not counted, when it never left with the order', () => {
+    expect(nothingOutOf([], PARCEL)).toEqual({
+      outQty: 0,
+      journalledNet: 0,
+      isCounted: false,
+      unitCost: null,
+      parcelId: '70',
+      dispatchedAt: AT,
+      journalledLost: 0,
+      journalledLostFromShelf: 0,
+      lostEndId: null,
+    });
   });
 });

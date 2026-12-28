@@ -87,6 +87,8 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     inTransaction(business, (scope) => port().deliver(scope, move));
   const takeBack = (business: BusinessFixture, move: ParcelMove) =>
     inTransaction(business, (scope) => port().takeBack(scope, move));
+  const reopenEnded = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().reopenEnded(scope, move));
   const undispatch = (business: BusinessFixture, move: ParcelMove) =>
     inTransaction(business, (scope) => port().undispatch(scope, move));
 
@@ -156,6 +158,7 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     deliver,
     takeBack,
     undispatch,
+    reopenEnded,
     confirmed,
     fulfilmentsOf,
     movementsOf,

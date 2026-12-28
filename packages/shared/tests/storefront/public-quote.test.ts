@@ -55,7 +55,7 @@ function aQuote(overrides: Partial<Quote> = {}): Quote {
     expiresAt: '2026-11-28T10:15:00.000Z',
     available: true,
     orderPricingMode: 'quote',
-    unavailableVariantIds: [],
+    lineProblems: [],
     packProblems: [],
     ...overrides,
   };
@@ -117,13 +117,14 @@ describe('toPublicQuote (D3313)', () => {
 
   it('keeps an unavailable quote without a token as it is', () => {
     // Arrange
-    const quote = aQuote({ available: false, quoteToken: null, expiresAt: null, unavailableVariantIds: ['8'] });
+    const lineProblems = [{ variantId: '8', reason: 'sold-out' as const }];
+    const quote = aQuote({ available: false, quoteToken: null, expiresAt: null, lineProblems });
 
     // Act
     const projected = toPublicQuote(quote);
 
     // Assert
     expect(projected).toMatchObject({ available: false, quoteToken: null, expiresAt: null });
-    expect(projected.unavailableVariantIds).toEqual(['8']);
+    expect(projected.lineProblems).toEqual(lineProblems);
   });
 });

@@ -13,9 +13,12 @@ import type { LabelExpirySignals } from '../domain/ports/label-expiry.port';
 import type { TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type {
   AppliedEventRef,
+  EndCorrectionSignals,
   LabelSignals,
+  LossSignals,
   ParcelEndSignals,
   ParcelEventSignals,
+  ReopenSignals,
   UndispatchSignals,
 } from '../domain/ports/signals.port';
 
@@ -28,6 +31,9 @@ interface Instruments {
   readonly labels: Counter;
   readonly flaggedLate: Counter;
   readonly endsFromHistory: Counter;
+  readonly endsCorrected: Counter;
+  readonly lost: Counter;
+  readonly ordersNotReopened: Counter;
   readonly parcelActions: Counter;
   readonly applyDuration: Histogram;
   readonly renderDuration: Histogram;
@@ -42,6 +48,12 @@ function instrumentsOn(meter: Meter): Instruments {
     labels: counter(M.labels, 'Label requests, the runs of their jobs and their files deleted, by outcome'),
     flaggedLate: counter(M.flaggedLate, 'Parcels marked late, by stage'),
     endsFromHistory: counter(M.endsFromHistory, 'Ends of parcels looked up in their history, by outcome'),
+    endsCorrected: counter(M.endsCorrected, 'Recorded ends of parcels that were wrong, by end, correction and source'),
+    lost: counter(M.lost, 'Parcels a member said are lost'),
+    ordersNotReopened: counter(
+      M.ordersNotReopened,
+      'Orders that stayed ended after the end of their parcel was corrected',
+    ),
     // The same description as carriers' own: both feed one series.
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
     applyDuration: seconds(M.applyDuration, 'One parcel event applied', APPLY_DURATION_BUCKETS_S),
@@ -70,6 +82,9 @@ export class OtelTrackingSignals
   implements
     ParcelEventSignals,
     ParcelEndSignals,
+    EndCorrectionSignals,
+    LossSignals,
+    ReopenSignals,
     UndispatchSignals,
     LabelSignals,
     LabelExpirySignals,
@@ -86,6 +101,7 @@ export class OtelTrackingSignals
   start(): void {
     this.record((on) => {
       on.labels.add(0, { outcome: 'failed' });
+      on.ordersNotReopened.add(0);
     });
   }
 
@@ -189,6 +205,27 @@ export class OtelTrackingSignals
       on.endsFromHistory.add(1, { outcome });
     });
     if (outcome === 'unknown') Logger.warn(line('parcel.end.unknown', parcel), LOG_CONTEXT);
+  }
+
+  endCorrected(corrected: Parameters<EndCorrectionSignals['endCorrected']>[0]): void {
+    const { from, to, source } = corrected;
+    this.record((on) => {
+      on.endsCorrected.add(1, { from, to, source });
+    });
+    Logger.info(line('parcel.end.corrected', corrected), LOG_CONTEXT);
+  }
+
+  markedLost(): void {
+    this.record((on) => {
+      on.lost.add(1);
+    });
+  }
+
+  orderNotReopened(order: Parameters<ReopenSignals['orderNotReopened']>[0]): void {
+    this.record((on) => {
+      on.ordersNotReopened.add(1);
+    });
+    Logger.warn(line('tracking.order-not-reopened', order), LOG_CONTEXT);
   }
 
   settledInline(action: Parameters<TrackingActionSignals['settledInline']>[0]): void {

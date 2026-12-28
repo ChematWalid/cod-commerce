@@ -1,7 +1,7 @@
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PricingService } from '../../application/pricing.service';
+import { PricingService, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { SHIPPING_QUOTE_REGISTRAR } from '../../application/tokens';
 import { NoActiveStoreError } from '../../domain/errors';
 import type { ShippingQuoteRegistrar } from '../../domain/ports/shipping-quote.port';
@@ -51,8 +51,8 @@ describe('PricingService on a real database (D2408)', () => {
     const pricing = server.app.get(PricingService);
 
     // Act
-    const one = await pricing.quoteForScope(ctx, scope, aRequestFor(variantId, 1));
-    const two = await pricing.quoteForScope(ctx, scope, aRequestFor(variantId, 2));
+    const one = await pricing.quoteForScope(ctx, scope, aRequestFor(variantId, 1), STAFF_QUOTE_OPTIONS);
+    const two = await pricing.quoteForScope(ctx, scope, aRequestFor(variantId, 2), STAFF_QUOTE_OPTIONS);
     const verdict = await pricing.verifyQuoteForScope(ctx, scope, two.quoteToken ?? '', aRequestFor(variantId, 2));
 
     // Assert
@@ -72,7 +72,7 @@ describe('PricingService on a real database (D2408)', () => {
     // Act
     const quoting = server.app
       .get(PricingService)
-      .quoteForScope(defaultChannel, scopeOf(a, store), aRequestFor(variantId, 1));
+      .quoteForScope(defaultChannel, scopeOf(a, store), aRequestFor(variantId, 1), STAFF_QUOTE_OPTIONS);
 
     // Assert
     await expect(quoting).rejects.toBeInstanceOf(NoActiveStoreError);

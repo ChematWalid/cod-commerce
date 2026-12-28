@@ -1,5 +1,6 @@
 import type { PLATFORM_CURRENCY_CODE } from '../platform/platform-defaults';
 import type { OrderPricingMode } from './channels';
+import type { LineProblem } from './line-problems';
 import type { PackProblem } from './pack-contents';
 import type { AddonRejectReason, CodeRejectReason, SkipReason } from './reasons';
 
@@ -103,8 +104,8 @@ export interface RejectedAddon {
 }
 
 /**
- * A cart quote, shaped as the cart-quote response of the research plus `unavailableVariantIds` (D2425). Amounts are
- * whole DZD; `total = subtotal − discountTotal + delivery.price` (D2415). Without a token when a line is unavailable.
+ * A cart quote, shaped as the cart-quote response of the research plus `lineProblems` (D2425). Amounts are
+ * whole DZD; `total = subtotal − discountTotal + delivery.price` (D2415). Without a token when a line has a problem.
  */
 export interface Quote {
   currency: typeof PLATFORM_CURRENCY_CODE;
@@ -126,6 +127,6 @@ export interface Quote {
   expiresAt: string | null;
   available: boolean;
   orderPricingMode: OrderPricingMode;
-  unavailableVariantIds: string[];
+  lineProblems: LineProblem[];
   packProblems: PackProblem[];
 }

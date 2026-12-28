@@ -2,7 +2,7 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { PRICING_ERROR_CODES } from '@cod/shared';
 import { failureOf } from '@cod/testing';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PricingService } from '../../application/pricing.service';
+import { PricingService, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { offersApiSuite } from './offers-api-kit';
 import { aRequestFor, aVariantIn, scopeOf, storeContext } from './offers-kit';
 
@@ -118,6 +118,7 @@ describe('a pack as an add-on over REST and GraphQL (D6718)', () => {
         await storeContext(suite.server, store()),
         scopeOf(suite.fixtures.a, store()),
         aRequestFor(bought.variantId, 1, { addons }),
+        STAFF_QUOTE_OPTIONS,
       );
 
     // Assert

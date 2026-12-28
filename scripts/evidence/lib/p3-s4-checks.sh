@@ -13,11 +13,9 @@ ev_final_checks() {
   for t in "$out"/api/*.md "$out"/ops/*.md; do [[ ! -e "$t" ]] || normalise_file "$t"; done # a session with screens only has none
   if command grep -rqE '^HTTP/1\.1 [^0-9]' "${written[@]}"; then fail "a placeholder corrupted a status line"; fi
   if command grep -rqE '^HTTP/1\.1 [0-9]{3}[^ 0-9]' "${written[@]}"; then fail "a placeholder corrupted a status line"; fi
-  if [[ "${EV_API_ONLY:-no}" != yes ]]; then
-    for f in "$out"/screens/*.png; do
-      (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
-    done
-  fi
+  for f in "$out"/screens/*.png; do
+    (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
+  done
   ((${#session_tokens[@]} >= 2)) || fail "the redaction check would be vacuous"
   ((${#quote_tokens[@]} >= ${EV_MIN_QUOTE_TOKENS:-2})) || fail "the quote-token redaction check would be vacuous"
   for secret in "${secret_values[@]}" "$TURNSTILE_SECRET_KEY" "${turnstile_tokens[@]}" "$AUTH_TOKEN_SECRET" "$DEMO_OWNER_PASSWORD" \

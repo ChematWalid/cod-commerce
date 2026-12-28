@@ -34,6 +34,7 @@ const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, strin
   open: 'Return opened',
   processed: 'Return processed',
   void: 'Return cancelled',
+  reversed: 'Return undone',
 };
 
 /** {@link ReturnedOrders} and {@link ReturnJournal} over order-intake's rows and order-ops' reach and history. */

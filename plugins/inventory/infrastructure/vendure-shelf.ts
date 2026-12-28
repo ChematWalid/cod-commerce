@@ -7,6 +7,7 @@ import { In } from 'typeorm';
 import { totalAfter } from '../domain/movement';
 import type { ShelfVariant } from '../domain/ports/movement-recorder.port';
 import type { CountedShelf, StockLevels } from '../domain/ports/stock-desk.port';
+import type { SellableChange } from '../domain/sellable';
 import { contextOf } from './scope-context';
 
 @Injectable()
@@ -63,11 +64,13 @@ export class VendureShelf implements CountedShelf {
     return { productId: String(variant.productId), isCounted: await this.rules.isCounted(ctx, variant) };
   }
 
-  async change(scope: TenantScope, variantId: string, change: number): Promise<void> {
+  async change(scope: TenantScope, variantId: string, change: number): Promise<SellableChange> {
     const levels = this.connection.getRepository(contextOf(scope), StockLevel);
-    const { stockOnHand } = await levels.findOneByOrFail({ productVariantId: variantId });
+    const { stockOnHand, stockAllocated } = await levels.findOneByOrFail({ productVariantId: variantId });
     totalAfter(stockOnHand, change);
     const { affected } = await levels.increment({ productVariantId: variantId }, 'stockOnHand', change);
     if (affected !== 1) throw new Error(`variant ${variantId} has ${String(affected)} stock rows`);
+    const before = stockOnHand - stockAllocated;
+    return { before, after: before + change };
   }
 }

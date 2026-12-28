@@ -10,6 +10,7 @@ export {
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
   type ScopedQuoteOptions,
+  STAFF_QUOTE_OPTIONS,
 } from './application/pricing.service';
 export type {
   OrderFieldLine,

@@ -17,6 +17,14 @@ export class InMemoryProductSettingsRepository implements ProductSettingsReposit
     return Promise.resolve(this.rows[this.indexOf(scope, productId)]);
   }
 
+  findByProducts(
+    _ctx: OperationContext,
+    scope: StoreScope,
+    productIds: readonly CoreId[],
+  ): Promise<readonly ProductSettings[]> {
+    return Promise.resolve(this.rows.filter((row) => inStore(scope, row) && productIds.includes(row.productId)));
+  }
+
   upsert(_ctx: OperationContext, scope: StoreScope, settings: ProductSettings): Promise<void> {
     const index = this.indexOf(scope, settings.productId);
     const owned = { ...settings, businessId: scope.businessId, storeId: scope.storeId };
@@ -27,19 +35,6 @@ export class InMemoryProductSettingsRepository implements ProductSettingsReposit
     const stored = this.rows[index] as ProductSettings;
     this.rows.splice(index, 1, { ...owned, id: stored.id, createdAt: stored.createdAt });
     return Promise.resolve();
-  }
-
-  soldOutProductIds(
-    _ctx: OperationContext,
-    scope: StoreScope,
-    productIds?: readonly CoreId[],
-  ): Promise<readonly CoreId[]> {
-    const among = productIds === undefined ? undefined : new Set<string>(productIds);
-    const ids = this.rows
-      .filter((row) => inStore(scope, row) && row.soldOut && (among === undefined || among.has(row.productId)))
-      .map((row) => row.productId)
-      .sort((left, right) => Number(BigInt(left) - BigInt(right)));
-    return Promise.resolve(ids);
   }
 
   delete(_ctx: OperationContext, scope: StoreScope, productId: CoreId): Promise<boolean> {

@@ -1,4 +1,4 @@
-import type { PackProblem, Quote } from '@cod/shared';
+import type { LineProblem, PackProblem, Quote } from '@cod/shared';
 import type { PricedQuote } from '../domain/engine/priced-quote';
 import type { OrderFields } from './order-change';
 
@@ -15,28 +15,26 @@ export interface EvaluatedCart {
 export function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | 'expiresAt'> {
   const { currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge } = priced;
   const { applied, skipped, rejectedCodes, rejectedAddons, suggestions, available } = priced;
-  const { orderPricingMode, unavailableVariantIds, packProblems } = priced;
+  const { orderPricingMode, lineProblems, packProblems } = priced;
   return {
     ...{ currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge },
     ...{ applied, skipped, rejectedCodes, rejectedAddons, suggestions, available, orderPricingMode },
-    ...{ unavailableVariantIds, packProblems },
+    ...{ lineProblems, packProblems },
   };
 }
 
 export const isOrderable = ({ unavailableVariantIds, packProblems }: EvaluatedCart): boolean =>
   unavailableVariantIds.length === 0 && packProblems.length === 0;
 
-/** The quote without a token; `available: false` with what was refused when a line cannot be sold. */
-export function unsignedQuoteOf(cart: EvaluatedCart): Quote {
-  const unsigned = { ...publicQuoteOf(cart.priced), quoteToken: null, expiresAt: null };
-  if (isOrderable(cart)) return unsigned;
-  const { unavailableVariantIds, packProblems } = cart;
-  return {
-    ...unsigned,
-    available: false,
-    unavailableVariantIds: [...unavailableVariantIds],
-    packProblems: [...packProblems],
-  };
+/** The quote without a token; `available: false` when a line has a problem. */
+export function unsignedQuoteOf(
+  priced: PricedQuote,
+  lineProblems: readonly LineProblem[],
+  packProblems: readonly PackProblem[],
+): Quote {
+  const unsigned = { ...publicQuoteOf(priced), quoteToken: null, expiresAt: null };
+  if (lineProblems.length + packProblems.length === 0) return unsigned;
+  return { ...unsigned, available: false, lineProblems: [...lineProblems], packProblems: [...packProblems] };
 }
 
 /** The order fields an order change writes: quoted lines, add-ons, discounts, shipping, uses and prior orders. */

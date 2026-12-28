@@ -2,11 +2,13 @@ import {
   CarrierShipments,
   isDeliveredParcel,
   isLiveParcel,
+  type ParcelRecord,
   ParcelRepository,
   unansweredOf,
 } from '@cod/plugin-carriers';
 import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
 import { DuplicateOrderService } from '@cod/plugin-order-ops';
+import { isParcelEnd } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ExchangeReturnService } from '../application/exchange-return.service';
@@ -42,6 +44,9 @@ type ExchangeReturnDeps = [
   ReturnsSignals,
 ];
 
+const neverReachedBuyer = ({ trackingStatus }: Pick<ParcelRecord, 'trackingStatus'>): boolean =>
+  trackingStatus !== null && trackingStatus !== 'delivered' && isParcelEnd(trackingStatus);
+
 const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipments): ExchangeParcels => ({
   deliveredOf: async (scope, codOrderId) => {
     // One without a number could not be named to the carrier when the exchange is dispatched (D5310).
@@ -54,7 +59,7 @@ const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipment
   },
   whereaboutsOf: async (scope, codOrderId) => {
     const sent = await parcels.ofOrders(scope, [codOrderId]);
-    if (sent.some((parcel) => isLiveParcel(parcel) && parcel.trackingStatus !== 'returned')) return 'travelling';
+    if (sent.some((parcel) => isLiveParcel(parcel) && !neverReachedBuyer(parcel))) return 'travelling';
     return unansweredOf(sent) === undefined ? 'ended' : 'unconfirmed';
   },
 });

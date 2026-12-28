@@ -1,4 +1,13 @@
-import type { ParcelActionKind, ParcelActionResult, TrackingStatus } from '@cod/shared';
+import {
+  isParcelEnd,
+  type ParcelActionKind,
+  type ParcelActionResult,
+  type StatusColor,
+  type TrackingDetail,
+  type TrackingRow,
+  type TrackingStatus,
+} from '@cod/shared';
+import { STATUS_STYLES } from './statuses';
 
 /** The drawer's stepper, in order; a parcel sits on one of them. */
 export const STEPS = [
@@ -21,9 +30,51 @@ const STEP_OF_STATUS: Readonly<Record<TrackingStatus, number>> = {
   returning: 1,
   delivered: 3,
   returned: 3,
+  lost: 3,
 };
 
+export const goneSince = ({
+  trackingStatus,
+  carrierDeletedAt,
+}: Pick<TrackingRow, 'trackingStatus' | 'carrierDeletedAt'>): string | null =>
+  trackingStatus !== null && isParcelEnd(trackingStatus) ? null : carrierDeletedAt;
+
 export const stepOf = (status: TrackingStatus): number => STEP_OF_STATUS[status];
+
+type Way = Pick<TrackingDetail, 'trackingStatus' | 'end' | 'history'>;
+
+const LAST_STEP = STEPS.length - 1;
+const NOT_DELIVERED = ['returned', 'lost'] as const;
+type NotDelivered = (typeof NOT_DELIVERED)[number];
+
+const isNotDelivered = (status: TrackingStatus): status is NotDelivered => NOT_DELIVERED.some((end) => end === status);
+
+export interface ShownStep {
+  readonly labelId: string;
+  readonly tone: StatusColor | null;
+  readonly isCurrent: boolean;
+  readonly isSkipped: boolean;
+}
+
+function furthestBefore({ end, history }: Way): number {
+  if (end === null) return LAST_STEP - 1;
+  const stages = [end.stageBefore, ...history.map(({ status }) => status)];
+  return Math.max(...stages.map((status) => (status === null || isParcelEnd(status) ? 0 : stepOf(status))));
+}
+
+export function stepsOf(way: Way): readonly ShownStep[] {
+  const { trackingStatus } = way;
+  if (trackingStatus === null) return [];
+  const current = stepOf(trackingStatus);
+  const ended = isNotDelivered(trackingStatus) ? STATUS_STYLES[trackingStatus] : null;
+  const reached = ended === null ? current : furthestBefore(way);
+  return STEPS.map((labelId, step) => {
+    const isCurrent = step === current;
+    if (isCurrent && ended !== null) return { ...ended, isCurrent, isSkipped: false };
+    const isReached = step <= reached;
+    return { labelId, tone: isReached ? 'teal' : null, isCurrent, isSkipped: ended !== null && !isReached };
+  });
+}
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;

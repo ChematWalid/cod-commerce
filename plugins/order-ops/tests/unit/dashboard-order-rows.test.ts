@@ -11,6 +11,7 @@ const ROW: OrderListRowDto = {
   status: 'Pending',
   customStatusId: null,
   isDuplicate: false,
+  isLost: false,
   standing: null,
   buyerOrdersBefore: 0,
   assigneeId: null,
@@ -48,6 +49,14 @@ describe('orderRowViewOf', () => {
       total: 4500,
       delivery: 'home',
     });
+  });
+
+  it.each([
+    ['Returned', false, 'order-ops.status-returned'],
+    ['Returned', true, 'order-ops.status-returned-lost'],
+    ['Cancelled', true, 'order-ops.status-canceled'],
+  ])('says of a %s order whether its goods are lost (%s)', (status, isLost, labelId) => {
+    expect(orderRowViewOf({ ...ROW, status, isLost }, CONTEXT).status.labelId).toBe(labelId);
   });
 
   it.each([

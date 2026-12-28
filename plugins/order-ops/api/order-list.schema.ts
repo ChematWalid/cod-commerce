@@ -21,6 +21,7 @@ export const orderListAdminApiSchema = gql`
     customStatusId: String
     isSpam: Boolean!
     isDuplicate: Boolean!
+    isLost: Boolean!
     "Earlier orders of the buyer's phone in the store when this one was placed, cancelled ones left out (D4212)."
     buyerOrdersBefore: Int!
     assigneeId: String

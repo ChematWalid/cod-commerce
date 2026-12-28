@@ -26,11 +26,7 @@ import { TaxonomyActions } from './api/taxonomy-actions';
 import { TaxonomyResolver } from './api/taxonomy.resolver';
 import { CatalogReadService } from './application/catalog-read.service';
 import { DemoCatalogSeedService } from './application/demo-catalog-seed.service';
-import {
-  COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
-  ORDER_MANAGER_CHECK_REGISTRAR,
-  SOLD_OUT_SOURCE_REGISTRAR,
-} from './application/tokens';
+import { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
 import {
   CatalogCommandReads,
   CatalogCommandWrites,
@@ -50,6 +46,8 @@ import { PacksHoldingReader } from './infrastructure/packs-holding.reader';
 import { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 import { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
 import { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
+import { CatalogOrderability } from './infrastructure/catalog-orderability';
+import { CatalogProductNews } from './infrastructure/catalog-product-news';
 import { CatalogStoreContexts, CatalogUpkeepContexts } from './infrastructure/store-context';
 
 /** Every REST controller; the product read controller first, its `slug-availability` route before `:id` (D2103). */
@@ -100,9 +98,11 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogStockVariants,
     PackOptionsReader,
     PacksHoldingReader,
+    CatalogOrderability,
+    CatalogProductNews,
   ],
-  // The read facades of later sessions (D2104, D2109), the registrar team's order-manager check joins (D2114) and the
-  // registrar P6.S1's sold-out source joins (D2107); collection rules read product facts through the batched reader
+  // The read facades of later sessions (D2104, D2109), the registrar team's order-manager check joins (D2114);
+  // collection rules read product facts through the batched reader
   // (P2.S3, D2308) and register their membership source (D2309); other plugins inject them from their infrastructure.
   // The demo seed of the server app gets its products through `DemoCatalogSeedService` (D2129). Packs and imports
   // write through the explicit-scope facade `CatalogProductCommands` (D2201).
@@ -117,10 +117,11 @@ export const CATALOG_REST_CONTROLLERS = [
     PackOptionsReader,
     PacksHoldingReader,
     CatalogPackUpkeep,
+    CatalogOrderability,
+    CatalogProductNews,
     CatalogReadService,
     DemoCatalogSeedService,
     ORDER_MANAGER_CHECK_REGISTRAR,
-    SOLD_OUT_SOURCE_REGISTRAR,
     COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
   ],
   adminApiExtensions: {

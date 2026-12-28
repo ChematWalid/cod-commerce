@@ -59,7 +59,7 @@ export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequest
   return { channel: 'storefront', lines: capture.items.map(quoteLineOf) };
 }
 
-export type RefusedItems = Pick<Quote, 'unavailableVariantIds' | 'packProblems'>;
+export type RefusedItems = Pick<Quote, 'lineProblems' | 'packProblems'>;
 
 /**
  * The capture without the items whose variant the signed store does not sell (unknown, another store's, disabled,
@@ -68,7 +68,9 @@ export type RefusedItems = Pick<Quote, 'unavailableVariantIds' | 'packProblems'>
  * own store.
  */
 export function withSellableItems(capture: AbandonedCapture, refused: RefusedItems): AbandonedCapture | null {
-  const unsold = new Set(refused.unavailableVariantIds);
+  const unsold = new Set(
+    refused.lineProblems.filter(({ reason }) => reason === 'not-available').map(({ variantId }) => variantId),
+  );
   const misfits = new Set(refused.packProblems.map(({ variantId }) => variantId));
   const items = capture.items
     .filter(({ variantId }) => !unsold.has(variantId))

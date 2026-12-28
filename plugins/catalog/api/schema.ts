@@ -40,6 +40,7 @@ const productAdminApiSchema = gql`
     isHidden: Boolean!
     optionValues: [String!]!
     featuredAsset: CatalogMediaRef
+    soldOut: Boolean!
   }
 
   type CatalogQuantityRules {
@@ -92,6 +93,8 @@ const productAdminApiSchema = gql`
     optionGroups: [CatalogOptionGroup!]!
     variants: [CatalogVariant!]!
     settings: CatalogProductSettings!
+    soldOut: Boolean!
+    countedFromStock: Boolean!
     createdAt: DateTime!
     updatedAt: DateTime!
   }

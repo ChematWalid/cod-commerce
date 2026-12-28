@@ -116,7 +116,10 @@ describe('abandoned items the signed store sells (#340)', () => {
   const refusing = (
     unavailableVariantIds: string[],
     packProblems: RefusedItems['packProblems'] = [],
-  ): RefusedItems => ({ unavailableVariantIds, packProblems });
+  ): RefusedItems => ({
+    lineProblems: unavailableVariantIds.map((variantId) => ({ variantId, reason: 'not-available' })),
+    packProblems,
+  });
   const RED = [{ variantId: '31', quantity: 1 }];
   const aPack = () => abandonedCaptureOf({ ...aBody(), orderItems: [{ variantId: '90', quantity: 1, contents: RED }] });
 

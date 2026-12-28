@@ -6,6 +6,7 @@ export * from './reasons';
 export * from './error-codes';
 export * from './pack-contents';
 export * from './quote-request';
+export * from './line-problems';
 export * from './quote';
 export * from './offer-model';
 export * from './kinds';

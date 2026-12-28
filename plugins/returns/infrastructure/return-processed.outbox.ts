@@ -1,9 +1,14 @@
 import { OutboxService } from '@cod/plugin-platform-outbox';
-import { DOMAIN_EVENT_NAMES, returnProcessedPayloadOf, type TenantScope, toSnowflake } from '@cod/shared';
+import {
+  DOMAIN_EVENT_NAMES,
+  returnProcessedPayloadOf,
+  returnReversedPayloadSchema,
+  type TenantScope,
+  toSnowflake,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ProcessedReturn, ReturnEvents } from '../domain/ports/return-processing.port';
+import type { ProcessedReturn, ReturnEvents, ReversedReturn } from '../domain/ports/return-processing.port';
 
-/** {@link ReturnEvents} as one `return.processed` outbox event (D5303), checked against the shared contract. */
 @Injectable()
 export class ReturnProcessedOutbox implements ReturnEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}
@@ -23,5 +28,13 @@ export class ReturnProcessedOutbox implements ReturnEvents {
     });
     const topic = DOMAIN_EVENT_NAMES.ReturnProcessed;
     await this.outbox.add(scope, { topic, aggregateId: order.id, storeId, dedupeKey: id, payload });
+  }
+
+  async reversed(scope: TenantScope, { record, endId, at }: ReversedReturn): Promise<void> {
+    const { id: returnId, codOrderId, storeId } = record;
+    const facts = { returnId, codOrderId, storeId, endId, recordedAt: at.toISOString() };
+    const payload = returnReversedPayloadSchema.parse(facts);
+    const topic = DOMAIN_EVENT_NAMES.ReturnReversed;
+    await this.outbox.add(scope, { topic, aggregateId: codOrderId, storeId, dedupeKey: returnId, payload });
   }
 }

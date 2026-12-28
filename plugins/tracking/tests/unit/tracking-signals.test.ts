@@ -59,6 +59,21 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.event.after_terminal', 'parcel.event.failed']);
   });
 
+  it('counts lost parcels, and the orders a correction could not reopen, which it names', () => {
+    const { signals, of } = recording();
+
+    signals.start();
+    signals.markedLost();
+    signals.orderNotReopened({ businessId: '9', codOrderId: '900' });
+
+    expect(of(M.lost)).toEqual([[{}, 1]]);
+    expect(of(M.ordersNotReopened)).toEqual([
+      [{}, 0],
+      [{}, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'tracking.order-not-reopened', businessId: '9', codOrderId: '900' }]);
+  });
+
   it('logs an undispatch that lost to a delivery, and one that threw', async () => {
     const { signals } = recording();
 

@@ -7,6 +7,7 @@ import {
   type QuoteVerification,
   type ScopedQuoteOptions,
   contentsHeldBy,
+  STAFF_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
 import { DomainError, PRICING_ERROR_CODES, type Quote, type QuoteRequestInput } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
@@ -37,12 +38,11 @@ async function translating<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Checkout's options read the buyer's history (`bh:1`); the public ones price every phone as new (`bh:0`, D3317). */
-const CHECKOUT_OPTIONS: ScopedQuoteOptions = { addonPlacement: 'order_form', buyerHistory: 'read' };
-
 const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, (request: QuoteRequestInput) => ScopedQuoteOptions>> = {
-  read: () => CHECKOUT_OPTIONS,
+  read: () => ({ addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'buyer' }),
   assume_new_buyer: () => PUBLIC_QUOTE_OPTIONS,
-  release_hold: ({ lines }) => ({ ...CHECKOUT_OPTIONS, acceptedContents: contentsHeldBy(lines) }),
+  staff: () => STAFF_QUOTE_OPTIONS,
+  release_hold: ({ lines }) => ({ ...STAFF_QUOTE_OPTIONS, acceptedContents: contentsHeldBy(lines) }),
 };
 
 type PayloadLine = QuotePayload['l'][number];

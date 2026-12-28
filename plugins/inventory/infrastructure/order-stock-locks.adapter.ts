@@ -1,11 +1,18 @@
 import { ParcelRepository } from '@cod/plugin-carriers';
-import { CodOrderReturnsReader, StockRowLocks } from '@cod/plugin-order-intake';
+import { CodOrderReturnsReader, type ReturnableOrder, StockRowLocks } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
-import { linesAndPackedGoodsOf, type TenantScope } from '@cod/shared';
+import { goodsPlaceOf, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { DispatchedParcel } from '../domain/goods-out';
-import type { OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import type { LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import { namesOfGoods } from './names-of-goods';
 import { contextOf } from './scope-context';
+
+function lostEndIdOf({ id, lostAt, endId }: ReturnableOrder): string | null {
+  if (lostAt === null) return null;
+  if (endId === null) throw new Error(`Order ${id} is lost without the end that says so`);
+  return endId;
+}
 
 @Injectable()
 export class OrderStockLocksAdapter implements OrderStockLocks {
@@ -16,11 +23,12 @@ export class OrderStockLocksAdapter implements OrderStockLocks {
     private readonly stockRows: StockRowLocks,
   ) {}
 
-  async order(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, string | null>> {
+  async order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow> {
     const { codOrderId, storeId } = order;
     await this.dispatch.lock(scope, order);
     const row = await this.orders.find(scope, [storeId], codOrderId, { lock: true, names: true });
-    return new Map(linesAndPackedGoodsOf(row?.items ?? []).map(({ variantId, label }) => [variantId, label]));
+    if (row === null) return { names: new Map(), lostEndId: null, place: 'away' };
+    return { names: namesOfGoods(row), lostEndId: lostEndIdOf(row), place: goodsPlaceOf(row) };
   }
 
   async dispatchedParcel(scope: TenantScope, { codOrderId }: StockedOrder): Promise<DispatchedParcel | null> {

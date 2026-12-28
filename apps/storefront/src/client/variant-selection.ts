@@ -8,6 +8,7 @@ export interface VariantChoice {
   /** An asset source (`assetSource`) or none: the variant then shows the product's own image. */
   readonly imageSrc: string | null;
   readonly soldOut: boolean;
+  readonly orderable: boolean;
 }
 
 /** An option group with the label the server wrote for it ("Choose colour"). */

@@ -59,7 +59,7 @@ describe('SeedBuiltInRolesService', () => {
     await seed();
 
     expect(roles.map((role) => role.builtInKey)).toEqual(BUILT_IN_ROLES.map((template) => template.key));
-    expect(roles.map((role) => role.permissions.length)).toEqual([120, 90, 23, 15, 21, 3, 23]);
+    expect(roles.map((role) => role.permissions.length)).toEqual([123, 91, 24, 15, 21, 3, 23]);
     expect(roles[0]).toMatchObject({ name: 'Owner', nameKey: 'owner', createdAt: NOW, updatedAt: NOW });
   });
 

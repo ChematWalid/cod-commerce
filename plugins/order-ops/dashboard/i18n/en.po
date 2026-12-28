@@ -1096,6 +1096,10 @@ msgid "order-ops.status-returned"
 msgstr "Returned"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "Returned, lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "Scheduled"
 
@@ -2368,6 +2372,10 @@ msgid "order-ops.tracking-delivery-failed"
 msgstr "Delivery failed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.tracking-lost"
+msgstr "Lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "Returning"
 
@@ -2392,6 +2400,10 @@ msgid "order-ops.event-return-processed"
 msgstr "Return processed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-reversed"
+msgstr "Processed return undone: the goods never came back"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-return-void"
 msgstr "Return cancelled"
 
@@ -2401,7 +2413,7 @@ msgstr "Exchange"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
-msgstr "Exchange delivered, but its return could not be reopened. Check the goods and the cash."
+msgstr "The exchange and the return of the first order no longer fit. Check the goods and the cash."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-amounts-changed"
@@ -2429,7 +2441,7 @@ msgstr "Collected on delivery"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
-msgstr "This exchange was delivered, but its return could not be reopened. The first order's goods may already be counted in another return or exchange. Check which goods came back and what was collected."
+msgstr "This exchange and the return of the first order no longer fit: another return may already count its goods, or a parcel did not end as recorded. Check which goods came back and what was collected."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-credit"
@@ -2582,3 +2594,27 @@ msgstr "The carrier never confirmed the parcel of an earlier exchange of this or
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-nothing-left"
 msgstr "No unit of this order is left to exchange. Make a new order instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-title"
+msgstr "When a delivery company is wrong"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-description"
+msgstr "How a parcel ended comes from the delivery company. Your team may correct it once the company has been silent about that parcel for long enough."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days"
+msgstr "Days without news before your team may correct"
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-hint"
+msgstr "From {min} to {max} days. Leave it empty for {usual} days."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-wrong"
+msgstr "Enter a whole number of days within the limits, or leave it empty."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-save"
+msgstr "Save"

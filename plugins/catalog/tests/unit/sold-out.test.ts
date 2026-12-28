@@ -19,17 +19,6 @@ import { scopeA, scopeA2, scopeB } from '../support/builders';
 
 const BASE: ProductInput = { title: 'Lamp', status: 'active', price: 1500, sku: 'LP' };
 
-describe('isOrderable (D2108)', () => {
-  it.each([
-    [{ soldOut: false, allowOutOfStockOrders: false }, true],
-    [{ soldOut: true, allowOutOfStockOrders: true }, true],
-    [{ soldOut: true, allowOutOfStockOrders: false }, false],
-  ])('%o is orderable: %s', (state, orderable) => {
-    // Act / Assert
-    expect(isOrderable(state)).toBe(orderable);
-  });
-});
-
 describe('SoldOutService', () => {
   let world: ProductWorld;
   let service: SoldOutService;
@@ -108,7 +97,10 @@ describe('SoldOutService', () => {
     const stopped = await stop([lamp]);
 
     // Assert
-    expect(stopped).toEqual([{ productId: lamp, title: 'Lamp', allowOutOfStockOrders: false }]);
+    expect(stopped).toEqual({
+      changed: [{ productId: lamp, title: 'Lamp', allowOutOfStockOrders: false }],
+      notSoldOut: [],
+    });
     const settings = await world.settings.findByProduct(world.ctxOf(scopeA), scopeA, lamp);
     expect(settings === undefined ? undefined : isOrderable(settings)).toBe(false);
   });
@@ -122,7 +114,10 @@ describe('SoldOutService', () => {
     const resumed = await resume([lamp]);
 
     // Assert
-    expect(resumed).toEqual([{ productId: lamp, title: 'Lamp', allowOutOfStockOrders: true }]);
+    expect(resumed).toEqual({
+      changed: [{ productId: lamp, title: 'Lamp', allowOutOfStockOrders: true }],
+      notSoldOut: [],
+    });
   });
 
   it('stop with no ids applies to every sold-out product of the active store only', async () => {
@@ -136,7 +131,8 @@ describe('SoldOutService', () => {
     const stopped = await stop([]);
 
     // Assert
-    expect(stopped.map((product) => product.productId)).toEqual([lamp]);
+    expect(stopped.changed.map((product) => product.productId)).toEqual([lamp]);
+    expect(stopped.notSoldOut).toEqual([]);
     for (const [scope, id] of [
       [scopeA, chair],
       [scopeA2, otherStore],
@@ -146,16 +142,51 @@ describe('SoldOutService', () => {
     }
   });
 
-  it('leaves products that are not sold out, of another store or another business, and malformed ids alone', async () => {
-    // Arrange
+  it('names the asked products it left out because they are not sold out', async () => {
+    const lamp = await productIn(scopeA, 'Lamp');
     const chair = await productIn(scopeA, 'Chair', false);
+
+    const some = await stop([chair, lamp]);
+    const none = await stop([chair]);
+
+    expect(some.changed.map(({ productId }) => productId)).toEqual([lamp]);
+    expect(some.notSoldOut).toEqual([chair]);
+    expect(none).toEqual({ changed: [], notSoldOut: [chair] });
+  });
+
+  it('counts a sold-out product whose orders are already stopped as done', async () => {
+    const lamp = await productIn();
+    await stop([lamp]);
+
+    const again = await stop([lamp]);
+
+    expect(again).toEqual({
+      changed: [{ productId: lamp, title: 'Lamp', allowOutOfStockOrders: false }],
+      notSoldOut: [],
+    });
+  });
+
+  it('answers nothing done and nothing left out when the store has no sold-out product', async () => {
+    await productIn(scopeA, 'Chair', false);
+
+    expect(await stop([])).toEqual({ changed: [], notSoldOut: [] });
+  });
+
+  it('says nothing of an id that is unknown, malformed or of another store or business, sold out or not', async () => {
+    // Arrange
     const foreign = await productIn(scopeB, 'Foreign lamp');
+    const elsewhere = [
+      foreign,
+      await productIn(scopeB, 'Foreign chair', false),
+      await productIn(scopeA2, 'Other store lamp'),
+      await productIn(scopeA2, 'Other store chair', false),
+    ];
 
     // Act
-    const stopped = await stop([chair, foreign, 'abc']);
+    const stopped = await stop([...elsewhere, '999999', 'abc']);
 
     // Assert
-    expect(stopped).toEqual([]);
+    expect(stopped).toEqual({ changed: [], notSoldOut: [] });
     const foreignSettings = await world.settings.findByProduct(world.ctxOf(scopeB), scopeB, foreign);
     expect(foreignSettings?.allowOutOfStockOrders).toBe(true);
   });
@@ -187,9 +218,9 @@ describe('SoldOutService', () => {
 
     // Assert
     expect(world.transactions).toBe(before + 2);
-    expect(stopped).toHaveLength(CATALOG_MAX_PAGE_SIZE + 1);
+    expect(stopped.changed).toHaveLength(CATALOG_MAX_PAGE_SIZE + 1);
     expect(world.events).toHaveLength(CATALOG_MAX_PAGE_SIZE + 1);
-    expect(stopped.every((product) => !product.allowOutOfStockOrders)).toBe(true);
+    expect(stopped.changed.every((product) => !product.allowOutOfStockOrders)).toBe(true);
   });
 
   it('refuses stop orders with more than 100 ids at the boundary (D2141)', () => {

@@ -250,7 +250,7 @@ api_post "$CQ" "$second_store" "$(cart_body "$fr_variant" 1)"; expect_status "fr
 assert_js "free delivery" 'b.delivery.freeShipping===true&&b.delivery.price===0&&b.total===b.subtotal-b.discountTotal' "$work/b"
 emit_post "$f" "The French store, under a free-delivery offer: delivery 0" "$CQ"
 api_post "$CQ" "$demo_store" "$(cart_body "$en_variant" 1)"; expect_status "foreign variant" 200
-assert_js "foreign variant" "b.available===false&&b.unavailableVariantIds.includes('$en_variant')&&b.quoteToken===null&&!/\\b(3200|3900)\\b/.test(JSON.stringify(b))" "$work/b"
+assert_js "foreign variant" "b.available===false&&b.lineProblems.some((p)=>p.variantId==='$en_variant'&&p.reason==='not-available')&&b.quoteToken===null&&!/\\b(3200|3900)\\b/.test(JSON.stringify(b))" "$work/b"
 emit_post "$f" "Another store's variant (the English store's), signed for the Arabic store: unavailable, no price, no token" "$CQ"
 api_post "$CQ" "$demo_store" "$(vars "{lines:[{variantId:'$ar_variant',quantity:1}],phone:'$LANDLINE'}")"; expect_status "landline" 400
 assert_js "landline" 'typeof b.code==="string"' "$work/b"

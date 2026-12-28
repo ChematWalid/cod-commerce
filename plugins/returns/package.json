@@ -23,6 +23,7 @@
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
+    "@cod/plugin-tracking": "workspace:*",
     "@cod/shared": "workspace:*",
     "@lingui/react": "5.9.5",
     "@nestjs/common": "12.4.0",
@@ -36,7 +37,6 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
-    "@cod/plugin-tracking": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",

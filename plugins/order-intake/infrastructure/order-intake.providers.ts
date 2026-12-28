@@ -22,9 +22,11 @@ import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
 import { CodOrderReturnsReader } from './cod-order-returns.reader';
+import { CodOrderGoodsWriter } from './cod-order-goods.writer';
 import { CodOrderReturnsWriter } from './cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
+import { CatalogOrderableProducts } from './catalog-orderable-products.adapter';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
 import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
@@ -57,6 +59,7 @@ import { OrderDbConflictSignals } from './order-db-conflict.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
+import { CodPayments } from './vendure/cod-payments';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { OrderSamples } from './order-samples.repository';
 import { BuyerOrders } from './buyer-orders.reader';
@@ -87,6 +90,7 @@ const ADAPTERS: Provider[] = [
   BuyerOrders,
   CodOrderListRepository,
   TenancyStoreCarrier,
+  CatalogOrderableProducts,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
@@ -99,7 +103,9 @@ const ADAPTERS: Provider[] = [
   CodOrderAssignmentReader,
   CodOrderCarrierWriter,
   CodOrderTrackingWriter,
+  CodPayments,
   CodOrderReturnsReader,
+  CodOrderGoodsWriter,
   CodOrderReturnsWriter,
   CodOrderCopyReader,
   CodOrderDispatchReader,
@@ -150,6 +156,7 @@ const TRANSACTION_PORTS = {
   events: OutboxOrderPlaced,
   abandoned: PgAbandonedCheckoutWriter,
   carriers: TenancyStoreCarrier,
+  products: CatalogOrderableProducts,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {

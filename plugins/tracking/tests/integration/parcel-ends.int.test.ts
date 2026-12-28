@@ -1,65 +1,19 @@
 import { OutboxService } from '@cod/plugin-platform-outbox';
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { BusinessFixture } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
-import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
-import { untilSessionsWaitOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { ParcelEndBackfill } from '../../infrastructure/parcel-end-backfill';
 import { ParcelEndEntity } from '../../infrastructure/parcel-end.entity';
 import { ParcelEndRepository } from '../../infrastructure/parcel-end.repository';
-import { ApplyParcelEventService, type ParcelEventInput, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
+import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
+import { type EndedParcel, parcelEndsKit } from './parcel-ends-kit';
 
 const suite = dispatchSuite(1014, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
 const kit = dispatchKit(suite);
-const { aParcel } = parcelsOf(kit);
-const ANY_STATEMENT = '';
-
-const dispatched = async (kind: 'finds' | 'neither' = 'finds') => {
-  const made = await aParcel(kind, answering({ awaitingValidation: false }));
-  await kit.run(made.parcelId);
-  return made;
-};
-type Made = Awaited<ReturnType<typeof dispatched>>;
-
-const hear = async (parcelId: string, event: Partial<ParcelEventInput>, business?: BusinessFixture) =>
-  suite.app.get(ApplyParcelEventService).apply(await kit.api().scopeOf(business ?? suite.fixtures.a), {
-    parcelId,
-    eventKey: `key-${event.status ?? 'raw'}`,
-    occurredAt: new Date(),
-    status: 'in-transit',
-    rawStatus: 'En route',
-    source: 'carrier',
-    ...event,
-  });
-
-const endsOf = (parcelId: string) => kit.api().sql('SELECT * FROM parcel_end WHERE "parcelId" = $1', [parcelId]);
-const orderEndOf = async ({ order }: Made) => (await kit.orderRowOf(order))['endId'];
-const heardEndsOf = async ({ order }: Made) =>
-  (
-    await kit.api().sql<{ to: string; endId: unknown }>(
-      `SELECT payload->>'to' AS "to", payload->'endId' AS "endId" FROM outbox_event
-         WHERE topic = 'parcel.status_changed' AND "aggregateId" = $1 ORDER BY id`,
-      [order.codOrderId],
-    )
-  ).map(({ to, endId }) => [to, endId]);
-
-async function atOnce<T>({ order }: Made, works: readonly (() => Promise<T>)[]): Promise<T[]> {
-  const holder = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-  await holder.startTransaction();
-  await holder.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
-  const working = Promise.all(works.map((work) => work()));
-  try {
-    await untilSessionsWaitOnALock(suite.app, ANY_STATEMENT, works.length);
-  } finally {
-    await holder.commitTransaction();
-    await holder.release();
-  }
-  return working;
-}
+const { dispatched, hear, endsOf, orderEndOf, heardEndsOf, atOnce, endedByOldVersion } = parcelEndsKit(suite, kit);
+type Made = EndedParcel;
 
 describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeAll(() => {
@@ -95,6 +49,8 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       endedAt: occurredAt,
       source,
       stageBefore: 'in-transit',
+      reason: null,
+      afterCorrectionId: null,
       ...said,
     });
     expect(await heardEndsOf(made)).toEqual([
@@ -146,13 +102,6 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
 });
 
 describe('a parcel ended by a version without recorded ends', { timeout: TEST_TIMEOUT_MS }, () => {
-  const endedByOldVersion = async () => {
-    const made = await dispatched();
-    await hear(made.parcelId, { status: 'delivered' });
-    await kit.api().sql('DELETE FROM parcel_end WHERE "parcelId" = $1', [made.parcelId]);
-    await kit.api().sql('UPDATE cod_order SET "endId" = NULL WHERE id = $1', [made.order.codOrderId]);
-    return made;
-  };
   const markStaffEnd = ({ parcelId }: Made) =>
     kit.api().sql(`UPDATE parcel_event SET source = 'staff' WHERE "parcelId" = $1`, [parcelId]);
   const backfill = () => suite.app.get(ParcelEndBackfill).run();
@@ -163,14 +112,22 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
     expect(await orderEndOf(made)).toBe(ends[0]?.['id']);
   };
 
-  it('is contradicted: its end is recorded on the spot, and disputed when staff said it', async () => {
+  const expectCorrected = async (made: Made) => {
+    const ends = await endsOf(made.parcelId);
+    expect(ends).toMatchObject([
+      { end: 'delivered', source: 'staff', stageBefore: 'to-desk' },
+      { end: 'returned', source: 'carrier', stageBefore: 'to-desk' },
+    ]);
+    expect(await orderEndOf(made)).toBe(ends[1]?.['id']);
+  };
+
+  it('is contradicted: its end is recorded on the spot, and corrected when staff said it', async () => {
     const made = await endedByOldVersion();
     await markStaffEnd(made);
 
-    expect(await contradict(made)).toBe('after-terminal');
+    expect(await contradict(made)).toBe('corrected');
 
-    await expectOneEnd(made);
-    expect(await kit.rowOf(made.parcelId)).toMatchObject({ disputedAt: expect.any(Date) as Date });
+    await expectCorrected(made);
   });
 
   it('gets one end however often the backfill runs', async () => {
@@ -190,7 +147,7 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
 
     await atOnce<unknown>(made, [backfill, () => contradict(made)]);
 
-    await expectOneEnd(made);
+    await expectCorrected(made);
   });
 
   it('is passed over when its history tells no end, and the next parcel gets its own', async () => {

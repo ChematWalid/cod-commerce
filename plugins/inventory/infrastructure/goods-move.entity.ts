@@ -35,6 +35,9 @@ export class GoodsMoveEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 
+  @Column({ type: 'integer', default: 0 })
+  shelfCounts!: number;
+
   @ManyToOne(() => StockMovement, { nullable: false })
   @JoinColumn({ name: 'movementId' })
   movement?: StockMovement;

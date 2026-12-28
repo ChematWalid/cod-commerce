@@ -18,6 +18,7 @@ export interface OrderSample {
   readonly attribution: Attribution | null;
   readonly formMs: number | null;
   readonly status: string;
+  readonly lostAt: Date | null;
 }
 
 /** Which of a store's orders to read: the newest `limit` created at or after `since`. */
@@ -52,6 +53,7 @@ export class OrderSamples {
         attribution: true,
         formMs: true,
         status: true,
+        lostAt: true,
       },
       where: { storeId, createdAt: MoreThanOrEqual(query.since) },
       order: { createdAt: 'DESC' },

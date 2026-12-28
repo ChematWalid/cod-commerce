@@ -26,15 +26,18 @@ describe('client history by the order phone (P4.S3 Task 8, D4305)', () => {
 
   it("counts the same phone per business: A's orders to A, B's to B, across A's stores", async () => {
     // Arrange
-    const [first, delivered, returned, cancelled] = [
+    const [first, delivered, returned, cancelled, lost] = [
       await kit.place(storeA()),
       await kit.place(a().stores[1]),
+      await kit.place(storeA()),
       await kit.place(storeA()),
       await kit.place(storeA()),
     ];
     await setStatus(delivered.codOrderId, 'Delivered');
     await setStatus(returned.codOrderId, 'Returned');
     await setStatus(cancelled.codOrderId, 'Cancelled');
+    await setStatus(lost.codOrderId, 'Returned');
+    await kit.http().sql('UPDATE cod_order SET "lostAt" = now() WHERE id = $1', [lost.codOrderId]);
     const inB = await kit.place(b().stores[0]);
 
     // Act
@@ -45,7 +48,7 @@ describe('client history by the order phone (P4.S3 Task 8, D4305)', () => {
 
     // Assert
     const countsOf = (h: Record<string, unknown>) => [h['delivered'], h['returned'], h['cancelled']];
-    expect(Number(forA['orders'])).toBeGreaterThanOrEqual(4);
+    expect(Number(forA['orders'])).toBeGreaterThanOrEqual(5);
     expect(countsOf(forA)).toEqual([1, 1, 1]);
     const idsOfA = (forA['latest'] as { id: string }[]).map((order) => order.id);
     expect(idsOfA).toEqual(expect.arrayContaining([first.codOrderId, delivered.codOrderId]));

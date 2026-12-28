@@ -16,6 +16,7 @@ export const ORDER_OPS_ERROR_CODES = {
   GOODS_ARRIVED: 'order-ops.goods-arrived',
   PARCEL_LIVE: 'order-ops.parcel-live',
   SHIPMENT_CHANGED: 'order-ops.shipment-changed',
+  ORDER_ENDED: 'order-ops.order-ended',
   /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */
   MOVE_CONFLICT: 'order-ops.move-conflict',
   /** The order's channels belong to more than one store, so its read-model row is ambiguous. */
@@ -138,6 +139,7 @@ export const ORDER_EVENT_ARCHIVE_PENDING_REASON = 'archive target not built (ADR
 export const DEFAULT_ORDER_SETTINGS = {
   requireCancelReason: false,
   useLabelStatuses: false,
+  carrierSilenceDays: null,
   suggestedSeededAt: null,
 } as const;
 

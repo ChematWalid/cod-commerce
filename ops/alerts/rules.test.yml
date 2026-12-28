@@ -2210,6 +2210,27 @@ tests:
         alertname: StockEventsFailing
         exp_alerts: []
 
+  - name: ParcelOrderNotReopened notifies at the first order left behind by a correction
+    interval: 1m
+    input_series:
+      - series: 'parcel_orders_not_reopened_total'
+        values: '0x10 1x100'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelOrderNotReopened
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ParcelOrderNotReopened
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An order did not follow its corrected parcel
+              description: 'The parcel is on its way again, its order still ended. See docs/ops/runbook.md "Tracking".'
+      - eval_time: 90m
+        alertname: ParcelOrderNotReopened
+        exp_alerts: []
+
   - name: ParcelLabelsFailing notifies when a job runs out of tries
     interval: 1m
     input_series:

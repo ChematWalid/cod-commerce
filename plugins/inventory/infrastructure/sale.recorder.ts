@@ -17,9 +17,9 @@ import { GoodsMoveEntity } from './goods-move.entity';
 const RECORD_MOVES_SQL = `
   INSERT INTO goods_move
     ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units", "isCounted",
-     "countedVariantId", "unitCost")
+     "countedVariantId", "unitCost", "shelfCounts")
   SELECT o."businessId", o."storeId", m.id, o.id, m."productVariantId", $3::int, -m.quantity,
-    item.id IS NOT NULL, item."variantId", item."unitCost"
+    item.id IS NOT NULL, item."variantId", item."unitCost", COALESCE(item."shelfCounts", 0)
   FROM stock_movement m
   JOIN order_line line ON line.id = m."orderLineId"
   JOIN cod_order o ON o."orderId" = line."orderId"

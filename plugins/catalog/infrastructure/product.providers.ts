@@ -35,9 +35,8 @@ import {
   PRODUCT_PORTS,
   PRODUCT_SEARCH,
   PRODUCT_SETTINGS_REPOSITORY,
+  SALE_STATES,
   SELL_PAST_STOCK,
-  SOLD_OUT_SOURCE,
-  SOLD_OUT_SOURCE_REGISTRAR,
   STORE_SETTINGS,
   TAG_REPOSITORY,
   TAXONOMY_LOCK,
@@ -46,17 +45,14 @@ import {
 import { CatalogReadService } from '../application/catalog-read.service';
 import { CollectionOptionsService } from '../application/collection-options.service';
 import { SoldOutService } from '../application/sold-out.service';
-import { SoldOutSourceRegistry } from '../application/sold-out-source.registry';
 import { UpdateProductService } from '../application/update-product.service';
 import { WritePackValuesService } from '../application/write-pack-values.service';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
-import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
 import { CatalogSellPastStock } from './catalog-sell-past-stock';
 import { CollectionMembershipRegistry, registrarOf } from './collection-membership-registry';
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
 import { OutboxProductEvents } from './product-changed.outbox';
-import { SettingsFlagSoldOutSource } from './settings-flag-sold-out.source';
 import { SnowflakeCatalogIdGenerator } from './snowflake-id.generator';
 import { TenancyStoreSettings } from './tenancy-store-settings.adapter';
 import { TransactionAdapter } from './transaction.adapter';
@@ -77,7 +73,9 @@ import { VendureOptionSync } from './vendure-option-sync';
 import { VendureProductCatalog } from './vendure-product-catalog.adapter';
 import { VendureProductLookup } from './vendure-product-lookup.adapter';
 import { VendureProductStructure } from './vendure-product-structure';
+import { VendureProductPages } from './vendure-product-pages';
 import { VendureProductSearch } from './vendure-product-search.adapter';
+import { VendureSaleStates } from './vendure-sale-states.query';
 import { VendureVariantSync } from './vendure-variant-sync.adapter';
 
 const SYSTEM_CLOCK: ClockPort = { now: () => new Date() };
@@ -107,7 +105,7 @@ export const PORT_TOKEN_OF = {
   taxonomyLock: TAXONOMY_LOCK,
   mediaLock: MEDIA_LOCK,
   orderManagers: ORDER_MANAGER_CHECK_REGISTRAR,
-  soldOut: SOLD_OUT_SOURCE,
+  saleStates: SALE_STATES,
   stores: STORE_SETTINGS,
 } as const satisfies Record<keyof ProductPorts, symbol>;
 
@@ -126,6 +124,7 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   VendureVariantSync,
   DefaultChannelExit,
   PgProductLock,
+  VendureProductPages,
   VendureProductStructure,
   { provide: PRODUCT_CATALOG, useClass: VendureProductCatalog },
   { provide: PRODUCT_LOOKUP, useClass: VendureProductLookup },
@@ -145,14 +144,7 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: MEDIA_LOCK, useClass: PgMediaLock },
   // One registry for the module: team registers its check on it, the use cases read it (D2114, D2137).
   { provide: ORDER_MANAGER_CHECK_REGISTRAR, useClass: OrderManagerCheckRegistry },
-  // The manual sold-out flag until stock exists; P6.S1 registers its stock source on the registrar instead (D2107).
-  {
-    provide: SOLD_OUT_SOURCE,
-    useFactory: (settings: ProductSettingsRepositoryPort) =>
-      new SoldOutSourceRegistry(new SettingsFlagSoldOutSource(settings)),
-    inject: [PRODUCT_SETTINGS_REPOSITORY],
-  },
-  { provide: SOLD_OUT_SOURCE_REGISTRAR, useExisting: SOLD_OUT_SOURCE },
+  { provide: SALE_STATES, useClass: VendureSaleStates },
   { provide: STORE_SETTINGS, useClass: TenancyStoreSettings },
   {
     provide: ID_GENERATOR,

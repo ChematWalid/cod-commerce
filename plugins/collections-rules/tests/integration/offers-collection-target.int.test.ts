@@ -5,6 +5,7 @@ import {
   type OperationContext,
   PricingService,
   type StoreScope,
+  STAFF_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type OfferInput, PRICING_ERROR_CODES, toBusinessId, toStoreId } from '@cod/shared';
@@ -86,13 +87,16 @@ async function offerCountIn(business: BusinessFixture, store: StoreFixture): Pro
 }
 
 async function subtotalOf(business: BusinessFixture, store: StoreFixture, variantId: string): Promise<number> {
-  const quote = await suite.kit.app
-    .get(PricingService)
-    .quoteForScope(await contextOf(store), scopeOf(business, store), {
+  const quote = await suite.kit.app.get(PricingService).quoteForScope(
+    await contextOf(store),
+    scopeOf(business, store),
+    {
       channel: 'storefront',
       lines: [{ variantId, quantity: 1 }],
       destination: { provinceCode: '16', stopdesk: false },
-    });
+    },
+    STAFF_QUOTE_OPTIONS,
+  );
   return quote.subtotal;
 }
 

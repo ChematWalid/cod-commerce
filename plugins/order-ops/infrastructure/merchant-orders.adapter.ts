@@ -54,7 +54,7 @@ export class MerchantOrders implements OrderCopyPort, OrderPlacerPort {
       total: quote.total,
       shipping: quote.delivery.price,
       discounts: quote.discountTotal,
-      unavailableVariantIds: quote.unavailableVariantIds,
+      unavailableVariantIds: quote.lineProblems.map(({ variantId }) => variantId),
       packProblems: quote.packProblems,
       deliveryPriced: quote.delivery.resolved,
     };

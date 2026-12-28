@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { holdRefusalOf } from '../../domain/hold-refusal';
 import { aQuote } from '../support/intake-fixtures';
 
-const problem = (reason: PackProblem['reason']): PackProblem => ({ variantId: '90', reason });
+const problem = <Reason extends PackProblem['reason']>(reason: Reason) => ({ variantId: '90', reason });
 
 describe('why a held order cannot be released', () => {
   it.each([
-    ['a line is gone', { unavailableVariantIds: ['7'], packProblems: [problem('pack-changed')] }, 'cart_unavailable'],
+    [
+      'a line is gone',
+      { lineProblems: [problem('not-available')], packProblems: [problem('pack-changed')] },
+      'cart_unavailable',
+    ],
     ['a pack changed', { packProblems: [problem('pack-changed')] }, 'pack_changed'],
     ['a pack now has a choice to make', { packProblems: [problem('choice-needed')] }, 'pack_changed'],
     ['nothing can be packed', { packProblems: [problem('not-available')] }, 'cart_unavailable'],

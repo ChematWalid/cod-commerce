@@ -7,12 +7,14 @@ import { packGoodsKit, packLine } from '../../../order-intake/tests/integration/
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { labelledItemsOf } from '../../../tracking/tests/integration/label-reads-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { returnStockKit } from './return-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 
 const suite = orderStockSuite(926);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
-const kit = orderStockKit(suite, dispatching, orders);
+const books = orderStockKit(suite, dispatching, orders);
+const kit = { ...books, ...returnStockKit(suite, dispatching, books) };
 const stock = stockApiKit(dispatching);
 const goods = packGoodsKit(suite);
 
@@ -46,7 +48,7 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
       [codOrderId],
     );
   const journalOf = ({ codOrderId }: ConfirmedOrder) =>
-    kit.sql(
+    kit.sql<Record<string, unknown>>(
       `SELECT "variantId"::text AS "variantId", "itemName", reason, quantity, "unitCost" FROM inventory_movement
        WHERE "codOrderId" = $1 ORDER BY "recordedAt", id`,
       [codOrderId],
@@ -96,6 +98,31 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.totalsOf()).toEqual(before);
     for (const variantId of [shirt, cap]) await kit.expectBooksToAgree(variantId);
     await goods.expectStockMatchesUnits(order.codOrderId);
+  });
+
+  it('a lost pack loses the products inside it, by name, and never the pack', async () => {
+    const { shirt, cap, order } = await twoPacksAndAShirt('Lost');
+    const parcelId = await kit.handed(order);
+    await kit.consume(order);
+
+    await kit.markLost(parcelId);
+    await kit.consume(order);
+    await kit.consume(order);
+
+    expect((await journalOf(order)).filter((moved) => moved['reason'] === 'parcel_lost')).toEqual([
+      { variantId: shirt, itemName: named('Lost shirt'), reason: 'parcel_lost', quantity: 3, unitCost: 900 },
+      { variantId: cap, itemName: named('Lost cap'), reason: 'parcel_lost', quantity: 2, unitCost: 400 },
+    ]);
+    for (const variantId of [shirt, cap]) await kit.expectBooksToAgree(variantId);
+
+    await kit.correctEnd(order, 'on_the_way');
+    await kit.consume(order);
+
+    expect((await journalOf(order)).filter((moved) => moved['reason'] === 'parcel_lost_reversed')).toMatchObject([
+      { variantId: shirt, quantity: 3 },
+      { variantId: cap, quantity: 2 },
+    ]);
+    for (const variantId of [shirt, cap]) await kit.expectBooksToAgree(variantId);
   });
 
   it("the carrier is told the products, and the label lists them under the pack's name", async () => {

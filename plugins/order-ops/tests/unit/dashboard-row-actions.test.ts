@@ -22,6 +22,7 @@ const ROW: OrderListRowDto = {
   status: 'Pending',
   customStatusId: null,
   isDuplicate: false,
+  isLost: false,
   standing: null,
   buyerOrdersBefore: 0,
   assigneeId: null,

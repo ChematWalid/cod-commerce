@@ -1,10 +1,4 @@
-import {
-  type AddonPlacement,
-  type Quote,
-  type QuoteRequest,
-  type QuoteRequestInput,
-  quoteRequestSchema,
-} from '@cod/shared';
+import type { AddonPlacement, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
 import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -14,19 +8,22 @@ import { asNewBuyer } from '../domain/engine/new-buyer';
 import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain/engine/order-usage';
 import { priceCart } from '../domain/engine/pipeline';
 import type { PricedQuote } from '../domain/engine/priced-quote';
-import { InvalidQuoteRequestError, NoActiveStoreError } from '../domain/errors';
+import { NoActiveStoreError } from '../domain/errors';
 import type { AcceptedContents } from '../domain/pack-contents';
 import type { ActiveStorePort } from '../domain/ports/active-store.port';
+import type { LineStockPort } from '../domain/ports/line-stock.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
 import { cartProblemsOf, type ContentsCheck } from './cart-problems';
+import { lineProblemsOf, notAvailable } from './line-problems';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
 import { type EvaluatedCart, isOrderable, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
-import type { QuoteSigner, TokenCart } from './quote-signer';
+import { parseRequest, tokenCartOf } from './quoted-request';
+import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
 
 /** What the pricing use case is built from. */
@@ -36,6 +33,7 @@ export interface PricingServiceDeps {
   readonly snapshots: PricingSnapshotSource;
   readonly signer: QuoteSigner;
   readonly kinds: OfferKindRegistry;
+  readonly stock: LineStockPort;
   readonly signals: PricingSignalsPort;
 }
 
@@ -56,6 +54,7 @@ export interface ScopedQuoteOptions {
    */
   readonly buyerHistory?: BuyerHistoryMode;
   readonly acceptedContents?: readonly AcceptedContents[];
+  readonly orderedBy: 'buyer' | 'staff';
 }
 
 export type { BuyerHistoryMode } from '../domain/buyer-history-mode';
@@ -65,8 +64,7 @@ export interface QuoteVerifyOptions {
   readonly at?: Date;
 }
 
-/** Checkout's options: the add-ons of the order form. */
-const CHECKOUT: ScopedQuoteOptions = { addonPlacement: 'order_form' };
+export const STAFF_QUOTE_OPTIONS: ScopedQuoteOptions = { addonPlacement: 'order_form', orderedBy: 'staff' };
 
 /**
  * The options of a quote anyone may ask for a phone (the storefront's public cart quote, D3317): the order-form add-ons
@@ -75,6 +73,7 @@ const CHECKOUT: ScopedQuoteOptions = { addonPlacement: 'order_form' };
 export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
   addonPlacement: 'order_form',
   buyerHistory: 'assume_new_buyer',
+  orderedBy: 'buyer',
 };
 
 /** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
@@ -96,21 +95,8 @@ interface PricedCart {
   readonly quote: Quote;
 }
 
-/** The request parsed: phone in E.164, unknown keys such as a body `storeId` stripped (D2408, D2418). */
-function parseRequest(raw: QuoteRequestInput): QuoteRequest {
-  const parsed = quoteRequestSchema.safeParse(raw);
-  if (!parsed.success) throw new InvalidQuoteRequestError();
-  return parsed.data;
-}
-
-const tokenCartOf = (request: QuoteRequest): TokenCart => ({
-  channel: request.channel,
-  lines: request.lines,
-  destination: request.destination ?? null,
-  codes: request.codes ?? [],
-  phone: request.phone ?? null,
-  addons: request.addons,
-});
+const quoteOfChange = ({ priced, unavailableVariantIds, packProblems }: EvaluatedCart): Quote =>
+  unsignedQuoteOf(priced, unavailableVariantIds.map(notAvailable), packProblems);
 
 /**
  * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). Each
@@ -125,8 +111,8 @@ export class PricingService {
   constructor(private readonly deps: PricingServiceDeps) {}
 
   /**
-   * The quote of `request` in `scope` (D2425: without a token when a line is unavailable), pricing the add-ons of
-   * `options.addonPlacement` (D2506; the order form unless a trusted caller asks for the thank-you page).
+   * The quote of `request` in `scope` (D2425: without a token when a line has a problem), pricing the add-ons of
+   * `options.addonPlacement` (D2506).
    *
    * @throws {@link NoActiveStoreError} when `ctx` is not on `scope`'s channel.
    * @throws {@link InvalidQuoteRequestError} when the request breaks its schema.
@@ -136,7 +122,7 @@ export class PricingService {
     ctx: OperationContext,
     scope: StoreScope,
     request: QuoteRequestInput,
-    options: ScopedQuoteOptions = CHECKOUT,
+    options: ScopedQuoteOptions,
   ): Promise<Quote> {
     await this.assertChannel(ctx, scope);
     const knowsBuyer = Boolean(request.phone) && options.buyerHistory !== 'assume_new_buyer';
@@ -202,17 +188,17 @@ export class PricingService {
     const next = parseRequest(input.next);
     const ownBuyer = (next.phone ?? null) === (current.phone ?? null);
     const before = await this.evaluate(ctx, scope, current, {
-      options: CHECKOUT,
+      options: STAFF_QUOTE_OPTIONS,
       release: { ...usage, ownBuyer: true },
       contents: 'history',
     });
     const { acceptedContents } = input;
     const after = await this.evaluate(ctx, scope, next, {
-      options: { ...CHECKOUT, acceptedContents },
+      options: { ...STAFF_QUOTE_OPTIONS, acceptedContents },
       release: { ...usage, ownBuyer },
       contents: 'checked',
     });
-    const [beforeQuote, afterQuote] = [unsignedQuoteOf(before), unsignedQuoteOf(after)];
+    const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
     if (!isOrderable(before) || !isOrderable(after)) {
       const refused = [...before.unavailableVariantIds, ...after.unavailableVariantIds];
       return {
@@ -233,7 +219,7 @@ export class PricingService {
     };
   }
 
-  /** Parse → price → sign when every line is available (D2412, D2425). */
+  /** Parse → price → sign when no line has a problem (D2412, D2425). */
   private async price(
     ctx: OperationContext,
     scope: StoreScope,
@@ -247,7 +233,14 @@ export class PricingService {
       contents: 'checked',
     });
     const { priced } = evaluated;
-    if (!isOrderable(evaluated)) return { priced, quote: unsignedQuoteOf(evaluated) };
+    const problems = await lineProblemsOf(ctx, scope, evaluated, {
+      stock: this.deps.stock,
+      orderedBy: options.orderedBy,
+    });
+    const { packProblems } = evaluated;
+    if (problems.length + packProblems.length > 0) {
+      return { priced, quote: unsignedQuoteOf(priced, problems, packProblems) };
+    }
     const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request), options.buyerHistory ?? 'read');
     const expiresAt = new Date(signed.expiresAt * MS_PER_SECOND).toISOString();
     return { priced, quote: { ...publicQuoteOf(priced), quoteToken: signed.token, expiresAt } };

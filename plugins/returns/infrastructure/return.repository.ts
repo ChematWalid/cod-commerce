@@ -57,8 +57,16 @@ export class ReturnRepository implements ReturnsStore {
   }
 
   async claim(scope: TenantScope, id: string, { at, actorId, parcelId }: ProcessClaim): Promise<boolean> {
-    const processed = { state: 'processed', processedAt: at, processedById: actorId, parcelId } as const;
+    const by = { processedAt: at, processedById: actorId, parcelId };
+    const processed = { ...by, state: 'processed', conflictAt: null } as const;
     return (await this.records.update(scope, { id, state: 'open' }, processed)) > 0;
+  }
+
+  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]> {
+    const lines = await this.lines.find(scope, { where: { returnId }, order: { id: 'ASC' } });
+    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
+      ...{ productId, variantId, restockQty, damagedQty, missingQty },
+    }));
   }
 
   async addLines(

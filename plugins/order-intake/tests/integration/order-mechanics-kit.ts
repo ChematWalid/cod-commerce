@@ -99,6 +99,20 @@ export async function buildThroughWriter(
   return writer.arrangeOrder(tx, await writer.openOrder(tx, lines), { ...request, customerId });
 }
 
+const STOP_ORDERS_SQL = `
+INSERT INTO catalog_product_settings ("id", "businessId", "storeId", "productId", "isFragile", "allowParcelOpening",
+  "allowOutOfStockOrders", "soldOut", "quantityRulesEnabled", "quantityMin", "quantityStep", "orderManagerIds",
+  "customAttributes", "createdAt", "updatedAt")
+SELECT variant.id, $2, $3, variant."productId", false, false, false, $4, false, 1, 1, '{}', '[]', now(), now()
+FROM product_variant variant WHERE variant.id = $1`;
+
+export const stopOrdersOf = (
+  app: INestApplicationContext,
+  { business, store }: { readonly business: BusinessFixture; readonly store: StoreFixture },
+  variantId: string,
+  soldOut = false,
+): Promise<unknown> => sqlOf(app)(STOP_ORDERS_SQL, [variantId, business.businessId, store.id, soldOut]);
+
 /** What an intake-like run did: the order it built, and whether the request context it started from was marked. */
 export interface WriterRun {
   readonly built: BuiltOrder;

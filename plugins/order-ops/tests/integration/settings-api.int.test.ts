@@ -74,7 +74,10 @@ describe('order-ops settings over REST', () => {
     // Assert
     expect(created.status).toBe(201);
     expect(fieldsOf(created)).toMatchObject({ name: 'by editor', color: 'blue', askForNote: false, archived: false });
-    expect(saved).toEqual({ status: 200, body: { requireCancelReason: true, useLabelStatuses: false } });
+    expect(saved).toEqual({
+      status: 200,
+      body: { requireCancelReason: true, useLabelStatuses: false, carrierSilenceDays: null },
+    });
     expect(reads.map((answer) => answer.status)).toEqual([403, 403, 403]);
     expect(await kit.activityCount(fixtures.a, ACTIVITY_ACTIONS.ORDER_SETTINGS_UPDATED)).toBe(1);
   });
@@ -225,8 +228,8 @@ describe('order-ops settings over REST', () => {
     const statuses = rowsOf(await kit.rest('GET', '/custom-status'));
 
     // Assert
-    expect(before.body).toEqual({ requireCancelReason: false, useLabelStatuses: false });
-    expect(after.body).toEqual({ requireCancelReason: false, useLabelStatuses: true });
+    expect(before.body).toEqual({ requireCancelReason: false, useLabelStatuses: false, carrierSilenceDays: null });
+    expect(after.body).toEqual({ requireCancelReason: false, useLabelStatuses: true, carrierSilenceDays: null });
     expect(statuses.map((row) => [row['name'], row['kind']])).toEqual([['Shown', 'label']]);
   });
 });

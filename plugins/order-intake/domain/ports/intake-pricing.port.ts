@@ -2,7 +2,7 @@ import type { Quote, QuoteRequestInput } from '@cod/shared';
 import type { IntakeScope, TokenVerdict } from '../intake';
 import type { OperationContext } from './operation-context.port';
 
-export type IntakePricingMode = 'read' | 'assume_new_buyer' | 'release_hold';
+export type IntakePricingMode = 'read' | 'assume_new_buyer' | 'staff' | 'release_hold';
 
 /** A token to check against the cart it claims to sign, in the signed store, at `at` when not now (D3424). */
 export interface TokenCheck {

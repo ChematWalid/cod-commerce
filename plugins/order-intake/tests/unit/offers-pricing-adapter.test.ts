@@ -3,6 +3,7 @@ import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { OtelIntakeFlowMeter } from '../../infrastructure/intake-flow.signals';
+import { aQuote } from '../support/intake-fixtures';
 import { OffersIntakePricing } from '../../infrastructure/offers-pricing.adapter';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -37,6 +38,27 @@ function adapter(): OffersIntakePricing {
   const pricing = { verifyQuoteSignature: () => ({ ok: true, payload: PAYLOAD, historyPriced: true }) };
   return new OffersIntakePricing(pricing as unknown as PricingService, new OtelIntakeFlowMeter());
 }
+
+describe('who a quote is for', () => {
+  it.each([
+    ['read', 'buyer'],
+    ['assume_new_buyer', 'buyer'],
+    ['staff', 'staff'],
+    ['release_hold', 'staff'],
+  ] as const)('a %s quote is ordered by %s', async (mode, orderedBy) => {
+    const quoteForScope = vi.fn(() => Promise.resolve(aQuote()));
+    const pricing = new OffersIntakePricing({ quoteForScope } as unknown as PricingService, new OtelIntakeFlowMeter());
+
+    await pricing.quote(asOperationContext({}), SCOPE, { lines: [] } as never, mode);
+
+    expect(quoteForScope).toHaveBeenCalledWith(
+      expect.anything(),
+      SCOPE,
+      { lines: [] },
+      expect.objectContaining({ orderedBy }),
+    );
+  });
+});
 
 describe('the token check count (issue 552)', () => {
   it.each([
@@ -101,6 +123,7 @@ describe('what a fresh quote asks of the engine', () => {
 
   it.each([
     ['release_hold', [{ variantId: '90', contents }]],
+    ['staff', undefined],
     ['read', undefined],
     ['assume_new_buyer', undefined],
   ] as const)(
@@ -121,7 +144,7 @@ describe('what a fresh quote asks of the engine', () => {
       // Assert
       const options = quoteForScope.mock.calls[0]?.[3] as { acceptedContents?: unknown; buyerHistory?: string };
       expect(options.acceptedContents).toEqual(kept);
-      expect(options.buyerHistory === 'read').toBe(mode !== 'assume_new_buyer');
+      expect(options.buyerHistory === 'assume_new_buyer').toBe(mode === 'assume_new_buyer');
     },
   );
 });

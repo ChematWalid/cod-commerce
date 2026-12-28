@@ -27,7 +27,9 @@ export const CALLER: StockCaller = { scope: { businessId: toBusinessId('7') }, s
 export class StockWorld {
   readonly calls: string[] = [];
   readonly movements: RecordedMovement[] = [];
+  readonly counted: string[] = [];
   readonly activities: StockActivity[] = [];
+  readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
   readonly heldByOrders = new Map<string, number>();
@@ -134,10 +136,12 @@ export class StockWorld {
           return Promise.resolve();
         },
         levelsOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, this.rowOf(id)]))),
-        variantOf: (_scope, id) => Promise.resolve({ productId: '1', isCounted: this.rowOf(id).isCounted }),
+        variantOf: (_scope, id) => Promise.resolve({ productId: `1${id}`, isCounted: this.rowOf(id).isCounted }),
         change: (_scope, id, change) => {
-          this.rowOf(id).onHand = totalAfter(this.rowOf(id).onHand, change);
-          return Promise.resolve();
+          const row = this.rowOf(id);
+          const before = row.onHand - row.allocated;
+          row.onHand = totalAfter(row.onHand, change);
+          return Promise.resolve({ before, after: before + change });
         },
       },
       items: {
@@ -153,6 +157,16 @@ export class StockWorld {
         },
         change: (_caller, id, change) => {
           this.changeItem(id, change);
+          return Promise.resolve();
+        },
+        counted: (_scope, { variantId }, bucket) => {
+          this.counted.push(`${variantId} ${bucket}`);
+          return Promise.resolve();
+        },
+      },
+      storefront: {
+        changed: (_scope, _storeId, productId) => {
+          this.changedProducts.push(productId);
           return Promise.resolve();
         },
       },
@@ -183,8 +197,10 @@ export class StockWorld {
     return new MovementRecorder({
       shelf: this.ports.shelf,
       items: {
+        counted: this.ports.items.counted,
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
+        mended: () => Promise.resolve(),
         changeDamaged: (_scope, { variantId }, change) => {
           const { id, damagedQty } = this.itemOf(variantId);
           this.changeItem(id, { damagedQty: damagedAfter(damagedQty, change) });
@@ -199,6 +215,7 @@ export class StockWorld {
         },
       },
       events: silent,
+      storefront: this.ports.storefront,
       signals: silent,
       nextId: () => String(this.movements.length + 1),
       now: () => new Date(0),

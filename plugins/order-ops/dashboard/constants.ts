@@ -93,6 +93,7 @@ export const STATUS_ROW_TEST_ID = 'order-ops-status-row';
 export const STATUS_EMPTY_TEST_ID = 'order-ops-status-empty';
 export const ADD_STATUS_TEST_ID = 'order-ops-status-add';
 export const STATUS_DIALOG_TEST_ID = 'order-ops-status-dialog';
+export const SILENCE_DAYS_TEST_ID = 'order-ops-silence-days';
 export const LABEL_STATUSES_TEST_ID = 'order-ops-use-label-statuses';
 export const REASON_LIST_TEST_ID = 'order-ops-reason-list';
 export const REASON_ROW_TEST_ID = 'order-ops-reason-row';

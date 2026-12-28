@@ -6,6 +6,7 @@ import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
 import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { CatalogStockProducts } from './catalog-stock-products';
+import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventoryItemRepository } from './inventory-item.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockActivityAdapter } from './stock-activity.adapter';
@@ -23,6 +24,7 @@ type PortDependencies = [
   OpenShipmentsQuery,
   StockRequestKeyRepository,
   VisibleOrdersAdapter,
+  CatalogStorefrontNews,
 ];
 
 export const STOCK_DESK_PROVIDERS: Provider[] = [
@@ -34,7 +36,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
-      ...[products, shelf, items, activity, shipments, requests, visibleOrders]: PortDependencies
+      ...[products, shelf, items, activity, shipments, requests, visibleOrders, storefront]: PortDependencies
     ): StockDeskPorts => ({
       products,
       shelf,
@@ -43,6 +45,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
       shipments,
       requests,
       visibleOrders,
+      storefront,
     }),
     inject: [
       CatalogStockProducts,
@@ -52,6 +55,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
       OpenShipmentsQuery,
       StockRequestKeyRepository,
       VisibleOrdersAdapter,
+      CatalogStorefrontNews,
     ],
   },
   {

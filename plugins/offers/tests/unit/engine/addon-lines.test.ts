@@ -90,7 +90,7 @@ describe('add-on requests: availability and token', () => {
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: ADDON_ID, variantId: '21', reason: 'unavailable' }]);
-    expect(quote).toMatchObject({ available: true, unavailableVariantIds: [], subtotal: 4_900 });
+    expect(quote).toMatchObject({ available: true, lineProblems: [], subtotal: 4_900 });
   });
 
   it('never prices a pack an offer still names, and prices the other add-on of the offer', () => {

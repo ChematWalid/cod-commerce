@@ -72,7 +72,7 @@ export interface CodOrderHistoryRow {
 /** The buyer of one order: their orders across the business by state, and the latest the caller may list (D4305). */
 export interface CodOrderPhoneHistory {
   readonly phoneE164: string;
-  readonly byStatus: readonly { readonly status: CodOrderState; readonly count: number }[];
+  readonly byStatus: readonly { readonly status: CodOrderState; readonly isLost: boolean; readonly count: number }[];
   readonly latest: readonly CodOrderHistoryRow[];
 }
 
@@ -189,10 +189,12 @@ export class CodOrderReader {
     const { phoneE164 } = order;
     const byStatus = await tenantQuery(scope, this.orders, 'o')
       .select('o.status', 'status')
+      .addSelect('o."lostAt" IS NOT NULL', 'isLost')
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .groupBy('o.status')
-      .getRawMany<{ status: CodOrderState; count: number }>();
+      .addGroupBy('o."lostAt" IS NOT NULL')
+      .getRawMany<{ status: CodOrderState; isLost: boolean; count: number }>();
     const latest = await tenantQuery(scope, this.orders, 'o')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .andWhere(inScope(reach))

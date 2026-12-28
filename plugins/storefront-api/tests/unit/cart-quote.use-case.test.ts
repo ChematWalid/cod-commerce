@@ -45,7 +45,7 @@ const A_QUOTE: Quote = {
   expiresAt: '2026-11-28T10:15:00.000Z',
   available: true,
   orderPricingMode: 'quote',
-  unavailableVariantIds: [],
+  lineProblems: [],
   packProblems: [],
 };
 

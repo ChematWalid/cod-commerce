@@ -1,5 +1,6 @@
 import type { PackedUnits, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import type { PackPosition } from '../../domain/ports/pack-options.port';
 import { anAddonConfig } from '../support/addon';
 import { anActiveOffer, scopeA } from '../support/offer-records';
@@ -20,7 +21,7 @@ function setUpPacks() {
   const pricing = setUpPricing();
   pricing.packs.packs.set(PACK, RED_OR_BLUE);
   const ctx = pricing.stores.contextOf(scopeA);
-  const quote = (cart: QuoteRequestInput) => pricing.service.quoteForScope(ctx, scopeA, cart);
+  const quote = (cart: QuoteRequestInput) => pricing.service.quoteForScope(ctx, scopeA, cart, STAFF_QUOTE_OPTIONS);
   return { ...pricing, ctx, quote };
 }
 
@@ -47,7 +48,7 @@ describe('PricingService: packs', () => {
       available: false,
       quoteToken: null,
       expiresAt: null,
-      unavailableVariantIds: [],
+      lineProblems: [],
       packProblems: [{ variantId: line.variantId, reason }],
     });
   });
@@ -87,7 +88,10 @@ describe('PricingService: packs', () => {
 
     const answer = await quote(cartOf({ variantId: '99', quantity: 1, contents: RED }));
 
-    expect(answer).toMatchObject({ unavailableVariantIds: ['99'], packProblems: [] });
+    expect(answer).toMatchObject({
+      lineProblems: [{ variantId: '99', reason: 'not-available' }],
+      packProblems: [],
+    });
   });
 
   it('counts both colours of a pack towards one quantity tier', async () => {
@@ -135,7 +139,7 @@ describe('PricingService: contents an order already has', () => {
     const { service, ctx, liveVariants } = setUpPacks();
 
     const answer = await service.quoteForScope(ctx, scopeA, cartOf(packLine(GONE)), {
-      addonPlacement: 'order_form',
+      ...STAFF_QUOTE_OPTIONS,
       acceptedContents,
     });
 
@@ -148,7 +152,7 @@ describe('PricingService: contents an order already has', () => {
     liveVariants.retired.add('33');
 
     const answer = await service.quoteForScope(ctx, scopeA, cartOf(packLine(GONE)), {
-      addonPlacement: 'order_form',
+      ...STAFF_QUOTE_OPTIONS,
       acceptedContents,
     });
 
@@ -159,7 +163,7 @@ describe('PricingService: contents an order already has', () => {
     const { service, ctx } = setUpPacks();
 
     const answer = await service.quoteForScope(ctx, scopeA, cartOf(packLine([{ variantId: '34', quantity: 1 }])), {
-      addonPlacement: 'order_form',
+      ...STAFF_QUOTE_OPTIONS,
       acceptedContents,
     });
 

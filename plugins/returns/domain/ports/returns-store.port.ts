@@ -13,7 +13,6 @@ export interface ReturnRecord {
   readonly exchangeOrderId: string | null;
   readonly openedAt: Date | null;
   readonly openedById: number | null;
-  /** Set on a void return whose exchange was delivered while its units were taken (R19). */
   readonly conflictAt: Date | null;
   readonly items: readonly ExpectedUnits[];
 }
@@ -44,6 +43,7 @@ export interface ReturnsStore {
   ): Promise<boolean>;
   /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
   claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
+  linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]>;
   /** Writes where the units of each variant of `record` went, in the transaction that claimed it. */
   addLines(scope: TenantScope, record: ReturnRecord, lines: readonly ReturnLine[]): Promise<void>;
 }

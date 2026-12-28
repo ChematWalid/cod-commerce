@@ -58,6 +58,45 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     expect(await paymentsAndTopicsOf(returned)).toEqual({ payments: ['Cancelled'], outcome: ['order.returned'] });
   });
 
+  it.each(['deliver', 'takeBack'] as const)(
+    'after "%s", ships the order again with one payment expected, the old one kept, and no stock moved',
+    async (end) => {
+      const order = await shippedOrder();
+      const [expected] = await kit
+        .http()
+        .sql<{ amount: number }>('SELECT amount FROM payment WHERE "orderId" = $1', [order.orderId]);
+      await dispatch[end](a(), order);
+      const before = await stock();
+
+      const results = [await dispatch.reopenEnded(a(), order), await dispatch.reopenEnded(a(), order)];
+
+      expect(results).toEqual(['moved', 'left']);
+      expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Shipped' });
+      expect(await dispatch.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Shipped' }]);
+      expect(await stock()).toEqual(before);
+      expect(
+        await kit.http().sql('SELECT state, amount FROM payment WHERE "orderId" = $1 ORDER BY id', [order.orderId]),
+      ).toEqual([
+        { state: 'Cancelled', amount: expected?.amount },
+        { state: 'Authorized', amount: expected?.amount },
+      ]);
+      expect(await dispatch.deliver(a(), order)).toBe('moved');
+      expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Delivered' });
+      expect((await paymentsAndTopicsOf(order)).payments.sort()).toEqual(['Cancelled', 'Settled']);
+    },
+  );
+
+  it('is refused to an administrator, who may not take an ended order back', async () => {
+    const order = await shippedOrder();
+    await dispatch.deliver(a(), order);
+    const admin = await dispatch.ownerContext(a());
+
+    const answer = await suite.app.get(OrderService).transitionToState(admin, order.orderId, 'Shipped');
+
+    expect(answer).toMatchObject({ errorCode: 'ORDER_STATE_TRANSITION_ERROR' });
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Delivered' });
+  });
+
   it('gives no unit back again for a cancelled order, and keeps one with an admin-delivered fulfilment', async () => {
     // Arrange
     const admin = await dispatch.ownerContext(a());

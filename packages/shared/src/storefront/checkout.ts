@@ -4,6 +4,7 @@ import { ORDER_PRICING_MODES } from '../pricing/channels';
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES, MAX_QUOTE_TOKEN_LENGTH, TOWN_ONS_MAX_LENGTH } from '../pricing/constants';
 import { invalidQuoteRequest } from '../pricing/error-codes';
 import { pricingIdSchema } from '../pricing/core-id';
+import { lineProblemsSchema } from '../pricing/line-problems';
 import { packProblemSchema } from '../pricing/pack-contents';
 import { quoteRequestSchema } from '../pricing/quote-request';
 import { ADDON_REJECT_REASONS, type CodeRejectReason, type SkipReason } from '../pricing/reasons';
@@ -169,7 +170,7 @@ export const publicQuoteSchema = z.object({
   expiresAt: z.iso.datetime().nullable(),
   available: z.boolean(),
   orderPricingMode: z.enum(ORDER_PRICING_MODES),
-  unavailableVariantIds: z.array(z.string()),
+  lineProblems: lineProblemsSchema,
   packProblems: z.array(packProblemSchema),
 });
 

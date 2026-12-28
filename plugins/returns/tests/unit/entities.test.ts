@@ -36,16 +36,22 @@ describe('returns entities', () => {
   it('allows one return in progress, one undelivered return per order and one return per exchange (D5301)', () => {
     expect(indexesOf(ReturnRecordEntity).filter((index) => (index as { unique: boolean }).unique)).toEqual([
       {
-        name: 'return_record_exchange',
-        columns: ['businessId', 'exchangeOrderId'],
-        unique: true,
-        where: '"exchangeOrderId" IS NOT NULL',
-      },
-      {
         name: 'return_record_in_progress',
         columns: ['businessId', 'codOrderId'],
         unique: true,
         where: `"state" IN ('planned', 'open')`,
+      },
+      {
+        name: 'return_record_live_exchange',
+        columns: ['businessId', 'exchangeOrderId'],
+        unique: true,
+        where: `"exchangeOrderId" IS NOT NULL AND "state" <> 'reversed'`,
+      },
+      {
+        name: 'return_record_live_undelivered',
+        columns: ['businessId', 'codOrderId'],
+        unique: true,
+        where: `"kind" = 'undelivered' AND NOT "state" IN ('void', 'reversed')`,
       },
       {
         name: 'return_record_order_scope',
@@ -54,12 +60,6 @@ describe('returns entities', () => {
         where: undefined,
       },
       { name: 'return_record_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
-      {
-        name: 'return_record_undelivered',
-        columns: ['businessId', 'codOrderId'],
-        unique: true,
-        where: `"kind" = 'undelivered' AND "state" <> 'void'`,
-      },
     ]);
   });
 

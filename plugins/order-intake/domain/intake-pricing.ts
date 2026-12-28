@@ -12,7 +12,7 @@ export type PricedToken = Pick<VerifiedQuoteToken, 'historyPriced' | 'total' | '
 
 /** The fresh quote cannot be ordered at all: delivery unresolved, a line unavailable, or no token issued (D2425). */
 const unorderable = (quote: Quote): boolean =>
-  !quote.delivery.resolved || !quote.available || quote.unavailableVariantIds.length > 0 || quote.quoteToken === null;
+  !quote.delivery.resolved || !quote.available || quote.quoteToken === null;
 
 const isOneOf = (reasons: readonly string[], reason: string): boolean => reasons.includes(reason);
 

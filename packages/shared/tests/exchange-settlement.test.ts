@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cashToCollectOf, exchangeSettlementOf } from '../src/returns/exchange';
 
 const AT = new Date('2026-12-23T10:00:00Z');
-const PLACED = { status: 'Pending', deliveredAt: null, returnedAt: null, dispatchedAt: null } as const;
+const PLACED = { status: 'Pending', deliveredAt: null, returnedAt: null, lostAt: null, dispatchedAt: null } as const;
 
 describe('the money of an exchange (D5307, D5322)', () => {
   it.each([
@@ -29,6 +29,7 @@ describe('the cash a courier collects', () => {
     expect(cashToCollectOf(exchange)).toBe(1_500);
     expect(cashToCollectOf({ ...exchange, status: 'Delivered', deliveredAt: AT })).toBe(1_500);
     expect(cashToCollectOf({ ...exchange, status: 'Returned', returnedAt: AT })).toBe(0);
+    expect(cashToCollectOf({ ...exchange, status: 'Returned', lostAt: AT })).toBe(0);
     expect(cashToCollectOf({ ...exchange, exchangeCredit: 0 })).toBe(4_500);
   });
 });

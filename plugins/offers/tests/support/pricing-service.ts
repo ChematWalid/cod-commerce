@@ -1,4 +1,4 @@
-import type { QuoteRequestInput } from '@cod/shared';
+import type { LineProblem, QuoteRequestInput } from '@cod/shared';
 import {
   newBuyerHistoryRegistry,
   newCollectionMembershipRegistry,
@@ -13,6 +13,7 @@ import { MS_PER_SECOND } from '../../domain/constants';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
 import type { OfferRecord } from '../../domain/offer-record';
+import type { LineStockPort } from '../../domain/ports/line-stock.port';
 import type { PricingSignalsPort } from '../../domain/ports/pricing-signals.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { FakeActiveStores } from '../fakes/fake-active-stores';
@@ -25,6 +26,8 @@ import { aQuoteKeyRing } from './quote-keys';
 
 /** Signals nobody reads; `pricing.signals.test.ts` checks the real ones. */
 export const NO_SIGNALS: PricingSignalsPort = { quoteStarted: () => () => undefined };
+
+export const NO_PROBLEMS: LineStockPort = { problemsOf: () => Promise.resolve([]) };
 
 /** The fixed nonce every test token carries. */
 export const FIXED_NONCE = 'AAECAwQFBgcICQoL';
@@ -77,8 +80,16 @@ export function setUpPricing() {
     logger,
     clock,
   });
+  const stockProblems: LineProblem[] = [];
+  const stockAsked: unknown[] = [];
+  const stock: LineStockPort = {
+    problemsOf: (_ctx, scope, lines) => {
+      stockAsked.push([scope, lines.map(({ variantId, quantity }) => [variantId, quantity])]);
+      return Promise.resolve(stockProblems);
+    },
+  };
   const signer = new QuoteSigner({ ring: aQuoteKeyRing(['k1'], 'k1'), clock, nonce: () => FIXED_NONCE });
-  const service = new PricingService({ stores, snapshots: loader, signer, kinds, signals: NO_SIGNALS });
+  const service = new PricingService({ stores, snapshots: loader, signer, kinds, stock, signals: NO_SIGNALS });
   const seed = (scope: StoreScope, ...offers: OfferRecord[]) =>
     tables.offerRows.push(...offers.map((value) => ({ ...scope, value })));
   return {
@@ -95,6 +106,8 @@ export function setUpPricing() {
     loader,
     signer,
     kinds,
+    stockProblems,
+    stockAsked,
     setNow: (instant: Date) => (now = instant),
   };
 }
