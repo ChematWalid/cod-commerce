@@ -51,7 +51,7 @@ export class RunOrderExportService<C> {
     const { request } = job;
     if (request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
     // A role lost since the request queued the row: refused as the request would be now (D4203).
-    if (!(await this.deps.reads.holdsWholeStore(ctx, request.template)))
+    if (!(await this.deps.reads.holdsWholeStore(ctx, request)))
       return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
     await this.deps.jobs.markRunning(ctx, id, this.now());
     const ref = { exportId: id, format: job.format, mode: 'job' } as const;

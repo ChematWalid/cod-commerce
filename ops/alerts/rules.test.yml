@@ -269,7 +269,7 @@ tests:
               severity: notify
             exp_annotations:
               summary: A pre-confirm check threw instead of answering
-              description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
+              description: While the stock check fails, confirms go through without its warning; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
 
   - name: A spam hold-rate spike pages in the day once 30 % of busy traffic is held for 15 minutes
     interval: 1m

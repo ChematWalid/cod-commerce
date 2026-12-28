@@ -33,10 +33,10 @@ export interface OrderExportReadsPort<C> {
   /** The name of each carrier account; a deliveries export only. */
   carrierNames(ctx: C, accountIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   /**
-   * Whether the worker's actor still holds what `template` needs on the job's store (D4203): the request checked it
+   * Whether the worker's actor still holds what `request` needs on the job's store (D4203): the request checked it
    * at enqueue time, and a role can change before the job runs.
    */
-  holdsWholeStore(ctx: C, template: ExportTemplateId): Promise<boolean>;
+  holdsWholeStore(ctx: C, request: OrderExportJobRequest): Promise<boolean>;
 }
 
 /** A written export file and how it downloads. */

@@ -14,6 +14,13 @@ export const ORDER_DETAIL_ROUTES: readonly SweptRoute<OrderOpsTarget>[] = [
     path: (t) => `/orders/${t.orderId}/detail`,
     foreign: { kind: 'status', status: 404, code: ORDER_NOT_FOUND },
   },
+  {
+    method: 'GET',
+    route: '/orders/:id/stock',
+    entity: ENTITY,
+    path: (t) => `/orders/${t.orderId}/stock`,
+    foreign: { kind: 'status', status: 404, code: ORDER_NOT_FOUND },
+  },
 ];
 
 export const ORDER_DETAIL_OPERATIONS: readonly SweptOperation<OrderOpsTarget>[] = [

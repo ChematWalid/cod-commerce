@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
-import { type PreConfirmCheck, type PreConfirmResult, runPreConfirmChecks } from '../../domain/pre-confirm';
+import {
+  type PreConfirmAnswer,
+  type PreConfirmCheck,
+  type PreConfirmResult,
+  runPreConfirmChecks,
+} from '../../domain/pre-confirm';
 
 interface Ctx {
   readonly requestId: string;
@@ -98,8 +103,37 @@ describe('runPreConfirmChecks', () => {
     expect(outcome.blocked).toEqual({
       checkId: 'stock',
       reason: ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED,
-      failure: expect.any(String) as string,
     });
+  });
+
+  it('confirms when an advisory check fails, keeps the other warnings and says that it failed', async () => {
+    const heard: PreConfirmAnswer[] = [];
+    const checks: Check[] = [
+      { id: 'stock', isAdvisory: true, check: () => Promise.reject(new TypeError('boom')) },
+      answering('price', { kind: 'warn', message: 'Old price', lines: [] }),
+    ];
+
+    const outcome = await runPreConfirmChecks(checks, input, (answer) => heard.push(answer));
+
+    expect(outcome).toEqual({ warnings: [{ checkId: 'price', message: 'Old price', lines: [] }] });
+    expect(heard[0]).toEqual({ checkId: 'stock', result: 'failed', failure: 'TypeError' });
+  });
+
+  it('runs one check after the other, since they share the one connection of the confirm', async () => {
+    const steps: string[] = [];
+    const slow = (id: string): Check => ({
+      id,
+      check: async () => {
+        steps.push(`${id} starts`);
+        await Promise.resolve();
+        steps.push(`${id} ends`);
+        return { kind: 'ok' };
+      },
+    });
+
+    await runPreConfirmChecks([slow('a'), slow('b')], input);
+
+    expect(steps).toEqual(['a starts', 'a ends', 'b starts', 'b ends']);
   });
 
   it("keeps a failed check's error name and code only, never its message, which may quote buyer values", async () => {
@@ -111,11 +145,12 @@ describe('runPreConfirmChecks', () => {
     const failing = (error: unknown): Check => ({ id: 'stock', check: () => Promise.reject(error) });
 
     // Act
-    const failures = await Promise.all(
-      [new QueryFailedError('phone 0555123456 taken'), new Error('address Rue 1'), 'plain text'].map(
-        async (error) => (await runPreConfirmChecks([failing(error)], input)).blocked?.failure,
-      ),
-    );
+    const failures: unknown[] = [];
+    for (const error of [new QueryFailedError('phone 0555123456 taken'), new Error('address Rue 1'), 'plain text']) {
+      await runPreConfirmChecks([failing(error)], input, (answer) => {
+        failures.push('failure' in answer ? answer.failure : null);
+      });
+    }
 
     // Assert
     expect(failures).toEqual(['QueryFailedError code=23505', 'Error', 'non-error']);
@@ -133,7 +168,7 @@ describe('runPreConfirmChecks', () => {
     ];
 
     // Act
-    await runPreConfirmChecks(checks, input, (checkId, result) => heard.push([checkId, result]));
+    await runPreConfirmChecks(checks, input, ({ checkId, result }) => heard.push([checkId, result]));
 
     // Assert
     expect(heard).toEqual([
