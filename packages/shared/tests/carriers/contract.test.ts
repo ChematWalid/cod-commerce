@@ -83,6 +83,7 @@ describe('dispatch schemas', () => {
         'partlyFulfilled',
         'carrierNotReady',
         'businessSuspended',
+        'locationShort',
       ]),
     );
   });

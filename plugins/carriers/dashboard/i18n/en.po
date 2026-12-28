@@ -520,6 +520,10 @@ msgid "carriers.reason-stock-short"
 msgstr "Not enough stock."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-short"
+msgstr "The location it leaves from does not have enough units."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "The order is not confirmed."
 

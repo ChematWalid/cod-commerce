@@ -27,6 +27,7 @@ const movement: StockMovementRecordedPayload = {
   codOrderId: ID as StockMovementRecordedPayload['codOrderId'],
   parcelId: ID as StockMovementRecordedPayload['parcelId'],
   returnId: ID as StockMovementRecordedPayload['returnId'],
+  locationId: ID as StockMovementRecordedPayload['locationId'],
   recordedAt: '2026-12-28T10:00:00.000Z',
 };
 
@@ -45,6 +46,13 @@ describe('stock.movement_recorded (D6123)', () => {
     const bare = { productId: null, codOrderId: null, parcelId: null, returnId: null, unitCost: null };
 
     expect(stockMovementRecordedPayloadSchema.safeParse({ ...movement, ...bare }).success).toBe(true);
+  });
+
+  it('reads a movement from before locations as one of no location', () => {
+    expect(stockMovementRecordedPayloadSchema.parse({ ...movement, locationId: undefined })).toEqual({
+      ...movement,
+      locationId: null,
+    });
   });
 
   it('leaves out a field it does not know', () => {

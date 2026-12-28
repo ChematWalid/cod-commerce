@@ -103,10 +103,10 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'order-manager',
     label: { en: 'Order manager', ar: 'مسؤول الطلبات' },
     description: {
-      en: 'Can handle orders from creation to delivery, returns and buyers, and nothing else.',
-      ar: 'يتولى الطلبات من الإنشاء حتى التسليم والمرتجعات والمشترين، دون سواها.',
+      en: 'Can handle orders from creation to delivery, returns and buyers, and see the stock locations.',
+      ar: 'يتولى الطلبات من الإنشاء حتى التسليم والمرتجعات والمشترين، ويرى مواقع المخزون.',
     },
-    permissions: sorted(keysIn('orders')),
+    permissions: sorted([...keysIn('orders'), 'inventory.locations.view']),
   },
   {
     key: 'inventory-manager',

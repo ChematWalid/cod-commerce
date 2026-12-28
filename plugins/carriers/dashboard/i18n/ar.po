@@ -520,6 +520,10 @@ msgid "carriers.reason-stock-short"
 msgstr "المخزون غير كافٍ."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-short"
+msgstr "لا توجد وحدات كافية في الموقع الذي يُرسَل منه الطرد."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "الطلب غير مؤكد."
 

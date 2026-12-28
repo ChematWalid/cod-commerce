@@ -66,7 +66,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([119, 89, 22, 15, 21, 3, 23]);
+    expect(sizes).toEqual([122, 92, 23, 18, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -97,13 +97,14 @@ describe('built-in roles', () => {
     expect(role('store-manager').permissions).toHaveLength(inAreas.length - missing.length);
   });
 
-  it('gives stock to the owner, the manager and the inventory manager only, and buy prices to the accountant too', () => {
+  it('gives stock to the owner, the manager and the inventory manager only, but buy prices to the accountant and the locations to the order manager too', () => {
     const inventoryKeys = PERMISSION_CATALOG.filter((entry) => entry.area === 'inventory').map((entry) => entry.key);
 
     for (const key of inventoryKeys) {
       const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
+      const orderManager = key === 'inventory.locations.view' ? ['order-manager'] : [];
       const accountant = key === 'inventory.buy-prices' ? ['accountant'] : [];
-      expect(holders, key).toEqual(['owner', 'manager', 'inventory-manager', ...accountant]);
+      expect(holders, key).toEqual(['owner', 'manager', ...orderManager, 'inventory-manager', ...accountant]);
     }
   });
 
