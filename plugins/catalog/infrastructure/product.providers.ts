@@ -12,6 +12,7 @@ import { HighlightService } from '../application/highlight.service';
 import { ListProductsService } from '../application/list-products.service';
 import { MediaLibraryService } from '../application/media-library.service';
 import { OrderManagerCheckRegistry } from '../application/order-manager-check.registry';
+import { PackChoicesService } from '../application/pack-choices.service';
 import { ProductLookupService } from '../application/product-lookup.service';
 import { SetProductStatusService } from '../application/set-product-status.service';
 import { SlugAvailabilityService } from '../application/slug-availability.service';
@@ -54,6 +55,8 @@ import { CollectionMembershipRegistry, registrarOf } from './collection-membersh
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
 import { OutboxProductEvents } from './product-changed.outbox';
 import { SnowflakeCatalogIdGenerator } from './snowflake-id.generator';
+import { PackOptionsReader } from './pack-options.reader';
+import { toRequestContext } from './request-scope';
 import { TenancyStoreSettings } from './tenancy-store-settings.adapter';
 import { TransactionAdapter } from './transaction.adapter';
 import { TypeOrmBrandRepository } from './typeorm-brand.repository';
@@ -201,4 +204,13 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   useCase(ProductLookupService),
   useCase(WritePackValuesService),
   useCase(ClearPackOptionsService),
+  {
+    provide: PackChoicesService,
+    useFactory: (options: PackOptionsReader, products: CatalogReadService) =>
+      new PackChoicesService({
+        options: { of: (ctx, scope, variantIds) => options.of(toRequestContext(ctx), scope, variantIds) },
+        products,
+      }),
+    inject: [PackOptionsReader, CatalogReadService],
+  },
 ];

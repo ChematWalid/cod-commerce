@@ -1,6 +1,7 @@
-import { vendurePermissionName, type PermissionKey } from '@cod/shared';
+import { vendurePermissionName } from '@cod/shared';
 import { PERMISSIONS_METADATA_KEY } from '@vendure/core';
 import { CatalogPlugin } from '../../catalog.plugin';
+import type { RouteAccess } from './registry-calls';
 
 type Handler = (...args: never[]) => unknown;
 type Class = abstract new (...args: never[]) => object;
@@ -23,8 +24,7 @@ function allowedBy(handler: Handler): string {
   return permissions?.join(',') ?? 'unguarded';
 }
 
-/** The Vendure permission name of a catalogue key. */
-export const permissionNameOf = (access: PermissionKey): string => vendurePermissionName(access);
+export const permissionNameOf = (access: RouteAccess): string => [access].flat().map(vendurePermissionName).join(',');
 
 /** A handler of the code and what its `@Allow` says; the coverage test compares this with the registry. */
 export interface DeclaredHandler {

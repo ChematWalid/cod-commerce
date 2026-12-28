@@ -11,6 +11,7 @@ import { MediaResolver } from './api/media.resolver';
 import { MediaThrottle } from './api/media-throttle';
 import { ProductActions } from './api/product-actions';
 import { ProductReadUseCases, ProductWriteUseCases } from './api/product-use-cases';
+import { PackOptionsController } from './api/pack-options.controller';
 import { ProductReadController } from './api/product-read.controller';
 import { ProductsController } from './api/products.controller';
 import { ProductsResolver } from './api/products.resolver';
@@ -60,6 +61,7 @@ export const CATALOG_REST_CONTROLLERS = [
   HighlightsController,
   MediaController,
   SoldOutController,
+  PackOptionsController,
 ];
 
 /**
