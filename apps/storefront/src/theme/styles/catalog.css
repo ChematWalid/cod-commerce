@@ -104,7 +104,7 @@
 }
 
 .sold-out-badge {
-  align-self: start;
+  place-self: start;
   margin: 0;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);

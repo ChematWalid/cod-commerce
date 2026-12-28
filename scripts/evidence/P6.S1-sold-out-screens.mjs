@@ -54,6 +54,7 @@ async function until(page, url, ready, label) {
   const deadline = Date.now() + PROJECTION_WAIT_MS;
   for (;;) {
     await page.goto(url, { waitUntil: 'load', timeout: STEP_TIMEOUT_MS });
+    await page.locator('.locale-root').waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS });
     if (await ready()) return;
     if (Date.now() > deadline) fail(`${label}: ${url} never showed the expected state`);
     await page.waitForTimeout(RETRY_MS);
@@ -75,6 +76,7 @@ async function shopShot(page, store, file) {
   if (/tassyir|tassya|vendure|next\.js/i.test(seen.text)) fail(`${file}: a third-party name is on the page`);
   if (/\b(product|products)\.[a-z][A-Za-z]+\b/.test(seen.text)) fail(`${file}: a raw message key is on the page`);
   if (seen.overflow > 1) fail(`${file}: the page scrolls sideways by ${seen.overflow}px`);
+  if (!(await page.locator('.locale-root').isVisible())) fail(`${file}: the page is not shown yet`);
   const path = join(outDir, `${file}.png`);
   await page.screenshot({ path });
   const { size } = statSync(path);
