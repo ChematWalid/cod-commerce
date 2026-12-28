@@ -3,12 +3,17 @@ import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { byHandKit } from './dispatch-by-hand-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 import { takeoverKit } from './parcel-takeover-kit';
 
 const suite = dispatchSuite(973);
-const kit = dispatchKit(suite);
+const orders = orderEditKit(suite);
+const buyers = orderProcessKit(suite);
+const kit = dispatchKit(suite, orders);
 const { unconfirmed, takenOver } = takeoverKit(suite, kit);
 const { cancelOrder } = byHandKit(suite, kit);
 
@@ -49,6 +54,22 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     expect(await kit.orderRowOf(found.order)).toMatchObject({ trackingNumber: found.numberAtCarrier });
     expect(await kit.eventsOf(found.order)).toHaveLength(1);
     expect(await kit.rowOf(missing.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+  });
+
+  it('ships the order of one the carrier has although the shelf was emptied meanwhile', async () => {
+    const store = suite.fixtures.a.stores[0];
+    const variantId = await aTrackedVariant(suite.app, store, 'Emptied shawl', { listPrice: 900, stockOnHand: 2 });
+    const placed = await buyers.place(store, variantId, 2);
+    await buyers.move(store, placed.orderId, 'Confirmed');
+    const empty = () =>
+      kit.api().sql('UPDATE stock_level SET "stockOnHand" = 0 WHERE "productVariantId" = $1', [variantId]);
+
+    const { order } = await takenOver(empty, { ...placed, storeId: store.id });
+
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Shipped' });
+    expect((await kit.fulfilmentsOf(order)).map(({ state }) => state)).toEqual(['Cancelled', 'Shipped']);
+    expect(await orders.stockOf(variantId)).toEqual({ onHand: -2, allocated: 0 });
+    expect(await kit.eventsOf(order)).toHaveLength(1);
   });
 
   it('records the parcel of an order cancelled meanwhile, whose units came back once, and tells nobody it left', async () => {

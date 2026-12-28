@@ -29,6 +29,7 @@ function settlementOf(
   const parcel = { ...PARCEL, ...row };
   const steps: string[] = [];
   const patches: ParcelPatch[] = [];
+  const opened: (string | null)[] = [];
   const step = (name: string): Promise<void> => (steps.push(name), Promise.resolve());
   const settlement = new ParcelSettlement({
     transactions: { run: (scope, work) => work(scope) },
@@ -48,14 +49,17 @@ function settlementOf(
     accounts: { share: () => Promise.resolve(hasAccount) },
     fulfilments: {
       lock: () => step('lock'),
-      open: () => (opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening)),
+      open: (_scope, { trackingNumber }) => {
+        opened.push(trackingNumber);
+        return opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening);
+      },
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
     announcer: { dispatched: async () => (await step('announce'), announced) },
     now: () => NOW,
   });
-  return { settlement, steps, patches };
+  return { settlement, steps, patches, opened };
 }
 
 const PARTLY = { kind: 'refused', reason: 'partlyFulfilled' } as const;
@@ -163,11 +167,12 @@ describe('ParcelSettlement', () => {
   const OUTDATED = { isOutdated: () => Promise.resolve(true), takesOutdated: false };
 
   it('takes over a parcel found at the carrier: number saved, mark cleared, order shipped (issue 662)', async () => {
-    const { settlement, steps, patches } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
+    const { settlement, steps, patches, opened } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
 
     const shipped = await settlement.takeOver(SCOPE, '5', FOUND, CURRENT);
 
     expect(shipped).toEqual({ heldIn: null, outdated: false });
+    expect(opened).toEqual(['T-1']);
     expect(steps).toEqual(['lock', 'ship 71', 'announce']);
     expect(patches).toMatchObject([
       { trackingNumber: 'T-1', callStartedAt: null, reason: null },

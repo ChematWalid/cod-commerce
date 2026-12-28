@@ -137,8 +137,8 @@ export class ParcelSettlement {
       if (outdated && !version.takesOutdated) return 'leftOutdated';
       const patch = { ...found, reason: null, reasonDetail: outdated ? OUTDATED_DETAIL : null, callStartedAt: null };
       await parcels.update(tx, parcel.id, patch);
-      const fulfilmentId = await this.fulfilmentOf(tx, parcel);
-      const shipped = await this.sendOff(tx, { ...parcel, ...patch, fulfilmentId });
+      const taken = { ...parcel, ...patch };
+      const shipped = await this.sendOff(tx, { ...taken, fulfilmentId: await this.fulfilmentOf(tx, taken) });
       // The order did not follow its parcel: the member is told on the order, unless already told of its amount.
       if (shipped.heldIn !== null && !outdated) {
         await parcels.update(tx, parcel.id, { reasonDetail: NOT_SHIPPED_DETAIL });
