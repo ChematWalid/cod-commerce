@@ -12,7 +12,7 @@ ev_final_checks() {
   if command grep -rqE '^HTTP/1\.1 [^0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   if command grep -rqE '^HTTP/1\.1 [0-9]{3}[^ 0-9]' "$out/api"; then fail "a placeholder corrupted a status line"; fi
   for f in "$out"/screens/*.png; do
-    (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
+    [[ ! -e "$f" ]] || (($(command stat -c %s "$f") <= MAX_PNG_BYTES)) || fail "$f is over 300 KB"
   done
   ((${#session_tokens[@]} >= 2)) || fail "the redaction check would be vacuous"
   ((${#quote_tokens[@]} >= ${EV_MIN_QUOTE_TOKENS:-2})) || fail "the quote-token redaction check would be vacuous"
