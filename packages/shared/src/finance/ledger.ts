@@ -1,0 +1,15 @@
+export type LedgerType =
+  | 'stock-purchase'
+  | 'carrier-payout'
+  | 'carrier-charge-paid'
+  | 'add-cash'
+  | 'spend'
+  | 'transfer-in'
+  | 'transfer-out'
+  | 'balance-correction'
+  | 'capital-add'
+  | 'capital-reduce'
+  | 'buyer-refund'
+  | 'carrier-compensation'
+  | 'carrier-compensation-returned'
+  | 'undo';

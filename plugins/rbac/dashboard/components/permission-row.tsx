@@ -9,6 +9,7 @@ interface PermissionRowProps {
     readonly key: PermissionKey;
     readonly sensitive: boolean;
     readonly label: LocalizedLabel;
+    readonly help?: LocalizedLabel;
   };
   readonly checked: boolean;
   readonly onChange: (key: PermissionKey, on: boolean) => void;
@@ -18,15 +19,24 @@ interface PermissionRowProps {
 export function PermissionRow({ permission, checked, onChange }: PermissionRowProps): ReactNode {
   const language = useUiLanguage();
   const id = useId();
+  const helpId = `${id}-help`;
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm">
-        {labelIn(permission.label, language)}
-        {permission.sensitive && <SensitiveBadge />}
-      </label>
+      <div className="min-w-0">
+        <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm">
+          {labelIn(permission.label, language)}
+          {permission.sensitive && <SensitiveBadge />}
+        </label>
+        {permission.help && (
+          <p id={helpId} className="text-muted-foreground text-xs">
+            {labelIn(permission.help, language)}
+          </p>
+        )}
+      </div>
       <Switch
         id={id}
         checked={checked}
+        aria-describedby={permission.help && helpId}
         onCheckedChange={(on) => {
           onChange(permission.key, on);
         }}

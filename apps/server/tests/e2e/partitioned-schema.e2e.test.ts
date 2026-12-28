@@ -1,3 +1,4 @@
+import { WALLET_TRANSACTION_SCHEMA } from '@cod/plugin-finance';
 import { INVENTORY_MOVEMENT_SCHEMA } from '@cod/plugin-inventory';
 import { VISITOR_EVENT_SCHEMA } from '@cod/plugin-order-intake';
 import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
@@ -39,6 +40,7 @@ const PARTITIONED_TABLES = [
   'outbox_event',
   'parcel_event',
   'visitor_event',
+  'wallet_transaction',
 ];
 const SCHEMAS: readonly PartitionedTableSchema[] = [
   ...OUTBOX_SCHEMAS,
@@ -48,7 +50,9 @@ const SCHEMAS: readonly PartitionedTableSchema[] = [
   ORDER_EVENT_SCHEMA,
   PARCEL_EVENT_SCHEMA,
   INVENTORY_MOVEMENT_SCHEMA,
+  WALLET_TRANSACTION_SCHEMA,
 ];
+const APPEND_ONLY_TABLES = ['activity_log', 'wallet_transaction'];
 const DAY_MS = 86_400_000;
 const DAYS_AHEAD = 7;
 
@@ -185,9 +189,9 @@ describe('partitioned schema', () => {
         );
         expect(await indexes(CHECK_SCHEMA, schema.table), schema.table).toEqual(await indexes('public', schema.table));
         const created = await triggers(CHECK_SCHEMA, schema.table);
-        if (schema.table === 'activity_log') {
+        if (APPEND_ONLY_TABLES.includes(schema.table)) {
           // The comparison below would also pass if both sides lost the trigger: pin that it is there.
-          expect(created.some((definition) => definition.includes('activity_log_append_only'))).toBe(true);
+          expect(created.some((definition) => definition.includes(`${schema.table}_append_only`))).toBe(true);
         }
         expect(created, schema.table).toEqual(await triggers('public', schema.table));
       }
