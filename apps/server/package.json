@@ -60,6 +60,7 @@
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
     "@cod/plugin-returns": "workspace:*",
+    "@cod/plugin-simulator": "workspace:*",
     "@cod/plugin-spam": "workspace:*",
     "@cod/plugin-storefront-api": "workspace:*",
     "@cod/plugin-team": "workspace:*",

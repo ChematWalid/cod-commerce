@@ -86,6 +86,10 @@ export const ACTIVITY_ACTIONS = {
   STOCK_COUNTING_STOPPED: 'inventory.stock.counting-stopped',
   LOW_STOCK_CHANGED: 'inventory.low-stock.changed',
   BUY_PRICE_CHANGED: 'inventory.buy-price.changed',
+  PRODUCT_STUDY_CREATED: 'finance.product-study.created',
+  PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
+  PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
+  PRODUCT_STUDY_DELETED: 'finance.product-study.deleted',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -113,6 +117,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   CUSTOMER_EXPORT: 'customer-export',
   CARRIER_ACCOUNT: 'carrier-account',
   STOCK_ITEM: 'stock-item',
+  PRODUCT_STUDY: 'product-study',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

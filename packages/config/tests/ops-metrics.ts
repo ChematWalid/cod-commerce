@@ -35,6 +35,7 @@ export type MetricSource =
   | 'tracking'
   | 'returns'
   | 'inventory'
+  | 'simulator'
   | 'storefront-api'
   | 'storefront'
   | 'platform-secrets'
@@ -203,6 +204,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
+  { source: 'simulator', name: 'cod_simulation_writes_total', unit: '', kind: 'counter' },
   // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },

@@ -220,6 +220,10 @@ msgid "rbac.target-stock-item"
 msgstr "Stock item"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-product-study"
+msgstr "Product study"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -434,6 +438,22 @@ msgstr "Low-stock alert changed"
 #. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"
 msgstr "Purchase price changed"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.created"
+msgstr "Product study created"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.updated"
+msgstr "Product study updated"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.duplicated"
+msgstr "Product study copied"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.deleted"
+msgstr "Product study deleted"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

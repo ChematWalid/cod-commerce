@@ -23,5 +23,6 @@ export const PLUGIN_METRIC_SOURCES = [
   ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
   ['returns', 'plugins/returns/domain/constants.ts'],
   ['inventory', 'plugins/inventory/domain/constants.ts'],
+  ['simulator', 'plugins/simulator/domain/constants.ts'],
   ['platform-secrets', 'plugins/platform-secrets/domain/constants.ts'],
 ] as const;

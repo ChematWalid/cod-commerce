@@ -50,6 +50,7 @@ const DASHBOARD_FILES = [
   'storefront.json',
   'auth.json',
   'catalog.json',
+  'finance.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);

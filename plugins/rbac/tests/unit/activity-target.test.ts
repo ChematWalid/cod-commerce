@@ -25,6 +25,7 @@ describe('activity target', () => {
       'rbac.target-customer-export',
       'rbac.target-carrier-account',
       'rbac.target-stock-item',
+      'rbac.target-product-study',
     ]);
   });
 

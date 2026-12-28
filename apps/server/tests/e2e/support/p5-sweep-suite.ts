@@ -14,7 +14,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ASSET_ROUTE } from '../../../src/config/asset-storage.config';
 import {
   type CarrierCall,
-  type CarrierRows,
   directionsOf,
   type Label,
   LABELS,
@@ -40,7 +39,7 @@ const FORBIDDEN = 403;
  * an unknown one, a list shows only the caller's rows, nothing of either business is written, a member without the
  * permission is refused, and a member of the business's other store reaches nothing of the first.
  */
-export function describeP5Sweep<Rows extends CarrierRows>(title: string, config: P5Sweep<Rows>): void {
+export function describeP5Sweep<Rows extends Record<keyof Rows, string>>(title: string, config: P5Sweep<Rows>): void {
   const { suite, port, sweep, grants, assignedOnlyGrants, unknownRows, statements, seed, ownReads } = config;
   const { directions, named, probes } = directionsOf(sweep);
 

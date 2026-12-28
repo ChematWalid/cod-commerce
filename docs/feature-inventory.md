@@ -171,7 +171,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Per-product by wilaya and per-product by ad (break-even cost per order) | S | `?tab=wilayas`, `?tab=ads` |
 | [ ] | Link ad campaigns to products | C | `/finance/campaigns` |
 | [ ] | Wallets: create (DZD/USD/EUR), add cash, spend, move money, correct balance, rename, archive; ledger with filters; capital add/reduce | S | `/finance/wallets` |
-| [ ] | Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs | S | `/finance/simulator` |
+| [x] | Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs | S | `/finance/simulator` |
 | [ ] | Plan gate: full finance on Advanced only | C | |
 
 ## 11. Analytics

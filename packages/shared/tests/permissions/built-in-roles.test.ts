@@ -21,6 +21,7 @@ const MANAGER_EXCLUDES = [
   'offers.delete',
   'finance.records.delete',
   'finance.expenses.delete',
+  'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
   'team.commissions.delete',
@@ -50,7 +51,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([100, 83, 22, 15, 13, 3, 23]);
+    expect(sizes).toEqual([103, 85, 22, 15, 16, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -61,7 +62,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 17 excluded keys', () => {
+  it('gives the manager everything except the 18 excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());

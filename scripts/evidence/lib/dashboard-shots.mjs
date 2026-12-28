@@ -15,7 +15,8 @@ import { fail, MAX_BYTES, root, STEP_TIMEOUT_MS } from './p3-s4-browser.mjs';
 export const { chromium } = createRequire(join(root, 'apps/server/package.json'))('playwright-core');
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
-const RAW_MESSAGE_ID = /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings)\.[a-z]+(-[a-z]+)+\b/;
+const RAW_MESSAGE_ID =
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator)\.[a-z]+(-[a-z]+)+\b/;
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
