@@ -1,4 +1,4 @@
-/** Why a member moves stock by hand. `received` means bought (D6122). */
+/** Reasons a member picks by hand; `received` means bought. */
 export const MANUAL_STOCK_REASONS = [
   'received',
   'correction',
@@ -8,7 +8,6 @@ export const MANUAL_STOCK_REASONS = [
   'promotion_or_gift',
 ] as const;
 
-/** Why the platform moves stock: an order, parcel, return or price event, or a settled missing unit. */
 export const EVENT_STOCK_REASONS = [
   'order_dispatched',
   'dispatch_cancelled',
@@ -23,8 +22,6 @@ export const EVENT_STOCK_REASONS = [
   'missing_written_off',
 ] as const;
 
-/** Every reason a stock movement can carry. */
 export const STOCK_REASONS = [...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS] as const;
 
-/** One of {@link STOCK_REASONS}. */
 export type StockReason = (typeof STOCK_REASONS)[number];

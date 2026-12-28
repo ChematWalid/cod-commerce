@@ -3,10 +3,7 @@ import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { STOCK_ITEM_NAME_MAX } from '../inventory/limits';
 import { STOCK_REASONS } from '../inventory/reasons';
 
-/**
- * The payload of a `stock.movement_recorded` outbox event, one per movement (D6123): ids, quantities and the item's
- * name, so a ledger line needs no second read.
- */
+/** One `stock.movement_recorded` event per movement; `unitCost` is in whole DZD. */
 export const stockMovementRecordedPayloadSchema = z.strictObject({
   movementId: idSchema,
   storeId: idSchema,
@@ -17,7 +14,6 @@ export const stockMovementRecordedPayloadSchema = z.strictObject({
   bucket: z.enum(['shelf', 'damaged', 'carrier']),
   direction: z.enum(['in', 'out', 'none']),
   quantity: z.int().min(0),
-  /** Whole DZD (ADR 0004). */
   unitCost: z.int().min(0).nullable(),
   reason: z.enum(STOCK_REASONS),
   codOrderId: idSchema.nullable(),
@@ -26,5 +22,4 @@ export const stockMovementRecordedPayloadSchema = z.strictObject({
   recordedAt: z.iso.datetime({ offset: true }),
 });
 
-/** A `stock.movement_recorded` payload. */
 export type StockMovementRecordedPayload = z.output<typeof stockMovementRecordedPayloadSchema>;
