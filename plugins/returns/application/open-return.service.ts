@@ -5,6 +5,7 @@ import {
   RETURN_ERROR_CODES as C,
   type ReturnableOrderView,
   type TenantScope,
+  goodsPlaceOf,
 } from '@cod/shared';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import {
@@ -19,7 +20,7 @@ import {
 } from '../domain/opening';
 import type { ReturnedOrder } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf, isCancellable, lastFailedExchangeOf } from '../domain/return-state';
+import { isCancellable, lastFailedExchangeOf } from '../domain/return-state';
 import { type ChosenUnits, unitsLeftOf } from '../domain/units';
 import { reachedOrder } from './reached-order';
 import type { OpenReturnPorts, ReturnSettlement } from './return-settlement';

@@ -18,6 +18,8 @@ export const DOMAIN_EVENT_NAMES = {
   CustomerBanned: 'customer.banned',
   CustomerUnbanned: 'customer.unbanned',
   SpamDailySummary: 'spam.daily-summary',
+  StockMovementRecorded: 'stock.movement_recorded',
+  OrderFulfilmentChanged: 'order.fulfilment_changed',
 } as const;
 
 /** One of the {@link DOMAIN_EVENT_NAMES} values. */

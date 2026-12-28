@@ -1,0 +1,48 @@
+import { quietly, type TenantScope } from '@cod/shared';
+import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { type Counter, metrics } from '@opentelemetry/api';
+import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
+import { INVENTORY_METER_NAME, INVENTORY_METRICS } from '../domain/constants';
+import type { MovementEvents, RecordedMovement } from '../domain/ports/movement-recorder.port';
+import { contextOf } from './scope-context';
+
+const LOG_CONTEXT = 'Inventory';
+
+class MovementCommittedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly businessId: string,
+    readonly movement: RecordedMovement,
+  ) {
+    super();
+  }
+}
+
+@Injectable()
+export class InventorySignals implements MovementEvents, OnApplicationBootstrap {
+  private movements: Counter | undefined;
+
+  constructor(private readonly events: EventBus) {}
+
+  onApplicationBootstrap(): void {
+    this.events.ofType(MovementCommittedEvent).subscribe(({ businessId, movement }) => {
+      this.tell(businessId, movement);
+    });
+  }
+
+  async recorded(scope: TenantScope, movement: RecordedMovement): Promise<void> {
+    await this.events.publish(new MovementCommittedEvent(contextOf(scope), scope.businessId, movement));
+  }
+
+  private tell(businessId: string, { id, item, links, reason, bucket, direction, quantity }: RecordedMovement): void {
+    quietly(() => {
+      this.movements ??= metrics
+        .getMeter(INVENTORY_METER_NAME)
+        .createCounter(INVENTORY_METRICS.stockMovements, { description: 'Stock movements, by reason and direction' });
+      this.movements.add(1, { reason, direction });
+    });
+    const { storeId, variantId } = item;
+    const facts = { businessId, storeId, variantId, movementId: id, ...links, reason, bucket, direction, quantity };
+    Logger.info(JSON.stringify({ event: 'inventory.movement', ...facts }), LOG_CONTEXT);
+  }
+}

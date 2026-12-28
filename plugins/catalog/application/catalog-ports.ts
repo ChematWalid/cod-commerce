@@ -13,6 +13,7 @@ import type { ProductEventsPort } from '../domain/ports/product-events.port';
 import type { ProductLookupPort } from '../domain/ports/product-lookup.port';
 import type { ProductSearchPort } from '../domain/ports/product-search.port';
 import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
+import type { SellPastStockPort } from '../domain/ports/sell-past-stock.port';
 import type { SoldOutSource } from '../domain/ports/sold-out-source.port';
 import type { StoreSettingsPort } from '../domain/ports/store-settings.port';
 import type { TagRepositoryPort } from '../domain/ports/tag-repository.port';
@@ -34,6 +35,7 @@ export interface ProductPorts {
   readonly tags: TagRepositoryPort;
   readonly highlights: HighlightRepositoryPort;
   readonly settings: ProductSettingsRepositoryPort;
+  readonly sellPastStock: SellPastStockPort;
   readonly media: MediaRepositoryPort;
   /** The files behind the media library (D2113). */
   readonly storage: MediaStoragePort;

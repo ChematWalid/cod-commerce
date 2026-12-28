@@ -1,0 +1,15 @@
+import type { AdjustStockBody } from '@cod/shared';
+import { NotEnoughOnShelfError } from './errors';
+import type { Movement } from './movement-types';
+
+export function movementsOfAdjustment({ delta, reason }: AdjustStockBody): readonly Movement[] {
+  const quantity = Math.abs(delta);
+  const isAdded = delta > 0;
+  const shelf: Movement = { reason, bucket: 'shelf', direction: isAdded ? 'in' : 'out', quantity };
+  if (reason !== 'damaged') return [shelf];
+  return [shelf, { reason, bucket: 'damaged', direction: isAdded ? 'out' : 'in', quantity }];
+}
+
+export function assertShelfHolds(onHand: number, delta: number): void {
+  if (delta < 0 && onHand + delta < 0) throw new NotEnoughOnShelfError();
+}

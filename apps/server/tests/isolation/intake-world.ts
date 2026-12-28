@@ -31,7 +31,7 @@ import type { StorefrontCall } from './cases/storefront-types';
 
 type VariantInput = Parameters<ProductVariantService['create']>[1][number];
 // GlobalFlag lives in @vendure/common, which the server does not depend on; the value is its `FALSE` member, as the
-// catalog makes variants (store channels have no stock location of their own).
+// catalog makes variants.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
 const UNTRACKED = 'FALSE' as VariantInput['trackInventory'];
 

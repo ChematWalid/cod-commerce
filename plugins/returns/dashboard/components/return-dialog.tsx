@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
@@ -10,7 +11,6 @@ import { bodyOf, numberOf } from '../model/split';
 import { useReturn } from '../queries';
 import { CancelReturn } from './cancel-return';
 import { LoadError, LoadingRows } from './list-states';
-import { Modal } from './modal';
 import { EMPTY_DRAFT, type ProcessDraft, ProcessFields } from './process-fields';
 import { ReadOnlyReturn } from './read-only';
 
@@ -104,6 +104,7 @@ export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row
   };
   return (
     <Modal
+      scannerSafe
       testId={DIALOG_TEST_ID}
       title={i18n._('returns.dialog-title', { number: isolateLtr(numberOf(row)) })}
       description={i18n._(isOpen ? HINT_IDS[row.kind] : 'returns.hint-processed')}
@@ -123,6 +124,7 @@ export function ReturnDialogById({ id, ...actions }: DialogActions & { readonly 
   if (found.data !== undefined) return <ReturnDialog key={id} row={found.data} {...actions} />;
   return (
     <Modal
+      scannerSafe
       testId={DIALOG_TEST_ID}
       title={i18n._('returns.dialog-loading')}
       description={i18n._('returns.dialog-loading-hint')}

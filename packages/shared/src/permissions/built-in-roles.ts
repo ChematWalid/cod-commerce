@@ -39,6 +39,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'offers.delete',
   'finance.records.delete',
   'finance.expenses.delete',
+  'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
   'team.commissions.delete',
@@ -107,7 +108,7 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
       en: 'Can keep the books and read every order, without changing orders.',
       ar: 'يمسك الدفاتر ويطّلع على كل الطلبات دون تعديلها.',
     },
-    permissions: sorted([...keysIn('finance'), ...orderViewKeys(), 'orders.view-all']),
+    permissions: sorted([...keysIn('finance'), ...orderViewKeys(), 'orders.view-all', 'inventory.buy-prices']),
   },
   {
     key: 'order-tracker',

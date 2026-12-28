@@ -118,7 +118,7 @@ export class DeliveryRunner {
       throw new Error(describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH));
     }
     const lastError = describeFailure(error, OUTBOX_LAST_ERROR_MAX_LENGTH);
-    await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
+    const ended = await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
       this.ports.store.finishDelivery(
         scope,
         key,
@@ -126,6 +126,7 @@ export class DeliveryRunner {
         new Date(this.environment.clock.now()),
       ),
     );
+    if (!ended) return;
     this.environment.meter?.delivered(data.consumer, parked ? 'parked' : 'failed');
     const code = error instanceof DomainError ? error.code : 'unexpected';
     this.environment.logger.error(

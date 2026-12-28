@@ -90,8 +90,8 @@ export class ParcelSettlement {
       if (opening.kind === 'refused' && parcel.trackingNumber === null) {
         const { codOrderId, storeId, fulfilmentId, callStartedAt } = parcel;
         const reason = reasonOf({ reason: opening.reason, callStartedAt });
-        if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
         await this.ports.parcels.update(tx, parcelId, { ...ended, state: 'failed', stateAt: now, reason });
+        if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
         return { kind: 'refused', parcel, reason };
       }
       const lease = new Date(now.getTime() + DISPATCH_LEASE_MS);
@@ -104,8 +104,7 @@ export class ParcelSettlement {
 
   /**
    * Ships the order of a parcel the carrier accepted, and tells the platform once; null when that is done already. It is
-   * at the carrier whatever an admin did to the order meanwhile, so it always ends `dispatched`; only a fulfilment
-   * cancelled alone is opened again, so the order still ships.
+   * at the carrier whatever an admin did to the order meanwhile, so it always ends `dispatched`.
    */
   async ship(scope: TenantScope, parcelId: string): Promise<ShippedOrder | null> {
     return this.withParcel(scope, parcelId, async (tx, parcel) => {
@@ -138,8 +137,8 @@ export class ParcelSettlement {
       if (outdated && !version.takesOutdated) return 'leftOutdated';
       const patch = { ...found, reason: null, reasonDetail: outdated ? OUTDATED_DETAIL : null, callStartedAt: null };
       await parcels.update(tx, parcel.id, patch);
-      const fulfilmentId = await this.fulfilmentOf(tx, parcel);
-      const shipped = await this.sendOff(tx, { ...parcel, ...patch, fulfilmentId });
+      const taken = { ...parcel, ...patch };
+      const shipped = await this.sendOff(tx, { ...taken, fulfilmentId: await this.fulfilmentOf(tx, taken) });
       // The order did not follow its parcel: the member is told on the order, unless already told of its amount.
       if (shipped.heldIn !== null && !outdated) {
         await parcels.update(tx, parcel.id, { reasonDetail: NOT_SHIPPED_DETAIL });
@@ -182,12 +181,12 @@ export class ParcelSettlement {
       const failure = failureOf(parcel);
       if (failure === null) return null;
       const { codOrderId, storeId, fulfilmentId } = parcel;
-      if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
       const reason = reasonOf(failure);
       const { detail: reasonDetail, callStartedAt } = failure;
       const stateAt = this.ports.now();
       const patch = { ...ended, state: 'failed', stateAt, reason, reasonDetail, callStartedAt } as const;
       await this.ports.parcels.update(tx, parcelId, patch);
+      if (fulfilmentId !== null) await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
       return { parcel, reason };
     });
   }

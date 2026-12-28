@@ -33,5 +33,8 @@ export const INVENTORY_PERMISSIONS = [
   inventory.full('inventory.stock.add', 'Receive new stock', 'إدخال مخزون جديد'),
   inventory.view('inventory.stock.view', 'See stock levels', 'عرض مستويات المخزون'),
   inventory.full('inventory.stock.adjust', 'Correct stock counts', 'تصحيح كميات المخزون'),
+  inventory.sensitive('inventory.stock.stop-counting', 'Stop counting stock', 'إيقاف عدّ المخزون'),
+  inventory.full('inventory.low-stock.edit', 'Set low-stock alerts', 'ضبط تنبيهات انخفاض المخزون'),
   inventory.sensitive('inventory.buy-prices', 'See purchase prices', 'الاطلاع على أسعار الشراء'),
+  inventory.full('inventory.buy-prices.edit', 'Set purchase prices', 'ضبط أسعار الشراء'),
 ] as const;

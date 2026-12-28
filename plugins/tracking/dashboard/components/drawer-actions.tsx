@@ -1,8 +1,8 @@
 import type { TrackingDetail } from '@cod/shared';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { ParcelActions } from '../hooks/use-parcel-actions';
-import { TapButton } from './atoms';
 import type { PageDialog } from './page-dialogs';
 import { numberOf } from './parcel-cells';
 

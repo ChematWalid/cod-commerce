@@ -1,8 +1,7 @@
 import type { BulkProcessBody } from '@cod/shared';
+import { Modal, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { TapButton } from './atoms';
-import { Modal } from './modal';
 
 export type BulkOutcome = BulkProcessBody['outcome'];
 
@@ -34,6 +33,7 @@ function BulkConfirm({ count, asking, onAsk, onConfirm, notice }: BulkConfirmPro
   };
   return (
     <Modal
+      scannerSafe
       title={i18n._('returns.scan-confirm-title')}
       description={i18n._(CONFIRM_IDS[asking], { count })}
       closeLabel={i18n._('returns.close')}

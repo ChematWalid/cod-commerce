@@ -1,4 +1,4 @@
-import { ListToolbar, LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { DateField, ListToolbar, LtrRun, SelectField, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import {
   isolateLtr,
   ORDER_LIST_TEXT_MAX_LENGTH,
@@ -20,7 +20,7 @@ import {
   type ReturnsSearchState,
 } from '../model/returns-search';
 import { useProvinces, useReturnsCounts } from '../queries';
-import { ANY_VALUE, DateField, SearchField, SelectField } from './fields';
+import { ANY_VALUE, SearchField } from './fields';
 import { ProductFilter } from './product-filter';
 import { ScanReturns } from './scan-returns';
 

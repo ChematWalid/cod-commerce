@@ -1,4 +1,4 @@
-import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { Pager, type StoreScope, TapButton, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { DISPATCH_KEY, ORDERS_VIEW_ALL_KEY, PAGE_TEST_ID, PRINT_KEY, UPDATE_KEY, VIEW_ALL_KEY } from '../constants';
@@ -8,9 +8,8 @@ import { useSelection } from '../hooks/use-selection';
 import { type ChangeSearch, useTrackingSearch } from '../hooks/use-tracking-search';
 import { apiParamsOf, isNarrowed, type TrackingSearch } from '../model/tracking-search';
 import { useLabelStatuses, useTrackingList } from '../queries';
-import { TapButton } from './atoms';
 import { BulkBar } from './bulk-bar';
-import { EmptyList, LoadError, LoadingRows, Pager } from './list-states';
+import { EmptyList, LoadError, LoadingRows } from './list-states';
 import { type PageDialog, PageDialogs } from './page-dialogs';
 import { numberOf } from './parcel-cells';
 import { ParcelDrawer } from './parcel-drawer';
@@ -36,6 +35,9 @@ function ListBody({ list, search, change, clear, ...rows }: ListBodyProps): Reac
     <div aria-busy={list.isFetching} className="grid grid-cols-1 gap-4">
       <ParcelList {...rows} rows={list.data.items} place={place} />
       <Pager
+        labelId="tracking.pager"
+        previousId="tracking.previous"
+        nextId="tracking.next"
         pageInfo={list.data.pageInfo}
         busy={list.isFetching}
         onPrevious={(before) => {

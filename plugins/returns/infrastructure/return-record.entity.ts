@@ -37,6 +37,7 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 })
 // What the items' and the results' foreign keys reference.
 @Index('return_record_scope', ['businessId', 'storeId', 'id'], { unique: true })
+@Index('return_record_order_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
 @Index('return_record_list', ['businessId', 'state', 'openedAt', 'id'])
 @Index('return_record_order', ['businessId', 'codOrderId'])
 export class ReturnRecordEntity extends TenantEntity {

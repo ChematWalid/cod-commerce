@@ -1,0 +1,23 @@
+import type { TenantScope } from '@cod/shared';
+import type { StockedOrder } from './order-stock.port';
+
+export interface GoodsBack {
+  readonly returnId: string;
+  readonly variantId: string;
+  readonly restockedQty: number;
+  readonly damagedQty: number;
+  readonly missingQty: number;
+  readonly missingSince: Date | null;
+  readonly writtenOffQty: number;
+  readonly shelfMoved: number;
+  readonly damagedMoved: number;
+}
+
+export interface GoodsBackBook {
+  ofOrder(scope: TenantScope, order: StockedOrder): Promise<readonly GoodsBack[]>;
+  add(scope: TenantScope, order: StockedOrder, goods: GoodsBack): Promise<void>;
+}
+
+export interface EventKeys {
+  claim(scope: TenantScope, storeId: string, eventKey: string): Promise<boolean>;
+}

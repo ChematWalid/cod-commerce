@@ -51,6 +51,9 @@
     "order-ops-order-merge-too-large": "These two orders together are too large to merge into one. Edit one of them instead."
   },
   "order-ops": {
+    "goods-arrived": "This shipment cannot be cancelled: the goods reached the buyer or came back. Process a return of the order instead.",
+    "parcel-live": "This shipment cannot be cancelled: a parcel carries it. While the parcel is being sent, wait for the delivery company's answer. Once it is sent, undispatch the order, or process its return when the parcel is back.",
+    "shipment-changed": "This shipment was changed at the same time. Reload the order and try again.",
     "export": {
       "order-number": "Order number",
       "created-at": "Date",

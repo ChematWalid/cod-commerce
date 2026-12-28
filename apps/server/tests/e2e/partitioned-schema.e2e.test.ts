@@ -1,3 +1,4 @@
+import { INVENTORY_MOVEMENT_SCHEMA } from '@cod/plugin-inventory';
 import { VISITOR_EVENT_SCHEMA } from '@cod/plugin-order-intake';
 import { ORDER_EVENT_SCHEMA } from '@cod/plugin-order-ops';
 import { PARCEL_EVENT_SCHEMA } from '@cod/plugin-tracking';
@@ -32,6 +33,7 @@ const CHECK_SCHEMA = 'schema_check';
 const PARTITIONED_TABLES = [
   'activity_log',
   'inbound_webhook',
+  'inventory_movement',
   'order_event',
   'outbox_delivery',
   'outbox_event',
@@ -45,6 +47,7 @@ const SCHEMAS: readonly PartitionedTableSchema[] = [
   VISITOR_EVENT_SCHEMA,
   ORDER_EVENT_SCHEMA,
   PARCEL_EVENT_SCHEMA,
+  INVENTORY_MOVEMENT_SCHEMA,
 ];
 const DAY_MS = 86_400_000;
 const DAYS_AHEAD = 7;
@@ -117,7 +120,7 @@ describe('partitioned schema', () => {
     await dropDatabase(DATABASE_NAME);
   });
 
-  it('partitions exactly the six partitioned tables, each by RANGE on its policy column', async () => {
+  it('partitions exactly the listed tables, each by RANGE on its policy column', async () => {
     const { rows } = await client.query<{ table: string; strategy: string; column: string }>(
       `SELECT c.relname AS "table", pt.partstrat AS strategy, a.attname AS "column"
          FROM pg_partitioned_table pt

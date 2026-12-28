@@ -13,6 +13,7 @@ import { durationOf, isTakenBack, mergeResults, stepOf, STEPS } from '../../dash
 import {
   codeMessageIdOf,
   errorMessageIdOf,
+  mayHaveSaved,
   GENERIC_ERROR_ID,
   SHOWN_CODES,
   TrackingApiError,
@@ -112,5 +113,19 @@ describe('the words of the tracking page', () => {
     for (const status of TRACKING_STATUSES) {
       expect(ours.get(STATUS_STYLES[status].labelId), status).toBe(card.get(`carriers.tracking-${status}`));
     }
+  });
+});
+
+describe('a write without an answer', () => {
+  const noAnswer = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+
+  it('says the outcome is unknown and lets the dialog go', () => {
+    expect(errorMessageIdOf(noAnswer)).toBe('tracking.error-unknown-outcome');
+    expect(mayHaveSaved(noAnswer)).toBe(true);
+  });
+
+  it('keeps the dialog on a refusal', () => {
+    expect(mayHaveSaved(new TrackingApiError(409, undefined))).toBe(false);
+    expect(mayHaveSaved(null)).toBe(true);
   });
 });

@@ -90,10 +90,15 @@ export function carriersKit(app: INestApplication, client: SimpleGraphQLClient) 
   };
 
   /** A call with the client's session and channel; `body` goes as it is when it is text, else as JSON. */
-  const rest = async (method: Method, path: string, body?: unknown): Promise<RestAnswer> => {
+  const rest = async (
+    method: Method,
+    path: string,
+    body?: unknown,
+    headers: Readonly<Record<string, string>> = {},
+  ): Promise<RestAnswer> => {
     const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
     const sent = body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) };
-    const response = await client.fetch(`http://localhost:${String(port)}${path}`, { method, ...sent });
+    const response = await client.fetch(`http://localhost:${String(port)}${path}`, { method, headers, ...sent });
     const text = await response.text();
     return { status: response.status, text, body: (text === '' ? {} : JSON.parse(text)) as Record<string, unknown> };
   };

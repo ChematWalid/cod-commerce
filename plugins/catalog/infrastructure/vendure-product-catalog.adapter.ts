@@ -1,4 +1,4 @@
-import { CATALOG_MAX_PAGE_SIZE, type Snowflake } from '@cod/shared';
+import { CATALOG_MAX_PAGE_SIZE, engineIdOf, type Snowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { SortOrder } from '@vendure/common/lib/generated-types';
 import {
@@ -24,14 +24,7 @@ import { toRequestContext } from './request-scope';
 import { listOptionsOf } from './vendure-product-list-options';
 import { derivedSlug, merchantSlug } from './stored-slug';
 import type { OptionTarget } from './vendure-option-sync';
-import {
-  brandIdOf,
-  clearableId,
-  coreIdOf,
-  engineIdOf,
-  type ProductCustomFields,
-  productRecordOf,
-} from './vendure-product-mapper';
+import { brandIdOf, clearableId, coreIdOf, type ProductCustomFields, productRecordOf } from './vendure-product-mapper';
 import { VendureProductStructure } from './vendure-product-structure';
 
 /** Relations a product is read with; its variants are read apart, with their channel price. */

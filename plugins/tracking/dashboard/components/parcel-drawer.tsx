@@ -1,4 +1,5 @@
 import { isolateLtr, type TrackingDetail } from '@cod/shared';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@vendure/dashboard';
 import { type ReactNode, useEffect } from 'react';
@@ -7,7 +8,6 @@ import { usePlaceNames } from '../hooks/use-place-names';
 import { isNotFound } from '../model/errors';
 import { isTakenBack } from '../model/parcel-view';
 import { useParcelDetail } from '../queries';
-import { TapButton } from './atoms';
 import { DrawerActions } from './drawer-actions';
 import { DrawerBody } from './drawer-body';
 import { LoadError, LoadingRows } from './list-states';

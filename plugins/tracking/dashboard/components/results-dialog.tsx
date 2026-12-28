@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, Modal } from '@cod/plugin-merchant-shell/shell-api';
 import type { ParcelActionKind, ParcelActionResult } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -6,7 +6,6 @@ import { RESULTS_TEST_ID } from '../constants';
 import type { ParcelActions } from '../hooks/use-parcel-actions';
 import { codeMessageIdOf } from '../model/errors';
 import { PollFailed } from './list-states';
-import { Modal } from './modal';
 
 const TITLE_IDS: Readonly<Record<ParcelActionKind, string>> = {
   undispatch: 'tracking.results-undispatch',
