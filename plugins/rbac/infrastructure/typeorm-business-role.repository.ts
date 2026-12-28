@@ -2,7 +2,11 @@ import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory } fr
 import { type BuiltInRoleKey, type PermissionKey, type Snowflake, type TenantScope, toSnowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { BusinessRole } from '../domain/business-role';
-import type { BusinessRolePatch, BusinessRoleRepositoryPort } from '../domain/ports/business-role-repository.port';
+import type {
+  BuiltInRolePatch,
+  BusinessRolePatch,
+  BusinessRoleRepositoryPort,
+} from '../domain/ports/business-role-repository.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { BusinessRoleEntity } from './business-role.entity';
 import { toRequestContext } from './request-context';
@@ -36,7 +40,12 @@ export class TypeOrmBusinessRoleRepository implements BusinessRoleRepositoryPort
     });
   }
 
-  async update(ctx: OperationContext, scope: TenantScope, id: Snowflake, patch: BusinessRolePatch): Promise<void> {
+  async update(
+    ctx: OperationContext,
+    scope: TenantScope,
+    id: Snowflake,
+    patch: BusinessRolePatch | BuiltInRolePatch,
+  ): Promise<void> {
     await this.rows.update(
       new RequestTenantScope(toRequestContext(ctx), scope.businessId),
       { id },

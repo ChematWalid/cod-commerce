@@ -103,19 +103,15 @@ describe('RbacConvergeService.convergeBusiness', () => {
   const storedWith = (change: Partial<BusinessRole>) =>
     shipped.map((role) => (role.builtInKey === 'manager' ? { ...role, ...change } : role));
 
-  it.each([
-    ['description', { description: 'What a manager could do before' }],
-    ['name', { name: 'Boss', nameKey: 'boss' }],
-  ])('brings a changed %s to the stored role and leaves the sessions of its holders alone', async (_text, stale) => {
-    const { service, update, flushAdministrators } = businessHolding(storedWith(stale));
+  it('brings a changed description to the stored role and leaves the sessions of its holders alone', async () => {
+    const stored = storedWith({ description: 'What a manager could do before' });
+    const { service, update, flushAdministrators } = businessHolding(stored);
     const manager = shipped.find(({ builtInKey }) => builtInKey === 'manager');
 
     const isChanged = await service.convergeBusiness(ctx, target(1));
 
-    const { name, nameKey, description, permissions } = manager as BusinessRole;
+    const { description, permissions } = manager as BusinessRole;
     expect(update).toHaveBeenCalledExactlyOnceWith(ctx, { businessId: target(1).id }, manager?.id, {
-      name,
-      nameKey,
       description,
       permissions,
       updatedAt: new Date('2026-12-28T10:00:00Z'),

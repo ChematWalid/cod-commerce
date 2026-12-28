@@ -33,7 +33,7 @@ export interface RbacConvergePorts {
   readonly templates: readonly BuiltInRoleDefinition[];
 }
 
-/** The outcome of one converge run; `changed` counts the businesses whose access changed, not those that only got a new role text. */
+/** The outcome of one converge run; `changed` counts the businesses whose access changed, not those that only got a new role description. */
 export interface ConvergeReport {
   readonly businesses: number;
   readonly changed: number;
@@ -56,9 +56,6 @@ const sameMembers = (left: readonly string[], right: readonly string[]): boolean
   const members = new Set(left);
   return members.size === new Set(right).size && right.every((name) => members.has(name));
 };
-
-const hasSameText = (left: BusinessRole, right: BusinessRole): boolean =>
-  left.name === right.name && left.nameKey === right.nameKey && left.description === right.description;
 
 /** Brings every business to the shipped built-in roles (D57). Reads first and writes only on a difference. */
 export class RbacConvergeService {
@@ -144,11 +141,11 @@ export class RbacConvergeService {
       run.changed.add(created.id);
       return created;
     }
-    const shipped = newBuiltInRole(template, existing.id, run.now);
-    const hasSameAccess = sameMembers(existing.permissions, shipped.permissions);
-    if (hasSameAccess && hasSameText(existing, shipped)) return existing;
-    const { name, nameKey, description, permissions, updatedAt } = shipped;
-    await roles.update(run.ctx, run.scope, existing.id, { name, nameKey, description, permissions, updatedAt });
+    const { permissions } = template;
+    const description = template.description.en;
+    const hasSameAccess = sameMembers(existing.permissions, permissions);
+    if (hasSameAccess && existing.description === description) return existing;
+    await roles.update(run.ctx, run.scope, existing.id, { description, permissions, updatedAt: run.now });
     if (!hasSameAccess) run.changed.add(existing.id);
     return existing;
   }
