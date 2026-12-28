@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { GeoSeedService } from '@cod/plugin-geo';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { RequestContextService, StockLocationService, TransactionalConnection } from '@vendure/core';
-import { createTestEnvironment } from '@vendure/testing';
+import { createTestEnvironment, E2E_DEFAULT_CHANNEL_TOKEN } from '@vendure/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OneStockLocation1799000000000 } from '../../src/migrations/1799000000000-one-stock-location';
 import { errorCodesOf, UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
@@ -178,7 +178,7 @@ describe('one stock location for the platform (D6103)', () => {
     it.each([
       ['its own store', () => a.channelToken],
       ["the other business's store", () => b.channelToken],
-      ['no store, so the default channel', () => null],
+      ['the default channel', () => E2E_DEFAULT_CHANNEL_TOKEN],
     ])("reads no stock of another business's variant through %s", async (_whose, tokenOf) => {
       adminClient.setChannelToken(tokenOf());
 

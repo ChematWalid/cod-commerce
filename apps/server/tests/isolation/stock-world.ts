@@ -40,9 +40,12 @@ export async function aCountedVariant(
   stockOnHand: number,
 ): Promise<string> {
   const ctx = await storeContext(app, business);
-  const id = await aVariant(app, Number(ctx.channelId), `Counted${business.label}`, 2_500);
-  await app.get(ProductVariantService).update(ctx, [{ id, trackInventory: COUNTED, stockOnHand }]);
-  return id;
+  const variantId = await aVariant(app, Number(ctx.channelId), `Counted${business.label}`, 2_500);
+  const change = { id: Number(variantId), trackInventory: COUNTED, stockOnHand };
+  await app
+    .get(TransactionalConnection)
+    .withTransaction(ctx, (inTransaction) => app.get(ProductVariantService).update(inTransaction, [change]));
+  return variantId;
 }
 
 export const levelsOf = (app: INestApplicationContext): Promise<StockLevelRow[]> =>
