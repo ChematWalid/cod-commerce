@@ -1,10 +1,14 @@
 import { vendurePermissionName } from '@cod/shared';
 import { adminOperationsOf } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
+import { REFUSED_VENDURE_MUTATIONS } from '../../domain/vendure-mutations';
 import { adminSchemaOf, declaredOperations, declaredRoutes } from '../integration/declared-handlers';
 import { OPERATION_REGISTRY, operationKey, ROUTE_REGISTRY, routeKey } from '../integration/endpoint-registry';
 
-const SHADOWED_VENDURE_OPERATIONS = [{ key: 'cancelOrder', allow: 'Authenticated' }];
+const SHADOWED_VENDURE_OPERATIONS = Object.keys(REFUSED_VENDURE_MUTATIONS).map((key) => ({
+  key,
+  allow: 'Authenticated',
+}));
 
 const byKey = (left: { key: string }, right: { key: string }): number => left.key.localeCompare(right.key);
 

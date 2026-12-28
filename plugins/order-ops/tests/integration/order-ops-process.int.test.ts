@@ -194,7 +194,7 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
     expect(await kit.eventsOf(order.codOrderId)).toEqual([]);
   });
 
-  it('projects a superadmin transitionOrderToState through the order channel', async () => {
+  it("projects a superadmin's move by Vendure's service through the order channel", async () => {
     // Arrange
     const order = await kit.place(store(), variantId);
 

@@ -40,6 +40,7 @@ Rules that hold for every procedure:
 | `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
+| Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -472,6 +473,31 @@ follows orders and returns through the outbox consumers `inventory-orders` and `
 |---|---|---|
 | `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind; for `inventory-returns`, the returned units are not back on the shelf either. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause. For `inventory-orders`, any later event of the same order brings it up to date, since the figures are worked out from the order. For `inventory-returns` nothing comes again by itself: [put the delivery back](#put-a-failed-delivery-back). Never adjust the shelf by hand instead: the units would stay "at the carrier" and the order's cost would show nothing returned. |
 
+## Vendure's own order and stock operations
+
+Nobody, a superadmin included, changes an order, its payments or its shipments, or counted stock, through Vendure's own
+Admin API or pages (issues 782 and 803): they skip our stock locks, our read model and our events. The server answers
+with an `order-ops.vendure-*-refused` code and a message, in Arabic or English, that names our own way. The list is
+`plugins/order-ops/domain/vendure-mutations.ts`; `open-admin-operations.test.ts` fails when a Vendure upgrade brings a
+mutation or a stock field nobody has decided on. Reading in the admin still works. To act for a merchant, select the
+store and use our pages:
+
+| Refused | Use instead |
+|---|---|
+| `cancelOrder` | "Cancel order" on the order, in the store's orders list. |
+| `transitionOrderToState` | The order's own actions: confirm, schedule, cancel, restore. For a parcel's end: delivered, returned or lost on the Tracking page, and "Correct how it ended" when the end is wrong. |
+| `modifyOrder`, `setOrderCustomer`, `setOrderCustomFields` | "Edit" on the order: products, buyer, delivery and custom fields. |
+| `createDraftOrder` and every other draft operation except deleting one | "New order" in the store's orders list. |
+| `addManualPaymentToOrder`, `settlePayment`, `cancelPayment`, `transitionPaymentToState` | Mark the parcel delivered on the Tracking page: that records the cash. Cancelling the order, or its parcel coming back, ends the payment. |
+| `refundOrder`, `settleRefund` | Goods that come back go through Returns. Vendure's refund only writes a row that no page of ours reads; no money moves with it. |
+| `addFulfillmentToOrder`, `transitionFulfillmentToState` | "Dispatch" on the order; "Undispatch" on the Tracking page to call the parcel back. |
+| `importProducts` | "Import" on the store's products page. |
+| `trackInventory`, `stockOnHand`, `stockLevels`, `outOfStockThreshold` and `useGlobalOutOfStockThreshold` of a variant | Count, adjust or stop counting in the store's Inventory; "Accept orders while sold out" on the product. The variant's other fields still save. |
+| `trackInventory` and `outOfStockThreshold` of the global settings or a channel | Nothing: counting is decided per product. The languages and the other settings still save. |
+| `createStockLocation`, `deleteStockLocation(s)`, `assignStockLocationsToChannel`, `removeStockLocationsFromChannel` | Nothing: the platform has one location, and creating a store puts it there. |
+
+A product copied with Vendure's "Duplicate" starts uncounted; count it in Inventory.
+
 ## Put a failed delivery back
 
 For a delivery that ended `failed`, once its cause is fixed. The consumer's database effects still happen once. A
@@ -495,7 +521,7 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 
 | Alert | What it means | Do |
 |---|---|---|
-| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then bring the order right with one of its own actions (Vendure's `transitionOrderToState` is [refused](#vendures-own-order-and-stock-operations)). Confirm the next night's run adds 0. |
 | `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
 | `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |

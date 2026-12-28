@@ -1,4 +1,11 @@
-import { type CarrierAccountDetails, CARRIER_ROUTES, RETURN_ROUTES, type ReturnsPage } from '@cod/shared';
+import {
+  type CarrierAccountDetails,
+  CARRIER_ROUTES,
+  RETURN_ROUTES,
+  type ReturnsPage,
+  TRACKING_ROUTES,
+  type TrackingDetail,
+} from '@cod/shared';
 import type { Page } from 'playwright-core';
 import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
@@ -29,6 +36,11 @@ export async function dispatchedOrders(page: Page, account: string, names: reado
 export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
   // `vi.waitFor`, not `expect.poll`: the setup runs in `beforeAll`, outside a test.
   await vi.waitFor(() => post(page, `/orders/${end}/${id}`), WORKER_WAIT);
+}
+
+export async function parcelWasDelivered(page: Page, { id }: PlacedOrder): Promise<void> {
+  const { end } = await carriersApi<TrackingDetail>(page, `${ORIGIN}${TRACKING_ROUTES.parcel.replace(':id', id)}`);
+  await post(page, TRACKING_ROUTES.correctEnd.replace(':id', id), { endId: end?.id, to: 'delivered' });
 }
 
 /** The id of the order's return, once it is there. */

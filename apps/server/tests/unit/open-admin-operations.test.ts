@@ -1,12 +1,15 @@
+import { GUARDED_VENDURE_FIELDS, REFUSED_VENDURE_MUTATIONS } from '@cod/plugin-order-ops';
 import { TenantGuard } from '@cod/plugin-tenancy';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { PERMISSIONS_METADATA_KEY } from '@vendure/core';
+import { GraphQLTypesLoader } from '@nestjs/graphql';
+import { PERMISSIONS_METADATA_KEY, VENDURE_ADMIN_API_TYPE_PATHS } from '@vendure/core';
 import { AdminApiModule } from '@vendure/core/dist/api/api-internal-modules';
-import { describe, expect, it } from 'vitest';
+import gql from 'graphql-tag';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../../src/config/env';
 import { buildPlugins } from '../../src/config/plugins.config';
 import { TEST_ENV } from '../support/deployed-env.fixture';
-import { REVIEWED_OPEN_OPERATIONS } from './open-admin-operations.reviewed';
+import { ALLOWED_VENDURE_MUTATIONS, REVIEWED_OPEN_OPERATIONS } from './open-admin-operations.reviewed';
 
 type Handler = (...args: never[]) => unknown;
 type Class = abstract new (...args: never[]) => object;
@@ -96,5 +99,68 @@ describe('Admin API operations open to every administrator', () => {
       .sort();
 
     expect(unguardedOpen).toEqual(Object.keys(REVIEWED_OPEN_OPERATIONS).sort());
+  });
+});
+
+type TypeNode = { readonly kind: string; readonly name?: { readonly value: string }; readonly type?: TypeNode };
+interface FieldNode {
+  readonly name: { readonly value: string };
+  readonly type: TypeNode;
+  readonly arguments?: readonly FieldNode[];
+}
+
+const namedTypeOf = ({ name, type }: TypeNode): string =>
+  type === undefined ? (name?.value ?? '') : namedTypeOf(type);
+
+function fieldsByType(schema: ReturnType<typeof gql>): Map<string, FieldNode[]> {
+  const types = new Map<string, FieldNode[]>();
+  for (const definition of schema.definitions) {
+    if (!('fields' in definition)) continue;
+    const { value } = definition.name;
+    types.set(value, [...(types.get(value) ?? []), ...((definition.fields ?? []) as readonly FieldNode[])]);
+  }
+  return types;
+}
+
+describe("Vendure's own mutations (issue 803)", () => {
+  const STOCK_FIELD = /stock|inventory/i;
+  const refused = Object.keys(REFUSED_VENDURE_MUTATIONS);
+  const allowed = Object.values(ALLOWED_VENDURE_MUTATIONS).flat();
+  let types: Map<string, FieldNode[]>;
+
+  beforeAll(async () => {
+    const schema = await new GraphQLTypesLoader().mergeTypesByPaths(VENDURE_ADMIN_API_TYPE_PATHS);
+    types = fieldsByType(gql(schema));
+  });
+
+  it('are each decided once: refused for everyone, or allowed for a stated reason', () => {
+    const mutations = types.get('Mutation') ?? [];
+
+    expect(mutations.length).toBeGreaterThan(150);
+    expect([...refused, ...allowed].sort()).toEqual(mutations.map(({ name }) => name.value).sort());
+  });
+
+  it('answer with the refusal, whatever plugin comes after', () => {
+    const operations = adminOperations();
+
+    expect(refused.filter((name) => operations.get(name)?.allow.join() !== 'Authenticated')).toEqual([]);
+  });
+
+  it('set no stock through an allowed one: every input field about stock is guarded', () => {
+    const stockFieldsOf = ({ arguments: inputs = [] }: FieldNode): string[] =>
+      inputs
+        .flatMap(({ type }) => types.get(namedTypeOf(type)) ?? [])
+        .map(({ name }) => name.value)
+        .filter((name) => STOCK_FIELD.test(name));
+    const open = (types.get('Mutation') ?? []).filter(({ name }) => allowed.includes(name.value));
+    const found = Object.fromEntries(
+      open
+        .map((mutation) => [mutation.name.value, stockFieldsOf(mutation).sort()])
+        .filter(([, fields]) => fields?.length),
+    ) as Record<string, string[]>;
+    const guarded = Object.entries(GUARDED_VENDURE_FIELDS).map(([name, { fields }]) => [name, [...fields].sort()]);
+
+    expect(open).toHaveLength(allowed.length);
+    expect(found).toEqual(Object.fromEntries(guarded));
   });
 });
