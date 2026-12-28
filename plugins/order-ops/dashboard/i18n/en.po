@@ -1448,6 +1448,10 @@ msgid "order-ops.too-many-units"
 msgstr "An order can hold at most 5000 units, the products inside packs included. Lower the quantities."
 
 #. js-lingui-explicit-id
+msgid "order-ops.too-many-products"
+msgstr "The packs in this order hold too many different products (at most 200). Split it into two orders."
+
+#. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
 msgstr "This store does not deliver to that place."
 

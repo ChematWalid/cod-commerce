@@ -29,19 +29,29 @@ const namesEachVariantOnce = (contents: readonly PackedUnits[]): boolean =>
 const inVariantOrder = <Units extends PackedUnits>(contents: readonly Units[]): Units[] =>
   [...contents].sort((left, right) => byCoreId(left.variantId, right.variantId));
 
+/** Most units one order holds, packs and the products in them both counted. */
+export const MAX_ORDER_UNITS = 5_000;
+/** Most products the packs of one order hold, each different pack counted once however often it is ordered. */
+export const MAX_ORDER_PACKED_PRODUCTS = 200;
+const EQUAL_LINES_FACTOR = 2;
+/** Most products the packs of one request name, equal lines counted each time: what keeps its size bounded. */
+export const MAX_SENT_PACKED_PRODUCTS = EQUAL_LINES_FACTOR * MAX_ORDER_PACKED_PRODUCTS;
+
 /** What is in one pack of a cart line, sorted by variant. */
 export const packContentsSchema = z
   .array(packedUnitsSchema, invalidQuoteRequest)
   .min(1, invalidQuoteRequest)
-  .max(MAX_UNITS_IN_A_PACK, invalidQuoteRequest)
+  .max(MAX_ORDER_PACKED_PRODUCTS, invalidQuoteRequest)
   .refine(namesEachVariantOnce, invalidQuoteRequest)
   .transform(inVariantOrder);
 
-/** Most units one order holds, packs and the products in them both counted. */
-export const MAX_ORDER_UNITS = 5_000;
+/** Why the whole order is too large, whatever is in one pack. */
+export const ORDER_SIZE_REASONS = ['too-many-units', 'too-many-products'] as const;
+/** One of {@link ORDER_SIZE_REASONS}. */
+export type OrderSizeReason = (typeof ORDER_SIZE_REASONS)[number];
 
 /** Why the contents of a cart line cannot be sold. */
-export const PACK_PROBLEM_REASONS = ['choice-needed', 'pack-changed', 'not-available', 'too-many-units'] as const;
+export const PACK_PROBLEM_REASONS = ['choice-needed', 'pack-changed', 'not-available', ...ORDER_SIZE_REASONS] as const;
 /** One of {@link PACK_PROBLEM_REASONS}. */
 export type PackProblemReason = (typeof PACK_PROBLEM_REASONS)[number];
 
@@ -51,9 +61,9 @@ export interface PackProblem {
   readonly reason: PackProblemReason;
 }
 
-/** Whether a quote refuses the size of the order alone, every pack in it being fine. */
-export const exceedsOrderUnits = (problems: readonly PackProblem[]): boolean =>
-  problems.length > 0 && problems.every(({ reason }) => reason === 'too-many-units');
+/** The size a quote refuses the order for, or null when a pack in it is wrong or nothing is. */
+export const orderSizeReasonOf = (problems: readonly PackProblem[]): OrderSizeReason | null =>
+  ORDER_SIZE_REASONS.find((size) => problems.length > 0 && problems.every(({ reason }) => reason === size)) ?? null;
 
 /** A {@link PackProblem} on the wire. */
 export const packProblemSchema = z.object({ variantId: z.string(), reason: z.enum(PACK_PROBLEM_REASONS) });

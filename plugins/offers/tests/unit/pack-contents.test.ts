@@ -1,6 +1,6 @@
-import { MAX_ORDER_UNITS, type PackedUnits } from '@cod/shared';
+import { MAX_ORDER_PACKED_PRODUCTS, MAX_ORDER_UNITS, type PackedUnits } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { orderSizeProblemOf, orderUnitCountOf, packProblemOf, packProblemsOf } from '../../domain/pack-contents';
+import { orderSizeProblemOf, packProblemOf, packProblemsOf } from '../../domain/pack-contents';
 import type { PackPosition, PacksByVariant } from '../../domain/ports/pack-options.port';
 
 const RED = '31';
@@ -88,17 +88,6 @@ describe('packProblemOf', () => {
   });
 });
 
-describe('orderUnitCountOf', () => {
-  it('counts a pack and the products in it', () => {
-    const lines = [
-      { variantId: '90', quantity: 3, contents: units([RED, 2], [CAP, 1]) },
-      { variantId: '7', quantity: 5, contents: null },
-    ];
-
-    expect(orderUnitCountOf(lines)).toBe(3 * (1 + 3) + 5);
-  });
-});
-
 describe('packProblemsOf', () => {
   it('refuses an order too large before it reads what is in any pack', () => {
     const packs = {
@@ -125,5 +114,45 @@ describe('orderSizeProblemOf', () => {
     const lines = [plain('7', MAX_ORDER_UNITS), plain('8', 1), plain('9', 1)];
 
     expect(orderSizeProblemOf(lines)).toEqual({ variantId: '8', reason: 'too-many-units' });
+  });
+
+  it('counts a pack and every product in it, as often as the pack is ordered', () => {
+    const packs = { variantId: '90', quantity: 1_000, contents: units([RED, 2], [CAP, 1]) };
+
+    expect(orderSizeProblemOf([packs, plain('7', MAX_ORDER_UNITS - 4_000)])).toBeNull();
+    expect(orderSizeProblemOf([packs, plain('7', MAX_ORDER_UNITS - 3_999)])?.reason).toBe('too-many-units');
+  });
+
+  describe('of the products in the packs', () => {
+    const PER_LINE = 10;
+    const FULL = MAX_ORDER_PACKED_PRODUCTS / PER_LINE;
+    const packed = (pack: number) => ({
+      variantId: String(900 + pack),
+      quantity: 2,
+      contents: units(...Array.from({ length: PER_LINE }, (_, index) => [String(index + 1), 1] as const)),
+    });
+    const full = Array.from({ length: FULL }, (_, index) => packed(index));
+
+    it('lets the packs hold exactly the most, a pack ordered many times counted once', () => {
+      expect(orderSizeProblemOf(full)).toBeNull();
+    });
+
+    it('counts equal lines once', () => {
+      expect(orderSizeProblemOf([...full, ...full])).toBeNull();
+    });
+
+    it('names the pack that crosses the most', () => {
+      expect(orderSizeProblemOf([...full, packed(FULL), packed(FULL + 1)])).toEqual({
+        variantId: String(900 + FULL),
+        reason: 'too-many-products',
+      });
+    });
+
+    it('refuses equal lines sent again and again, which would outgrow the request that orders them', () => {
+      expect(orderSizeProblemOf([...full, ...full, packed(0)])).toEqual({
+        variantId: '900',
+        reason: 'too-many-products',
+      });
+    });
   });
 });

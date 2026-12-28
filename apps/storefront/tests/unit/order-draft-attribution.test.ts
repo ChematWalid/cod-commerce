@@ -55,6 +55,16 @@ describe('order draft attribution', () => {
     });
   });
 
+  it('clips every field of a landing to what the server keeps, so a long URL never outgrows the order', () => {
+    // Arrange
+    const long = 'x'.repeat(5_000);
+    const href = `https://demo.localhost/?utm_source=${long}&utm_medium=${long}&fbclid=${long}`;
+    // Act
+    const attribution = sessionAttribution(memoryStorage(), { href, referrer: `https://a.example/${long}` });
+    // Assert
+    expect(Object.values(attribution ?? {}).map((value) => value.length)).toEqual([200, 200, 200, 200]);
+  });
+
   it('keeps the landing attribution for the whole session', () => {
     // Arrange
     const storage = memoryStorage();

@@ -95,16 +95,19 @@ describe('DashboardOrderPlacer', () => {
     expect(world.calls).toEqual(['quote']);
   });
 
-  it('refuses an order over the unit limit as too large, not as a pack that does not fit', async () => {
+  it.each([
+    ['too-many-units', 'too_many_units'],
+    ['too-many-products', 'too_many_products'],
+  ] as const)('refuses an order with %s as too large, not as a pack that does not fit', async (problem, reason) => {
     // Arrange
-    const packProblems = [{ variantId: '7', reason: 'too-many-units' as const }];
+    const packProblems = [{ variantId: '7', reason: problem }];
     const world = worldOf(aQuote({ available: false, quoteToken: null, packProblems }));
 
     // Act
     const refused = world.placer.place(ctx, STORE, ORDER);
 
     // Assert
-    await expect(refused).rejects.toMatchObject({ reason: 'too_many_units' });
+    await expect(refused).rejects.toMatchObject({ reason });
   });
 
   it('refuses a pack that does not fit with its own reason, naming it', async () => {

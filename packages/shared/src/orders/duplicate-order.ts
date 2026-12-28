@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { orderClientSchema } from '../intake/order-draft';
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '../pricing/constants';
 import { pricingIdSchema } from '../pricing/core-id';
-import { packContentsSchema } from '../pricing/pack-contents';
+import { MAX_ORDER_PACKED_PRODUCTS, MAX_ORDER_UNITS, packContentsSchema } from '../pricing/pack-contents';
 
 /** How an order is delivered: to the door, or to the carrier's stop desk. */
 export const ORDER_DELIVERY_TYPES = ['home', 'stopdesk'] as const;
@@ -54,6 +54,7 @@ export const ORDER_PLACEMENT_CODES = {
   OUT_OF_STOCK: 'order-ops.order-out-of-stock',
   PACK_REFUSED: 'order-ops.pack-refused',
   TOO_MANY_UNITS: 'order-ops.too-many-units',
+  TOO_MANY_PRODUCTS: 'order-ops.too-many-products',
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   ORDER_CHANGED: 'order-ops.order-changed',
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',
@@ -62,3 +63,11 @@ export const ORDER_PLACEMENT_CODES = {
   KEY_REUSED: 'order-ops.idempotency-key-reused',
   CLAIM_UNFINISHED: 'order-ops.idempotency-claim-unfinished',
 } as const;
+
+const LIMIT_OF_CODE: ReadonlyMap<string, number> = new Map([
+  [ORDER_PLACEMENT_CODES.TOO_MANY_UNITS, MAX_ORDER_UNITS],
+  [ORDER_PLACEMENT_CODES.TOO_MANY_PRODUCTS, MAX_ORDER_PACKED_PRODUCTS],
+]);
+
+/** The number the message of a refusal by size names, or undefined for any other code. */
+export const orderSizeLimitOf = (code: string): number | undefined => LIMIT_OF_CODE.get(code);

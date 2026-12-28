@@ -12,6 +12,7 @@ describe('why a held order cannot be released', () => {
     ['a pack now has a choice to make', { packProblems: [problem('choice-needed')] }, 'pack_changed'],
     ['nothing can be packed', { packProblems: [problem('not-available')] }, 'cart_unavailable'],
     ['it holds too many units', { packProblems: [problem('too-many-units')] }, 'too_many_units'],
+    ['its packs hold too many products', { packProblems: [problem('too-many-products')] }, 'too_many_products'],
     [
       'a pack changed and it holds too many units',
       { packProblems: [problem('pack-changed'), problem('too-many-units')] },

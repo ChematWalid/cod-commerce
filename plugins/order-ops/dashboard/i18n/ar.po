@@ -1448,6 +1448,10 @@ msgid "order-ops.too-many-units"
 msgstr "لا يمكن أن يتجاوز الطلب الواحد 5000 قطعة، بما فيها المنتجات داخل الباقات. خفّض الكميات."
 
 #. js-lingui-explicit-id
+msgid "order-ops.too-many-products"
+msgstr "تحتوي باقات هذا الطلب على عدد كبير جدًا من المنتجات المختلفة (200 كحد أقصى). قسّمه إلى طلبين."
+
+#. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
 msgstr "هذا المتجر لا يوصل إلى هذا المكان."
 

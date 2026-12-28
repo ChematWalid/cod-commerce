@@ -4,7 +4,11 @@ import {
   cartLineKeyOf,
   cartLineOf,
   dashboardOrderLineSchema,
-  exceedsOrderUnits,
+  MAX_ORDER_PACKED_PRODUCTS,
+  MAX_ORDER_UNITS,
+  ORDER_PLACEMENT_CODES,
+  orderSizeLimitOf,
+  orderSizeReasonOf,
   PACK_MAX_COMPONENTS,
   PACK_MAX_QUANTITY,
   packContentsSchema,
@@ -46,7 +50,7 @@ describe('packContentsSchema', () => {
     ['half a unit', [{ variantId: '31', quantity: 1.5 }]],
     ['more units than a pack holds', [{ variantId: '31', quantity: PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY + 1 }]],
     ['an id that is no variant id', [{ variantId: '031', quantity: 1 }]],
-    ['more variants than a pack holds units', oneOfEach(PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY + 1)],
+    ['more products than the packs of an order hold', oneOfEach(MAX_ORDER_PACKED_PRODUCTS + 1)],
   ])('refuses %s', (_name, contents) => {
     expect(packContentsSchema.safeParse(contents).success).toBe(false);
   });
@@ -174,14 +178,28 @@ describe('withContentsOf', () => {
   });
 });
 
-describe('exceedsOrderUnits', () => {
+describe('orderSizeReasonOf', () => {
   const tooMany = { variantId: '7', reason: 'too-many-units' } as const;
+  const tooVaried = { variantId: PACK, reason: 'too-many-products' } as const;
 
   it.each([
-    ['only the size is wrong', [tooMany], true],
-    ['a pack is wrong too', [tooMany, { variantId: PACK, reason: 'pack-changed' } as const], false],
-    ['nothing is wrong', [], false],
-  ])('tells an order too large from a pack that does not fit: %s', (_name, problems, answer) => {
-    expect(exceedsOrderUnits(problems)).toBe(answer);
+    ['it holds too many units', [tooMany], 'too-many-units'],
+    ['its packs hold too many products', [tooVaried], 'too-many-products'],
+    ['a pack is wrong too', [tooMany, { variantId: PACK, reason: 'pack-changed' } as const], null],
+    ['nothing is wrong', [], null],
+  ])('tells an order too large from a pack that does not fit: %s', (_name, problems, reason) => {
+    expect(orderSizeReasonOf(problems)).toBe(reason);
+  });
+});
+
+describe('orderSizeLimitOf', () => {
+  it('gives each size refusal its number, and no other code one', () => {
+    const { TOO_MANY_UNITS, TOO_MANY_PRODUCTS, PACK_REFUSED } = ORDER_PLACEMENT_CODES;
+
+    expect([TOO_MANY_UNITS, TOO_MANY_PRODUCTS, PACK_REFUSED].map(orderSizeLimitOf)).toEqual([
+      MAX_ORDER_UNITS,
+      MAX_ORDER_PACKED_PRODUCTS,
+      undefined,
+    ]);
   });
 });

@@ -1,4 +1,10 @@
-import { DomainError, MAX_ORDER_UNITS, ORDER_PLACEMENT_CODES as P, type PackProblem } from '@cod/shared';
+import {
+  DomainError,
+  MAX_ORDER_PACKED_PRODUCTS,
+  MAX_ORDER_UNITS,
+  ORDER_PLACEMENT_CODES as P,
+  type PackProblem,
+} from '@cod/shared';
 import type { ArgumentsHost } from '@nestjs/common';
 import type { ConfigService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
@@ -33,10 +39,13 @@ describe('what an exchange refused by order-ops carries', () => {
     expect(answerTo(new Refusal(P.PACK_REFUSED, packProblems))).toMatchObject({ code: P.PACK_REFUSED, packProblems });
   });
 
-  it('gives the message of an order too large its limit', () => {
-    const { message } = answerTo(new Refusal(P.TOO_MANY_UNITS));
+  it.each([
+    [P.TOO_MANY_UNITS, MAX_ORDER_UNITS],
+    [P.TOO_MANY_PRODUCTS, MAX_ORDER_PACKED_PRODUCTS],
+  ])('gives the message of %s its limit', (code, limit) => {
+    const { message } = answerTo(new Refusal(code));
 
-    expect(message).toContain(JSON.stringify({ max: String(MAX_ORDER_UNITS) }));
+    expect(message).toContain(JSON.stringify({ max: String(limit) }));
   });
 
   it('adds nothing to any other refusal', () => {

@@ -172,6 +172,7 @@ export type DashboardOrderRefusal =
   | 'out_of_stock'
   | 'pack_refused'
   | 'too_many_units'
+  | 'too_many_products'
   | 'delivery_unavailable'
   | 'race_lost'
   | 'store_unavailable'

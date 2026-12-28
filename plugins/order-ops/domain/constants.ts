@@ -45,6 +45,7 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_OUT_OF_STOCK: 'order-ops.order-out-of-stock',
   PACK_REFUSED: 'order-ops.pack-refused',
   TOO_MANY_UNITS: 'order-ops.too-many-units',
+  TOO_MANY_PRODUCTS: 'order-ops.too-many-products',
   /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */

@@ -1,4 +1,4 @@
-import { carriesOrderLines, ORDER_BODY_LIMIT_BYTES, USER_AGENT_MAX_LENGTH } from '@cod/shared';
+import { USER_AGENT_MAX_LENGTH } from '@cod/shared';
 import type { NextRequest } from 'next/server';
 import type { ResolvedStore } from '../tenancy/store-resolver';
 import { clientIpOf } from './client-ip';
@@ -108,8 +108,7 @@ async function relayBodyOf(
   request: NextRequest,
   route: PostRoute,
 ): Promise<{ ok: true; body: string } | { ok: false; status: number }> {
-  const limit = carriesOrderLines(route.upstream) ? ORDER_BODY_LIMIT_BYTES : RELAY_BODY_LIMIT_BYTES;
-  const read = await readCappedBody(request.body, limit);
+  const read = await readCappedBody(request.body, RELAY_BODY_LIMIT_BYTES);
   if (!read.ok) {
     const status = read.reason === 'too_large' ? RELAY_STATUS.payloadTooLarge : RELAY_STATUS.badRequest;
     return { ok: false, status };
@@ -121,7 +120,7 @@ async function relayBodyOf(
 /**
  * `POST /api/store/<segments>` (shipping quote, cart quote, order, and the capture routes) for the store's own pages. Before any upstream
  * call, store resolution included: a path outside the table is 404, a foreign origin 403, a query 400, a body that
- * is not JSON 415, past its route's limit 413 (read as a stream, whatever `Content-Length` says) and not a
+ * is not JSON 415, past `RELAY_BODY_LIMIT_BYTES` 413 (read as a stream, whatever `Content-Length` says) and not a
  * JSON object 400. A client `storeId`/`businessId` is removed; the host's store is signed. The order route carries
  * the request `User-Agent` in the body, never the client's (D4502). The api's answer goes through `relayPostAnswer`.
  */

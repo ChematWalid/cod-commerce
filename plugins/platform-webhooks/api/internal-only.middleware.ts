@@ -1,4 +1,4 @@
-import { carriesOrderLines, ORDER_BODY_LIMIT_BYTES, quietly } from '@cod/shared';
+import { quietly } from '@cod/shared';
 import {
   INTERNAL_AUTH_HEADERS,
   INTERNAL_AUTH_MAX_SKEW_SECONDS,
@@ -99,8 +99,7 @@ async function judge(req: Request, options: InternalOnlyOptions, nowSeconds: num
   if (early !== undefined) {
     return refuse(early);
   }
-  const limit = carriesOrderLines(req.originalUrl || req.url) ? ORDER_BODY_LIMIT_BYTES : options.maxBodyBytes;
-  const body = await readBody(req, limit);
+  const body = await readBody(req, options.maxBodyBytes);
   if (body === undefined) {
     return refuse('body-too-large', 413);
   }

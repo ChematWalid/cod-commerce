@@ -1,4 +1,10 @@
-import { type CodOrderState, DomainError, exceedsOrderUnits, type PackProblem } from '@cod/shared';
+import {
+  type CodOrderState,
+  DomainError,
+  type OrderSizeReason,
+  orderSizeReasonOf,
+  type PackProblem,
+} from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
 
 /** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
@@ -194,10 +200,17 @@ export class PackRefusedError extends DomainError {
   }
 }
 
-export const packRefusalOf = (packProblems: readonly PackProblem[]): DomainError =>
-  exceedsOrderUnits(packProblems)
-    ? new OrderPlacementRefusedError(ORDER_OPS_ERROR_CODES.TOO_MANY_UNITS)
-    : new PackRefusedError(packProblems);
+const CODE_OF_SIZE: Readonly<Record<OrderSizeReason, string>> = {
+  'too-many-units': ORDER_OPS_ERROR_CODES.TOO_MANY_UNITS,
+  'too-many-products': ORDER_OPS_ERROR_CODES.TOO_MANY_PRODUCTS,
+};
+
+export function packRefusalOf(packProblems: readonly PackProblem[]): DomainError {
+  const tooLarge = orderSizeReasonOf(packProblems);
+  return tooLarge === null
+    ? new PackRefusedError(packProblems)
+    : new OrderPlacementRefusedError(CODE_OF_SIZE[tooLarge]);
+}
 
 /** A dashboard create or duplicate came without a valid idempotency key (D4300); nothing was placed. */
 export class IdempotencyKeyRequiredError extends DomainError {

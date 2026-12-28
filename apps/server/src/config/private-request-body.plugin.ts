@@ -1,6 +1,4 @@
-import type { IncomingMessage } from 'node:http';
-import { carriesOrderLines, ORDER_BODY_LIMIT_BYTES } from '@cod/shared';
-import { BadRequestException, type HttpServer, Inject } from '@nestjs/common';
+import { BadRequestException, Inject } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { VendurePlugin } from '@vendure/core';
 
@@ -9,11 +7,6 @@ export const MALFORMED_BODY_MESSAGE = 'The request body is not valid JSON';
 
 /** The `type` body-parser gives an error raised while parsing. */
 const PARSE_FAILED = 'entity.parse.failed';
-
-const JSON_CONTENT_TYPE = /^application\/json\s*(;|$)/i;
-
-const isJsonWithOrderLines = ({ url = '', headers }: IncomingMessage): boolean =>
-  JSON_CONTENT_TYPE.test(headers['content-type'] ?? '') && carriesOrderLines(url);
 
 type Next = (error?: unknown) => void;
 type BodyParser = (req: unknown, res: unknown, next: Next) => void;
@@ -29,14 +22,12 @@ function withoutRequestBody(error: unknown): unknown {
 /**
  * Keeps a request body, which may hold a carrier token or a password, out of every parse error. The error is replaced
  * inside the parser's own middleware, because the Express instrumentation records what a middleware passes to `next`
- * before any error handler runs. Nest still registers its own parsers, with its options and after CORS; a route with
- * order lines is read before them, up to `ORDER_BODY_LIMIT_BYTES`.
+ * before any error handler runs. Nest still registers its own parsers, with its options and after CORS.
  */
 @VendurePlugin({})
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Vendure plugin is a decorated class
 export class PrivateRequestBodyPlugin {
   constructor(@Inject(HttpAdapterHost) { httpAdapter }: HttpAdapterHost) {
-    const server: HttpServer = httpAdapter;
     const registerParsers = httpAdapter.registerParserMiddleware.bind(httpAdapter);
     httpAdapter.registerParserMiddleware = (...options: Parameters<typeof registerParsers>) => {
       const use = httpAdapter.use.bind(httpAdapter);
@@ -47,8 +38,6 @@ export class PrivateRequestBodyPlugin {
           });
         });
       try {
-        const [, rawBody] = options;
-        server.useBodyParser?.('json', rawBody, { limit: ORDER_BODY_LIMIT_BYTES, type: isJsonWithOrderLines });
         registerParsers(...options);
       } finally {
         httpAdapter.use = use;

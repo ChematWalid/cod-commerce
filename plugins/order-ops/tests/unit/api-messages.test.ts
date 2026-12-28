@@ -1,4 +1,4 @@
-import { type DomainError, MAX_ORDER_UNITS } from '@cod/shared';
+import { type DomainError, MAX_ORDER_PACKED_PRODUCTS, MAX_ORDER_UNITS } from '@cod/shared';
 import { type ConfigService, I18nError, I18nService } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { withOrderOpsErrors } from '../../api/error-mapping';
@@ -35,6 +35,15 @@ describe('the API messages of order-ops, as Vendure formats them', () => {
     const message = await messageIn(language, packRefusalOf([{ variantId: '7', reason: 'too-many-units' }]));
 
     expect(text.exec(message)?.[1]).toBe(String(MAX_ORDER_UNITS));
+  });
+
+  it.each([
+    ['en', /^The packs in this order hold too many different products \(at most (\d+)\)\. /],
+    ['ar', /^تحتوي باقات هذا الطلب على عدد كبير جدًا من المنتجات المختلفة \((\d+) كحد أقصى\)\. /],
+  ])('name the limit of products in packs in %s', async (language, text) => {
+    const message = await messageIn(language, packRefusalOf([{ variantId: '7', reason: 'too-many-products' }]));
+
+    expect(text.exec(message)?.[1]).toBe(String(MAX_ORDER_PACKED_PRODUCTS));
   });
 
   it.each([

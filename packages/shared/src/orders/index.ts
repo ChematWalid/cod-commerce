@@ -12,4 +12,3 @@ export * from './lock-order';
 export * from './lock-conflict';
 export * from './units-per-variant';
 export * from './goods-place';
-export * from './order-body-limit';

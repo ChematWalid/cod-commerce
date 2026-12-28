@@ -1,7 +1,9 @@
 import {
   type CartLineFacts,
   cartLineKeyOf,
+  MAX_ORDER_PACKED_PRODUCTS,
   MAX_ORDER_UNITS,
+  MAX_SENT_PACKED_PRODUCTS,
   type PackedUnits,
   type PackProblem,
   type PackProblemReason,
@@ -45,14 +47,25 @@ export function packProblemOf(
   return picks.some(({ quantity, units }) => units < quantity) ? 'choice-needed' : null;
 }
 
-export const orderUnitCountOf = (lines: readonly CartLineFacts[]): number =>
-  sumOf(
-    lines.map(({ quantity, contents }) => quantity * (1 + sumOf((contents ?? []).map((packed) => packed.quantity)))),
-  );
+const unitsOfLine = ({ quantity, contents }: CartLineFacts): number =>
+  quantity * (1 + sumOf((contents ?? []).map((packed) => packed.quantity)));
 
 export function orderSizeProblemOf(lines: readonly CartLineFacts[]): PackProblem | null {
-  const crossing = lines.find((_line, index) => orderUnitCountOf(lines.slice(0, index + 1)) > MAX_ORDER_UNITS);
-  return crossing === undefined ? null : { variantId: crossing.variantId, reason: 'too-many-units' };
+  const counted = new Set<string>();
+  let [units, sent, products] = [0, 0, 0];
+  for (const line of lines) {
+    const { variantId, contents } = line;
+    units += unitsOfLine(line);
+    if (units > MAX_ORDER_UNITS) return { variantId, reason: 'too-many-units' };
+    if (contents === null) continue;
+    sent += contents.length;
+    if (sent > MAX_SENT_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products' };
+    const key = cartLineKeyOf(line);
+    if (!counted.has(key)) products += contents.length;
+    counted.add(key);
+    if (products > MAX_ORDER_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products' };
+  }
+  return null;
 }
 
 export interface AcceptedContents {

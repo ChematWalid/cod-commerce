@@ -1,5 +1,5 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from '@cod/plugin-tenancy';
-import { DomainError, MAX_ORDER_UNITS } from '@cod/shared';
+import { DomainError, orderSizeLimitOf } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
@@ -35,6 +35,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.TOO_MANY_UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.TOO_MANY_PRODUCTS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
@@ -66,7 +67,8 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
 /** The values a refusal's message names: a blocked confirm says why, an order too large its limit. */
 const variablesOf = (error: DomainError): Record<string, string> => {
   if (error instanceof OrderConfirmBlockedError) return { reason: error.reason };
-  return error.code === C.TOO_MANY_UNITS ? { max: String(MAX_ORDER_UNITS) } : {};
+  const max = orderSizeLimitOf(error.code);
+  return max === undefined ? {} : { max: String(max) };
 };
 
 /** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */

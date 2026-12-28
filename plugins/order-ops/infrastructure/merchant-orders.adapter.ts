@@ -23,6 +23,7 @@ export const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = 
   out_of_stock: C.ORDER_OUT_OF_STOCK,
   pack_refused: C.PACK_REFUSED,
   too_many_units: C.TOO_MANY_UNITS,
+  too_many_products: C.TOO_MANY_PRODUCTS,
   delivery_unavailable: C.DELIVERY_UNAVAILABLE,
   race_lost: C.ORDER_CHANGED,
   store_unavailable: C.STORE_UNAVAILABLE,

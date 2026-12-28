@@ -3,7 +3,7 @@ import {
   DomainError,
   EXCHANGE_REASONS,
   exchangeErrorCodeOf,
-  MAX_ORDER_UNITS,
+  orderSizeLimitOf,
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
@@ -35,6 +35,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [PLACEMENT.OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.TOO_MANY_UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.TOO_MANY_PRODUCTS, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.ORDER_CHANGED, HttpStatus.CONFLICT],
   [PLACEMENT.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
@@ -47,8 +48,10 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
-const variablesOf = ({ code }: DomainError): Record<string, string> =>
-  code === PLACEMENT.TOO_MANY_UNITS ? { max: String(MAX_ORDER_UNITS) } : {};
+const variablesOf = ({ code }: DomainError): Record<string, string> => {
+  const max = orderSizeLimitOf(code);
+  return max === undefined ? {} : { max: String(max) };
+};
 
 const detailsOf = (error: DomainError): Record<string, unknown> =>
   error.code === PLACEMENT.PACK_REFUSED && 'packProblems' in error ? { packProblems: error.packProblems } : {};
