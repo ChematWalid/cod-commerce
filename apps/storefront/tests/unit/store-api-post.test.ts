@@ -1,3 +1,4 @@
+import { MAX_QUOTE_TOKEN_LENGTH } from '@cod/shared';
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { handleStoreApiPost, type StoreApiDeps } from '../../src/store-api/handle-store-api';
@@ -98,10 +99,27 @@ describe('same-origin store api POST', () => {
     expect(resolveStore).not.toHaveBeenCalled();
   });
 
-  it('refuses a 40 KB chunked body without Content-Length with 413', async () => {
+  it('forwards the largest cart of packs with its token: 50 lines of 10 products', async () => {
     // Arrange
     const { deps, fetchUpstream } = depsWith();
-    const { request, segments } = postCall('cart-quote', chunkedBody(40_960, 4096));
+    const contents = Array.from({ length: 10 }, (_, index) => ({
+      variantId: String(2_147_483_600 + index),
+      quantity: 99,
+    }));
+    const orderItems = Array.from({ length: 50 }, () => ({ variantId: '2147483647', quantity: 990, contents }));
+    const body = JSON.stringify({ quoteToken: 'q'.repeat(MAX_QUOTE_TOKEN_LENGTH), orderItems });
+    const { request, segments } = postCall('orders', body);
+    // Act
+    await handleStoreApiPost(request, segments, deps);
+    // Assert
+    expect(body.length).toBeGreaterThan(32_768);
+    expect(fetchUpstream).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a 80 KB chunked body without Content-Length with 413', async () => {
+    // Arrange
+    const { deps, fetchUpstream } = depsWith();
+    const { request, segments } = postCall('cart-quote', chunkedBody(81_920, 4096));
     // Act
     const response = await handleStoreApiPost(request, segments, deps);
     // Assert
