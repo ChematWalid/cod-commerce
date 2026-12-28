@@ -1408,6 +1408,18 @@ msgid "order-ops.form-edit-blocked-masked"
 msgstr "The phone number of this order is hidden, so it cannot be edited here."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-permission-required"
+msgstr "Your role does not allow all of these changes: an order's products and its other details each need their own permission."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-items-only"
+msgstr "You can change the products of this order. Its buyer and delivery are shown for reading only."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-details-only"
+msgstr "You can change the buyer and delivery of this order. Its products are shown for reading only."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-reach-contact"
 msgstr "The parcel is already with the carrier. You can change the name, phone, address and note; products and delivery are locked."
 

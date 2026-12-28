@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { blockedReasonOf, itemsLockedOf, mayTypeShippingOf } from '../../dashboard/order-create/model/edit-access';
+import {
+  blockedReasonOf,
+  editNoticeIdOf,
+  formLocksOf,
+  mayTypeShippingOf,
+} from '../../dashboard/order-create/model/edit-access';
 import { ORDER } from './order-create-fixtures';
 
 describe('edit access', () => {
@@ -14,10 +19,33 @@ describe('edit access', () => {
     expect(blockedReasonOf(ORDER)).toBeNull();
   });
 
-  it('locks items once the server narrows the reach, and offers a typed delivery price only with the discount action', () => {
-    expect(itemsLockedOf(ORDER)).toBe(false);
-    expect(itemsLockedOf({ ...ORDER, editReach: 'contact' })).toBe(true);
+  it('opens for either edit action', () => {
+    expect(blockedReasonOf({ ...ORDER, allowedActions: ['edit_items'] })).toBeNull();
+    expect(blockedReasonOf({ ...ORDER, allowedActions: ['edit'] })).toBeNull();
+  });
+
+  it('locks what the member may not change, and says it', () => {
+    const itemsOnly = { ...ORDER, allowedActions: ['edit_items'] };
+    const detailsOnly = { ...ORDER, allowedActions: ['edit'] };
+    const shipped = { ...detailsOnly, editReach: 'contact' };
+
+    expect([ORDER, itemsOnly, detailsOnly, shipped].map(formLocksOf)).toEqual([
+      { contact: false, destination: false, lines: false },
+      { contact: true, destination: true, lines: false },
+      { contact: false, destination: false, lines: true },
+      { contact: false, destination: true, lines: true },
+    ]);
+    expect([ORDER, itemsOnly, detailsOnly, shipped].map(editNoticeIdOf)).toEqual([
+      null,
+      'order-ops.form-edit-items-only',
+      'order-ops.form-edit-details-only',
+      'order-ops.form-edit-reach-contact',
+    ]);
+  });
+
+  it('offers a typed delivery price only with the discount action, and to who may change the delivery', () => {
     expect(mayTypeShippingOf(ORDER)).toBe(true);
     expect(mayTypeShippingOf({ ...ORDER, allowedActions: ['edit'] })).toBe(false);
+    expect(mayTypeShippingOf({ ...ORDER, allowedActions: ['edit_items', 'discount'] })).toBe(false);
   });
 });

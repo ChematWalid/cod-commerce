@@ -77,6 +77,7 @@ export const ORDER_OPS_ERROR_CODES = {
   MANUAL_DISCOUNT_NOT_FOUND: 'order-ops.manual-discount-not-found',
   /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
   DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
+  EDIT_PERMISSION_REQUIRED: 'order-ops.edit-permission-required',
   /** A client history asked for a phone that is not the order's, or of a masked order (D4305, 403). */
   CLIENT_HISTORY_REFUSED: 'order-ops.client-history-refused',
   /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */

@@ -2,16 +2,19 @@ import { vendurePermissionName } from '@cod/shared';
 import { adminOperationsOf } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
 import { adminSchemaOf, declaredOperations, declaredRoutes } from '../integration/declared-handlers';
+import type { Access } from '../integration/endpoint-registry-kit';
 import { OPERATION_REGISTRY, operationKey, ROUTE_REGISTRY, routeKey } from '../integration/endpoint-registry';
 
 const byKey = (left: { key: string }, right: { key: string }): number => left.key.localeCompare(right.key);
+
+const allowedBy = (access: Access): string => [access].flat().map(vendurePermissionName).join(',');
 
 describe('the order-ops endpoint registry', () => {
   it('has an entry for every operation the resolvers declare, with the permission its guard gives', () => {
     // Act
     const entries = OPERATION_REGISTRY.map((entry) => ({
       key: operationKey(entry),
-      allow: vendurePermissionName(entry.access),
+      allow: allowedBy(entry.access),
     }));
 
     // Assert
@@ -22,7 +25,7 @@ describe('the order-ops endpoint registry', () => {
     // Act
     const entries = ROUTE_REGISTRY.map((entry) => ({
       key: routeKey(entry),
-      allow: vendurePermissionName(entry.access),
+      allow: allowedBy(entry.access),
     }));
 
     // Assert

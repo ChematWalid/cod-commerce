@@ -44,6 +44,7 @@ export const ORDER_DETAIL_ACTIONS = [
   'duplicate',
   'exchange',
   'edit',
+  'edit_items',
   'discount',
   'assign',
   'dispatch',

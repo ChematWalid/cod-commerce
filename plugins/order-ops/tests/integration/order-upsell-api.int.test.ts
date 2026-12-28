@@ -210,7 +210,7 @@ describe('the agent upsell over the API (P4.S3 Task 7, D4304)', () => {
     expect([now.quantity, options, unavailable]).toEqual([1, [], 'not-editable']);
   });
 
-  it('needs orders.view (403), hides an unassigned or foreign order (404), and the Switch needs orders.edit', async () => {
+  it('needs orders.view (403), hides an unassigned or foreign order (404), and the Switch needs orders.items.edit', async () => {
     // Arrange
     const order = await buyer.place(store(), tiered, 1);
     const body = await kit.bodyOf(order.codOrderId, [{ variantId: tiered, quantity: 2 }]);
@@ -219,7 +219,9 @@ describe('the agent upsell over the API (P4.S3 Task 7, D4304)', () => {
     await kit.http().asMember(a(), ['orders.view', 'orders.view-all']);
     const viewer = [await optionsOf(order.codOrderId), await repriceOf(order.codOrderId, 2)];
     const viewerSwitch = await kit.edit(order.codOrderId, body);
-    await kit.http().asMember(a(), ['orders.edit']);
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit']);
+    const editorSwitch = await kit.edit(order.codOrderId, body);
+    await kit.http().asMember(a(), ['orders.items.edit']);
     const noView = await optionsOf(order.codOrderId);
     await kit.http().asMember(a(), ['orders.view']);
     const unassigned = [await optionsOf(order.codOrderId), await repriceOf(order.codOrderId, 2)];
@@ -228,7 +230,7 @@ describe('the agent upsell over the API (P4.S3 Task 7, D4304)', () => {
 
     // Assert
     expect(viewer.map((answer) => answer.status)).toEqual([200, 200]);
-    expect([viewerSwitch.status, noView.status]).toEqual([403, 403]);
+    expect([viewerSwitch.status, editorSwitch.status, noView.status]).toEqual([403, 403, 403]);
     const codes = [...unassigned, ...foreign].map((answer) => [answer.status, fieldsOf(answer)['code']]);
     expect(codes).toEqual(Array.from({ length: 4 }, () => [404, C.ORDER_NOT_FOUND]));
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ itemCount: 1 });

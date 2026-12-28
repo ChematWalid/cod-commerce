@@ -40,6 +40,7 @@
     "order-ops-manual-discount-exceeds-goods": "الخصومات اليدوية ستتجاوز سعر المنتجات.",
     "order-ops-manual-discount-not-found": "هذا الخصم غير موجود في هذا الطلب.",
     "order-ops-discount-permission-required": "تغيير سعر التوصيل يتطلب صلاحية تغيير أسعار الطلبات.",
+    "order-ops-edit-permission-required": "لا تسمح صلاحياتك بكل هذه التغييرات: تعديل منتجات الطلب وتعديل بقية تفاصيله لكل منهما صلاحية خاصة.",
     "order-ops-client-history-refused": "لا يمكن عرض سجل المشتري لهذا الطلب.",
     "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
     "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",

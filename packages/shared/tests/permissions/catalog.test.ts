@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 22,
+  orders: 23,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -76,11 +76,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 118 unique keys', () => {
+  it('holds exactly 119 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(118);
-    expect(new Set(keys).size).toBe(118);
+    expect(keys).toHaveLength(119);
+    expect(new Set(keys).size).toBe(119);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -158,7 +158,19 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(118);
+    expect(seen.size).toBe(119);
+  });
+});
+
+describe('changing the products of an order', () => {
+  it('has a key of its own, apart from the order details', () => {
+    const entry = PERMISSION_CATALOG.find(({ key }) => key === 'orders.items.edit');
+
+    expect(entry).toMatchObject({
+      level: 'full',
+      sensitive: false,
+      label: { en: 'Change the products of an order', ar: 'تغيير منتجات الطلب' },
+    });
   });
 });
 
@@ -167,7 +179,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(118);
+    expect(new Set(names).size).toBe(119);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

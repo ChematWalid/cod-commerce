@@ -9,13 +9,13 @@ import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
 import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
-import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { everyLineHolds } from '../fakes/held-units';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
-const caller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+const caller = anEditCaller();
 
 const held = everyLineHolds(100);
 

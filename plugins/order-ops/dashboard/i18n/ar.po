@@ -1408,6 +1408,18 @@ msgid "order-ops.form-edit-blocked-masked"
 msgstr "رقم هاتف هذا الطلب مخفي، لذا لا يمكن تعديله هنا."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-permission-required"
+msgstr "لا تسمح صلاحياتك بكل هذه التغييرات: تعديل منتجات الطلب وتعديل بقية تفاصيله لكل منهما صلاحية خاصة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-items-only"
+msgstr "يمكنك تغيير منتجات هذا الطلب. أما بيانات المشتري والتوصيل فللاطلاع فقط."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-details-only"
+msgstr "يمكنك تغيير بيانات المشتري والتوصيل لهذا الطلب. أما منتجاته فللاطلاع فقط."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-reach-contact"
 msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان."
 

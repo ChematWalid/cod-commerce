@@ -34,7 +34,7 @@ const ORDER = {
     deliveryType: 'home',
     note: null,
   },
-  allowedActions: ['confirm', 'edit'],
+  allowedActions: ['confirm', 'edit_items'],
 } as unknown as OrderDetailDto;
 
 const totalChanged = (preview: unknown) => ({ extensions: { code: 'order-ops.order-total-changed', preview } });
@@ -80,11 +80,11 @@ describe('order page upsell: the Switch flow', () => {
     const masked = { ...ORDER, buyer: { ...ORDER.buyer, phone: null } };
     const giftOnly = { ...ORDER, items: ORDER.items.filter((item) => item.kind !== 'cart') };
 
-    expect([canSwitchOf(ORDER), canSwitchOf({ ...ORDER, allowedActions: ['confirm'] }), canSwitchOf(masked)]).toEqual([
-      true,
-      false,
-      true,
-    ]);
+    expect([
+      canSwitchOf(ORDER),
+      canSwitchOf({ ...ORDER, allowedActions: ['confirm', 'edit'] }),
+      canSwitchOf(masked),
+    ]).toEqual([true, false, true]);
     expect([canSwitchOf(giftOnly), switchInputOf(giftOnly, confirmStepOf(OPTION))]).toEqual([false, null]);
   });
 });

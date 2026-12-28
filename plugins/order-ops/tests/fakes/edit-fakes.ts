@@ -1,4 +1,12 @@
-import type { DashboardOrderClient, OrderEditInput, PackProblem, Quote, QuoteLine, TenantScope } from '@cod/shared';
+import {
+  type DashboardOrderClient,
+  type OrderEditInput,
+  type PackProblem,
+  type Quote,
+  type QuoteLine,
+  type TenantScope,
+  toBusinessId,
+} from '@cod/shared';
 import type {
   EditableOrder,
   EditedOrderFields,
@@ -15,8 +23,18 @@ import type {
   RepricedEdit,
   RepriceRequest,
 } from '../../application/edit/ports';
+import type { OrderEditCaller } from '../../application/edit/edit-request';
 import type { EditItem } from '../../domain/edit/cart';
 import type { OrderTimelineEntry, OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
+
+export const anEditCaller = (over: Partial<OrderEditCaller> = {}): OrderEditCaller => ({
+  scope: { businessId: toBusinessId('1') },
+  storeIds: ['1'],
+  itemStoreIds: ['1'],
+  detailStoreIds: ['1'],
+  discountStoreIds: [],
+  ...over,
+});
 
 /** A priced line of `quantity` units of `variantId` at `unitPrice`. */
 export const aQuoteLine = (variantId: string, quantity: number, unitPrice: number, over: Partial<QuoteLine> = {}) => ({

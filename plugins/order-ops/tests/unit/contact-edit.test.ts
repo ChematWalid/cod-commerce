@@ -1,15 +1,15 @@
 import { type OrderContactInput, toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { contactEditOf } from '../../domain/edit/contact';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
-import { anEditableOrder, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
-const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+const caller = anEditCaller();
 const NEW_PHONE = '+213555000999';
 const contact: OrderContactInput = { name: BUYER.customerName, phone: NEW_PHONE, address: 'Rue 1' };
 

@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -12,9 +12,9 @@ import { OrderEdits } from './order-edits';
 export class OrderEditResolver {
   constructor(private readonly edits: OrderEdits) {}
 
-  /** What the edit would do at today's prices (orders.edit); writes nothing. */
+  /** What the edit would do at today's prices (orders.edit or orders.items.edit); writes nothing. */
   @Query()
-  @requirePermission(P.edit)
+  @requireAnyPermission(P.edit, P.itemsEdit)
   @RateLimit('order-reprice-ip')
   codOrderEditPreview(
     @Ctx() ctx: RequestContext,
@@ -24,9 +24,9 @@ export class OrderEditResolver {
     return withOrderOpsErrors(() => this.edits.preview(ctx, id, input));
   }
 
-  /** Applies the edit when the re-price still equals `expectedTotal` (orders.edit; a typed shipping price orders.discount). */
+  /** Applies the edit when the re-price still equals `expectedTotal` (orders.items.edit for products, orders.edit for the rest; a typed shipping price orders.discount). */
   @Mutation()
-  @requirePermission(P.edit)
+  @requireAnyPermission(P.edit, P.itemsEdit)
   editCodOrder(
     @Ctx() ctx: RequestContext,
     @Args('id') id: unknown,

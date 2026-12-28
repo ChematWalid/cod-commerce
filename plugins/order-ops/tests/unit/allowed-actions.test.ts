@@ -14,6 +14,7 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.cancel',
   'orders.schedule',
   'orders.edit',
+  'orders.items.edit',
   'orders.create',
   'orders.discount',
   'orders.dispatch',
@@ -49,6 +50,7 @@ describe('allowedActionsOf, per status with every permission', () => {
         'trust_device',
         'duplicate',
         'edit',
+        'edit_items',
         'discount',
       ],
     ],
@@ -64,10 +66,11 @@ describe('allowedActionsOf, per status with every permission', () => {
         'trust_device',
         'duplicate',
         'edit',
+        'edit_items',
         'discount',
       ],
     ],
-    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount', 'dispatch']],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'edit_items', 'discount', 'dispatch']],
     ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
     ['Shipped', CONTACT, [...OFTEN, 'edit']],
     ['Delivered', NOTE_ONLY, OFTEN],
@@ -94,6 +97,7 @@ describe('allowedActionsOf, per permission', () => {
     mark_spam: 'orders.edit',
     trust_device: 'orders.edit',
     edit: 'orders.edit',
+    edit_items: 'orders.items.edit',
     duplicate: 'orders.create',
     discount: 'orders.discount',
   };
@@ -186,7 +190,7 @@ describe('allowedActionsOf, per fact', () => {
     }
   });
 
-  it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {
+  it('lists edit for a dispatched order (contact only) but its products and discount only while fully editable', () => {
     // Arrange
     const dispatched: ActionFlags = { ...FLAGS, editReach: 'contact' };
 
@@ -195,6 +199,7 @@ describe('allowedActionsOf, per fact', () => {
 
     // Assert
     expect(actions).toContain('edit');
+    expect(actions).not.toContain('edit_items');
     expect(actions).not.toContain('discount');
   });
 
@@ -204,6 +209,7 @@ describe('allowedActionsOf, per fact', () => {
 
     // Assert
     expect(actions).not.toContain('edit');
+    expect(actions).not.toContain('edit_items');
     expect(actions).not.toContain('discount');
   });
 });

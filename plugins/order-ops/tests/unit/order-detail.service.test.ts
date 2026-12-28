@@ -16,6 +16,7 @@ const EVERYTHING: ReadonlySet<PermissionKey> = new Set([
   'orders.confirm',
   'orders.cancel',
   'orders.edit',
+  'orders.items.edit',
   'orders.discount',
 ]);
 const SOURCE: OrderSource = { channel: 'storefront', source: 'direct', attribution: null, isMasked: false };
@@ -148,6 +149,7 @@ describe('OrderDetailService (D4308)', () => {
       'mark_spam',
       'trust_device',
       'edit',
+      'edit_items',
       'discount',
     ]);
     expect(viewer.allowedActions).toEqual([]);

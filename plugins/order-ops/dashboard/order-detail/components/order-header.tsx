@@ -93,7 +93,7 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
           {i18n._('order-ops.detail-confirm')}
         </Button>
       )}
-      {allowed.has('edit') && (
+      {(allowed.has('edit') || allowed.has('edit_items')) && (
         <Link
           to={COD_ORDER_ROUTES.edit}
           params={{ orderId: order.id }}

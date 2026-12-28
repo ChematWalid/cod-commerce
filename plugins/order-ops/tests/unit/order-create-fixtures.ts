@@ -65,7 +65,7 @@ export const ORDER: OrderDetailDto = {
   source: { channel: 'storefront', source: '' },
   customFields: { values: {}, missingFields: [] },
   people: [],
-  allowedActions: ['edit', 'discount'],
+  allowedActions: ['edit', 'edit_items', 'discount'],
   editable: true,
   editReach: 'all',
   standing: null,

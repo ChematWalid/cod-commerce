@@ -32,6 +32,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.nothing-to-edit',
   'order-ops.manual-discount-exceeds-goods',
   'order-ops.discount-permission-required',
+  'order-ops.edit-permission-required',
   'order-ops.client-history-refused',
   'order-ops.order-out-of-stock',
   'order-ops.pack-refused',

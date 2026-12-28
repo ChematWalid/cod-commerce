@@ -1,7 +1,7 @@
 import type { PermissionKey } from '@cod/shared';
 
 /**
- * The catalog keys order-ops' handlers require (D4102, D4113): no new key. The settings are read with `orders.view`,
+ * The catalog keys order-ops' handlers require (D4102, D4113). The settings are read with `orders.view`,
  * since an agent who may only cancel still needs the reasons, and written with `store.settings.edit` held on every live
  * store of the business, since the settings are business-wide (D4120). Cancel and
  * restore share `orders.cancel`, schedule and unschedule `orders.schedule` (D4118); every order handler also needs
@@ -14,6 +14,7 @@ export const ORDER_OPS_PERMISSIONS = {
   cancel: 'orders.cancel',
   schedule: 'orders.schedule',
   edit: 'orders.edit',
+  itemsEdit: 'orders.items.edit',
   comment: 'orders.comment',
   commentsDelete: 'orders.comments.delete',
   /** A duplicate places a new order (D4102). */

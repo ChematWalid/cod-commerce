@@ -57,6 +57,10 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     permission: 'orders.edit',
     when: (_status, { editReach, paymentEditable }) => editReach !== 'note-only' && paymentEditable,
   },
+  edit_items: {
+    permission: 'orders.items.edit',
+    when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
+  },
   discount: {
     permission: 'orders.discount',
     when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,

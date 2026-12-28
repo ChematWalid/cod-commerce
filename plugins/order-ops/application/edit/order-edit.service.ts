@@ -4,20 +4,18 @@ import {
   type EditCart,
   editedCartOf,
   linesWithContents,
-  packsOf,
   quantitiesOf,
   quoteRequestOf,
   storedCartOf,
   targetLinesOf,
 } from '../../domain/edit/cart';
-import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
+import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
+import { assertEditable, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
   assertDiscountWithinGoods,
   engineStoredTotalOf,
-  type ManualAdjustment,
   quoteDiscountsWith,
 } from '../../domain/edit/manual-adjustment';
 import { OrderNotFoundError, packRefusalOf } from '../../domain/errors';
@@ -29,6 +27,14 @@ import { editKindsOf, isUpsellSwitch } from '../../domain/signals/classify';
 import { ORDER_OPS_SPANS } from '../../domain/signals/constants';
 import { type ActionCaller, callerOrderOf } from '../action-caller';
 import { type EditSeen, newEditSeen } from '../signals/observe';
+import {
+  assertPermitted,
+  type EditPricingCaller,
+  type LoadedOrder,
+  type OrderEditCaller,
+  type RequestedEdit,
+  requestedEditOf,
+} from './edit-request';
 import { codesOf, type EditDraft, engineOf, fieldsOf, itemsOfDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
   EditableOrder,
@@ -54,26 +60,8 @@ export interface OrderEditPorts {
   readonly signals: OrderFlowSignals;
 }
 
-/** The editing caller: the reach of `orders.edit`, and the stores where it also holds `orders.discount` (D4303). */
-export interface OrderEditCaller extends ActionCaller {
-  readonly discountStoreIds: readonly string[];
-}
-
-/** The order's manual adjustment as stored, and as the edit leaves it. */
-interface Adjustments {
-  readonly stored: ManualAdjustment;
-  readonly next: ManualAdjustment;
-}
-
 /** An edit as the agent sent it, or built from the order read under the edit's lock (a contact edit, D4305). */
 export type EditRequest = OrderEditInput | ((order: EditableOrder) => OrderEditInput);
-
-/** The order an edit reads once: the read model, the Vendure order under the lock and its manual discounts. */
-interface LoadedOrder {
-  readonly order: EditableOrder;
-  readonly locked: LockedOrder;
-  readonly discount: number;
-}
 
 /** Previews an edit of an order already read; each call is one engine call and no read of the order. */
 export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
@@ -112,13 +100,13 @@ export class OrderEditService {
    * @throws {OrderNotFoundError} for an order outside the caller's reach.
    */
   async withPreviews<T>(
-    caller: OrderEditCaller,
+    caller: EditPricingCaller,
     id: string,
     use: (order: EditableOrder, locked: LockedOrder, preview: PreviewOf) => Promise<T>,
   ): Promise<T> {
     const loaded = await this.loadOf(caller, id, false);
     return use(loaded.order, loaded.locked, async (input) => {
-      const draft = await this.draftFrom(caller, loaded, input);
+      const draft = await this.draftFrom(caller.scope, requestedEditOf(caller, loaded, input));
       assertEditable(draft.reach, draft.requested);
       return draft.preview;
     });
@@ -160,10 +148,13 @@ export class OrderEditService {
     forUpdate: boolean,
   ): Promise<EditDraft> {
     const loaded = await this.loadOf(caller, id, forUpdate);
-    return this.draftFrom(caller, loaded, typeof request === 'function' ? request(loaded.order) : request);
+    const input = typeof request === 'function' ? request(loaded.order) : request;
+    const edit = requestedEditOf(caller, loaded, input);
+    assertPermitted(caller, edit);
+    return this.draftFrom(caller.scope, edit);
   }
 
-  private async loadOf(caller: OrderEditCaller, id: string, forUpdate: boolean): Promise<LoadedOrder> {
+  private async loadOf(caller: ActionCaller, id: string, forUpdate: boolean): Promise<LoadedOrder> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const order = await this.ports.projection.find(caller.scope, reached.id);
@@ -171,68 +162,22 @@ export class OrderEditService {
     return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
-  private async draftFrom(caller: OrderEditCaller, loaded: LoadedOrder, input: OrderEditInput): Promise<EditDraft> {
-    const { order, locked } = loaded;
-    const adjustments = this.adjustmentsOf(caller, loaded, input);
-    const stored = storedCartOf(order.items);
-    const edited = editedCartOf(stored, input);
-    const before: EditSnapshot = {
-      total: order.total,
-      shipping: locked.quotedShipping,
-      shippingSource: order.shippingPriceSource,
-      quantities: quantitiesOf(stored),
-      packs: packsOf(stored),
-      buyer: order.buyer,
-    };
-    const override = adjustments.next.shippingOverride;
-    const wanted: EditSnapshot = {
-      ...before,
-      shipping: override ?? before.shipping,
-      shippingSource: override === null ? 'quote' : 'manual',
-      quantities: quantitiesOf(edited),
-      packs: packsOf(edited),
-      buyer: input.client === undefined ? order.buyer : buyerOf(input.client),
-    };
-    const requested = changedFieldsOf(before, wanted);
-    const base = { order, input, locked, before, requested, adjustment: adjustments.next };
-    const reach = editReachOf(order, locked.hasLiveFulfilment);
-    if (reach !== 'all' || !needsPricing(requested)) return unpricedDraft({ ...base, reach, after: wanted });
-    return this.pricedDraft(caller.scope, { ...base, reach, wanted, stored: adjustments.stored });
+  private draftFrom(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> | EditDraft {
+    const { draft, wanted } = edit;
+    if (draft.reach !== 'all' || !needsPricing(draft.requested)) return unpricedDraft({ ...draft, after: wanted });
+    return this.pricedDraft(scope, edit);
   }
 
-  /** The stored and the next manual adjustment; a shipping source change needs `orders.discount` on the store. */
-  private adjustmentsOf(
-    caller: OrderEditCaller,
-    { order, locked, discount }: LoadedOrder,
-    input: OrderEditInput,
-  ): Adjustments {
-    const storedManual = order.shippingPriceSource === 'manual';
-    const nextManual = (input.shippingPriceSource ?? order.shippingPriceSource) === 'manual';
-    const touchesShipping = input.shippingPriceSource !== undefined && (nextManual || storedManual);
-    if (touchesShipping && !caller.discountStoreIds.includes(order.storeId)) {
-      throw new OrderEditRefusedError(C.DISCOUNT_PERMISSION_REQUIRED);
-    }
-    return {
-      stored: { discount, shippingOverride: storedManual ? locked.quotedShipping : null },
-      next: { discount, shippingOverride: nextManual ? (input.shippingPrice ?? locked.quotedShipping) : null },
-    };
-  }
-
-  private async pricedDraft(
-    scope: TenantScope,
-    draft: Omit<EditDraft, 'after' | 'preview' | 'priced'> & {
-      readonly wanted: EditSnapshot;
-      readonly stored: ManualAdjustment;
-    },
-  ): Promise<EditDraft> {
-    const { order, wanted, input, stored, adjustment } = draft;
+  private async pricedDraft(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> {
+    const { draft, wanted, storedAdjustment } = edit;
+    const { order, input, adjustment } = draft;
     const cart = storedCartOf(order.items);
     const edited = editedCartOf(cart, input);
     const repriced = await this.ports.signals.traced(ORDER_OPS_SPANS.editReprice, () =>
       this.ports.repricer.reprice(scope, order.storeId, {
         current: quoteRequestOf(cart, order.buyer, order.channel, codesOf(order)),
         next: quoteRequestOf(edited, wanted.buyer, order.channel, codesOf(order)),
-        storedTotal: engineStoredTotalOf(order.total, stored),
+        storedTotal: engineStoredTotalOf(order.total, storedAdjustment),
         appliedOffers: order.appliedOffers,
         buyerOrdersBefore: order.buyerOrdersBefore,
       }),
@@ -244,7 +189,7 @@ export class OrderEditService {
         : packRefusalOf(packProblems);
     }
     assertRecordable(cart, edited);
-    const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), stored);
+    const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), storedAdjustment);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
     const after: EditSnapshot = {
       ...wanted,

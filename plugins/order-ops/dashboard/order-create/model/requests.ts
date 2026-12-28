@@ -30,16 +30,17 @@ export const exchangeBodyOf = (
   quoted: { readonly total: number; readonly credit: number },
 ) => ({ ...exchangeQuoteBodyOf(form, returned), total: quoted.total, credit: quoted.credit });
 
-/**
- * An edit's body. A typed delivery price goes only when the server lists the caller as allowed to type one, and
- * names its source so it can never pass as the store's quote.
- */
-export function editBodyOf(form: OrderForm, expectedTotal: number, mayTypeShipping: boolean) {
+export interface EditRights {
+  readonly mayTypeShipping: boolean;
+  readonly mayEditDetails: boolean;
+}
+
+export function editBodyOf(form: OrderForm, expectedTotal: number, { mayTypeShipping, mayEditDetails }: EditRights) {
   const typed = shippingOverrideOf(form);
   const manual = mayTypeShipping && typeof typed === 'number';
   return {
     lines: itemsOf(form),
-    client: clientOf(form),
+    ...(mayEditDetails ? { client: clientOf(form) } : {}),
     expectedTotal,
     ...(manual ? { shippingPrice: typed, shippingPriceSource: MANUAL_SHIPPING_SOURCE } : {}),
   };

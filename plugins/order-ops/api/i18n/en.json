@@ -40,6 +40,7 @@
     "order-ops-manual-discount-exceeds-goods": "The manual discounts would be more than the products' price.",
     "order-ops-manual-discount-not-found": "This discount is not on this order.",
     "order-ops-discount-permission-required": "Changing the delivery price needs permission to change order prices.",
+    "order-ops-edit-permission-required": "Your role does not allow all of these changes: an order's products and its other details each need their own permission.",
     "order-ops-client-history-refused": "The buyer history of this order cannot be shown.",
     "order-ops-list-store-refused": "You cannot see the orders of this store.",
     "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",

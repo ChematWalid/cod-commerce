@@ -2,7 +2,7 @@ import type { OrderEditInput, OrderEditPreview } from '@cod/shared';
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
-import type { OrderEditCaller } from '../../application/edit/order-edit.service';
+import type { OrderEditCaller } from '../../application/edit/edit-request';
 import type { EditableOrder } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
@@ -154,7 +154,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     // Assert
     expect(world.edited).toEqual([
       {
-        caller: { ...caller, discountStoreIds: [] },
+        caller: { ...caller, itemStoreIds: ['1'], detailStoreIds: [], discountStoreIds: [] },
         id: '9',
         input: {
           lines: [

@@ -51,7 +51,7 @@ interface ReadOrder {
 const MERGE_SUMMARY = 'Duplicate orders merged';
 
 /**
- * The caller of a merge (D4807): the stores where it holds `orders.edit` and `orders.cancel` reach, an assignment of
+ * The caller of a merge (D4807, D6726): the stores where it holds `orders.items.edit` and `orders.cancel` reach, an assignment of
  * either limiting it.
  */
 export function mergeCallerOf(edit: ActionCaller, cancel: Omit<ActionCaller, 'scope'>): ActionCaller {
@@ -144,7 +144,7 @@ export class OrderMergeService {
 
   /** Both carts on the kept order through the edit; no buyer and no shipping source, so a manual price stays manual. */
   private async editKept(caller: ActionCaller, plan: MergePlan): Promise<OrderEditPreview> {
-    const editCaller = { ...caller, discountStoreIds: [] };
+    const editCaller = { ...caller, itemStoreIds: caller.storeIds, detailStoreIds: [], discountStoreIds: [] };
     // A preview never compares the expected total; the edit then holds the previewed one under the locks (D4804).
     const request: OrderEditInput = { lines: plan.lines.map(quoteLineOf), expectedTotal: 0 };
     const preview = await this.ports.edits.preview(editCaller, plan.kept.id, request);

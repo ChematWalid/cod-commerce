@@ -1,7 +1,7 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { OrderDetailDto } from '../../order-detail/dto';
 import type { OrderFormViewProps } from '../components/order-form-view';
-import { itemsLockedOf, mayTypeShippingOf } from '../model/edit-access';
+import { formLocksOf, mayEditDetailsOf, mayTypeShippingOf } from '../model/edit-access';
 import { fieldErrorsOf, formOfOrder } from '../model/form';
 import { pricingOfStored, submitBlockOf } from '../model/pricing';
 import { differs } from '../model/requests';
@@ -16,21 +16,21 @@ import { useOrderSubmit } from './use-order-submit';
 export function useEditForm(order: OrderDetailDto, scope: StoreScope | null, ready: boolean): OrderFormViewProps {
   const initial = formOfOrder(order);
   const binding = useOrderForm(initial);
-  const itemsLocked = itemsLockedOf(order);
-  const mayTypeShipping = mayTypeShippingOf(order);
+  const { lines: linesLocked, ...locks } = formLocksOf(order);
+  const rights = { mayTypeShipping: mayTypeShippingOf(order), mayEditDetails: mayEditDetailsOf(order) };
   const changed = differs(initial, binding.form);
   const { pricing, refresh } = useOrderPricing({
     kind: 'edit',
     scope,
     orderId: order.id,
     storedTotal: order.totals.total,
-    mayTypeShipping,
+    rights,
     form: binding.form,
     changed,
   });
   // Nothing to price until the agent changes something: the order's own money stands.
   const shown = changed ? pricing : pricingOfStored(order.totals);
-  const target = { kind: 'edit', orderId: order.id, mayTypeShipping } as const;
+  const target = { kind: 'edit', orderId: order.id, rights } as const;
   const submit = useOrderSubmit({ scope, target, form: binding.form, pricing, refreshPricing: refresh });
   const errors = fieldErrorsOf(binding.form);
   return {
@@ -39,9 +39,9 @@ export function useEditForm(order: OrderDetailDto, scope: StoreScope | null, rea
     pricing: shown,
     submit,
     blockId: submitBlockOf({ hasStore: ready, errors, pricing: shown, changed }),
-    locks: { contact: false, destination: itemsLocked },
-    linesLocked: itemsLocked,
-    mayTypeShipping,
+    locks,
+    linesLocked,
+    mayTypeShipping: rights.mayTypeShipping,
     submitLabelId: 'order-ops.form-edit-submit',
     top: null,
   };

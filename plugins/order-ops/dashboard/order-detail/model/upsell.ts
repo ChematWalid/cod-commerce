@@ -5,7 +5,7 @@ import type { OfferOptionDto, OrderDetailDto } from '../dto';
 /** The refusal code of an edit whose re-price differs from the total the agent saw (D4301). */
 const TOTAL_CHANGED_CODE = 'order-ops.order-total-changed';
 const KIND_CART = 'cart';
-const EDIT_ACTION = 'edit';
+const EDIT_ITEMS_ACTION = 'edit_items';
 
 /** Why there is no upsell, as the catalogue id of one sentence; an unknown reason gets the general sentence. */
 const UNAVAILABLE_MESSAGE_IDS: Readonly<Record<string, string>> = {
@@ -67,9 +67,9 @@ export function changedStepOf(step: SwitchStep, error: unknown): SwitchStep | nu
 /** The cart line an upsell changes: the order's one plain line (the server refuses any other shape). */
 const cartLineOf = (order: OrderDetailDto) => order.items.find((item) => item.kind === KIND_CART);
 
-/** Whether this caller may switch this order: the server lists `edit` and the order has its one plain line. */
+/** Whether this caller may switch this order: the server lists `edit_items` and the order has its one plain line. */
 export const canSwitchOf = (order: OrderDetailDto): boolean =>
-  order.allowedActions.includes(EDIT_ACTION) && cartLineOf(order) !== undefined;
+  order.allowedActions.includes(EDIT_ITEMS_ACTION) && cartLineOf(order) !== undefined;
 
 /**
  * The `editCodOrder` input of a Switch: the option's quantity on the order's line and the seen total. No `client`:

@@ -3,6 +3,12 @@ import { isMasked } from '../../order-detail/model/buyer';
 import { MANUAL_SHIPPING_ACTION } from '../constants';
 
 const EDIT_ACTION = 'edit';
+const EDIT_ITEMS_ACTION = 'edit_items';
+
+const allows = (order: OrderDetailDto, action: string): boolean => order.allowedActions.includes(action);
+
+export const mayEditDetailsOf = (order: OrderDetailDto): boolean => allows(order, EDIT_ACTION);
+
 /** The server's reach word for an order whose items and delivery may still change. */
 const FULL_REACH = 'all';
 const BLOCKED_TITLE_ID = 'order-ops.form-edit-blocked-title';
@@ -10,7 +16,7 @@ const BLOCKED_TITLE_ID = 'order-ops.form-edit-blocked-title';
 /** Why an order cannot be edited, as the catalogue ids of a title and a sentence; null when it can. */
 export function blockedReasonOf(order: OrderDetailDto): { titleId: string; bodyId: string } | null {
   if (isMasked(order)) return { titleId: BLOCKED_TITLE_ID, bodyId: 'order-ops.form-edit-blocked-masked' };
-  if (order.allowedActions.includes(EDIT_ACTION)) return null;
+  if (mayEditDetailsOf(order) || allows(order, EDIT_ITEMS_ACTION)) return null;
   const closed = order.editReach === 'note-only';
   return {
     titleId: BLOCKED_TITLE_ID,
@@ -18,9 +24,24 @@ export function blockedReasonOf(order: OrderDetailDto): { titleId: string; bodyI
   };
 }
 
-/** What the form locks: items and delivery once the carrier holds the parcel (the server's `editReach`). */
-export const itemsLockedOf = (order: OrderDetailDto): boolean => order.editReach !== FULL_REACH;
+export interface FormLocks {
+  readonly contact: boolean;
+  readonly destination: boolean;
+  readonly lines: boolean;
+}
 
-/** A typed delivery price is offered only when the server lists the caller's `discount` action. */
+export const formLocksOf = (order: OrderDetailDto): FormLocks => ({
+  contact: !mayEditDetailsOf(order),
+  destination: !mayEditDetailsOf(order) || order.editReach !== FULL_REACH,
+  lines: !allows(order, EDIT_ITEMS_ACTION),
+});
+
+export function editNoticeIdOf(order: OrderDetailDto): string | null {
+  if (order.editReach !== FULL_REACH) return 'order-ops.form-edit-reach-contact';
+  const { contact, lines } = formLocksOf(order);
+  if (contact) return 'order-ops.form-edit-items-only';
+  return lines ? 'order-ops.form-edit-details-only' : null;
+}
+
 export const mayTypeShippingOf = (order: OrderDetailDto): boolean =>
-  order.allowedActions.includes(MANUAL_SHIPPING_ACTION);
+  mayEditDetailsOf(order) && allows(order, MANUAL_SHIPPING_ACTION);

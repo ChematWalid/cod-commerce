@@ -1,0 +1,86 @@
+import type { OrderEditInput } from '@cod/shared';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { editedCartOf, packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
+import { buyerOf, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
+import { editReachOf } from '../../domain/edit/edit-rules';
+import { OrderEditRefusedError } from '../../domain/edit/errors';
+import type { ManualAdjustment } from '../../domain/edit/manual-adjustment';
+import type { ActionCaller } from '../action-caller';
+import type { EditDraft } from './edit-draft';
+import type { EditableOrder, LockedOrder } from './ports';
+
+export interface EditPricingCaller extends ActionCaller {
+  readonly discountStoreIds: readonly string[];
+}
+
+export interface OrderEditCaller extends EditPricingCaller {
+  readonly itemStoreIds: readonly string[];
+  readonly detailStoreIds: readonly string[];
+}
+
+export interface LoadedOrder {
+  readonly order: EditableOrder;
+  readonly locked: LockedOrder;
+  readonly discount: number;
+}
+
+export interface RequestedEdit {
+  readonly draft: Omit<EditDraft, 'after' | 'preview' | 'priced'>;
+  readonly wanted: EditSnapshot;
+  readonly storedAdjustment: ManualAdjustment;
+}
+
+interface Adjustments {
+  readonly stored: ManualAdjustment;
+  readonly next: ManualAdjustment;
+}
+
+function adjustmentsOf(
+  caller: EditPricingCaller,
+  { order, locked, discount }: LoadedOrder,
+  input: OrderEditInput,
+): Adjustments {
+  const storedManual = order.shippingPriceSource === 'manual';
+  const nextManual = (input.shippingPriceSource ?? order.shippingPriceSource) === 'manual';
+  const touchesShipping = input.shippingPriceSource !== undefined && (nextManual || storedManual);
+  if (touchesShipping && !caller.discountStoreIds.includes(order.storeId)) {
+    throw new OrderEditRefusedError(C.DISCOUNT_PERMISSION_REQUIRED);
+  }
+  return {
+    stored: { discount, shippingOverride: storedManual ? locked.quotedShipping : null },
+    next: { discount, shippingOverride: nextManual ? (input.shippingPrice ?? locked.quotedShipping) : null },
+  };
+}
+
+export function requestedEditOf(caller: EditPricingCaller, loaded: LoadedOrder, input: OrderEditInput): RequestedEdit {
+  const { order, locked } = loaded;
+  const { stored: storedAdjustment, next: adjustment } = adjustmentsOf(caller, loaded, input);
+  const stored = storedCartOf(order.items);
+  const edited = editedCartOf(stored, input);
+  const before: EditSnapshot = {
+    total: order.total,
+    shipping: locked.quotedShipping,
+    shippingSource: order.shippingPriceSource,
+    quantities: quantitiesOf(stored),
+    packs: packsOf(stored),
+    buyer: order.buyer,
+  };
+  const wanted: EditSnapshot = {
+    ...before,
+    shipping: adjustment.shippingOverride ?? before.shipping,
+    shippingSource: adjustment.shippingOverride === null ? 'quote' : 'manual',
+    quantities: quantitiesOf(edited),
+    packs: packsOf(edited),
+    buyer: input.client === undefined ? order.buyer : buyerOf(input.client),
+  };
+  const requested = changedFieldsOf(before, wanted);
+  const reach = editReachOf(order, locked.hasLiveFulfilment);
+  return { draft: { order, input, locked, reach, before, requested, adjustment }, wanted, storedAdjustment };
+}
+
+export function assertPermitted(caller: OrderEditCaller, { draft: { order, requested } }: RequestedEdit): void {
+  const storesFor = (field: string) => (field === EDIT_FIELDS.items ? caller.itemStoreIds : caller.detailStoreIds);
+  if (requested.some((field) => !storesFor(field).includes(order.storeId))) {
+    throw new OrderEditRefusedError(C.EDIT_PERMISSION_REQUIRED);
+  }
+}

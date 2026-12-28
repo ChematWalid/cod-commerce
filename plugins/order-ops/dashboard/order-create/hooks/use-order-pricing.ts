@@ -10,7 +10,7 @@ import {
   type PricingView,
   pricingViewOf,
 } from '../model/pricing';
-import { type ChosenUnits, editBodyOf, exchangeQuoteBodyOf, placementOf } from '../model/requests';
+import { type ChosenUnits, editBodyOf, type EditRights, exchangeQuoteBodyOf, placementOf } from '../model/requests';
 import { useEditPreview, useExchangeQuote, useOrderQuote } from '../queries';
 import { useDebounced } from './use-debounced';
 
@@ -30,7 +30,7 @@ export type PricingTarget =
       readonly kind: 'edit';
       readonly orderId: string;
       readonly storedTotal: number;
-      readonly mayTypeShipping: boolean;
+      readonly rights: EditRights;
       /** False while the form still equals the order: the preview has nothing to price. */
       readonly changed: boolean;
     });
@@ -55,7 +55,7 @@ const answerOf = (
 const inputOf = (target: PricingTarget): object => {
   if (target.kind === 'quote') return placementOf(target.storeId, target.form);
   if (target.kind === 'exchange') return exchangeQuoteBodyOf(target.form, target.returned);
-  return editBodyOf(target.form, target.storedTotal, target.mayTypeShipping);
+  return editBodyOf(target.form, target.storedTotal, target.rights);
 };
 
 /** Whether there is anything to price: a whole form, and a change for an edit or returned goods for an exchange. */

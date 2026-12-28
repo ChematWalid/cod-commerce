@@ -1,17 +1,17 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { EditVariantUnavailableError, OrderTotalChangedError } from '../../domain/edit/errors';
 import { OrderNotFoundError, PackRefusedError } from '../../domain/errors';
-import { anEditableOrder, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
-const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
-const discounter: OrderEditCaller = { ...caller, discountStoreIds: ['1'] };
+const caller = anEditCaller();
+const discounter = anEditCaller({ discountStoreIds: ['1'] });
 
 /** The code a refused call throws with. */
 const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
