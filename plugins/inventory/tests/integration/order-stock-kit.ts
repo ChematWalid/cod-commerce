@@ -178,6 +178,7 @@ export function orderStockKit(
 
   return {
     ...{ a, b, storeOf, sql, port, hear: tracking.hear, cancelOrder: tracking.cancelOrder },
+    moveFulfilment: tracking.moveFulfilment,
     ...{ aProduct, counted, ordered, handed, undispatched, deliver, publishedOf, consume },
     ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
   };

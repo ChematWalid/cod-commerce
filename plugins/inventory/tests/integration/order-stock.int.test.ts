@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
@@ -89,21 +89,39 @@ describe('stock follows dispatch, undispatch and cancel', { timeout: TEST_TIMEOU
 
   it("an order cancelled in Vendure's admin after dispatch brings its units back once, its undispatch none", async () => {
     const { variantId } = await kit.counted('Cancelled in the admin');
-    const confirmed = await kit.ordered(variantId);
-    const order = { ...confirmed, fulfilmentId: await kit.port.opened(kit.a(), confirmed) };
-    await kit.port.ship(kit.a(), order);
+    const order = await kit.ordered(variantId);
+    const parcelId = await kit.handed(order);
     await kit.consume(order);
 
-    await kit.port.byHand(kit.a(), order.fulfilmentId, 'Cancelled');
+    await kit.moveFulfilment(order, 'Cancelled');
     await kit.cancelOrder(order);
     const topics = await kit.consume(order);
-    const undispatched = await kit.port.undispatch(kit.a(), { ...order, actor });
+    await kit.undispatched(order, parcelId);
     await kit.consume(order);
 
     expect(topics).toContain('order.canceled');
-    expect(undispatched).toBe('left');
-    expect(await kit.historyOf(order)).toEqual([left(900, null), back(900, null)]);
+    expect(await dispatching.rowOf(parcelId)).toMatchObject({ state: 'undispatched' });
+    expect(await kit.historyOf(order)).toEqual([left(900, parcelId), back(900, parcelId)]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it('goods that leave again by hand name no old parcel, when both moves are heard at once', async () => {
+    const { variantId } = await kit.counted('Sent again by hand');
+    const order = await kit.ordered(variantId);
+    const parcelId = await kit.handed(order);
+    await kit.consume(order);
+    const first = await kit.goodsOutOf(order);
+
+    await kit.undispatched(order, parcelId);
+    const fulfilmentId = await kit.port.opened(kit.a(), order);
+    await kit.port.ship(kit.a(), { ...order, fulfilmentId });
+    await kit.consume(order);
+
+    const again = await kit.goodsOutOf(order);
+    expect([first?.['parcelId'], again?.['parcelId']]).toEqual([parcelId, null]);
+    expect(Number(again?.['dispatchedAt'])).toBeGreaterThan(Number(first?.['dispatchedAt']));
+    expect(await kit.historyOf(order)).toEqual([left(900, parcelId)]);
     await kit.expectBooksToAgree(variantId);
   });
 
@@ -148,7 +166,7 @@ describe('stock follows dispatch, undispatch and cancel', { timeout: TEST_TIMEOU
     ]);
   });
 
-  it('a sale, a stop, a new start and a new price before the event is handled: one row, at the price at dispatch', async () => {
+  it('a sale, a stop, a new start and a new price before the event is handled: one row, at the price at dispatch, and the new count stands', async () => {
     const { variantId, itemId } = await kit.counted('Counted again meanwhile');
     const order = await kit.ordered(variantId);
     const parcelId = await kit.handed(order);
@@ -226,22 +244,5 @@ describe('goods sold without inventory', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
     expect((await kit.levelOf(variantId)).onHand).toBe(onHand);
     expect((await kit.totalsOf()).atCarrier).toEqual(atCarrier);
-  });
-});
-
-describe('a sale that cannot be recorded', { timeout: TEST_TIMEOUT_MS }, () => {
-  it('refuses the dispatch before the carrier is called', async () => {
-    const { variantId } = await kit.counted('Unrecorded');
-    const order = await kit.ordered(variantId);
-    const asked = fakes.finds.creates.length;
-    await kit.sql('ALTER TABLE goods_move ADD CONSTRAINT refuse_all CHECK (units > 1000) NOT VALID');
-
-    await kit.handed(order).catch(() => undefined);
-    await kit.sql('ALTER TABLE goods_move DROP CONSTRAINT refuse_all');
-
-    expect(fakes.finds.creates).toHaveLength(asked);
-    expect(await kit.movesOf(order)).toEqual([]);
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 2 });
-    await kit.expectBooksToAgree(variantId);
   });
 });

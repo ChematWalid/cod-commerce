@@ -6,13 +6,14 @@ import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 
 const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
-const EVENT = { codOrderId: '900', storeId: '5', at: AT };
+const EVENT = { codOrderId: '900', storeId: '5' };
 const left = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   variantId: '42',
   units: 2,
   isCounted: true,
   unitCost: 900,
   fulfilmentState: 'Shipped',
+  soldAt: AT,
   ...change,
 });
 

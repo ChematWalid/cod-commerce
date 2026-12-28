@@ -2,7 +2,7 @@ import type { Provider } from '@nestjs/common';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { OrderStockSync } from '../application/order-stock-sync.service';
 import { GoodsBookRepository } from './goods-book.repository';
-import { GoodsMoveRecorder } from './goods-move.recorder';
+import { SaleRecorder } from './sale.recorder';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { OrderCostsReader } from './order-costs.reader';
 import { OrderEventsConsumer } from './order-events.consumer';
@@ -12,7 +12,7 @@ import { StockEventSignals } from './stock-event.signals';
 export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader];
 
 export const ORDER_STOCK_PROVIDERS: Provider[] = [
-  GoodsMoveRecorder,
+  SaleRecorder,
   GoodsBookRepository,
   OrderStockLocksAdapter,
   StockEventSignals,

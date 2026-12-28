@@ -11,13 +11,15 @@ import {
   StockMovementEvent,
   TransactionalConnection,
 } from '@vendure/core';
+import { SoldOnOtherTermsError } from '../domain/errors';
 import { GoodsMoveEntity } from './goods-move.entity';
 
 const RECORD_MOVES_SQL = `
   INSERT INTO goods_move
-    ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units", "isCounted", "unitCost")
+    ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units", "isCounted",
+     "countedVariantId", "unitCost")
   SELECT o."businessId", o."storeId", m.id, o.id, m."productVariantId", $3::int, -m.quantity,
-    item.id IS NOT NULL, item."unitCost"
+    item.id IS NOT NULL, item."variantId", item."unitCost"
   FROM stock_movement m
   JOIN order_line line ON line.id = m."orderLineId"
   JOIN cod_order o ON o."orderId" = line."orderId"
@@ -25,8 +27,19 @@ const RECORD_MOVES_SQL = `
     AND item."storeId" = o."storeId" AND item."variantId" = m."productVariantId"
   WHERE m.id = ANY($1::int[])`;
 
+const OUT_ON_OTHER_TERMS_SQL = `
+  SELECT 1
+  FROM goods_move sale
+  JOIN goods_move earlier ON earlier."businessId" = sale."businessId" AND earlier."storeId" = sale."storeId"
+    AND earlier."codOrderId" = sale."codOrderId" AND earlier."variantId" = sale."variantId"
+    AND earlier.units > 0 AND earlier."fulfilmentId" <> sale."fulfilmentId"
+  JOIN fulfillment f ON f.id = earlier."fulfilmentId" AND f.state <> 'Cancelled'
+  WHERE sale."movementId" = ANY($1::int[]) AND sale.units > 0
+    AND (earlier."isCounted" <> sale."isCounted" OR earlier."unitCost" IS DISTINCT FROM sale."unitCost")
+  LIMIT 1`;
+
 @Injectable()
-export class GoodsMoveRecorder implements OnModuleInit {
+export class SaleRecorder implements OnModuleInit {
   private readonly movingFulfilments = new WeakMap<RequestContext, string>();
 
   constructor(
@@ -59,8 +72,9 @@ export class GoodsMoveRecorder implements OnModuleInit {
     }
     const movementIds = ofOrders.map(({ id }) => id);
     const fulfilmentId = this.movingFulfilments.get(ctx) ?? null;
-    await this.connection
-      .getRepository(ctx, GoodsMoveEntity)
-      .query(RECORD_MOVES_SQL, [movementIds, countedIds, fulfilmentId]);
+    const moves = this.connection.getRepository(ctx, GoodsMoveEntity);
+    await moves.query(RECORD_MOVES_SQL, [movementIds, countedIds, fulfilmentId]);
+    const onOtherTerms = await moves.query<unknown[]>(OUT_ON_OTHER_TERMS_SQL, [movementIds]);
+    if (onOtherTerms.length > 0) throw new SoldOnOtherTermsError();
   }
 }

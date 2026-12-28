@@ -170,7 +170,8 @@ describe('stock taking back a processed return', () => {
 
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
-    const sale = { variantId: '42', units: 2, isCounted: true, unitCost: 900, fulfilmentState: 'Cancelled' };
+    const goods = { variantId: '42', units: 2, isCounted: true, unitCost: 900 };
+    const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT };
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();
 

@@ -33,6 +33,14 @@ export class StockTransactionRequiredError extends DomainError {
   }
 }
 
+export class SoldOnOtherTermsError extends DomainError {
+  readonly code = 'inventory.sold-on-other-terms';
+
+  constructor() {
+    super('Units of this variant already left for the order at another buy price, or before it was counted');
+  }
+}
+
 export class InventoryInputInvalidError extends DomainError {
   readonly code = C.INVALID_INPUT;
 

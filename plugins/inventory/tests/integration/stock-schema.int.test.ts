@@ -36,14 +36,27 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
     const goodsOutOf = async (business: BusinessFixture) => {
       const store = storeOf(business);
       const { codOrderId } = await kit.confirmed(store);
-      return { id: newId(), storeId: store.id, codOrderId, variantId: kit.variantId(store), isCounted: true };
+      const variantId = kit.variantId(store);
+      return { id: newId(), storeId: store.id, codOrderId, variantId, isCounted: true, countedVariantId: variantId };
     };
 
     it("refuse goods out of another business's order", async () => {
       const scopeOfA = await kit.api().scopeOf(a());
-      const foreignOrder = { ...(await goodsOutOf(b())), storeId: storeOf(a()).id, variantId: kit.variantId() };
+      const ofA = { storeId: storeOf(a()).id, variantId: kit.variantId(), countedVariantId: kit.variantId() };
+      const foreignOrder = { ...(await goodsOutOf(b())), ...ofA };
 
       await expect(rowsOf(GoodsOutEntity).insert(scopeOfA, foreignOrder)).rejects.toMatchObject(foreignKeyRefusal);
+    });
+
+    it("refuse counted goods out of another business's item, and counted goods without an item", async () => {
+      const variantId = kit.variantId(storeOf(b()));
+      const uncounted = { ...(await goodsOutOf(a())), variantId };
+      const insert = async (row: object) => rowsOf(GoodsOutEntity).insert(await kit.api().scopeOf(a()), row);
+
+      await expect(insert({ ...uncounted, countedVariantId: variantId })).rejects.toMatchObject(foreignKeyRefusal);
+      await expect(insert({ ...uncounted, countedVariantId: null })).rejects.toMatchObject({
+        driverError: { code: '23514' },
+      });
     });
 
     it("refuse a second item on a variant, another business's too, both ways", async () => {
@@ -148,7 +161,12 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       const storeId = storeOf(a()).id;
       const { codOrderId } = await kit.confirmed();
       const line = { storeId, codOrderId, variantId: kit.variantId() };
-      await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId(), isCounted: true });
+      await rowsOf(GoodsOutEntity).insert(scope, {
+        ...line,
+        id: newId(),
+        isCounted: true,
+        countedVariantId: line.variantId,
+      });
       await rowsOf(GoodsBackEntity).insert(scope, {
         ...line,
         id: newId(),

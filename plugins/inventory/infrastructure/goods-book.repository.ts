@@ -3,7 +3,6 @@ import {
   type SnowflakeIdGeneratorPort,
   type TenantRepository,
   TenantRepositoryFactory,
-  tenantQuery,
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -11,6 +10,10 @@ import type { GoodsMove, GoodsOut } from '../domain/goods-out';
 import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
 import { GoodsMoveEntity } from './goods-move.entity';
 import { GoodsOutEntity } from './goods-out.entity';
+
+type LoadedMove = GoodsMoveEntity & Required<Pick<GoodsMoveEntity, 'fulfilment' | 'movement'>>;
+
+const countedIdOf = (variantId: string, { isCounted }: GoodsOut): string | null => (isCounted ? variantId : null);
 
 @Injectable()
 export class GoodsBookRepository implements GoodsBook {
@@ -26,17 +29,18 @@ export class GoodsBookRepository implements GoodsBook {
   }
 
   async movesOf(scope: TenantScope, { codOrderId, storeId }: StockedOrder): Promise<readonly GoodsMove[]> {
-    const moves = await tenantQuery(scope, this.moves, 'move')
-      .leftJoinAndSelect('move.fulfilment', 'fulfilment')
-      .andWhere('move.storeId = :storeId AND move.codOrderId = :codOrderId', { storeId, codOrderId })
-      .orderBy('move.movementId', 'ASC')
-      .getMany();
-    return moves.map(({ variantId, units, isCounted, unitCost, fulfilment }) => ({
+    const moves = (await this.moves.find(scope, {
+      where: { codOrderId, storeId },
+      relations: { fulfilment: true, movement: true },
+      order: { movementId: 'ASC' },
+    })) as LoadedMove[];
+    return moves.map(({ variantId, units, isCounted, unitCost, fulfilment, movement }) => ({
       variantId,
       units,
       isCounted,
       unitCost,
-      fulfilmentState: fulfilment?.state ?? null,
+      fulfilmentState: fulfilment.state,
+      soldAt: movement.createdAt,
     }));
   }
 
@@ -51,16 +55,19 @@ export class GoodsBookRepository implements GoodsBook {
     variantId: string,
     goods: GoodsOut,
   ): Promise<void> {
-    await this.goods.insert(scope, { ...goods, id: this.ids.next(), codOrderId, storeId, variantId });
+    const countedVariantId = countedIdOf(variantId, goods);
+    await this.goods.insert(scope, { ...goods, id: this.ids.next(), codOrderId, storeId, variantId, countedVariantId });
   }
 
   async change(
     scope: TenantScope,
     { codOrderId, storeId }: StockedOrder,
     variantId: string,
-    { outQty, journalledNet, isCounted, unitCost, parcelId, dispatchedAt }: GoodsOut,
+    goods: GoodsOut,
   ): Promise<void> {
-    const change = { outQty, journalledNet, isCounted, unitCost, parcelId, dispatchedAt };
+    const { outQty, journalledNet, isCounted, unitCost, parcelId, dispatchedAt } = goods;
+    const countedVariantId = countedIdOf(variantId, goods);
+    const change = { outQty, journalledNet, isCounted, countedVariantId, unitCost, parcelId, dispatchedAt };
     await this.goods.update(scope, { codOrderId, storeId, variantId }, change);
   }
 }

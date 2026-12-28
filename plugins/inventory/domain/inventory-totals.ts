@@ -10,6 +10,7 @@ export interface StockTotal {
 }
 
 export interface InventoryTotals {
+  readonly onShelf: StockTotal;
   readonly sellable: StockTotal;
   readonly atCarrier: StockTotal;
   readonly damaged: StockTotal;

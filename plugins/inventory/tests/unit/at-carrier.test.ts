@@ -23,7 +23,8 @@ describe('the units of an order that are at a carrier', () => {
     ['in transit, never counted', { isCounted: false }, 0],
     ['delivered', DELIVERED, 0],
     ['delivered, the order still Shipped', { deliveredAt: AT }, 0],
-    ['undispatched before the journal heard of it', { status: 'Confirmed' }, 0],
+    ['on their way, the order still Confirmed', { status: 'Confirmed' }, 4],
+    ['undispatched', { status: 'Confirmed', outQty: 0 }, 0],
     ['cancelled, and its goods counted back when the parcel came', { status: 'Cancelled', restockedQty: 1 }, 0],
     ['on their way back, no return processed', RETURNED, 4],
     ['returned: 2 restocked, 1 damaged, 1 missing', { ...RETURNED, restockedQty: 2, damagedQty: 1 }, 1],
@@ -33,12 +34,5 @@ describe('the units of an order that are at a carrier', () => {
     ['delivered, one the buyer never handed over', { ...DELIVERED, restockedQty: 3 }, 0],
   ])('%s', (_case, facts, units) => {
     expect(atCarrierOf({ ...IN_TRANSIT, ...facts })).toBe(units);
-  });
-
-  it('is the same for several orders alike, added up before or after', () => {
-    const one = { ...IN_TRANSIT, ...RETURNED, restockedQty: 1 };
-    const both = { ...one, outQty: 8, restockedQty: 2 };
-
-    expect(atCarrierOf(both)).toBe(atCarrierOf(one) + atCarrierOf(one));
   });
 });

@@ -1,119 +1,113 @@
-import { type TenantEntity, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { GoodsFacts, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { StockLevel } from '@vendure/core';
-import type { SelectQueryBuilder } from 'typeorm';
+import { TransactionalConnection } from '@vendure/core';
 import { atCarrierOf, type SentGoods } from '../domain/at-carrier';
-import { type InventoryTotals, type PricedUnits, totalOf } from '../domain/inventory-totals';
-import { GoodsBackEntity } from './goods-back.entity';
-import { GoodsOutEntity } from './goods-out.entity';
+import { type InventoryTotals, totalOf } from '../domain/inventory-totals';
 import { InventoryItemEntity } from './inventory-item.entity';
+import { contextOf } from './scope-context';
 
-type Summed<T> = { readonly [K in keyof T]: string };
-type GoodsUnits = Omit<SentGoods, keyof GoodsFacts | 'isCounted'>;
-interface GoodsGroup extends GoodsFacts, Partial<Summed<GoodsUnits>> {
-  readonly isCounted: boolean;
+interface ShelfGroup {
   readonly unitCost: number | null;
+  readonly onShelf: number;
+  readonly sellable: number;
+  readonly damaged: number;
 }
 
-const NO_UNITS: Summed<GoodsUnits> = {
-  outQty: '0',
-  lostQty: '0',
-  restockedQty: '0',
-  damagedQty: '0',
-  writtenOffQty: '0',
-  missingInParcelQty: '0',
-};
+interface OrdersAlike extends Omit<SentGoods, 'deliveredAt' | 'returnedAt'> {
+  readonly deliveredAt: string | null;
+  readonly returnedAt: string | null;
+  readonly unitCost: number | null;
+  readonly orders: number;
+}
 
-const atCarrierIn = (group: GoodsGroup): PricedUnits => {
-  const units = { ...NO_UNITS, ...group };
-  const { status, deliveredAt, returnedAt, isCounted, unitCost } = group;
-  return {
-    unitCost,
-    units: atCarrierOf({
-      ...{ status, deliveredAt, returnedAt, isCounted },
-      outQty: Number(units.outQty),
-      lostQty: Number(units.lostQty),
-      restockedQty: Number(units.restockedQty),
-      damagedQty: Number(units.damagedQty),
-      writtenOffQty: Number(units.writtenOffQty),
-      missingInParcelQty: Number(units.missingInParcelQty),
-    }),
-  };
-};
+interface TotalsRow {
+  readonly shelf: readonly ShelfGroup[];
+  readonly sent: readonly OrdersAlike[];
+}
 
-const groupedByGoods = <T extends TenantEntity>(query: SelectQueryBuilder<T>): SelectQueryBuilder<T> =>
-  query
-    .addSelect('o.status', 'status')
-    .addSelect('MAX(o.deliveredAt)', 'deliveredAt')
-    .addSelect('MAX(o.returnedAt)', 'returnedAt')
-    .addSelect('goods.isCounted', 'isCounted')
-    .addSelect('goods.unitCost', 'unitCost')
-    .groupBy('o.status')
-    .addGroupBy('(o.deliveredAt IS NULL)')
-    .addGroupBy('(o.returnedAt IS NULL)')
-    .addGroupBy('goods.isCounted')
-    .addGroupBy('goods.unitCost');
+const IN_STORES = (table: string): string =>
+  `${table}."businessId" = $1 AND ($2::bigint[] IS NULL OR ${table}."storeId" = ANY($2::bigint[]))`;
+
+const TOTALS_SQL = `
+  WITH shelf AS (
+    SELECT item."unitCost",
+      SUM(GREATEST(0, level."stockOnHand")) AS "onShelf",
+      SUM(GREATEST(0, level."stockOnHand" - level."stockAllocated")) AS sellable,
+      SUM(item."damagedQty") AS damaged
+    FROM inventory_item item
+    JOIN product_variant variant ON variant.id = item."variantId" AND variant."trackInventory" = 'TRUE'
+      AND variant."deletedAt" IS NULL
+    JOIN stock_level level ON level."productVariantId" = item."variantId"
+    WHERE ${IN_STORES('item')}
+    GROUP BY item."unitCost"
+  ), live AS (
+    SELECT move."storeId", move."codOrderId", move."variantId", move."isCounted", move."unitCost",
+      SUM(move.units) AS units
+    FROM goods_move move
+    JOIN fulfillment f ON f.id = move."fulfilmentId" AND f.state <> 'Cancelled'
+    WHERE ${IN_STORES('move')} AND move.units > 0
+    GROUP BY move."storeId", move."codOrderId", move."variantId", move."isCounted", move."unitCost"
+  ), back AS (
+    SELECT goods."storeId", goods."codOrderId", goods."variantId",
+      SUM(goods."restockedQty") AS restocked, SUM(goods."damagedQty") AS damaged,
+      SUM(goods."writtenOffQty") AS "writtenOff",
+      SUM(CASE WHEN heard."parcelId" IS NULL THEN 0 ELSE goods."missingQty" END) AS missing
+    FROM goods_back goods
+    JOIN return_record heard ON heard."businessId" = goods."businessId" AND heard."storeId" = goods."storeId"
+      AND heard."codOrderId" = goods."codOrderId" AND heard.id = goods."returnId"
+    WHERE ${IN_STORES('goods')}
+    GROUP BY goods."storeId", goods."codOrderId", goods."variantId"
+  ), goods AS (
+    SELECT o.status, o."deliveredAt", o."returnedAt", live."isCounted", live."unitCost", live.units AS "outQty",
+      COALESCE(sent."journalledLost", 0) AS "lostQty",
+      COALESCE(back.restocked, 0) AS "restockedQty",
+      COALESCE(back.damaged, 0) AS "damagedQty",
+      COALESCE(back."writtenOff", 0) AS "writtenOffQty",
+      COALESCE(back.missing, 0) AS "missingInParcelQty"
+    FROM live
+    JOIN cod_order o ON o."businessId" = $1 AND o."storeId" = live."storeId" AND o.id = live."codOrderId"
+    LEFT JOIN goods_out sent ON sent."businessId" = $1 AND sent."storeId" = live."storeId"
+      AND sent."codOrderId" = live."codOrderId" AND sent."variantId" = live."variantId"
+    LEFT JOIN back ON back."storeId" = live."storeId" AND back."codOrderId" = live."codOrderId"
+      AND back."variantId" = live."variantId"
+  ), alike AS (
+    SELECT status, MAX("deliveredAt") AS "deliveredAt", MAX("returnedAt") AS "returnedAt", "isCounted", "unitCost",
+      "outQty", "lostQty", "restockedQty", "damagedQty", "writtenOffQty", "missingInParcelQty", COUNT(*) AS orders
+    FROM goods
+    GROUP BY status, ("deliveredAt" IS NULL), ("returnedAt" IS NULL), "isCounted", "unitCost",
+      "outQty", "lostQty", "restockedQty", "damagedQty", "writtenOffQty", "missingInParcelQty"
+  )
+  SELECT (SELECT COALESCE(json_agg(shelf), '[]') FROM shelf) AS shelf,
+    (SELECT COALESCE(json_agg(alike), '[]') FROM alike) AS sent`;
+
+const dateOf = (at: string | null): Date | null => (at === null ? null : new Date(at));
+const factsOf = ({ status, deliveredAt, returnedAt }: OrdersAlike): GoodsFacts => ({
+  status,
+  deliveredAt: dateOf(deliveredAt),
+  returnedAt: dateOf(returnedAt),
+});
 
 /** Counted units and their value at buy price, over the stores named or the whole business; callers check `inventory.stock.view` and `inventory.buy-prices` on every store counted. */
 @Injectable()
 export class InventoryTotalsReader {
-  private readonly items: TenantRepository<InventoryItemEntity>;
-  private readonly goodsOut: TenantRepository<GoodsOutEntity>;
-  private readonly goodsBack: TenantRepository<GoodsBackEntity>;
-
-  constructor(repositories: TenantRepositoryFactory) {
-    this.items = repositories.for(InventoryItemEntity);
-    this.goodsOut = repositories.for(GoodsOutEntity);
-    this.goodsBack = repositories.for(GoodsBackEntity);
-  }
+  constructor(private readonly connection: TransactionalConnection) {}
 
   async totalsOf(scope: TenantScope, storeIds?: readonly string[]): Promise<InventoryTotals> {
-    const shelf = await this.shelfGroups(scope, storeIds);
-    const goods = [...(await this.sentGroups(scope, storeIds)), ...(await this.backGroups(scope, storeIds))];
+    const stores = storeIds === undefined ? null : [...storeIds];
+    const [row] = await this.connection
+      .getRepository(contextOf(scope), InventoryItemEntity)
+      .query<readonly TotalsRow[]>(TOTALS_SQL, [scope.businessId, stores]);
+    const { shelf, sent } = row ?? { shelf: [], sent: [] };
     return {
-      sellable: totalOf(shelf.map(({ unitCost, sellable }) => ({ unitCost, units: Number(sellable) }))),
-      atCarrier: totalOf(goods.map(atCarrierIn)),
-      damaged: totalOf(shelf.map(({ unitCost, damaged }) => ({ unitCost, units: Number(damaged) }))),
+      onShelf: totalOf(shelf.map(({ unitCost, onShelf }) => ({ unitCost, units: onShelf }))),
+      sellable: totalOf(shelf.map(({ unitCost, sellable }) => ({ unitCost, units: sellable }))),
+      atCarrier: totalOf(
+        sent.map((goods) => ({
+          unitCost: goods.unitCost,
+          units: goods.orders * atCarrierOf({ ...goods, ...factsOf(goods) }),
+        })),
+      ),
+      damaged: totalOf(shelf.map(({ unitCost, damaged }) => ({ unitCost, units: damaged }))),
     };
-  }
-
-  private shelfGroups(scope: TenantScope, storeIds?: readonly string[]) {
-    return this.inStores(tenantQuery(scope, this.items, 'item'), storeIds)
-      .innerJoin('item.variant', 'variant', `variant.trackInventory = 'TRUE' AND variant.deletedAt IS NULL`)
-      .innerJoin(StockLevel, 'level', 'level.productVariantId = item.variantId')
-      .select('item.unitCost', 'unitCost')
-      .addSelect('SUM(GREATEST(0, level.stockOnHand - level.stockAllocated))', 'sellable')
-      .addSelect('SUM(item.damagedQty)', 'damaged')
-      .groupBy('item.unitCost')
-      .getRawMany<{ unitCost: number | null; sellable: string; damaged: string }>();
-  }
-
-  private sentGroups(scope: TenantScope, storeIds?: readonly string[]): Promise<GoodsGroup[]> {
-    const goods = this.inStores(tenantQuery(scope, this.goodsOut, 'goods'), storeIds)
-      .innerJoin('goods.order', 'o')
-      .select('SUM(goods.outQty)', 'outQty')
-      .addSelect('SUM(goods.journalledLost)', 'lostQty');
-    return groupedByGoods(goods).getRawMany<GoodsGroup>();
-  }
-
-  private backGroups(scope: TenantScope, storeIds?: readonly string[]): Promise<GoodsGroup[]> {
-    const back = this.inStores(tenantQuery(scope, this.goodsBack, 'back'), storeIds)
-      .innerJoin('back.goodsOut', 'goods')
-      .innerJoin('goods.order', 'o')
-      .innerJoin('back.returnRecord', 'heard')
-      .select('SUM(back.restockedQty)', 'restockedQty')
-      .addSelect('SUM(back.damagedQty)', 'damagedQty')
-      .addSelect('SUM(back.writtenOffQty)', 'writtenOffQty')
-      .addSelect('SUM(CASE WHEN heard.parcelId IS NULL THEN 0 ELSE back.missingQty END)', 'missingInParcelQty');
-    return groupedByGoods(back).getRawMany<GoodsGroup>();
-  }
-
-  private inStores<T extends TenantEntity>(
-    query: SelectQueryBuilder<T>,
-    storeIds?: readonly string[],
-  ): SelectQueryBuilder<T> {
-    if (storeIds === undefined) return query;
-    return query.andWhere(`${query.alias}.storeId = ANY(:storeIds)`, { storeIds: [...storeIds] });
   }
 }

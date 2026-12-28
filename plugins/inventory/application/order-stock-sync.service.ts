@@ -14,7 +14,7 @@ export interface HeardOrder extends StockedOrder {
 }
 
 interface LockedOrder {
-  readonly order: HeardOrder;
+  readonly order: StockedOrder;
   readonly names: ReadonlyMap<string, string | null>;
   readonly parcel: DispatchedParcel | null;
 }
@@ -24,7 +24,7 @@ const variantIdsOf = (moves: readonly GoodsMove[]): string[] => [...new Set(move
 export class OrderStockSync {
   constructor(private readonly ports: OrderStockPorts) {}
 
-  async sync(scope: TenantScope, order: HeardOrder): Promise<void> {
+  async sync(scope: TenantScope, order: StockedOrder): Promise<void> {
     const { locks } = this.ports;
     let names: LockedOrder['names'] = new Map();
     let parcel: LockedOrder['parcel'] = null;
@@ -47,7 +47,7 @@ export class OrderStockSync {
     for (const [variantId, sku] of skus) {
       const before = known.get(variantId);
       const ofVariant = moves.filter((move) => move.variantId === variantId);
-      const after = goodsOutAfter(before, ofVariant, { parcel, at: order.at });
+      const after = goodsOutAfter(before, ofVariant, parcel);
       if (before === undefined && after.outQty === 0 && after.journalledNet === 0) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const item = { storeId: order.storeId, variantId, name: names.get(variantId) ?? sku, sku };
@@ -57,7 +57,7 @@ export class OrderStockSync {
 
   private async journal(
     scope: TenantScope,
-    { codOrderId }: HeardOrder,
+    { codOrderId }: StockedOrder,
     { item, after, left }: { item: MovementDraft['item']; after: GoodsOut; left: number },
   ): Promise<void> {
     if (left === 0) return;

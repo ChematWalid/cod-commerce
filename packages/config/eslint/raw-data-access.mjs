@@ -146,9 +146,13 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
   // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
-  // One insert in the sale's own transaction, from Vendure's stock ledger rows just written: the business and the store
-  // come from the order's own row, never from the caller (D6102).
-  '**/plugins/inventory/infrastructure/goods-move.recorder.ts',
+  // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
+  // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
+  '**/plugins/inventory/infrastructure/sale.recorder.ts',
+  // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
+  // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
+  // fulfilment rows they reference; counts and prices only (D6112).
+  '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',

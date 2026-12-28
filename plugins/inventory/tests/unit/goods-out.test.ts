@@ -11,6 +11,7 @@ const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   isCounted: true,
   unitCost: 900,
   fulfilmentState: 'Shipped',
+  soldAt: AT,
   ...change,
 });
 const undone = (change: Partial<GoodsMove> = {}): GoodsMove[] => [
@@ -26,7 +27,7 @@ const OUT: GoodsOut = {
   dispatchedAt: AT,
 };
 const after = (before: GoodsOut | undefined, moves: readonly GoodsMove[], parcel: typeof PARCEL | null = PARCEL) =>
-  goodsOutAfter(before, moves, { parcel, at: LATER });
+  goodsOutAfter(before, moves, parcel);
 
 describe('what of a variant is out for an order', () => {
   it('takes the units, the price at the sale and the parcel', () => {
@@ -35,7 +36,6 @@ describe('what of a variant is out for an order', () => {
 
   it('is the same however often it is worked out', () => {
     expect(after(OUT, [sale()])).toEqual(OUT);
-    expect(after(OUT, [sale()], null)).toEqual(OUT);
   });
 
   it('leaves out units whose carrier has not answered', () => {
@@ -57,10 +57,12 @@ describe('what of a variant is out for an order', () => {
     }
   });
 
-  it('names no old parcel when goods leave again without one', () => {
-    const back = after(OUT, undone(), null);
+  it('names no old parcel when goods leave again without one, also when both moves are heard at once', () => {
+    const moves = [...undone(), sale({ soldAt: LATER })];
 
-    expect(after(back, [...undone(), sale()], null)).toMatchObject({ parcelId: null, dispatchedAt: LATER });
+    for (const before of [OUT, after(OUT, undone(), null)]) {
+      expect(after(before, moves, null)).toMatchObject({ outQty: 2, parcelId: null, dispatchedAt: LATER });
+    }
   });
 
   it('counts uncounted units as out and journals none of them', () => {

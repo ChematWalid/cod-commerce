@@ -3,7 +3,8 @@ export interface GoodsMove {
   readonly units: number;
   readonly isCounted: boolean;
   readonly unitCost: number | null;
-  readonly fulfilmentState: string | null;
+  readonly fulfilmentState: string;
+  readonly soldAt: Date;
 }
 
 export interface GoodsOut {
@@ -20,11 +21,6 @@ export interface DispatchedParcel {
   readonly dispatchedAt: Date | null;
 }
 
-export interface GoodsMoment {
-  readonly parcel: DispatchedParcel | null;
-  readonly at: Date;
-}
-
 const NEVER_OUT: GoodsOut = {
   outQty: 0,
   journalledNet: 0,
@@ -39,7 +35,7 @@ const unitsIn = (moves: readonly GoodsMove[]): number => moves.reduce((sum, { un
 export function goodsOutAfter(
   known: GoodsOut | undefined,
   movesOldestFirst: readonly GoodsMove[],
-  { parcel, at }: GoodsMoment,
+  parcel: DispatchedParcel | null,
 ): GoodsOut {
   const before = known ?? NEVER_OUT;
   const settled = movesOldestFirst.filter(({ fulfilmentState }) => fulfilmentState !== 'Pending');
@@ -47,13 +43,12 @@ export function goodsOutAfter(
   const stillOut = settled.filter(({ units, fulfilmentState }) => units > 0 && fulfilmentState !== 'Cancelled');
   const lastSale = stillOut.at(-1);
   if (lastSale === undefined) return { ...before, outQty: 0, journalledNet };
-  const shipment = before.outQty > 0 ? before : { parcelId: null, dispatchedAt: at };
   return {
     outQty: unitsIn(stillOut),
     journalledNet,
     isCounted: lastSale.isCounted,
     unitCost: lastSale.unitCost,
-    parcelId: parcel?.id ?? shipment.parcelId,
-    dispatchedAt: parcel?.dispatchedAt ?? shipment.dispatchedAt,
+    parcelId: parcel?.id ?? null,
+    dispatchedAt: parcel?.dispatchedAt ?? lastSale.soldAt,
   };
 }

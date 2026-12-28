@@ -14,12 +14,12 @@ import {
   type VendureEvent,
 } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
-import { GoodsMoveRecorder } from '../../infrastructure/goods-move.recorder';
+import { SaleRecorder } from '../../infrastructure/sale.recorder';
 
 const counted = new ProductVariant({ id: 7 });
 const uncounted = new ProductVariant({ id: 8 });
 
-function recorderOver({ fails = false } = {}) {
+function recorderOver({ fails = false, isOutOnOtherTerms = false } = {}) {
   const written: unknown[] = [];
   const handlers = new Map<unknown, (event: VendureEvent) => Promise<void>>();
   const bus = {
@@ -28,7 +28,8 @@ function recorderOver({ fails = false } = {}) {
   };
   const connection = {
     getRepository: () => ({
-      query: (_statement: string, parameters: unknown[]) => {
+      query: (statement: string, parameters: unknown[]) => {
+        if (!statement.includes('INSERT')) return Promise.resolve(isOutOnOtherTerms ? [{}] : []);
         written.push(parameters);
         return fails ? Promise.reject(new Error('no row')) : Promise.resolve();
       },
@@ -37,7 +38,7 @@ function recorderOver({ fails = false } = {}) {
   const rules = {
     isCounted: (_ctx: unknown, variant: ProductVariant) => Promise.resolve(variant === counted),
   };
-  new GoodsMoveRecorder(
+  new SaleRecorder(
     bus as unknown as EventBus,
     connection as unknown as TransactionalConnection,
     rules as unknown as VariantStockRules,
@@ -85,6 +86,16 @@ describe('recording what a sale did to the level', () => {
     await stock(aContext(), new Allocation({ id: 2, productVariant: counted }));
 
     expect(written).toEqual([]);
+  });
+
+  it('refuses a sale while units of the same goods are out for the order on other terms', async () => {
+    const { move, stock } = recorderOver({ isOutOnOtherTerms: true });
+    const ctx = aContext();
+    await move(ctx, 32);
+
+    const selling = stock(ctx, new Sale({ id: 4, productVariant: counted }));
+
+    await expect(selling).rejects.toMatchObject({ code: 'inventory.sold-on-other-terms' });
   });
 
   it('refuses the sale when it cannot be recorded', async () => {

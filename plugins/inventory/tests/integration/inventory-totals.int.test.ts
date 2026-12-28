@@ -20,7 +20,7 @@ const changeOf = (before: InventoryTotals, after: InventoryTotals) => {
     after[key].value - before[key].value,
     after[key].unitsWithoutPrice - before[key].unitsWithoutPrice,
   ];
-  return { sellable: of('sellable'), atCarrier: of('atCarrier'), damaged: of('damaged') };
+  return { onShelf: of('onShelf'), sellable: of('sellable'), atCarrier: of('atCarrier'), damaged: of('damaged') };
 };
 const NOTHING = [0, 0n, 0];
 
@@ -51,9 +51,34 @@ describe('stock at buy price', { timeout: TEST_TIMEOUT_MS }, () => {
     const sent = await kit.totalsOf();
     await kit.hear(parcelId, 'delivered');
 
-    expect(changeOf(start, held)).toEqual({ sellable: [3, 2_700n, 0], atCarrier: NOTHING, damaged: NOTHING });
-    expect(changeOf(held, sent)).toEqual({ sellable: NOTHING, atCarrier: [2, 1_800n, 0], damaged: NOTHING });
-    expect(changeOf(held, await kit.totalsOf())).toEqual({ sellable: NOTHING, atCarrier: NOTHING, damaged: NOTHING });
+    expect(changeOf(start, held)).toEqual({
+      onShelf: [5, 4_500n, 0],
+      sellable: [3, 2_700n, 0],
+      atCarrier: NOTHING,
+      damaged: NOTHING,
+    });
+    const left = { onShelf: [-2, -1_800n, 0], sellable: NOTHING, damaged: NOTHING };
+    expect(changeOf(held, sent)).toEqual({ ...left, atCarrier: [2, 1_800n, 0] });
+    expect(changeOf(held, await kit.totalsOf())).toEqual({ ...left, atCarrier: NOTHING });
+  });
+
+  it('are at the carrier from the sale on, whatever the order says and whoever has heard of it', async () => {
+    const { variantId } = await kit.counted('Delivered by hand before its dispatch commits');
+    const confirmed = await kit.ordered(variantId);
+    const before = await kit.totalsOf();
+    const atCarrier = async () => changeOf(before, await kit.totalsOf()).atCarrier;
+
+    const order = { ...confirmed, fulfilmentId: await kit.port.opened(kit.a(), confirmed) };
+    const pending = await atCarrier();
+    await kit.port.byHand(kit.a(), order.fulfilmentId, 'Delivered');
+    const unheard = await atCarrier();
+    await kit.consume(order);
+    const heard = await atCarrier();
+    expect(await dispatching.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
+    await kit.port.undispatch(kit.a(), { ...order, actor: { actorKind: 'staff' } });
+
+    const both = [2, 1_800n, 0];
+    expect([pending, unheard, heard, await atCarrier()]).toEqual([both, both, both, NOTHING]);
   });
 
   it('counts units without a price apart', async () => {
@@ -64,6 +89,7 @@ describe('stock at buy price', { timeout: TEST_TIMEOUT_MS }, () => {
 
     expect(status, text).toBe(200);
     expect(changeOf(start, await kit.totalsOf())).toEqual({
+      onShelf: [3, 0n, 3],
       sellable: [3, 0n, 3],
       atCarrier: NOTHING,
       damaged: [2, 0n, 2],
@@ -96,7 +122,7 @@ describe('stock at buy price', { timeout: TEST_TIMEOUT_MS }, () => {
 
     expect(await kit.totalsOf(kit.a(), [first.id])).toEqual(whole);
     const none = { units: 0, value: 0n, unitsWithoutPrice: 0 };
-    const empty = { sellable: none, atCarrier: none, damaged: none };
+    const empty = { onShelf: none, sellable: none, atCarrier: none, damaged: none };
     expect(await kit.totalsOf(kit.a(), [second.id])).toEqual(empty);
     expect(await kit.totalsOf(kit.a(), [])).toEqual(empty);
     expect(await kit.totalsOf(kit.b())).toEqual(empty);
