@@ -30,9 +30,8 @@ export interface PreConfirmCheckRegistrar {
 }
 
 /**
- * The registered pre-confirm checks, run once per confirm (D4105). No check lets the confirm through as before; a
- * check that throws blocks, and is logged with the order's public id, the check id and the error's class name and code
- * (never its message, which may quote buyer data).
+ * The registered pre-confirm checks, run once per confirm (D4105). A check that throws is logged with the order's
+ * public id, the check id and the error's class name and code (never its message, which may quote buyer data).
  */
 @Injectable()
 export class PreConfirmChecks implements PreConfirmPort, PreConfirmCheckRegistrar {
@@ -52,19 +51,13 @@ export class PreConfirmChecks implements PreConfirmPort, PreConfirmCheckRegistra
   async run(scope: TenantScope, order: ActionOrder): Promise<PreConfirmOutcome> {
     if (this.checks.length === 0) return { warnings: [] };
     const ctx = await this.stores.onStore(scope, order.storeId);
-    const outcome = await runPreConfirmChecks(this.checks, { ctx, scope, order }, (checkId, result) => {
+    return runPreConfirmChecks(this.checks, { ctx, scope, order }, (answer) => {
+      const { checkId, result } = answer;
       this.signals.preConfirmed(checkId, result);
-    });
-    const failure = outcome.blocked?.failure;
-    if (failure !== undefined) {
-      const fields = {
-        event: 'order_ops.pre_confirm.failed',
-        checkId: outcome.blocked?.checkId,
-        orderId: order.id,
-        failure,
-      };
+      if (result !== 'failed') return;
+      const { failure } = answer;
+      const fields = { event: 'order_ops.pre_confirm.failed', checkId, orderId: order.id, failure };
       Logger.warn(JSON.stringify(fields), LOG_CONTEXT);
-    }
-    return outcome;
+    });
   }
 }

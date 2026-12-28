@@ -17,7 +17,7 @@ describe('the pre-confirm look-ahead (P4.S1 Task 11, D4105)', () => {
   const a = () => suite.fixtures.a;
   const store = () => a().stores[0];
 
-  it('answers no warnings while no check is registered', async () => {
+  it('answers no warnings for an order nothing speaks against', async () => {
     // Arrange
     const order = await kit.place(store());
     await kit.http().asOwner(a());

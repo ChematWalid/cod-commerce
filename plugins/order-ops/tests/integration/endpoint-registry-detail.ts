@@ -11,6 +11,13 @@ const onOrder = { access: 'orders.view', foreign: 'not-found', notFound: C.ORDER
 
 export const DETAIL_ROUTES = [
   { ...onOrder, method: 'GET', route: '/orders/:id/detail', url: (ids: Ids) => `/orders/${ids.orderId}/detail` },
+  {
+    ...onOrder,
+    access: 'orders.stock-warnings.view',
+    method: 'GET',
+    route: '/orders/:id/stock',
+    url: (ids: Ids) => `/orders/${ids.orderId}/stock`,
+  },
 ] as const;
 
 export const DETAIL_OPERATIONS = [

@@ -5,3 +5,5 @@ export const COD_ORDER_PERMISSIONS = {
   view: 'orders.view',
   viewAll: 'orders.view-all',
 } as const satisfies Record<string, PermissionKey>;
+
+export const STOCK_WARNINGS_PERMISSION: PermissionKey = 'orders.stock-warnings.view';

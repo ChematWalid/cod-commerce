@@ -132,6 +132,13 @@ export class CodOrderStoreRefusedError extends DomainError {
   }
 }
 
+export class StockWarningsRefusedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.STOCK_WARNINGS_REFUSED;
+  constructor() {
+    super('The caller may not see which orders are short on stock');
+  }
+}
+
 /** UTC ISO text with exactly six fraction digits, as the list adapter writes a row's `createdAt`. */
 const CURSOR_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 /** A positive Postgres `bigint` in decimal. */

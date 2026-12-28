@@ -147,6 +147,7 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   };
 
   return {
+    inTransaction,
     byHand,
     ownerContext,
     buyerFactsOf,

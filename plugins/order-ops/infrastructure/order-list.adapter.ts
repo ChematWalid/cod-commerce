@@ -7,6 +7,7 @@ import {
   type CodOrderListPageRequest,
   CodOrderQueryService,
   CodOrderStoreRefusedError,
+  StockWarningsRefusedError,
   type CodOrderTabCounts,
   listCallerOf,
 } from '@cod/plugin-order-intake';
@@ -25,6 +26,7 @@ export type ListCaller = CodOrderListPageRequest['caller'];
 /** Intake's list refusal as order-ops answers it; anything else passes unchanged. */
 function refusalOf(error: unknown): unknown {
   if (error instanceof CodOrderStoreRefusedError) return new OrderListRefusedError(C.LIST_STORE_REFUSED);
+  if (error instanceof StockWarningsRefusedError) return new OrderListRefusedError(C.LIST_STOCK_REFUSED);
   if (error instanceof CodOrderCursorInvalidError) return new OrderListRefusedError(C.LIST_CURSOR_INVALID);
   if (error instanceof CodOrderFilterInvalidError) return new OrderListRefusedError(C.LIST_FILTER_INVALID);
   return error;

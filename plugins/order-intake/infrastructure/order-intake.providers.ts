@@ -68,6 +68,7 @@ import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
 import { TenancySpoolStoreContexts } from './spool-store-contexts';
+import { OrderStockReader } from './order-stock.reader';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 import { StockRowLocks } from './vendure/stock-row-locks';
 import { VariantStockRules } from './vendure/variant-stock-rules';
@@ -80,6 +81,7 @@ const ADAPTERS: Provider[] = [
   VariantStockRules,
   StockRowLocks,
   SaleableStockCheck,
+  OrderStockReader,
   VendureOrderWriter,
   CodOrderHistoryRepository,
   OrderSamples,

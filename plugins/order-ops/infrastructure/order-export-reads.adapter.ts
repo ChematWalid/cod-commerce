@@ -6,8 +6,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import type { ExportContext } from '../application/export-context';
 import {
-  type ExportTemplateId,
   exportPermissionsOf,
+  type OrderExportJobRequest,
   type OrderExportSource,
   type PlaceNameScript,
 } from '../domain/order-export';
@@ -27,7 +27,7 @@ function wilayaNameOf(code: string, script: PlaceNameScript): string {
 }
 
 /**
- * The worker's reach: the job's store whole (its request held `orders.view-all` there, D4203), read on the store's own
+ * The worker's reach: the job's store whole ({@link OrderExportReadsAdapter.holdsWholeStore} asked for every key its query needs, D4203), read on the store's own
  * channel, which the worker's context is; its actor stands for `assignee=me`. A request reads as its session.
  */
 function jobCallerOf(ctx: Ctx): ListCaller | undefined {
@@ -39,6 +39,7 @@ function jobCallerOf(ctx: Ctx): ListCaller | undefined {
     reachableStoreIds: [ctx.job.storeId],
     viewChannelIds: channel,
     viewAllChannelIds: channel,
+    stockWarningChannelIds: channel,
     administratorId: administratorId === null ? undefined : String(administratorId),
   };
 }
@@ -59,12 +60,12 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
   ) {}
 
   /** The job's actor on its store's channel, which the worker's context is; a job with no actor holds nothing. */
-  holdsWholeStore(ctx: Ctx, template: ExportTemplateId): Promise<boolean> {
+  holdsWholeStore(ctx: Ctx, request: OrderExportJobRequest): Promise<boolean> {
     const administratorId = ctx.job?.administratorId ?? null;
     if (administratorId === null) return Promise.resolve(false);
     const actor = { administratorId, businessId: ctx.businessId };
     const channelId = String(ctx.request.channelId);
-    return this.access.holdsWholeStore(ctx.request, actor, channelId, exportPermissionsOf(template));
+    return this.access.holdsWholeStore(ctx.request, actor, channelId, exportPermissionsOf(request));
   }
 
   countUpTo(ctx: Ctx, query: OrderListQuery, cap: number, tracking?: TrackingListQuery): Promise<number> {
