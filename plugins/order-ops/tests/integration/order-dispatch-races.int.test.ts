@@ -1,7 +1,7 @@
 import { StockRowLocks } from '@cod/plugin-order-intake';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
+import { OrderService, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,7 +10,7 @@ import {
   untilOneWaitsOnALock,
   whileCountingStarts,
 } from '../../../order-intake/tests/integration/deadlock-kit';
-import { aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
@@ -188,6 +188,37 @@ describe('orders of an uncounted variant (D6102)', () => {
     expect(await kit.http().sql('SELECT 1 FROM stock_level WHERE "productVariantId" = $1', [variantId])).toHaveLength(
       1,
     );
+  });
+
+  const fulfilInVendure = (ctx: RequestContext, orderId: string) => kit.fulfil(store(), orderId, ctx);
+  const cancelFulfilmentInVendure = async (ctx: RequestContext, orderId: string) => {
+    const [fulfilment] = await dispatch.fulfilmentsOf(orderId);
+    const moved = await suite.app
+      .get(OrderService)
+      .transitionFulfillmentToState(ctx, String(fulfilment?.id), 'Cancelled');
+    expect(moved).toMatchObject({ state: 'Cancelled' });
+  };
+
+  it.each([
+    ['fulfils one', false, fulfilInVendure],
+    ['cancels the fulfilment of one', true, cancelFulfilmentInVendure],
+  ])("keep the start of counting waiting while Vendure's admin %s", async (name, isFulfilled, moveInVendure) => {
+    const variantId = await anUncountedVariant(`Admin ${name}`);
+    const { orderId } = await confirmedOrderOf(variantId, 1);
+    if (isFulfilled) await kit.fulfil(store(), orderId);
+    const steps: string[] = [];
+    let counting: Promise<void> = Promise.resolve();
+
+    const admin = await storeContext(suite.app, store(), 'admin');
+    await suite.app.get(TransactionalConnection).withTransaction(admin, async (ctx) => {
+      await moveInVendure(ctx, orderId);
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('admin commits');
+    });
+    await counting;
+
+    expect(steps).toEqual(['admin commits', 'counting']);
   });
 
   it('that arrive after a waiting count are served after it', async () => {

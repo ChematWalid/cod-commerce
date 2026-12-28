@@ -1,8 +1,10 @@
 import type { FulfillmentProcess, FulfillmentState, Injector, RuntimeVendureConfig } from '@vendure/core';
+import { FulfilmentStockQueue } from './fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './goods-move-recorder';
 import { SaleWithinHold } from './sale-within-hold';
 
 interface FulfilmentHooks {
+  readonly stockQueue: FulfilmentStockQueue;
   readonly sales: SaleWithinHold;
   readonly goods: GoodsMoveRecorder;
 }
@@ -16,7 +18,14 @@ const hooksOfRunningServer = (): FulfilmentHooks => {
 
 export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
   init(injector: Injector) {
-    hooks = { sales: injector.get(SaleWithinHold), goods: injector.get(GoodsMoveRecorder) };
+    hooks = {
+      stockQueue: injector.get(FulfilmentStockQueue),
+      sales: injector.get(SaleWithinHold),
+      goods: injector.get(GoodsMoveRecorder),
+    };
+  },
+  async onTransitionStart(_from, to, data) {
+    await hooksOfRunningServer().stockQueue.joinFor(to, data);
   },
   async onTransitionEnd(from, to, data) {
     const { sales, goods } = hooksOfRunningServer();
@@ -26,6 +35,9 @@ export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
 };
 
 export function appendOrderOpsFulfilmentProcess(config: RuntimeVendureConfig): RuntimeVendureConfig {
-  config.shippingOptions.process = [...config.shippingOptions.process, orderOpsFulfilmentProcess];
+  const { process } = config.shippingOptions;
+  if (!process.includes(orderOpsFulfilmentProcess)) {
+    config.shippingOptions.process = [...process, orderOpsFulfilmentProcess];
+  }
   return config;
 }
