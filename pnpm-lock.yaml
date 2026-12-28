@@ -1788,6 +1788,9 @@ importers:
 
   plugins/inventory:
     dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
       '@cod/plugin-catalog':
         specifier: workspace:*
         version: link:../catalog
@@ -1797,6 +1800,9 @@ importers:
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox
@@ -1840,6 +1846,9 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

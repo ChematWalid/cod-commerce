@@ -1,6 +1,8 @@
+import { CarriersPlugin } from '@cod/plugin-carriers';
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -14,6 +16,7 @@ import { StockDesk } from './api/stock-desk';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
 import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
+import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order-stock.providers';
 import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
 
 @VendurePlugin({
@@ -24,6 +27,8 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     CatalogPlugin,
     CatalogPacksPlugin,
     OrderIntakePlugin,
+    OrderOpsPlugin,
+    CarriersPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
   ],
@@ -34,7 +39,9 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     StockDesk,
     ...MOVEMENT_RECORDER_PROVIDERS,
     ...STOCK_DESK_PROVIDERS,
+    ...ORDER_STOCK_PROVIDERS,
   ],
+  exports: INVENTORY_READERS,
   controllers: [InventoryController],
   compatibility: '^3.8.0',
 })

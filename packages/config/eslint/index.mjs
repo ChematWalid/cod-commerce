@@ -130,7 +130,7 @@ const boundaryPolicies = [
   },
   // A returned parcel is one tracking moved (P5.S3).
   {
-    from: { element: { type: 'tests', captured: { plugin: 'returns' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own

@@ -16,9 +16,11 @@
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@cod/plugin-carriers": "workspace:*",
     "@cod/plugin-catalog": "workspace:*",
     "@cod/plugin-catalog-packs": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
+    "@cod/plugin-order-ops": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@cod/config": "workspace:*",
     "@cod/plugin-returns": "workspace:*",
+    "@cod/plugin-tracking": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@vendure/testing": "3.8.1",
