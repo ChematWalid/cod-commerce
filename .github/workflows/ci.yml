@@ -15,8 +15,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
-  GIT_HTTP_LOW_SPEED_TIME: '60'
   TURBO_TELEMETRY_DISABLED: '1'
 
 # Every job stays well inside the ADR 0001 §6 budget (whole pipeline <= 10 minutes).
@@ -33,7 +31,19 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &checkout-trace
+          GIT_TRACE_CURL: '1'
+          GIT_TRACE_CURL_NO_DATA: '1'
+      - &checkout-retry
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
+        env: *checkout-trace
       - uses: ./.github/actions/setup
       - run: pnpm exec scripts/ci/lint.sh ${{ matrix.shard }}/3
       - if: matrix.shard == 1
@@ -45,7 +55,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       # Whole-repo architecture and pin checks, run directly so turbo never replays a cached pass.
       - run: pnpm run test:arch
@@ -57,7 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       - run: pnpm typecheck
 
@@ -76,7 +88,8 @@ jobs:
           - part: 2
             command: pnpm test --filter=!@cod/server --filter=!@cod/config --filter=!@cod/shared --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-catalog --filter=!@cod/plugin-offers
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       - run: ${{ matrix.command }}
 
@@ -85,7 +98,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       # The storefront's next build needs a deployment id outside development (no .env in CI); turbo hashes it.
       - run: NODE_OPTIONS=--max-old-space-size=2048 pnpm build
@@ -122,7 +136,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       # The object-storage check imports @aws-sdk/client-s3, so dependencies must be installed.
       - uses: ./.github/actions/setup
       # Placeholders only; no credentials are involved.
@@ -326,7 +341,8 @@ jobs:
       S3_ACCESS_KEY: GK000000000000000000000000
       S3_SECRET_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       - run: ${{ matrix.command }}
 
@@ -398,7 +414,8 @@ jobs:
       TURNSTILE_SITE_KEY: ''
       NODE_OPTIONS: --max-old-space-size=2048
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       # The storefront's next build needs a deployment id: turbo's strict env mode hides APP_ENV from it.
       - name: Build
@@ -445,7 +462,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       # verify-stack.sh runs node on the host, and its object-storage check imports @aws-sdk/client-s3.
       - uses: ./.github/actions/setup
       # Placeholders only; no credentials are involved.
@@ -459,7 +477,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - run: scripts/ops/alerts-check.sh
 
   # Required status check (branch protection): green only when every job above succeeded.

@@ -1,6 +1,6 @@
 import { useMutation, type UseMutationResult, useQueryClient } from '@tanstack/react-query';
 import { api, useChannel } from '@vendure/dashboard';
-import { type Dispatch, useCallback, useEffect, useReducer } from 'react';
+import { type Dispatch, useCallback, useEffect, useEffectEvent, useReducer } from 'react';
 import {
   CREATE_STORE_FAILED_MESSAGE_ID,
   STORE_CHANNEL_POLL_MS,
@@ -75,6 +75,7 @@ export interface CreateStore {
  */
 function useAwaitedChannel(token: string | null, onFound: (channelId: string) => void, onTimeout: () => void): void {
   const { channels, refreshChannels } = useChannel();
+  const refreshSession = useEffectEvent(refreshChannels);
   const channelId = channels.find((channel) => channel.token === token)?.id;
   useEffect(() => {
     if (channelId !== undefined) onFound(channelId);
@@ -84,14 +85,16 @@ function useAwaitedChannel(token: string | null, onFound: (channelId: string) =>
     // The creator's session can lag behind the new channel, so one refresh is not always enough; backing off keeps
     // a slow server from being asked every second.
     const refreshes = backoffRefreshTimes(STORE_CHANNEL_POLL_MS, STORE_SWITCH_TIMEOUT_MS).map((at) =>
-      setTimeout(refreshChannels, at),
+      setTimeout(() => {
+        refreshSession();
+      }, at),
     );
     const timer = setTimeout(onTimeout, STORE_SWITCH_TIMEOUT_MS);
     return () => {
       refreshes.forEach(clearTimeout);
       clearTimeout(timer);
     };
-  }, [token, onTimeout, refreshChannels]);
+  }, [token, onTimeout]);
 }
 
 /** The `createStore` call and what follows it: the token to wait for, or the error to show. */
