@@ -3,16 +3,21 @@ import { type CallHandler, type ExecutionContext, Injectable, type NestIntercept
 import { GlobalSettingsService, internal_getRequestContext, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { VendureMutationRefusedError } from '../domain/errors';
-import { type FieldValues, GUARDED_VENDURE_FIELDS, type GuardedFields } from '../domain/vendure-mutations';
+import {
+  type FieldValues,
+  GUARDED_VENDURE_FIELDS,
+  type GuardedFields,
+  type HarmlessValues,
+} from '../domain/vendure-mutations';
 import { OrderOpsApiError } from './error-mapping';
 
-const NOTHING: FieldValues = {};
+const NONE: HarmlessValues = {};
 
 const inputsOf = (execution: ExecutionContext): FieldValues[] =>
   [execution.getArgByIndex<{ readonly input: FieldValues | FieldValues[] }>(1).input].flat();
 
-const sets = (input: FieldValues, field: string, harmless: FieldValues): boolean =>
-  input[field] !== undefined && !(field in harmless && isDeepStrictEqual(input[field], harmless[field]));
+const sets = (input: FieldValues, field: string, harmless: HarmlessValues): boolean =>
+  input[field] !== undefined && !(harmless[field] ?? []).some((value) => isDeepStrictEqual(input[field], value));
 
 @Injectable()
 export class VendureStockFieldsInterceptor implements NestInterceptor {
@@ -31,9 +36,10 @@ export class VendureStockFieldsInterceptor implements NestInterceptor {
     throw new OrderOpsApiError(new VendureMutationRefusedError(ORDER_OPS_ERROR_CODES.VENDURE_STOCK_REFUSED));
   }
 
-  private async harmlessValues(execution: ExecutionContext, { harmless }: GuardedFields): Promise<FieldValues> {
-    if (harmless !== 'as-stored') return harmless ?? NOTHING;
+  private async harmlessValues(execution: ExecutionContext, { harmless }: GuardedFields): Promise<HarmlessValues> {
+    if (harmless !== 'as-stored') return harmless ?? NONE;
     const ctx = internal_getRequestContext(parseContext(execution).req, execution);
-    return Object.fromEntries(Object.entries(await this.settings.getSettings(ctx)));
+    const stored = Object.entries(await this.settings.getSettings(ctx));
+    return Object.fromEntries(stored.map(([field, value]) => [field, [value]]));
   }
 }

@@ -71,8 +71,11 @@ export const ALLOWED_VENDURE_MUTATIONS: Readonly<Record<string, readonly string[
   `),
   'sets up the platform and its stores; our provisioning makes real stores, and no units or order states change':
     names(`
-    createSeller updateSeller deleteSeller deleteSellers deleteChannel deleteChannels updateStockLocation
+    createSeller updateSeller deleteSeller deleteSellers updateStockLocation
     setSettingsStoreValue setSettingsStoreValues
+  `),
+  'removes a channel no store is on; one of a store is refused, since its orders would leave it': names(`
+    deleteChannel deleteChannels
   `),
   'sets up the platform; its counting fields are refused one by one': names(`
     createChannel updateChannel updateGlobalSettings
@@ -92,7 +95,7 @@ export const ALLOWED_VENDURE_MUTATIONS: Readonly<Record<string, readonly string[
     assignFacetsToChannel removeFacetsFromChannel createAssets updateAsset deleteAsset deleteAssets
     assignAssetsToChannel createTag updateTag deleteTag reindex runPendingSearchIndexUpdates
   `),
-  'copies a product, a collection, a facet or a promotion; the catalog leaves a copied product uncounted': names(`
+  'copies a product, a collection, a facet or a promotion; the catalog makes every new variant uncounted': names(`
     duplicateEntity
   `),
   "changes a buyer's record; a placed order keeps its own name and address": names(`

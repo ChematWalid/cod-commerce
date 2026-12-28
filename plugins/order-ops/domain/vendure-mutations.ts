@@ -35,28 +35,33 @@ export const REFUSED_VENDURE_MUTATIONS = {
   removeStockLocationsFromChannel: C.VENDURE_STOCK_LOCATION_REFUSED,
 } as const satisfies Readonly<Record<string, string>>;
 
+export const CHANNELS_DELETED_BY: Readonly<Record<string, string>> = { deleteChannel: 'id', deleteChannels: 'ids' };
+
 export type FieldValues = Readonly<Record<string, unknown>>;
+
+export type HarmlessValues = Readonly<Record<string, readonly unknown[]>>;
 
 export interface GuardedFields {
   readonly fields: readonly string[];
-  readonly harmless?: 'as-stored' | FieldValues;
+  readonly harmless?: 'as-stored' | HarmlessValues;
 }
 
 const COUNTING_FIELDS = ['trackInventory', 'outOfStockThreshold'];
 const VARIANT_STOCK_FIELDS = [...COUNTING_FIELDS, 'useGlobalOutOfStockThreshold', 'stockOnHand', 'stockLevels'];
-const VALUES_OF_A_NEW_VARIANT = {
-  trackInventory: 'INHERIT',
-  outOfStockThreshold: 0,
-  useGlobalOutOfStockThreshold: true,
-  stockOnHand: 0,
-  stockLevels: [],
+const CHANGES_NOTHING_ON_A_NEW_VARIANT = {
+  trackInventory: ['INHERIT', 'FALSE'],
+  outOfStockThreshold: [0],
+  useGlobalOutOfStockThreshold: [true],
+  stockOnHand: [0],
+  stockLevels: [[]],
 };
+const CHANGES_NOTHING_ON_A_NEW_CHANNEL = { trackInventory: [false], outOfStockThreshold: [0] };
 
 export const GUARDED_VENDURE_FIELDS: Readonly<Record<string, GuardedFields>> = {
-  createProductVariants: { fields: VARIANT_STOCK_FIELDS, harmless: VALUES_OF_A_NEW_VARIANT },
+  createProductVariants: { fields: VARIANT_STOCK_FIELDS, harmless: CHANGES_NOTHING_ON_A_NEW_VARIANT },
   updateProductVariant: { fields: VARIANT_STOCK_FIELDS },
   updateProductVariants: { fields: VARIANT_STOCK_FIELDS },
-  createChannel: { fields: COUNTING_FIELDS },
+  createChannel: { fields: COUNTING_FIELDS, harmless: CHANGES_NOTHING_ON_A_NEW_CHANNEL },
   updateChannel: { fields: COUNTING_FIELDS },
   updateGlobalSettings: { fields: COUNTING_FIELDS, harmless: 'as-stored' },
 };

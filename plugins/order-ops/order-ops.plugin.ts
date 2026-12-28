@@ -62,6 +62,7 @@ import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
 import { VendureMutationsResolver } from './api/vendure-mutations.resolver';
 import { VendureStockFieldsInterceptor } from './api/vendure-stock-fields.interceptor';
+import { VendureStoreChannelsInterceptor } from './api/vendure-store-channels.interceptor';
 import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
@@ -145,6 +146,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   entities: ORDER_OPS_ENTITIES,
   providers: [
     { provide: APP_INTERCEPTOR, useClass: VendureStockFieldsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: VendureStoreChannelsInterceptor },
     ...ORDER_OPS_PROVIDERS,
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,

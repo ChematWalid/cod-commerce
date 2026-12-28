@@ -19,6 +19,30 @@ const countingOf = async (productId: string) =>
     )
   ).map(({ trackInventory }) => trackInventory);
 
+const PRODUCT = `mutation ($name: String!, $slug: String!) {
+  createProduct(input: { translations: [{ languageCode: ar, name: $name, slug: $slug, description: "" }] }) { id }
+}`;
+const VARIANT = `mutation ($input: [CreateProductVariantInput!]!) { createProductVariants(input: $input) { id } }`;
+
+describe("a variant added with Vendure's own mutation", () => {
+  it.each([
+    ['a', 'no word on counting', {}],
+    ['b', 'the inherited setting', { trackInventory: 'INHERIT' }],
+  ] as const)('is not counted in a store of business %s, with %s', async (key, _said, counting) => {
+    await suite.kit.client.asSuperAdmin();
+    suite.kit.client.setChannelToken(suite.fixtures[key].stores[0].channelToken);
+    const slug = `added-${key}`;
+    const { createProduct } = await suite.kit.gql<{ createProduct: { id: string } }>(PRODUCT, { name: slug, slug });
+    const translations = [{ languageCode: 'ar', name: slug }];
+
+    await suite.kit.gql(VARIANT, {
+      input: [{ productId: createProduct.id, sku: slug, stockOnHand: 0, translations, ...counting }],
+    });
+
+    expect(await countingOf(createProduct.id)).toEqual(['FALSE']);
+  });
+});
+
 describe("a product copied with Vendure's own duplicate", () => {
   it.each(['a', 'b'] as const)('is not counted, though the product of business %s is', async (key) => {
     const business: BusinessFixture = suite.fixtures[key];

@@ -156,6 +156,22 @@ describe.each(['a', 'b'] as const)("Vendure's own mutations as the superadmin, o
     suite.environment.adminClient.setChannelToken(storeOf(business()).channelToken);
   });
 
+  const aStorelessChannel = async (like: number | string): Promise<string> => {
+    const [zones] = await kit.http().sql<{
+      tax: number;
+      shipping: number;
+    }>('SELECT "defaultTaxZoneId" AS tax, "defaultShippingZoneId" AS shipping FROM channel WHERE id = $1', [like]);
+    const input = {
+      ...{ code: `storeless-${key}`, token: `storeless-${key}`, defaultLanguageCode: 'ar', pricesIncludeTax: true },
+      ...{ defaultCurrencyCode: 'DZD', defaultTaxZoneId: zones?.tax, defaultShippingZoneId: zones?.shipping },
+    };
+    const created = await kit.gql(
+      `${answers}($input: CreateChannelInput!) { createChannel(input: $input) { ... on Channel { id } } }`,
+      { input },
+    );
+    return (created.data?.['createChannel'] as { id: string }).id;
+  };
+
   const factsOf = async () => ({
     rows: await kit.businessRowsOf(business().businessId),
     books: await booksOf(variantId),
@@ -214,6 +230,31 @@ describe.each(['a', 'b'] as const)("Vendure's own mutations as the superadmin, o
     expect([switched.code, stocked.code]).toEqual([C.VENDURE_STOCK_REFUSED, C.VENDURE_STOCK_REFUSED]);
     expect(priced.data).toMatchObject({ updateProductVariants: [{ price: 950 }] });
     expect(await factsOf()).toEqual(before);
+  });
+
+  it('the channel of a store is not deleted, alone or among others, while one without a store is', async () => {
+    const { channelId } = await storeContext(suite.app, storeOf(business()), 'admin');
+    const order = await place(storeOf(business()), variantId, UNITS);
+    const storeless = await aStorelessChannel(channelId);
+    const ordersOnChannel = () =>
+      kit
+        .http()
+        .sql<{ orderId: number }>('SELECT "orderId" FROM order_channels_channel WHERE "channelId" = $1 ORDER BY 1', [
+          channelId,
+        ]);
+    const before = await ordersOnChannel();
+
+    const alone = await kit.gql(`${answers}($id: ID!) { deleteChannel(id: $id) { result } }`, { id: channelId });
+    const among = await kit.gql(`${answers}($ids: [ID!]!) { deleteChannels(ids: $ids) { result } }`, {
+      ids: [storeless, channelId],
+    });
+    const onChannel = await ordersOnChannel();
+    const deleted = await kit.gql(`${answers}($id: ID!) { deleteChannel(id: $id) { result } }`, { id: storeless });
+
+    expect([alone.code, among.code]).toEqual([C.VENDURE_STORE_DELETE_REFUSED, C.VENDURE_STORE_DELETE_REFUSED]);
+    expect(onChannel).toEqual(before);
+    expect(before.map(({ orderId }) => String(orderId))).toContain(order.orderId);
+    expect(deleted.data).toEqual({ deleteChannel: { result: 'DELETED' } });
   });
 
   it('the platform settings save as their page sends them, but never with another counting rule', async () => {

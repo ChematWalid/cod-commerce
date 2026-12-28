@@ -21,6 +21,7 @@ export const ORDER_OPS_ERROR_CODES = {
   VENDURE_IMPORT_REFUSED: 'order-ops.vendure-import-refused',
   VENDURE_STOCK_LOCATION_REFUSED: 'order-ops.vendure-stock-location-refused',
   VENDURE_STOCK_REFUSED: 'order-ops.vendure-stock-refused',
+  VENDURE_STORE_DELETE_REFUSED: 'order-ops.vendure-store-delete-refused',
   GOODS_ARRIVED: 'order-ops.goods-arrived',
   PARCEL_LIVE: 'order-ops.parcel-live',
   SHIPMENT_CHANGED: 'order-ops.shipment-changed',
