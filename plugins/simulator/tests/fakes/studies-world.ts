@@ -1,7 +1,7 @@
 import { type StudyBody, type StudyInputs, type TenantScope, toBusinessId } from '@cod/shared';
 import type { ChangedStudy, SimulatorSignals } from '../../application/ports/simulator-signals.port';
 import type { StudyActivityLog } from '../../application/ports/study-activity.port';
-import type { StudiesLock, Study, StudyStore } from '../../application/ports/studies.port';
+import type { StudiesLock, Study, StudyRequest, StudyStore } from '../../application/ports/studies.port';
 import { StudiesService } from '../../application/studies.service';
 
 export const SCOPE: TenantScope = { businessId: toBusinessId('9101') };
@@ -37,14 +37,18 @@ class InMemoryStudies implements StudyStore {
     return Promise.resolve(this.rows.find((row) => row.id === id) ?? null);
   }
 
+  findByKey(_scope: TenantScope, idempotencyKey: string): Promise<Study | null> {
+    return Promise.resolve(this.rows.find((row) => row.idempotencyKey === idempotencyKey) ?? null);
+  }
+
   count(): Promise<number> {
     return Promise.resolve(this.rows.length);
   }
 
-  insert(_scope: TenantScope, body: StudyBody): Promise<Study> {
+  insert(_scope: TenantScope, body: StudyBody, request: StudyRequest): Promise<Study> {
     this.lastId += 1;
     const at = new Date('2026-12-28T10:00:00Z');
-    const study = { ...body, id: String(this.lastId), createdAt: at, updatedAt: at };
+    const study = { ...body, ...request, id: String(this.lastId), createdAt: at, updatedAt: at };
     this.rows.push(study);
     return Promise.resolve(study);
   }

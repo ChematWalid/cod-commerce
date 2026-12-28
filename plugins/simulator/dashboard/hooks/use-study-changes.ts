@@ -2,8 +2,9 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { StudyBody } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { failedChangeOf } from '../model/errors';
+import { copyOf, createOf, type NewStudy } from '../model/new-study';
 import { type StudyWrite, useStudyWrite } from '../queries';
 
 interface ChangeHandlers {
@@ -12,7 +13,27 @@ interface ChangeHandlers {
   readonly deleteSettled: () => void;
 }
 
-export function useStudyChanges(scope: StoreScope | null, { saved, gone, deleteSettled }: ChangeHandlers) {
+const newKey = (): string => crypto.randomUUID();
+
+function useUnanswered() {
+  const last = useRef<NewStudy | null>(null);
+  return {
+    create: (body: StudyBody): NewStudy => (last.current = createOf(last.current, body, newKey)),
+    copy: (id: string, name: string): NewStudy => (last.current = copyOf(last.current, id, name, newKey)),
+    answered: (change: StudyWrite): void => {
+      if (last.current === change) last.current = null;
+    },
+    forget: (): void => {
+      last.current = null;
+    },
+  };
+}
+
+function useRunChange(
+  scope: StoreScope | null,
+  answered: (change: StudyWrite) => void,
+  { saved, gone, deleteSettled }: ChangeHandlers,
+) {
   const { i18n } = useLingui();
   const [mayHaveSaved, setMayHaveSaved] = useState(false);
   const write = useStudyWrite(scope);
@@ -20,11 +41,13 @@ export function useStudyChanges(scope: StoreScope | null, { saved, gone, deleteS
     setMayHaveSaved(false);
     write.mutate(change, {
       onSuccess: (study) => {
+        answered(change);
         toast.success(i18n._(change.kind === 'delete' ? 'simulator.deleted' : 'simulator.saved'));
-        if (change.kind === 'save' && study) saved(study.id);
+        if (change.kind === 'create' && study) saved(study.id);
       },
       onError: (error) => {
         const failure = failedChangeOf(error);
+        if (failure.refused) answered(change);
         setMayHaveSaved(failure.mayHaveSaved);
         if (failure.toastId !== null) toast.error(i18n._(failure.toastId));
         if (failure.closesEditor) gone();
@@ -34,17 +57,24 @@ export function useStudyChanges(scope: StoreScope | null, { saved, gone, deleteS
       },
     });
   };
+  return { run, mayHaveSaved, setMayHaveSaved, pending: write.isPending };
+}
+
+export function useStudyChanges(scope: StoreScope | null, handlers: ChangeHandlers) {
+  const unanswered = useUnanswered();
+  const { run, mayHaveSaved, setMayHaveSaved, pending } = useRunChange(scope, unanswered.answered, handlers);
   return {
     mayHaveSaved,
-    pending: write.isPending,
-    dismissNotice: () => {
+    pending,
+    startOver: () => {
+      unanswered.forget();
       setMayHaveSaved(false);
     },
     save: (id: string | null, body: StudyBody) => {
-      run({ kind: 'save', id, body });
+      run(id === null ? unanswered.create(body) : { kind: 'update', id, body });
     },
     duplicate: (id: string, name: string) => {
-      run({ kind: 'duplicate', id, name });
+      run(unanswered.copy(id, name));
     },
     remove: (id: string) => {
       run({ kind: 'delete', id });

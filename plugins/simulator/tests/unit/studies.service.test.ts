@@ -1,7 +1,8 @@
 import { calculateStudy } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_STUDIES } from '../../domain/constants';
-import { StudiesFullError, StudyNotFoundError } from '../../domain/errors';
+import { StudiesFullError, StudyKeyReusedError, StudyNotFoundError } from '../../domain/errors';
 import { INPUTS, SCOPE, studiesWorld } from '../fakes/studies-world';
 
 const BODY = { name: 'Desk lamp', inputs: INPUTS };
@@ -10,7 +11,7 @@ describe('saved studies', () => {
   it('answers a study with the results of its inputs, the same when it is reopened', async () => {
     const { service } = studiesWorld();
 
-    const saved = await service.create(SCOPE, BODY);
+    const saved = await service.create(SCOPE, BODY, randomUUID());
     const reopened = await service.get(SCOPE, saved.id);
 
     expect(saved).toEqual({
@@ -25,7 +26,7 @@ describe('saved studies', () => {
 
   it('works the results out again when the inputs change', async () => {
     const { service } = studiesWorld();
-    const { id } = await service.create(SCOPE, BODY);
+    const { id } = await service.create(SCOPE, BODY, randomUUID());
     const inputs = { ...INPUTS, salePrice: 4500 };
 
     const updated = await service.update(SCOPE, id, { name: 'Lamp', inputs });
@@ -35,9 +36,9 @@ describe('saved studies', () => {
 
   it('copies the inputs of a study under the given name', async () => {
     const { service } = studiesWorld();
-    const { id } = await service.create(SCOPE, BODY);
+    const { id } = await service.create(SCOPE, BODY, randomUUID());
 
-    const copy = await service.duplicate(SCOPE, id, 'Copy');
+    const copy = await service.duplicate(SCOPE, id, 'Copy', randomUUID());
     const listed = await service.list(SCOPE);
 
     expect(copy).toMatchObject({ id: '2', name: 'Copy', inputs: INPUTS });
@@ -48,8 +49,8 @@ describe('saved studies', () => {
     const { service } = studiesWorld();
 
     const first = await service.defaults(SCOPE);
-    await service.create(SCOPE, BODY);
-    await service.create(SCOPE, { ...BODY, inputs: { ...INPUTS, usdRate: 250 } });
+    await service.create(SCOPE, BODY, randomUUID());
+    await service.create(SCOPE, { ...BODY, inputs: { ...INPUTS, usdRate: 250 } }, randomUUID());
     const next = await service.defaults(SCOPE);
 
     expect(first).toEqual({ returnFee: 200, codFee: 0, usdRate: null });
@@ -58,11 +59,12 @@ describe('saved studies', () => {
 
   it('refuses a new study and a copy at the limit, counted under the lock of the business', async () => {
     const { service, studies, lockedBusinesses } = studiesWorld();
-    for (let index = 0; index < MAX_STUDIES - 1; index += 1) await studies.insert(SCOPE, BODY);
+    for (let index = 0; index < MAX_STUDIES - 1; index += 1)
+      await studies.insert(SCOPE, BODY, { idempotencyKey: randomUUID(), bodyHash: '' });
 
-    await service.create(SCOPE, BODY);
-    const created = service.create(SCOPE, BODY);
-    const copied = service.duplicate(SCOPE, '1', 'Copy');
+    await service.create(SCOPE, BODY, randomUUID());
+    const created = service.create(SCOPE, BODY, randomUUID());
+    const copied = service.duplicate(SCOPE, '1', 'Copy', randomUUID());
 
     await expect(created).rejects.toThrow(StudiesFullError);
     await expect(copied).rejects.toThrow(StudiesFullError);
@@ -76,7 +78,7 @@ describe('saved studies', () => {
     const attempts = [
       service.get(SCOPE, '9'),
       service.update(SCOPE, '9', BODY),
-      service.duplicate(SCOPE, '9', 'Copy'),
+      service.duplicate(SCOPE, '9', 'Copy', randomUUID()),
       service.remove(SCOPE, '9'),
     ];
 
@@ -85,7 +87,7 @@ describe('saved studies', () => {
 
   it('deletes a study', async () => {
     const { service, studies } = studiesWorld();
-    const { id } = await service.create(SCOPE, BODY);
+    const { id } = await service.create(SCOPE, BODY, randomUUID());
 
     await service.remove(SCOPE, id);
 
@@ -95,9 +97,9 @@ describe('saved studies', () => {
   it('records who changed which study, and nothing for a refusal', async () => {
     const { service, recorded, changes, faults } = studiesWorld();
 
-    const { id } = await service.create(SCOPE, BODY);
+    const { id } = await service.create(SCOPE, BODY, randomUUID());
     await service.update(SCOPE, id, BODY);
-    const copy = await service.duplicate(SCOPE, id, 'Copy');
+    const copy = await service.duplicate(SCOPE, id, 'Copy', randomUUID());
     await service.remove(SCOPE, copy.id);
     await expect(service.remove(SCOPE, copy.id)).rejects.toThrow(StudyNotFoundError);
 
@@ -111,12 +113,72 @@ describe('saved studies', () => {
     expect(faults).toEqual([]);
   });
 
+  it('answers a repeated create with the first study, as it stands now, and records it once', async () => {
+    const { service, studies, recorded, changes } = studiesWorld();
+    const key = randomUUID();
+    const first = await service.create(SCOPE, BODY, key);
+    const changed = await service.update(SCOPE, first.id, { ...BODY, name: 'Lamp' });
+
+    const repeated = await service.create(SCOPE, BODY, key);
+
+    expect(repeated).toEqual(changed);
+    expect(studies.rows).toHaveLength(1);
+    expect(recorded).toEqual([
+      ['create', first.id],
+      ['update', first.id],
+    ]);
+    expect(changes).toHaveLength(2);
+  });
+
+  it('answers a repeated copy with the first copy, even when its source is gone', async () => {
+    const { service, studies, recorded } = studiesWorld();
+    const { id } = await service.create(SCOPE, BODY, randomUUID());
+    const key = randomUUID();
+    const first = await service.duplicate(SCOPE, id, 'Copy', key);
+    await service.remove(SCOPE, id);
+
+    const repeated = await service.duplicate(SCOPE, id, 'Copy', key);
+
+    expect(repeated).toEqual(first);
+    expect(studies.rows).toHaveLength(1);
+    expect(recorded.filter(([change]) => change === 'duplicate')).toHaveLength(1);
+  });
+
+  it('answers the study that took the last place when its create is repeated', async () => {
+    const { service, studies } = studiesWorld();
+    for (let index = 0; index < MAX_STUDIES - 1; index += 1) {
+      await studies.insert(SCOPE, BODY, { idempotencyKey: randomUUID(), bodyHash: '' });
+    }
+    const key = randomUUID();
+    const last = await service.create(SCOPE, BODY, key);
+
+    await expect(service.create(SCOPE, BODY, key)).resolves.toEqual(last);
+    expect(studies.rows).toHaveLength(MAX_STUDIES);
+  });
+
+  it('refuses a key sent again for another body, another source or another action', async () => {
+    const { service, studies } = studiesWorld();
+    const key = randomUUID();
+    const { id } = await service.create(SCOPE, BODY, key);
+    const copyKey = randomUUID();
+    const copy = await service.duplicate(SCOPE, id, 'Copy', copyKey);
+
+    const attempts = [
+      service.create(SCOPE, { ...BODY, name: 'Lamp' }, key),
+      service.duplicate(SCOPE, id, 'Copy', key),
+      service.duplicate(SCOPE, copy.id, 'Copy', copyKey),
+    ];
+
+    for (const attempt of attempts) await expect(attempt).rejects.toThrow(StudyKeyReusedError);
+    expect(studies.rows).toHaveLength(2);
+  });
+
   it('signals a fault, records no success and passes the fault on', async () => {
     const { service, studies, recorded, changes, faults } = studiesWorld();
     const fault = new Error('database is down');
     vi.spyOn(studies, 'insert').mockRejectedValue(fault);
 
-    await expect(service.create(SCOPE, BODY)).rejects.toBe(fault);
+    await expect(service.create(SCOPE, BODY, randomUUID())).rejects.toBe(fault);
 
     expect(faults).toEqual([{ change: 'create', businessId: SCOPE.businessId, fault }]);
     expect([...recorded, ...changes]).toEqual([]);

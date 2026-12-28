@@ -3,6 +3,7 @@ import { SIMULATION_ROUTES, type StudyBody, type StudyDefaults, type StudyView }
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { simulationRequest } from './api';
 import { STUDIES_QUERY_KEY } from './constants';
+import { type NewStudy, saveNew } from './model/new-study';
 
 const routeOf = (route: string, id: string): string => route.replace(':id', id);
 
@@ -24,9 +25,15 @@ export function useStudyDefaults(scope: StoreScope | null, allowed: boolean) {
 }
 
 export type StudyWrite =
-  | { readonly kind: 'save'; readonly id: string | null; readonly body: StudyBody }
-  | { readonly kind: 'duplicate'; readonly id: string; readonly name: string }
+  | NewStudy
+  | { readonly kind: 'update'; readonly id: string; readonly body: StudyBody }
   | { readonly kind: 'delete'; readonly id: string };
+
+const create = (body: StudyBody, idempotencyKey: string): Promise<StudyView> =>
+  simulationRequest<StudyView>(SIMULATION_ROUTES.list, { method: 'POST', body, idempotencyKey });
+
+const update = (id: string, body: StudyBody): Promise<StudyView> =>
+  simulationRequest<StudyView>(routeOf(SIMULATION_ROUTES.one, id), { method: 'PUT', body });
 
 function send(write: StudyWrite): Promise<StudyView | undefined> {
   if (write.kind === 'delete') {
@@ -36,11 +43,10 @@ function send(write: StudyWrite): Promise<StudyView | undefined> {
     return simulationRequest<StudyView>(routeOf(SIMULATION_ROUTES.duplicate, write.id), {
       method: 'POST',
       body: { name: write.name },
+      idempotencyKey: write.key,
     });
   }
-  const { id, body } = write;
-  if (id === null) return simulationRequest<StudyView>(SIMULATION_ROUTES.list, { method: 'POST', body });
-  return simulationRequest<StudyView>(routeOf(SIMULATION_ROUTES.one, id), { method: 'PUT', body });
+  return write.kind === 'create' ? saveNew(write, { create, update }) : update(write.id, write.body);
 }
 
 export function useStudyWrite(scope: StoreScope | null) {

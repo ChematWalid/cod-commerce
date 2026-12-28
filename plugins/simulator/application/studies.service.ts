@@ -6,11 +6,12 @@ import {
   type StudyView,
   type TenantScope,
 } from '@cod/shared';
+import { createHash } from 'node:crypto';
 import { MAX_STUDIES } from '../domain/constants';
-import { StudiesFullError, StudyNotFoundError } from '../domain/errors';
+import { StudiesFullError, StudyKeyReusedError, StudyNotFoundError } from '../domain/errors';
 import type { SimulatorSignals } from './ports/simulator-signals.port';
 import type { StudyActivityLog, StudyChange } from './ports/study-activity.port';
-import type { StudiesLock, Study, StudyStore } from './ports/studies.port';
+import type { StudiesLock, Study, StudyRequest, StudyStore } from './ports/studies.port';
 
 export interface StudiesPorts {
   readonly studies: StudyStore;
@@ -29,6 +30,11 @@ const viewWithResults = ({ id, name, inputs, createdAt, updatedAt }: Study): Stu
   updatedAt: updatedAt.toISOString(),
 });
 
+const hashOf = (target: string, body: object): string =>
+  createHash('sha256')
+    .update(JSON.stringify([target, body]))
+    .digest('hex');
+
 export class StudiesService {
   constructor(private readonly ports: StudiesPorts) {}
 
@@ -45,15 +51,17 @@ export class StudiesService {
     return viewWithResults(await this.study(scope, id));
   }
 
-  create(scope: TenantScope, body: StudyBody): Promise<StudyView> {
-    return this.recorded(scope, 'create', async (tx) => viewWithResults(await this.addWithinLimit(tx, body)));
+  create(scope: TenantScope, body: StudyBody, idempotencyKey: string): Promise<StudyView> {
+    const request = { idempotencyKey, bodyHash: hashOf('create', body) };
+    return this.addedOnce(scope, 'create', request, () => Promise.resolve(body));
   }
 
-  duplicate(scope: TenantScope, id: string, name: string): Promise<StudyView> {
-    return this.recorded(scope, 'duplicate', async (tx) => {
-      const { inputs } = await this.study(tx, id);
-      return viewWithResults(await this.addWithinLimit(tx, { name, inputs }));
-    });
+  duplicate(scope: TenantScope, id: string, name: string, idempotencyKey: string): Promise<StudyView> {
+    const request = { idempotencyKey, bodyHash: hashOf(`duplicate:${id}`, { name }) };
+    return this.addedOnce(scope, 'duplicate', request, async (tx) => ({
+      name,
+      inputs: (await this.study(tx, id)).inputs,
+    }));
   }
 
   update(scope: TenantScope, id: string, body: StudyBody): Promise<StudyView> {
@@ -71,20 +79,44 @@ export class StudiesService {
     });
   }
 
+  private addedOnce(
+    scope: TenantScope,
+    change: 'create' | 'duplicate',
+    request: StudyRequest,
+    bodyOf: (tx: TenantScope) => Promise<StudyBody>,
+  ): Promise<StudyView> {
+    return this.recorded(
+      scope,
+      change,
+      async (tx) => viewWithResults(await this.addWithinLimit(tx, await bodyOf(tx), request)),
+      (tx) => this.addedEarlier(tx, request),
+    );
+  }
+
+  private async addedEarlier(lockedTx: TenantScope, request: StudyRequest): Promise<StudyView | null> {
+    const earlier = await this.ports.studies.findByKey(lockedTx, request.idempotencyKey);
+    if (earlier === null) return null;
+    if (earlier.bodyHash !== request.bodyHash) throw new StudyKeyReusedError();
+    return viewWithResults(earlier);
+  }
+
   private async recorded<T extends { readonly id: string }>(
     scope: TenantScope,
     change: StudyChange,
     work: (tx: TenantScope) => Promise<T>,
+    doneEarlier: (tx: TenantScope) => Promise<T | null> = () => Promise.resolve(null),
   ): Promise<T> {
     const { businessId } = scope;
     try {
-      const changed = await this.ports.lock.exclusively(scope, async (tx) => {
-        const result = await work(tx);
-        await this.ports.activity.record(tx, change, result.id);
-        return result;
+      const { result, isNew } = await this.ports.lock.exclusively(scope, async (tx) => {
+        const earlier = await doneEarlier(tx);
+        if (earlier !== null) return { result: earlier, isNew: false };
+        const changed = await work(tx);
+        await this.ports.activity.record(tx, change, changed.id);
+        return { result: changed, isNew: true };
       });
-      this.ports.signals.changed({ change, businessId, studyId: changed.id });
-      return changed;
+      if (isNew) this.ports.signals.changed({ change, businessId, studyId: result.id });
+      return result;
     } catch (error: unknown) {
       if (!(error instanceof DomainError)) this.ports.signals.changeFailed({ change, businessId }, error);
       throw error;
@@ -97,8 +129,8 @@ export class StudiesService {
     return study;
   }
 
-  private async addWithinLimit(lockedTx: TenantScope, body: StudyBody): Promise<Study> {
+  private async addWithinLimit(lockedTx: TenantScope, body: StudyBody, request: StudyRequest): Promise<Study> {
     if ((await this.ports.studies.count(lockedTx)) >= MAX_STUDIES) throw new StudiesFullError();
-    return this.ports.studies.insert(lockedTx, body);
+    return this.ports.studies.insert(lockedTx, body, request);
   }
 }

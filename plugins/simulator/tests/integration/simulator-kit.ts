@@ -1,10 +1,15 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
-import { type PartitionedTableSchema, type PermissionKey, SIMULATION_ROUTES } from '@cod/shared';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  type PartitionedTableSchema,
+  type PermissionKey,
+  SIMULATION_ROUTES,
+} from '@cod/shared';
 import {
   type BusinessFixture,
   createMember,
@@ -126,7 +131,8 @@ export function simulatorKit({ server, adminClient: client }: ReturnType<typeof 
     headers: Record<string, string> = {},
   ): Promise<RestAnswer> => {
     const { port } = (server.app.getHttpServer() as Server).address() as AddressInfo;
-    const init = { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
+    const keyed = method === 'POST' ? { [IDEMPOTENCY_KEY_HEADER]: randomUUID(), ...headers } : headers;
+    const init = { method, headers: keyed, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
     const response = await client.fetch(`http://localhost:${String(port)}${path}`, init);
     const text = await response.text();
     return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };

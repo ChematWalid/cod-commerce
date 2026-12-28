@@ -109,7 +109,7 @@ export function StudiesScreen({ scope, actions }: StudiesScreenProps): ReactNode
           actions={actions}
           changes={changes}
           onEdit={(study) => {
-            changes.dismissNotice();
+            changes.startOver();
             setEditing(study);
           }}
           onDelete={setDeleting}

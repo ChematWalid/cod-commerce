@@ -24,3 +24,19 @@ export class StudiesFullError extends DomainError {
     super(`A business keeps at most ${String(MAX_STUDIES)} studies`);
   }
 }
+
+export class StudyKeyRequiredError extends DomainError {
+  readonly code = C.KEY_REQUIRED;
+
+  constructor() {
+    super('A new study needs an idempotency key');
+  }
+}
+
+export class StudyKeyReusedError extends DomainError {
+  readonly code = C.KEY_REUSED;
+
+  constructor() {
+    super('This idempotency key was used for another study');
+  }
+}

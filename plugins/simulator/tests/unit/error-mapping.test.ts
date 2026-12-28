@@ -4,7 +4,13 @@ import type { ArgumentsHost } from '@nestjs/common';
 import type { ConfigService } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parsed, SimulatorRestErrorFilter } from '../../api/error-mapping';
-import { StudiesFullError, StudyInputError, StudyNotFoundError } from '../../domain/errors';
+import {
+  StudiesFullError,
+  StudyInputError,
+  StudyKeyRequiredError,
+  StudyKeyReusedError,
+  StudyNotFoundError,
+} from '../../domain/errors';
 import { INPUTS } from '../fakes/studies-world';
 
 vi.mock('@vendure/core', async (original) => ({
@@ -36,6 +42,8 @@ describe('the simulator REST errors', () => {
     [new StudyInputError(['name']), 400, { code: 'simulation.invalid-input', fields: ['name'] }],
     [new StudyNotFoundError(), 404, { code: 'simulation.not-found' }],
     [new StudiesFullError(), 409, { code: 'simulation.full' }],
+    [new StudyKeyRequiredError(), 400, { code: 'simulation.idempotency-key-required' }],
+    [new StudyKeyReusedError(), 422, { code: 'simulation.idempotency-key-reused' }],
   ])('answer %s with its status and stable code', (error, status, body) => {
     const answer = answerOf(error);
 

@@ -13,6 +13,8 @@ export const SIMULATION_ERROR_CODES = {
   INVALID_INPUT: 'simulation.invalid-input',
   NOT_FOUND: 'simulation.not-found',
   FULL: 'simulation.full',
+  KEY_REQUIRED: 'simulation.idempotency-key-required',
+  KEY_REUSED: 'simulation.idempotency-key-reused',
 } as const;
 
 export interface StudyView {

@@ -25,19 +25,27 @@ const isUnknownOutcome = (error: unknown): boolean => error instanceof Error && 
 
 const isStudyGone = (error: unknown): boolean => error instanceof SimulationApiError && error.code === C.NOT_FOUND;
 
+const refusalMessageIdOf = (error: unknown): string | undefined =>
+  error instanceof SimulationApiError && error.code !== undefined ? CODE_MESSAGE_IDS[error.code] : undefined;
+
 function errorMessageIdOf(error: unknown): string {
   if (isForbidden(error)) return 'simulator.error-forbidden';
-  const code = error instanceof SimulationApiError ? error.code : undefined;
-  return (code === undefined ? undefined : CODE_MESSAGE_IDS[code]) ?? 'simulator.error-generic';
+  return refusalMessageIdOf(error) ?? 'simulator.error-generic';
 }
 
 export interface FailedChange {
   readonly mayHaveSaved: boolean;
+  readonly refused: boolean;
   readonly toastId: string | null;
   readonly closesEditor: boolean;
 }
 
 export function failedChangeOf(error: unknown): FailedChange {
-  if (isUnknownOutcome(error)) return { mayHaveSaved: true, toastId: null, closesEditor: false };
-  return { mayHaveSaved: false, toastId: errorMessageIdOf(error), closesEditor: isStudyGone(error) };
+  if (isUnknownOutcome(error)) return { mayHaveSaved: true, refused: false, toastId: null, closesEditor: false };
+  return {
+    mayHaveSaved: false,
+    refused: refusalMessageIdOf(error) !== undefined,
+    toastId: errorMessageIdOf(error),
+    closesEditor: isStudyGone(error),
+  };
 }

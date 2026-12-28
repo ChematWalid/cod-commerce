@@ -64,5 +64,6 @@ be read in the one `defaults` use case of `application/studies.service.ts`.
 
 ## Limits and permissions
 
-At most 200 studies per business. `finance.study.view` reads, `finance.study.manage` creates and updates, duplicating
+At most 200 studies per business. Create and duplicate need an `Idempotency-Key` header (a uuid): a repeated key answers
+the first study and saves nothing (D6509). `finance.study.view` reads, `finance.study.manage` creates and updates, duplicating
 needs both, `finance.study.delete` deletes; each is required on every active store of the business.

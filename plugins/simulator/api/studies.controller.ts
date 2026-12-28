@@ -1,5 +1,7 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  IDEMPOTENCY_KEY_HEADER,
+  idempotencyKeySchema,
   SIMULATION_ROUTES as R,
   studyBodySchema,
   studyCopyBodySchema,
@@ -11,6 +13,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Inject,
@@ -21,9 +24,16 @@ import {
 } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { StudiesService } from '../application/studies.service';
+import { StudyKeyRequiredError } from '../domain/errors';
 import { parsed, SimulatorRestErrorFilter } from './error-mapping';
 import { SIMULATOR_PERMISSIONS as P } from './permissions';
 import { StudyScopes } from './study-scopes';
+
+const studyKeyOf = (key: unknown): string => {
+  const read = idempotencyKeySchema.safeParse(key);
+  if (!read.success) throw new StudyKeyRequiredError();
+  return read.data;
+};
 
 @Controller()
 @RequireJson()
@@ -54,9 +64,13 @@ export class StudiesController {
 
   @Post(R.list)
   @requirePermission(P.manage)
-  async create(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<StudyView> {
+  async create(
+    @Ctx() ctx: RequestContext,
+    @Body() body: unknown,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+  ): Promise<StudyView> {
     const scope = await this.scopes.ofHolderOnEveryStore(ctx, P.manage);
-    return this.studies.create(scope, parsed(studyBodySchema, body));
+    return this.studies.create(scope, parsed(studyBodySchema, body), studyKeyOf(key));
   }
 
   @Put(R.one)
@@ -68,9 +82,14 @@ export class StudiesController {
 
   @Post(R.duplicate)
   @requirePermission(P.manage)
-  async duplicate(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<StudyView> {
+  async duplicate(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+  ): Promise<StudyView> {
     const scope = await this.scopes.ofHolderOnEveryStore(ctx, P.view, P.manage);
-    return this.studies.duplicate(scope, id, parsed(studyCopyBodySchema, body).name);
+    return this.studies.duplicate(scope, id, parsed(studyCopyBodySchema, body).name, studyKeyOf(key));
   }
 
   @Delete(R.one)

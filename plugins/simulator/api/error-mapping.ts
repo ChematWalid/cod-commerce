@@ -9,6 +9,8 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.INVALID_INPUT, HttpStatus.BAD_REQUEST],
   [C.NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.FULL, HttpStatus.CONFLICT],
+  [C.KEY_REQUIRED, HttpStatus.BAD_REQUEST],
+  [C.KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
 const refusedFields = (issue: z.core.$ZodIssue): string[] => {

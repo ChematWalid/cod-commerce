@@ -2,6 +2,7 @@ import { SIMULATION_ROUTES } from '@cod/shared';
 import { expect } from 'vitest';
 import { asOwner } from '../isolation/carriers-world';
 import {
+  newStudyKey,
   SIMULATOR_SWEEP,
   type SimulatorRows,
   studyBody,
@@ -19,7 +20,11 @@ describeP5Sweep<SimulatorRows>('P6 isolation: product studies stay inside their 
   statements: { studies: 'SELECT * FROM cod_simulation WHERE "businessId" = ANY($1::bigint[]) ORDER BY id' },
   seed: async ({ http }, business) => {
     const studyName = `Study ${business.label} ${business.businessId}`;
-    const saved = await asOwner(http, business, 'POST', { path: SIMULATION_ROUTES.list, body: studyBody(studyName) });
+    const saved = await asOwner(http, business, 'POST', {
+      path: SIMULATION_ROUTES.list,
+      body: studyBody(studyName),
+      headers: newStudyKey(),
+    });
     return { businessId: business.businessId, studyId: String(saved['id']), studyName };
   },
   ownReads: async ({ http, business, own }) => {

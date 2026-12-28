@@ -1,5 +1,12 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { calculateStudy, REQUEST_ERROR_CODES, SIMULATION_ERROR_CODES as C, type StudyView } from '@cod/shared';
+import {
+  calculateStudy,
+  IDEMPOTENCY_KEY_HEADER,
+  REQUEST_ERROR_CODES,
+  SIMULATION_ERROR_CODES as C,
+  type StudyView,
+} from '@cod/shared';
+import { randomUUID } from 'node:crypto';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INPUTS } from '../fakes/studies-world';
@@ -74,6 +81,50 @@ describe('the product studies over REST', () => {
 
     expect(second.id).not.toBe(first.id);
     expect(untouched.body).toEqual(first);
+  });
+
+  it('answers a repeated create or copy with the first study, and refuses its key for anything else', async () => {
+    const { a } = await createTwoBusinesses(environment.adminClient);
+    await kit.asOwner(a);
+    const createKey = { [IDEMPOTENCY_KEY_HEADER]: randomUUID() };
+    const copyKey = { [IDEMPOTENCY_KEY_HEADER]: randomUUID() };
+    const created = await rest('POST', R.list, LAMP, createKey);
+    const copyPath = pathOf(R.duplicate, studyOf(created).id);
+    const copied = await rest('POST', copyPath, { name: 'Copy' }, copyKey);
+
+    const createdAgain = await rest('POST', R.list, LAMP, createKey);
+    const copiedAgain = await rest('POST', copyPath, { name: 'Copy' }, copyKey);
+    const refusals = [
+      await rest('POST', R.list, { ...LAMP, name: 'Lamp' }, createKey),
+      await rest('POST', copyPath, { name: 'Other' }, copyKey),
+      await rest('POST', R.list, LAMP, { [IDEMPOTENCY_KEY_HEADER]: 'not-a-uuid' }),
+      await rest('POST', copyPath, { name: 'Copy' }, { [IDEMPOTENCY_KEY_HEADER]: 'not-a-uuid' }),
+    ];
+    const listed = await rest('GET', R.list);
+
+    expect([createdAgain, copiedAgain]).toEqual([created, copied]);
+    expect(refusals.map(refusalOf)).toEqual([
+      [422, C.KEY_REUSED],
+      [422, C.KEY_REUSED],
+      [400, C.KEY_REQUIRED],
+      [400, C.KEY_REQUIRED],
+    ]);
+    expect(listed.body).toEqual([copied.body, created.body]);
+  });
+
+  it("saves its own study under a key another business used, and never answers the other's", async () => {
+    const { a, b } = await createTwoBusinesses(environment.adminClient);
+    const key = { [IDEMPOTENCY_KEY_HEADER]: randomUUID() };
+    await kit.asOwner(a);
+    const theirs = await rest('POST', R.list, LAMP, key);
+    await kit.asOwner(b);
+
+    const own = await rest('POST', R.list, { ...LAMP, name: 'Own lamp' }, key);
+    const listed = await rest('GET', R.list);
+
+    expect(own.status).toBe(201);
+    expect(studyOf(own).id).not.toBe(studyOf(theirs).id);
+    expect(listed.body).toEqual([own.body]);
   });
 
   it('refuses invalid input with the refused fields, and saves nothing', async () => {

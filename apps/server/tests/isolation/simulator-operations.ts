@@ -1,4 +1,10 @@
-import { SIMULATION_ERROR_CODES as C, SIMULATION_ROUTES as R, type StudyInputs } from '@cod/shared';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  SIMULATION_ERROR_CODES as C,
+  SIMULATION_ROUTES as R,
+  type StudyInputs,
+} from '@cod/shared';
+import { randomUUID } from 'node:crypto';
 import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
 
 export interface SimulatorRows {
@@ -28,6 +34,8 @@ const INPUTS: StudyInputs = {
   deliveryRate: 70,
 };
 
+export const newStudyKey = () => ({ [IDEMPOTENCY_KEY_HEADER]: randomUUID() });
+
 export const studyBody = (name: string) => ({ name, inputs: INPUTS });
 
 type Route = SweptCarrierRoute<SimulatorRows>;
@@ -47,6 +55,7 @@ const naming = (method: Route['method'], route: string, body?: CarrierCall['body
   const of = ({ studyId }: SimulatorRows): CarrierCall => ({
     path: route.replace(':id', studyId),
     ...(body === undefined ? {} : { body }),
+    ...(method === 'POST' ? { headers: newStudyKey() } : {}),
   });
   return {
     method,
@@ -64,11 +73,15 @@ export const SIMULATOR_SWEEP: readonly Route[] = [
   {
     method: 'POST',
     route: R.list,
-    call: () => ({ path: R.list, body: studyBody('Swept') }),
+    call: () => ({ path: R.list, body: studyBody('Swept'), headers: newStudyKey() }),
     foreign: [
       {
         label: 'their business named in the body',
-        call: (_own, { businessId }) => ({ path: R.list, body: { ...studyBody('Swept'), businessId } }),
+        call: (_own, { businessId }) => ({
+          path: R.list,
+          body: { ...studyBody('Swept'), businessId },
+          headers: newStudyKey(),
+        }),
         refusal: { status: 400, code: C.INVALID_INPUT },
       },
     ],

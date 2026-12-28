@@ -253,4 +253,4 @@ msgstr "Something went wrong. Try again."
 
 #. js-lingui-explicit-id
 msgid "simulator.error-unknown-outcome"
-msgstr "The server did not answer in time, so the change may have been saved. Check the list before trying again."
+msgstr "The server did not answer in time, so the change may have been saved. You can safely try again: nothing is saved twice."
