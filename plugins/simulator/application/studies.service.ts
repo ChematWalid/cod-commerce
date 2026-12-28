@@ -1,6 +1,14 @@
-import { calculateStudy, type StudyBody, type StudyDefaults, type StudyView, type TenantScope } from '@cod/shared';
+import {
+  calculateStudy,
+  DomainError,
+  type StudyBody,
+  type StudyDefaults,
+  type StudyView,
+  type TenantScope,
+} from '@cod/shared';
 import { MAX_STUDIES } from '../domain/constants';
 import { StudiesFullError, StudyNotFoundError } from '../domain/errors';
+import type { SimulatorSignals } from './ports/simulator-signals.port';
 import type { StudyActivityLog, StudyChange } from './ports/study-activity.port';
 import type { StudiesLock, Study, StudyStore } from './ports/studies.port';
 
@@ -8,6 +16,7 @@ export interface StudiesPorts {
   readonly studies: StudyStore;
   readonly lock: StudiesLock;
   readonly activity: StudyActivityLog;
+  readonly signals: SimulatorSignals;
   readonly defaultFees: Omit<StudyDefaults, 'usdRate'>;
 }
 
@@ -62,16 +71,24 @@ export class StudiesService {
     });
   }
 
-  private recorded<T extends { readonly id: string }>(
+  private async recorded<T extends { readonly id: string }>(
     scope: TenantScope,
     change: StudyChange,
     work: (tx: TenantScope) => Promise<T>,
   ): Promise<T> {
-    return this.ports.lock.exclusively(scope, async (tx) => {
-      const changed = await work(tx);
-      await this.ports.activity.record(tx, change, changed.id);
+    const { businessId } = scope;
+    try {
+      const changed = await this.ports.lock.exclusively(scope, async (tx) => {
+        const result = await work(tx);
+        await this.ports.activity.record(tx, change, result.id);
+        return result;
+      });
+      this.ports.signals.changed({ change, businessId, studyId: changed.id });
       return changed;
-    });
+    } catch (error: unknown) {
+      if (!(error instanceof DomainError)) this.ports.signals.changeFailed({ change, businessId }, error);
+      throw error;
+    }
   }
 
   private async study(scope: TenantScope, id: string): Promise<Study> {

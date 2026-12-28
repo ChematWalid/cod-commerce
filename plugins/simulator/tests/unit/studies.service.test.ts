@@ -1,5 +1,5 @@
 import { calculateStudy } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MAX_STUDIES } from '../../domain/constants';
 import { StudiesFullError, StudyNotFoundError } from '../../domain/errors';
 import { INPUTS, SCOPE, studiesWorld } from '../fakes/studies-world';
@@ -93,7 +93,7 @@ describe('saved studies', () => {
   });
 
   it('records who changed which study, and nothing for a refusal', async () => {
-    const { service, recorded } = studiesWorld();
+    const { service, recorded, changes, faults } = studiesWorld();
 
     const { id } = await service.create(SCOPE, BODY);
     await service.update(SCOPE, id, BODY);
@@ -107,5 +107,18 @@ describe('saved studies', () => {
       ['duplicate', copy.id],
       ['delete', copy.id],
     ]);
+    expect(changes.map(({ change, studyId }) => [change, studyId])).toEqual(recorded);
+    expect(faults).toEqual([]);
+  });
+
+  it('signals a fault, records no success and passes the fault on', async () => {
+    const { service, studies, recorded, changes, faults } = studiesWorld();
+    const fault = new Error('database is down');
+    vi.spyOn(studies, 'insert').mockRejectedValue(fault);
+
+    await expect(service.create(SCOPE, BODY)).rejects.toBe(fault);
+
+    expect(faults).toEqual([{ change: 'create', businessId: SCOPE.businessId, fault }]);
+    expect([...recorded, ...changes]).toEqual([]);
   });
 });

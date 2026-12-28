@@ -8,6 +8,7 @@ import { STUDY_ACTIVITY_LOG, type StudyActivityLog } from './application/ports/s
 import { StudiesService } from './application/studies.service';
 import { PgStudiesLock } from './infrastructure/pg-studies-lock';
 import { SimulationEntity } from './infrastructure/simulation.entity';
+import { OtelSimulatorSignals } from './infrastructure/simulator.signals';
 import { StudyActivityAdapter } from './infrastructure/study-activity.adapter';
 import defaultFees from './infrastructure/study-defaults.json';
 import { TypeOrmStudyStore } from './infrastructure/typeorm-study.store';
@@ -24,7 +25,7 @@ import { TypeOrmStudyStore } from './infrastructure/typeorm-study.store';
     {
       provide: StudiesService,
       useFactory: (studies: StudyStore, lock: StudiesLock, activity: StudyActivityLog) =>
-        new StudiesService({ studies, lock, activity, defaultFees }),
+        new StudiesService({ studies, lock, activity, signals: new OtelSimulatorSignals(), defaultFees }),
       inject: [STUDY_STORE, STUDIES_LOCK, STUDY_ACTIVITY_LOG],
     },
   ],

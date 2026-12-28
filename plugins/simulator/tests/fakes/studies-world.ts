@@ -1,4 +1,5 @@
 import { type StudyBody, type StudyInputs, type TenantScope, toBusinessId } from '@cod/shared';
+import type { ChangedStudy, SimulatorSignals } from '../../application/ports/simulator-signals.port';
 import type { StudyActivityLog } from '../../application/ports/study-activity.port';
 import type { StudiesLock, Study, StudyStore } from '../../application/ports/studies.port';
 import { StudiesService } from '../../application/studies.service';
@@ -80,6 +81,12 @@ export function studiesWorld() {
       return Promise.resolve();
     },
   };
-  const service = new StudiesService({ studies, lock, activity, defaultFees: { returnFee: 200, codFee: 0 } });
-  return { service, studies, lockedBusinesses, recorded };
+  const changes: ChangedStudy[] = [];
+  const faults: unknown[] = [];
+  const signals: SimulatorSignals = {
+    changed: (study) => changes.push(study),
+    changeFailed: (attempt, fault) => faults.push({ ...attempt, fault }),
+  };
+  const service = new StudiesService({ studies, lock, activity, signals, defaultFees: { returnFee: 200, codFee: 0 } });
+  return { service, studies, lockedBusinesses, recorded, changes, faults };
 }
