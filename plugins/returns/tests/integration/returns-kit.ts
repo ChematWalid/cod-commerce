@@ -31,7 +31,6 @@ export const returnsSuite = (snowflakeWorkerId: number): IntakeSuite =>
     partitionedSchemas: [PARCEL_EVENT_SCHEMA],
   });
 
-/** A `return_record` row and the units it expects, by order line or product of a pack. */
 export interface StoredReturn {
   readonly id: string;
   readonly kind: string;

@@ -44,5 +44,5 @@ export function packStockKit(
       [codOrderId],
     );
 
-  return { ordered, packOf, twoPacksAndAShirt, outOf, journalOf };
+  return { ordered, packOf, twoPacksAndAShirt, outOf, journalOf, expectLinesMatchUnits: goods.expectLinesMatchUnits };
 }

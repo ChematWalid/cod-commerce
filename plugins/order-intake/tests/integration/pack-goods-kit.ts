@@ -125,14 +125,19 @@ export function packGoodsKit(suite: IntakeSuite) {
       )
     )[0];
 
-  const expectStockMatchesUnits = async (codOrderId: string): Promise<void> => {
+  const unitsOf = (units: readonly { variantId: string; quantity: number }[]) =>
+    stockUnitsOf({ lines: units.map(({ variantId, quantity }) => ({ productVariantId: variantId, quantity })) });
+
+  const expectLinesMatchUnits = async (codOrderId: string) => {
     const [items, lines] = [await itemsOf(codOrderId), await vendureLinesOf(codOrderId)];
-    const unitsOf = (units: readonly { variantId: string; quantity: number }[]) =>
-      stockUnitsOf({ lines: units.map(({ variantId, quantity }) => ({ productVariantId: variantId, quantity })) });
     const contents = lines.filter(({ isContent }) => isContent === true);
     expect(unitsOf(contents)).toEqual(unitsOf(items.flatMap(({ components }) => components)));
     expect(contents.map(({ unitPrice }) => unitPrice)).toEqual(contents.map(() => 0));
+    return { items, lines };
+  };
 
+  const expectStockMatchesUnits = async (codOrderId: string): Promise<void> => {
+    const { items, lines } = await expectLinesMatchUnits(codOrderId);
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
     const held = await heldUnitsOfLines(
       suite.app.get(TransactionalConnection),
@@ -158,6 +163,6 @@ export function packGoodsKit(suite: IntakeSuite) {
       componentCount,
       stockOf,
     },
-    expectStockMatchesUnits,
+    ...{ expectLinesMatchUnits, expectStockMatchesUnits },
   };
 }

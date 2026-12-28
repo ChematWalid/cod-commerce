@@ -102,6 +102,7 @@ describe('returning single products of a pack (D6719, D6720)', { timeout: TEST_T
     ]);
     expect(await linesToldOf(codOrderId)).toEqual([[[cap, 1, 1, 0]], [[red, 2, 0, 0]]]);
     expect(await kit.leftOf(codOrderId)).toEqual({ status: 'nothing-left', left: [0, 0] });
+    await goods.expectLinesMatchUnits(codOrderId);
   });
 
   it('refuses a product of another line, of another order and of another business, and writes nothing', async () => {
@@ -165,6 +166,7 @@ describe('returning single products of a pack (D6719, D6720)', { timeout: TEST_T
       [red, 0],
     ]);
     expect(amounts.credit).toBe(800);
+    await goods.expectLinesMatchUnits(codOrderId);
   });
 
   it('an undelivered parcel brings back every product, processed one way in bulk', async () => {
@@ -187,6 +189,7 @@ describe('returning single products of a pack (D6719, D6720)', { timeout: TEST_T
         [cap, 2, 0, 0],
       ],
     ]);
+    await goods.expectLinesMatchUnits(codOrderId);
   });
 
   it('opens one return when two members ask for the same product of a pack', async () => {
@@ -217,6 +220,7 @@ describe('returning single products of a pack (D6719, D6720)', { timeout: TEST_T
       await kit.draftOf(codOrderId, [{ itemId: reds.itemId, quantity: 1 }]),
     );
     const exchange = await kit.exchange(codOrderId, [reds], [packLine(pack, [blue, cap])]);
+    await goods.expectStockMatchesUnits(exchange.codOrderId);
     await kit.sent(exchange);
 
     const inPack = { itemId: reds.itemId, quantity: 1, pack: { variantId: pack, label: named('Swapped pack') } };

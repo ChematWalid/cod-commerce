@@ -86,6 +86,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
     expect([await kit.damagedOf(shirt), await kit.damagedOf(cap)]).toEqual([1, 0]);
     expect(await kit.outOf(order)).toMatchObject([{ variantId: shirt }, { variantId: cap }]);
     expect(await settledAt(order)).toBeNull();
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('one product comes back alone, and the rest of the pack stays with the buyer', async () => {
@@ -95,6 +96,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
 
     expect(await backOf(order)).toEqual([back(cap, 1)]);
     expect(await onHandOf(shirt, cap)).toEqual([2, 4]);
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('the same shirt alone and in a pack, one of two missing: one line of that shirt moves one unit', async () => {
@@ -108,6 +110,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
     expect(shirts.map(({ pack }) => pack === null)).toEqual([false, true]);
     expect(await backOf(order)).toEqual([back(shirt, 1, 0, 1)]);
     expect(await onHandOf(shirt, cap)).toEqual([3, 3]);
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('two members process the return at once: one wins, and every product counts once', async () => {
@@ -126,6 +129,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
     ]);
     expect(await backOf(order)).toEqual([back(shirt, 3), back(cap, 2)]);
     expect(await onHandOf(shirt, cap)).toEqual([5, 5]);
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('a whole pack that came back settles the goods of its order', async () => {
@@ -135,6 +139,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
 
     expect(await settledAt(order)).toEqual(expect.any(Date));
     expect(await onHandOf(shirt, cap)).toEqual([5, 5]);
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('a corrected end takes back what the return of a pack had moved, product by product', async () => {
@@ -149,6 +154,7 @@ describe('the products of a returned pack go back to stock', { timeout: TEST_TIM
     expect(await onHandOf(shirt, cap)).toEqual([2, 3]);
     expect([await kit.damagedOf(shirt), await kit.damagedOf(cap)]).toEqual([0, 0]);
     expect(await settledAt(order)).toBeNull();
+    await kit.expectLinesMatchUnits(order.codOrderId);
   });
 
   it('a pack recorded without its products closes its own row and moves no shelf', async () => {
