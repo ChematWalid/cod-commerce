@@ -11,6 +11,7 @@ export const CANCEL_KEY: PermissionKey = 'orders.cancel';
 export const SCHEDULE_KEY: PermissionKey = 'orders.schedule';
 export const EDIT_KEY: PermissionKey = 'orders.edit';
 export const DISPATCH_KEY: PermissionKey = 'orders.dispatch';
+export const SETTLE_DOUBT_KEY: PermissionKey = 'orders.parcels.settle-doubt';
 export const STOCK_WARNINGS_KEY: PermissionKey = 'orders.stock-warnings.view';
 /** Exporting needs every order of the store, not only the caller's own (D4203, D4209). */
 export const VIEW_ALL_KEY: PermissionKey = 'orders.view-all';
