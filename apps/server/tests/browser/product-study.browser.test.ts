@@ -74,6 +74,7 @@ describe('product study', () => {
   });
 
   afterEach(async () => {
+    await page.unrouteAll({ behavior: 'wait' });
     await page.context().close();
   });
 

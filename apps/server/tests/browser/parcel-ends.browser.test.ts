@@ -78,6 +78,7 @@ describe('how a parcel ended', () => {
   });
 
   afterEach(async () => {
+    await page.unrouteAll({ behavior: 'wait' });
     await page.context().close();
   });
 

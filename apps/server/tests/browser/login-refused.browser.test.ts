@@ -52,6 +52,7 @@ describe('a delivery agent that reports its parcels no more', () => {
   });
 
   afterEach(async () => {
+    await page.unrouteAll({ behavior: 'wait' });
     await page.context().close();
   });
 
