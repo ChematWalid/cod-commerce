@@ -7,7 +7,7 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-5d016373`, last image-relevant commit `5d0163736bf16c0cb84d495167264028b3705a56`.
+- Image tagged `cod-platform:evidence-fc98453b`, last image-relevant commit `fc98453bddffd4b0daccc2c482e6ad22afcb0499`.
 
 ## Screens
 
@@ -22,6 +22,7 @@ Sold out follows stock, in [`screens/`](screens/): the dashboard (ar, en) and th
 | [`api/batch.md`](api/batch.md) | POST /inventory/batch |
 | [`api/edit.md`](api/edit.md) | PATCH /inventory/:id |
 | [`api/sold-out.md`](api/sold-out.md) | GET /catalog/products/:id, sold out follows stock |
+| [`api/stop-orders.md`](api/stop-orders.md) | POST /catalog/sold-out-products/stop-orders and /resume-orders |
 | [`api/stop.md`](api/stop.md) | POST /inventory/untrack/:id |
 | [`api/stopped-order.md`](api/stopped-order.md) | POST /api/store/orders for a product whose orders are stopped |
 | [`api/switch-refused.md`](api/switch-refused.md) | PATCH /catalog/products/:id, the sold-out switch of a counted product |
