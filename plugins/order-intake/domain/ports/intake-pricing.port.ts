@@ -2,8 +2,8 @@ import type { Quote, QuoteRequestInput } from '@cod/shared';
 import type { IntakeScope, TokenVerdict } from '../intake';
 import type { OperationContext } from './operation-context.port';
 
-/** How a fresh quote reads the buyer: with the phone's history (`read`, signed `bh:1`) or as a new buyer (D3404). */
-export type IntakePricingMode = 'read' | 'assume_new_buyer';
+/** A buyer's quote with the phone's history (`read`, signed `bh:1`) or as a new buyer (D3404), or a member's (`staff`). */
+export type IntakePricingMode = 'read' | 'assume_new_buyer' | 'staff';
 
 /** A token to check against the cart it claims to sign, in the signed store, at `at` when not now (D3424). */
 export interface TokenCheck {

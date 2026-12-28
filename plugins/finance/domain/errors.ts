@@ -88,6 +88,54 @@ export class IdempotencyKeyReusedError extends DomainError {
   }
 }
 
+export class CarrierNotFoundError extends DomainError {
+  readonly code = C.CARRIER_NOT_FOUND;
+
+  constructor() {
+    super('The business has no such carrier account');
+  }
+}
+
+export class ChargeNotFoundError extends DomainError {
+  readonly code = C.CHARGE_NOT_FOUND;
+
+  constructor() {
+    super('The carrier account has no such charge entry');
+  }
+}
+
+export class ChargeAboveOpenError extends DomainError {
+  readonly code = C.CHARGE_ABOVE_OPEN;
+
+  constructor() {
+    super('A payment is at most what is open');
+  }
+}
+
+export class ChargeNotAPaymentError extends DomainError {
+  readonly code = C.CHARGE_NOT_A_PAYMENT;
+
+  constructor() {
+    super('Only a payment of charges is undone');
+  }
+}
+
+export class ChargeAlreadyUndoneError extends DomainError {
+  readonly code = C.CHARGE_ALREADY_UNDONE;
+
+  constructor() {
+    super('A payment of charges is undone once');
+  }
+}
+
+export class ChargeNotAFeeError extends DomainError {
+  readonly code = C.CHARGE_NOT_A_FEE;
+
+  constructor() {
+    super('Only a return fee is corrected');
+  }
+}
+
 export class FinanceTransactionRequiredError extends DomainError {
   readonly code = 'finance.transaction-required';
 
@@ -117,6 +165,38 @@ export class LedgerWalletMissingError extends DomainError {
 
   constructor() {
     super('The ledger holds money of a wallet that is not among those read');
+  }
+}
+
+export class LedgerGroupMissingError extends DomainError {
+  readonly code = 'finance.ledger-group-missing';
+
+  constructor() {
+    super('The ledger holds no entry of a payment that was recorded');
+  }
+}
+
+export class StoreNotFoundError extends DomainError {
+  readonly code = 'finance.store-not-found';
+
+  constructor() {
+    super('The business has no such store');
+  }
+}
+
+export class StockItemNotFoundError extends DomainError {
+  readonly code = 'finance.item-not-found';
+
+  constructor() {
+    super('The business has no such item in this store');
+  }
+}
+
+export class FinanceSettingsMissingError extends DomainError {
+  readonly code = 'finance.settings-missing';
+
+  constructor() {
+    super('Settings that were just saved cannot be read');
   }
 }
 

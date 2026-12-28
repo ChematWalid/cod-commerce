@@ -12,7 +12,7 @@ interface SaleStateRow {
   readonly productId: string;
   readonly countedFromStock: boolean;
   readonly soldOut: boolean;
-  readonly emptyVariantIds: readonly string[];
+  readonly unitsLeft: Readonly<Record<string, number>>;
 }
 
 const SALE_STATES_SQL = `
@@ -37,9 +37,9 @@ export class VendureSaleStates implements SaleStatesPort {
       .getRepository(ctx, Product)
       .query<SaleStateRow[]>(SALE_STATES_SQL, [ctx.channelId, businessId, storeId, [...productIds]]);
     return new Map(
-      rows.map(({ productId, countedFromStock, soldOut, emptyVariantIds }) => [
+      rows.map(({ productId, countedFromStock, soldOut, unitsLeft }) => [
         toCoreId(productId),
-        { countedFromStock, soldOut, emptyVariantIds: new Set(emptyVariantIds) },
+        { countedFromStock, soldOut, unitsLeft: new Map(Object.entries(unitsLeft)) },
       ]),
     );
   }

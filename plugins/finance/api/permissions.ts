@@ -1,12 +1,17 @@
 import type { MovementKind, PermissionKey } from '@cod/shared';
 
 export const FINANCE_KEYS_OF = {
+  viewCarrierCash: 'finance.carrier-cash.view',
   viewWallets: 'finance.wallets.view',
   manageWallets: 'finance.wallets.manage',
   correctWallets: 'finance.wallets.correct',
   recordEntries: 'finance.entries.record',
   recordTransfers: 'finance.transfers.record',
   recordCollections: 'finance.collections.record',
+  payCharges: 'finance.carrier-charges.pay',
+  undoCollections: 'finance.collections.undo',
+  correctCarrierBalance: 'finance.carrier-balance.correct',
+  editSettings: 'finance.settings.edit',
   recordRefunds: 'finance.refunds.record',
   recordCompensations: 'finance.compensations.record',
   viewBuyPrices: 'inventory.buy-prices',
@@ -23,6 +28,7 @@ export const NAMES_A_WALLET = [
   K.recordEntries,
   K.recordTransfers,
   K.recordCollections,
+  K.payCharges,
   K.recordRefunds,
   K.recordCompensations,
 ] as const;

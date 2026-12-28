@@ -17,8 +17,9 @@ import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
 import { type FinanceAccess, FinanceGate } from '../finance-gate';
 import { keyedRequestOf } from '../finance-request';
+import { nextCursorOf } from '../page-cursor';
 import { FINANCE_KEYS_OF as K, KEY_OF_MOVEMENT, SEES_BALANCES } from '../permissions';
-import { cursorOf, ledgerQueryOf } from './ledger-query';
+import { ledgerQueryOf } from './ledger-query';
 
 @Controller()
 @RequireJson()
@@ -59,7 +60,7 @@ export class TransactionsController {
     await this.gate.require(ctx, ...SEES_BALANCES);
     const { filter, window } = ledgerQueryOf(query);
     const { next, ...page } = await this.ledger.page(scopeOf(ctx), filter, window);
-    return { ...page, nextCursor: next === null ? null : cursorOf(next) };
+    return { ...page, nextCursor: nextCursorOf(next) };
   }
 
   private async posted(

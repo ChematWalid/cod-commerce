@@ -1,4 +1,4 @@
-import type { IntakeHoldReason } from '@cod/shared';
+import type { IntakeHoldReason, Quote } from '@cod/shared';
 import type { IntakeTransactionPorts } from '../../application/intake-transaction';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
@@ -136,7 +136,7 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
       },
     },
     carriers: { defaultOf: () => Promise.resolve(null) },
-    products: { notOrderable: () => Promise.resolve([]) },
+    products: { problemsOf: () => Promise.resolve([]) },
   };
 }
 
@@ -167,7 +167,11 @@ export function recordingGuards(steps: StepLog, findings: GuardFindings = {}): I
 }
 
 /** Pricing that answers `verdict` for every token and {@link aQuote} for every fresh quote, recording each call. */
-export function recordingPricing(steps: StepLog, verdict: TokenVerdict): IntakePricingPort {
+export function recordingPricing(
+  steps: StepLog,
+  verdict: TokenVerdict,
+  quoteNow: () => Quote = aQuote,
+): IntakePricingPort {
   return {
     verify: () => {
       steps.push('verify');
@@ -179,7 +183,7 @@ export function recordingPricing(steps: StepLog, verdict: TokenVerdict): IntakeP
     },
     quote: (_ctx, _scope, _request, mode) => {
       steps.push(`quote:${mode}`);
-      return Promise.resolve(aQuote());
+      return Promise.resolve(quoteNow());
     },
   };
 }

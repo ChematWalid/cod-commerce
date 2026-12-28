@@ -129,6 +129,8 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/spam/infrastructure/pg-spam-rules-lock.ts',
   // Runs only the transaction advisory lock that serialises who adds product studies to one business (P6.S5, D6506).
   '**/plugins/simulator/infrastructure/pg-studies-lock.ts',
+  // Runs only the transaction advisory lock that serialises the charges of one carrier account (P6.S3, D6315).
+  '**/plugins/finance/infrastructure/charges/pg-carrier-lock.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO

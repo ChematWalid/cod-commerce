@@ -6,9 +6,7 @@ import { createConvergeKit } from './converge-kit';
 import { createRbacTestEnvironment } from './rbac-test-environment';
 
 const SNOWFLAKE_WORKER_ID = 1015;
-const BUY_PRICES = 'inventory.buy-prices';
-
-describe('an accountant role stored before accountants saw buy prices', () => {
+describe('an accountant role stored before accountants held a key they hold now', () => {
   const { server, adminClient } = createRbacTestEnvironment(SNOWFLAKE_WORKER_ID);
   const { repository, context, converge } = createConvergeKit(server, adminClient);
   let businesses: TwoBusinesses;
@@ -22,23 +20,26 @@ describe('an accountant role stored before accountants saw buy prices', () => {
     await server.destroy();
   });
 
-  it('gets them on the next deploy, and a custom role made from it does not change', async () => {
+  it.each([
+    ['inventory.buy-prices', 'Books'],
+    ['finance.collections.record', 'Till'],
+  ] as const)('gets %s on the next deploy, and a custom role made from it does not change', async (key, name) => {
     const roles = repository(BusinessRoleEntity);
     const { businessId } = businesses.a;
-    const { id, permissions, createdAt, updatedAt } = await roles.findOneByOrFail({
+    const { id, permissions, description, createdAt, updatedAt } = await roles.findOneByOrFail({
       businessId,
       builtInKey: 'accountant',
     });
-    const before = permissions.filter((key) => key !== BUY_PRICES);
+    const before = permissions.filter((held) => held !== key);
     const copyId = server.app.get<SnowflakeIdGeneratorPort>(SNOWFLAKE_ID_GENERATOR).next();
-    const copy = { id: copyId, businessId, name: 'Books', nameKey: 'books', description: null, builtInKey: null };
-    await roles.update({ id }, { permissions: before });
+    const copy = { id: copyId, businessId, name, nameKey: name.toLowerCase(), description: null, builtInKey: null };
+    await roles.update({ id }, { permissions: before, description: 'What the role did before' });
     await roles.insert({ ...copy, permissions: before, createdAt, updatedAt });
 
     await converge().convergeAll(await context());
 
-    expect(permissions).toContain(BUY_PRICES);
-    expect((await roles.findOneByOrFail({ id })).permissions).toEqual(permissions);
+    expect(permissions).toContain(key);
+    expect(await roles.findOneByOrFail({ id })).toMatchObject({ permissions, description });
     expect((await roles.findOneByOrFail({ id: copyId })).permissions).toEqual(before);
   });
 });

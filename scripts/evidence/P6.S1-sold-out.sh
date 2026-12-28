@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-SOLD_SCREEN_COUNT=38
+SOLD_SCREEN_COUNT=62
 SOLD_PHONE=0
 declare -A SOLD_STORE=()
 
@@ -36,20 +36,20 @@ sold_staff_body() {
 }
 
 sold_buyer_quote() {
-  local token quote
+  local token quote quantity=${2:-1}
   SOLD_PHONE=$((SOLD_PHONE + 1))
   local phone="055502000$SOLD_PHONE" ip="203.0.113.$((SOLD_PHONE + 40))"
   token=$(printf 'EVIDENCE-TS-PASS-%04d' $((9500 + SOLD_PHONE)))
   turnstile_tokens+=("$token")
   reset_limits
   site_call POST /api/store/cart-quote "$DEMO_HOST" \
-    "$(vars "{lines:[{variantId:'$1',quantity:1}],destination:{provinceCode:'$ALGIERS',townOns:'$desk_town',stopdesk:false},phone:'+213${phone#0}'}")" \
+    "$(vars "{lines:[{variantId:'$1',quantity:$quantity}],destination:{provinceCode:'$ALGIERS',townOns:'$desk_town',stopdesk:false},phone:'+213${phone#0}'}")" \
     "Origin: http://$DEMO_HOST" "$json" "CF-Connecting-IP: $ip"
   expect_status "buyer quote for variant $1" 200
   quote=$(js 'b.quoteToken' "$work/b")
   quote_tokens+=("$quote")
   BUYER_IP=$ip
-  BUYER_ORDER=$(vars "{quoteToken:'$quote',stopdesk:false,codes:[],deviceId:'$(device_id $((90 + SOLD_PHONE)))',pageMs:42000,formMs:31000,overweightFeeShown:0,turnstileToken:'$token',orderClient:{name:'$BUYER_NAME',phone:'$phone',provinceCode:'$ALGIERS',townOns:'$desk_town',address:'Rue de test 1'},orderItems:[{variantId:'$1',quantity:1}]}")
+  BUYER_ORDER=$(vars "{quoteToken:'$quote',stopdesk:false,codes:[],deviceId:'$(device_id $((90 + SOLD_PHONE)))',pageMs:42000,formMs:31000,overweightFeeShown:0,turnstileToken:'$token',orderClient:{name:'$BUYER_NAME',phone:'$phone',provinceCode:'$ALGIERS',townOns:'$desk_town',address:'Rue de test 1'},orderItems:[{variantId:'$1',quantity:$quantity}]}")
 }
 
 sold_buyer_order() {
@@ -61,6 +61,8 @@ sold_buyer_order() {
   [[ "$status" == "$2" ]] || MISMATCHES+=("$1: HTTP $status, wanted $2: $(command head -c 300 "$work/b")")
   after=$(psql_value 'SELECT count(*) FROM cod_order')
   ((after - before == ($2 == 201))) || MISMATCHES+=("$1: $before orders before, $after after")
+  [[ -z "${3:-}" ]] || assert_js "$1: the refusal names the line" \
+    "b.quote.available===false&&b.quote.quoteToken===null&&JSON.stringify(b.quote.lineProblems)===JSON.stringify([{variantId:'$3',reason:'$4'}])" "$work/b"
 }
 
 sold_last_unit_api() {
@@ -83,7 +85,7 @@ sold_last_unit_api() {
 
 sold_stopped_order_api() {
   local f="$out/api/stopped-order.md" open counted
-  begin "$f" "POST /api/store/orders for a product whose orders are stopped" "The buyer's quote is taken while the product can still be ordered; the server refuses the order placed with it afterwards, and no order is written."
+  begin "$f" "POST /api/store/orders for a product whose orders are stopped" "The buyer's quote is taken while the product can still be ordered; the server refuses the order placed with it afterwards, names the line and why, and writes no order."
   sold_product "$owner" "$demo" 'Synthetic uncounted'
   open=$PRODUCT_ID
   local variant=$VARIANT_IDS
@@ -92,7 +94,7 @@ sold_stopped_order_api() {
   sold_buyer_quote "$variant"
   rest PATCH "/catalog/products/$open" '{"settings":{"soldOut":true,"allowOutOfStockOrders":false}}' "$owner" "$demo"
   expect_status "mark sold out and stop orders" 200
-  sold_buyer_order "Uncounted, marked sold out and stopped: refused" 409
+  sold_buyer_order "Uncounted, marked sold out and stopped: refused" 409 "$variant" sold-out
   sold_product "$owner" "$demo" 'Synthetic counted stopped'
   counted=$VARIANT_IDS
   sold_count "$owner" "$demo" "$counted:1"
@@ -101,7 +103,16 @@ sold_stopped_order_api() {
   sold_staff_body "$counted" 'Synthetic Buyer' +213555030002
   rest POST /orders "$STAFF_BODY" "$owner" "$demo" "$(new_key)"
   expect_status "take the last unit" 201
-  sold_buyer_order "Counted, stopped, the last unit just gone: refused" 409
+  sold_buyer_order "Counted, stopped, the last unit just gone: refused" 409 "$counted" sold-out
+  sold_product "$owner" "$demo" 'Synthetic too few'
+  counted=$VARIANT_IDS
+  sold_count "$owner" "$demo" "$counted:2"
+  sold_stop_orders "$owner" "$demo" "$PRODUCT_ID"
+  sold_buyer_quote "$counted" 2
+  sold_staff_body "$counted" 'Synthetic Buyer' +213555030003
+  rest POST /orders "$STAFF_BODY" "$owner" "$demo" "$(new_key)"
+  expect_status "take one of two units" 201
+  sold_buyer_order "Counted, stopped, one unit left of the two asked: refused" 409 "$counted" too-few-left
 }
 
 sold_switch_api() {
@@ -137,11 +148,11 @@ sold_shelf() {
   sold_product "$session" "$channel" "$4"
   ids+=("$PRODUCT_ID") slugs+=("$PRODUCT_SLUG")
   wait_listed "$store" "['$1','$2','$3','$4'].map((n)=>String(b.items.find((p)=>p.name===n)?.soldOut)).join()==='false,true,true,false'" "$key store"
-  SOLD_STORE[$key]=$(KEY=$key HOST=$host STORE=$store MIDDLE=$middle IDS="${ids[*]}" SLUGS="${slugs[*]}" node -e '
+  SOLD_STORE[$key]=$(KEY=$key HOST=$host STORE=$store MIDDLE=$middle LARGE=$large IDS="${ids[*]}" SLUGS="${slugs[*]}" node -e '
 const e = process.env;
 const ids = e.IDS.split(" "), slugs = e.SLUGS.split(" "), titles = process.argv.slice(1);
 const product = (i) => ({ id: ids[i], slug: slugs[i], title: titles[i] });
-console.log(JSON.stringify({ key: e.KEY, locale: e.KEY, host: e.HOST, storeId: e.STORE, middle: e.MIDDLE,
+console.log(JSON.stringify({ key: e.KEY, locale: e.KEY, host: e.HOST, storeId: e.STORE, middle: e.MIDDLE, large: e.LARGE,
   sizes: product(0), stopped: product(1), past: product(2), plain: product(3) }));' "$@")
 }
 

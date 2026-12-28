@@ -31,7 +31,7 @@ const intakeScopeOf = ({ businessId, storeId }: ReadModelScope): IntakeScope => 
 
 /** Whether a fresh quote can be ordered: every line available, a token issued, and the delivery priced. */
 function orderableToken(quote: Quote): string {
-  if (!quote.available || quote.unavailableVariantIds.length > 0 || quote.quoteToken === null) {
+  if (!quote.available || quote.quoteToken === null) {
     throw new DashboardOrderRefusedError('out_of_stock');
   }
   if (!quote.delivery.resolved) throw new DashboardOrderRefusedError('delivery_unavailable');
@@ -64,7 +64,7 @@ export class DashboardOrderPlacer {
   async quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
     const request = dashboardQuoteRequestOf(order);
     try {
-      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, 'read');
+      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, 'staff');
     } catch (error: unknown) {
       if (error instanceof IntakeStoreUnavailableError) throw new DashboardOrderRefusedError('store_unavailable');
       if (error instanceof IntakeDraftInvalidError) throw new DashboardOrderRefusedError('invalid');

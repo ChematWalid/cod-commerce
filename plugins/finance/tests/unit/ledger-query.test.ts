@@ -1,6 +1,7 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { cursorOf, ledgerQueryOf } from '../../api/wallets/ledger-query';
+import { cursorOf } from '../../api/page-cursor';
+import { ledgerQueryOf } from '../../api/wallets/ledger-query';
 
 const encoded = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url');
 

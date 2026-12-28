@@ -236,6 +236,14 @@ msgid "rbac.target-wallet-transfer"
 msgstr "نقل بين المحافظ"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-charge"
+msgstr "رسوم شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-finance-settings"
+msgstr "إعدادات المالية"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -506,6 +514,22 @@ msgstr "إدخال مال من المالكين"
 #. js-lingui-explicit-id
 msgid "finance.capital.reduced"
 msgstr "سحب مال للمالكين"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.paid"
+msgstr "دفع رسوم شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.corrected"
+msgstr "تصحيح رسوم إرجاع محتسبة"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.payment-undone"
+msgstr "التراجع عن دفع رسوم شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee.changed"
+msgstr "تغيير رسوم الإرجاع الافتراضية"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { LineDisplay } from '../cart/line-display';
-import { COD_FORM_ID } from '../checkout/constants';
 import { addToCart, browserCartStorage } from './cart-store';
+import { goToOrderForm } from './order-form-focus';
 import { publishSelection } from './product-selection';
 import { Quantity, type QuantityLabels } from './quantity';
 import {
@@ -94,14 +94,6 @@ function VariantPrice({ variant }: { variant: VariantChoice | undefined }): Reac
       {variant.oldPrice === null ? null : <s className="old-price">{variant.oldPrice}</s>}
     </p>
   );
-}
-
-/** Scrolls to the page's COD form and puts the cursor in its first field; a page without the form is left as is. */
-function goToOrderForm(): void {
-  const form = document.getElementById(COD_FORM_ID);
-  if (form === null) return;
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  form.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
 }
 
 interface OrderButtonsProps {

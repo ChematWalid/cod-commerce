@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
-import { idSchema } from '@cod/shared';
+import { type DomainError, idSchema } from '@cod/shared';
 import type { z } from 'zod';
 import type { OperationRequest } from '../application/once';
-import { FinanceInputInvalidError, WalletNotFoundError } from '../domain/errors';
+import {
+  CarrierNotFoundError,
+  ChargeNotFoundError,
+  FinanceInputInvalidError,
+  WalletNotFoundError,
+} from '../domain/errors';
 
 interface KeyedBody {
   readonly idempotencyKey: string;
@@ -31,7 +36,13 @@ export function keyedRequestOf<B extends KeyedBody>(
   return { input, request: { key: idempotencyKey, bodyHash } };
 }
 
-export function walletIdOf(id: string): string {
-  if (!idSchema.safeParse(id).success) throw new WalletNotFoundError();
-  return id;
-}
+const pathIdOf =
+  (NotFound: new () => DomainError) =>
+  (id: string): string => {
+    if (!idSchema.safeParse(id).success) throw new NotFound();
+    return id;
+  };
+
+export const walletIdOf = pathIdOf(WalletNotFoundError);
+export const carrierIdOf = pathIdOf(CarrierNotFoundError);
+export const chargeIdOf = pathIdOf(ChargeNotFoundError);

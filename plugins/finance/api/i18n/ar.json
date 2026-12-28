@@ -2,14 +2,20 @@
   "error": {
     "finance-invalid-input": "بعض البيانات غير صحيحة.",
     "finance-invalid-amount": "لا يمكن تسجيل هذا المبلغ. تحقّقوا منه وحاولوا من جديد.",
-    "finance-currency-mismatch": "المحفظتان ليستا بالعملة نفسها.",
+    "finance-currency-mismatch": "العملتان غير متطابقتين. اختاروا محفظة بالعملة نفسها.",
     "finance-same-wallet": "اختاروا محفظتين مختلفتين.",
     "finance-wallet-not-found": "لم نجد هذه المحفظة.",
     "finance-wallet-archived": "هذه المحفظة مؤرشفة. أعيدوها أولًا أو اختاروا محفظة أخرى.",
     "finance-wallet-is-default": "هذه محفظتكم الرئيسية، ولا يمكن أرشفتها.",
     "finance-wallet-not-empty": "يجب أن يكون رصيد هذه المحفظة 0 قبل أرشفتها.",
     "finance-wallet-in-use": "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّروا محفظته أو أكملوه، ثم أرشفوها.",
+    "finance-carrier-not-found": "لم نجد شركة التوصيل هذه.",
+    "finance-charge-not-found": "لم نجد هذه الرسوم.",
+    "finance-charge-above-open": "لا يمكن دفع أكثر مما تدينون به لشركة التوصيل الآن. أعيدوا تحميل الصفحة لرؤية المبلغ.",
+    "finance-charge-not-a-payment": "لا يمكن التراجع هنا إلا عن دفع رسوم.",
+    "finance-charge-not-a-fee": "لا يمكن أن تُصحَّح هنا إلا رسوم الإرجاع.",
+    "finance-charge-already-undone": "سبق التراجع عن هذا الدفع.",
     "finance-idempotency-key-reused": "استُعمل هذا النموذج من قبل لعملية أخرى. أعيدوا تحميل الصفحة وحاولوا من جديد.",
-    "finance-conflict": "يغيّر شخص آخر هذه المحفظة الآن. أعيدوا المحاولة."
+    "finance-conflict": "يغيّر شخص آخر هذه البيانات الآن. أعيدوا المحاولة."
   }
 }

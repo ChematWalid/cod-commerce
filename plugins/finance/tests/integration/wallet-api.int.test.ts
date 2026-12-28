@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { FINANCE_ERROR_CODES as C, type LedgerPageView, type PostedView, type WalletsView } from '@cod/shared';
 import type { StoreRestAnswer } from '@cod/testing';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WALLET_USES, type WalletUses } from '../../domain/ports/wallet-uses.port';
 import { financeApiKit } from './finance-api-kit';
 
-const kit = financeApiKit(943, { plugin: RbacPlugin, activityLog: ACTIVITY_LOG_SCHEMA });
+const kit = financeApiKit(943);
 const { wallets, create, update, setBalance, record, move, ledger, made, holding, listed, entriesOf, sql } = kit;
 
 const refusalOf = ({ status, body }: StoreRestAnswer) => [status, (body as { code?: string }).code];

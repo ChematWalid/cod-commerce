@@ -41,7 +41,7 @@ export function aQuote(overrides: Partial<Quote> = {}): Quote {
     expiresAt: '2026-11-28T12:15:00.000Z',
     available: true,
     orderPricingMode: 'quote',
-    unavailableVariantIds: [],
+    lineProblems: [],
     ...overrides,
   };
 }

@@ -1,6 +1,6 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class LostParcels1799300000000 implements MigrationInterface {
+export class LostParcels1799325000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "cod_order" ADD "lostAt" TIMESTAMP WITH TIME ZONE`);
     await queryRunner.query(`ALTER TABLE "parcel_end" ADD "reason" text`);

@@ -38,8 +38,8 @@ async function untilHydrated(page: Page, selector: string): Promise<void> {
   }, selector);
 }
 
-/** Opens the first listed product that can be ordered: its "add to cart" is enabled and its page holds the form. */
-export async function openOrderableProduct(page: Page, host: string): Promise<void> {
+/** Opens the first listed product that can be ordered and whose page holds `needed`: the form unless said otherwise. */
+export async function openOrderableProduct(page: Page, host: string, needed = '#cod-form'): Promise<void> {
   await page.goto(urlOf(host, '/products'));
   const links = await page
     .locator('a[href*="/product/"]')
@@ -47,7 +47,7 @@ export async function openOrderableProduct(page: Page, host: string): Promise<vo
   for (const link of links) {
     await page.goto(link);
     const orderable = await page.locator(ADD_TO_CART).isEnabled();
-    if (orderable && (await page.locator('#cod-form').count()) === 1) {
+    if (orderable && (await page.locator(needed).count()) > 0) {
       await untilHydrated(page, ADD_TO_CART);
       return;
     }

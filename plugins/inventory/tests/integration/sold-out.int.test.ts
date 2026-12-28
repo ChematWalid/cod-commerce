@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { quoteOf } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { refusedQuote } from './refused-quote';
 import { soldOutKit } from './sold-out-kit';
 import { stockApiKit } from './stock-api-kit';
 
@@ -89,7 +91,7 @@ describe('sold out follows stock', { timeout: TEST_TIMEOUT_MS }, () => {
     expect([view.soldOut, view.countedFromStock]).toEqual([false, false]);
   });
 
-  it.each([
+  const stoppable = [
     ['counted', async (title: string) => countedProduct(title, 0)],
     [
       'uncounted, sold out by the switch',
@@ -99,17 +101,48 @@ describe('sold out follows stock', { timeout: TEST_TIMEOUT_MS }, () => {
         return product;
       },
     ],
-  ])('refuses the next checkout of a %s product once orders are stopped, until they resume', async (kind, make) => {
-    const { productId, variantId } = await make(`Stopped, ${kind}`);
-    const store = kit.storeOf(kit.a());
+  ] as const;
 
-    await sale.ordersOf(productId, 'stop');
-    await expect(buyers.place(store, variantId, 1)).rejects.toThrow(/placement answered 409/);
-    await sale.ordersOf(productId, 'resume');
+  it.each(stoppable)(
+    'quotes a %s product as sold out once orders are stopped, until they resume',
+    async (kind, make) => {
+      const { productId, variantId } = await make(`Stopped, ${kind}`);
+      const store = kit.storeOf(kit.a());
 
-    await expect(buyers.place(store, variantId, 1)).resolves.toMatchObject({
-      codOrderId: expect.any(String) as string,
+      await sale.ordersOf(productId, 'stop');
+      const quote = await buyers.buyerQuote(store, variantId);
+      await sale.ordersOf(productId, 'resume');
+
+      expect(quote).toMatchObject(refusedQuote(variantId));
+      await expect(buyers.place(store, variantId, 1)).resolves.toMatchObject({
+        codOrderId: expect.any(String) as string,
+      });
+    },
+  );
+
+  it.each(stoppable)('refuses a %s product whose orders are stopped while one is being placed', async (kind, make) => {
+    const { productId, variantId } = await make(`Stopped late, ${kind}`);
+
+    const refused = await buyers.submitAround(kit.storeOf(kit.a()), variantId, () => sale.ordersOf(productId, 'stop'));
+
+    expect(refused.status).toBe(409);
+    expect(quoteOf(refused)).toMatchObject(refusedQuote(variantId));
+  });
+
+  it('refuses an order when the last unit goes while it is being placed', async () => {
+    const { productId, variantId, itemId } = await countedProduct('Last unit gone', 1);
+    await sale.save(productId, { settings: { allowOutOfStockOrders: false } });
+
+    const seen: unknown[] = [];
+
+    const refused = await buyers.submitAround(kit.storeOf(kit.a()), variantId, async () => {
+      const lost = await stock.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
+      seen.push(lost.status, await buyers.stockOf(variantId));
     });
+
+    expect(seen).toEqual([200, { onHand: 0, allocated: 0 }]);
+    expect(refused.status).toBe(409);
+    expect(quoteOf(refused)).toMatchObject(refusedQuote(variantId));
   });
 
   it("neither stops nor tells of B's product when A stops and sells out its own", async () => {
@@ -123,7 +156,7 @@ describe('sold out follows stock', { timeout: TEST_TIMEOUT_MS }, () => {
     const told = await sale.toldBy(theirs.productId, () => sale.ordersOf(mine.productId, 'stop'));
 
     expect(told).toBe(0);
-    await expect(buyers.place(kit.storeOf(kit.a()), mine.variantId, 1)).rejects.toThrow(/placement answered 409/);
+    expect(await buyers.buyerQuote(kit.storeOf(kit.a()), mine.variantId)).toMatchObject(refusedQuote(mine.variantId));
     await expect(buyers.place(kit.storeOf(kit.b()), theirs.variantId, 1)).resolves.toBeDefined();
   });
 });

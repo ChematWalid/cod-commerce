@@ -1,3 +1,4 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { describe, expect, it } from 'vitest';
 import type { QuotePayload } from '../../domain/token/quote-token';
 import { scopeA } from '../support/offer-records';
@@ -13,7 +14,7 @@ async function quoted(resolved: boolean) {
   const pricing = setUpPricing();
   if (resolved) pricing.shipping.register({ quote: () => Promise.resolve(RESOLVED) });
   const ctx = pricing.stores.contextOf(scopeA);
-  const quote = await pricing.service.quoteForScope(ctx, scopeA, aRequest());
+  const quote = await pricing.service.quoteForScope(ctx, scopeA, aRequest(), STAFF_QUOTE_OPTIONS);
   const verify = (token: string) => pricing.service.verifyQuoteForScope(ctx, scopeA, token, aRequest());
   return { token: quote.quoteToken ?? '', verify };
 }

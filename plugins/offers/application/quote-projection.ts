@@ -1,4 +1,4 @@
-import type { Quote } from '@cod/shared';
+import type { LineProblem, Quote } from '@cod/shared';
 import type { PricedQuote } from '../domain/engine/priced-quote';
 import type { OrderFields } from './order-change';
 
@@ -14,19 +14,19 @@ export interface EvaluatedCart {
 export function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | 'expiresAt'> {
   const { currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge } = priced;
   const { applied, skipped, rejectedCodes, rejectedAddons, suggestions, available } = priced;
-  const { orderPricingMode, unavailableVariantIds } = priced;
+  const { orderPricingMode, lineProblems } = priced;
   return {
     ...{ currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge },
     ...{ applied, skipped, rejectedCodes, rejectedAddons, suggestions, available, orderPricingMode },
-    unavailableVariantIds,
+    lineProblems,
   };
 }
 
-/** The quote without a token; `available: false` with the refused variants when the gate refused any. */
-export function unsignedQuoteOf({ priced, unavailableVariantIds }: EvaluatedCart): Quote {
+/** The quote without a token; `available: false` when a line has a problem. */
+export function unsignedQuoteOf(priced: PricedQuote, lineProblems: readonly LineProblem[]): Quote {
   const unsigned = { ...publicQuoteOf(priced), quoteToken: null, expiresAt: null };
-  if (unavailableVariantIds.length === 0) return unsigned;
-  return { ...unsigned, available: false, unavailableVariantIds: [...unavailableVariantIds] };
+  if (lineProblems.length === 0) return unsigned;
+  return { ...unsigned, available: false, lineProblems: [...lineProblems] };
 }
 
 /** The order fields an order change writes: quoted lines, add-ons, discounts, shipping, uses and prior orders. */

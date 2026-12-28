@@ -92,7 +92,7 @@ describe('priceCart', () => {
       currency: 'DZD',
       orderPricingMode: 'quote',
       available: true,
-      unavailableVariantIds: [],
+      lineProblems: [],
       subtotal: 4_900,
       total: 4_900,
       phoneUsed: false,

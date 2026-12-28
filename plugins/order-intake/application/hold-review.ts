@@ -154,7 +154,7 @@ export class HoldReview {
     request: QuoteRequestInput,
   ): Promise<Quote | { readonly reason: HoldUnavailableReason }> {
     try {
-      return await this.ports.pricing.quote(ctx, store, request, 'read');
+      return await this.ports.pricing.quote(ctx, store, request, 'staff');
     } catch (error: unknown) {
       if (error instanceof IntakeDraftInvalidError) return unavailable('cart_unavailable');
       if (error instanceof IntakeStoreUnavailableError) return unavailable('store_unavailable');

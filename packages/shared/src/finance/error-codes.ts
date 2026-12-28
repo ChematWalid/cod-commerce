@@ -8,6 +8,12 @@ export const FINANCE_ERROR_CODES = {
   WALLET_IS_DEFAULT: 'finance.wallet-is-default',
   WALLET_NOT_EMPTY: 'finance.wallet-not-empty',
   WALLET_IN_USE: 'finance.wallet-in-use',
+  CARRIER_NOT_FOUND: 'finance.carrier-not-found',
+  CHARGE_NOT_FOUND: 'finance.charge-not-found',
+  CHARGE_ABOVE_OPEN: 'finance.charge-above-open',
+  CHARGE_NOT_A_PAYMENT: 'finance.charge-not-a-payment',
+  CHARGE_NOT_A_FEE: 'finance.charge-not-a-fee',
+  CHARGE_ALREADY_UNDONE: 'finance.charge-already-undone',
   IDEMPOTENCY_KEY_REUSED: 'finance.idempotency-key-reused',
   CONFLICT: 'finance.conflict',
 } as const;

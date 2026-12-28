@@ -31,14 +31,17 @@ export class InMemorySaleStates implements SaleStatesPort {
 
   private stateOf(scope: StoreScope, { id, variants }: ProductRecord): ProductSaleState {
     const visible = variants.filter(({ isHidden }) => !isHidden);
-    const empty = new Set<string>(variants.map((variant) => variant.id).filter((each) => this.isEmpty(each)));
+    const unitsLeft = new Map(
+      variants.flatMap((variant) => {
+        const left = this.unitsLeft.get(variant.id);
+        return left === undefined ? [] : [[variant.id, left] as const];
+      }),
+    );
     const countedFromStock = visible.length > 0 && visible.every((variant) => this.unitsLeft.has(variant.id));
     const isSwitchedOff = this.settings.rows.some((row) => inStore(scope, row) && row.productId === id && row.soldOut);
-    const soldOut = countedFromStock ? visible.every((variant) => empty.has(variant.id)) : isSwitchedOff;
-    return { countedFromStock, soldOut, emptyVariantIds: empty };
-  }
-
-  private isEmpty(variantId: string): boolean {
-    return (this.unitsLeft.get(variantId) ?? 1) <= 0;
+    const soldOut = countedFromStock
+      ? visible.every((variant) => (unitsLeft.get(variant.id) ?? 1) <= 0)
+      : isSwitchedOff;
+    return { countedFromStock, soldOut, unitsLeft };
   }
 }
