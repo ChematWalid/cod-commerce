@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { INT_COLUMN_MAX } from '../catalog/constants';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
+import { commaListOf } from '../text/comma-list';
 import { ORDER_DELIVERY_TYPES } from './duplicate-order';
 import type { CodOrderState } from './status-map';
 
@@ -52,12 +53,7 @@ export const ORDER_LIST_TEXT_MAX_LENGTH = 200;
 const DAY_MS = 86_400_000;
 const WILAYA_CODE = /^\d{1,2}$/;
 
-/** URL text lists are comma separated; an API body sends an array. Empty entries are dropped. */
-const listOf = <Item extends z.ZodType>(item: Item, max = ORDER_LIST_FILTER_MAX_VALUES) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' ? value.split(',').filter((part) => part !== '') : value),
-    z.array(item).max(max),
-  );
+const listOf = <Item extends z.ZodType>(item: Item, max = ORDER_LIST_FILTER_MAX_VALUES) => commaListOf(item, max);
 
 /** URL text carries booleans as `true` and `false`. */
 const flag = z.preprocess((value) => (value === 'true' ? true : value === 'false' ? false : value), z.boolean());
