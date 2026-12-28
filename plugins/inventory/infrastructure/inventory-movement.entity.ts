@@ -2,7 +2,7 @@ import { TenantEntity } from '@cod/plugin-tenancy';
 import type { StockReason } from '@cod/shared';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { INVENTORY_MOVEMENT_TABLE } from '../domain/constants';
-import type { StockBucket, StockDirection } from '../domain/movement';
+import type { StockBucket, StockDirection } from '../domain/movement-types';
 import { CORE_ID_COLUMN } from './core-id.column';
 
 @Entity({ name: INVENTORY_MOVEMENT_TABLE, synchronize: false })

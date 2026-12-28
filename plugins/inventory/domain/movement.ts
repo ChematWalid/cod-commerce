@@ -1,23 +1,9 @@
-import {
-  STOCK_ITEM_NAME_MAX,
-  stockMovementRecordedPayloadSchema,
-  type StockMovementRecordedPayload,
-  type StockReason,
-} from '@cod/shared';
+import { STOCK_ITEM_NAME_MAX, stockMovementRecordedPayloadSchema, type StockReason } from '@cod/shared';
 import { DamagedBelowZeroError, MovementNotAllowedError } from './errors';
-
-export type StockBucket = StockMovementRecordedPayload['bucket'];
-export type StockDirection = StockMovementRecordedPayload['direction'];
+import type { Movement, StockBucket, StockDirection } from './movement-types';
 
 export const STOCK_BUCKETS: readonly StockBucket[] = stockMovementRecordedPayloadSchema.shape.bucket.options;
 export const STOCK_DIRECTIONS: readonly StockDirection[] = stockMovementRecordedPayloadSchema.shape.direction.options;
-
-export interface Movement {
-  readonly reason: StockReason;
-  readonly bucket: StockBucket;
-  readonly direction: StockDirection;
-  readonly quantity: number;
-}
 
 type AllowedDirections = Partial<Readonly<Record<StockBucket, readonly StockDirection[]>>>;
 

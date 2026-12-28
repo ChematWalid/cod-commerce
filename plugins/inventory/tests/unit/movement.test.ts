@@ -6,11 +6,11 @@ import {
   damagedAfter,
   damagedChangeOf,
   eventItemName,
-  type Movement,
   shelfChangeOf,
   STOCK_BUCKETS,
   STOCK_DIRECTIONS,
 } from '../../domain/movement';
+import type { Movement } from '../../domain/movement-types';
 
 const isAllowed = (movement: Movement): boolean => {
   try {

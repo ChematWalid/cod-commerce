@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import type { Movement } from '../movement';
+import type { Movement } from '../movement-types';
 
 export interface ItemRef {
   readonly storeId: string;

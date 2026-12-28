@@ -1,5 +1,5 @@
 import { DomainError } from '@cod/shared';
-import type { Movement } from './movement';
+import type { Movement } from './movement-types';
 
 export class MovementNotAllowedError extends DomainError {
   readonly code = 'inventory.movement-not-allowed';
