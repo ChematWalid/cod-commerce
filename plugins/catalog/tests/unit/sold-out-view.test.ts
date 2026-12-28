@@ -70,35 +70,35 @@ describe('sold-out marks in the product list (AC6)', () => {
 });
 
 describe('the message after Stop orders or Resume orders', () => {
-  const told = (command: 'stop' | 'resume', changed: number, left: number) =>
+  const told = (command: 'stop' | 'resume', changed: number, skipped: number) =>
     soldOutOrdersMessageOf(command, {
       changed: Array.from({ length: changed }, (_, index) => ({ productId: String(index) })),
-      notSoldOut: Array.from({ length: left }, (_, index) => String(changed + index)),
+      notSoldOut: Array.from({ length: skipped }, (_, index) => String(changed + index)),
     });
 
   it.each([
     ['stop', 'catalog.orders-stopped-done'],
     ['resume', 'catalog.orders-resumed-done'],
   ] as const)('says how many products %s reached, and how many were left out', (command, id) => {
-    expect(told(command, 3, 0)).toEqual({ tone: 'success', id, values: { count: 3, left: 0 } });
-    expect(told(command, 3, 2)).toEqual({ tone: 'success', id, values: { count: 3, left: 2 } });
+    expect(told(command, 3, 0)).toEqual({ tone: 'success', id, values: { count: 3, skipped: 0 } });
+    expect(told(command, 3, 2)).toEqual({ tone: 'success', id, values: { count: 3, skipped: 2 } });
   });
 
   it.each(['stop', 'resume'] as const)('says plainly, not as a success, that %s changed nothing', (command) => {
     const id = 'catalog.orders-nothing-changed';
 
-    expect(told(command, 0, 0)).toEqual({ tone: 'info', id, values: { count: 0, left: 0 } });
-    expect(told(command, 0, 2)).toEqual({ tone: 'info', id, values: { count: 0, left: 2 } });
+    expect(told(command, 0, 0)).toEqual({ tone: 'info', id, values: { count: 0, skipped: 0 } });
+    expect(told(command, 0, 2)).toEqual({ tone: 'info', id, values: { count: 0, skipped: 2 } });
   });
 
   it.each(
     (['en', 'ar'] as const).flatMap((language) =>
       [
         ['catalog.orders-stopped-done', 'count'],
-        ['catalog.orders-stopped-done', 'left'],
+        ['catalog.orders-stopped-done', 'skipped'],
         ['catalog.orders-resumed-done', 'count'],
-        ['catalog.orders-resumed-done', 'left'],
-        ['catalog.orders-nothing-changed', 'left'],
+        ['catalog.orders-resumed-done', 'skipped'],
+        ['catalog.orders-nothing-changed', 'skipped'],
       ].map(([id = '', value = '']) => ({ language, id, value })),
     ),
   )('has every $language plural of $value in $id', ({ language, id, value }) => {

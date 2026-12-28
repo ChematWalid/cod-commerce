@@ -36,7 +36,7 @@ export interface SoldOutOrdersResult {
 export interface SoldOutOrdersMessage {
   readonly tone: 'success' | 'info';
   readonly id: string;
-  readonly values: { readonly count: number; readonly left: number };
+  readonly values: { readonly count: number; readonly skipped: number };
 }
 
 const DONE_MESSAGE_IDS: Readonly<Record<SoldOutOrdersCommand, string>> = {
@@ -48,7 +48,7 @@ export function soldOutOrdersMessageOf(
   command: SoldOutOrdersCommand,
   { changed, notSoldOut }: SoldOutOrdersResult,
 ): SoldOutOrdersMessage {
-  const values = { count: changed.length, left: notSoldOut.length };
+  const values = { count: changed.length, skipped: notSoldOut.length };
   if (values.count === 0) return { tone: 'info', id: 'catalog.orders-nothing-changed', values };
   return { tone: 'success', id: DONE_MESSAGE_IDS[command], values };
 }
