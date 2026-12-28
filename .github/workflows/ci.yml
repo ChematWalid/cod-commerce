@@ -218,9 +218,11 @@ jobs:
           - part: order-intake-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-intake -- --shard=2/2
           - part: order-ops-1
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=1/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=1/3
           - part: order-ops-2
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=2/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=2/3
+          - part: order-ops-3
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-order-ops -- --shard=3/3
           - part: distribution
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-distribution
           - part: spam
