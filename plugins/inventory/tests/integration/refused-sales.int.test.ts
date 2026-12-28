@@ -60,6 +60,7 @@ describe('a sale that is refused', { timeout: TEST_TIMEOUT_MS }, () => {
     const variantId = await kit.aProduct('Counted between two parts');
     const order = await kit.ordered(variantId, 2);
     await oneUnitSentByHand(order);
+    await kit.moveFulfilment(order, 'Shipped');
     await stock.counted({ variantId, quantity: 5, price: 900 });
 
     await expect(oneUnitSentByHand(order)).rejects.toMatchObject({ code: 'inventory.sold-on-other-terms' });
