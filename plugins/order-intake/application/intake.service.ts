@@ -215,7 +215,7 @@ export class IntakeService {
 
   /**
    * Prices with and without the buyer's history and decides (D3404), then asks the gate unless it already weighed the
-   * submit, then places the order in one transaction.
+   * submit, then places the order in one transaction. A twin's order answers first: it may hold the last unit.
    */
   private async priceAndPlace(submit: VerifiedSubmit, gating: Gating): Promise<IntakeResult> {
     const { ctx, scope, request, token } = submit;
@@ -226,7 +226,7 @@ export class IntakeService {
       this.ports.pricing.quote(ctx, scope, request, 'assume_new_buyer'),
     ]);
     if (decideIntakePricing(token, history, newBuyer) === 'mismatch')
-      return { kind: 'mismatch', quote: toPublicQuote(history) };
+      return (await this.claims.earlier(submit)) ?? { kind: 'mismatch', quote: toPublicQuote(history) };
     // Counted when this submit commits its own order or hold, never when priced: a submit spooled after pricing and
     // priced again at replay, or one a concurrent intake placed, counts once (D3493).
     return this.gatedPlacement({ ...submit, drifted: quoteDrifted(token, history) }, gating, pricedWith);

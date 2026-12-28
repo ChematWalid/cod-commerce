@@ -12,12 +12,13 @@ const unitsLeftSql = (variant: string): string => `CASE WHEN ${isCountedSql(vari
   WHERE level."productVariantId" = ${variant}."id"), 0) END`;
 
 export const saleStateSql = ({ productId, businessId, storeId }: SoldOutOf): string => `
-SELECT stock."countedFromStock", stock."emptyVariantIds",
+SELECT stock."countedFromStock", stock."unitsLeft",
   CASE WHEN stock."countedFromStock" THEN stock."isEmpty" ELSE switch."isOn" END AS "soldOut"
 FROM (
   SELECT COALESCE(bool_and(item."unitsLeft" IS NOT NULL) FILTER (WHERE item."isVisible"), false) AS "countedFromStock",
     COALESCE(bool_and(item."unitsLeft" <= 0) FILTER (WHERE item."isVisible"), false) AS "isEmpty",
-    COALESCE(array_agg(item."id"::text) FILTER (WHERE item."unitsLeft" <= 0), '{}') AS "emptyVariantIds"
+    COALESCE(json_object_agg(item."id", item."unitsLeft") FILTER (WHERE item."unitsLeft" IS NOT NULL), '{}')
+      AS "unitsLeft"
   FROM (
     SELECT variant."id", variant."customFieldsIshidden" IS NOT TRUE AS "isVisible",
       ${unitsLeftSql('variant')} AS "unitsLeft"

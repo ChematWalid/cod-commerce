@@ -91,7 +91,7 @@ describe('PricingService: add-ons in the quote', () => {
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: offer.id, variantId: '99', reason: 'unavailable' }]);
-    expect(quote).toMatchObject({ available: true, unavailableVariantIds: [], total: 4_900 });
+    expect(quote).toMatchObject({ available: true, lineProblems: [], total: 4_900 });
     expect(quote.quoteToken).toMatch(/^qt1\./);
   });
 });

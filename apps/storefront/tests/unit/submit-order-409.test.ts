@@ -98,6 +98,50 @@ describe('submit order after a 409 quote mismatch', () => {
     expect(second).toMatchObject({ ok: true, order: { status: 'placed', total: 5100 } });
   });
 
+  it.each(['sold-out', 'too-few-left', 'not-available'] as const)(
+    'says the line cannot be ordered, never that the total changed: %s',
+    async (reason) => {
+      const refused = publicQuoteFixture({
+        available: false,
+        quoteToken: null,
+        expiresAt: null,
+        total: 0,
+        lineProblems: [{ variantId: '6001', reason }],
+      });
+      const { deps } = depsWith({ at: SERVER_NOW }, [{ kind: 'mismatch', quote: refused, serverDate: null }]);
+
+      const result = await submitOrder(deps, {
+        state: STATE,
+        lines: LINES,
+        codes: [],
+        meta: META,
+        held: publicHeld,
+        shownTotal: publicHeld.quote?.total ?? null,
+      });
+
+      expect(result).toMatchObject({ ok: false, reason: 'unavailable', fresh: { quote: refused } });
+    },
+  );
+
+  it('says so too when its own re-quote finds the line gone', async () => {
+    const { deps, requote, post } = depsWith({ at: SERVER_NOW }, []);
+    const refused = publicQuoteFixture({ available: false, quoteToken: null, total: 0 });
+    requote.mockResolvedValue({ ok: true, quote: refused, serverDate: null });
+    const held = { ...publicHeld, body: null };
+
+    const result = await submitOrder(deps, {
+      state: STATE,
+      lines: LINES,
+      codes: [],
+      meta: META,
+      held,
+      shownTotal: 5600,
+    });
+
+    expect(result).toMatchObject({ ok: false, reason: 'unavailable' });
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('keeps the 409 quote fresh on the device clock when the 409 carried no Date', async () => {
     // Act
     const { second, requote, post } = await resubmitAfter409(null);

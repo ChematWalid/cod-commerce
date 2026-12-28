@@ -23,7 +23,7 @@ describe('PricingService.quoteForScope', () => {
     const verdict = await service.verifyQuoteForScope(ctx, scopeA, quote.quoteToken ?? '', aRequest(2));
 
     // Assert
-    expect(quote).toMatchObject({ available: true, subtotal: 8_820, total: 8_820, unavailableVariantIds: [] });
+    expect(quote).toMatchObject({ available: true, subtotal: 8_820, total: 8_820, lineProblems: [] });
     expect(quote.quoteToken).toMatch(/^qt1\./);
     expect(quote.expiresAt).toBe(new Date((T0_SECONDS + QUOTE_TTL_SECONDS) * MS_PER_SECOND).toISOString());
     expect(verdict).toMatchObject({ ok: true, payload: { b: scopeA.businessId, s: scopeA.storeId, t: 8_820 } });
@@ -44,7 +44,7 @@ describe('PricingService.quoteForScope', () => {
 
     // Assert
     expect(quote).toMatchObject({ available: false, quoteToken: null, expiresAt: null });
-    expect(quote.unavailableVariantIds).toEqual(['99']);
+    expect(quote.lineProblems).toEqual([{ variantId: '99', reason: 'not-available' }]);
     expect(quote.lines.map((line) => line.variantId)).toEqual(['11']);
   });
 

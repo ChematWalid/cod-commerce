@@ -55,7 +55,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
   it('refuses an intake whose fresh quote has an unavailable line', () => {
     // Arrange
     const token = { delivery: 'resolved' as const, historyPriced: true, total: 4_000, applied: [] };
-    const unavailable = aQuote({ available: false, unavailableVariantIds: ['7'], quoteToken: null, expiresAt: null });
+    const unavailable = aQuote({
+      available: false,
+      lineProblems: [{ variantId: '7', reason: 'sold-out' }],
+      quoteToken: null,
+      expiresAt: null,
+    });
 
     // Act
     const decision = decideIntakePricing(token, unavailable, unavailable);

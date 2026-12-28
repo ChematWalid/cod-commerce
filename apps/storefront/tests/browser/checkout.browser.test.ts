@@ -1,9 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { STOREFRONT_RELAY_PATHS } from '@cod/shared';
+import { formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page, type Response } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ADD_TO_CART, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
+import { ADD_TO_CART, BUYER, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
 
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
@@ -104,6 +104,46 @@ describe('the cash-on-delivery checkout in a browser', () => {
       await page.close();
     }
   });
+
+  it.each([
+    { host: ARABIC_HOST, locale: 'ar' },
+    { host: ENGLISH_HOST, locale: 'en' },
+  ] as const)(
+    'says a size is sold out and keeps what was typed for another size: $locale',
+    async ({ host, locale }) => {
+      const page = await browser.newPage();
+      try {
+        const otherSize = '.variant-picker .option-group button[aria-pressed="false"]';
+        await openOrderableProduct(page, host, otherSize);
+        await fillForm(page, locale);
+        const soldOut = await page.locator('.variant-picker').getAttribute('data-variant-id');
+        await page.route(`**${STOREFRONT_RELAY_PATHS.cartQuote}`, async (route) => {
+          const response = await route.fetch();
+          const quote = (await response.json()) as object;
+          const asked = JSON.stringify(route.request().postDataJSON()).includes(`"variantId":"${soldOut ?? ''}"`);
+          const lineProblems = [{ variantId: soldOut, reason: 'sold-out' }];
+          const refused = { ...quote, available: false, quoteToken: null, expiresAt: null, lineProblems };
+          await route.fulfill({ response, json: asked ? refused : quote });
+        });
+
+        await page.locator('.variant-picker .quantity button').last().click();
+        const notice = page.locator('#cod-form[role="alert"]');
+        await notice.waitFor({ timeout: QUOTE_SETTLE_MS });
+        const told = await notice.textContent();
+        const fieldsWhileRefused = await page.locator('#cod-form input').count();
+        await page.locator(otherSize).first().click();
+        await page.locator('#cod-form input[name="name"]').waitFor({ timeout: QUOTE_SETTLE_MS });
+
+        expect(told).toContain(formatMessage(locale, 'checkout.lineProblem.sold-out'));
+        expect(fieldsWhileRefused).toBe(0);
+        expect(await page.inputValue('#cod-form input[name="name"]')).toBe(BUYER.name);
+        expect(await page.inputValue('#cod-form input[name="phone"]')).toBe(BUYER.phone);
+        expect(await page.inputValue('#cod-form select[name="wilaya"]')).toBe(ALGIERS);
+      } finally {
+        await page.close();
+      }
+    },
+  );
 
   it('keeps an added line across a reload, and the checkout orders it through the form', async () => {
     const page = await browser.newPage();

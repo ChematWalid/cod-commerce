@@ -87,6 +87,14 @@ async function shopShot(page, store, file) {
 const urlOf = (store, path) => `http://${store.host}:${port}${path}`;
 const addButton = (page) => page.locator('.variant-picker button.button:not(.buy-now)');
 
+async function buyerIsTold(page, store, file) {
+  const notice = page.locator('#cod-form[role="alert"]');
+  const why = catalogue(store.locale)['checkout.lineProblem.sold-out'];
+  if (!(await notice.innerText()).includes(why)) fail(`${file}: the buyer is not told the size is sold out`);
+  await notice.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shopShot(page, store, `${file}-told`);
+}
+
 async function productShot(page, store, product, { orderable, file, choose }) {
   const soldOut = catalogue(store.locale)['product.soldOut'];
   const badge = page.locator('.variant-picker p.sold-out-badge');
@@ -95,6 +103,8 @@ async function productShot(page, store, product, { orderable, file, choose }) {
     return (await badge.count()) === 1 && (await addButton(page).isEnabled()) === orderable;
   };
   await until(page, urlOf(store, `/product/${encodeURIComponent(product.slug)}`), shown, file);
+  await page.locator(orderable ? 'form#cod-form' : '#cod-form[role="alert"]').waitFor({ timeout: STEP_TIMEOUT_MS });
+  if (!orderable) await buyerIsTold(page, store, file);
   await page.locator('.product-info h1').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shopShot(page, store, file);
 }

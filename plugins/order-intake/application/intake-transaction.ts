@@ -147,7 +147,7 @@ export class IntakeTransaction {
     // A release places under its hold's hash, deleted just above: a claim still there is another release's order.
     if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
-    await this.refuseStoppedProducts(tx.ctx, placement);
+    await this.refuseLineProblems(tx.ctx, placement);
     const carrierAccountId =
       placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
     const built = await this.buildOrder(tx.ctx, placement);
@@ -184,12 +184,12 @@ export class IntakeTransaction {
     return (await this.ports.holds.delete(tx.ctx, scope, claim.id)) ? null : claim;
   }
 
-  private async refuseStoppedProducts(ctx: OperationContext, placement: Placement): Promise<void> {
+  private async refuseLineProblems(ctx: OperationContext, placement: Placement): Promise<void> {
     const { scope, token, channel, releasesHoldId } = placement;
     if (channel !== STOREFRONT_INTAKE_CHANNEL || releasesHoldId !== undefined) return;
-    const variantIds = orderLinesOf(token).map(({ variantId }) => variantId);
-    const [stopped] = await this.ports.products.notOrderable(ctx, scope, variantIds);
-    if (stopped !== undefined) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${stopped} is sold out`);
+    const [problem] = await this.ports.products.problemsOf(ctx, scope, orderLinesOf(token));
+    if (problem === undefined) return;
+    throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${problem.variantId} is ${problem.reason}`);
   }
 
   /** The guest customer and the Vendure order at the token's prices, in `ArrangingPayment` (ADR 0004). */

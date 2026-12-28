@@ -5,7 +5,7 @@ import { PRICING_SNAPSHOT_SOURCE } from '../../application/tokens';
 import type { PricingSnapshotSource } from '../../domain/ports/pricing-snapshot-source.port';
 import { OFFERS_PROVIDERS } from '../../infrastructure/offers.providers';
 import { anActiveOffer, scopeA } from '../support/offer-records';
-import { aRequest, PRODUCT_1_TARGET, setUpPricing, NO_SIGNALS } from '../support/pricing-service';
+import { aRequest, PRODUCT_1_TARGET, setUpPricing, NO_PROBLEMS, NO_SIGNALS } from '../support/pricing-service';
 
 /** A source that answers from `inner` and counts the loads, as a caching adapter in front of the loader would. */
 function countingSource(inner: PricingSnapshotSource): PricingSnapshotSource & { readonly loads: () => number } {
@@ -36,7 +36,14 @@ describe('PricingSnapshotSource (D2424)', () => {
       }),
     );
     const source = countingSource(loader);
-    const service = new PricingService({ stores, snapshots: source, signer, kinds, signals: NO_SIGNALS });
+    const service = new PricingService({
+      stores,
+      snapshots: source,
+      signer,
+      kinds,
+      stock: NO_PROBLEMS,
+      signals: NO_SIGNALS,
+    });
 
     // Act
     const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(2));

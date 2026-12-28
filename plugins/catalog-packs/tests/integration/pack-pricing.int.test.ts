@@ -94,7 +94,7 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     // Assert: B's pack is unavailable to A and the resolver itself answers nothing for it in A's scope
     expect(quote.available).toBe(false);
     expect(quote.lines.find((line) => line.variantId === foreign.variantId)).toBeUndefined();
-    expect(quote.unavailableVariantIds).toEqual([foreign.variantId]);
+    expect(quote.lineProblems).toEqual([{ variantId: foreign.variantId, reason: 'not-available' }]);
     expect(direct.size).toBe(0);
   });
 });

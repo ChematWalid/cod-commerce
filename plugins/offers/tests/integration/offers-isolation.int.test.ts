@@ -114,7 +114,11 @@ describe('offers isolation between businesses and stores (ADR 0002)', () => {
       .quoteForScope(await storeContext(server, store), scopeOf(a, store), aRequestFor(sibling.variantId, 1));
 
     // Assert
-    expect(quote).toMatchObject({ available: false, quoteToken: null, unavailableVariantIds: [sibling.variantId] });
+    expect(quote).toMatchObject({
+      available: false,
+      quoteToken: null,
+      lineProblems: [{ variantId: sibling.variantId, reason: 'not-available' }],
+    });
   });
 
   it('fails a token signed for store A when verified in store B', async () => {
