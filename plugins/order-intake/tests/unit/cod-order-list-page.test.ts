@@ -131,6 +131,36 @@ describe('the filtered order list pages (D4201)', () => {
     });
   });
 
+  it('looks for short orders only in the stores where the caller may see stock warnings', async () => {
+    const orders = new KeysetList(0);
+    const seeing = { ...caller, stockWarningChannelIds: ['3', '9'] };
+
+    await serviceOver(orders).page(CTX, { caller: seeing, query: { stock: 'short' }, now: NOW });
+    await serviceOver(orders).countUpTo(CTX, { caller: seeing, query: { stock: 'short' }, now: NOW }, 5);
+
+    const assigned = { storeIds: [OTHER_STORE], administratorId: ADMINISTRATOR };
+    for (const query of orders.queries) {
+      expect(query).toMatchObject({
+        scope: { allStoreIds: [], assigned },
+        filter: { shortInStores: [OTHER_STORE] },
+      });
+    }
+    expect(orders.queries).toHaveLength(2);
+  });
+
+  it.each([
+    ['holds the stock warnings key nowhere', undefined, undefined],
+    ['names a store where they lack it', ['3'], [STORE]],
+  ])('refuses the short filter to a caller who %s, in the list and the export', async (_who, channelIds, storeIds) => {
+    const orders = new KeysetList(3);
+    const query = orderListQuerySchema.parse({ stock: 'short', storeIds });
+    const request = { caller: { ...caller, stockWarningChannelIds: channelIds }, query, now: NOW };
+
+    await expect(serviceOver(orders).page(CTX, request)).rejects.toThrow(CodOrderStoreRefusedError);
+    await expect(serviceOver(orders).countUpTo(CTX, request, 5)).rejects.toThrow(CodOrderStoreRefusedError);
+    expect(orders.queries).toHaveLength(0);
+  });
+
   it('refuses a named foreign store even beside a reachable one, and reads nothing', async () => {
     // Arrange
     const orders = new KeysetList(3);

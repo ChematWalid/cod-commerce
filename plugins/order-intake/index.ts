@@ -44,6 +44,8 @@ export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastr
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';
+export type { OrderLineStock } from './domain/order-line-stock';
+export { OrderStockReader } from './infrastructure/order-stock.reader';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';

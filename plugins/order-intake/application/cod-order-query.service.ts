@@ -5,12 +5,13 @@ import {
   type CodOrderListItem,
   type CodOrderListPage,
   type CodOrderListQuery,
+  type CodOrderListScope,
   codOrderStatusOf,
   decodeCodOrderCursor,
   encodeCodOrderCursor,
 } from '../domain/cod-order-list';
 import { type CodOrderListFilter, type CodOrderTrackingFilter, listFilterOf } from '../domain/cod-order-list-filter';
-import { type CodOrderCaller, codOrderScopeOf } from '../domain/cod-order-reach';
+import { type CodOrderCaller, codOrderScopeOf, seeingStockWarnings } from '../domain/cod-order-reach';
 import { COD_ORDER_PAGE_DEFAULT, COD_ORDER_PAGE_MAX } from '../domain/constants';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { CodOrderStoreChannelsPort } from '../domain/ports/cod-order-store-channels.port';
@@ -56,9 +57,16 @@ const EMPTY_LIST_PAGE: CodOrderListPage = {
 const pageSize = (first: number | undefined, fallback: number, max: number): number =>
   Math.min(Math.max(Math.trunc(first ?? fallback), 1), max);
 
-function filterOf({ caller, query, now, tracking }: CodOrderListPageRequest): CodOrderListFilter {
+function filterOf(
+  { caller, query, now, tracking }: CodOrderListPageRequest,
+  { allStoreIds, assigned }: CodOrderListScope,
+): CodOrderListFilter {
   const filter = listFilterOf(query, { now, administratorId: caller.administratorId });
-  return tracking === undefined ? filter : { ...filter, tracking };
+  return {
+    ...filter,
+    ...(tracking === undefined ? {} : { tracking }),
+    ...(query.stock === undefined ? {} : { shortInStores: [...allStoreIds, ...(assigned?.storeIds ?? [])] }),
+  };
 }
 
 const cursorOf = (text: string | undefined): CodOrderCursor | undefined =>
@@ -113,10 +121,9 @@ export class CodOrderQueryService {
    */
   async page(ctx: OperationContext, request: CodOrderListPageRequest): Promise<CodOrderListPage> {
     const { caller, query } = request;
-    const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
-    const scope = codOrderScopeOf(caller, stores, query.storeIds);
+    const scope = await this.scopeOf(ctx, request);
     if (scope === undefined) return EMPTY_LIST_PAGE;
-    const filter = filterOf(request);
+    const filter = filterOf(request, scope);
     const base: CodOrderListQuery = { businessId: caller.businessId, scope, filter, limit: 1 };
     const limit = pageSize(query.limit, ORDER_LIST_PAGE_SIZE, ORDER_LIST_PAGE_MAX);
     const after = cursorOf(query.after);
@@ -149,11 +156,19 @@ export class CodOrderQueryService {
    * @throws {@link CodOrderFilterInvalidError} for `assignee=me` without an administrator behind the caller
    */
   async countUpTo(ctx: OperationContext, request: CodOrderListPageRequest, cap: number): Promise<number> {
-    const { caller, query } = request;
-    const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
-    const scope = codOrderScopeOf(caller, stores, query.storeIds);
+    const { caller } = request;
+    const scope = await this.scopeOf(ctx, request);
     if (scope === undefined) return 0;
-    const filter = filterOf(request);
+    const filter = filterOf(request, scope);
     return this.ports.orders.countUpTo(ctx, { businessId: caller.businessId, scope, filter, limit: cap });
+  }
+
+  private async scopeOf(
+    ctx: OperationContext,
+    { caller, query }: CodOrderListPageRequest,
+  ): Promise<CodOrderListScope | undefined> {
+    const reader = query.stock === undefined ? caller : seeingStockWarnings(caller);
+    const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
+    return codOrderScopeOf(reader, stores, query.storeIds);
   }
 }

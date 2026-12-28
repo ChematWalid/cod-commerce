@@ -2,6 +2,7 @@ import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
 import type { CodOrderSearch } from '../domain/cod-order-search';
 import { type Clause, trackingClauses } from './cod-order-tracking.filters';
+import { shortOrderIdsSql } from './order-stock.sql';
 
 /** The alias of `cod_order` in the list's select. */
 export const LIST_ALIAS = 'o';
@@ -77,6 +78,19 @@ const DUPLICATE_IDS_SQL = `SELECT own.id FROM cod_order own
 const lineWith = (column: 'productId' | 'variantId', parameter: string): string => `${o}.id IN (
   SELECT line."codOrderId" FROM cod_order_item line
   WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
+
+const SHORT_STORES_PARAMETER = 'shortInStores';
+const SHORT_IDS_SQL = shortOrderIdsSql({
+  businessId: `CAST(:${SET_BUSINESS_PARAMETER} AS bigint)`,
+  among: `own."storeId" IN (:...${SHORT_STORES_PARAMETER})`,
+});
+
+function stockClauses({ shortInStores }: CodOrderListFilter, businessId: string): Clause[] {
+  if (shortInStores === undefined) return [];
+  if (shortInStores.length === 0) return [['FALSE']];
+  const parameters = { [SET_BUSINESS_PARAMETER]: businessId, [SHORT_STORES_PARAMETER]: [...shortInStores] };
+  return [[`${o}.id IN (${SHORT_IDS_SQL})`, parameters]];
+}
 
 /*
  * A clause applies only when the filter names its field. Parameter names never reuse the scope's (`assigneeId`,
@@ -190,6 +204,7 @@ export const listFilterWhere = (filter: CodOrderListFilter, businessId: string):
       ...dateClauses(filter),
       ...rowClauses(filter),
       ...offerClauses(filter, businessId),
+      ...stockClauses(filter, businessId),
       ...(filter.tracking === undefined ? [] : trackingClauses(o, filter.tracking)),
       ...textClauses(filter),
     ]) {

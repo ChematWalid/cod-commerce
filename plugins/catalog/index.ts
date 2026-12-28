@@ -6,6 +6,7 @@ export { CatalogProductQueries } from './infrastructure/catalog-product-queries'
 export { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 export { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
 export { CatalogOrderability, type OrderedUnits } from './infrastructure/catalog-orderability';
+export { isCountedSql } from './infrastructure/sold-out.sql';
 export { CatalogProductNews } from './infrastructure/catalog-product-news';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';

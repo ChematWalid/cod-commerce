@@ -21,8 +21,16 @@ export interface CodOrderCaller {
   readonly viewChannelIds: readonly string[];
   /** The channels on which the caller holds `orders.view-all`. */
   readonly viewAllChannelIds: readonly string[];
+  readonly stockWarningChannelIds?: readonly string[];
   /** The caller's Vendure administrator id, the identity `assignee_id` names (D3445); absent, no row is assigned. */
   readonly administratorId?: string;
+}
+
+/** The caller limited to the stores where they may see which orders are short on stock. @throws {@link CodOrderStoreRefusedError} without one. */
+export function seeingStockWarnings(caller: CodOrderCaller): CodOrderCaller {
+  const viewChannelIds = caller.viewChannelIds.filter((id) => caller.stockWarningChannelIds?.includes(id) ?? false);
+  if (viewChannelIds.length === 0) throw new CodOrderStoreRefusedError();
+  return { ...caller, viewChannelIds };
 }
 
 /** How much of one store the caller sees: every row, only the rows assigned to them, or nothing. */

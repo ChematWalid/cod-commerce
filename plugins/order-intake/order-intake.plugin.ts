@@ -44,6 +44,7 @@ import { configureOrderMechanics } from './infrastructure/vendure/configure-orde
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
 import { OrderIntakeLifecycleHook } from './infrastructure/vendure/order-intake-lifecycle.hook';
+import { OrderStockReader } from './infrastructure/order-stock.reader';
 import { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
 import { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 import { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
@@ -94,6 +95,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderProjector,
     CodOrderReader,
     SaleableStockCheck,
+    OrderStockReader,
     StockRowLocks,
     VariantStockRules,
     DashboardOrderPlacer,
