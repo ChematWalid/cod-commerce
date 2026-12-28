@@ -1,5 +1,6 @@
 import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
-import { SIMULATION_ROUTES, type StudyView } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
+import { IDEMPOTENCY_KEY_HEADER, SIMULATION_ROUTES, type StudyView } from '@cod/shared';
 import type { Browser, Page } from 'playwright-core';
 import { carriersApi as sessionApi } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
@@ -61,7 +62,12 @@ export async function createStudy(owner: Page, name: string): Promise<void> {
     confirmationRate: 60,
     deliveryRate: 70,
   };
-  await sessionApi(owner, `${ORIGIN}${SIMULATION_ROUTES.list}`, 'POST', { name, inputs });
+  const token = await owner.evaluate(() => localStorage.getItem('vendure-selected-channel-token') ?? '');
+  const answer = await owner.request.post(`${ORIGIN}${SIMULATION_ROUTES.list}`, {
+    data: { name, inputs },
+    headers: { 'vendure-token': token, [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
+  });
+  if (!answer.ok()) throw new Error(`Saving a study answered ${String(answer.status())}: ${await answer.text()}`);
 }
 
 export async function removeStudiesNamed(owner: Page, marker: string): Promise<void> {

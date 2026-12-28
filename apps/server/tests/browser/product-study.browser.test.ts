@@ -10,6 +10,9 @@ import { uniqueEmail } from './team-fixtures';
 const runId = Date.now().toString(36);
 const STUDY_URL = `${DASHBOARD_URL}/finance/study`;
 const NO_STUDY_PERMISSION_EMAIL = 'orders@demo.example.test';
+const STUDY_LIST_API = /\/simulations(\?.*)?$/;
+const UNANSWERED_WAIT_MS = 45_000;
+const UNANSWERED_TEST_TIMEOUT_MS = 120_000;
 const SAVED = `Saved ${runId}`;
 const everyStoreViewer = uniqueEmail('study-viewer');
 const oneStoreViewer = uniqueEmail('study-one-store');
@@ -20,6 +23,23 @@ const rowOf = (page: Page, name: string) =>
 const results = (page: Page) => page.getByTestId('simulator-results');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
+
+const VALUES = {
+  'Buy price': '1000',
+  'Sale price': '3000',
+  'Packaging per confirmed order': '50',
+  'Delivery fee difference (buyer pays minus carrier charges)': '0',
+  'Ad budget per day': '20',
+  'Ad cost per order': '2',
+  'Price of 1 US dollar': '250',
+  'Confirmation rate': '60',
+  'Delivery rate': '70',
+  'Fixed costs and staff per day': '1000',
+};
+
+async function fillValues(page: Page): Promise<void> {
+  for (const [label, value] of Object.entries(VALUES)) await field(page, label).fill(value);
+}
 
 async function openStudies(page: Page): Promise<void> {
   await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
@@ -67,19 +87,7 @@ describe('product study', () => {
     await expect.poll(() => results(page).innerText()).toContain('Fill in every field');
 
     await field(page, 'Study name').fill(name);
-    const typed = {
-      'Buy price': '1000',
-      'Sale price': '3000',
-      'Packaging per confirmed order': '50',
-      'Delivery fee difference (buyer pays minus carrier charges)': '0',
-      'Ad budget per day': '20',
-      'Ad cost per order': '2',
-      'Price of 1 US dollar': '250',
-      'Confirmation rate': '60',
-      'Delivery rate': '70',
-      'Fixed costs and staff per day': '1000',
-    };
-    for (const [label, value] of Object.entries(typed)) await field(page, label).fill(value);
+    await fillValues(page);
     await expect.poll(() => results(page).innerText()).toMatch(/1\D?740/);
     await field(page, 'Sale price').fill('4000');
     await expect.poll(() => results(page).innerText()).toMatch(/5\D?940/);
@@ -89,6 +97,36 @@ describe('product study', () => {
 
     await expect.poll(() => rowOf(page, name).innerText()).toMatch(/5\D?940/);
   });
+
+  it(
+    'saves one study, with the last values, when the answer to the first save never came',
+    async () => {
+      const name = `Unanswered ${runId}`;
+      await loginAsDemoOwner(page, DASHBOARD_URL);
+      await openStudies(page);
+      await button(page, 'New study').click();
+      await fillValues(page);
+      await field(page, 'Study name').fill(name);
+      await page.route(STUDY_LIST_API, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        await route.fetch();
+        return undefined;
+      });
+
+      await button(page, 'Save').click();
+      await page.getByText('nothing is saved twice').waitFor({ timeout: UNANSWERED_WAIT_MS });
+      await expect(field(page, 'Study name').inputValue()).resolves.toBe(name);
+      await page.unroute(STUDY_LIST_API);
+      await field(page, 'Sale price').fill('4000');
+      await button(page, 'Save').click();
+      await page.getByText('Study saved').first().waitFor();
+      await button(page, 'Back to the studies').click();
+
+      await expect.poll(() => rowOf(page, name).innerText()).toMatch(/5\D?940/);
+      await expect(rowOf(page, name).count()).resolves.toBe(1);
+    },
+    UNANSWERED_TEST_TIMEOUT_MS,
+  );
 
   it('duplicates a study and deletes the copy only after the dialog is confirmed', async () => {
     const copy = `Copy of ${SAVED}`;
