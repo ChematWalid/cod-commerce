@@ -4,7 +4,7 @@ import { STOCK_ITEM_NAME_MAX } from '../inventory/limits';
 import { STOCK_REASONS } from '../inventory/reasons';
 
 /** One `stock.movement_recorded` event per movement; `unitCost` is in whole DZD. */
-export const stockMovementRecordedPayloadSchema = z.strictObject({
+export const stockMovementRecordedPayloadSchema = z.object({
   movementId: idSchema,
   storeId: idSchema,
   itemType: z.enum(['variant', 'package']),

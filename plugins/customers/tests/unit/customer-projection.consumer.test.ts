@@ -100,11 +100,11 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:904']);
   });
 
-  it('recounts nothing for a parcel that is not delivered', async () => {
+  it.each(['in-transit', 'returned', 'lost'])('recounts nothing for a parcel that is %s', async (to) => {
     // Arrange
     const { consumer, calls, events } = consumerWith();
     const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };
-    const moved = { ...facts, parcelId: '77', from: 'to-desk', to: 'in-transit', source: 'carrier' };
+    const moved = { ...facts, parcelId: '77', from: 'to-desk', to, source: 'carrier' };
 
     // Act
     await consumer.handle(delivery('parcel.status_changed', moved, '904'), SCOPE);

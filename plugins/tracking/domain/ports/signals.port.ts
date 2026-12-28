@@ -12,6 +12,10 @@ export interface ParcelEventSignals {
   applying(event: AppliedEventRef, work: () => Promise<ParcelEventOutcome>): Promise<ParcelEventOutcome>;
 }
 
+export interface ParcelEndSignals {
+  endFromHistory(parcel: Omit<AppliedEventRef, 'source'>, outcome: 'recorded' | 'unknown'): void;
+}
+
 export interface UndispatchSignals {
   undispatching(ref: { businessId: string; parcelId: string }, work: () => Promise<ActionEnd>): Promise<ActionEnd>;
 }

@@ -1,10 +1,16 @@
 import type { TrackingStatus } from '../statuses/tracking-statuses';
 
+/** How a parcel ends. */
+export const PARCEL_ENDS = ['delivered', 'returned'] as const satisfies readonly TrackingStatus[];
+export type ParcelEnd = (typeof PARCEL_ENDS)[number];
+
 /** The stages a parcel never leaves. */
-export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = ['delivered', 'returned'];
+export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = PARCEL_ENDS;
+export const isParcelEnd = (status: TrackingStatus): status is ParcelEnd => TERMINAL_TRACKING_STATUSES.includes(status);
 
 /** Who reported a parcel change. */
-export type ParcelEventSource = 'carrier' | 'staff' | 'system';
+export const PARCEL_EVENT_SOURCES = ['carrier', 'staff'] as const;
+export type ParcelEventSource = (typeof PARCEL_EVENT_SOURCES)[number];
 
 /** What applying one parcel event did. */
 export type ParcelEventOutcome =

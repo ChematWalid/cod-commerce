@@ -153,12 +153,13 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   return run;
 }
 
-/** Opening then releasing a fulfilment (P5.S1), each in its own transaction; Vendure's stock writes come last. */
-async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
+async function dispatchRun(
+  step: 'open' | 'release',
+  fulfilments: readonly { id: number; state: string }[],
+): Promise<OrderLock[]> {
   const locks: OrderLock[] = [];
   const take = (lock: OrderLock, answer?: unknown) => () => (locks.push(lock), Promise.resolve(answer));
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
-  const fulfilments = step === 'open' ? [] : [{ id: 5, state: 'Pending' }];
   const connection = {
     getRepository: () => ({ createQueryBuilder: () => query, query: held }),
   };
@@ -207,14 +208,16 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
     expect(taken).toEqual(ORDER_LOCK_ORDER.filter((lock) => taken.includes(lock)));
   });
 
-  it.each(['open', 'release'] as const)(
-    "a dispatch's %s locks the order row, then the stock, then writes",
-    async (step) => {
-      // Act
-      const locks = await dispatchRun(step);
+  it.each([
+    ['opened', 'open', [], ['lock', 'read the shelf', 'sell']],
+    ['opened again', 'open', [{ id: 5, state: 'Pending' }], ['lock']],
+    ['released', 'release', [{ id: 5, state: 'Pending' }], ['lock', 'give back']],
+  ] as const)(
+    'a fulfilment %s locks the order row, then the stock once, then writes',
+    async (_case, step, fulfilments, onStock) => {
+      const locks = await dispatchRun(step, fulfilments);
 
-      // Assert: an open also reads the shelf under the stock lock.
-      expect(locks).toEqual(['orderRows', 'stock', 'stock', ...(step === 'open' ? ['stock'] : [])]);
+      expect(locks).toEqual(['orderRows', ...onStock.map(() => 'stock')]);
     },
   );
 

@@ -126,3 +126,21 @@ describe('processing by the exchange counts what fails before the return is foun
     expect(calls).toEqual([[null, undefined, 'single', { outcome: 'refused', code: C.NOT_FOUND, ...known }]]);
   });
 });
+
+describe('a lost parcel', () => {
+  it('opens and settles no return, and is not parked', async () => {
+    const returns = { openExchange: vi.fn(), openUndelivered: vi.fn() };
+    const consumer = new ParcelStatusConsumer(
+      {} as OutboxConsumerRegistry,
+      returns as unknown as OpenReturnService<RequestContext>,
+      {} as ReturnsSignals,
+    );
+    const facts = { codOrderId: '5', storeId: '2', orderId: '1', at: PARCEL.at.toISOString() };
+    const payload = { ...facts, parcelId: '7', from: 'in-transit', to: 'lost', source: 'staff', endId: '8' };
+
+    await consumer.handle({ topic: 'parcel.status_changed', payload } as unknown as OutboxDelivery, SCOPE);
+
+    expect(returns.openExchange).not.toHaveBeenCalled();
+    expect(returns.openUndelivered).not.toHaveBeenCalled();
+  });
+});

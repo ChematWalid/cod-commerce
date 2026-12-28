@@ -23,6 +23,7 @@ const NOTHING_TRACKED = {
   rawTrackingStatus: null,
   trackingStatusSince: null,
   lateSince: null,
+  endId: null,
   hasCourierNotes: false,
 };
 

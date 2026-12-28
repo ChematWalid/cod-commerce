@@ -13,7 +13,7 @@ const state = z.enum(COD_ORDER_STATES);
  * The payload of an `order.status_changed` outbox event (the topic is the contract, D4104): flat
  * scalars, so it passes `validateOutboxPayload`. `orderId` is the Vendure order, `codOrderId` the public id.
  */
-export const orderStatusChangedPayloadSchema = z.strictObject({
+export const orderStatusChangedPayloadSchema = z.object({
   orderId: coreIdSchema,
   codOrderId: idSchema,
   storeId: idSchema,
@@ -24,7 +24,7 @@ export const orderStatusChangedPayloadSchema = z.strictObject({
 });
 
 /** The payload of an `order.confirmed` outbox event: first confirm only. */
-export const orderConfirmedPayloadSchema = z.strictObject({
+export const orderConfirmedPayloadSchema = z.object({
   orderId: coreIdSchema,
   codOrderId: idSchema,
   storeId: idSchema,
@@ -32,7 +32,7 @@ export const orderConfirmedPayloadSchema = z.strictObject({
 });
 
 /** The payload of a `device.trusted` outbox event: an order without a device id cannot be trusted, so none is null. */
-export const deviceTrustedPayloadSchema = z.strictObject({
+export const deviceTrustedPayloadSchema = z.object({
   codOrderId: idSchema,
   storeId: idSchema,
   deviceId: z.uuid(),
@@ -50,7 +50,7 @@ export type DeviceTrustedPayload = z.output<typeof deviceTrustedPayloadSchema>;
 const dzd = z.number().int().min(0).max(MONEY_MAX_DZD);
 
 /** The payload of an `order.edited` outbox event (D4310): ids and totals only, no buyer value. */
-export const orderEditedPayloadSchema = z.strictObject({
+export const orderEditedPayloadSchema = z.object({
   orderId: coreIdSchema,
   codOrderId: idSchema,
   storeId: idSchema,
@@ -60,7 +60,7 @@ export const orderEditedPayloadSchema = z.strictObject({
 });
 
 /** The payload of an `order.contact_edited` outbox event: ids only, a consumer re-reads the phone (D4310). */
-export const orderContactEditedPayloadSchema = z.strictObject({
+export const orderContactEditedPayloadSchema = z.object({
   orderId: coreIdSchema,
   codOrderId: idSchema,
   storeId: idSchema,

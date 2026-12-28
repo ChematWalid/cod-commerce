@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 
 /** `order.fulfilment_changed`: an order's goods left the shelf or came back to it. */
-export const orderFulfilmentChangedPayloadSchema = z.strictObject({
+export const orderFulfilmentChangedPayloadSchema = z.object({
   orderId: coreIdSchema,
   codOrderId: idSchema,
   storeId: idSchema,

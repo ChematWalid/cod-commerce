@@ -1,0 +1,87 @@
+import { randomUUID } from 'node:crypto';
+import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R } from '@cod/shared';
+import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
+
+export interface FinanceRows {
+  readonly businessId: string;
+  readonly walletId: string;
+  readonly walletName: string;
+  readonly otherWalletId: string;
+}
+
+export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
+  businessId: '9007199254740901',
+  walletId: '9007199254740903',
+  walletName: 'no such wallet',
+  otherWalletId: '9007199254740905',
+};
+
+type Route = SweptCarrierRoute<FinanceRows>;
+
+const NO_WALLET: Refusal = { status: 404, code: C.WALLET_NOT_FOUND };
+const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
+const NEEDS_EVERY_STORE: Refusal = { status: 403, code: 'FORBIDDEN' };
+
+export const once = (body: Readonly<Record<string, unknown>>) => ({ ...body, idempotencyKey: randomUUID() });
+
+const naming = (method: Route['method'], route: string, call: (rows: FinanceRows) => CarrierCall): Route => ({
+  method,
+  route,
+  call,
+  foreign: [{ label: 'their wallet', call: (_own, theirs) => call(theirs), refusal: NO_WALLET }],
+  secondStoreMember: NEEDS_EVERY_STORE,
+});
+
+const byWallet = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>>): Route =>
+  naming(method, route, ({ walletId }) => ({ path: route.replace(':id', walletId), body: once(body) }));
+
+const transfer = (fromWalletId: string, toWalletId: string): CarrierCall => ({
+  path: R.transfers,
+  body: once({ fromWalletId, toWalletId, amount: 1 }),
+});
+
+const newWallet = { name: 'Swept', currency: 'DZD' };
+
+export const FINANCE_SWEEP: readonly Route[] = [
+  {
+    method: 'GET',
+    route: R.wallets,
+    call: () => ({ path: R.wallets }),
+    foreign: [],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
+  {
+    method: 'POST',
+    route: R.wallets,
+    call: () => ({ path: R.wallets, body: once(newWallet) }),
+    foreign: [
+      {
+        label: 'their business named in the body',
+        call: (_own, { businessId }) => ({ path: R.wallets, body: once({ ...newWallet, businessId }) }),
+        refusal: NOT_A_FIELD,
+      },
+    ],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
+  byWallet('PATCH', R.wallet, { name: 'Taken over', archived: true }),
+  byWallet('POST', R.balance, { actual: 1, note: 'counted' }),
+  naming('POST', R.movements, ({ walletId }) => ({
+    path: R.movements,
+    body: once({ kind: 'spend', walletId, amount: 1 }),
+  })),
+  {
+    method: 'POST',
+    route: R.transfers,
+    call: ({ walletId, otherWalletId }) => transfer(walletId, otherWalletId),
+    foreign: [
+      { label: 'to their wallet', call: (own, theirs) => transfer(own.walletId, theirs.walletId), refusal: NO_WALLET },
+      {
+        label: 'from their wallet',
+        call: (own, theirs) => transfer(theirs.walletId, own.walletId),
+        refusal: NO_WALLET,
+      },
+    ],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
+  naming('GET', R.transactions, ({ walletId }) => ({ path: `${R.transactions}?walletIds=${walletId}` })),
+];

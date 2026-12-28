@@ -516,10 +516,6 @@ msgid "tracking.source-staff"
 msgstr "الفريق"
 
 #. js-lingui-explicit-id
-msgid "tracking.source-system"
-msgstr "النظام"
-
-#. js-lingui-explicit-id
 msgid "tracking.duration-days"
 msgstr "دامت {days} ي و{hours} س"
 
