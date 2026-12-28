@@ -81,6 +81,10 @@ export const ACTIVITY_ACTIONS = {
   CARRIER_ACCOUNT_UPDATED: 'delivery.carrier-account.updated',
   CARRIER_REFUND_RATES_UPDATED: 'delivery.carrier-account.refund-rates-updated',
   CARRIER_ACCOUNT_DELETED: 'delivery.carrier-account.deleted',
+  PRODUCT_STUDY_CREATED: 'finance.product-study.created',
+  PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
+  PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
+  PRODUCT_STUDY_DELETED: 'finance.product-study.deleted',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -107,6 +111,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   /** A customers export; one business's exports share its id, as `order-settings` does. */
   CUSTOMER_EXPORT: 'customer-export',
   CARRIER_ACCOUNT: 'carrier-account',
+  PRODUCT_STUDY: 'product-study',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

@@ -216,6 +216,10 @@ msgid "rbac.target-carrier-account"
 msgstr "حساب شركة توصيل"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-product-study"
+msgstr "دراسة منتج"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -410,6 +414,22 @@ msgstr "تحديث رسوم إرجاع شركة توصيل"
 #. js-lingui-explicit-id
 msgid "delivery.carrier-account.deleted"
 msgstr "إزالة شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.created"
+msgstr "إنشاء دراسة منتج"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.updated"
+msgstr "تعديل دراسة منتج"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.duplicated"
+msgstr "نسخ دراسة منتج"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.deleted"
+msgstr "حذف دراسة منتج"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

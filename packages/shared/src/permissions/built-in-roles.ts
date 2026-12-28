@@ -39,6 +39,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'offers.delete',
   'finance.records.delete',
   'finance.expenses.delete',
+  'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
   'team.commissions.delete',
