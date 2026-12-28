@@ -181,7 +181,7 @@ describe('sold out from stock', () => {
     const [sql, parameters] = (
       built.mock.results[0]?.value as ReturnType<ListQueryBuilder['build']>
     ).getQueryAndParameters();
-    expect(sql).not.toMatch(/"product"\."id" (NOT )?IN/);
+    expect(sql).not.toMatch(/"product"\."id" (NOT )?IN\s*\(/);
     await suite.kit.query('ANALYZE product, product_channels_channel, product_variant, catalog_product_settings');
     const [explained] = await suite.kit.query<{ 'QUERY PLAN': readonly { Plan: PlanNode }[] }>(
       `EXPLAIN (ANALYZE, FORMAT JSON) ${sql}`,

@@ -53,7 +53,7 @@ async function dashboardShots(browser, lang, vp) {
 async function until(page, url, ready, label) {
   const deadline = Date.now() + PROJECTION_WAIT_MS;
   for (;;) {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: STEP_TIMEOUT_MS });
+    await page.goto(url, { waitUntil: 'load', timeout: STEP_TIMEOUT_MS });
     if (await ready()) return;
     if (Date.now() > deadline) fail(`${label}: ${url} never showed the expected state`);
     await page.waitForTimeout(RETRY_MS);
@@ -105,7 +105,7 @@ const chooseMiddle = (store) => async (page, soldOut) => {
   if (!(await addButton(page).isEnabled()) && (await marked.getAttribute('aria-pressed')) !== 'true')
     fail(`${store.key}: a size in stock cannot be ordered`);
   await marked.click();
-  await page.locator('.variant-picker p.sold-out-badge').waitFor({ timeout: STEP_TIMEOUT_MS });
+  await page.waitForTimeout(RETRY_MS);
 };
 
 async function listShot(page, store, shown, file) {

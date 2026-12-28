@@ -31,6 +31,20 @@ const ALL_KEYS: PermissionKey[] = PERMISSION_CATALOG.map((entry) => entry.key);
 const keysIn = (...areas: PermissionArea[]): PermissionKey[] =>
   PERMISSION_CATALOG.filter((entry) => areas.includes(entry.area)).map((entry) => entry.key);
 
+const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
+  'finance.collections.record',
+  'finance.collections.undo',
+  'finance.carrier-balance.correct',
+  'finance.entries.record',
+  'finance.transfers.record',
+  'finance.wallets.correct',
+  'finance.settings.edit',
+  'finance.refunds.record',
+  'finance.refunds.correct',
+  'finance.compensations.record',
+  'finance.compensations.correct',
+];
+
 const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'orders.delete',
   'orders.comments.delete',
@@ -50,6 +64,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'store.stores.archive',
   'apps.disconnect',
   'settings.business.edit',
+  ...OWNER_ONLY_MONEY_KEYS,
 ]);
 
 /**
@@ -78,8 +93,8 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'manager',
     label: { en: 'Manager', ar: 'المدير' },
     description: {
-      en: 'Can do everything except delete records, remove members or change business settings.',
-      ar: 'يستطيع فعل كل شيء عدا حذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
+      en: 'Can do everything except move or correct money, delete records, remove members or change business settings.',
+      ar: 'يستطيع فعل كل شيء عدا تسجيل حركات الأموال وتصحيحها وحذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
     },
     permissions: sorted(ALL_KEYS.filter((key) => !MANAGER_EXCLUDED.has(key))),
   },
@@ -108,7 +123,12 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
       en: 'Can keep the books and read every order, without changing orders.',
       ar: 'يمسك الدفاتر ويطّلع على كل الطلبات دون تعديلها.',
     },
-    permissions: sorted([...keysIn('finance'), ...orderViewKeys(), 'orders.view-all', 'inventory.buy-prices']),
+    permissions: sorted([
+      ...keysIn('finance').filter((key) => !OWNER_ONLY_MONEY_KEYS.includes(key)),
+      ...orderViewKeys(),
+      'orders.view-all',
+      'inventory.buy-prices',
+    ]),
   },
   {
     key: 'order-tracker',

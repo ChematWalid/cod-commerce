@@ -89,6 +89,7 @@ const CARRIER_ECOTRACK = '@cod/plugin-carrier-ecotrack';
 const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
 /** So has the Elogistia adapter (P5.S7). */
 const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
+const FINANCE = '@cod/plugin-finance';
 const SIMULATOR = '@cod/plugin-simulator';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
@@ -125,6 +126,7 @@ const othersExclusions = [
   TRACKING,
   RETURNS,
   INVENTORY,
+  FINANCE,
   CARRIER_YALIDINE,
   CARRIER_ECOTRACK,
   ...CARRIERS_A,
@@ -173,6 +175,8 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
   { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
   { part: 'inventory', command: unshardedCommand(INVENTORY) },
+  { part: 'finance-1', command: shardedCommand(FINANCE, 1) },
+  { part: 'finance-2', command: shardedCommand(FINANCE, 2) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
   { part: 'carrier-ecotrack', command: unshardedCommand(CARRIER_ECOTRACK) },
   { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },

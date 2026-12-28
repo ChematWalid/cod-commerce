@@ -103,7 +103,7 @@ function VariantRow(props: RowProps): ReactNode {
         <ImageCell {...props} />
       </TableCell>
       <TableCell>
-        <span className="grid justify-items-start gap-1">
+        <span className="grid min-w-24 justify-items-start gap-1">
           <span className="[overflow-wrap:anywhere]">{name}</span>
           {row.soldOut && (
             <Badge variant="destructive" data-testid={SOLD_OUT_BADGE_TEST_ID}>

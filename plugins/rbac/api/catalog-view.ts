@@ -6,5 +6,9 @@ const withFallback = (label: LocalizedLabel): Required<LocalizedLabel> => ({ ...
 /** The areas and permissions with a label in every language; GraphQL and REST answer the same value. */
 export const PERMISSION_CATALOG_VIEW = {
   areas: PERMISSION_AREAS.map((area) => ({ ...area, label: withFallback(area.label) })),
-  permissions: PERMISSION_CATALOG.map((entry) => ({ ...entry, label: withFallback(entry.label) })),
+  permissions: PERMISSION_CATALOG.map((entry) => ({
+    ...entry,
+    label: withFallback(entry.label),
+    help: entry.help === undefined ? null : withFallback(entry.help),
+  })),
 };
