@@ -79,7 +79,7 @@ export class DuplicateOrderService {
     const items = duplicateCartOf(copy.lines);
     const calculated = await this.ports.placer.quote(caller.scope, order.storeId, {
       client: copy.client,
-      lines: items.map(cartLineOf),
+      lines: items,
     });
     return {
       client: copy.client,

@@ -1,6 +1,6 @@
 import type { ManualDiscount, ManualDiscountInput, OrderEditPreview, OrderTotals, TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { quantitiesOf, storedCartOf } from '../../domain/edit/cart';
+import { packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buildEditDiff, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { ManualDiscountNotFoundError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
@@ -187,11 +187,13 @@ export class ManualDiscountService {
   /** The timeline `edit` row (the manual sum and both totals, no buyer value) and `order.edited`. */
   private async record(scope: TenantScope, held: Held, total: number, manual: number): Promise<void> {
     const { order, locked, actorId } = held;
+    const cart = storedCartOf(order.items);
     const before: EditSnapshot = {
       total: order.total,
       shipping: locked.quotedShipping,
       shippingSource: order.shippingPriceSource,
-      quantities: quantitiesOf(storedCartOf(order.items)),
+      quantities: quantitiesOf(cart),
+      packs: packsOf(cart),
       buyer: order.buyer,
     };
     const { changedFields, payload } = buildEditDiff(before, { ...before, total }, manual);

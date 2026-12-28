@@ -10,6 +10,7 @@ const BEFORE: EditSnapshot = {
   shipping: 600,
   shippingSource: 'quote',
   quantities: new Map([['7', 1]]),
+  packs: new Map(),
   buyer: BUYER,
 };
 
@@ -132,6 +133,22 @@ describe('the audit diff of an edit (D4309)', () => {
 
     // Assert
     expect(fields).toEqual([EDIT_FIELDS.items, EDIT_FIELDS.phone, EDIT_FIELDS.address, EDIT_FIELDS.total]);
+  });
+
+  it('counts another colour in a pack as a change of items, though no variant of the order gains a unit', () => {
+    // Arrange
+    const [red, blue] = ['cart:90:contents:31x1', 'cart:90:contents:32x1'];
+    const packs = (key: string): EditSnapshot => ({ ...BEFORE, packs: new Map([[key, 1]]) });
+
+    // Act
+    const fields = [
+      changedFieldsOf(packs(red), packs(blue)),
+      changedFieldsOf(BEFORE, packs(red)),
+      changedFieldsOf(packs(red), packs(red)),
+    ];
+
+    // Assert
+    expect(fields).toEqual([[EDIT_FIELDS.items], [EDIT_FIELDS.items], []]);
   });
 
   it('records numbers and ids only: no buyer value reaches the payload', () => {

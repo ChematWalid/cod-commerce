@@ -9,6 +9,8 @@ export interface PackedUnits {
   readonly quantity: number;
 }
 
+const MAX_UNITS_IN_A_PACK = PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY;
+
 const packedUnitsSchema = z.object(
   {
     variantId: pricingIdSchema,
@@ -16,7 +18,7 @@ const packedUnitsSchema = z.object(
       .number(invalidQuoteRequest)
       .int(invalidQuoteRequest)
       .min(1, invalidQuoteRequest)
-      .max(PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY, invalidQuoteRequest),
+      .max(MAX_UNITS_IN_A_PACK, invalidQuoteRequest),
   },
   invalidQuoteRequest,
 );
@@ -31,7 +33,7 @@ const inVariantOrder = <Units extends PackedUnits>(contents: readonly Units[]): 
 export const packContentsSchema = z
   .array(packedUnitsSchema, invalidQuoteRequest)
   .min(1, invalidQuoteRequest)
-  .max(PACK_MAX_COMPONENTS, invalidQuoteRequest)
+  .max(MAX_UNITS_IN_A_PACK, invalidQuoteRequest)
   .refine(namesEachVariantOnce, invalidQuoteRequest)
   .transform(inVariantOrder);
 
@@ -48,6 +50,10 @@ export interface PackProblem {
   readonly variantId: string;
   readonly reason: PackProblemReason;
 }
+
+/** Whether a quote refuses the size of the order alone, every pack in it being fine. */
+export const exceedsOrderUnits = (problems: readonly PackProblem[]): boolean =>
+  problems.length > 0 && problems.every(({ reason }) => reason === 'too-many-units');
 
 /** A {@link PackProblem} on the wire. */
 export const packProblemSchema = z.object({ variantId: z.string(), reason: z.enum(PACK_PROBLEM_REASONS) });

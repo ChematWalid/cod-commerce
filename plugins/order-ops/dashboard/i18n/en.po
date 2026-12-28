@@ -1441,7 +1441,11 @@ msgstr "A product is unavailable or short of stock. Remove it or lower its quant
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-refused"
-msgstr "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable, or the order holds too many units. Choose its products again or lower the quantity."
+msgstr "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable. Choose its products again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-units"
+msgstr "An order can hold at most 5000 units, the products inside packs included. Lower the quantities."
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"

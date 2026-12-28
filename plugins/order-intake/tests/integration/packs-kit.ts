@@ -3,7 +3,6 @@ import { makePack, type StoreFixture } from '@cod/testing';
 import type { IntakeSuite } from './order-intake-http-kit';
 import { aVariant, sqlOf } from './order-mechanics-kit';
 
-/** A pack of store A's own product sold in red or blue, and a variant it does not hold. */
 export interface PackOfShirts {
   readonly pack: string;
   readonly red: string;
@@ -11,7 +10,6 @@ export interface PackOfShirts {
   readonly other: string;
 }
 
-/** Makes a {@link PackOfShirts} in `store`; `name` keeps its products apart from the file's others. */
 export async function aPackOfShirts(
   { app, fixtures }: IntakeSuite,
   store: StoreFixture,
@@ -28,6 +26,5 @@ export async function aPackOfShirts(
   return made;
 }
 
-/** The draft lines of `pack`, one per picked variant. */
 export const packLines = (pack: string, ...picked: readonly string[]): PublicOrderDraftInput['orderItems'] =>
   picked.map((variantId) => ({ variantId: pack, quantity: 1, contents: [{ variantId, quantity: 1 }] }));

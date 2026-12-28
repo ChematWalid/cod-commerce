@@ -35,6 +35,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.client-history-refused',
   'order-ops.order-out-of-stock',
   'order-ops.pack-refused',
+  'order-ops.too-many-units',
   'order-ops.delivery-unavailable',
   'order-ops.order-changed',
   'order-ops.store-unavailable',

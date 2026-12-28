@@ -4,6 +4,7 @@ import {
   cartLineKeyOf,
   cartLineOf,
   dashboardOrderLineSchema,
+  exceedsOrderUnits,
   PACK_MAX_COMPONENTS,
   PACK_MAX_QUANTITY,
   packContentsSchema,
@@ -15,6 +16,9 @@ import {
 const RED = [{ variantId: '31', quantity: 1 }];
 const BLUE = [{ variantId: '32', quantity: 1 }];
 const PACK = '90';
+
+const oneOfEach = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ variantId: String(index + 1), quantity: 1 }));
 
 const inCart = (contents: CartLineFacts['contents'], quantity = 1, variantId = PACK): CartLineFacts => ({
   variantId,
@@ -42,12 +46,17 @@ describe('packContentsSchema', () => {
     ['half a unit', [{ variantId: '31', quantity: 1.5 }]],
     ['more units than a pack holds', [{ variantId: '31', quantity: PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY + 1 }]],
     ['an id that is no variant id', [{ variantId: '031', quantity: 1 }]],
-    [
-      'more variants than a pack has parts',
-      Array.from({ length: PACK_MAX_COMPONENTS + 1 }, (_, index) => ({ variantId: String(index + 1), quantity: 1 })),
-    ],
+    ['more variants than a pack holds units', oneOfEach(PACK_MAX_COMPONENTS * PACK_MAX_QUANTITY + 1)],
   ])('refuses %s', (_name, contents) => {
     expect(packContentsSchema.safeParse(contents).success).toBe(false);
+  });
+
+  it('takes twelve socks in twelve sizes: one place of a pack may hold a variant per unit', () => {
+    expect(packContentsSchema.parse(oneOfEach(12))).toEqual(oneOfEach(12));
+  });
+
+  it('may come back null on a dashboard line, as a prefill sends it', () => {
+    expect(dashboardOrderLineSchema.parse({ variantId: '7', quantity: 1, contents: null }).contents).toBeNull();
   });
 
   it('rides on the lines of a quote request and of a dashboard order', () => {
@@ -162,5 +171,17 @@ describe('withContentsOf', () => {
 
   it('refuses priced units the cart does not hold', () => {
     expect(() => withContentsOf([{ variantId: PACK, quantity: 2, unitPrice: 1 }], [inCart(RED)])).toThrow(PACK);
+  });
+});
+
+describe('exceedsOrderUnits', () => {
+  const tooMany = { variantId: '7', reason: 'too-many-units' } as const;
+
+  it.each([
+    ['only the size is wrong', [tooMany], true],
+    ['a pack is wrong too', [tooMany, { variantId: PACK, reason: 'pack-changed' } as const], false],
+    ['nothing is wrong', [], false],
+  ])('tells an order too large from a pack that does not fit: %s', (_name, problems, answer) => {
+    expect(exceedsOrderUnits(problems)).toBe(answer);
   });
 });

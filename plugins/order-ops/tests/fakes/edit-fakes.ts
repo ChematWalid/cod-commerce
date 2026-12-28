@@ -84,6 +84,7 @@ export const anItem = (
   giftOfferId: null,
   addonOfferId: null,
   parentVariantId: null,
+  contents: null,
   ...over,
 });
 

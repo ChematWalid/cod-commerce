@@ -1,5 +1,5 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from '@cod/plugin-tenancy';
-import { DomainError } from '@cod/shared';
+import { DomainError, MAX_ORDER_UNITS } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
@@ -34,6 +34,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.CANCEL_FULFILMENT_FIRST, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.TOO_MANY_UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
@@ -62,11 +63,13 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_MERGE_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
-/** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
-const variablesOf = (error: DomainError): Record<string, string> =>
-  error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
+/** The values a refusal's message names: a blocked confirm says why, an order too large its limit. */
+const variablesOf = (error: DomainError): Record<string, string> => {
+  if (error instanceof OrderConfirmBlockedError) return { reason: error.reason };
+  return error.code === C.TOO_MANY_UNITS ? { max: String(MAX_ORDER_UNITS) } : {};
+};
 
-/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants, refused packs. */
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
 const detailsOf = (error: DomainError): Record<string, unknown> => {
   if (error instanceof OrderTotalChangedError) return { preview: error.preview };
   if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };

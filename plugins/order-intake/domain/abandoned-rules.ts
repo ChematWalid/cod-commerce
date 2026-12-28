@@ -59,7 +59,6 @@ export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequest
   return { channel: 'storefront', lines: capture.items.map(quoteLineOf) };
 }
 
-/** What the signed store refuses of a capture's cart. */
 export type RefusedItems = Pick<Quote, 'unavailableVariantIds' | 'packProblems'>;
 
 /**

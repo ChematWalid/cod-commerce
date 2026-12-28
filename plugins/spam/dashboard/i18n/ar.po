@@ -264,6 +264,10 @@ msgid "spam.error-pack-changed"
 msgstr "باقة في هذا الطلب لم تعد تطابق ما اختاره الزبون، لذا يبقى الطلب موقوفًا. اتصل بالزبون ثم أنشئ الطلب بالاختيار الجديد."
 
 #. js-lingui-explicit-id
+msgid "spam.error-too-many-units"
+msgstr "يتجاوز هذا الطلب 5000 قطعة، وهو الحد الأقصى للطلب الواحد، لذا يبقى موقوفًا. اتصل بالزبون ثم أنشئ طلبات أصغر."
+
+#. js-lingui-explicit-id
 msgid "spam.error-delivery-unavailable"
 msgstr "التوصيل إلى بلدية الزبون بلا سعر، لذا يبقى الطلب موقوفًا. حدّده في التوصيل."
 

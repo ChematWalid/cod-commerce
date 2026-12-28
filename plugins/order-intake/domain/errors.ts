@@ -169,7 +169,13 @@ export class SpoolScopeMismatchError extends DomainError {
 
 /** Why a merchant's order is refused: a line unavailable or short of stock, a pack that does not fit, no delivery price, or a lost race. */
 export type DashboardOrderRefusal =
-  'out_of_stock' | 'pack_refused' | 'delivery_unavailable' | 'race_lost' | 'store_unavailable' | 'invalid';
+  | 'out_of_stock'
+  | 'pack_refused'
+  | 'too_many_units'
+  | 'delivery_unavailable'
+  | 'race_lost'
+  | 'store_unavailable'
+  | 'invalid';
 
 /**
  * A merchant's order (D4110) cannot be priced or placed: nothing was written. `race_lost` means the buyer ordered, or an

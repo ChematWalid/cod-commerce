@@ -34,9 +34,9 @@ const COPY: OrderCopy = {
   total: 5_500,
   client: CLIENT,
   lines: [
-    { variantId: '7', productId: '70', quantity: 2, kind: 'cart' },
-    { variantId: '7', productId: '70', quantity: 1, kind: 'gift' },
-    { variantId: '8', productId: '80', quantity: 1, kind: 'addon' },
+    { variantId: '7', productId: '70', quantity: 2, kind: 'cart', contents: null },
+    { variantId: '7', productId: '70', quantity: 1, kind: 'gift', contents: null },
+    { variantId: '8', productId: '80', quantity: 1, kind: 'addon', contents: null },
   ],
 };
 
@@ -102,13 +102,13 @@ describe('DuplicateOrderService (D4110)', () => {
     // Assert
     expect(prefill).toEqual({
       client: CLIENT,
-      items: [{ variantId: '7', productId: '70', quantity: 3 }],
+      items: [{ variantId: '7', productId: '70', quantity: 3, contents: null }],
       deliveryAgentId: '88',
       original: { total: 5_500 },
       calculated: TOTALS,
       copiedFrom: '#00000001',
     });
-    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 3, contents: null }] }]);
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: prefill.items }]);
   });
 
   it("places the sent buyer and lines, with what is in a pack, in the source order's store and records one activity row", async () => {

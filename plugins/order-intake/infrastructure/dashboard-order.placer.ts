@@ -1,4 +1,4 @@
-import { type Quote, toBusinessId, toStoreId } from '@cod/shared';
+import { exceedsOrderUnits, type Quote, toBusinessId, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { IntakeTransaction, type PlacementOutcome, snapshotOfferIds } from '../application/intake-transaction';
@@ -32,7 +32,8 @@ const intakeScopeOf = ({ businessId, storeId }: ReadModelScope): IntakeScope => 
 /** Whether a fresh quote can be ordered: every line available, a token issued, and the delivery priced. */
 function orderableToken(quote: Quote): string {
   if (quote.unavailableVariantIds.length === 0 && quote.packProblems.length > 0) {
-    throw new DashboardOrderRefusedError('pack_refused', quote.packProblems);
+    const reason = exceedsOrderUnits(quote.packProblems) ? 'too_many_units' : 'pack_refused';
+    throw new DashboardOrderRefusedError(reason, quote.packProblems);
   }
   if (!quote.available || quote.unavailableVariantIds.length > 0 || quote.quoteToken === null) {
     throw new DashboardOrderRefusedError('out_of_stock');

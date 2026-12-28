@@ -31,7 +31,7 @@ export const dashboardOrderLineSchema = z.strictObject({
   variantId: pricingIdSchema,
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
   productId: z.string().nullish(),
-  contents: packContentsSchema.optional(),
+  contents: packContentsSchema.nullish(),
 });
 
 /** `POST /orders/:id/duplicate`: the buyer and the lines; the order is placed at today's calculated total (D4110). */
@@ -53,6 +53,7 @@ export const ORDER_PLACEMENT_CODES = {
   INVALID_INPUT: 'order-ops.invalid-input',
   OUT_OF_STOCK: 'order-ops.order-out-of-stock',
   PACK_REFUSED: 'order-ops.pack-refused',
+  TOO_MANY_UNITS: 'order-ops.too-many-units',
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   ORDER_CHANGED: 'order-ops.order-changed',
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',

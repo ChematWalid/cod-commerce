@@ -1,6 +1,15 @@
 import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { editedCartOf, quantitiesOf, quoteRequestOf, storedCartOf, targetLinesOf } from '../../domain/edit/cart';
+import {
+  type EditCart,
+  editedCartOf,
+  linesWithContents,
+  packsOf,
+  quantitiesOf,
+  quoteRequestOf,
+  storedCartOf,
+  targetLinesOf,
+} from '../../domain/edit/cart';
 import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
@@ -11,7 +20,7 @@ import {
   type ManualAdjustment,
   quoteDiscountsWith,
 } from '../../domain/edit/manual-adjustment';
-import { OrderNotFoundError, PackRefusedError } from '../../domain/errors';
+import { OrderNotFoundError, packRefusalOf } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
@@ -68,6 +77,12 @@ interface LoadedOrder {
 
 /** Previews an edit of an order already read; each call is one engine call and no read of the order. */
 export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
+
+function assertRecordable(cart: EditCart): void {
+  const unrecorded = linesWithContents(cart);
+  if (unrecorded.length === 0) return;
+  throw packRefusalOf(unrecorded.map(({ variantId }) => ({ variantId, reason: 'pack-changed' })));
+}
 
 /**
  * Edits a placed order (P4.S3, D4301–D4303, D4309, D4310): items, buyer, delivery, shipping and note, at the engine's
@@ -159,11 +174,14 @@ export class OrderEditService {
   private async draftFrom(caller: OrderEditCaller, loaded: LoadedOrder, input: OrderEditInput): Promise<EditDraft> {
     const { order, locked } = loaded;
     const adjustments = this.adjustmentsOf(caller, loaded, input);
+    const stored = storedCartOf(order.items);
+    const edited = editedCartOf(stored, input);
     const before: EditSnapshot = {
       total: order.total,
       shipping: locked.quotedShipping,
       shippingSource: order.shippingPriceSource,
-      quantities: quantitiesOf(storedCartOf(order.items)),
+      quantities: quantitiesOf(stored),
+      packs: packsOf(stored),
       buyer: order.buyer,
     };
     const override = adjustments.next.shippingOverride;
@@ -171,7 +189,8 @@ export class OrderEditService {
       ...before,
       shipping: override ?? before.shipping,
       shippingSource: override === null ? 'quote' : 'manual',
-      quantities: quantitiesOf(editedCartOf(storedCartOf(order.items), input)),
+      quantities: quantitiesOf(edited),
+      packs: packsOf(edited),
       buyer: input.client === undefined ? order.buyer : buyerOf(input.client),
     };
     const requested = changedFieldsOf(before, wanted);
@@ -208,10 +227,11 @@ export class OrderEditService {
   ): Promise<EditDraft> {
     const { order, wanted, input, stored, adjustment } = draft;
     const cart = storedCartOf(order.items);
+    const edited = editedCartOf(cart, input);
     const repriced = await this.ports.signals.traced(ORDER_OPS_SPANS.editReprice, () =>
       this.ports.repricer.reprice(scope, order.storeId, {
         current: quoteRequestOf(cart, order.buyer, order.channel, codesOf(order)),
-        next: quoteRequestOf(editedCartOf(cart, input), wanted.buyer, order.channel, codesOf(order)),
+        next: quoteRequestOf(edited, wanted.buyer, order.channel, codesOf(order)),
         storedTotal: engineStoredTotalOf(order.total, stored),
         appliedOffers: order.appliedOffers,
         buyerOrdersBefore: order.buyerOrdersBefore,
@@ -221,8 +241,9 @@ export class OrderEditService {
       const { unavailableVariantIds, packProblems } = repriced;
       throw unavailableVariantIds.length > 0
         ? new EditVariantUnavailableError(unavailableVariantIds)
-        : new PackRefusedError(packProblems);
+        : packRefusalOf(packProblems);
     }
+    assertRecordable(edited);
     const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), stored);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
     const after: EditSnapshot = {

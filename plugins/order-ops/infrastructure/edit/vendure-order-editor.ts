@@ -1,5 +1,5 @@
 import { heldUnitsOfLines, StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
-import type { TenantScope } from '@cod/shared';
+import { cartLineKeyOf, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -19,7 +19,6 @@ import {
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
-  lineKeyOf,
   stockChangeOf,
   type TargetLine,
   touchedVariantsOf,
@@ -118,7 +117,7 @@ export class VendureOrderEditor implements OrderEditor {
       live.map(({ id }) => id),
     );
     return wanted.map((change) => {
-      const line = live.find((candidate) => lineKeyOf(keyedOf(candidate)) === lineKeyOf(change));
+      const line = live.find((candidate) => cartLineKeyOf(keyedOf(candidate)) === cartLineKeyOf(change));
       return stockChangeOf(change, line === undefined ? 0 : (held.get(String(line.id)) ?? 0));
     });
   }
@@ -161,8 +160,8 @@ export class VendureOrderEditor implements OrderEditor {
 
   /** The order's line of `identity`'s key, preferring one that holds units; a new line when it has none. */
   private async lineFor(ctx: RequestContext, order: Order, identity: LineChange | TargetLine): Promise<OrderLine> {
-    const key = lineKeyOf(identity);
-    const same = order.lines.filter((line) => lineKeyOf(keyedOf(line)) === key);
+    const key = cartLineKeyOf(identity);
+    const same = order.lines.filter((line) => cartLineKeyOf(keyedOf(line)) === key);
     const found = same.find((line) => line.quantity > 0) ?? same[0];
     if (found !== undefined) return found;
     return this.modifier.getOrCreateOrderLine(ctx, order, identity.variantId, {

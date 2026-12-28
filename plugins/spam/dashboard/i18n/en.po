@@ -264,6 +264,10 @@ msgid "spam.error-pack-changed"
 msgstr "A pack in this order no longer holds what the buyer picked, so the order stays held. Call the buyer, then create the order with the new choice."
 
 #. js-lingui-explicit-id
+msgid "spam.error-too-many-units"
+msgstr "This order holds more than 5000 units, the most one order can hold, so it stays held. Call the buyer, then create smaller orders."
+
+#. js-lingui-explicit-id
 msgid "spam.error-delivery-unavailable"
 msgstr "Delivery to the buyer's commune has no price, so the order stays held. Set it in Delivery."
 

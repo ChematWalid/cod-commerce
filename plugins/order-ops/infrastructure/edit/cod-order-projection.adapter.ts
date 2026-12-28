@@ -44,7 +44,7 @@ const editableOf = (row: CodOrderEditSource): EditableOrder => ({
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
   isExchange: row.isExchange,
-  items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
+  items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null, contents: null })),
 });
 
 /** {@link OrderEditProjection} over intake's reader and projector (D4310), in the caller's transaction. */

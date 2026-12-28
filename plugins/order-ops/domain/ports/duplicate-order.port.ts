@@ -28,7 +28,6 @@ export interface OrderTotals {
   readonly discounts: number;
   /** The cart's variants that cannot be ordered today (gone, disabled, out of stock, another store's). */
   readonly unavailableVariantIds: readonly string[];
-  /** The cart's packs that cannot be ordered as they are, and why. */
   readonly packProblems: readonly PackProblem[];
   /** Whether the store's delivery fees price the buyer's commune and delivery type. */
   readonly deliveryPriced: boolean;
@@ -54,7 +53,6 @@ export interface OrderPlacerPort {
   /**
    * Places `order` at the total {@link quote} gives now.
    *
-   * @throws {PackRefusedError} when a pack cannot be ordered as it is.
    * @throws {OrderPlacementRefusedError} when a line is short, the delivery unpriced, the buyer's history changed, or
    * the store is archived or not set up for COD.
    */

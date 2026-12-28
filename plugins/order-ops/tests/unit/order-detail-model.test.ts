@@ -18,6 +18,7 @@ const item = (over: Partial<EditItem> = {}): EditItem => ({
   giftOfferId: null,
   addonOfferId: null,
   parentVariantId: null,
+  contents: null,
   ...over,
 });
 

@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import type { DashboardOrderClient, TenantScope } from '@cod/shared';
+import type { DashboardOrderClient, PackedUnits, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { CodOrderItemKind } from '../domain/rows';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -11,6 +11,7 @@ export interface CodOrderCopyLine {
   readonly productId: string | null;
   readonly quantity: number;
   readonly kind: CodOrderItemKind | null;
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /** What a duplicate copies of an order (D4110): its buyer, its lines, its number and the total it was placed at. */
@@ -52,7 +53,13 @@ export class CodOrderCopyReader {
       orderNumber: row.orderNumber,
       total: row.total,
       client: clientOf(row),
-      lines: lines.map(({ variantId, productId, quantity, kind }) => ({ variantId, productId, quantity, kind })),
+      lines: lines.map(({ variantId, productId, quantity, kind }) => ({
+        variantId,
+        productId,
+        quantity,
+        kind,
+        contents: null,
+      })),
     };
   }
 }

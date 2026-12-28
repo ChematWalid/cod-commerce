@@ -1,10 +1,10 @@
+import { cartLineKeyOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   addedUnitsOf,
   editedCartOf,
   itemsOf,
   lineChangesOf,
-  lineKeyOf,
   quantitiesOf,
   quoteRequestOf,
   stockChangeOf,
@@ -27,10 +27,10 @@ describe('the edit cart (D4302, #353)', () => {
   it('keeps a gift, and add-ons of one offer under two parents, apart from a cart line of the same variant', () => {
     // Act
     const keys = [
-      lineKeyOf(line),
-      lineKeyOf({ ...line, giftOfferId: '501' }),
-      lineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '8' }),
-      lineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '9' }),
+      cartLineKeyOf(line),
+      cartLineKeyOf({ ...line, giftOfferId: '501' }),
+      cartLineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '8' }),
+      cartLineKeyOf({ ...line, addonOfferId: '502', parentVariantId: '9' }),
     ];
 
     // Assert
@@ -192,7 +192,7 @@ describe('the edit cart (D4302, #353)', () => {
     const items = itemsOf(lines);
 
     // Assert
-    expect(targets.map(lineKeyOf)).toEqual(['cart:7', 'gift:501:7', 'addon:502:8:7']);
+    expect(targets.map(cartLineKeyOf)).toEqual(['cart:7', 'gift:501:7', 'addon:502:8:7']);
     expect(targets[2]).toMatchObject({ parentVariantId: '7', unitPrice: 300, quantity: 1 });
     expect(items.map(({ kind, offerIds, originalUnitPrice }) => ({ kind, offerIds, originalUnitPrice }))).toEqual([
       { kind: 'cart', offerIds: ['500'], originalUnitPrice: 2_500 },

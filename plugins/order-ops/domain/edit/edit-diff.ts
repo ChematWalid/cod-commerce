@@ -29,6 +29,7 @@ export interface EditSnapshot {
   readonly shipping: number;
   readonly shippingSource: ShippingPriceSource;
   readonly quantities: ReadonlyMap<string, number>;
+  readonly packs: ReadonlyMap<string, number>;
   readonly buyer: EditBuyer;
 }
 
@@ -71,7 +72,9 @@ export function qtyChangesOf(before: ReadonlyMap<string, number>, after: Readonl
 /** The fields `after` changes from `before`, in {@link EDIT_FIELDS} order; unchanged ones are left out. */
 export function changedFieldsOf(before: EditSnapshot, after: EditSnapshot): string[] {
   const fields: string[] = [];
-  if (qtyChangesOf(before.quantities, after.quantities).length > 0) fields.push(EDIT_FIELDS.items);
+  const changesItems =
+    qtyChangesOf(before.quantities, after.quantities).length > 0 || qtyChangesOf(before.packs, after.packs).length > 0;
+  if (changesItems) fields.push(EDIT_FIELDS.items);
   for (const [key, field] of BUYER_FIELDS) if (before.buyer[key] !== after.buyer[key]) fields.push(field);
   if (before.shippingSource !== after.shippingSource) fields.push(EDIT_FIELDS.shippingSource);
   if (before.shipping !== after.shipping) fields.push(EDIT_FIELDS.shipping);
