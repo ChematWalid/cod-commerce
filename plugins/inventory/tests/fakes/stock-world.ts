@@ -4,6 +4,7 @@ import { CountStockService } from '../../application/count-stock.service';
 import { MovementRecorder } from '../../application/movement-recorder.service';
 import { StockItemViews } from '../../application/stock-item-views';
 import { StockItemWriter } from '../../application/stock-item-writer';
+import { damagedAfter, totalAfter } from '../../domain/movement';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
   StockActivity,
@@ -114,7 +115,7 @@ export class StockWorld {
         levelsOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, this.rowOf(id)]))),
         variantOf: (_scope, id) => Promise.resolve({ productId: '1', isCounted: this.rowOf(id).isCounted }),
         change: (_scope, id, change) => {
-          this.rowOf(id).onHand += change;
+          this.rowOf(id).onHand = totalAfter(this.rowOf(id).onHand, change);
           return Promise.resolve();
         },
       },
@@ -152,7 +153,7 @@ export class StockWorld {
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
         changeDamaged: (_scope, { variantId }, change) => {
           const { id, damagedQty } = this.itemOf(variantId);
-          this.changeItem(id, { damagedQty: damagedQty + change });
+          this.changeItem(id, { damagedQty: damagedAfter(damagedQty, change) });
           return Promise.resolve();
         },
       },

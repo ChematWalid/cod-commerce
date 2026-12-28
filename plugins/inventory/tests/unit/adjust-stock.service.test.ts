@@ -1,6 +1,7 @@
-import { ACTIVITY_ACTIONS as A } from '@cod/shared';
+import { ACTIVITY_ACTIONS as A, STOCK_TOTAL_MAX } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NotEnoughOnShelfError, StockItemNotFoundError } from '../../domain/errors';
+import { NotEnoughOnShelfError, StockItemNotFoundError, StockTotalTooLargeError } from '../../domain/errors';
+import { damagedAfter } from '../../domain/movement';
 import { StockWorld } from '../fakes/stock-world';
 
 describe('adjusting stock', () => {
@@ -55,6 +56,23 @@ describe('adjusting stock', () => {
     expect(world.shelf.get(variantId)?.onHand).toBe(-3);
   });
 
+  it('refuses a shelf or a damaged total the database cannot hold', async () => {
+    world.shelf.set(variantId, { onHand: STOCK_TOTAL_MAX, allocated: 0, isCounted: true });
+
+    await expect(world.adjust(itemId, { delta: 1, reason: 'correction' })).rejects.toBeInstanceOf(
+      StockTotalTooLargeError,
+    );
+    expect(() => damagedAfter(STOCK_TOTAL_MAX, 1)).toThrow(StockTotalTooLargeError);
+  });
+
+  it('counts again from 0 after a stop with a movement of no units', async () => {
+    await world.stop(itemId);
+
+    await world.add({ variantId, quantity: 0 });
+
+    expect(world.told()).toEqual([['stock_count', 'shelf', 'none', 0]]);
+  });
+
   it('names the reason in the activity entry', async () => {
     await world.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
 
@@ -76,7 +94,9 @@ describe('adjusting stock', () => {
     await world.add({ variantId, quantity: 9 });
     expect(world.itemOf(variantId)).toMatchObject({ id: itemId, damagedQty: 0, unitCost: 900 });
     expect(world.shelf.get(variantId)?.onHand).toBe(9);
-    expect(world.told()).toEqual([['received', 'shelf', 'in', 9]]);
+    expect(world.told()).toEqual([['stock_count', 'shelf', 'in', 9]]);
+    expect(world.movements[0]?.note).toBeNull();
+    expect(world.activities.at(-1)).toMatchObject({ action: A.STOCK_ADJUSTED, reason: 'stock_count' });
   });
 
   it('finds no item under an unknown id', async () => {

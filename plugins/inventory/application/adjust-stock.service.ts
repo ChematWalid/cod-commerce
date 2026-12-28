@@ -19,12 +19,7 @@ export class AdjustStockService {
     for (const movement of movementsOfAdjustment(adjustment)) {
       await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null });
     }
-    await this.ports.activity.record(caller, {
-      action: ACTIVITY_ACTIONS.STOCK_ADJUSTED,
-      variant,
-      summary: `Stock adjusted: ${variant.name}`,
-      reason: adjustment.reason,
-    });
+    await this.writer.adjusted(caller, variant, adjustment.reason);
     return variant.variantId;
   }
 

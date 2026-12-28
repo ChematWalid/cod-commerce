@@ -5,6 +5,7 @@
     "inventory-pack-not-counted": "ليس للباقة مخزون خاص بها. عدّوا المنتجات التي بداخلها.",
     "inventory-not-enough-on-shelf": "لا يوجد هذا العدد من الوحدات على الرف.",
     "inventory-not-enough-damaged": "لا يوجد هذا العدد من الوحدات التالفة.",
+    "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
     "inventory-conflict": "يغيّر شخص آخر هذا المخزون الآن. أعيدوا المحاولة."
   }
 }

@@ -1,5 +1,5 @@
-import { STOCK_ITEM_NAME_MAX, type StockReason } from '@cod/shared';
-import { DamagedBelowZeroError, MovementNotAllowedError } from './errors';
+import { STOCK_ITEM_NAME_MAX, STOCK_TOTAL_MAX, type StockReason } from '@cod/shared';
+import { DamagedBelowZeroError, MovementNotAllowedError, StockTotalTooLargeError } from './errors';
 import type { Movement, StockBucket, StockDirection } from './movement-types';
 
 type AllowedDirections = Partial<Readonly<Record<StockBucket, readonly StockDirection[]>>>;
@@ -55,8 +55,14 @@ export const shelfChangeOf = (movement: Movement): number =>
 export const damagedChangeOf = (movement: Movement): number =>
   movement.bucket === 'damaged' ? signedQuantity(movement) : 0;
 
+export function totalAfter(total: number, change: number): number {
+  const after = total + change;
+  if (after > STOCK_TOTAL_MAX) throw new StockTotalTooLargeError();
+  return after;
+}
+
 export function damagedAfter(damaged: number, change: number): number {
-  const after = damaged + change;
+  const after = totalAfter(damaged, change);
   if (after < 0) throw new DamagedBelowZeroError(damaged, change);
   return after;
 }

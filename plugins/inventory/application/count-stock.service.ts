@@ -5,6 +5,9 @@ import type { StockCaller, StockDeskPorts, StockVariant } from '../domain/ports/
 import { lockCountedItem } from './counted-item';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 
+const FIRST_COUNT = { startsAs: 'received', note: FIRST_COUNT_NOTE } as const;
+const COUNT_AGAIN = { startsAs: 'stock_count' } as const;
+
 export class CountStockService {
   constructor(
     private readonly ports: StockDeskPorts,
@@ -17,14 +20,15 @@ export class CountStockService {
     await this.lockProducts(caller, await this.countableVariants(caller, variantIds));
     const variants = await this.countableVariants(caller, variantIds);
     const counted = await shelf.lock(caller.scope, variantIds);
-    if (counted.size < variants.size) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
     const known = new Map((await items.ofVariants(caller, variantIds)).map((item) => [item.variantId, item]));
+    const starting = variantIds.filter((variantId) => !counted.has(variantId) || !known.has(variantId));
+    if (starting.length > 0) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
 
     for (const { variantId, ...goods } of rows) {
       const variant = variantIn(variants, variantId);
-      const item = counted.has(variantId) ? known.get(variantId) : undefined;
-      if (item === undefined) await this.start(caller, variant, goods);
-      else await this.writer.write(caller, { item, variant }, goods);
+      const item = known.get(variantId);
+      if (item !== undefined && counted.has(variantId)) await this.writer.write(caller, { item, variant }, goods);
+      else await this.start(caller, variant, { ...goods, ...(item === undefined ? FIRST_COUNT : COUNT_AGAIN) });
     }
   }
 
@@ -37,7 +41,7 @@ export class CountStockService {
   private async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {
     await this.ports.shelf.startCounting(caller.scope, variant.variantId);
     const item = await this.ports.items.startCounting(caller, variant);
-    await this.writer.write(caller, { item, variant }, { ...goods, isFirstCount: true, note: FIRST_COUNT_NOTE });
+    await this.writer.write(caller, { item, variant }, goods);
   }
 
   private async countableVariants(

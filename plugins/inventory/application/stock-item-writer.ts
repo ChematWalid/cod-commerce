@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS } from '@cod/shared';
+import { ACTIVITY_ACTIONS, type StockReason } from '@cod/shared';
 import type { Movement } from '../domain/movement-types';
 import type { StockCaller, StockDeskPorts, StockItem, StockVariant } from '../domain/ports/stock-desk.port';
 import type { MovementRecorder } from './movement-recorder.service';
@@ -13,7 +13,7 @@ export interface GoodsReceived {
   readonly price?: number;
   readonly lowQuantity?: number | null;
   readonly note?: string;
-  readonly isFirstCount?: boolean;
+  readonly startsAs?: 'received' | 'stock_count';
 }
 
 export class StockItemWriter {
@@ -37,6 +37,12 @@ export class StockItemWriter {
     if (movement.reason === 'received') {
       await this.log(caller, counted, ACTIVITY_ACTIONS.STOCK_ADDED, 'Stock added');
     }
+    if (movement.reason === 'stock_count') await this.adjusted(caller, counted.variant, movement.reason);
+  }
+
+  adjusted(caller: StockCaller, variant: StockVariant, reason: StockReason): Promise<void> {
+    const action = ACTIVITY_ACTIONS.STOCK_ADJUSTED;
+    return this.ports.activity.record(caller, { action, variant, summary: `Stock adjusted: ${variant.name}`, reason });
   }
 
   async record(
@@ -81,9 +87,9 @@ export class StockItemWriter {
   }
 }
 
-function movementOf({ quantity, isFirstCount }: GoodsReceived, isPriceChanged: boolean): Movement | null {
+function movementOf({ quantity, startsAs }: GoodsReceived, isPriceChanged: boolean): Movement | null {
   const bucket = 'shelf';
-  if (quantity > 0) return { reason: 'received', bucket, direction: 'in', quantity };
-  if (isFirstCount === true) return { reason: 'received', bucket, direction: 'none', quantity: 0 };
+  if (quantity > 0) return { reason: startsAs ?? 'received', bucket, direction: 'in', quantity };
+  if (startsAs !== undefined) return { reason: startsAs, bucket, direction: 'none', quantity: 0 };
   return isPriceChanged ? { reason: 'price_change', bucket, direction: 'none', quantity: 0 } : null;
 }

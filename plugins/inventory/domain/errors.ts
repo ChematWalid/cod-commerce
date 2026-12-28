@@ -57,6 +57,14 @@ export class NotEnoughOnShelfError extends DomainError {
   }
 }
 
+export class StockTotalTooLargeError extends DomainError {
+  readonly code = C.TOTAL_TOO_LARGE;
+
+  constructor() {
+    super('The units would be more than can be counted');
+  }
+}
+
 export class StockConflictError extends DomainError {
   readonly code = C.CONFLICT;
 

@@ -12,6 +12,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.PACK_NOT_COUNTED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_ENOUGH_ON_SHELF, HttpStatus.CONFLICT],
   [C.NOT_ENOUGH_DAMAGED, HttpStatus.CONFLICT],
+  [C.TOTAL_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CONFLICT, HttpStatus.CONFLICT],
 ]);
 

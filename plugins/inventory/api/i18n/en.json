@@ -5,6 +5,7 @@
     "inventory-pack-not-counted": "A pack has no stock of its own. Count the products in it.",
     "inventory-not-enough-on-shelf": "There are not that many units on the shelf.",
     "inventory-not-enough-damaged": "There are not that many damaged units.",
+    "inventory-total-too-large": "That is more units than can be counted.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

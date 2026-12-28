@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { GlobalFlag } from '@vendure/common/lib/generated-types';
 import { ProductVariant, ProductVariantService, StockLevel, TransactionalConnection } from '@vendure/core';
 import { In } from 'typeorm';
+import { totalAfter } from '../domain/movement';
 import type { ShelfVariant } from '../domain/ports/movement-recorder.port';
 import type { CountedShelf, StockLevels } from '../domain/ports/stock-desk.port';
 import { contextOf } from './scope-context';
@@ -64,6 +65,8 @@ export class VendureShelf implements CountedShelf {
 
   async change(scope: TenantScope, variantId: string, change: number): Promise<void> {
     const levels = this.connection.getRepository(contextOf(scope), StockLevel);
+    const { stockOnHand } = await levels.findOneByOrFail({ productVariantId: variantId });
+    totalAfter(stockOnHand, change);
     const { affected } = await levels.increment({ productVariantId: variantId }, 'stockOnHand', change);
     if (affected !== 1) throw new Error(`variant ${variantId} has ${String(affected)} stock rows`);
   }
