@@ -5,6 +5,7 @@ import {
   type CodOrderListEntry,
   type CodOrderListQuery,
   CodOrderStoreRefusedError,
+  StockWarningsRefusedError,
   decodeCodOrderCursor,
 } from '../../domain/cod-order-list';
 import type { CodOrderCaller, CodOrderStoreChannel } from '../../domain/cod-order-reach';
@@ -156,8 +157,8 @@ describe('the filtered order list pages (D4201)', () => {
     const query = orderListQuerySchema.parse({ stock: 'short', storeIds });
     const request = { caller: { ...caller, stockWarningChannelIds: channelIds }, query, now: NOW };
 
-    await expect(serviceOver(orders).page(CTX, request)).rejects.toThrow(CodOrderStoreRefusedError);
-    await expect(serviceOver(orders).countUpTo(CTX, request, 5)).rejects.toThrow(CodOrderStoreRefusedError);
+    await expect(serviceOver(orders).page(CTX, request)).rejects.toThrow(StockWarningsRefusedError);
+    await expect(serviceOver(orders).countUpTo(CTX, request, 5)).rejects.toThrow(StockWarningsRefusedError);
     expect(orders.queries).toHaveLength(0);
   });
 

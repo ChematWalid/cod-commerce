@@ -63,7 +63,7 @@ short_filter_api() {
   step "$f" "Both orders are listed" GET "$SHORT_LIST" - 200 \
     "['${IDS[first]}','${IDS[second]}'].every((id)=>b.items.some((order)=>order.id===id))"
   as_short_member
-  step "$f" "A member without the key: 403" GET "$SHORT_LIST" - 403 'b.code==="order-ops.list-store-refused"'
+  step "$f" "A member without the key: 403" GET "$SHORT_LIST" - 403 'b.code==="order-ops.list-stock-refused"'
   step "$f" "Their export with the same filter: 403" POST /orders/export \
     "{\"storeId\":\"$demo_store\",\"scope\":\"all\",\"template\":\"delivery-sheet\",\"format\":\"csv\",\"query\":{\"tab\":\"all\",\"stock\":\"short\"}}" 403
   as_other_business

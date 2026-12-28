@@ -2100,6 +2100,10 @@ msgid "order-ops.export-too-many-rows"
 msgstr "Too many orders to export at once. Narrow the filters and try again."
 
 #. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "You cannot see which orders are short on stock. Remove that filter to see the orders."
+
+#. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "You cannot export the orders of this store."
 

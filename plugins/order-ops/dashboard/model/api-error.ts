@@ -53,6 +53,7 @@ export const SHOWN_ERROR_CODES = [
   // What an export can refuse with.
   'order-ops.export-too-many-rows',
   'order-ops.list-store-refused',
+  'order-ops.list-stock-refused',
 ] as const;
 
 /** A pre-confirm check refused the confirm; the server's sentence says why. */

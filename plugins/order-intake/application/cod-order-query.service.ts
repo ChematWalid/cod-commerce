@@ -167,8 +167,9 @@ export class CodOrderQueryService {
     ctx: OperationContext,
     { caller, query }: CodOrderListPageRequest,
   ): Promise<CodOrderListScope | undefined> {
-    const reader = query.stock === undefined ? caller : seeingStockWarnings(caller);
     const stores = await this.ports.stores.storeChannelsOf(ctx, caller.businessId);
-    return codOrderScopeOf(reader, stores, query.storeIds);
+    const scope = codOrderScopeOf(caller, stores, query.storeIds);
+    if (query.stock === undefined) return scope;
+    return codOrderScopeOf(seeingStockWarnings(caller, stores, query.storeIds), stores, query.storeIds);
   }
 }

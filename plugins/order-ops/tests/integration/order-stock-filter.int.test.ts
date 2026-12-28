@@ -19,7 +19,7 @@ const dispatch = orderDispatchKit(suite, kit);
 const { confirmedOf, recount } = dispatchStockKit(suite, kit, dispatch);
 
 const SHORT_LIST = '/orders?tab=all&stock=short&limit=100';
-const REFUSED = [403, 'order-ops.list-store-refused'];
+const REFUSED = [403, 'order-ops.list-stock-refused'];
 const WITHOUT_WARNINGS: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
 const DELIVERED = 5_000;
 const OPEN = 3_000;

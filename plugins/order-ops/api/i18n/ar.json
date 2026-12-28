@@ -48,6 +48,7 @@
     "order-ops-discount-permission-required": "تغيير سعر التوصيل يتطلب صلاحية تغيير أسعار الطلبات.",
     "order-ops-client-history-refused": "لا يمكن عرض سجل المشتري لهذا الطلب.",
     "order-ops-list-store-refused": "لا يمكنك الاطلاع على طلبات هذا المتجر.",
+    "order-ops-list-stock-refused": "لا يمكنك معرفة الطلبات التي مخزونها غير كافٍ. أزل عامل التصفية هذا لعرض الطلبات.",
     "order-ops-list-cursor-invalid": "رابط هذه الصفحة لم يعد صالحاً. عد إلى الصفحة الأولى.",
     "order-ops-list-filter-invalid": "لا يمكن تطبيق أحد عوامل التصفية.",
     "order-ops-export-too-many-rows": "هذا التصدير يجد أكثر من 20000 طلب. ضيّق عوامل التصفية وحاول مرة أخرى.",

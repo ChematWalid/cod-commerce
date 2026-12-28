@@ -2100,6 +2100,10 @@ msgid "order-ops.export-too-many-rows"
 msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
 
 #. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "لا يمكنك معرفة الطلبات التي مخزونها غير كافٍ. أزل عامل التصفية هذا لعرض الطلبات."
+
+#. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "لا يمكنك تصدير طلبات هذا المتجر."
 
