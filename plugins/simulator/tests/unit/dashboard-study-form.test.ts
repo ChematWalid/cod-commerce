@@ -1,13 +1,7 @@
-import { calculateStudy, STUDY_NAME_MAX, studyNameSchema } from '@cod/shared';
+import { calculateStudy } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { actionsFor } from '../../dashboard/model/actions';
-import {
-  draftOfDefaults,
-  draftOfInputs,
-  fittedName,
-  readStudy,
-  type StudyDraft,
-} from '../../dashboard/model/study-form';
+import { draftOf, readStudy, type StudyDraft } from '../../dashboard/model/study-form';
 
 const typed: StudyDraft = {
   buyPrice: '1000',
@@ -68,33 +62,25 @@ describe('the study form', () => {
   });
 
   it('starts a new study from the defaults, leaving the rest empty', () => {
-    const draft = draftOfDefaults({ returnFee: 200, codFee: 0, usdRate: null });
+    const draft = draftOf({ returnFee: 200, codFee: 0, usdRate: null });
 
     expect(draft).toMatchObject({ returnFee: '200', codFee: '0', usdRate: '', buyPrice: '' });
-    expect(draftOfDefaults({ returnFee: 200, codFee: 0, usdRate: 250.5 }).usdRate).toBe('250.5');
+    expect(draftOf({ returnFee: 200, codFee: 0, usdRate: 250.5 }).usdRate).toBe('250.5');
   });
 
   it('reopens saved inputs as they were saved', () => {
     const { inputs } = read({ deliveryFeeDifference: '-100', usdRate: '250.55' });
 
-    expect(inputs && readStudy(draftOfInputs(inputs)).inputs).toEqual(inputs);
-  });
-
-  it('cuts a copy name to what a study may be called, without splitting a character', () => {
-    const name = fittedName(`${'x'.repeat(STUDY_NAME_MAX - 1)}😀 tail`);
-
-    expect(studyNameSchema.safeParse(name).success).toBe(true);
-    expect(name).toBe('x'.repeat(STUDY_NAME_MAX - 1));
+    expect(inputs && readStudy(draftOf(inputs)).inputs).toEqual(inputs);
   });
 });
 
 describe('what a member may do with studies', () => {
   const allowed = (...keys: string[]) => actionsFor(new Set(keys));
 
-  it('needs view and manage to duplicate, and its own key to delete', () => {
-    expect(allowed('finance.study.view')).toEqual({ save: false, duplicate: false, remove: false });
-    expect(allowed('finance.study.manage')).toEqual({ save: true, duplicate: false, remove: false });
-    expect(allowed('finance.study.view', 'finance.study.manage')).toMatchObject({ duplicate: true, remove: false });
-    expect(allowed('finance.study.delete')).toMatchObject({ save: false, remove: true });
+  it('needs manage to save or copy, and its own key to delete', () => {
+    expect(allowed('finance.study.view')).toEqual({ save: false, remove: false });
+    expect(allowed('finance.study.manage')).toEqual({ save: true, remove: false });
+    expect(allowed('finance.study.delete')).toEqual({ save: false, remove: true });
   });
 });

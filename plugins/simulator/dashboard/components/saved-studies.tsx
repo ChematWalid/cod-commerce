@@ -1,10 +1,10 @@
 import { LoadError, LoadingRows, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import type { StudyView } from '@cod/shared';
+import { cutToLength, STUDY_NAME_MAX, type StudyView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { useStudyChanges } from '../hooks/use-study-changes';
 import type { StudyActions } from '../model/actions';
-import { draftOfDefaults, draftOfInputs, fittedName } from '../model/study-form';
+import { draftOf } from '../model/study-form';
 import type { useStudies, useStudyDefaults } from '../queries';
 import type { EditedStudy } from './study-editor';
 import { StudyList } from './study-list';
@@ -26,7 +26,7 @@ function NewStudy({ defaults, onEdit }: Pick<SavedStudiesProps, 'defaults' | 'on
         className="justify-self-start"
         disabled={defaults.data === undefined}
         onClick={() => {
-          if (defaults.data) onEdit({ id: null, name: '', draft: draftOfDefaults(defaults.data) });
+          if (defaults.data) onEdit({ id: null, name: '', draft: draftOf(defaults.data) });
         }}
       >
         {i18n._('simulator.new')}
@@ -59,10 +59,10 @@ export function SavedStudies(props: SavedStudiesProps): ReactNode {
           actions={actions}
           busy={changes.pending}
           onOpen={({ id, name, inputs }) => {
-            onEdit({ id, name, draft: draftOfInputs(inputs) });
+            onEdit({ id, name, draft: draftOf(inputs) });
           }}
           onDuplicate={({ id, name }) => {
-            changes.duplicate(id, fittedName(i18n._('simulator.copy-name', { name })));
+            changes.duplicate(id, cutToLength(i18n._('simulator.copy-name', { name }), STUDY_NAME_MAX));
           }}
           onDelete={onDelete}
         />

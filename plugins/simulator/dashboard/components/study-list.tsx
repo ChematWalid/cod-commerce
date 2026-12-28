@@ -52,7 +52,7 @@ function StudyRow({ study, actions, busy, onOpen, onDuplicate, onDelete }: RowPr
         >
           {i18n._('simulator.open')}
         </TapButton>
-        {actions.duplicate && (
+        {actions.save && (
           <TapButton
             variant="outline"
             disabled={busy}

@@ -1,4 +1,4 @@
-import { STUDY_NAME_MAX, type StudyDefaults, type StudyInputs, studyInputsSchema, toAsciiDigits } from '@cod/shared';
+import { type StudyInputs, studyInputsSchema, toAsciiDigits } from '@cod/shared';
 
 export type StudyField = keyof StudyInputs;
 export type StudyDraft = Readonly<Record<StudyField, string>>;
@@ -76,18 +76,5 @@ export function readStudy(draft: StudyDraft): StudyReading {
   return { inputs: Object.fromEntries(values) as StudyInputs, problems };
 }
 
-const draftOf = (values: Partial<Record<StudyField, number | null>>): StudyDraft =>
+export const draftOf = (values: Partial<Record<StudyField, number | null>>): StudyDraft =>
   Object.fromEntries(FIELD_NAMES.map((field) => [field, String(values[field] ?? '')])) as StudyDraft;
-
-export const draftOfInputs = (inputs: StudyInputs): StudyDraft => draftOf(inputs);
-
-export const draftOfDefaults = (defaults: StudyDefaults): StudyDraft => draftOf(defaults);
-
-export function fittedName(name: string): string {
-  let fitted = '';
-  for (const character of name) {
-    if (fitted.length + character.length > STUDY_NAME_MAX) break;
-    fitted += character;
-  }
-  return fitted.trim();
-}
