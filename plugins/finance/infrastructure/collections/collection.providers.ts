@@ -1,4 +1,3 @@
-import { ParcelEndIds } from '@cod/plugin-tracking';
 import type { Provider } from '@nestjs/common';
 import { CollectionListService } from '../../application/collections/collection-list.service';
 import type { CollectionPorts } from '../../application/collections/collection-ports';
@@ -17,6 +16,7 @@ import { CollectionRecordedOutbox } from './collection-recorded.outbox';
 import { OtelCollectionSignals } from './collection.signals';
 import { CollectionsRepository } from './collections.repository';
 import { HeldCashAdapter } from './held-cash.adapter';
+import { ParcelEndsAdapter } from './parcel-ends.adapter';
 
 const COLLECTION_PORTS = Symbol('CollectionPorts');
 
@@ -48,6 +48,7 @@ export const COLLECTION_PROVIDERS: Provider[] = [
   CollectionsRepository,
   CollectionRecordedOutbox,
   OtelCollectionSignals,
+  ParcelEndsAdapter,
   {
     provide: COLLECTION_PORTS,
     useFactory: (...ports: Ports): CollectionPorts => {
@@ -57,7 +58,7 @@ export const COLLECTION_PROVIDERS: Provider[] = [
     },
     inject: [
       HeldCashAdapter,
-      ParcelEndIds,
+      ParcelEndsAdapter,
       CollectionsRepository,
       CollectionRecordedOutbox,
       OtelCollectionSignals,

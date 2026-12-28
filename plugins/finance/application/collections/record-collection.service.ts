@@ -1,4 +1,4 @@
-import { cashOf, coveredAmong } from '../../domain/collections/coverage';
+import { cashOf } from '../../domain/collections/coverage';
 import { type DifferenceLine, explained } from '../../domain/collections/difference';
 import { chargesTaken } from '../../domain/collections/settled-charges';
 import type { FinanceCaller } from '../../domain/finance-caller';
@@ -28,10 +28,10 @@ export class RecordCollectionService {
   private async saved(caller: FinanceCaller, payout: Payout): Promise<string> {
     const { carrierAccountId, walletId, heldKey, amount, differences = [], note } = payout;
     const leftOut = new Set(payout.leaveOutOrderIds);
-    const held = await lockHeldAsRead(this.ports, caller.scope, { carrierAccountId, heldKey, leftOut });
-    const orders = coveredAmong(held.orders, ({ id }) => !leftOut.has(id));
+    const read = { carrierAccountId, heldKey, isIncluded: ({ id }: { id: string }) => !leftOut.has(id) };
+    const { orders, open } = await lockHeldAsRead(this.ports, caller.scope, read);
     const coveredAmount = cashOf(orders);
-    const charges = chargesTaken({ open: held.open, covered: coveredAmount, asked: payout.charges });
+    const charges = chargesTaken({ open, covered: coveredAmount, asked: payout.charges });
     const expectedAmount = coveredAmount - charges;
     const receivedAmount = amount ?? expectedAmount;
     const difference = receivedAmount - expectedAmount;

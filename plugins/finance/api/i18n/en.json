@@ -18,6 +18,7 @@
     "finance-held-changed": "What this delivery company holds changed while you were here. Check the new amounts and save again.",
     "finance-charges-out-of-range": "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect.",
     "finance-difference-unexplained": "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid.",
+    "finance-parcel-end-unknown": "It is not known how the parcel of one order ended. Leave that order out and save again.",
     "finance-nothing-to-collect": "There is nothing to record: no order, no charge and no money.",
     "finance-opening-balance-recorded": "This delivery company already has an opening balance. Undo it first to record another one.",
     "finance-collection-not-found": "This payout was not found.",

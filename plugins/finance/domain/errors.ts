@@ -152,6 +152,16 @@ export class HeldChangedError extends DetailedError {
   }
 }
 
+export class ParcelEndUnknownError extends DetailedError {
+  readonly code = C.PARCEL_END_UNKNOWN;
+  readonly details: { readonly order: { readonly id: string; readonly orderNumber: string | null } };
+
+  constructor({ id, orderNumber }: { readonly id: string; readonly orderNumber: string | null }) {
+    super(`The history of the parcel of order ${id} does not tell how it ended`);
+    this.details = { order: { id, orderNumber } };
+  }
+}
+
 export class ChargesOutOfRangeError extends DomainError {
   readonly code = C.CHARGES_OUT_OF_RANGE;
 

@@ -69,6 +69,17 @@ describe('the signals of payouts', () => {
     expect(lines).toEqual([{ event: 'finance.collection.held-changed', businessId: '9', carrierAccountId: '8' }]);
   });
 
+  it('count and log the order whose end is not known, by its id', () => {
+    vi.spyOn(Logger, 'warn').mockImplementation((line) => {
+      lines.push(JSON.parse(line));
+    });
+
+    booted().signals.parcelEndUnknown(SCOPE, '7');
+
+    expect(added).toEqual([['finance_collections_total', 1, { outcome: 'parcel-end-unknown' }]]);
+    expect(lines).toEqual([{ event: 'finance.collection.parcel-end-unknown', businessId: '9', codOrderId: '7' }]);
+  });
+
   it('hand the answer and the failure of traced work through', async () => {
     const { signals } = booted();
 

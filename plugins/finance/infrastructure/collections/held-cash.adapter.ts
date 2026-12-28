@@ -10,6 +10,7 @@ import type {
   HeldTotals,
   HeldWindow,
   LockedHeld,
+  OrderWithoutEnd,
 } from '../../domain/ports/held-cash.port';
 
 @Injectable()
@@ -37,8 +38,19 @@ export class HeldCashAdapter implements HeldCash {
     return this.reader.disputedAmong(scope, await this.parcels.disputedOrders(scope, carrierAccountId));
   }
 
-  heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly string[]> {
+  heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly OrderWithoutEnd[]> {
     return this.reader.heldWithoutEnd(scope, carrierAccountId);
+  }
+
+  async uncollectable(scope: TenantScope, carrierAccountId?: string): Promise<readonly OrderWithoutEnd[]> {
+    const orders = await this.reader.heldWithoutEnd(scope, carrierAccountId);
+    const ended = new Set(
+      await this.parcels.endedOrders(
+        scope,
+        orders.map(({ id }) => id),
+      ),
+    );
+    return orders.filter(({ id }) => !ended.has(id));
   }
 
   async lockAllHeld(tx: TenantScope, carrierAccountId: string): Promise<LockedHeld> {

@@ -71,6 +71,17 @@ describe('what a carrier holds', () => {
     expect(await cashOf(carrier)).toMatchObject({ held: '4500', disputed: { amount: '2000', orderCount: 1 } });
   });
 
+  it('tells an order without an ended parcel apart, which no payout covers', async () => {
+    const carrier = await newCarrier();
+    const id = await order(a(), carrier, 1_000, DELIVERED.replace('"endId" = 1', '"endId" = NULL'));
+    await order(a(), carrier, 2_000);
+    const uncollectable = { amount: '1000', orderCount: 1 };
+
+    expect(await cashOf(carrier)).toMatchObject({ held: '3000', uncollectable, balance: '2000' });
+    expect(await ordersOf(carrier)).toMatchObject({ uncollectable, rows: [{ id, isCollectable: false }, {}] });
+    expect(await collected(carrier)).toMatchObject({ coveredAmount: 2_000, difference: 0 });
+  });
+
   it('comes page by page with the sum of all', async () => {
     const carrier = await newCarrier();
     const ids = [await order(a(), carrier, 1_000), await order(a(), carrier, 2_000)];

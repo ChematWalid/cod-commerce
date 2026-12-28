@@ -8,6 +8,7 @@ export interface FakeHeld extends HeldOrder {
   readonly carrierAccountId: string;
   readonly payoutState: string | null;
   readonly isDisputed: boolean;
+  readonly hasEndedParcel: boolean;
 }
 
 const fingerprintOf = (orders: readonly HeldOrder[]): string =>
@@ -30,7 +31,16 @@ export function collectionWorld() {
   const deliver = (carrierAccountId: string, amount: number, change: Partial<FakeHeld> = {}): string => {
     const id = nextId();
     const plain = { storeId: '5', orderNumber: `N${id}`, endedAt: new Date('2026-12-10T10:00:00Z'), endId: `9${id}` };
-    orders.set(id, { id, carrierAccountId, amount, ...plain, payoutState: null, isDisputed: false, ...change });
+    orders.set(id, {
+      id,
+      carrierAccountId,
+      amount,
+      ...plain,
+      payoutState: null,
+      isDisputed: false,
+      hasEndedParcel: true,
+      ...change,
+    });
     return id;
   };
   const heldOf = (carrierAccountId: string): FakeHeld[] =>
@@ -71,11 +81,15 @@ export function collectionWorld() {
             held.isDisputed && held.payoutState === null && (id ?? held.carrierAccountId) === held.carrierAccountId,
         ),
       ),
-    heldWithoutEnd: (_scope, id) =>
+    heldWithoutEnd: (_scope, id) => Promise.resolve(heldOf(id).filter(({ endId }) => endId === null)),
+    uncollectable: (_scope, id) =>
       Promise.resolve(
-        heldOf(id)
-          .filter(({ endId }) => endId === null)
-          .map((held) => held.id),
+        [...orders.values()].filter(
+          (held) =>
+            !held.hasEndedParcel &&
+            held.payoutState === null &&
+            (id ?? held.carrierAccountId) === held.carrierAccountId,
+        ),
       ),
     lockAllHeld: (_tx, id) => {
       steps.push('orders');
@@ -150,8 +164,9 @@ export function collectionWorld() {
       },
     },
     ends: {
-      endIdOf: (_tx, id) => {
+      endIdOf: (_tx, { id }) => {
         steps.push(`end ${id}`);
+        if (orders.get(id)?.hasEndedParcel === false) return Promise.resolve(null);
         change(id, { endId: `8${id}` });
         return Promise.resolve(`8${id}`);
       },
@@ -160,6 +175,7 @@ export function collectionWorld() {
     signals: {
       traced: (_step, work) => work(),
       done: (_tx, outcome) => Promise.resolve(void outcomes.push(outcome)),
+      parcelEndUnknown: () => undefined,
       heldChanged: () => void outcomes.push('held-changed'),
     },
   };

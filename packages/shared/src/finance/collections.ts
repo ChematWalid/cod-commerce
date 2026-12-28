@@ -79,6 +79,12 @@ export const heldOrdersQuerySchema = z.strictObject({
 
 export const collectionsQuerySchema = z.strictObject({ cursor: idSchema.optional(), limit });
 
+/** An amount as decimal text, whole DZD, and the orders it is the cash of. */
+export interface CashOfOrdersView {
+  readonly amount: string;
+  readonly orderCount: number;
+}
+
 /** What a carrier holds and is owed now; sums are decimal text, whole DZD. */
 export interface CarrierHeldView {
   readonly held: string;
@@ -87,6 +93,8 @@ export interface CarrierHeldView {
   readonly heldKey: string;
   /** What you owe the carrier; below 0 the carrier owes you. */
   readonly openCharges: string;
+  /** The part of `held` no payout covers yet: delivered orders without a parcel that ended. */
+  readonly uncollectable: CashOfOrdersView;
 }
 
 export interface CarrierCashView extends CarrierHeldView {
@@ -96,8 +104,8 @@ export interface CarrierCashView extends CarrierHeldView {
   /** When the oldest cash held was collected; null while none is. */
   readonly oldestAt: string | null;
   /** The part of `held` whose delivery the carrier contradicts. */
-  readonly disputed: { readonly amount: string; readonly orderCount: number };
-  /** `held` less `openCharges`: above 0 the carrier owes you. */
+  readonly disputed: CashOfOrdersView;
+  /** `held` less `uncollectable` and `openCharges`: above 0 the carrier owes you. */
   readonly balance: string;
   readonly paidToday: string;
   /** The latest payout that was not undone, an opening balance left out. */
@@ -116,6 +124,8 @@ export interface CarrierHeldOrderView {
   readonly endedAt: string;
   /** The carrier contradicts this delivery, so it will not pay for it now. */
   readonly suggestLeaveOut: boolean;
+  /** False when no payout covers it yet, since no parcel of it ended. */
+  readonly isCollectable: boolean;
 }
 
 export interface HeldOrdersView {
@@ -124,6 +134,8 @@ export interface HeldOrdersView {
   /** Of every order that matches, not of this page. */
   readonly amount: string;
   readonly orderCount: number;
+  /** The part of `amount` no payout covers yet. */
+  readonly uncollectable: CashOfOrdersView;
   /** What an opening balance of that day settles; without a day, all that is open. */
   readonly charges: string;
   /** Of everything held, whatever the day. */

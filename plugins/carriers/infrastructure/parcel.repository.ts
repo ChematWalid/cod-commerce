@@ -125,6 +125,18 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       .getCount();
   }
 
+  async endedOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly string[]> {
+    if (codOrderIds.length === 0) return [];
+    const ended = await tenantQuery(scope, this.parcels, 'parcel')
+      .select('parcel.codOrderId', 'codOrderId')
+      .andWhere(`parcel.state = 'dispatched' AND parcel.trackingStatus = ANY(:ends)`, {
+        ends: TERMINAL_TRACKING_STATUSES,
+      })
+      .andWhere('parcel.codOrderId = ANY(:codOrderIds)', { codOrderIds })
+      .getRawMany<{ codOrderId: string }>();
+    return ended.map(({ codOrderId }) => codOrderId);
+  }
+
   async disputedOrders(scope: TenantScope, carrierAccountId?: string): Promise<readonly string[]> {
     const disputed = tenantQuery(scope, this.parcels, 'parcel')
       .select('parcel.codOrderId', 'codOrderId')

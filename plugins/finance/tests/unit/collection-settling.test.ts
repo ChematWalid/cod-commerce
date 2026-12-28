@@ -44,6 +44,15 @@ describe('the opening balance of a carrier', () => {
     expect(state().open).toBe(0);
   });
 
+  it('asks how a parcel ended only for the orders from before the day', async () => {
+    const { deliver, open, steps } = desk();
+    const [old] = [deliver(2_000, { ...OLD, endId: null }), deliver(1_000, { endId: null })];
+
+    await open();
+
+    expect(steps.filter((step) => step.startsWith('end'))).toEqual([`end ${old}`]);
+  });
+
   it('is taken once, and again after an undo', async () => {
     const { deliver, open, undo } = desk();
     deliver(2_000, OLD);

@@ -132,7 +132,9 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 1_000, DELIVERED);
     const old = await seeded(carrier, 1_000, `${DELIVERED}, "endId" = NULL`);
 
-    expect(await reader().heldWithoutEnd(await scope(), carrier)).toEqual([old]);
+    const named = { id: old, carrierAccountId: carrier, amount: 1_000, endedAt: new Date('2026-12-10T10:00:00Z') };
+    expect(await reader().heldWithoutEnd(await scope(), carrier)).toMatchObject([named]);
+    expect(await reader().heldWithoutEnd(await scope())).toMatchObject([named]);
   });
 
   it('is on the road while a dispatched order has not ended, at what its courier collects', async () => {

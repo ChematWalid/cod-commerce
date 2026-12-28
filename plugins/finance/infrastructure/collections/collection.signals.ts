@@ -62,7 +62,15 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
     );
   }
 
-  private count(outcome: CollectionOutcome | 'held-changed'): void {
+  parcelEndUnknown({ businessId }: TenantScope, codOrderId: string): void {
+    this.count('parcel-end-unknown');
+    Logger.warn(
+      JSON.stringify({ event: 'finance.collection.parcel-end-unknown', businessId, codOrderId }),
+      LOG_CONTEXT,
+    );
+  }
+
+  private count(outcome: CollectionOutcome | 'held-changed' | 'parcel-end-unknown'): void {
     quietly(() => {
       this.collections ??= metrics
         .getMeter(FINANCE_METER_NAME)

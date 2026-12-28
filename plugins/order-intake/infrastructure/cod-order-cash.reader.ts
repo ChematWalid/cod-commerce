@@ -39,6 +39,10 @@ export interface DisputedHeldOrder {
   readonly amount: number;
 }
 
+export type HeldOrderWithoutEnd = Pick<HeldOrder, 'id' | 'orderNumber' | 'amount' | 'endedAt'> & {
+  readonly carrierAccountId: string;
+};
+
 export interface RoadCash {
   readonly amount: number;
   readonly orderCount: number;
@@ -114,13 +118,18 @@ export class CodOrderCashReader {
       .getRawMany<DisputedHeldOrder>();
   }
 
-  async heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly string[]> {
-    const rows = await this.ofCarrier(scope, carrierAccountId)
+  async heldWithoutEnd(scope: TenantScope, carrierAccountId?: string): Promise<readonly HeldOrderWithoutEnd[]> {
+    const held =
+      carrierAccountId === undefined ? heldQuery(scope, this.orders) : this.ofCarrier(scope, carrierAccountId);
+    return held
       .andWhere('held."endId" IS NULL')
       .select('held.id', 'id')
+      .addSelect('held."carrierAccountId"', 'carrierAccountId')
+      .addSelect('held."orderNumber"', 'orderNumber')
+      .addSelect(HELD_AMOUNT_SQL, 'amount')
+      .addSelect(HELD_ENDED_AT_SQL, 'endedAt')
       .orderBy('held.id', 'ASC')
-      .getRawMany<{ id: string }>();
-    return rows.map(({ id }) => id);
+      .getRawMany<HeldOrderWithoutEnd>();
   }
 
   async onTheRoad(scope: TenantScope): Promise<RoadCash> {

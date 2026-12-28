@@ -1,4 +1,4 @@
-import { cashOf, coveredAmong } from '../../domain/collections/coverage';
+import { cashOf } from '../../domain/collections/coverage';
 import { chargesBefore } from '../../domain/collections/settled-charges';
 import { OpeningBalanceRecordedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
@@ -27,11 +27,11 @@ export class OpeningBalanceService {
   ): Promise<string> {
     const { scope } = caller;
     const { collections, charges: entries } = this.ports;
-    const held = await lockHeldAsRead(this.ports, scope, { carrierAccountId, heldKey });
+    const isIncluded = ({ endedAt }: { endedAt: Date }) => endedAt < endedBefore;
+    const { orders, open } = await lockHeldAsRead(this.ports, scope, { carrierAccountId, heldKey, isIncluded });
     if (await collections.hasOpeningBalance(scope, carrierAccountId)) throw new OpeningBalanceRecordedError();
-    const orders = coveredAmong(held.orders, ({ endedAt }) => endedAt < endedBefore);
     const madeBefore = Number(await entries.openBefore(scope, carrierAccountId, endedBefore));
-    const [coveredAmount, charges] = [cashOf(orders), chargesBefore(madeBefore, held.open)];
+    const [coveredAmount, charges] = [cashOf(orders), chargesBefore(madeBefore, open)];
     const settled = coveredAmount - charges;
     return saveCollection(this.ports, caller, {
       ...{ carrierAccountId, walletId: null, orders, isOpeningBalance: true, note },

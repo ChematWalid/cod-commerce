@@ -166,6 +166,9 @@ describe('parcel repository (D5108, D5109, D5120)', () => {
 
     expect([...(await parcels().disputedOrders(scope))].sort()).toEqual(['901', '902']);
     expect(await parcels().disputedOrders(scope, ACCOUNT)).toEqual(['901']);
+    const asked = ['901', '903', '904', '905', '906', '907'];
+    expect([...(await parcels().endedOrders(scope, asked))].sort()).toEqual(['901', '903', '905']);
+    expect(await parcels().endedOrders(scope, [])).toEqual([]);
   });
 
   it('opens a dispatching parcel that no call has touched, and hides it from another business', async () => {

@@ -1,9 +1,9 @@
-import type { CarrierHeldView, TenantScope } from '@cod/shared';
-import { cashOf, type HeldOrder, heldKeyOf } from '../../domain/collections/coverage';
+import type { CarrierHeldView, CashOfOrdersView, TenantScope } from '@cod/shared';
+import { cashOf, coveredAmong, type CoveredOrder, type HeldOrder, heldKeyOf } from '../../domain/collections/coverage';
 import { HeldChangedError } from '../../domain/errors';
 import type { CollectionEvents, CollectionSignals } from '../../domain/ports/collection-events.port';
 import type { Collections } from '../../domain/ports/collections.port';
-import type { HeldCash, HeldTotals } from '../../domain/ports/held-cash.port';
+import type { HeldCash, HeldTotals, OrderWithoutEnd } from '../../domain/ports/held-cash.port';
 import type { ParcelEnds } from '../../domain/ports/parcel-ends.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
 import { type ChargePorts, requireCarrier } from '../charges/charge-ports';
@@ -20,23 +20,33 @@ export interface CollectionPorts extends Omit<ChargePorts, 'settings'> {
 export interface HeldAsRead {
   readonly carrierAccountId: string;
   readonly heldKey: string;
-  readonly leftOut?: ReadonlySet<string>;
+  readonly isIncluded: (order: Pick<HeldOrder, 'id' | 'endedAt'>) => boolean;
 }
 
-export const heldViewOf = ({ amount, orderCount, fingerprint }: HeldTotals, openCharges: bigint): CarrierHeldView => ({
+export const cashOfOrders = (orders: readonly Pick<HeldOrder, 'amount'>[]): CashOfOrdersView => ({
+  amount: String(cashOf(orders)),
+  orderCount: orders.length,
+});
+
+export const heldViewOf = (
+  { amount, orderCount, fingerprint }: HeldTotals,
+  openCharges: bigint,
+  uncollectable: readonly OrderWithoutEnd[],
+): CarrierHeldView => ({
   held: String(amount),
   orderCount,
   heldKey: heldKeyOf(fingerprint, openCharges),
   openCharges: String(openCharges),
+  uncollectable: cashOfOrders(uncollectable),
 });
 
 async function giveEndsTheirIds(
   { cash, ends }: CollectionPorts,
   tx: TenantScope,
-  { carrierAccountId, leftOut }: HeldAsRead,
+  { carrierAccountId, isIncluded }: HeldAsRead,
 ): Promise<void> {
-  for (const codOrderId of await cash.heldWithoutEnd(tx, carrierAccountId)) {
-    if (leftOut?.has(codOrderId) !== true) await ends.endIdOf(tx, codOrderId);
+  for (const order of await cash.heldWithoutEnd(tx, carrierAccountId)) {
+    if (isIncluded(order)) await ends.endIdOf(tx, order);
   }
 }
 
@@ -44,18 +54,18 @@ export async function lockHeldAsRead(
   ports: CollectionPorts,
   tx: TenantScope,
   read: HeldAsRead,
-): Promise<{ readonly orders: readonly HeldOrder[]; readonly open: number }> {
+): Promise<{ readonly orders: readonly CoveredOrder[]; readonly open: number }> {
   const { carriers, cash, lock, charges, signals } = ports;
-  const { carrierAccountId, heldKey } = read;
+  const { carrierAccountId, heldKey, isIncluded } = read;
   await requireCarrier(carriers, tx, carrierAccountId);
   await giveEndsTheirIds(ports, tx, read);
   const { orders, fingerprint } = await cash.lockAllHeld(tx, carrierAccountId);
   await lock.hold(tx, carrierAccountId);
   const open = await charges.open(tx, carrierAccountId);
-  const now = heldViewOf({ amount: cashOf(orders), orderCount: orders.length, fingerprint }, open);
-  if (now.heldKey !== heldKey) {
+  if (heldKeyOf(fingerprint, open) !== heldKey) {
     signals.heldChanged(tx, carrierAccountId);
-    throw new HeldChangedError(now);
+    const now = { amount: cashOf(orders), orderCount: orders.length, fingerprint };
+    throw new HeldChangedError(heldViewOf(now, open, await cash.uncollectable(tx, carrierAccountId)));
   }
-  return { orders, open: Number(open) };
+  return { orders: coveredAmong(orders, isIncluded), open: Number(open) };
 }

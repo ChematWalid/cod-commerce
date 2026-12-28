@@ -218,11 +218,13 @@ describe('recording what a carrier paid', () => {
     expect(covered.get(id)?.orders.map(({ endId }) => endId)).toEqual([`8${old}`, `8${older}`]);
   });
 
-  it('books nothing for an order whose parcel has no end to name', async () => {
-    const { deliver, record, ports, stateOf, collected } = desk();
-    const [unknown] = [deliver(1_000, { endId: null }), deliver(2_000)];
-    Object.assign(ports.ends, { endIdOf: () => Promise.resolve(null) });
+  it('books nothing for an order without an ended parcel, and says so in the new figures too', async () => {
+    const { deliver, record, stateOf, collected } = desk();
+    const [unknown] = [deliver(1_000, { endId: null, hasEndedParcel: false }), deliver(2_000)];
 
+    await expect(record({ heldKey: 'stale' })).rejects.toMatchObject({
+      details: { held: { held: '3000', uncollectable: { amount: '1000', orderCount: 1 } } },
+    });
     const { id } = await record();
 
     expect([stateOf(unknown), collected(id)?.coveredAmount]).toEqual([null, 2_000]);
