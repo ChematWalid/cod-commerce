@@ -2,6 +2,7 @@ import type { Quote } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import type { INestApplication } from '@nestjs/common';
 import {
+  ConfigService,
   isGraphQlErrorResult,
   manualFulfillmentHandler,
   type Order,
@@ -9,8 +10,10 @@ import {
   type OrderState,
   type OrderStateTransitionError,
   type RequestContext,
+  RequestContextService,
+  TransactionalConnection,
+  User,
 } from '@vendure/core';
-import gql from 'graphql-tag';
 import {
   accepted,
   aDraftOf,
@@ -95,24 +98,26 @@ export function orderProcessKit(suite: IntakeSuite) {
     return action === undefined ? work() : withOrderOpsAction({ ...action, orderId }, work);
   };
 
-  /** Moves the order as the superadmin through the admin API's `transitionOrderToState`; the answer's type and state. */
+  const superAdminContext = async (): Promise<RequestContext> => {
+    const user = await app()
+      .get(TransactionalConnection)
+      .rawConnection.getRepository(User)
+      .findOneOrFail({
+        where: { identifier: app().get(ConfigService).authOptions.superadminCredentials.identifier },
+        relations: { roles: { channels: true } },
+      });
+    return app().get(RequestContextService).create({ apiType: 'admin', user });
+  };
+
   const moveAsSuperAdmin = async (orderId: string, state: OrderState) => {
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
-    const answer = await adminClient.query<{ transitionOrderToState: { __typename: string; state?: string } }>(
-      gql`
-        mutation Move($id: ID!, $state: String!) {
-          transitionOrderToState(id: $id, state: $state) {
-            __typename
-            ... on Order {
-              state
-            }
-          }
-        }
-      `,
-      { id: orderId, state },
-    );
-    return answer.transitionOrderToState;
+    const answer = await app()
+      .get(TransactionalConnection)
+      .withTransaction(await superAdminContext(), (ctx) =>
+        app().get(OrderService).transitionToState(ctx, orderId, state),
+      );
+    return isGraphQlErrorResult(answer)
+      ? { __typename: answer.__typename }
+      : { __typename: 'Order', state: answer.state };
   };
 
   /** Ships every unit of the order in one manual fulfilment, left `Pending` (Vendure records the sale there). */

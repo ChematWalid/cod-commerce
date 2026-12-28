@@ -59,3 +59,5 @@ export { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 export type { LiveParcelRegistrar, LiveParcels } from './domain/ports/live-parcels.port';
 // Inventory tells a stock request sent again from another one under the same key.
 export { bodyHashOf } from './application/idempotent-placement';
+/** What nobody may call or set through Vendure's own Admin API: the server's operations gate reads both. */
+export { GUARDED_VENDURE_FIELDS, REFUSED_VENDURE_MUTATIONS } from './domain/vendure-mutations';
