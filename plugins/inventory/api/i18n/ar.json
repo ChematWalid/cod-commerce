@@ -3,6 +3,8 @@
   "error": {
     "inventory-invalid-input": "بعض البيانات غير صحيحة.",
     "inventory-item-not-found": "هذا المنتج غير معدود في هذا المتجر.",
+    "inventory-store-stock-forbidden": "لا يمكنكم رؤية مخزون أحد هذه المتاجر. اختاروا متاجر أخرى، أو اطلبوا الصلاحية من مدير فريقكم.",
+    "inventory-every-store-needed": "يحتاج مجموع مخزون النشاط كله إلى صلاحية رؤية مخزون كل المتاجر. اختاروا المتاجر التي تريدون مجموعها.",
     "inventory-pack-not-counted": "ليس للباقة مخزون خاص بها. عدّوا المنتجات التي بداخلها.",
     "inventory-not-enough-on-shelf": "لا يوجد هذا العدد من الوحدات على الرف.",
     "inventory-not-enough-damaged": "لا يوجد هذا العدد من الوحدات التالفة.",
@@ -11,6 +13,14 @@
     "inventory-order-being-sent": "{order} قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتحوا الطلب.",
     "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
     "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
+    "inventory-sheet-not-found": "لم يُعثر على هذا الملف. ربما طُبّق من قبل أو انتهت صلاحيته. ارفعه من جديد.",
+    "inventory-sheet-unreadable": "تعذرت قراءة هذا الملف. استخدم ملف Excel ‏(.xlsx) أو CSV.",
+    "inventory-sheet-too-large": "هذا الملف كبير جدًا.",
+    "inventory-sheet-too-long": "يمكن أن يحتوي الملف على {max} صف كحد أقصى. قسّمه وارفع كل جزء على حدة.",
+    "inventory-sheet-header-missing": "يحتاج الملف إلى عمود «quantity» وعمود «variant_id» أو «sku»، كل منها مرة واحدة فقط. نزّل مخزونك للحصول على ملف بالأعمدة الصحيحة.",
+    "inventory-sheet-changed": "تغيّر هذا الملف بعد المعاينة. عاينه من جديد.",
+    "inventory-sheet-price-forbidden": "يحتوي هذا الملف على أسعار شراء لا يمكنك تغييرها. احذف العمود «price» وارفعه من جديد.",
+    "inventory-sheet-low-level-forbidden": "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد.",
     "inventory-conflict": "يغيّر شخص آخر هذا المخزون الآن. أعيدوا المحاولة."
   }
 }

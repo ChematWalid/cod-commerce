@@ -14,7 +14,7 @@ export interface GoodsReceived {
   readonly price?: number;
   readonly lowQuantity?: number | null;
   readonly note?: string;
-  readonly startsAs?: 'received' | 'stock_count';
+  readonly reason?: 'received' | 'stock_count';
 }
 
 export class StockItemWriter {
@@ -96,9 +96,10 @@ export class StockItemWriter {
   }
 }
 
-function movementOf({ quantity, startsAs }: GoodsReceived, isPriceChanged: boolean): Movement | null {
+function movementOf({ quantity, reason }: GoodsReceived, isPriceChanged: boolean): Movement | null {
   const bucket = 'shelf';
-  if (quantity > 0) return { reason: startsAs ?? 'received', bucket, direction: 'in', quantity };
-  if (startsAs !== undefined) return { reason: startsAs, bucket, direction: 'none', quantity: 0 };
+  if (quantity > 0) return { reason: reason ?? 'received', bucket, direction: 'in', quantity };
+  if (quantity < 0) return { reason: 'stock_count', bucket, direction: 'out', quantity: -quantity };
+  if (reason !== undefined) return { reason, bucket, direction: 'none', quantity: 0 };
   return isPriceChanged ? { reason: 'price_change', bucket, direction: 'none', quantity: 0 } : null;
 }

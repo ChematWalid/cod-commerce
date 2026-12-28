@@ -220,6 +220,10 @@ msgid "rbac.target-stock-item"
 msgstr "Stock item"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-sheet"
+msgstr "Stock sheet"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "Product study"
 
@@ -450,6 +454,14 @@ msgstr "Stock adjusted"
 #. js-lingui-explicit-id
 msgid "inventory.stock.counting-stopped"
 msgstr "Stock counting stopped"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.exported"
+msgstr "Stock downloaded as a file"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.imported"
+msgstr "Stock sheet applied"
 
 #. js-lingui-explicit-id
 msgid "inventory.low-stock.changed"

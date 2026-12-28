@@ -91,6 +91,86 @@ export class ShipmentOpenError extends DomainError {
   }
 }
 
+export class StoreStockForbiddenError extends DomainError {
+  readonly code = C.STORE_STOCK_FORBIDDEN;
+
+  constructor() {
+    super('A named store is none whose stock the member may see');
+  }
+}
+
+export class EveryStoreNeededError extends DomainError {
+  readonly code = C.EVERY_STORE_NEEDED;
+
+  constructor() {
+    super('Totals of the whole business need the stock of every store');
+  }
+}
+
+export class SheetNotFoundError extends DomainError {
+  readonly code = C.SHEET_NOT_FOUND;
+
+  constructor() {
+    super('No uploaded stock sheet of the store has this id');
+  }
+}
+
+export class SheetUnreadableError extends DomainError {
+  readonly code = C.SHEET_UNREADABLE;
+
+  constructor() {
+    super('The uploaded file is no readable spreadsheet of its format');
+  }
+}
+
+export class SheetTooLargeError extends DomainError {
+  readonly code = C.SHEET_TOO_LARGE;
+
+  constructor() {
+    super('The uploaded file is too large');
+  }
+}
+
+export class SheetTooLongError extends DomainError {
+  readonly code = C.SHEET_TOO_LONG;
+
+  constructor() {
+    super('The sheet holds more rows than one import takes');
+  }
+}
+
+export class SheetHeaderMissingError extends DomainError {
+  readonly code = C.SHEET_HEADER_MISSING;
+
+  constructor() {
+    super('No row names the quantity and what it is of, each once');
+  }
+}
+
+export class SheetChangedError extends DomainError {
+  readonly code = C.SHEET_CHANGED;
+
+  constructor() {
+    super('The uploaded file is not the one that was previewed');
+  }
+}
+
+export class SheetPriceForbiddenError extends DomainError {
+  readonly code = C.SHEET_PRICE_FORBIDDEN;
+
+  constructor() {
+    super('The sheet has purchase prices the member may not see or change');
+  }
+}
+
+export class SheetLowLevelForbiddenError extends DomainError {
+  readonly code = C.SHEET_LOW_LEVEL_FORBIDDEN;
+
+  constructor() {
+    super('The sheet changes low-stock levels the member may not change');
+  }
+}
+
 export class StockConflictError extends DomainError {
   readonly code = C.CONFLICT;
 
