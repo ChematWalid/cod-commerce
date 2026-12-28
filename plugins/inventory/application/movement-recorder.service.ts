@@ -1,0 +1,28 @@
+import type { TenantScope } from '@cod/shared';
+import { StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
+import { assertMovementAllowed, damagedChangeOf, shelfChangeOf } from '../domain/movement';
+import type { MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
+
+export class MovementRecorder {
+  constructor(private readonly ports: MovementRecorderPorts) {}
+
+  async record(scope: TenantScope, draft: MovementDraft): Promise<void> {
+    const { items, journal, events, nextId, now } = this.ports;
+    if (!journal.inTransaction(scope)) throw new StockTransactionRequiredError();
+    assertMovementAllowed(draft);
+    const productId = await items.productIdOf(scope, draft.item);
+    if (productId === null) throw new StockItemNotFoundError();
+
+    await this.changeCounts(scope, draft);
+    const movement = { ...draft, id: nextId(), productId, recordedAt: now() };
+    await journal.append(scope, movement);
+    await events.recorded(scope, movement);
+  }
+
+  private async changeCounts(scope: TenantScope, draft: MovementDraft): Promise<void> {
+    const shelfChange = shelfChangeOf(draft);
+    const damagedChange = damagedChangeOf(draft);
+    if (shelfChange !== 0) await this.ports.shelf.change(scope, draft.item.variantId, shelfChange);
+    if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
+  }
+}

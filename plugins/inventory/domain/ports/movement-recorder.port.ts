@@ -1,0 +1,57 @@
+import type { TenantScope } from '@cod/shared';
+import type { Movement } from '../movement';
+
+export interface ItemRef {
+  readonly storeId: string;
+  readonly variantId: string;
+  readonly name: string;
+  readonly sku: string;
+}
+
+export interface MovementLinks {
+  readonly codOrderId?: string;
+  readonly parcelId?: string | null;
+  readonly returnId?: string;
+}
+
+export interface MovementDraft extends Movement {
+  readonly item: ItemRef;
+  readonly unitCost: number | null;
+  readonly previousUnitCost?: number | null;
+  readonly note?: string | null;
+  readonly links: MovementLinks;
+  readonly actorId: number | null;
+}
+
+export interface RecordedMovement extends MovementDraft {
+  readonly id: string;
+  readonly productId: string;
+  readonly recordedAt: Date;
+}
+
+export interface Shelf {
+  change(scope: TenantScope, variantId: string, change: number): Promise<void>;
+}
+
+export interface StockItems {
+  productIdOf(scope: TenantScope, item: ItemRef): Promise<string | null>;
+  changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
+}
+
+export interface MovementJournal {
+  inTransaction(scope: TenantScope): boolean;
+  append(scope: TenantScope, movement: RecordedMovement): Promise<void>;
+}
+
+export interface MovementEvents {
+  recorded(scope: TenantScope, movement: RecordedMovement): Promise<void>;
+}
+
+export interface MovementRecorderPorts {
+  readonly shelf: Shelf;
+  readonly items: StockItems;
+  readonly journal: MovementJournal;
+  readonly events: MovementEvents;
+  readonly nextId: () => string;
+  readonly now: () => Date;
+}
