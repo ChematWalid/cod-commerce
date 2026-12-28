@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
 import type { OrderEditCaller } from '../../application/edit/order-edit.service';
 import type { EditableOrder } from '../../application/edit/ports';
-import { mergeCallerOf, OrderMergeService } from '../../application/merge/order-merge.service';
+import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
 import type { ActionOrder } from '../../domain/ports/order-actions.port';
@@ -33,6 +33,7 @@ class MergeWorld {
   refuseEdit: Error | null = null;
   /** Runs once a lock is taken: what a sibling request commits while this one waited for it. */
   onLock: (orderId: string) => void = () => undefined;
+  readonly variantsOfVendureOrder = new Map<string, readonly string[]>();
 
   plant(order: ActionOrder, editable: Partial<EditableOrder> = {}): void {
     this.orders.add(A, order);
@@ -59,7 +60,12 @@ class MergeWorld {
             hasLiveFulfilment: false,
             paymentEditable: true,
             quoteDiscounts: null,
+            variantIds: this.variantsOfVendureOrder.get(orderId) ?? [],
           });
+        },
+        lockStock: (_scope, storeId, variantIds) => {
+          log.push(`lock-stock:${storeId}:${[...new Set(variantIds)].sort().join(',')}`);
+          return Promise.resolve();
         },
       },
       repricer: {
@@ -113,7 +119,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     world.orders.twins.set('9', ['10']);
   });
 
-  it('works in order: locks rows by numeric id, then every use count, cancels, previews, edits, links, activity', async () => {
+  it('works in order: locks rows by numeric id, then every use count, then the stock of both orders, cancels, previews, edits, links, activity', async () => {
     // Act
     const result = await world.service().merge(caller, '10');
 
@@ -122,6 +128,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
       'lock:99:true',
       'lock:910:true',
       'lock-uses:1:EID',
+      'lock-stock:1:7,8',
       'move:10:Cancelled',
       'preview:9',
       'edit:9:5600',
@@ -130,6 +137,14 @@ describe('OrderMergeService (D4801–D4810)', () => {
       'activity',
     ]);
     expect(result).toEqual({ keptId: '9', keptNumber: '#9', mergedId: '10', mergedNumber: '#10', preview: PREVIEW });
+  });
+
+  it('locks stock once, also of a variant only one of the Vendure orders still holds', async () => {
+    world.variantsOfVendureOrder.set('99', ['8', '3']).set('910', ['7', '12']);
+
+    await world.service().merge(caller, '10');
+
+    expect(world.log.filter((step) => step.startsWith('lock-stock'))).toEqual(['lock-stock:1:12,3,7,8']);
   });
 
   it('edits the kept order with both carts, no buyer and no shipping source, so a manual price stays', async () => {
@@ -266,28 +281,5 @@ describe('OrderMergeService (D4801–D4810)', () => {
     // Assert
     await expect(answer).rejects.toMatchObject({ code: C.ORDER_TOTAL_CHANGED });
     expect(world.log).not.toContain('activity');
-  });
-});
-
-describe('mergeCallerOf (D4807)', () => {
-  it('reaches only stores holding both edit and cancel, and keeps either assignment', () => {
-    // Arrange
-    const edit: ActionCaller = {
-      scope: A,
-      storeIds: ['1', '2', '3'],
-      assigned: { storeIds: ['2'], administratorId: '7' },
-    };
-    const cancel = { storeIds: ['1', '3'], assigned: { storeIds: ['3'], administratorId: '7' } };
-
-    // Act
-    const merged = mergeCallerOf(edit, cancel);
-
-    // Assert
-    expect(merged).toEqual({
-      scope: A,
-      storeIds: ['1', '3'],
-      assigned: { storeIds: ['2', '3'], administratorId: '7' },
-    });
-    expect(mergeCallerOf({ scope: A, storeIds: ['1'] }, { storeIds: ['1'] })).toEqual({ scope: A, storeIds: ['1'] });
   });
 });

@@ -1,4 +1,4 @@
-import { StockRowLocks } from '@cod/plugin-order-intake';
+import { StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
@@ -77,7 +77,12 @@ export class VendureOrderEditor implements OrderEditor {
       hasLiveFulfilment: fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled'),
       paymentEditable: payments.length === 1 && payments[0]?.state === AUTHORIZED,
       quoteDiscounts: order.customFields.quoteDiscounts ?? null,
+      variantIds: [...stockUnitsOf(order).keys()],
     };
+  }
+
+  async lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void> {
+    await this.stockRows.lockForOrder(await this.stores.onStore(scope, storeId), variantIds);
   }
 
   async apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void> {

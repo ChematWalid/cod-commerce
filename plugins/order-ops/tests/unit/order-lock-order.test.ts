@@ -49,7 +49,7 @@ async function editLocks(): Promise<OrderLock[]> {
   return ports.writes.flatMap((write) => EDIT_LOCKS[write] ?? []);
 }
 
-/** The merge (D4801): both rows, every count, then the cancel's stock and the kept order's edit (counters, stock). */
+/** The merge (D4801): both rows, every count, the stock of both, then the cancel's stock and the kept order's edit (counters, stock). */
 async function mergeRun(): Promise<{ locks: OrderLock[]; lockedUses: HeldOffer[]; keptUses: readonly HeldOffer[] }> {
   const locks: OrderLock[] = [];
   const lockedUses: HeldOffer[] = [];
@@ -68,7 +68,10 @@ async function mergeRun(): Promise<{ locks: OrderLock[]; lockedUses: HeldOffer[]
     orders,
     moves: { move: (...args) => (locks.push('stock'), orders.move(...args)) },
     projection: { find: (_scope, id) => Promise.resolve(editable.get(id) ?? null) },
-    editor: { lock: () => (locks.push('orderRows'), Promise.resolve(new InMemoryEditPorts().locked)) },
+    editor: {
+      lock: () => (locks.push('orderRows'), Promise.resolve(new InMemoryEditPorts().locked)),
+      lockStock: () => (locks.push('stock'), Promise.resolve()),
+    },
     repricer: {
       lockUses: (_scope, _store, held) => (locks.push('counters'), lockedUses.push(...held), Promise.resolve()),
     },
