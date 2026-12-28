@@ -136,7 +136,7 @@ describe("what Vendure's own services do to counted stock, so nobody may call th
     await inStore(a(), (ctx) =>
       suite.app
         .get(ProductVariantService)
-        .update(ctx, [{ id: variantId, trackInventory: COUNTED, stockOnHand: ON_THE_SHELF }]),
+        .update(ctx, [{ id: Number(variantId), trackInventory: COUNTED, stockOnHand: ON_THE_SHELF }]),
     );
 
     expect(await booksOf(variantId)).toEqual({ shown: 0, held: UNITS });
