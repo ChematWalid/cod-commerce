@@ -211,6 +211,26 @@ describe('who may correct an end', { timeout: TEST_TIMEOUT_MS }, () => {
     expect((await kit.correct(made, 'on_the_way')).status).toBe(201);
   });
 
+  it('asks for a login, and finds no parcel of an order that is not theirs or of a store they do not hold', async () => {
+    const made = await kit.ended('staff', 'delivered');
+    const before = await kit.standingOf(made);
+    const { a } = suite.fixtures;
+    const assignedOnly = CORRECT.filter((key) => key !== 'orders.view-all' && key !== 'tracking.view-all');
+    await suite.environment.adminClient.asAnonymousUser();
+    const nobody = await kit.correct(made, 'on_the_way');
+    await kit.api().asMember(a, assignedOnly);
+    const unassigned = await kit.correct(made, 'on_the_way');
+    await kit.api().asMember(a, CORRECT, [a.stores[1]]);
+    const elsewhere = await kit.correct(made, 'on_the_way');
+
+    expect(nobody.status).toBe(403);
+    expect([unassigned, elsewhere].map(codeOf)).toEqual([
+      [404, C.NOT_FOUND],
+      [404, C.NOT_FOUND],
+    ]);
+    await expectUntouched(made, before);
+  });
+
   it("finds none of business A's parcels, ends or corrections for business B", async () => {
     const made = await kit.ended('staff', 'delivered');
     const before = await kit.standingOf(made);

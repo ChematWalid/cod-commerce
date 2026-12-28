@@ -1,4 +1,4 @@
-import { TRACKING_ERROR_CODES as T, TRACKING_ROUTES } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayOf, TRACKING_ERROR_CODES as T, TRACKING_ROUTES } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -33,7 +33,6 @@ const reversedEventsOf = ({ codOrderId }: ConfirmedOrder) =>
       [codOrderId],
     );
 
-/** `order` ended by staff with its return processed, one unit of two missing. */
 const processAMissingUnit = async (order: ConfirmedOrder) => {
   const open = (await kit.returnsOf(order.codOrderId)).find(({ state }) => state === 'open');
   const goods = await kit.goodsOf(order.codOrderId);
@@ -71,6 +70,36 @@ describe('the returns of a parcel whose end is corrected', { timeout: TEST_TIMEO
       expect(await reversedEventsOf(order)).toEqual([]);
     },
   );
+
+  it.each([
+    ['on_the_way', []],
+    ['delivered', []],
+    ['lost', []],
+  ])('opens nothing when the end is heard only after it was corrected to %s', async (to, expected) => {
+    const order = await kit.confirmed(undefined, 2);
+    const parcelId = await kit.dispatched(order);
+    await kit.hear(parcelId, 'returned', { source: 'staff', actorId: 1 });
+    await kit.api().asOwner(suite.fixtures.a);
+    const loss = { reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+
+    const answer = await correct(order, to, to === 'lost' ? loss : {});
+    await kit.consume(order.codOrderId);
+
+    expect(answer.status).toBe(201);
+    expect(await stateOf(order)).toEqual(expected);
+  });
+
+  it('opens one return when both ends are heard only after the correction to returned', async () => {
+    const order = await kit.confirmed(undefined, 2);
+    const parcelId = await kit.dispatched(order);
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+    await kit.api().asOwner(suite.fixtures.a);
+
+    await correct(order, 'returned');
+    await kit.consume(order.codOrderId);
+
+    expect(await stateOf(order)).toEqual([['undelivered', 'open']]);
+  });
 
   it('names a processed return it contradicts, and reverses it once when the member agrees', async () => {
     const order = await cameBack();
