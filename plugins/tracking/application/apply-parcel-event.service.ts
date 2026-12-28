@@ -8,6 +8,7 @@ import {
   type TenantScope,
   type TrackingStatus,
 } from '@cod/shared';
+import { STAGE_AT_DISPATCH } from '../domain/constants';
 import { movesByHand } from '../domain/hand-moves';
 import type {
   OpenParcelActions,
@@ -24,6 +25,7 @@ import type {
 } from '../domain/ports/apply-parcel-event.port';
 import type { NewParcelEnd, ParcelEnds } from '../domain/ports/parcel-ends.port';
 import type { ParcelEventSignals } from '../domain/ports/signals.port';
+import type { RecordedEnds } from './recorded-ends';
 
 /** What applying needs. */
 export interface ApplyParcelEventPorts {
@@ -33,7 +35,8 @@ export interface ApplyParcelEventPorts {
   readonly actions: OpenParcelActions;
   readonly orders: TrackedOrders;
   readonly history: ParcelHistory;
-  readonly ends: ParcelEnds;
+  readonly ends: Pick<ParcelEnds, 'record'>;
+  readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly events: ParcelEvents;
   readonly signals: ParcelEventSignals;
   readonly now: () => Date;
@@ -73,7 +76,7 @@ const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParce
   source: input.source,
   rawStatus: input.rawStatus,
   actorId: input.actorId ?? null,
-  stageBefore: parcel.trackingStatus,
+  stageBefore: parcel.trackingStatus ?? STAGE_AT_DISPATCH,
 });
 
 /** Whether the parcel already stands as the carrier says. A word mapped only since it was stored still moves it. */
@@ -192,9 +195,8 @@ export class ApplyParcelEventService {
   }
 
   private async endedByMember({ tx, parcel }: Held): Promise<boolean> {
-    const end = await this.ports.ends.presentOf(tx, parcel.id);
-    if (end === null) throw new Error(`Parcel ${parcel.id} ended but has no recorded end`);
-    return end.source === 'staff';
+    const end = await this.ports.recordedEnds.presentOf(tx, parcel);
+    return end?.source === 'staff';
   }
 
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {

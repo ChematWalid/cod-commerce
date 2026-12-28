@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope, TrackingStatus } from '@cod/shared';
+import { TERMINAL_TRACKING_STATUSES, type TenantScope, type TrackingStatus } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
@@ -84,6 +84,16 @@ export class CodOrderTrackingWriter {
       .getMany();
     if (found.length === 0) return 0;
     return this.orders.update(scope, { id: In(found.map(({ id }) => id)) }, { lateSince: at });
+  }
+
+  async endedWithoutId(scope: TenantScope, { after, limit }: { after: string; limit: number }): Promise<string[]> {
+    const found = await tenantQuery(scope, this.orders, 'ended')
+      .andWhere('ended."trackingStatus" IN (:...ends)', { ends: [...TERMINAL_TRACKING_STATUSES] })
+      .andWhere('ended."endId" IS NULL AND ended.id > :after', { after })
+      .orderBy('ended.id', 'ASC')
+      .limit(limit)
+      .getMany();
+    return found.map(({ id }) => id);
   }
 
   private async write(

@@ -19,7 +19,6 @@ const DURATION_IDS = {
 const SOURCE_IDS = {
   carrier: 'tracking.source-carrier',
   staff: 'tracking.source-staff',
-  system: 'tracking.source-system',
 } as const;
 
 /** Where the parcel is on its way; the step it is on is announced as current. */

@@ -32,8 +32,8 @@ export class ParcelEndEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   actorId!: number | null;
 
-  @Column({ type: 'text', nullable: true })
-  stageBefore!: TrackingStatus | null;
+  @Column({ type: 'text' })
+  stageBefore!: TrackingStatus;
 
   @ManyToOne('parcel', { nullable: false })
   @JoinColumn([

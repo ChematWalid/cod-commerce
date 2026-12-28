@@ -2,6 +2,7 @@ import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-c
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
+import { RecordedEnds } from '../application/recorded-ends';
 import { CarrierEventsService } from '../application/carrier-events.service';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import { ParcelEndRepository } from './parcel-end.repository';
@@ -26,6 +27,12 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   TrackedOrdersAdapter,
   OutboxParcelEvents,
   {
+    provide: RecordedEnds,
+    useFactory: (ends: ParcelEndRepository, history: ParcelHistoryRepository, orders: TrackedOrdersAdapter) =>
+      new RecordedEnds({ ends, history, orders, signals: trackingSignals }),
+    inject: [ParcelEndRepository, ParcelHistoryRepository, TrackedOrdersAdapter],
+  },
+  {
     provide: ApplyParcelEventService,
     // eslint-disable-next-line max-params -- Nest factory: one argument per collaborator
     useFactory: (
@@ -35,6 +42,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       orders: TrackedOrdersAdapter,
       history: ParcelHistoryRepository,
       ends: ParcelEndRepository,
+      recordedEnds: RecordedEnds,
       events: OutboxParcelEvents,
       accounts: CarrierShipments,
     ) =>
@@ -49,6 +57,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
         orders,
         history,
         ends,
+        recordedEnds,
         events,
         signals: trackingSignals,
         now: () => new Date(),
@@ -60,6 +69,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       TrackedOrdersAdapter,
       ParcelHistoryRepository,
       ParcelEndRepository,
+      RecordedEnds,
       OutboxParcelEvents,
       CarrierShipments,
     ],

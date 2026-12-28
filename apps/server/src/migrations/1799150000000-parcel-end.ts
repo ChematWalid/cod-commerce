@@ -3,7 +3,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 export class ParcelEnd1799150000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `CREATE TABLE "parcel_end" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "codOrderId" bigint NOT NULL, "parcelId" bigint NOT NULL, "end" text NOT NULL, "endedAt" TIMESTAMP WITH TIME ZONE NOT NULL, "source" text NOT NULL, "rawStatus" text, "actorId" integer, "stageBefore" text, CONSTRAINT "CHK_parcel_end_source" CHECK ("source" IN ('carrier', 'staff')), CONSTRAINT "CHK_parcel_end_end" CHECK ("end" IN ('delivered', 'returned')), CONSTRAINT "CHK_parcel_end_store" CHECK ("storeId" IS NOT NULL), CONSTRAINT "PK_1664801c1e65c3160cf5adf12ad" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "parcel_end" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "codOrderId" bigint NOT NULL, "parcelId" bigint NOT NULL, "end" text NOT NULL, "endedAt" TIMESTAMP WITH TIME ZONE NOT NULL, "source" text NOT NULL, "rawStatus" text, "actorId" integer, "stageBefore" text NOT NULL, CONSTRAINT "CHK_parcel_end_source" CHECK ("source" IN ('carrier', 'staff')), CONSTRAINT "CHK_parcel_end_end" CHECK ("end" IN ('delivered', 'returned')), CONSTRAINT "CHK_parcel_end_store" CHECK ("storeId" IS NOT NULL), CONSTRAINT "PK_1664801c1e65c3160cf5adf12ad" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(`CREATE INDEX "IDX_bdc206725438f8960d546a2306" ON "parcel_end" ("businessId")`);
     await queryRunner.query(`CREATE UNIQUE INDEX "parcel_end_parcel" ON "parcel_end" ("businessId", "parcelId")`);
