@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cartLineInfoId } from '../../src/cart/constants';
 import { goToCartLine, goToOrderForm, holdsFocus } from '../../src/client/order-form-focus';
 
@@ -11,6 +11,14 @@ const focusable = (field: object | null = null) => ({
 function pageWith(form: object | null): void {
   vi.stubGlobal('document', { getElementById: () => form });
 }
+
+const buyerWantsLessMotion = (matches: boolean): void => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches }) });
+};
+
+beforeEach(() => {
+  buyerWantsLessMotion(false);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,6 +43,21 @@ describe('"Order now"', () => {
     goToOrderForm();
 
     expect(notice.focus).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the way there', () => {
+  it.each([
+    ['glides', false, 'smooth'],
+    ['jumps for a buyer who asked for less motion', true, 'instant'],
+  ])('%s', (_name, lessMotion, behavior) => {
+    const form = focusable();
+    pageWith(form);
+    buyerWantsLessMotion(lessMotion);
+
+    goToOrderForm();
+
+    expect(form.scrollIntoView).toHaveBeenCalledWith({ behavior, block: 'start' });
   });
 });
 

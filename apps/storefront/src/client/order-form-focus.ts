@@ -3,8 +3,10 @@ import { COD_FORM_ID } from '../checkout/constants';
 
 export const holdsFocus = (element: Element | null): boolean => element?.contains(document.activeElement) === true;
 
+const wantsLessMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function bringIntoView(element: HTMLElement, focused: HTMLElement): void {
-  element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  element.scrollIntoView({ behavior: wantsLessMotion() ? 'instant' : 'smooth', block: 'start' });
   focused.focus({ preventScroll: true });
 }
 
