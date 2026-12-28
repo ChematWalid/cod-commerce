@@ -27,7 +27,7 @@ describe('customer projection (D4700, D4706)', () => {
     expect(world.rowOf(A, PHONE)).toMatchObject({ ordersCount: 2, inProgressCount: 2, name: 'Buyer' });
   });
 
-  it('counts spent from delivered orders only, and the returned ones with their date', async () => {
+  it('counts as spent the cash collected, and the returned ones with their date', async () => {
     // Arrange
     const world = projectionWorld();
     const delivered = world.place(A, PHONE, 'Pending', 3000);

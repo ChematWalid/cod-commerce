@@ -5,6 +5,7 @@ import { AdministratorService, ForbiddenError, type Permission, type RequestCont
 import { StockItemViews, type StockSight } from '../application/stock-item-views';
 import { StockConflictError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller } from '../domain/ports/stock-desk.port';
+import type { SheetRights } from '../domain/sheet-verdict';
 import { INVENTORY_KEYS as K } from './permissions';
 
 interface GuardedFields {
@@ -34,6 +35,18 @@ export class StockDesk {
     const setsLowLevel = bodies.some(({ lowQuantity }) => lowQuantity !== undefined);
     if (setsPrice && !holds(ctx, K.editPrices)) throw new ForbiddenError();
     if (setsLowLevel && !holds(ctx, K.editLowStock)) throw new ForbiddenError();
+  }
+
+  assertHolds(ctx: RequestContext, key: PermissionKey): void {
+    if (!holds(ctx, key)) throw new ForbiddenError();
+  }
+
+  sheetRightsOf(ctx: RequestContext): SheetRights {
+    return {
+      seesPrices: holds(ctx, K.viewPrices),
+      editsPrices: holds(ctx, K.editPrices),
+      editsLowLevels: holds(ctx, K.editLowStock),
+    };
   }
 
   async run<T>(ctx: RequestContext, work: (caller: StockCaller) => Promise<T>): Promise<T> {

@@ -93,7 +93,7 @@ const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFact
 });
 
 /** What an order's goods are worth: its lines after line offers, less its order-wide discounts; delivery aside. */
-const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
+export const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
   lines.reduce((sum, { totalPrice }) => sum + totalPrice, -discountTotal);
 
 const orderOf = (

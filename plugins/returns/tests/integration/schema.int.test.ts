@@ -219,6 +219,7 @@ describe('the return tables', () => {
       await insert({}),
       await insert({ itemId: '6' }),
       await insert({ itemId: '8', quantity: 0 }),
+      await insert({ itemId: '8', refusedQuantity: 3 }),
       await insert({ itemId: '8', storeId: null }),
       await insert({ itemId: '8', storeId: second.id }),
       await insert({ itemId: '9', componentId: '91' }),
@@ -227,7 +228,7 @@ describe('the return tables', () => {
     ];
 
     expect(outcomes).toEqual([
-      ...[undefined, UNIQUE, undefined, CHECK, CHECK, FOREIGN_KEY],
+      ...[undefined, UNIQUE, undefined, CHECK, CHECK, CHECK, FOREIGN_KEY],
       ...[undefined, undefined, UNIQUE],
     ]);
     const kept = await tables().items.find(scope, { where: { returnId }, order: { id: 'ASC' } });

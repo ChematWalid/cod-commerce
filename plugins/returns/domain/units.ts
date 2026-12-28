@@ -19,22 +19,23 @@ export interface ChosenUnits {
 
 export type ExpectedUnits = Omit<OrderedUnit, 'id'>;
 
-interface ReturnedUnits {
+export interface ReturnedUnits extends ExpectedUnits {
+  readonly refusedQuantity: number;
+}
+
+interface HoldingReturn {
   readonly state: ReturnState;
   readonly items: readonly ChosenUnits[];
 }
 
-export const heldUnitsOf = (returns: readonly ReturnedUnits[]): readonly ChosenUnits[] =>
-  returns.filter(({ state }) => !RETURNS_WITHOUT_UNITS.includes(state)).flatMap(({ items }) => items);
-
-export const quantityOf = (id: string, units: readonly ChosenUnits[]): number =>
+const quantityOf = (id: string, units: readonly ChosenUnits[]): number =>
   units.reduce((sum, unit) => (returnedUnitIdOf(unit) === id ? sum + unit.quantity : sum), 0);
 
 export function unitsLeftOf(
   ordered: readonly OrderedUnit[],
-  returns: readonly ReturnedUnits[],
+  returns: readonly HoldingReturn[],
 ): ReadonlyMap<string, number> {
-  const held = heldUnitsOf(returns);
+  const held = returns.filter(({ state }) => !RETURNS_WITHOUT_UNITS.includes(state)).flatMap(({ items }) => items);
   return new Map(ordered.map(({ id, quantity }) => [id, quantity - quantityOf(id, held)]));
 }
 

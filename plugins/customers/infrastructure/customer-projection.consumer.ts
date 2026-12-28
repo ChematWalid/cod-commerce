@@ -2,6 +2,7 @@ import { type OutboxConsumer, OutboxConsumerRegistry, type OutboxDelivery } from
 import {
   customerBannedPayloadSchema,
   idSchema,
+  isParcelEnd,
   orderContactEditedPayloadSchema,
   orderEditedPayloadSchema,
   orderStatusChangedPayloadSchema,
@@ -46,14 +47,10 @@ const log = (level: 'info' | 'warn' | 'error', fields: Record<string, unknown>):
   Logger[level](JSON.stringify(fields), LOG_CONTEXT);
 };
 
-/**
- * A parcel changes a count only once it is delivered: a carrier may deliver an exchange staff cancelled, which moves no
- * state but is cash collected (P5.S3, case 12).
- */
 function parcelWorkOf({ topic, payload }: OutboxDelivery): ProjectionWork | string {
   const parcel = parcelStatusChangedPayloadSchema.safeParse(payload);
   if (!parcel.success) return `the ${topic} payload is malformed`;
-  return parcel.data.to === 'delivered' ? { order: parcel.data.codOrderId } : null;
+  return isParcelEnd(parcel.data.to) ? { order: parcel.data.codOrderId } : null;
 }
 
 /** The work of `delivery`, or the reason it can never run. Device bans are not a customer's (D4706). */
@@ -119,7 +116,7 @@ export class CustomerProjectionConsumer implements OnModuleInit {
     }
   }
 
-  /** Runs the work; a device ban or a parcel not yet delivered is nothing to count. */
+  /** Runs the work; a device ban or a parcel still on its way is nothing to count. */
   private async apply(scope: TenantScope, work: ProjectionWork): Promise<ProjectionOutcome> {
     if (work === null) return 'skipped';
     if ('order' in work) return this.projection.orderChanged(scope, work.order);

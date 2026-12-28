@@ -15,7 +15,10 @@ import type { ReturnRecord } from '../../domain/ports/returns-store.port';
 export const TX: TenantScope = { businessId: toBusinessId('9') };
 export const NOW = new Date('2026-12-28T12:00:00Z');
 const STAFF = { actorId: 11 };
-export const ITEM = { itemId: '101', componentId: null, productId: '3', variantId: '7', quantity: 2 };
+export const ITEM = {
+  ...{ itemId: '101', componentId: null, productId: '3', variantId: '7' },
+  ...{ quantity: 2, refusedQuantity: 0 },
+};
 
 export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): ReturnedOrder => ({
   id,
@@ -23,7 +26,7 @@ export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): Returne
   storeId: '2',
   assigneeId: null,
   status: 'Shipped',
-  discountTotal: 0,
+  ...{ total: 600, shippingPrice: 400, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
   dispatchedAt: NOW,
   deliveredAt: null,
   returnedAt: null,
@@ -32,7 +35,7 @@ export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): Returne
   items: [
     {
       ...{ id: '101', itemId: '101', componentId: null, productId: '3', variantId: '7', quantity: 2 },
-      ...{ label: null, pack: null, total: 200 },
+      ...{ label: null, pack: null, total: 200, acceptedQuantity: null },
     },
   ],
   ...facts,
@@ -47,6 +50,7 @@ export const aReturn = (kind: ReturnKind, state: ReturnState, facts: Partial<Ret
   exchangeOrderId: kind === 'exchange' ? '6' : null,
   openedAt: state === 'open' || state === 'processed' ? NOW : null,
   openedById: null,
+  processedAt: state === 'processed' || state === 'reversed' ? NOW : null,
   conflictAt: null,
   items: [ITEM],
   ...facts,
@@ -67,11 +71,18 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         if (options?.lock === true) locked.push(id);
         return Promise.resolve(orders.find((order) => order.id === id) ?? null);
       },
+      isExchange: (_tx: unknown, _storeId: string, id: string) =>
+        Promise.resolve(orders.some((order) => order.id === id && order.exchangeOfOrderId !== null)),
     },
     returns: {
       ofOrder: (_tx: unknown, id: string) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
       insert: (_tx: unknown, draft: object) => {
-        const placed = { ...draft, id: String(records.length + 1), conflictAt: null } as ReturnRecord;
+        const placed = {
+          ...draft,
+          id: String(records.length + 1),
+          processedAt: null,
+          conflictAt: null,
+        } as ReturnRecord;
         records.push(placed);
         return Promise.resolve(placed);
       },

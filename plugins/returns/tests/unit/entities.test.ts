@@ -63,6 +63,13 @@ describe('returns entities', () => {
     ]);
   });
 
+  it('never records more refused units than a line of a return expects (D6339)', () => {
+    expect(checksOf(ReturnRecordItemEntity)).toContainEqual([
+      'CHK_return_record_item_refused',
+      '"refusedQuantity" BETWEEN 0 AND "quantity"',
+    ]);
+  });
+
   it('counts an order line, and a product of a pack, once per return and a variant once per result (D5320)', () => {
     expect(indexesOf(ReturnRecordItemEntity)).toEqual([
       {

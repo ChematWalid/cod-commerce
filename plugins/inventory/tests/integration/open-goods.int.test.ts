@@ -4,7 +4,8 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { atCarrierOf, type SentGoods } from '../../domain/at-carrier';
-import { INVENTORY_TOTALS_SQL, MAY_BE_AT_CARRIER } from '../../infrastructure/inventory-totals.reader';
+import { INVENTORY_TOTALS_SQL } from '../../infrastructure/inventory-totals.reader';
+import { MAY_BE_AT_CARRIER } from '../../infrastructure/sent-goods.sql';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 

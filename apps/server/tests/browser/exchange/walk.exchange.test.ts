@@ -16,7 +16,7 @@ const WORKER_WAIT = { timeout: 60_000, interval: 2_000 };
 
 const CREDIT = 'Credit for returned goods';
 const COLLECT = 'To collect';
-const COLLECTED = 'Collected on delivery';
+const COLLECTED = 'Collected';
 const OWED_PENDING = 'To give back once it is delivered';
 const OWED_DUE = 'To give back to the buyer';
 

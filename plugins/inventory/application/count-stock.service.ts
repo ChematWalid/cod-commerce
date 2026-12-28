@@ -7,8 +7,8 @@ import { assertNoOpenShipment } from './no-open-shipment';
 import { isRepeated } from './repeated-request';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 
-const FIRST_COUNT = { startsAs: 'received', note: FIRST_COUNT_NOTE } as const;
-const COUNT_AGAIN = { startsAs: 'stock_count' } as const;
+const FIRST_COUNT = { reason: 'received', note: FIRST_COUNT_NOTE } as const;
+const COUNT_AGAIN = { reason: 'stock_count' } as const;
 
 export class CountStockService {
   constructor(
@@ -47,7 +47,7 @@ export class CountStockService {
     await this.writer.write(caller, await lockCountedItem(this.ports, caller, itemId), goods);
   }
 
-  private async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {
+  async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {
     await this.ports.shelf.startCounting(caller.scope, variant.variantId);
     const item = await this.ports.items.startCounting(caller, variant);
     await this.writer.write(caller, { item, variant }, goods);
@@ -75,10 +75,10 @@ export class CountStockService {
     return [...named.values()];
   }
 
-  private async lockProducts(caller: StockCaller, variants: ReadonlyMap<string, StockVariant>): Promise<void> {
+  async lockProducts(caller: StockCaller, variants: ReadonlyMap<string, StockVariant>): Promise<void> {
     const productIds = new Set([...variants.values()].map(({ productId }) => productId));
     for (const productId of [...productIds].sort(compareLockIds)) {
-      await this.ports.products.lockToCount(caller, productId);
+      await this.ports.products.lockIfThere(caller, productId);
     }
   }
 }

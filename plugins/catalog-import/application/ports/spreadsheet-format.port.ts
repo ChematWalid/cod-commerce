@@ -25,6 +25,8 @@ export interface ReadLimits {
   readonly maxRows: number;
   readonly deadlineAt: number;
   readonly now: () => number;
+  /** Text for an xlsx formula with no saved result or a falsy one (0, empty, an error), which exceljs can't tell apart; empty by default. */
+  readonly unreadFormulaText?: string;
 }
 
 /**

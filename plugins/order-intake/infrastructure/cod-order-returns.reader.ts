@@ -4,7 +4,13 @@ import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import { type OrderUnit, orderUnitsOf } from '../domain/order-units';
-import { CodOrderDispatchReader, namedGoodsOf, type StoredGoods, type VariantFacts } from './cod-order-dispatch.reader';
+import {
+  CodOrderDispatchReader,
+  goodsValueOf,
+  namedGoodsOf,
+  type StoredGoods,
+  type VariantFacts,
+} from './cod-order-dispatch.reader';
 import type { CodOrderItemComponentEntity } from './cod-order-item-component.entity';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -25,7 +31,10 @@ export interface ReturnableOrder extends Readonly<
     | 'orderId'
     | 'assigneeId'
     | 'status'
-    | 'discountTotal'
+    | 'total'
+    | 'acceptedTotal'
+    | 'returnedCash'
+    | 'exchangeCredit'
     | 'dispatchedAt'
     | 'deliveredAt'
     | 'returnedAt'
@@ -35,16 +44,25 @@ export interface ReturnableOrder extends Readonly<
   >
 > {
   readonly storeId: string;
+  readonly shippingPrice: number;
   readonly items: readonly ReturnableOrderItem[];
 }
 
-const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): ReturnableOrder => ({
+const orderOf = (
+  row: CodOrderEntity,
+  shippingPrice: number,
+  items: readonly ReturnableOrderItem[],
+): ReturnableOrder => ({
   id: row.id,
   orderId: row.orderId,
   storeId: String(row.storeId),
   assigneeId: row.assigneeId,
   status: row.status,
-  discountTotal: row.discountTotal,
+  total: row.total,
+  acceptedTotal: row.acceptedTotal,
+  returnedCash: row.returnedCash,
+  exchangeCredit: row.exchangeCredit,
+  shippingPrice,
   dispatchedAt: row.dispatchedAt,
   deliveredAt: row.deliveredAt,
   returnedAt: row.returnedAt,
@@ -109,7 +127,7 @@ export class CodOrderReturnsReader {
       ? linesAndPackedGoodsOf<StoredGoods>(lines)
       : lines.filter(({ productId }) => productId === null);
     const variants = await this.dispatch.variantsOf(scope, looked);
-    return orderOf(row, returnableItemsOf(lines, variants));
+    return orderOf(row, row.total - goodsValueOf(row, lines), returnableItemsOf(lines, variants));
   }
 
   /** Whether the business's order `id` of `storeId` exchanges another one, read without its lines. */

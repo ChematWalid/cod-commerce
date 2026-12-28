@@ -28,6 +28,20 @@ export class VendureShelf implements CountedShelf {
     return counted;
   }
 
+  async countedAmong(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>> {
+    const ctx = contextOf(scope);
+    const variants = await this.connection.getRepository(ctx, ProductVariant).find({
+      where: { id: In([...variantIds]) },
+      select: { id: true, trackInventory: true },
+      loadEagerRelations: false,
+    });
+    const counted = new Set<string>();
+    for (const variant of variants) {
+      if (await this.rules.isCounted(ctx, variant)) counted.add(String(variant.id));
+    }
+    return counted;
+  }
+
   async startCounting(scope: TenantScope, variantId: string): Promise<void> {
     const ctx = contextOf(scope);
     const held = await heldUnitsOfVariant(this.connection, ctx, variantId);

@@ -38,7 +38,8 @@ export interface VendureLine {
 }
 
 export type StoredItem = Omit<ItemWithComponents, 'components'> & {
-  readonly components: readonly Omit<CodOrderItemComponentRow, 'itemId'>[];
+  readonly components: readonly (Omit<CodOrderItemComponentRow, 'itemId'> &
+    Pick<ItemWithComponents, 'acceptedQuantity'>)[];
 };
 
 type OrderItems = PublicOrderDraftInput['orderItems'];
@@ -102,10 +103,10 @@ export function packGoodsKit(suite: IntakeSuite) {
     sql<StoredItem>(
       suite.app,
       `SELECT item.id::text AS id, item."productId"::text AS "productId", item."variantId"::text AS "variantId",
-              item.quantity, item."totalPrice",
+              item.quantity, item."acceptedQuantity", item."totalPrice",
               COALESCE((SELECT json_agg(json_build_object(
                   'id', held.id::text, 'productId', held."productId"::text, 'variantId', held."variantId"::text,
-                  'quantity', held.quantity, 'listPrice', held."listPrice", 'shareTotal', held."shareTotal",
+                  'quantity', held.quantity, 'acceptedQuantity', held."acceptedQuantity", 'listPrice', held."listPrice", 'shareTotal', held."shareTotal",
                   'businessId', held."businessId"::text, 'storeId', held."storeId"::text) ORDER BY held."variantId")
                 FROM cod_order_item_component held WHERE held."itemId" = item.id), '[]'::json) AS components
          FROM cod_order_item item WHERE item."codOrderId" = $1 ORDER BY item.id`,

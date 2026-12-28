@@ -29,6 +29,11 @@ export function importSourceKey(scope: StoreScope, jobId: string): ObjectKey {
   return keyOf(UPLOADS_PREFIX, scope, ['imports', jobPart(jobId), 'source']);
 }
 
+/** Where an uploaded stock sheet lives: `uploads/b/<business>/s/<store>/stock/<id>/source`. */
+export function stockSheetKey(scope: StoreScope, sheetId: string): ObjectKey {
+  return keyOf(UPLOADS_PREFIX, scope, ['stock', jobPart(sheetId), 'source']);
+}
+
 /**
  * Where an export's file lives: `exports/b/<business>/s/<store>/exports/<jobId>/file`.
  *

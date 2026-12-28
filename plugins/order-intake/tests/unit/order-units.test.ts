@@ -9,6 +9,7 @@ const shirt: ItemWithComponents = {
   productId: '71',
   variantId: '31',
   quantity: 1,
+  acceptedQuantity: null,
   totalPrice: 2_000,
   components: [],
 };
@@ -17,19 +18,24 @@ const pack: ItemWithComponents = {
   productId: '90',
   variantId: '900',
   quantity: 2,
+  acceptedQuantity: null,
   totalPrice: 4_800,
   components: [
-    { id: '601', productId: '71', variantId: '31', quantity: 2, shareTotal: 3_200 },
-    { id: '602', productId: '72', variantId: '41', quantity: 4, shareTotal: 1_600 },
+    { id: '601', productId: '71', variantId: '31', quantity: 2, acceptedQuantity: 1, shareTotal: 3_200 },
+    { id: '602', productId: '72', variantId: '41', quantity: 4, acceptedQuantity: null, shareTotal: 1_600 },
   ],
 };
 
 describe('orderUnitsOf (D6710)', () => {
   it('answers the products of a pack instead of the pack, each unit under an id of its own', () => {
+    const ofShirt = { productId: '71', variantId: '31' };
     expect(orderUnitsOf([shirt, pack])).toEqual([
-      { id: '500', itemId: '500', componentId: null, productId: '71', variantId: '31', quantity: 1, total: 2_000 },
-      { id: '601', itemId: '501', componentId: '601', productId: '71', variantId: '31', quantity: 2, total: 3_200 },
-      { id: '602', itemId: '501', componentId: '602', productId: '72', variantId: '41', quantity: 4, total: 1_600 },
+      { ...ofShirt, id: '500', itemId: '500', componentId: null, quantity: 1, acceptedQuantity: null, total: 2_000 },
+      { ...ofShirt, id: '601', itemId: '501', componentId: '601', quantity: 2, acceptedQuantity: 1, total: 3_200 },
+      {
+        ...{ id: '602', itemId: '501', componentId: '602', productId: '72', variantId: '41' },
+        ...{ quantity: 4, acceptedQuantity: null, total: 1_600 },
+      },
     ]);
   });
 

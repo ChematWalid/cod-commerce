@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { CUSTOMER_STATUS_GROUPS, type CodOrderState, exchangeCollectedSql, type TenantScope } from '@cod/shared';
+import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
@@ -11,7 +11,7 @@ export interface BuyerStats {
   readonly deliveredCount: number;
   readonly returnedCount: number;
   readonly canceledCount: number;
-  /** The cash collected on the delivered orders, whole DZD: an exchange counts for what its credit left to pay. */
+  /** The cash really collected on the buyer's orders, whole DZD (D6301). */
   readonly spent: number;
   readonly firstOrderAt: Date;
   readonly lastOrderAt: Date;
@@ -90,10 +90,6 @@ const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
 
 const BROUGHT_BACK_SQL = 'o.status IN (:...returned) AND o."lostAt" IS NULL';
 
-/** The cash of a delivered order `o`: an exchange's follows its parcel, whatever staff made of its status (D5322). */
-const SPENT_SQL = `CASE WHEN o."exchangeCredit" IS NOT NULL THEN ${exchangeCollectedSql('o')}
-  WHEN o.status IN (:...delivered) THEN o.total ELSE 0 END`;
-
 const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   id: row.id,
   storeId: String(row.storeId),
@@ -124,7 +120,7 @@ export class BuyerOrders {
       .addSelect(countIn('delivered'), 'deliveredCount')
       .addSelect(`COUNT(*) FILTER (WHERE ${BROUGHT_BACK_SQL})::int`, 'returnedCount')
       .addSelect(countIn('cancelled'), 'canceledCount')
-      .addSelect(`SUM(${SPENT_SQL})::bigint`, 'spent')
+      .addSelect(`SUM(${collectedCashSql('o')})::bigint`, 'spent')
       .addSelect('MIN(o.createdAt)', 'firstOrderAt')
       .addSelect('MAX(o.createdAt)', 'lastOrderAt')
       .addSelect(`MAX(o.statusSince) FILTER (WHERE ${BROUGHT_BACK_SQL})`, 'lastReturnedAt')

@@ -8,6 +8,7 @@ import { damagedAfter, totalAfter } from '../../domain/movement';
 import type { OpenShipment } from '../../domain/open-shipment';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
+  SkuHolder,
   StockActivity,
   StockCaller,
   StockDeskPorts,
@@ -35,19 +36,24 @@ export class StockWorld {
   readonly heldByOrders = new Map<string, number>();
   readonly requests = new Map<string, string>();
   readonly visibleOrderIds = new Set<string>();
+  onProductLock: (productId: string) => void = () => undefined;
   readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
-  private readonly ports: StockDeskPorts = this.portsOfDesk();
-  private readonly writer = new StockItemWriter(this.ports, this.recorder());
-  private readonly counting = new CountStockService(this.ports, this.writer);
+  protected readonly ports: StockDeskPorts = this.portsOfDesk();
+  protected readonly writer = new StockItemWriter(this.ports, this.recorder());
+  protected readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
   readonly views = new StockItemViews(this.ports);
 
-  variant(variantId: string, productId = `1${variantId}`): string {
-    this.variants.set(variantId, { variantId, productId, isPack: false, name: `V${variantId}`, sku: `S${variantId}` });
+  variant(variantId: string, productId = `1${variantId}`, sku = `S${variantId}`): string {
+    this.variants.set(variantId, { variantId, productId, isPack: false, name: `V${variantId}`, sku });
     this.shelf.set(variantId, { onHand: 0, allocated: 0, isCounted: false });
     return variantId;
+  }
+
+  remove(variantId: string): void {
+    this.variants.delete(variantId);
   }
 
   pack(variantId: string, productIds: readonly string[]): string {
@@ -115,10 +121,21 @@ export class StockWorld {
       products: {
         variantsOf: (_caller, ids) =>
           Promise.resolve(new Map([...this.variants].filter(([variantId]) => ids.includes(variantId)))),
+        ofSkus: (_caller, skus) =>
+          Promise.resolve(
+            new Map<string, SkuHolder>(
+              skus.map((sku): [string, SkuHolder] => {
+                const [first, ...others] = [...this.variants.values()].filter((variant) => variant.sku === sku);
+                if (first === undefined) return [sku, { kind: 'none' }];
+                return [sku, others.length > 0 ? { kind: 'several' } : { kind: 'one', variantId: first.variantId }];
+              }),
+            ),
+          ),
         productsInPack: (_caller, packId) =>
           Promise.resolve((this.packs.get(packId) ?? []).map((productId) => ({ productId, name: `P${productId}` }))),
-        lockToCount: (_caller, productId) => {
+        lockIfThere: (_caller, productId) => {
           this.calls.push(`product ${productId}`);
+          this.onProductLock(productId);
           return Promise.resolve();
         },
       },
@@ -127,6 +144,7 @@ export class StockWorld {
           this.calls.push(`stock ${ids.join(',')}`);
           return Promise.resolve(new Set(ids.filter((id) => this.rowOf(id).isCounted)));
         },
+        countedAmong: (_scope, ids) => Promise.resolve(new Set(ids.filter((id) => this.rowOf(id).isCounted))),
         startCounting: (_scope, id) => {
           this.shelf.set(id, { onHand: 0, allocated: this.heldByOrders.get(id) ?? 0, isCounted: true });
           return Promise.resolve();
@@ -150,7 +168,14 @@ export class StockWorld {
           Promise.resolve([...this.items.values()].filter(({ variantId }) => ids.includes(variantId))),
         startCounting: (_caller, { variantId }) => {
           const before = [...this.items.values()].find((item) => item.variantId === variantId);
-          const fresh = { id: `9${variantId}`, variantId, damagedQty: 0, lowQuantity: null, unitCost: null };
+          const fresh = {
+            id: `9${variantId}`,
+            variantId,
+            damagedQty: 0,
+            shelfCounts: 0,
+            lowQuantity: null,
+            unitCost: null,
+          };
           const item = before ?? fresh;
           this.items.set(item.id, item);
           return Promise.resolve(item);
@@ -161,6 +186,8 @@ export class StockWorld {
         },
         counted: (_scope, { variantId }, bucket) => {
           this.counted.push(`${variantId} ${bucket}`);
+          const { id, shelfCounts } = this.itemOf(variantId);
+          if (bucket === 'shelf') this.changeItem(id, { shelfCounts: shelfCounts + 1 });
           return Promise.resolve();
         },
       },

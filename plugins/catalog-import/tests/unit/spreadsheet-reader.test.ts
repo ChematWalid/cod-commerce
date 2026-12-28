@@ -104,7 +104,33 @@ describe('CsvSpreadsheetReader (D2209, D2222)', () => {
   });
 });
 
+const rowXml = (cells: string): string => sheetXml([['x']]).replace(/<row.*<\/row>/u, `<row r="1">${cells}</row>`);
+
 describe('XlsxSpreadsheetReader (D2209, D2222)', () => {
+  it('reads an error cell as Excel shows it, never as an empty one', async () => {
+    const sheet = rowXml('<c r="A1" t="e"><v>#N/A</v></c><c r="B1"><v>5</v></c>');
+
+    const { rows } = await xlsx.read(xlsxOf(sheet), limits());
+
+    expect(rows[0]?.cells).toEqual(['#N/A', '5']);
+  });
+
+  it.each([
+    ['an error', '<c r="A1" t="e"><f>C1</f><v>#REF!</v></c>'],
+    ['0', '<c r="A1"><f>C1</f><v>0</v></c>'],
+    ['nothing saved', '<c r="A1"><f>C1</f></c>'],
+  ])('marks a formula that gives %s for a caller who asks', async (_case, cell) => {
+    const bytes = xlsxOf(rowXml(`${cell}<c r="B1"><v>5</v></c>`));
+
+    const marked = await xlsx.read(bytes, { ...limits(), unreadFormulaText: '=' });
+    const plain = await xlsx.read(bytes, limits());
+
+    expect([marked.rows[0]?.cells, plain.rows[0]?.cells]).toEqual([
+      ['=', '5'],
+      ['', '5'],
+    ]);
+  });
+
   it('uses the cached value of a formula cell', async () => {
     // Arrange: the formula would give 4; the cached result says 1500 and is what Excel showed
     const bytes = await xlsxBytes((workbook) => {

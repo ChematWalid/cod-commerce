@@ -2441,7 +2441,7 @@ msgstr "للتحصيل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-collected"
-msgstr "المُحصَّل عند التسليم"
+msgstr "المُحصَّل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"

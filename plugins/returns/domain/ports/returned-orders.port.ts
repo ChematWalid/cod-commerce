@@ -1,26 +1,20 @@
-import type { ExchangeFacts, PackOfUnits, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
+import type { CashFacts, PackOfUnits, PaidItem, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedUnit } from '../units';
 import type { ReturnRecord } from './returns-store.port';
 
 /** An order whose goods may come back. `id` is its public id. */
-export interface ReturnedOrder extends ExchangeFacts {
+export interface ReturnedOrder extends CashFacts {
   readonly id: string;
   /** Vendure's id. */
   readonly orderId: string;
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
-  /** What its order-wide discounts and codes took off, whole DZD. */
-  readonly discountTotal: number;
+  readonly shippingPrice: number;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
-  readonly items: readonly (OrderedUnit & {
-    readonly label: string | null;
-    readonly pack: PackOfUnits | null;
-    /** What all its units cost after line offers, whole DZD. */
-    readonly total: number;
-  })[];
+  readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: PackOfUnits | null }>)[];
 }
 
 /** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */

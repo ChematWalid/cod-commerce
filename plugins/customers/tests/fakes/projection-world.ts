@@ -1,4 +1,11 @@
-import { CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope, toBusinessId } from '@cod/shared';
+import {
+  CUSTOMER_STATUS_GROUPS,
+  type CodOrderState,
+  collectedCashOf,
+  type GoodsFacts,
+  type TenantScope,
+  toBusinessId,
+} from '@cod/shared';
 import { CustomerProjection, type ProjectionOutcome } from '../../application/customer-projection.service';
 import type {
   BuyerBanPort,
@@ -9,6 +16,10 @@ import type {
 } from '../../application/ports/customer-projection.port';
 import type { BuyerCounts, PhoneStanding } from '../../domain/customer-row';
 
+type ParcelEnding = Omit<GoodsFacts, 'status'>;
+
+const NO_ENDING: ParcelEnding = { deliveredAt: null, returnedAt: null, lostAt: null };
+
 interface FakeOrder {
   readonly id: string;
   readonly businessId: string;
@@ -17,7 +28,11 @@ interface FakeOrder {
   total: number;
   readonly createdAt: Date;
   statusSince: Date;
+  ending: ParcelEnding;
 }
+
+const cashOf = ({ state: status, total, ending }: FakeOrder): number =>
+  collectedCashOf({ ...ending, status, total, exchangeCredit: null, acceptedTotal: null, returnedCash: null });
 
 /** A delivery's transaction: the locks it took are released when it ends. */
 type TxScope = TenantScope & { readonly releases: (() => void)[] };
@@ -37,7 +52,7 @@ function countsOf(orders: readonly FakeOrder[]): BuyerCounts | null {
     deliveredCount: count('delivered'),
     returnedCount: count('returned'),
     canceledCount: count('cancelled'),
-    spent: orders.filter((o) => isIn('delivered', o.state)).reduce((sum, o) => sum + o.total, 0),
+    spent: orders.reduce((sum, order) => sum + cashOf(order), 0),
     firstOrderAt: orders[0]?.createdAt ?? latest.createdAt,
     lastOrderAt: latest.createdAt,
     lastReturnedAt: returned.length === 0 ? null : new Date(Math.max(...returned)),
@@ -69,6 +84,11 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
   const failures: string[] = [];
   let clock = Date.parse('2026-12-01T00:00:00Z');
   const keyOf = (scope: TenantScope, phone: string) => `${scope.businessId}:${phone}`;
+  const orderOf = (id: string): FakeOrder => {
+    const order = orders.find((o) => o.id === id);
+    if (order === undefined) throw new Error(`no order ${id}`);
+    return order;
+  };
   const ownOrders = (scope: TenantScope, phone: string) =>
     orders.filter((o) => o.businessId === scope.businessId && o.phone === phone);
   const failIf = (scope: TenantScope) => {
@@ -181,6 +201,8 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
 
   return {
     projection,
+    inTransaction: (scope: TenantScope, work: (tx: TenantScope) => Promise<void>): Promise<void> =>
+      transactions.run(scope, work),
     /** A delivery of an order event, in its own transaction. */
     orderChanged: (scope: TenantScope, id: string): Promise<ProjectionOutcome> =>
       transactions.run(scope, (tx) => projection.orderChanged(tx, id)),
@@ -198,6 +220,7 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
         total,
         createdAt: new Date(clock),
         statusSince: new Date(clock),
+        ending: NO_ENDING,
       });
       return id;
     },
@@ -207,6 +230,12 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
       clock += 60_000;
       order.state = state;
       order.statusSince = new Date(clock);
+    },
+    endParcel: (id: string, ending: Partial<ParcelEnding>): void => {
+      orderOf(id).ending = { ...NO_ENDING, ...ending };
+    },
+    takeBackParcelEnd: (id: string): void => {
+      orderOf(id).ending = NO_ENDING;
     },
     /** An order edit (D4310): its buyer's phone or its total changed. */
     edit: (id: string, change: { phone?: string; total?: number }): void => {

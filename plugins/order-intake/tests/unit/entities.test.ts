@@ -123,6 +123,28 @@ describe('order intake entities', () => {
     }
   });
 
+  it('keeps what a buyer accepted or paid within the order, null for nothing special (D6339)', () => {
+    // Act
+    const names = ['acceptedTotal', 'returnedCash', 'acceptedQuantity'];
+    const columns = getMetadataArgsStorage()
+      .columns.filter(({ target }) =>
+        [CodOrderEntity, CodOrderItemEntity, CodOrderItemComponentEntity].some((entity) => entity === target),
+      )
+      .filter(({ propertyName }) => names.includes(propertyName));
+
+    // Assert
+    expect(columns.map(({ options }) => options.nullable)).toEqual([true, true, true, true]);
+    expect(checksOf(CodOrderEntity)).toEqual(
+      expect.arrayContaining([
+        '"acceptedTotal" BETWEEN 0 AND "total"',
+        '"returnedCash" > 0 AND "returnedCash" <= "total"',
+      ]),
+    );
+    for (const entity of [CodOrderItemEntity, CodOrderItemComponentEntity]) {
+      expect(checksOf(entity)).toContain('"acceptedQuantity" BETWEEN 0 AND "quantity"');
+    }
+  });
+
   it('keeps one visitor session per business, store and device (D3417)', () => {
     // Act
     const indexes = indexesOf(VisitorSessionEntity);

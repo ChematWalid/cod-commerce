@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6eb-BavoC3RPsTAjxYTpv2zU09TvJhM"
-date: Mon, 28 Dec 2026 14:06:25 GMT
+etag: W/"6eb-yoe4WYBGrjHiyZ7p7rj6gQ/PLww"
+date: Mon, 28 Dec 2026 15:46:21 GMT
 
 {
   "items": [
@@ -42,8 +42,8 @@ date: Mon, 28 Dec 2026 14:06:25 GMT
       "source": "dashboard",
       "channel": "dashboard",
       "signals": [],
-      "createdAt": "2026-12-28T14:06:23.153Z",
-      "statusSince": "2026-12-28T14:06:23.153Z",
+      "createdAt": "2026-12-28T15:46:19.475Z",
+      "statusSince": "2026-12-28T15:46:19.475Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -81,8 +81,8 @@ date: Mon, 28 Dec 2026 14:06:25 GMT
       "source": "dashboard",
       "channel": "dashboard",
       "signals": [],
-      "createdAt": "2026-12-28T14:06:22.674Z",
-      "statusSince": "2026-12-28T14:06:22.674Z",
+      "createdAt": "2026-12-28T15:46:19.006Z",
+      "statusSince": "2026-12-28T15:46:19.006Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -96,8 +96,8 @@ date: Mon, 28 Dec 2026 14:06:25 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTI4VDE0OjA2OjIzLjE1MzAwMFoiLCIyNjMzMDY1OTEzNjM2NjE4MjQiXQ",
-    "endCursor": "WyIyMDI2LTEyLTI4VDE0OjA2OjIyLjY3NDAwMFoiLCIyNjMzMDY1ODkzNjcxNzMxMjAiXQ",
+    "startCursor": "WyIyMDI2LTEyLTI4VDE1OjQ2OjE5LjQ3NTAwMFoiLCIyNjMzMzE3NDE3MzU4NDk5ODQiXQ",
+    "endCursor": "WyIyMDI2LTEyLTI4VDE1OjQ2OjE5LjAwNjAwMFoiLCIyNjMzMzE3Mzk4MTA2NjQ0NDgiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   },
@@ -114,13 +114,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7e-loH5EPcoiyEhSPQURPnxzWVYX7c"
-date: Mon, 28 Dec 2026 14:06:26 GMT
+etag: W/"ab-jtN5glecipzPqu6edUbaGrMpNTo"
+date: Mon, 28 Dec 2026 15:46:22 GMT
 
 {
   "statusCode": 403,
-  "code": "order-ops.list-store-refused",
-  "message": "You cannot see the orders of this store.",
+  "code": "order-ops.list-stock-refused",
+  "message": "You cannot see which orders are short on stock. Remove that filter to see the orders.",
   "path": "/orders"
 }
 ```
@@ -146,13 +146,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"85-yMnP1qZeaVqT4oKzsitNDxfbUGk"
-date: Mon, 28 Dec 2026 14:06:26 GMT
+etag: W/"b2-PQYuQpURW4OtH7wxjQdZb3aU1No"
+date: Mon, 28 Dec 2026 15:46:22 GMT
 
 {
   "statusCode": 403,
-  "code": "order-ops.list-store-refused",
-  "message": "You cannot see the orders of this store.",
+  "code": "order-ops.list-stock-refused",
+  "message": "You cannot see which orders are short on stock. Remove that filter to see the orders.",
   "path": "/orders/export"
 }
 ```
@@ -167,7 +167,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"7b-qP17CLhSFlag2L0BdeHEm4jiLNM"
-date: Mon, 28 Dec 2026 14:06:26 GMT
+date: Mon, 28 Dec 2026 15:46:22 GMT
 
 {
   "items": [],

@@ -101,11 +101,11 @@ describe('exchange money wording', () => {
     expect(labelsOf('due')).toContain('order-ops.exchange-owed-due');
   });
 
-  it('says "to collect" until delivery and "collected on delivery" after it', () => {
+  it('says "to collect" until delivery and "collected" once the parcel ended', () => {
     expect(labelsOf('pending')).toContain('order-ops.exchange-collect');
     expect(labelsOf('due')).toContain('order-ops.exchange-collected');
-    expect(textOf(catalogue('en'), 'order-ops.exchange-collected')).toBe('Collected on delivery');
-    expect(textOf(catalogue('ar'), 'order-ops.exchange-collected')).toMatch(/\p{Script=Arabic}/u);
+    expect(textOf(catalogue('en'), 'order-ops.exchange-collected')).toBe('Collected');
+    expect(textOf(catalogue('ar'), 'order-ops.exchange-collected')).toBe('المُحصَّل');
   });
 
   it('asks for nothing when the exchange did not happen', () => {

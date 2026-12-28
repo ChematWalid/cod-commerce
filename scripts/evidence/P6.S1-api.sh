@@ -4,7 +4,7 @@
 
 CLERK=orders@demo.example.test
 STOCK_TOTAL_MAX=2147483647
-INVENTORY_KEYS='inventory.stock.add inventory.stock.view inventory.stock.adjust inventory.stock.stop-counting
+INVENTORY_KEYS='inventory.stock.add inventory.stock.view inventory.stock.export inventory.stock.import inventory.stock.adjust inventory.stock.stop-counting
   inventory.low-stock.edit inventory.buy-prices inventory.buy-prices.edit'
 HIDDEN='["id","variantId"]'
 

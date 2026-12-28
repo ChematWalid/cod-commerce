@@ -220,6 +220,10 @@ msgid "rbac.target-stock-item"
 msgstr "صنف في المخزون"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-sheet"
+msgstr "ملف المخزون"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "دراسة منتج"
 
@@ -450,6 +454,14 @@ msgstr "تعديل المخزون"
 #. js-lingui-explicit-id
 msgid "inventory.stock.counting-stopped"
 msgstr "إيقاف عدّ المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.exported"
+msgstr "تنزيل المخزون كملف"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.imported"
+msgstr "تطبيق ملف المخزون"
 
 #. js-lingui-explicit-id
 msgid "inventory.low-stock.changed"

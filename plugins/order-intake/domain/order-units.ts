@@ -1,31 +1,28 @@
-import { hasPackedGoods } from '@cod/shared';
+import { hasPackedGoods, type PaidItem } from '@cod/shared';
 import type { CodOrderItemRow, CodOrderItemComponentRow } from './rows';
 
-export interface OrderUnit {
-  readonly id: string;
+export interface OrderUnit extends PaidItem {
   readonly itemId: string;
   readonly componentId: string | null;
   readonly productId: string | null;
-  readonly variantId: string;
-  readonly quantity: number;
-  readonly total: number;
 }
 
-export type ItemWithComponents = Pick<CodOrderItemRow, 'id' | 'productId' | 'variantId' | 'quantity' | 'totalPrice'> & {
-  readonly components: readonly Pick<
-    CodOrderItemComponentRow,
-    'id' | 'productId' | 'variantId' | 'quantity' | 'shareTotal'
-  >[];
+type Accepted = Pick<PaidItem, 'acceptedQuantity'>;
+type StoredUnits = 'id' | 'productId' | 'variantId' | 'quantity';
+
+export type ItemWithComponents = Pick<CodOrderItemRow, StoredUnits | 'totalPrice'> &
+  Accepted & {
+    readonly components: readonly (Pick<CodOrderItemComponentRow, StoredUnits | 'shareTotal'> & Accepted)[];
+  };
+
+const ownUnitOf = (item: ItemWithComponents): OrderUnit => {
+  const { id, productId, variantId, quantity, acceptedQuantity, totalPrice: total } = item;
+  return { id, itemId: id, componentId: null, productId, variantId, quantity, acceptedQuantity, total };
 };
 
-const ownUnitOf = ({ id, productId, variantId, quantity, totalPrice }: ItemWithComponents): OrderUnit => ({
-  ...{ id, itemId: id, componentId: null, productId, variantId, quantity },
-  total: totalPrice,
-});
-
 const packedUnitsOf = ({ id: itemId, components }: ItemWithComponents): OrderUnit[] =>
-  components.map(({ id, productId, variantId, quantity, shareTotal }) => ({
-    ...{ id, itemId, componentId: id, productId, variantId, quantity },
+  components.map(({ id, productId, variantId, quantity, acceptedQuantity, shareTotal }) => ({
+    ...{ id, itemId, componentId: id, productId, variantId, quantity, acceptedQuantity },
     total: shareTotal,
   }));
 
