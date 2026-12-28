@@ -6,6 +6,7 @@ import {
   addActiveMember,
   expireInvitationsOf,
   inviteThroughApi,
+  inviteWithRoleNamed,
   memberRow,
   TEAM_URL,
   uniqueEmail,
@@ -67,6 +68,8 @@ describe('team member row actions', () => {
     await setDisplayLanguage(page, 'en');
     await inviteThroughApi(page, expired);
     await expireInvitationsOf(expired);
+    const oneLongWord = uniqueEmail('role-named-after-address');
+    await inviteWithRoleNamed(page, uniqueEmail('phone-role'), oneLongWord);
     await addActiveMember(browser, page, email);
     await page.setViewportSize(PHONE_VIEWPORT);
     await page.goto(TEAM_URL);
@@ -77,6 +80,7 @@ describe('team member row actions', () => {
 
     await page.getByRole('menuitem', { name: PAY_SALARY_LABEL, exact: true }).waitFor();
     await expect(row.getByRole('button', { name: PAY_SALARY_LABEL, exact: true }).count()).resolves.toBe(0);
+    await expect(page.getByRole('row').filter({ hasText: oneLongWord }).count()).resolves.toBe(1);
     await expect(tableOverflow(page)).resolves.toBe(0);
   });
 
