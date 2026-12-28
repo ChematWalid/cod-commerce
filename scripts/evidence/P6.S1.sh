@@ -45,7 +45,7 @@ Transcripts from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidenc
 
 | File | Endpoint |
 | --- | --- |
-$(for f in "$out"/api/*.md; do printf '| [\`api/%s\`](api/%s) | %s |\n' "$(basename "$f")" "$(basename "$f")" "$(command head -1 "$f" | command sed 's/^# //')"; done)
+$(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basename "$f")" "$(basename "$f")" "$(command head -1 "$f" | command sed 's/^# //')"; done)
 README
 } >"$out/README.md"
 
