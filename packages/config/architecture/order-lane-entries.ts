@@ -19,6 +19,8 @@ export const CARRIERS_ENTRY = '^plugins/carriers/index[.]ts$';
 /** The tracking entry point: its module and the services that apply a carrier's events (P5.S2, P5.S4). */
 export const TRACKING_ENTRY = '^plugins/tracking/index[.]ts$';
 
+export const RETURNS_ENTRY = '^plugins/returns/index[.]ts$';
+
 export const INVENTORY_ENTRY = '^plugins/inventory/index[.]ts$';
 
 /** The entries of the order lane that other plugins may import (spam, order-ops, team), for `no-cross-plugin-internals`. */
@@ -28,6 +30,7 @@ export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [
   TEAM_ENTRY,
   CARRIERS_ENTRY,
   TRACKING_ENTRY,
+  RETURNS_ENTRY,
   INVENTORY_ENTRY,
 ];
 
@@ -62,6 +65,12 @@ export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
     'tracking',
     TRACKING_ENTRY,
     "The tracking entry exports Nest services and its module: outside tracking only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P5.S4, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'returns-entry-infra-only',
+    'returns',
+    RETURNS_ENTRY,
+    "The returns entry exports its Nest module and the registrar of the stock: outside returns only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P6.S1, D6157, D2104 pattern). Frontend apps never import it (ADR 0017).",
   ),
   featureEntryInfraOnly(
     'inventory-entry-infra-only',

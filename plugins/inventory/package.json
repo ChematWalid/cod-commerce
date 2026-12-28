@@ -25,6 +25,7 @@
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
     "@cod/plugin-rbac": "workspace:*",
+    "@cod/plugin-returns": "workspace:*",
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/plugin-tracking": "workspace:*",
     "@cod/shared": "workspace:*",
@@ -37,7 +38,6 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
-    "@cod/plugin-returns": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@vendure/testing": "3.8.1",

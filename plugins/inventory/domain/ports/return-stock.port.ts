@@ -23,7 +23,3 @@ export interface GoodsBackBook {
   reverse(scope: TenantScope, order: StockedOrder, returnId: string, at: Date): Promise<void>;
   add(scope: TenantScope, order: StockedOrder, goods: GoodsBack): Promise<void>;
 }
-
-export interface EventKeys {
-  claim(scope: TenantScope, storeId: string, eventKey: string): Promise<boolean>;
-}
