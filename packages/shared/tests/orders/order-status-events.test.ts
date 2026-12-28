@@ -36,9 +36,9 @@ describe('order status event payloads', () => {
     expect(validateOutboxPayload(parsed)).toEqual(payload);
   });
 
-  it('is strict: an extra key is refused', () => {
-    expect(orderStatusChangedPayloadSchema.safeParse({ ...statusChanged, note: 'x' }).success).toBe(false);
-    expect(orderConfirmedPayloadSchema.safeParse({ ...confirmed, total: 1 }).success).toBe(false);
+  it('leaves out an extra key', () => {
+    expect(orderStatusChangedPayloadSchema.parse({ ...statusChanged, note: 'x' })).toEqual(statusChanged);
+    expect(orderConfirmedPayloadSchema.parse({ ...confirmed, total: 1 })).toEqual(confirmed);
   });
 
   it('refuses an unknown state, actor kind or a missing device', () => {

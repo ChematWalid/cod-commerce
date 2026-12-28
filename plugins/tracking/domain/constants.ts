@@ -1,3 +1,7 @@
+import type { TrackingStatus } from '@cod/shared';
+
+export const STAGE_AT_DISPATCH: TrackingStatus = 'to-desk';
+
 export const PARCEL_EVENT_TABLE = 'parcel_event';
 /** Months of `parcel_event` partitions made ahead of the current one, and kept behind it (ADR 0016). */
 export const PARCEL_EVENT_PREMAKE_MONTHS = 3;
@@ -50,6 +54,7 @@ export const TRACKING_METRICS = {
   events: 'parcel_events_total',
   labels: 'parcel_labels_total',
   flaggedLate: 'parcels_flagged_late_total',
+  endsFromHistory: 'parcel_ends_from_history_total',
   /** Carriers counts the worker's runs under this name; tracking adds those settled in the request. */
   parcelActions: 'parcel_actions_total',
   /** Questions to carriers and the parcels they were about (P5.S5). */

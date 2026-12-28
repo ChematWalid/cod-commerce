@@ -169,6 +169,7 @@ export const CARRIERS_TABLE_COUNTS = {
 export const TRACKING_TABLE_COUNTS = {
   parcel_event: BY_BUSINESS('parcel_event'),
   parcel_event_key: BY_BUSINESS('parcel_event_key'),
+  parcel_end: BY_BUSINESS('parcel_end'),
   parcel_label_job: BY_BUSINESS('parcel_label_job'),
 } as const;
 

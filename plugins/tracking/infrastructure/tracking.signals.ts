@@ -14,6 +14,7 @@ import type { TrackingActionSignals } from '../domain/ports/parcel-actions.port'
 import type {
   AppliedEventRef,
   LabelSignals,
+  ParcelEndSignals,
   ParcelEventSignals,
   UndispatchSignals,
 } from '../domain/ports/signals.port';
@@ -26,6 +27,7 @@ interface Instruments {
   readonly events: Counter;
   readonly labels: Counter;
   readonly flaggedLate: Counter;
+  readonly endsFromHistory: Counter;
   readonly parcelActions: Counter;
   readonly applyDuration: Histogram;
   readonly renderDuration: Histogram;
@@ -39,6 +41,7 @@ function instrumentsOn(meter: Meter): Instruments {
     events: counter(M.events, 'Parcel events applied, by source and outcome'),
     labels: counter(M.labels, 'Label requests, the runs of their jobs and their files deleted, by outcome'),
     flaggedLate: counter(M.flaggedLate, 'Parcels marked late, by stage'),
+    endsFromHistory: counter(M.endsFromHistory, 'Ends of parcels looked up in their history, by outcome'),
     // The same description as carriers' own: both feed one series.
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
     applyDuration: seconds(M.applyDuration, 'One parcel event applied', APPLY_DURATION_BUCKETS_S),
@@ -64,7 +67,13 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * histograms and spans. A failing meter never reaches the caller.
  */
 export class OtelTrackingSignals
-  implements ParcelEventSignals, UndispatchSignals, LabelSignals, LabelExpirySignals, TrackingActionSignals
+  implements
+    ParcelEventSignals,
+    ParcelEndSignals,
+    UndispatchSignals,
+    LabelSignals,
+    LabelExpirySignals,
+    TrackingActionSignals
 {
   private instruments: Instruments | undefined;
 
@@ -173,6 +182,13 @@ export class OtelTrackingSignals
       this.record((on) => {
         on.flaggedLate.add(count, { stage });
       });
+  }
+
+  endFromHistory(...[parcel, outcome]: Parameters<ParcelEndSignals['endFromHistory']>): void {
+    this.record((on) => {
+      on.endsFromHistory.add(1, { outcome });
+    });
+    if (outcome === 'unknown') Logger.warn(line('parcel.end.unknown', parcel), LOG_CONTEXT);
   }
 
   settledInline(action: Parameters<TrackingActionSignals['settledInline']>[0]): void {

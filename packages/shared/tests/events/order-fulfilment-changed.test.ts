@@ -26,8 +26,11 @@ describe('order.fulfilment_changed', () => {
     expect(orderFulfilmentChangedPayloadSchema.parse(payload)).toEqual({ ...changed, to });
   });
 
+  it('leaves out a field it does not know', () => {
+    expect(orderFulfilmentChangedPayloadSchema.parse({ ...changed, ...{ reason: 'x' } })).toEqual(changed);
+  });
+
   it.each([
-    ['an unknown field', { reason: 'x' }],
     ['an unknown direction', { to: 'lost' }],
     ['a time that is not ISO', { at: 'today' }],
     ['a fulfilment id that is not a core id', { fulfilmentId: 'T_1' }],

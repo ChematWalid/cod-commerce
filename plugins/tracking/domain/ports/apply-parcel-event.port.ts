@@ -95,8 +95,6 @@ export interface ParcelHistory {
   /** Records the key; false when the parcel had it already. The caller holds the parcel's row lock. */
   claim(scope: TenantScope, parcel: TrackedParcel, eventKey: string): Promise<boolean>;
   append(scope: TenantScope, row: ParcelHistoryRow): Promise<void>;
-  /** Every row of the parcel, oldest first. */
-  of(scope: TenantScope, parcelId: string): Promise<readonly ParcelHistoryRow[]>;
 }
 
 /** The copies on the order's read model. */
@@ -107,6 +105,7 @@ export interface TrackedOrderCopy {
   lateSince?: null;
   deliveredAt?: Date;
   returnedAt?: Date;
+  endId?: string;
   hasCourierNotes?: true;
 }
 

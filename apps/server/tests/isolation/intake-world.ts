@@ -23,24 +23,14 @@ import type { RawResponse } from '../e2e/support/signed-request';
 import { ALGER, ALGER_CENTRE } from './delivery-pricing-operations';
 import type { StorefrontCall } from './cases/storefront-types';
 
-/**
- * The world of the P3.S4a intake isolation file: two businesses with one store and one priced variant each, and the
- * calls a storefront makes to order there (a signed cart quote, then a signed submit with its token). Turnstile
- * tokens are synthetic: the local siteverify stub reads the store a token was issued for out of the token itself.
- */
-
 type VariantInput = Parameters<ProductVariantService['create']>[1][number];
-// GlobalFlag lives in @vendure/common, which the server does not depend on; the value is its `FALSE` member, as the
-// catalog makes variants.
-// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
+// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment -- GlobalFlag lives in @vendure/common, not a dependency here
 const UNTRACKED = 'FALSE' as VariantInput['trackInventory'];
 
-/** The host of the challenge page the intake under test expects tokens from (D3412). */
 export const CHALLENGE_HOST = 'challenge.localhost';
 const TOKEN_PREFIX = 'synthetic-turnstile-';
 const FAILING_PREFIX = `${TOKEN_PREFIX}fail-`;
 
-/** A business of the world: its provisioned rows, its store's channel token and the variant its store sells. */
 export interface IntakeBusiness {
   readonly label: 'A' | 'B';
   readonly businessId: string;
@@ -50,26 +40,21 @@ export interface IntakeBusiness {
   readonly variantId: string;
 }
 
-/** How the world reaches the server: a signed storefront call, and the booted app. */
 export interface IntakeWorldPorts {
   readonly app: () => INestApplicationContext;
   readonly send: (call: StorefrontCall) => Promise<RawResponse>;
 }
 
-/** A Turnstile token the stub passes as issued on `storeId`'s challenge page (its `cdata`); single-use. */
 export const turnstileTokenFor = (storeId: string): string => `${TOKEN_PREFIX}${storeId}-${randomUUID()}`;
 
-/** A Turnstile token the stub refuses. */
 export const failingTurnstileToken = (): string => `${FAILING_PREFIX}${randomUUID()}`;
 
-/** What the stub answers for `token`: a genuine `cod_submit` answer for the store the token names, or a refusal. */
 export function siteverifyAnswerOf(token: string): Record<string, unknown> {
   const storeId = token.startsWith(FAILING_PREFIX) ? null : (/^synthetic-turnstile-(\d+)-/.exec(token)?.[1] ?? null);
   if (storeId === null) return { success: false, 'error-codes': ['invalid-input-response'] };
   return { success: true, hostname: CHALLENGE_HOST, action: TURNSTILE_ACTIONS.codSubmit, cdata: storeId };
 }
 
-/** Test-only SQL on the server's connection (test files are outside the data access gate). */
 export const sqlOf =
   (app: INestApplicationContext) =>
   <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
@@ -82,7 +67,6 @@ async function channelContext(app: INestApplicationContext, channelId: number): 
   return contexts.create({ apiType: 'admin', channelOrToken: channel });
 }
 
-/** A product of one untracked variant at `price` on `channelId`, made through Vendure's services; the variant id. */
 export async function aVariant(
   app: INestApplicationContext,
   channelId: number,
@@ -100,7 +84,6 @@ export async function aVariant(
   return String(variant.id);
 }
 
-/** Provisions business `label` with its owner, store and a variant at `price`. */
 export async function provisionIntakeBusiness(
   app: INestApplicationContext,
   spec: { readonly label: 'A' | 'B'; readonly suffix: string; readonly password: string; readonly price: number },
@@ -125,16 +108,13 @@ export async function provisionIntakeBusiness(
   };
 }
 
-/** What a draft varies: the buyer's phone, the Turnstile token and keys beside the contract's. */
 export interface DraftSpec {
   readonly phone: string;
   readonly turnstileToken?: string;
-  /** Units of the one line; 1 when absent. */
   readonly quantity?: number;
   readonly extra?: Readonly<Record<string, unknown>>;
 }
 
-/** A draft of `spec.quantity` (1) units of `variantId` to Alger-Centre, home delivery, before its quote token. */
 function unquotedDraft(variantId: string, spec: DraftSpec): PublicOrderDraftInput {
   return {
     quoteToken: 'pending',
@@ -150,7 +130,6 @@ function unquotedDraft(variantId: string, spec: DraftSpec): PublicOrderDraftInpu
   };
 }
 
-/** The draft of `spec` in `business`'s store, carrying the token its signed cart quote answered. */
 export async function quotedDraft(
   ports: IntakeWorldPorts,
   business: IntakeBusiness,
@@ -165,17 +144,14 @@ export async function quotedDraft(
   return { ...draft, quoteToken: token, ...spec.extra };
 }
 
-/** `POST /store/orders` of `draft`, signed for `storeId`. */
 export const submitTo = (ports: IntakeWorldPorts, storeId: string, draft: unknown): Promise<RawResponse> =>
   ports.send({ path: '/store/orders', method: 'POST', body: draft, signing: { kind: 'signed', storeId } });
 
-/** The 201 body of a submit, or a thrown error naming what came back. */
 export function acceptedOf(answer: RawResponse): PublicOrderAccepted {
   if (answer.status !== 201) throw new Error(`expected 201, got ${String(answer.status)} ${answer.body}`);
   return publicOrderAcceptedSchema.parse(JSON.parse(answer.body));
 }
 
-/** Quotes and submits `spec` in `business`'s own store; the 201 body. */
 export async function placeIn(
   ports: IntakeWorldPorts,
   business: IntakeBusiness,

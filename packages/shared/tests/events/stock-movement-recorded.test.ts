@@ -47,8 +47,11 @@ describe('stock.movement_recorded (D6123)', () => {
     expect(stockMovementRecordedPayloadSchema.safeParse({ ...movement, ...bare }).success).toBe(true);
   });
 
+  it('leaves out a field it does not know', () => {
+    expect(stockMovementRecordedPayloadSchema.parse({ ...movement, ...{ note: 'x' } })).toEqual(movement);
+  });
+
   it.each([
-    ['an unknown field', { note: 'x' }],
     ['a negative quantity', { quantity: -1 }],
     ['a fractional quantity', { quantity: 1.5 }],
     ['a fractional cost', { unitCost: 99.5 }],
