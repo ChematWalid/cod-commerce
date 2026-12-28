@@ -130,6 +130,15 @@ describe('the table of the charges', () => {
     await expect(insert(values)).rejects.toMatchObject({ driverError: { code: '23505' } });
   });
 
+  it.each([
+    ['undo', { kind: 'undo' }],
+    ['reversal', { kind: 'fee-reversed' }],
+    ['correction', { kind: 'fee-correction' }],
+    ['payout owed back', { kind: 'payout-owed-back', aboutEntryId: '35' }],
+  ])('refuses the %s that does not name what it is about', async (_case, values) => {
+    await expect(insert(values)).rejects.toMatchObject({ driverError: { code: '23514' } });
+  });
+
   it('takes a second correction of one fee', async () => {
     const correction = { kind: 'fee-correction', aboutEntryId: '34' };
     await insert(correction);

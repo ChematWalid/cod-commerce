@@ -1,10 +1,13 @@
 import { PLATFORM_CURRENCY_CODE, type TenantScope } from '@cod/shared';
+import { StoreNotFoundError } from '../../domain/errors';
 import type { FinanceKeys } from '../../domain/ports/keys.port';
 import type { Ledger } from '../../domain/ports/ledger.port';
+import type { Stores } from '../../domain/ports/stores.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
 import type { StockPurchase } from '../../domain/wallets/stock-purchase';
 
 export interface StockPurchasePorts {
+  readonly stores: Stores;
   readonly wallets: Wallets;
   readonly ledger: Ledger;
   readonly keys: FinanceKeys;
@@ -17,9 +20,10 @@ export class PostStockPurchaseService {
     tx: TenantScope,
     { movementId, storeId, recordedAt, cost, item }: StockPurchase,
   ): Promise<'posted' | 'repeated'> {
-    const { wallets, ledger, keys } = this.ports;
+    const { stores, wallets, ledger, keys } = this.ports;
     const key = `stock:${movementId}`;
     if (!(await keys.claim(tx, key)).isNew) return 'repeated';
+    if (!(await stores.has(tx, storeId))) throw new StoreNotFoundError();
     const { id: walletId } = await wallets.ensureDefault(tx);
     const entryId = await ledger.postToOpenWallet(tx, {
       ...{ walletId, type: 'stock-purchase', amount: -cost, currency: PLATFORM_CURRENCY_CODE },

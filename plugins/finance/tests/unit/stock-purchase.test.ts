@@ -1,6 +1,7 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { PostStockPurchaseService } from '../../application/wallets/post-stock-purchase.service';
+import type { Stores } from '../../domain/ports/stores.port';
 import { purchaseOf } from '../../domain/wallets/stock-purchase';
 import { MOVEMENT } from '../fakes/stock-movement';
 import { CALLER, walletWorld } from '../fakes/wallet-world';
@@ -31,6 +32,12 @@ describe('what counts as a purchase', () => {
   });
 });
 
+function booking(ownStores: readonly string[] = [MOVEMENT.storeId]) {
+  const world = walletWorld();
+  const stores: Stores = { has: (_scope, storeId) => Promise.resolve(ownStores.includes(storeId)) };
+  return { world, service: new PostStockPurchaseService({ ...world.ports, stores }) };
+}
+
 describe('posting a purchase', () => {
   const purchased = (change: object = {}) => {
     const purchase = purchaseOf({ ...MOVEMENT, ...change });
@@ -39,10 +46,10 @@ describe('posting a purchase', () => {
   };
 
   it('takes its cost out of the default wallet, made on first use, on the day of the movement', async () => {
-    const world = walletWorld();
+    const { world, service } = booking();
     world.add();
 
-    expect(await new PostStockPurchaseService(world.ports).post(scope, purchased())).toBe('posted');
+    expect(await service.post(scope, purchased())).toBe('posted');
 
     const [entry] = world.entries;
     expect(world.entries).toHaveLength(1);
@@ -54,8 +61,7 @@ describe('posting a purchase', () => {
   });
 
   it('adds nothing when the movement is told again', async () => {
-    const world = walletWorld();
-    const service = new PostStockPurchaseService(world.ports);
+    const { world, service } = booking();
     await service.post(scope, purchased());
 
     expect(await service.post(scope, purchased())).toBe('repeated');
@@ -64,11 +70,19 @@ describe('posting a purchase', () => {
     expect(world.entries).toHaveLength(2);
   });
 
+  it("is refused for a store the business doesn't have", async () => {
+    const { world, service } = booking(['6']);
+
+    await expect(service.post(scope, purchased())).rejects.toMatchObject({ code: 'finance.store-not-found' });
+
+    expect(world.entries).toEqual([]);
+  });
+
   it('fails instead of writing a cost that cannot be counted exactly', async () => {
-    const world = walletWorld();
+    const { world, service } = booking();
     const tooMuch = purchased({ quantity: 2 ** 31 - 1, unitCost: 2 ** 31 - 1 });
 
-    await expect(new PostStockPurchaseService(world.ports).post(scope, tooMuch)).rejects.toMatchObject({
+    await expect(service.post(scope, tooMuch)).rejects.toMatchObject({
       code: C.INVALID_AMOUNT,
     });
     expect(world.entries).toEqual([]);

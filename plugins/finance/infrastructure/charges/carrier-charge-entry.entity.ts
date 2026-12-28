@@ -4,6 +4,12 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity('carrier_charge_entry')
 @Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
+@Check(
+  'CHK_carrier_charge_entry_about',
+  `"kind" NOT IN ('undo', 'fee-reversed', 'fee-correction') OR "aboutEntryId" IS NOT NULL`,
+)
+@Check('CHK_carrier_charge_entry_coverage', `"kind" <> 'payout-owed-back' OR "coverageId" IS NOT NULL`)
+@Index('carrier_charge_entry_about', ['businessId', 'aboutEntryId'])
 @Index('carrier_charge_entry_undo_once', ['businessId', 'aboutEntryId'], { unique: true, where: `"kind" = 'undo'` })
 @Index('carrier_charge_entry_reversal_once', ['businessId', 'aboutEntryId'], {
   unique: true,
