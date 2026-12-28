@@ -34,7 +34,7 @@ export const WALLET_TRANSACTION_SCHEMA: PartitionedTableSchema = {
     PRIMARY KEY ("recordedAt", "id")
   ) PARTITION BY RANGE ("recordedAt");
   CREATE INDEX "IDX_wallet_transaction_business_time" ON "wallet_transaction" ("businessId", "occurredAt", "id");
-  CREATE INDEX "IDX_wallet_transaction_balance" ON "wallet_transaction" ("businessId", "walletId") INCLUDE ("amount");
+  CREATE INDEX "IDX_wallet_transaction_balance" ON "wallet_transaction" ("businessId", "walletId") INCLUDE ("amount", "type");
   CREATE FUNCTION wallet_transaction_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
   BEGIN
     RAISE EXCEPTION 'wallet_transaction is append-only';

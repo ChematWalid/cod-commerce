@@ -41,7 +41,7 @@ describe('the ledger', () => {
 
     const balances = await ledger().balances(await scopeOf(A));
 
-    expect([balances.get(wallet), balances.get(other)]).toEqual([-500n, 40n]);
+    expect([balances.get(wallet)?.balance, balances.get(other)?.balance]).toEqual([-500n, 40n]);
   });
 
   it('adds up past what a number counts exactly', async () => {
@@ -50,7 +50,7 @@ describe('the ledger', () => {
 
     const balances = await ledger().balances(await scopeOf(A));
 
-    expect(balances.get(wallet)).toBe(2n * BigInt(Number.MAX_SAFE_INTEGER));
+    expect(balances.get(wallet)?.balance).toBe(2n * BigInt(Number.MAX_SAFE_INTEGER));
   });
 
   it('keeps what an entry is about', async () => {
@@ -150,6 +150,6 @@ describe('two businesses', () => {
 
     expect((await ledger().balances(await scopeOf(A))).has(wallet)).toBe(false);
     expect(await entriesOf(A, wallet)).toEqual([]);
-    expect((await ledger().balances(await scopeOf(B))).get(wallet)).toBe(700n);
+    expect((await ledger().balances(await scopeOf(B))).get(wallet)?.balance).toBe(700n);
   });
 });

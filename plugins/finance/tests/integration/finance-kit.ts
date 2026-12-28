@@ -7,8 +7,14 @@ import {
   TenantRepositoryFactory,
   TenantTransaction,
 } from '@cod/plugin-tenancy';
-import { type TenantScope, toBusinessId } from '@cod/shared';
-import { createStoreTestEnvironment, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
+import { type PartitionedTableSchema, type TenantScope, toBusinessId } from '@cod/shared';
+import {
+  createStoreTestEnvironment,
+  createTwoBusinesses,
+  PLUGIN_TEST_INITIAL_DATA,
+  StoreKit,
+  type StoreTestOptions,
+} from '@cod/testing';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { ObjectType } from 'typeorm';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
@@ -32,15 +38,21 @@ export interface HeldTransaction<T> {
   readonly rollBack: () => Promise<void>;
 }
 
-export function financeKit(snowflakeWorkerId: number) {
-  const { server } = createStoreTestEnvironment({
+export interface RbacUnderTest {
+  readonly plugin: StoreTestOptions['plugins'][number];
+  readonly activityLog: PartitionedTableSchema;
+}
+
+export function financeKit(snowflakeWorkerId: number, rbac?: RbacUnderTest) {
+  const { server, adminClient } = createStoreTestEnvironment({
     plugins: [
       RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
       TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
       PlatformPartitionsPlugin,
+      ...(rbac === undefined ? [] : [rbac.plugin]),
       FinancePlugin,
     ],
-    partitionedSchemas: [WALLET_TRANSACTION_SCHEMA],
+    partitionedSchemas: [WALLET_TRANSACTION_SCHEMA, ...(rbac === undefined ? [] : [rbac.activityLog])],
     partitionMaintenance: PartitionMaintenanceService,
   });
   beforeAll(async () => {
@@ -53,6 +65,9 @@ export function financeKit(snowflakeWorkerId: number) {
 
   let nextId = 1_000;
   const newId = (): string => String((nextId += 1));
+  const app = () => server.app;
+  const twoBusinesses = () => createTwoBusinesses(adminClient);
+  const storeKit = () => new StoreKit(server.app, adminClient);
   const wallets = () => server.app.get<Wallets>(WALLETS);
   const ledger = () => server.app.get<Ledger>(LEDGER);
   const keys = () => server.app.get<FinanceKeys>(FINANCE_KEYS);
@@ -92,7 +107,21 @@ export function financeKit(snowflakeWorkerId: number) {
       }),
     );
 
-  return { newId, wallets, ledger, keys, rowsOf, sql, scopeOf, inTransaction, makeWallet, post };
+  return {
+    app,
+    twoBusinesses,
+    storeKit,
+    newId,
+    wallets,
+    ledger,
+    keys,
+    rowsOf,
+    sql,
+    scopeOf,
+    inTransaction,
+    makeWallet,
+    post,
+  };
 }
 
 export type FinanceKit = ReturnType<typeof financeKit>;

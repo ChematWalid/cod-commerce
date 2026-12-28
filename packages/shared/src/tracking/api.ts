@@ -7,6 +7,7 @@ import type { ExportJobStatus } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
 import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
 import type { TrackingStatus } from '../statuses/tracking-statuses';
+import { commaListOf } from '../text/comma-list';
 import views from './views.json';
 import type { ParcelEventSource } from './parcel-event';
 
@@ -33,12 +34,7 @@ export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
 
 /** Most values one filter takes. */
 const FILTER_MAX_VALUES = 50;
-/** URL text lists are comma separated. */
-const listOf = <Item extends z.ZodType>(item: Item) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' ? value.split(',').filter((part) => part !== '') : value),
-    z.array(item).max(FILTER_MAX_VALUES),
-  );
+const listOf = <Item extends z.ZodType>(item: Item) => commaListOf(item, FILTER_MAX_VALUES);
 
 /**
  * The tracking page's own filters; the order filters (`q`, stores, wilayas, assignee, paging) are read by

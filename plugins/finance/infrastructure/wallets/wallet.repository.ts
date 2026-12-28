@@ -37,6 +37,21 @@ export class WalletRepository implements Wallets {
       .getMany();
   }
 
+  all(scope: TenantScope): Promise<readonly Wallet[]> {
+    return this.wallets.find(scope, { order: { isDefault: 'DESC', createdAt: 'ASC', id: 'ASC' } });
+  }
+
+  async insert(tx: TenantScope, { name, currency }: Pick<Wallet, 'name' | 'currency'>): Promise<string> {
+    const id = this.ids.next();
+    await this.wallets.insert(tx, { id, name, currency, isDefault: false, createdAt: new Date() });
+    return id;
+  }
+
+  async change(tx: TenantScope, id: string, change: Partial<Pick<Wallet, 'name' | 'archivedAt'>>): Promise<void> {
+    const changed = await this.wallets.update(tx, { id }, change);
+    if (changed === 0) throw new WalletNotFoundError();
+  }
+
   private findDefault(tx: TenantScope): Promise<Wallet | null> {
     return this.wallets.findOne(tx, { isDefault: true });
   }

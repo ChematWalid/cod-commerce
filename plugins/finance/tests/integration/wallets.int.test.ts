@@ -42,7 +42,7 @@ describe('the default wallet', () => {
     await post(business, (await defaultOf(business)).id, { type: 'stock-purchase', amount: -900 });
 
     const balances = await ledger().balances(await scopeOf(business));
-    expect([balances.get(id), balances.get(other)]).toEqual([-900n, undefined]);
+    expect([balances.get(id)?.balance, balances.get(other)]).toEqual([-900n, undefined]);
   });
 
   it.each([
