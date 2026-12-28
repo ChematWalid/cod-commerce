@@ -1,3 +1,4 @@
+import { CatalogPlugin } from '@cod/plugin-catalog';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -69,6 +70,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     PluginCommonModule,
     TenancyPlugin,
     RateLimitPlugin,
+    CatalogPlugin,
     OffersPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,

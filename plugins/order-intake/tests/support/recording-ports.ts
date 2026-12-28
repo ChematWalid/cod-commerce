@@ -136,6 +136,7 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
       },
     },
     carriers: { defaultOf: () => Promise.resolve(null) },
+    products: { notOrderable: () => Promise.resolve([]) },
   };
 }
 
