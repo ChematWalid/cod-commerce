@@ -116,6 +116,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/plans/P6.S2-plan.md` (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P6.S1.md`
 - `docs/research/data-model.md`: "Inventory" (default location auto-created; movements have `locationId`, `transferId`, `itemType: package`)
 - `docs/research/dashboard-captures.md`: "Inventory" (Packaging columns, `/inventory/locations?includeInactive`); `docs/research/api-surface.md`: "Inventory" (`/inventory/locations/:id/default`, `/consolidate`, `/transfers`, `/packages/adjust/:id`)
