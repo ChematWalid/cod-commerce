@@ -1,4 +1,3 @@
-import { WALLET_TRANSACTION_WALLET_FK_SQL } from '@cod/plugin-finance';
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class FinanceWallets1799200000000 implements MigrationInterface {
@@ -41,7 +40,9 @@ export class FinanceWallets1799200000000 implements MigrationInterface {
     await queryRunner.query(`CREATE TABLE "finance_key" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "key" text NOT NULL, "bodyHash" text, "resultId" bigint, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_9e646d7a0d855ac00f8e65bb898" PRIMARY KEY ("id"))`);
     await queryRunner.query(`CREATE INDEX "IDX_0bd312bf6b766715d2e3382ac3" ON "finance_key" ("businessId")`);
     await queryRunner.query(`CREATE UNIQUE INDEX "finance_key_once" ON "finance_key" ("businessId", "key")`);
-    await queryRunner.query(WALLET_TRANSACTION_WALLET_FK_SQL);
+    await queryRunner.query(`ALTER TABLE "wallet_transaction"
+    ADD CONSTRAINT "FK_wallet_transaction_wallet" FOREIGN KEY ("businessId", "walletId", "currency")
+    REFERENCES "wallet" ("businessId", "id", "currency")`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
