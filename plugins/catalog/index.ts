@@ -53,6 +53,7 @@ export {
   type CatalogReadOptions,
   CatalogReadService,
   NoActiveStoreError,
+  type PackedProduct,
   type VisibleImage,
   type VisibleProduct,
   type VisibleProductPage,

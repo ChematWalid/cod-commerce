@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cartRefusalOf, LINE_PROBLEM_REASONS, LINE_PROBLEM_LIMITS } from '../../src/pricing/line-problems';
+import {
+  asksToChooseAgain,
+  cartRefusalOf,
+  LINE_PROBLEM_REASONS,
+  LINE_PROBLEM_LIMITS,
+} from '../../src/pricing/line-problems';
 import { MAX_ORDER_PACKED_PRODUCTS, MAX_ORDER_UNITS } from '../../src/pricing/pack-contents';
 import { publicQuoteSchema } from '../../src/storefront/checkout';
 import { formatMessage } from '../../src/storefront/i18n/catalogue';
@@ -79,5 +84,11 @@ describe('what a refused cart is refused for', () => {
       'too-many-units': MAX_ORDER_UNITS,
       'too-many-products': MAX_ORDER_PACKED_PRODUCTS,
     });
+  });
+});
+
+describe('a line the buyer mends by choosing again', () => {
+  it('is one that needs a choice or whose pack changed, and no other', () => {
+    expect(LINE_PROBLEM_REASONS.filter(asksToChooseAgain)).toEqual(['choice-needed', 'pack-changed']);
   });
 });

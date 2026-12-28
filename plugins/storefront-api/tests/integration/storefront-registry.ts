@@ -25,6 +25,7 @@ export const STOREFRONT_ROUTES: readonly StorefrontRoute[] = [
   { method: 'GET', path: '/store/products', sample: () => '/store/products' },
   { method: 'GET', path: '/store/product/search', sample: () => '/store/product/search?q=sweep' },
   { method: 'GET', path: '/store/product/:slug', sample: ({ productSlug }) => `/store/product/${productSlug}` },
+  { method: 'GET', path: '/store/pack/:variantId', sample: ({ productId }) => `/store/pack/${productId}` },
   { method: 'GET', path: '/store/collections', sample: () => '/store/collections' },
   {
     method: 'GET',

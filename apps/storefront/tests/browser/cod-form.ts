@@ -31,7 +31,7 @@ export const ADD_TO_CART = '.variant-picker button.button:not(.buy-now)';
  * lost, and the slower CI runner often loads the page before hydration ends. React tags every hydrated element with
  * its props under a `__reactProps` key.
  */
-async function untilHydrated(page: Page, selector: string): Promise<void> {
+export async function untilHydrated(page: Page, selector: string): Promise<void> {
   await page.waitForFunction((target) => {
     const element = document.querySelector(target);
     return element !== null && Object.keys(element).some((key) => key.startsWith('__reactProps'));

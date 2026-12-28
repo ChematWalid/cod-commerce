@@ -17,9 +17,22 @@ import {
 } from '../domain/visibility';
 import type { ProductPorts } from './catalog-ports';
 import { viewsOf } from './product-view';
-import { imageIdsOf, type ImagePreviews, type VisibleProduct, visibleProductOf } from './visible-product';
+import {
+  imageIdsOf,
+  type ImagePreviews,
+  type PackedProduct,
+  packedProductOf,
+  type VisibleProduct,
+  visibleProductOf,
+} from './visible-product';
 
-export type { VisibleImage, VisibleProduct, VisibleProductSettings, VisibleVariant } from './visible-product';
+export type {
+  PackedProduct,
+  VisibleImage,
+  VisibleProduct,
+  VisibleProductSettings,
+  VisibleVariant,
+} from './visible-product';
 
 /** One page of the products a public context shows, and how many it shows in all. */
 export interface VisibleProductPage {
@@ -131,7 +144,37 @@ export class CatalogReadService {
   ): Promise<VisibleProduct | undefined> {
     if (!isPublicVisibilityContext(context)) throw new InvalidCatalogInputError();
     const store = await this.activeStore(ctx);
-    const record = await this.recordBySlug(ctx, slug);
+    return this.shownIn(ctx, store, context, await this.recordBySlug(ctx, slug));
+  }
+
+  /** The product `productId`, if `context` shows it. */
+  async findById(
+    ctx: OperationContext,
+    productId: CoreId,
+    context: PublicVisibilityContext,
+  ): Promise<VisibleProduct | undefined> {
+    if (!isPublicVisibilityContext(context)) throw new InvalidCatalogInputError();
+    const store = await this.activeStore(ctx);
+    return this.shownIn(ctx, store, context, await this.ports.products.findOne(ctx, productId));
+  }
+
+  /** The products inside packs, whether or not the store lists them on their own; a deleted one is left out. */
+  async packedProducts(ctx: OperationContext, productIds: readonly CoreId[]): Promise<readonly PackedProduct[]> {
+    const { scope } = await this.activeStore(ctx);
+    const found = await Promise.all(parsedIdsOf(productIds).map((id) => this.ports.products.findOne(ctx, id)));
+    const records = found.filter((record) => record !== undefined);
+    if (records.length === 0) return [];
+    const views = await viewsOf(this.ports, ctx, scope, records);
+    const previews = await this.previewsOf(ctx, views.flatMap(imageIdsOf));
+    return views.map((view) => packedProductOf(view, previews));
+  }
+
+  private async shownIn(
+    ctx: OperationContext,
+    store: ActiveStore,
+    context: PublicVisibilityContext,
+    record: ProductRecord | undefined,
+  ): Promise<VisibleProduct | undefined> {
     if (record === undefined) return undefined;
     const [product] = await this.visibleOf(ctx, store, [record]);
     if (product === undefined || !isVisibleIn(product, context, store.soldOutBehavior)) return undefined;

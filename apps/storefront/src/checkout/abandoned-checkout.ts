@@ -1,4 +1,9 @@
-import { abandonedCheckoutBodySchema, type AbandonedCheckoutBodyInput, STOREFRONT_RELAY_PATHS } from '@cod/shared';
+import {
+  abandonedCheckoutBodySchema,
+  type AbandonedCheckoutBodyInput,
+  quoteLineOf,
+  STOREFRONT_RELAY_PATHS,
+} from '@cod/shared';
 import type { FormValues } from './form-state';
 import type { QuoteLine } from './quote-request';
 import { logClientIssue } from '../log/client-issue';
@@ -44,7 +49,7 @@ export function abandonedSendOf(
       townOns: values.commune.townOns,
       ...(address !== '' && { address }),
     },
-    orderItems: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    orderItems: lines.map(quoteLineOf),
   };
   const parsed = abandonedCheckoutBodySchema.safeParse(body);
   if (!parsed.success) return null;

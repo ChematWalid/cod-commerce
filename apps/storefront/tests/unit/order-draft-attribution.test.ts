@@ -33,6 +33,17 @@ const LANDING = {
   referrer: 'https://m.facebook.com/',
 };
 
+describe('the lines of an order draft', () => {
+  it('carry what is in each pack, as the quote was asked', () => {
+    const contents = [{ variantId: '71', quantity: 2 }];
+    const body = { ...BODY, lines: [...BODY.lines, { variantId: '6002', quantity: 1, contents }] };
+
+    const draft = buildOrderDraft(VALUES, body, publicQuoteFixture(), { deviceId: DEVICE_ID, pageMs: 0, formMs: 0 });
+
+    expect(draft?.orderItems).toEqual(body.lines);
+  });
+});
+
 describe('order draft attribution', () => {
   it('draft carries utm attribution from the landing URL', () => {
     // Arrange

@@ -54,3 +54,6 @@ export function cartRefusalOf(problems: readonly LineProblem[]): CartRefusal {
   const refusals = new Set(problems.map(({ reason }) => REFUSAL_OF_REASON[reason]));
   return CART_REFUSALS.find((refusal) => refusals.has(refusal)) ?? 'unavailable';
 }
+
+/** Whether the buyer mends the line by choosing the products of its pack again. */
+export const asksToChooseAgain = (reason: LineProblemReason): boolean => REFUSAL_OF_REASON[reason] === 'pack';

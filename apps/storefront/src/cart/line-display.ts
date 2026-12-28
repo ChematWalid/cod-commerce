@@ -1,4 +1,4 @@
-import { type StorefrontProduct, storefrontIdSchema } from '@cod/shared';
+import { MAX_ORDER_PACKED_PRODUCTS, type StorefrontProduct, storefrontIdSchema } from '@cod/shared';
 import { toAssetPath } from '../images/asset-path';
 import { DISPLAY_IMAGE_PATH_MAX, DISPLAY_NAME_MAX, DISPLAY_NAME_SEPARATOR } from './constants';
 
@@ -12,6 +12,12 @@ export interface LineDisplay {
   readonly variantLabel: string;
   /** A storage path in the image-loader format (D3209), never a URL. */
   readonly image?: string;
+}
+
+export interface PackedDisplay {
+  readonly name: string;
+  readonly variantLabel: string;
+  readonly quantity: number;
 }
 
 function isBoundedText(value: unknown, minLength: number): value is string {
@@ -36,7 +42,19 @@ export function parseLineDisplay(value: unknown): LineDisplay | undefined {
   return { productId, name, variantLabel, ...(image !== undefined && { image }) };
 }
 
-function truncated(text: string): string {
+function isPackedDisplay(value: unknown): value is PackedDisplay {
+  if (typeof value !== 'object' || value === null) return false;
+  const { name, variantLabel, quantity } = value as Record<string, unknown>;
+  return isBoundedText(name, 1) && isBoundedText(variantLabel, 0) && Number.isSafeInteger(quantity);
+}
+
+export function parsePackedDisplays(value: unknown): readonly PackedDisplay[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_ORDER_PACKED_PRODUCTS || !value.every(isPackedDisplay))
+    return undefined;
+  return value.map(({ name, variantLabel, quantity }) => ({ name, variantLabel, quantity }));
+}
+
+export function truncated(text: string): string {
   return text.slice(0, DISPLAY_NAME_MAX);
 }
 

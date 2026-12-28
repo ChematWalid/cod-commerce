@@ -2,6 +2,7 @@ import { publicQuoteSchema, STOREFRONT_RELAY_PATHS, storefrontCartQuoteBodySchem
 import { describe, expect, it, vi } from 'vitest';
 import { type FormValues } from '../../src/checkout/form-state';
 import { buildCartQuoteBody, fetchCartQuote, withStopdesk } from '../../src/checkout/quote-request';
+import type { CartLine } from '../../src/client/cart-store';
 import { publicQuoteFixture } from '../support/storefront-fixtures';
 
 const LINES = [{ variantId: '6001', quantity: 2 }];
@@ -42,6 +43,16 @@ describe('cart quote request builder', () => {
     expect(Object.keys(body ?? {}).sort()).toEqual(['codes', 'destination', 'lines', 'phone']);
     expect(Object.keys(body?.lines[0] ?? {}).sort()).toEqual(['quantity', 'variantId']);
     expect(storefrontCartQuoteBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it('sends what is in a pack, and nothing of what the cart shows for it', () => {
+    const contents = [{ variantId: '71', quantity: 2 }];
+    const packed = [{ name: 'Cap', variantLabel: 'Red', quantity: 2 }];
+    const line: CartLine = { variantId: '6001', quantity: 1, contents, packed };
+    // Act
+    const body = buildCartQuoteBody(values(), [line], []);
+    // Assert
+    expect(body?.lines).toEqual([{ variantId: '6001', quantity: 1, contents }]);
   });
 
   it('sends the destination with the chosen method and commune', () => {

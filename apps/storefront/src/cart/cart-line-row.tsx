@@ -1,15 +1,17 @@
 'use client';
 
-import { formatMoney, type StorefrontLocale } from '@cod/shared';
+import { formatMessage, formatMoney, type StorefrontLocale } from '@cod/shared';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { PackRechoice } from '../client/pack-rechoice';
+import type { ChosenPack } from '../client/pack-selection';
 import { Quantity, type QuantityLabels } from '../client/quantity';
 import { assetUrlOf } from '../images/asset-url';
 import type { LineProblemTexts } from '../i18n/line-problem-texts';
-import { type CartLineView, lineTitle } from './cart-lines';
+import { type CartLineView, isToChooseAgain, lineTitle } from './cart-lines';
 import { CART_LINE_IMAGE_SIZE, cartLineInfoId } from './constants';
+import { PackedList } from './packed-list';
 
-/** The labels of one cart line, in the store's language. */
 export interface CartLineRowLabels extends QuantityLabels {
   readonly remove: string;
   readonly lineProblems: LineProblemTexts;
@@ -18,20 +20,21 @@ export interface CartLineRowLabels extends QuantityLabels {
 export interface CartLineRowProps {
   readonly locale: StorefrontLocale;
   readonly line: CartLineView;
-  /** The quote's currency; no price is shown without one. */
   readonly currency: string | null;
-  /** The asset base the server read, for the line's image source. */
   readonly assetBase: string;
   readonly labels: CartLineRowLabels;
-  readonly onQuantity: (variantId: string, quantity: number) => void;
-  readonly onRemove: (variantId: string) => void;
+  readonly onQuantity: (lineKey: string, quantity: number) => void;
+  readonly onRemove: (lineKey: string) => void;
+  readonly onChooseAgain: (lineKey: string, chosen: ChosenPack) => void;
 }
 
 function LinePrice({ locale, line, currency }: Pick<CartLineRowProps, 'locale' | 'line' | 'currency'>): ReactNode {
-  if (line.totalPrice === null || currency === null) return null;
+  const amount = line.totalPrice ?? line.eachPrice;
+  if (amount === null || currency === null) return null;
+  const price = formatMoney(locale, amount, currency);
   return (
     <span className="cart-line-price" data-testid="cart-line-price">
-      {formatMoney(locale, line.totalPrice, currency)}
+      {line.totalPrice === null ? formatMessage(locale, 'cart.eachPrice', { price }) : price}
     </span>
   );
 }
@@ -50,50 +53,74 @@ function LineProblems({ problems, texts }: LineProblemsProps): ReactNode {
 }
 
 function LineInfo({ line, texts }: { readonly line: CartLineView; readonly texts: LineProblemTexts }): ReactNode {
-  const id = cartLineInfoId(line.variantId);
-  const refused = { id, role: 'group', 'aria-labelledby': id, tabIndex: -1 };
+  const id = cartLineInfoId(line.key);
+  const group = { id, role: 'group', 'aria-labelledby': id, tabIndex: -1 };
+  const isGroup = line.problems.length > 0 || line.packed.length > 0;
   return (
-    <div className="cart-line-info" {...(line.problems.length === 0 ? {} : refused)}>
+    <div className="cart-line-info" {...(isGroup ? group : {})}>
       <span className="cart-line-name">{lineTitle(line)}</span>
+      <PackedList packed={line.packed} />
       <LineProblems problems={line.problems} texts={texts} />
     </div>
   );
 }
 
-/** One cart line: image, names, quantity stepper, the quote's price for it, and remove. */
-export function CartLineRow(props: CartLineRowProps): ReactNode {
-  const { line, labels, assetBase, onQuantity, onRemove } = props;
+function LineImage({ line, assetBase }: Pick<CartLineRowProps, 'line' | 'assetBase'>): ReactNode {
+  if (line.image === null) return null;
   return (
-    <li className="cart-line" data-variant-id={line.variantId}>
-      {line.image === null ? null : (
-        <Image
-          src={assetUrlOf(line.image, assetBase)}
-          alt={line.name}
-          width={CART_LINE_IMAGE_SIZE}
-          height={CART_LINE_IMAGE_SIZE}
-          sizes={`${String(CART_LINE_IMAGE_SIZE)}px`}
-        />
-      )}
+    <Image
+      src={assetUrlOf(line.image, assetBase)}
+      alt={line.name}
+      width={CART_LINE_IMAGE_SIZE}
+      height={CART_LINE_IMAGE_SIZE}
+      sizes={`${String(CART_LINE_IMAGE_SIZE)}px`}
+    />
+  );
+}
+
+function LineActions(props: CartLineRowProps): ReactNode {
+  const { line, labels, onQuantity, onRemove } = props;
+  return (
+    <div className="cart-line-actions">
+      <Quantity
+        value={line.quantity}
+        labels={labels}
+        onChange={(quantity) => {
+          onQuantity(line.key, quantity);
+        }}
+      />
+      <LinePrice {...props} />
+      <button
+        type="button"
+        className="button button-secondary cart-line-remove"
+        onClick={() => {
+          onRemove(line.key);
+        }}
+      >
+        {labels.remove}
+      </button>
+    </div>
+  );
+}
+
+export function CartLineRow(props: CartLineRowProps): ReactNode {
+  const { locale, line, labels, assetBase, onChooseAgain } = props;
+  const asksAgain = isToChooseAgain(line);
+  return (
+    <li className={asksAgain ? 'cart-line is-to-choose' : 'cart-line'} data-variant-id={line.variantId}>
+      <LineImage line={line} assetBase={assetBase} />
       <LineInfo line={line} texts={labels.lineProblems} />
-      <div className="cart-line-actions">
-        <Quantity
-          value={line.quantity}
-          labels={labels}
-          onChange={(quantity) => {
-            onQuantity(line.variantId, quantity);
+      {asksAgain ? (
+        <PackRechoice
+          locale={locale}
+          assetBase={assetBase}
+          variantId={line.variantId}
+          onChosen={(chosen) => {
+            onChooseAgain(line.key, chosen);
           }}
         />
-        <LinePrice {...props} />
-        <button
-          type="button"
-          className="button button-secondary cart-line-remove"
-          onClick={() => {
-            onRemove(line.variantId);
-          }}
-        >
-          {labels.remove}
-        </button>
-      </div>
+      ) : null}
+      <LineActions {...props} />
     </li>
   );
 }

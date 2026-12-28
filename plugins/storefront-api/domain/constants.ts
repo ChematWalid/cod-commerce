@@ -1,4 +1,9 @@
-import { COLLECTION_LIST_MAX_TAKE, STOREFRONT_SEARCH_MAX_QUERY } from '@cod/shared';
+import { COLLECTION_LIST_MAX_TAKE, type ProductType, STOREFRONT_SEARCH_MAX_QUERY } from '@cod/shared';
+
+export const PACK_PRODUCT_TYPE: ProductType = 'pack';
+
+/** What joins the option values of one choice in a pack ("Red · XL"). */
+export const CHOICE_LABEL_SEPARATOR = ' · ';
 
 /** The outbox consumer that keeps the storefront projection up to date: part of every delivery's job id. */
 export const PROJECTION_CONSUMER_NAME = 'storefront-projection';

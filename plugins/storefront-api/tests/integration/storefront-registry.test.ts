@@ -26,6 +26,7 @@ describe('the storefront API endpoint registry', () => {
       `GET ${STOREFRONT_API_ROUTES.products}`,
       `GET ${STOREFRONT_API_ROUTES.productSearch}`,
       `GET ${STOREFRONT_API_ROUTES.product}/:slug`,
+      `GET ${STOREFRONT_API_ROUTES.pack}/:variantId`,
       `GET ${STOREFRONT_API_ROUTES.collections}`,
       `GET ${STOREFRONT_API_ROUTES.collection}/:slug`,
       `POST ${STOREFRONT_API_ROUTES.shippingQuote}`,

@@ -170,4 +170,28 @@ describe('CatalogReadService public shape (#246, P3.S2 image previews)', () => {
     expect(world.storage.previewCalls).toHaveLength(1);
     expect([...(world.storage.previewCalls[0] ?? [])].sort()).toEqual([first, second].sort());
   });
+
+  it('tells what a pack may hold of a product the store does not list, pinned hidden sizes included, without a price', async () => {
+    const id = await product({
+      status: 'hidden',
+      sku: 'SH',
+      optionGroups: [{ name: 'Size', values: ['S', 'M'] }],
+    });
+    await hideVariants(id, (values) => values[0] === 'S');
+
+    const [packed] = await reads.packedProducts(ctx(), [toCoreId(id), toCoreId(id), toCoreId('999999')]);
+
+    expect(packed?.title).toBe('Shirt');
+    expect(packed?.variants.map(({ optionValues }) => optionValues)).toEqual([['S'], ['M']]);
+    expect(Object.keys(packed?.variants[0] ?? {}).sort()).toEqual(
+      ['featuredAssetPreview', 'id', 'optionValues', 'orderable', 'soldOut'].sort(),
+    );
+  });
+
+  it('finds a product by its id only where its slug would find it', async () => {
+    const [shown, hidden] = [await product({ title: 'Shown' }), await product({ title: 'Hidden', status: 'hidden' })];
+
+    expect((await reads.findById(ctx(), toCoreId(shown), 'productPage'))?.title).toBe('Shown');
+    expect(await reads.findById(ctx(), toCoreId(hidden), 'productPage')).toBeUndefined();
+  });
 });

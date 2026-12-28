@@ -44,6 +44,12 @@ describe('the abandoned checkout send (D3422)', () => {
     expect(abandonedSendOf(VALID, [], DEVICE_ID)).toBeNull();
   });
 
+  it('keeps what is in a pack', () => {
+    const lines = [{ variantId: '12', quantity: 1, contents: [{ variantId: '71', quantity: 2 }] }];
+
+    expect(abandonedSendOf(VALID, lines, DEVICE_ID)?.body.orderItems).toEqual(lines);
+  });
+
   it('keys a send by the four fields only, so an address edit is not a new send', () => {
     // Act
     const first = abandonedSendOf(VALID, LINES, DEVICE_ID);

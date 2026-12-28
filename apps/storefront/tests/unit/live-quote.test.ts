@@ -231,6 +231,20 @@ describe('quote verdict', () => {
     expect(verdict).toEqual({ canSubmit: false, notice: 'notDelivered' });
   });
 
+  it.each([
+    [['pack-changed'], 'chooseAgain'],
+    [['choice-needed', 'pack-changed'], 'chooseAgain'],
+    [['pack-changed', 'sold-out'], 'unavailable'],
+    [['too-many-units'], 'unavailable'],
+  ] as const)('a quote refused for %j reads as %s', (reasons, notice) => {
+    const lineProblems = reasons.map((reason) => ({ variantId: '6001', reason }));
+
+    expect(quoteVerdict(ready(publicQuoteFixture({ available: false, quoteToken: null, lineProblems })))).toEqual({
+      canSubmit: false,
+      notice,
+    });
+  });
+
   it('refuses submit when a product is unavailable', () => {
     // Act
     const verdict = quoteVerdict(ready(publicQuoteFixture({ available: false, quoteToken: null })));

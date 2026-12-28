@@ -44,6 +44,14 @@ export interface VisibleProduct extends Omit<ProductView, 'barcode' | 'variants'
   readonly orderable: boolean;
 }
 
+/** A product inside a pack as the buyer of the pack may see it: no price, and the hidden variants a merchant may pin. */
+export interface PackedProduct extends Pick<ProductView, 'id' | 'title'> {
+  readonly variants: readonly Pick<
+    VisibleVariant,
+    'id' | 'optionValues' | 'featuredAssetPreview' | 'soldOut' | 'orderable'
+  >[];
+}
+
 const previewOf = (id: CoreId | null, previews: ImagePreviews): string | null =>
   id === null ? null : (previews.get(id) ?? null);
 
@@ -137,3 +145,16 @@ export function visibleProductOf(view: ProductView, previews: ImagePreviews): Vi
     orderable: isOrderable({ soldOut: view.soldOut, allowOutOfStockOrders: settings.allowOutOfStockOrders }),
   };
 }
+
+export const packedProductOf = (view: ProductView, previews: ImagePreviews): PackedProduct => ({
+  id: view.id,
+  title: view.title,
+  variants: view.variants.map((variant) => {
+    const { id, optionValues, featuredAssetPreview, soldOut, orderable } = visibleVariantOf(
+      variant,
+      view.settings,
+      previews,
+    );
+    return { id, optionValues, featuredAssetPreview, soldOut, orderable };
+  }),
+});

@@ -2,6 +2,7 @@ import {
   ORDER_TIMING_MAX_MS,
   type PublicOrderDraftInput,
   type PublicQuote,
+  quoteLineOf,
   type StorefrontCartQuoteBodyInput,
 } from '@cod/shared';
 import type { DraftAttribution } from './attribution';
@@ -64,7 +65,7 @@ export function buildOrderDraft(
       ...(address !== undefined && { address }),
       ...(note !== undefined && { note }),
     },
-    orderItems: body.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    orderItems: body.lines.map(quoteLineOf),
     ...(meta.attribution !== undefined && { attribution: meta.attribution }),
     ...(meta.turnstileToken !== undefined && { turnstileToken: meta.turnstileToken }),
   };

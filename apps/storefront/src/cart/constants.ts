@@ -10,4 +10,4 @@ export const DISPLAY_NAME_SEPARATOR = ' · ';
 /** The edge of a cart line's image, in CSS pixels; the loader picks the nearest asset preset. */
 export const CART_LINE_IMAGE_SIZE = 96;
 
-export const cartLineInfoId = (variantId: string): string => `cart-line-info-${variantId}`;
+export const cartLineInfoId = (lineKey: string): string => `cart-line-info-${lineKey}`;

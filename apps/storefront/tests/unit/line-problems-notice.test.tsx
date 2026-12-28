@@ -74,7 +74,7 @@ describe('a cart line that cannot be ordered', () => {
 
   it.each(LINE_PROBLEM_REASONS)('says why under its name, and only there: %s', (reason) => {
     const quote = publicQuoteFixture({ available: false, lineProblems: [{ variantId: '6001', reason }] });
-    const views = cartLineViews(lines, quote, 'Item');
+    const views = cartLineViews(lines, { quote, body: null }, 'Item');
     const [refused = '', fine = ''] = views.map((line) =>
       renderToStaticMarkup(
         <CartLineRow
@@ -91,6 +91,7 @@ describe('a cart line that cannot be ordered', () => {
           }}
           onQuantity={() => undefined}
           onRemove={() => undefined}
+          onChooseAgain={() => undefined}
         />,
       ).replaceAll('&#x27;', "'"),
     );

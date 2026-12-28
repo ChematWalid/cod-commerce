@@ -1,4 +1,4 @@
-import type { PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import { cartRefusalOf, type PublicQuote, type StorefrontCartQuoteBodyInput } from '@cod/shared';
 import { logClientIssue } from '../log/client-issue';
 
 /** The timers the machine runs on; the browser passes `window`'s, tests a clock they advance by hand. */
@@ -171,7 +171,7 @@ export function createLiveQuote(deps: LiveQuoteDeps): LiveQuote {
 }
 
 /** Why the form cannot be submitted yet, as a message the buyer sees. */
-export type QuoteNotice = 'notDelivered' | 'unavailable' | 'quoteFailed';
+export type QuoteNotice = 'notDelivered' | 'unavailable' | 'chooseAgain' | 'quoteFailed';
 
 /** Whether the held quote allows submitting, and the notice to show when it does not. */
 export interface QuoteVerdict {
@@ -188,7 +188,9 @@ export function quoteVerdict(snapshot: LiveQuoteSnapshot): QuoteVerdict {
   const { status, quote, body } = snapshot;
   if (status === 'failed') return { canSubmit: false, notice: 'quoteFailed' };
   if (quote === null) return { canSubmit: false, notice: null };
-  if (!quote.available) return { canSubmit: false, notice: 'unavailable' };
+  if (!quote.available) {
+    return { canSubmit: false, notice: cartRefusalOf(quote.lineProblems) === 'pack' ? 'chooseAgain' : 'unavailable' };
+  }
   const hasDestination = body?.destination !== undefined && body.destination !== null;
   if (!hasDestination) return { canSubmit: false, notice: null };
   if (!quote.delivery.resolved) return { canSubmit: false, notice: 'notDelivered' };
