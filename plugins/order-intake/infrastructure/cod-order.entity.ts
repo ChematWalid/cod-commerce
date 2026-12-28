@@ -23,6 +23,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
  */
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
+@Check('CHK_cod_order_accepted_total', '"acceptedTotal" BETWEEN 0 AND "total"')
+@Check('CHK_cod_order_returned_cash', '"returnedCash" > 0 AND "returnedCash" <= "total"')
 @Index(['businessId', 'storeId', 'id'], { unique: true })
 @Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
@@ -212,12 +214,6 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'jsonb', default: () => "'{}'" })
   customFieldValues!: CustomFieldValues;
 
-  /*
-   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign
-   * and by the unassign of an assigned order, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
-   * defaults: metadata-only adds.
-   */
-
   @Column({ type: 'timestamptz', nullable: true })
   assignedAt!: Date | null;
 
@@ -237,18 +233,11 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   lastTouchedById!: number | null;
 
-  /*
-   * Carriers (P5.S1, D5119): copies for the tracking list, which sorts by and searches on them; `parcel` owns both.
-   * Nullable without a default: metadata-only adds.
-   */
-
   @Column({ type: 'text', nullable: true })
   trackingNumber!: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   dispatchedAt!: Date | null;
-
-  /* Tracking (P5.S2): copies the tracking list shows and filters on. Metadata-only adds. */
 
   @Column({ type: 'text', nullable: true })
   rawTrackingStatus!: string | null;
@@ -297,4 +286,10 @@ export class CodOrderEntity extends TenantEntity {
   /** On an exchange: what the buyer paid for the goods they give back, whole DZD, frozen at placement (D5315). */
   @Column({ type: 'integer', nullable: true })
   exchangeCredit!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  acceptedTotal!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  returnedCash!: number | null;
 }

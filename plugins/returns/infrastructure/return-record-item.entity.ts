@@ -8,6 +8,7 @@ import { ReturnRecordEntity } from './return-record.entity';
 @Entity('return_record_item')
 @Check('CHK_return_record_item_store', STORE_REQUIRED_CHECK)
 @Check('CHK_return_record_item_quantity', '"quantity" > 0')
+@Check('CHK_return_record_item_refused', '"refusedQuantity" BETWEEN 0 AND "quantity"')
 @Index('return_record_item_line', ['businessId', 'returnId', 'itemId'], { unique: true })
 export class ReturnRecordItemEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
@@ -29,6 +30,9 @@ export class ReturnRecordItemEntity extends TenantEntity {
 
   @Column({ type: 'integer' })
   quantity!: number;
+
+  @Column({ type: 'integer', default: 0 })
+  refusedQuantity!: number;
 
   @ManyToOne(() => ReturnRecordEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

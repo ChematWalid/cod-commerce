@@ -221,7 +221,6 @@ describe('the return tables', () => {
   });
 
   it('expects each order line once per return, at least one unit of it', async () => {
-    // Arrange
     const scope = await kit.scopeOf(fixtures.a);
     const [first, second] = fixtures.a.stores;
     const returnId = await aRecord();
@@ -229,18 +228,17 @@ describe('the return tables', () => {
     const insert = (change: RowChange<ReturnRecordItemEntity>): Promise<unknown> =>
       refusalOf(tables().items.insert(scope, { ...item, id: newId(), ...change }));
 
-    // Act
     const outcomes = [
       await insert({}),
       await insert({}),
       await insert({ itemId: '6' }),
       await insert({ itemId: '8', quantity: 0 }),
+      await insert({ itemId: '8', refusedQuantity: 3 }),
       await insert({ itemId: '8', storeId: null }),
       await insert({ itemId: '8', storeId: second.id }),
     ];
 
-    // Assert
-    expect(outcomes).toEqual([undefined, UNIQUE, undefined, CHECK, CHECK, FOREIGN_KEY]);
+    expect(outcomes).toEqual([undefined, UNIQUE, undefined, CHECK, CHECK, CHECK, FOREIGN_KEY]);
     const kept = await tables().items.find(scope, { where: { returnId }, order: { itemId: 'ASC' } });
     expect(kept).toMatchObject([item, { ...item, itemId: '6' }]);
   });
