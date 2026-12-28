@@ -7,10 +7,12 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { Any, type SelectQueryBuilder } from 'typeorm';
 import type { ChargeEntry, NewCharge } from '../../domain/charges/charge';
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
 import type { Charges } from '../../domain/ports/charges.port';
+import { CarrierCollectionOrderEntity } from '../collections/carrier-collection-order.entity';
 import { newestFirst } from '../newest-first';
 import { CarrierChargeEntryEntity } from './carrier-charge-entry.entity';
 import { PgCarrierLock } from './pg-carrier-lock';
@@ -28,6 +30,10 @@ const entryOf = (row: CarrierChargeEntryEntity): ChargeEntry => ({
   actorId: row.actorId === null ? null : String(row.actorId),
   note: row.note,
 });
+
+interface Sum {
+  readonly open: string;
+}
 
 @Injectable()
 export class ChargesRepository implements Charges {
@@ -50,11 +56,41 @@ export class ChargesRepository implements Charges {
   }
 
   async open(scope: TenantScope, carrierAccountId: string): Promise<bigint> {
-    const sum = await tenantQuery(scope, this.entries, 'entry')
-      .select('COALESCE(SUM(entry.amount), 0)', 'open')
-      .andWhere('entry.carrierAccountId = :carrierAccountId', { carrierAccountId })
-      .getRawOne<{ open: string }>();
+    const sum = await this.summed(scope, carrierAccountId).getRawOne<Sum>();
     return BigInt(sum?.open ?? 0);
+  }
+
+  async openBefore(scope: TenantScope, carrierAccountId: string, day: Date): Promise<bigint> {
+    const sum = await this.summed(scope, carrierAccountId)
+      .andWhere('entry.occurredAt < :day', { day })
+      .getRawOne<Sum>();
+    return BigInt(sum?.open ?? 0);
+  }
+
+  async openByCarrier(scope: TenantScope): Promise<ReadonlyMap<string, bigint>> {
+    const sums = await tenantQuery(scope, this.entries, 'entry')
+      .select('entry.carrierAccountId', 'carrierAccountId')
+      .addSelect('SUM(entry.amount)', 'open')
+      .groupBy('entry.carrierAccountId')
+      .having('SUM(entry.amount) <> 0')
+      .getRawMany<Sum & { readonly carrierAccountId: string }>();
+    return new Map(sums.map(({ carrierAccountId, open }) => [carrierAccountId, BigInt(open)]));
+  }
+
+  async ofCollection(scope: TenantScope, collectionId: string): Promise<readonly ChargeEntry[]> {
+    const settled = await this.entries.find(scope, { where: { collectionId, kind: 'settled-by-collection' } });
+    const owedBack = await tenantQuery(scope, this.entries, 'entry')
+      .innerJoin(
+        CarrierCollectionOrderEntity,
+        'covered',
+        'covered.businessId = entry.businessId AND covered.id = entry.coverageId',
+      )
+      .andWhere(`entry.kind = 'payout-owed-back' AND covered.collectionId = :collectionId`, { collectionId })
+      .getMany();
+    const corrections = await this.entries.find(scope, {
+      where: { aboutEntryId: Any(owedBack.map(({ id }) => id)), kind: 'payout-owed-back-correction' },
+    });
+    return [...settled, ...owedBack, ...corrections].map(entryOf);
   }
 
   async find(scope: TenantScope, carrierAccountId: string, id: string): Promise<ChargeEntry | null> {
@@ -71,5 +107,11 @@ export class ChargesRepository implements Charges {
       carrierAccountId,
     });
     return (await newestFirst(ofCarrier, window).getMany()).map(entryOf);
+  }
+
+  private summed(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<CarrierChargeEntryEntity> {
+    return tenantQuery(scope, this.entries, 'entry')
+      .select('COALESCE(SUM(entry.amount), 0)', 'open')
+      .andWhere('entry.carrierAccountId = :carrierAccountId', { carrierAccountId });
   }
 }

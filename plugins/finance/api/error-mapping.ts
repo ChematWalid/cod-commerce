@@ -2,6 +2,7 @@ import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { DetailedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'FinanceApi';
 
@@ -21,6 +22,13 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.CHARGE_NOT_A_PAYMENT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CHARGE_NOT_A_FEE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CHARGE_ALREADY_UNDONE, HttpStatus.CONFLICT],
+  [C.HELD_CHANGED, HttpStatus.CONFLICT],
+  [C.CHARGES_OUT_OF_RANGE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.DIFFERENCE_UNEXPLAINED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.NOTHING_TO_COLLECT, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.OPENING_BALANCE_RECORDED, HttpStatus.CONFLICT],
+  [C.COLLECTION_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.COLLECTION_ALREADY_UNDONE, HttpStatus.CONFLICT],
   [C.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CONFLICT, HttpStatus.CONFLICT],
 ]);
@@ -38,7 +46,8 @@ export class FinanceRestErrorFilter extends ServerFaultFilter {
     const statusCode = status ?? HttpStatus.INTERNAL_SERVER_ERROR;
     const translate = (req as Partial<I18nRequest>).t;
     const message = status === undefined ? INTERNAL_MESSAGE : (translate?.(messageKeyOf(code)) ?? code);
-    res.status(statusCode).json({ statusCode, code, message });
+    const details = error instanceof DetailedError ? error.details : {};
+    res.status(statusCode).json({ ...details, statusCode, code, message });
     return undefined;
   }
 }

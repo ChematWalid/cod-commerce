@@ -1,6 +1,8 @@
 import {
   CARRIER_ROUTES,
+  type CarrierCashSummaryView,
   type CarrierChargesView,
+  type CollectionsView,
   FINANCE_ROUTES as R,
   type LedgerPageView,
   type WalletsView,
@@ -8,6 +10,7 @@ import {
 import { expect } from 'vitest';
 import { connectBody } from '../isolation/carriers-sweep';
 import { asOwner } from '../isolation/carriers-world';
+import { KEY_OF_NO_ORDER_HELD, OPEN_CHARGES } from '../isolation/finance-collections-sweep';
 import { FINANCE_SWEEP, type FinanceRows, once, UNKNOWN_FINANCE_ROWS } from '../isolation/finance-operations';
 import type { Sql } from './support/p5-sweep-checks';
 import { describeP5Sweep } from './support/p5-sweep-suite';
@@ -38,6 +41,7 @@ describeP5Sweep<FinanceRows>(
       'finance.entries.record',
       'finance.transfers.record',
       'finance.carrier-cash.view',
+      'finance.collections.record',
       'finance.carrier-charges.pay',
       'finance.carrier-balance.correct',
       'finance.collections.undo',
@@ -50,6 +54,9 @@ describeP5Sweep<FinanceRows>(
       entries: of('wallet_transaction'),
       keys: of('finance_key'),
       charges: of('carrier_charge_entry'),
+      collections: of('carrier_collection'),
+      differences: of('carrier_collection_difference'),
+      coverage: of('carrier_collection_order'),
       settings: of('finance_settings'),
     },
     seed: async ({ http, sql }, business) => {
@@ -68,7 +75,14 @@ describeP5Sweep<FinanceRows>(
       );
       const feeId = await seedReturnFee(sql, businessId, carrierId);
       const paymentId = await post(R.chargePayments.replace(':agentId', carrierId), { walletId, amount: 50 });
-      return { businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId };
+      const collectionId = await post(R.collections, {
+        ...{ deliveryAgentId: carrierId, walletId, heldKey: KEY_OF_NO_ORDER_HELD, amount: 70, charges: 0 },
+        differences: [{ category: 'before-tracking', amount: 70 }],
+      });
+      return {
+        ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
+        collectionId,
+      };
     },
     ownReads: async ({ http, business, own }) => {
       const listed = (await asOwner(http, business, 'GET', { path: R.wallets })) as unknown as WalletsView;
@@ -76,11 +90,23 @@ describeP5Sweep<FinanceRows>(
 
       expect(listed.wallets.map(({ id }) => id)).toEqual(expect.arrayContaining([own.walletId, own.otherWalletId]));
       expect(listed.wallets).toHaveLength(3);
-      expect(ledger.rows.map(({ walletId }) => walletId)).toEqual([own.walletId, own.walletId]);
+      expect(ledger.rows.map(({ walletId }) => walletId)).toEqual([own.walletId, own.walletId, own.walletId]);
       const charges = (await asOwner(http, business, 'GET', {
         path: R.charges.replace(':agentId', own.carrierId),
       })) as unknown as CarrierChargesView;
-      expect(charges).toMatchObject({ rows: [{ id: own.paymentId }, { id: own.feeId }], open: '150' });
+      expect(charges).toMatchObject({ rows: [{ id: own.paymentId }, { id: own.feeId }], open: String(OPEN_CHARGES) });
+      const payouts = (await asOwner(http, business, 'GET', { path: R.payouts })) as unknown as CollectionsView;
+      expect(payouts.rows).toMatchObject([{ id: own.collectionId, receivedAmount: 70, walletId: own.walletId }]);
+      const cash = (await asOwner(http, business, 'GET', {
+        path: R.cashSummary,
+      })) as unknown as CarrierCashSummaryView;
+      expect(cash.carriers).toMatchObject([
+        {
+          carrierAccountId: own.carrierId,
+          balance: `-${String(OPEN_CHARGES)}`,
+          lastCollection: { id: own.collectionId },
+        },
+      ]);
     },
   },
 );

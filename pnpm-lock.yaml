@@ -1754,6 +1754,9 @@ importers:
       '@cod/plugin-inventory':
         specifier: workspace:*
         version: link:../inventory
+      '@cod/plugin-order-intake':
+        specifier: workspace:*
+        version: link:../order-intake
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox
@@ -1769,6 +1772,9 @@ importers:
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -1797,9 +1803,6 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
-      '@cod/plugin-tracking':
-        specifier: workspace:*
-        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

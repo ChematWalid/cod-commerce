@@ -6,3 +6,6 @@ export const LEDGER_PAGE_SIZE = 20;
 export const LEDGER_PAGE_MAX = 100;
 export const LEDGER_FILTER_MAX_VALUES = 50;
 export const LEDGER_CURSOR_MAX_LENGTH = 200;
+/** The most orders one collection leaves out by name, or names in one difference. */
+export const COLLECTION_ORDER_IDS_MAX = 500;
+export const HELD_KEY_MAX_LENGTH = 100;

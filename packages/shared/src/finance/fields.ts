@@ -19,6 +19,8 @@ export const noteSchema = z
   .refine((note) => !hasControlCharacter(note, { allowLineBreaks: true }));
 
 export const amountSchema = z.int().min(1).max(FINANCE_AMOUNT_MAX);
+export const signedAmountOrNoneSchema = z.int().min(-FINANCE_AMOUNT_MAX).max(FINANCE_AMOUNT_MAX);
+export const signedAmountSchema = signedAmountOrNoneSchema.refine((amount) => amount !== 0);
 export const amountOrNoneSchema = z.int().min(0).max(FINANCE_AMOUNT_MAX);
 
 export const pageFields = {

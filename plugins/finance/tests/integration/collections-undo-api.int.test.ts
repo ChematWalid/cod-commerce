@@ -1,0 +1,139 @@
+import { type CollectionsView, type CollectionView, FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { collectionsKit, refusalOf } from './collections-kit';
+import { DELIVERED, RETURNED } from './held-orders-kit';
+
+const kit = collectionsKit(954);
+const {
+  a,
+  cashOf,
+  chargesOf,
+  collected,
+  coverageOf,
+  entriesOf,
+  fee,
+  keyOf,
+  made,
+  newCarrier,
+  order,
+  ordersOf,
+  payouts,
+  payoutStateOf,
+  undoCollection,
+} = kit;
+
+describe('undoing a payout', () => {
+  it('holds the orders and opens the charges again, keeps both ledger rows, and can be collected again', async () => {
+    const carrier = await newCarrier();
+    const id = await order(a(), carrier, 7_000);
+    await fee(a(), carrier, 200);
+    const walletId = await made();
+    const { id: collectionId } = await collected(carrier, { walletId });
+
+    const undone = await undoCollection(collectionId);
+
+    expect(undone.status, undone.text).toBe(201);
+    expect(undone.body).toMatchObject({ id: collectionId, undoNote: 'counted twice', isOverdrawn: false });
+    expect(await payoutStateOf(id)).toBeNull();
+    expect(await coverageOf(collectionId)).toMatchObject([{ codOrderId: id, isStanding: false }]);
+    expect((await entriesOf(walletId)).map(({ type, amount }) => [type, amount])).toEqual([
+      ['carrier-payout', '6800'],
+      ['undo', '-6800'],
+    ]);
+    expect(await cashOf(carrier)).toMatchObject({ balance: '6800', openCharges: '200', paidToday: '0' });
+    expect(refusalOf(await undoCollection(collectionId))).toEqual([409, C.COLLECTION_ALREADY_UNDONE]);
+    expect(await collected(carrier)).toMatchObject({ charges: 200, receivedAmount: 6_800 });
+  });
+
+  it('is refused into a wallet archived since, naming it, and for an unknown payout', async () => {
+    const carrier = await newCarrier();
+    await order(a(), carrier, 2_000);
+    const walletId = await made({ name: 'Drawer' });
+    const { id } = await collected(carrier, { walletId });
+    await kit.record({ kind: 'spend', walletId, amount: 2_000 });
+    expect((await kit.update(walletId, { archived: true })).status).toBe(200);
+
+    const refused = await undoCollection(id);
+
+    expect(refusalOf(refused)).toEqual([409, C.WALLET_ARCHIVED]);
+    expect(refused.body).toMatchObject({ wallet: { id: walletId, name: 'Drawer' } });
+    expect(refusalOf(await undoCollection('9007199254740881'))).toEqual([404, C.COLLECTION_NOT_FOUND]);
+    expect(refusalOf(await undoCollection('x'))).toEqual([404, C.COLLECTION_NOT_FOUND]);
+  });
+
+  it('leaves the state of an order released since alone, and takes back what was owed for it', async () => {
+    const carrier = await newCarrier();
+    const [released, other] = [await order(a(), carrier, 2_000), await order(a(), carrier, 3_000)];
+    const { id } = await collected(carrier);
+    await kit.sql(`UPDATE carrier_collection_order SET "releasedAt" = now() WHERE "codOrderId" = $1`, [released]);
+    const [coverage] = await kit.sql<{ id: string }>(
+      `SELECT id::text FROM carrier_collection_order WHERE "codOrderId" = $1`,
+      [released],
+    );
+    const entry = (kind: string, amount: number, about: string | null) => {
+      const entryId = String(BigInt(coverage?.id ?? '0') + (about === null ? 1n : 2n));
+      return kit
+        .sql(
+          `INSERT INTO carrier_charge_entry ("businessId", id, "carrierAccountId", kind, amount, "occurredAt", "createdAt",
+             "coverageId", "aboutEntryId") VALUES ($1, $2, $3, $4, $5, now(), now(), $6, $7)`,
+          [a().businessId, entryId, carrier, kind, amount, coverage?.id, about],
+        )
+        .then(() => entryId);
+    };
+    const owedBack = await entry('payout-owed-back', 2_000, null);
+    await entry('payout-owed-back-correction', -500, owedBack);
+    await kit.sql(`UPDATE cod_order SET "payoutState" = 'withdrawn' WHERE id = $1`, [released]);
+
+    expect((await undoCollection(id)).status).toBe(201);
+
+    expect((await chargesOf(carrier)).open).toBe('0');
+    expect(await Promise.all([released, other].map(payoutStateOf))).toEqual(['withdrawn', null]);
+  });
+});
+
+describe('the opening balance of a carrier', () => {
+  it('settles what ended before the day, once, without a ledger row', async () => {
+    const carrier = await newCarrier();
+    const old = DELIVERED.replace('2026-12-10', '2026-11-20');
+    const ids = [
+      await order(a(), carrier, 2_000, old),
+      await order(a(), carrier, 4_000, `${RETURNED.replace('2026-12-10', '2026-11-21')}, "returnedCash" = 500`),
+      await order(a(), carrier, 3_000),
+    ];
+    await fee(a(), carrier, 200, '2026-11-21T10:00:00Z');
+    const day = { deliveredBefore: '2026-12-01' };
+    const shown = await ordersOf(carrier, day);
+    const body = { deliveryAgentId: carrier, ...day, heldKey: shown.heldKey, note: 'before we began' };
+
+    const opened = await kit.openBalance(body);
+
+    expect(shown).toMatchObject({ amount: '2500', orderCount: 2, charges: '200' });
+    expect(opened.status, opened.text).toBe(201);
+    expect(opened.body).toMatchObject({ isOpeningBalance: true, receivedAmount: 2_300, difference: 0, walletId: null });
+    expect(await Promise.all(ids.map(payoutStateOf))).toEqual(['paid', 'paid', null]);
+    expect(await cashOf(carrier)).toMatchObject({ balance: '3000', paidToday: '0', lastCollection: null });
+    expect(refusalOf(await kit.openBalance({ ...body, heldKey: await keyOf(carrier) }))).toEqual([
+      ...[409, C.OPENING_BALANCE_RECORDED],
+    ]);
+    await undoCollection((opened.body as CollectionView).id);
+    expect((await kit.openBalance({ ...body, heldKey: await keyOf(carrier) })).status).toBe(201);
+  });
+});
+
+describe('the payouts', () => {
+  it('come newest first, page by page, undone ones included', async () => {
+    const carrier = await newCarrier();
+    await order(a(), carrier, 1_000);
+    const { id: older } = await collected(carrier);
+    await undoCollection(older);
+    const { id: newer } = await collected(carrier);
+
+    const first = (await payouts({ limit: '1' })).body as CollectionsView;
+    const second = (await payouts({ limit: '1', cursor: first.nextCursor ?? '' })).body as CollectionsView;
+
+    expect([first.rows, second.rows]).toMatchObject([
+      [{ id: newer, undoneAt: null }],
+      [{ id: older, undoneAt: expect.any(String) as string }],
+    ]);
+  });
+});

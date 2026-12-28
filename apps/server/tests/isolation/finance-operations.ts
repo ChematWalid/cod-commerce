@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R } from '@cod/shared';
+import { COLLECTION_SWEEP } from './finance-collections-sweep';
 import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
 
 export interface FinanceRows {
@@ -10,6 +11,7 @@ export interface FinanceRows {
   readonly carrierId: string;
   readonly feeId: string;
   readonly paymentId: string;
+  readonly collectionId: string;
 }
 
 export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
@@ -20,6 +22,7 @@ export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   carrierId: '9007199254740907',
   feeId: '9007199254740909',
   paymentId: '9007199254740911',
+  collectionId: '9007199254740913',
 };
 
 type Route = SweptCarrierRoute<FinanceRows>;
@@ -155,6 +158,7 @@ export const FINANCE_SWEEP: readonly Route[] = [
   },
   naming('GET', R.transactions, ({ walletId }) => ({ path: `${R.transactions}?walletIds=${walletId}` })),
   ...CHARGE_SWEEP,
+  ...COLLECTION_SWEEP,
   {
     method: 'GET',
     route: R.settings,

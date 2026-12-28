@@ -1,12 +1,15 @@
 import { CarriersPlugin } from '@cod/plugin-carriers';
 import { InventoryPlugin } from '@cod/plugin-inventory';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
+import { CollectionsController } from './api/collections/collections.controller';
 import { FinanceSettingsController } from './api/finance-settings.controller';
 import { FinanceDesk } from './api/finance-desk';
 import { FinanceGate } from './api/finance-gate';
@@ -19,6 +22,10 @@ import { LEDGER } from './domain/ports/ledger.port';
 import { WALLETS } from './domain/ports/wallets.port';
 import { CarrierChargeEntryEntity } from './infrastructure/charges/carrier-charge-entry.entity';
 import { CHARGE_PROVIDERS } from './infrastructure/charges/charge.providers';
+import { CarrierCollectionDifferenceEntity } from './infrastructure/collections/carrier-collection-difference.entity';
+import { CarrierCollectionOrderEntity } from './infrastructure/collections/carrier-collection-order.entity';
+import { CarrierCollectionEntity } from './infrastructure/collections/carrier-collection.entity';
+import { COLLECTION_PROVIDERS } from './infrastructure/collections/collection.providers';
 import { FinanceKeyEntity } from './infrastructure/finance-key.entity';
 import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
@@ -31,7 +38,13 @@ import { WalletTransactionEntity } from './infrastructure/wallets/wallet-transac
 import { WalletEntity } from './infrastructure/wallets/wallet.entity';
 import { WalletRepository } from './infrastructure/wallets/wallet.repository';
 
-const CONTROLLERS = [WalletsController, TransactionsController, ChargesController, FinanceSettingsController];
+const CONTROLLERS = [
+  WalletsController,
+  TransactionsController,
+  ChargesController,
+  CollectionsController,
+  FinanceSettingsController,
+];
 
 @VendurePlugin({
   imports: [
@@ -40,10 +53,21 @@ const CONTROLLERS = [WalletsController, TransactionsController, ChargesControlle
     RateLimitPlugin,
     PlatformPartitionsPlugin,
     PlatformOutboxPlugin,
+    OrderIntakePlugin,
     CarriersPlugin,
+    TrackingPlugin,
     InventoryPlugin,
   ],
-  entities: [WalletEntity, WalletTransactionEntity, FinanceKeyEntity, CarrierChargeEntryEntity, FinanceSettingsEntity],
+  entities: [
+    WalletEntity,
+    WalletTransactionEntity,
+    FinanceKeyEntity,
+    CarrierChargeEntryEntity,
+    FinanceSettingsEntity,
+    CarrierCollectionEntity,
+    CarrierCollectionDifferenceEntity,
+    CarrierCollectionOrderEntity,
+  ],
   providers: [
     FinancePartitions,
     FinanceSignals,
@@ -56,6 +80,7 @@ const CONTROLLERS = [WalletsController, TransactionsController, ChargesControlle
     ...WALLET_DESK_PROVIDERS,
     ...STOCK_PURCHASE_PROVIDERS,
     ...CHARGE_PROVIDERS,
+    ...COLLECTION_PROVIDERS,
   ],
   controllers: CONTROLLERS,
   compatibility: '^3.8.0',

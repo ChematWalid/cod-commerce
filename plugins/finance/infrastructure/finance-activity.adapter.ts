@@ -47,6 +47,21 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.CARRIER_CHARGE,
     summary: 'Payment of delivery company charges undone',
   },
+  'collection-recorded': {
+    action: A.CARRIER_COLLECTION_RECORDED,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company payout recorded',
+  },
+  'collection-undone': {
+    action: A.CARRIER_COLLECTION_UNDONE,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company payout undone',
+  },
+  'opening-balance-recorded': {
+    action: A.CARRIER_OPENING_BALANCE_RECORDED,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company opening balance recorded',
+  },
   'return-fee-changed': {
     action: A.RETURN_FEE_CHANGED,
     entityType: T.FINANCE_SETTINGS,

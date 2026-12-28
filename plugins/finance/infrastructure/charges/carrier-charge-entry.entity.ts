@@ -1,6 +1,8 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import type { CarrierChargeKind } from '@cod/shared';
-import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { CarrierCollectionOrderEntity } from '../collections/carrier-collection-order.entity';
+import { CarrierCollectionEntity } from '../collections/carrier-collection.entity';
 
 @Entity('carrier_charge_entry')
 @Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
@@ -62,4 +64,18 @@ export class CarrierChargeEntryEntity extends TenantEntity {
 
   @Column({ type: 'timestamptz' })
   createdAt!: Date;
+
+  @ManyToOne(() => CarrierCollectionEntity, { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'collectionId', referencedColumnName: 'id' },
+  ])
+  collection?: unknown;
+
+  @ManyToOne(() => CarrierCollectionOrderEntity, { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'coverageId', referencedColumnName: 'id' },
+  ])
+  coverage?: unknown;
 }

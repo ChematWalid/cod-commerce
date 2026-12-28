@@ -13,6 +13,7 @@ export interface NewCharge {
   readonly storeId?: string | null;
   readonly codOrderId?: string | null;
   readonly parcelId?: string | null;
+  readonly collectionId?: string;
   readonly aboutEntryId?: string;
   readonly actorId?: number;
   readonly note?: string;
