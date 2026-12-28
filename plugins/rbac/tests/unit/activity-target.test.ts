@@ -26,6 +26,9 @@ describe('activity target', () => {
       'rbac.target-carrier-account',
       'rbac.target-stock-item',
       'rbac.target-product-study',
+      'rbac.target-wallet',
+      'rbac.target-wallet-entry',
+      'rbac.target-wallet-transfer',
     ]);
   });
 
