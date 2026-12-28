@@ -25,7 +25,12 @@ const RECORD_MOVES_SQL = `
   JOIN cod_order o ON o."orderId" = line."orderId"
   LEFT JOIN inventory_item item ON m.id = ANY($2::int[]) AND item."businessId" = o."businessId"
     AND item."storeId" = o."storeId" AND item."variantId" = m."productVariantId"
-  WHERE m.id = ANY($1::int[])`;
+  WHERE m.id = ANY($1::int[]) AND NOT EXISTS (
+    SELECT 1 FROM cod_order_item pack
+    JOIN cod_order_item_component packed ON packed."businessId" = pack."businessId"
+      AND packed."storeId" = pack."storeId" AND packed."itemId" = pack.id
+    WHERE pack."businessId" = o."businessId" AND pack."storeId" = o."storeId" AND pack."codOrderId" = o.id
+      AND pack."variantId" = m."productVariantId")`;
 
 const OUT_ON_OTHER_TERMS_SQL = `
   SELECT 1

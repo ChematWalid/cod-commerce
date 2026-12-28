@@ -20,7 +20,8 @@ export class OrderStockLocksAdapter implements OrderStockLocks {
     const { codOrderId, storeId } = order;
     await this.dispatch.lock(scope, order);
     const row = await this.orders.find(scope, [storeId], codOrderId, { lock: true, names: true });
-    return new Map(row?.items.map(({ variantId, label }) => [variantId, label]));
+    const goods = row?.items.flatMap((line) => [line, ...line.components]);
+    return new Map(goods?.map(({ variantId, label }) => [variantId, label]));
   }
 
   async dispatchedParcel(scope: TenantScope, { codOrderId }: StockedOrder): Promise<DispatchedParcel | null> {
