@@ -2148,6 +2148,48 @@ tests:
               summary: Checking an unconfirmed parcel failed
               description: 'A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".'
 
+  - name: ParcelInDoubtLong notifies once a parcel is in doubt for more than a day
+    interval: 1h
+    input_series:
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '0+3600x30'
+    alert_rule_test:
+      - eval_time: 24h
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelNotAdopted notifies on the first one, and stops by itself
+    interval: 1m
+    input_series:
+      - series: 'parcel_takeovers_total{carrier_system="found", result="not_adopted"}'
+        values: '0x10 1x120'
+      - series: 'parcel_takeovers_total{carrier_system="quiet", result="not_adopted"}'
+        values: '0x130'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ParcelNotAdopted
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: found
+            exp_annotations:
+              summary: A carrier has a parcel that no order follows
+              description: 'Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".'
+      - eval_time: 100m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
+
   - name: CarrierTasksStalled notifies when the price sync stops succeeding
     interval: 1m
     input_series:

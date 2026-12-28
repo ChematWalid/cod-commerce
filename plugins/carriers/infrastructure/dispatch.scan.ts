@@ -2,6 +2,7 @@ import type { BusinessId, DispatchBacklogSource } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { DueUnconfirmed } from '../domain/ports/takeover.port';
+import { parcelInDoubtSql, parcelNotAdoptedSql } from './parcel-in-doubt.sql';
 
 /** A parcel still dispatching that nobody touched for a while. */
 export interface StaleParcel {
@@ -45,6 +46,11 @@ const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state
 
 const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_action" WHERE "status" = 'open'`;
 
+const IN_DOUBT_SQL = `SELECT count(*)::int AS "count", min("stateAt") AS "oldestAt"
+  FROM "parcel" WHERE ${parcelInDoubtSql('"parcel"')}`;
+
+const NOT_ADOPTED_SQL = `SELECT count(*)::int AS "count" FROM "parcel" WHERE ${parcelNotAdoptedSql('"parcel"')}`;
+
 /**
  * The reconciler's and the gauges' reads of `parcel` and `parcel_action` across businesses (a `RAW_DATA_ACCESS_FILES` entry): ids, `businessId`, the
  * call count and times only. Every write after it runs in that business's scope.
@@ -63,6 +69,16 @@ export class DispatchScan implements DispatchBacklogSource, DueUnconfirmed {
   async oldestOpenActionAt(): Promise<Date | null> {
     const [row] = await this.connection.rawConnection.query<{ oldest: Date | null }[]>(OLDEST_ACTION_SQL);
     return row?.oldest ?? null;
+  }
+
+  async parcelsInDoubt(): Promise<{ count: number; oldestAt: Date | null }> {
+    const rows = await this.connection.rawConnection.query<{ count: number; oldestAt: Date | null }[]>(IN_DOUBT_SQL);
+    return rows[0] ?? { count: 0, oldestAt: null };
+  }
+
+  async parcelsNotAdopted(): Promise<number> {
+    const rows = await this.connection.rawConnection.query<{ count: number }[]>(NOT_ADOPTED_SQL);
+    return rows[0]?.count ?? 0;
   }
 
   unconfirmedDue(
