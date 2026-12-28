@@ -11,7 +11,7 @@ export const INTERNALS = [/\bselect\b.+\bfrom\b/i, /QueryFailedError/, /EntityNo
 export type Sql = <T>(statement: string, parameters?: unknown[]) => Promise<T>;
 
 /** What one plugin's sweep brings to the shared world. */
-export interface P5Sweep<Rows extends object> {
+export interface P5Sweep<Rows extends Record<keyof Rows, string>> {
   /** Names the database, the queues and the log of the suite. */
   readonly suite: string;
   readonly port: number;
@@ -31,13 +31,13 @@ export interface P5Sweep<Rows extends object> {
 }
 
 /** The victim's values in an answer that the request did not send. */
-export function leaksIn(answer: Exchange, theirs: object): string[] {
+export function leaksIn<Rows extends Record<keyof Rows, string>>(answer: Exchange, theirs: Rows): string[] {
   const sent = `${answer.request.path} ${JSON.stringify(answer.request.body ?? null)}`;
   const text = JSON.stringify(answer.body);
   // Short ids are engine ids, which appear in any answer by chance.
-  return Object.values(theirs)
-    .map(String)
-    .filter((value) => value.length >= 8 && text.includes(value) && !sent.includes(value));
+  return Object.values<string>(theirs).filter(
+    (value) => value.length >= 8 && text.includes(value) && !sent.includes(value),
+  );
 }
 
 /** An answer is the refusal a route says it gives. */
