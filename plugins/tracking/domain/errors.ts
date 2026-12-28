@@ -9,3 +9,11 @@ export class TrackingRefusalError extends DomainError {
     super(code);
   }
 }
+
+export class UnknownParcelEndError extends DomainError {
+  readonly code = 'tracking.parcel-end-unknown';
+
+  constructor(readonly parcelId: string) {
+    super(`The history of parcel ${parcelId} does not tell how it ended`);
+  }
+}
