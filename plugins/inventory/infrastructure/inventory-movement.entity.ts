@@ -1,0 +1,60 @@
+import { TenantEntity } from '@cod/plugin-tenancy';
+import type { StockReason } from '@cod/shared';
+import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { INVENTORY_MOVEMENT_TABLE } from '../domain/constants';
+import type { StockBucket, StockDirection } from '../domain/movement-types';
+import { CORE_ID_COLUMN } from './core-id.column';
+
+@Entity({ name: INVENTORY_MOVEMENT_TABLE, synchronize: false })
+export class InventoryMovementEntity extends TenantEntity {
+  @PrimaryColumn({ type: 'timestamptz' })
+  recordedAt!: Date;
+
+  @PrimaryColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column(CORE_ID_COLUMN)
+  variantId!: string;
+
+  @Column(CORE_ID_COLUMN)
+  productId!: string;
+
+  @Column({ type: 'text' })
+  itemName!: string;
+
+  @Column({ type: 'text' })
+  itemSku!: string;
+
+  @Column({ type: 'text' })
+  bucket!: StockBucket;
+
+  @Column({ type: 'text' })
+  direction!: StockDirection;
+
+  @Column({ type: 'integer' })
+  quantity!: number;
+
+  @Column({ type: 'text' })
+  reason!: StockReason;
+
+  @Column({ type: 'integer', nullable: true })
+  unitCost!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  previousUnitCost!: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  note!: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  actorId!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  codOrderId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  parcelId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  returnId!: string | null;
+}

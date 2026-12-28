@@ -59,6 +59,7 @@ import { BusinessOrderSequenceEntity } from './infrastructure/business-order-seq
 import { BusinessEntity } from './infrastructure/business.entity';
 import { CustomDomainEntity } from './infrastructure/custom-domain.entity';
 import { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
+import { PlatformStockStrategy } from './infrastructure/platform-stock-strategy';
 import { hostResolutionProviders } from './infrastructure/host-resolution.providers';
 import { StoreEntity } from './infrastructure/store.entity';
 import { STORE_USE_CASES } from './infrastructure/store-use-case.providers';
@@ -119,6 +120,7 @@ function createIdGenerator(): ValkeySnowflakeGenerator {
 
 function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   config.authOptions.customPermissions.push(tenantBusinessPermission, tenantStorePermission, platformStaffPermission);
+  config.catalogOptions.stockLocationStrategy = new PlatformStockStrategy();
   config.customFields.Administrator.push({
     name: 'businessId',
     type: 'string',

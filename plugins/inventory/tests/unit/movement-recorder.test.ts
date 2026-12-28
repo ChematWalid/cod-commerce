@@ -1,0 +1,121 @@
+import { toBusinessId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { MovementRecorder } from '../../application/movement-recorder.service';
+import { MovementNotAllowedError, StockItemNotFoundError, StockTransactionRequiredError } from '../../domain/errors';
+import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
+
+const scope = { businessId: toBusinessId('7') };
+const NOW = new Date('2026-12-28T10:00:00.000Z');
+const received: MovementDraft = {
+  item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'KAF-1' },
+  bucket: 'shelf',
+  direction: 'in',
+  quantity: 3,
+  reason: 'received',
+  unitCost: 900,
+  links: {},
+  actorId: 1,
+};
+
+interface World {
+  readonly inTransaction?: boolean;
+  readonly hasItem?: boolean;
+  readonly isCounted?: boolean;
+}
+
+function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }: World = {}) {
+  const writes: unknown[] = [];
+  const recorder = new MovementRecorder({
+    items: {
+      has: () => Promise.resolve(hasItem),
+      changeDamaged: (_scope, { variantId }, change) => {
+        writes.push(['damaged', variantId, change]);
+        return Promise.resolve();
+      },
+    },
+    shelf: {
+      variantOf: () => Promise.resolve({ productId: '8', isCounted }),
+      change: (_scope, variantId, change) => {
+        writes.push(['shelf', variantId, change]);
+        return Promise.resolve();
+      },
+    },
+    journal: {
+      inTransaction: () => inTransaction,
+      append: (_scope, movement) => {
+        writes.push(['journal', movement]);
+        return Promise.resolve();
+      },
+    },
+    events: {
+      recorded: (_scope, movement) => {
+        writes.push(['event', movement]);
+        return Promise.resolve();
+      },
+    },
+    signals: {
+      recorded: (_scope, movement) => {
+        writes.push(['signal', movement]);
+        return Promise.resolve();
+      },
+    },
+    nextId: () => '99',
+    now: () => NOW,
+  });
+  return { recorder, writes };
+}
+
+describe('recording a stock movement', () => {
+  it('changes the shelf, then writes one journal row, one event and one signal of the same movement', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, received);
+
+    const movement: RecordedMovement = { ...received, id: '99', productId: '8', recordedAt: NOW };
+    expect(writes).toEqual([
+      ['shelf', '42', 3],
+      ['journal', movement],
+      ['event', movement],
+      ['signal', movement],
+    ]);
+  });
+
+  it('changes the damaged units and not the shelf', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason: 'damaged', bucket: 'damaged' });
+
+    expect(writes).toEqual([
+      ['damaged', '42', 3],
+      ['journal', expect.anything()],
+      ['event', expect.anything()],
+      ['signal', expect.anything()],
+    ]);
+  });
+
+  it.each([
+    ['goods that left', { reason: 'order_dispatched', direction: 'out' }],
+    ['goods that came back undispatched', { reason: 'dispatch_cancelled' }],
+    ['units a carrier lost', { reason: 'parcel_lost', bucket: 'carrier', direction: 'out' }],
+  ] as const)('journals %s of a variant that is no longer counted, without a count', async (_case, change) => {
+    const { recorder, writes } = recorderOver({ isCounted: false });
+
+    await recorder.record(scope, { ...received, ...change });
+
+    expect(writes.map((write) => (write as unknown[])[0])).toEqual(['journal', 'event', 'signal']);
+  });
+
+  it.each([
+    ['a movement its reason does not allow', {}, { bucket: 'carrier' }, MovementNotAllowedError],
+    ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
+    ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
+    ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
+    ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
+  ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
+    const { recorder, writes } = recorderOver(world);
+
+    await expect(recorder.record(scope, { ...received, ...change })).rejects.toBeInstanceOf(refusal);
+
+    expect(writes).toEqual([]);
+  });
+});

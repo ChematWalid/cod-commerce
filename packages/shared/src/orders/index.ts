@@ -10,3 +10,5 @@ export * from './order-list';
 export * from './order-export';
 export * from './lock-order';
 export * from './lock-conflict';
+export * from './units-per-variant';
+export * from './goods-place';

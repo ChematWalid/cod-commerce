@@ -39,6 +39,7 @@
 - Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations — *transfers deferred to P6.S2*
 
 **Read first**
+- docs/roadmap/plans/P6.S1-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S3.md`, `P5.S1.md` (`StockAvailability` port), `P4.S1.md` (`PreConfirmCheck` registry)
 - `docs/research/data-model.md`: "Inventory" (batch endpoint, Inventory, Movement, reasons, KPI tiles, Add Stock UI, "stock is only tracked once a product has inventory")
@@ -198,7 +199,7 @@ link and stop without merging.
 **High-level plan**
 1. Entities `Wallet` (name, currency DZD/USD/EUR, archived; default "Cash" auto-created) and append-only `WalletTransaction` ledger (type, subject, pot, actor, amount, refs); balance derived from ledger; `requireFeature` hook → commit `feat(finance): wallets and ledger`
 2. Wallet operations: add cash, spend, move money (same-currency, paired entries), correct balance ("Record what you actually have"), rename, archive, capital add/reduce; ledger filters (pots, types, In/Out) and totals Money in / out / Net → commit `feat(finance): wallet operations and ledger filters`
-3. Event subscribers: `StockMovementRecorded` with reason `received` and a price → "Stock purchase" (one per variant); `OrderReturned` → "Return fee" (default DZD 200 per returned parcel, configurable per business); `CarrierCollectionRecorded` → "Carrier payout" (+) → commit `feat(finance): automatic ledger entries from events`
+3. Event subscribers: `StockMovementRecorded` with reason `received` and a price → "Stock purchase" (one per variant); `parcel.status_changed` to `returned` → "Return fee" (default DZD 200 per returned parcel, configurable per business; never from `OrderReturned`, which a lost parcel's order also sends, P6.S1 D6126); `CarrierCollectionRecorded` → "Carrier payout" (+) → commit `feat(finance): automatic ledger entries from events`
 4. Carrier cash held per carrier (delivered-not-paid order totals minus fees), `POST /finance/cashout/delivery {deliveryAgentId, walletId, note, amount?}` creating `Collection` (expected vs received, `difference`, `differenceCategory`, `orderCount`, `isOpeningBalance`), emits `CarrierCollectionRecorded`; payouts list and refresh hook for carriers that report payouts → commit `feat(finance): carrier cash held and collections`
 5. Dashboard: Finance → Wallets tab (pots, New wallet, Add cash, Spend, ledger), Record collection dialog (held per carrier, amount defaults to all held, More options: into wallet / not into a wallet, note, "Record DZD N"), overdrawn warning → commit `feat(finance): wallets and collection screens`
 6. "What's coming" forecast (7/30/90 days: due expenses vs cash; nudge when none) and "Your money right now" (at carriers, on the road, in stock at buy price = working money, last collection) → commit `feat(finance): outlook and money-right-now`

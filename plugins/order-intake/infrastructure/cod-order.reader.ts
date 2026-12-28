@@ -3,6 +3,8 @@ import {
   type Attribution,
   type CodOrderState,
   type CustomFieldValues,
+  type GoodsPlace,
+  goodsPlaceOf,
   type OrderChannel,
   type OrderExchange,
   orderExchangeOf,
@@ -161,6 +163,12 @@ export class CodOrderReader {
   async idOfOrder(scope: TenantScope, orderId: string): Promise<string | null> {
     const row = await this.orders.findOne(scope, { orderId });
     return row?.id ?? null;
+  }
+
+  /** Where the goods of the business's order on Vendure order `orderId` are; null for an unknown one. */
+  async goodsPlaceOf(scope: TenantScope, orderId: string): Promise<GoodsPlace | null> {
+    const row = await this.orders.findOne(scope, { orderId });
+    return row && goodsPlaceOf(row);
   }
 
   /** Whether the business's order on Vendure order `orderId` exchanges another one; false for an unknown one. */

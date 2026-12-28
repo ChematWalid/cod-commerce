@@ -5,8 +5,7 @@ import type { OperationContext } from './operation-context';
 /**
  * Which products of a store are sold out (D2107). The default adapter reads the merchant's manual "sold out" flag;
  * stock levels (P6.S1) replace it by registering their own source on `SOLD_OUT_SOURCE_REGISTRAR` on bootstrap, so the
- * catalog never depends on the stock plugin. Vendure stock is never read: store channels have no stock location, so
- * it would call every product sold out.
+ * catalog never depends on the stock plugin.
  */
 export interface SoldOutSource {
   /** The products among `productIds` that are sold out in `storeId` of `scope`'s business. */

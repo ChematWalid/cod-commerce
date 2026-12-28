@@ -1,0 +1,60 @@
+import type { PartitionPolicy } from '@cod/plugin-platform-partitions';
+import { type PartitionedTableSchema, STOCK_REASONS } from '@cod/shared';
+import {
+  INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON,
+  INVENTORY_MOVEMENT_PREMAKE_MONTHS,
+  INVENTORY_MOVEMENT_RETAIN_MONTHS,
+  INVENTORY_MOVEMENT_TABLE,
+} from '../domain/constants';
+
+const REASON_LIST = STOCK_REASONS.map((reason) => `'${reason}'`).join(', ');
+
+/** The partitioned stock journal, for the servers and test suites that create it. */
+export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
+  table: INVENTORY_MOVEMENT_TABLE,
+  column: 'recordedAt',
+  createSql: `CREATE TABLE "inventory_movement" (
+    "businessId" bigint NOT NULL,
+    "storeId" bigint,
+    "recordedAt" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "id" bigint NOT NULL,
+    "variantId" integer NOT NULL,
+    "productId" integer NOT NULL,
+    "itemName" text NOT NULL,
+    "itemSku" text NOT NULL,
+    "bucket" text NOT NULL,
+    "direction" text NOT NULL,
+    "quantity" integer NOT NULL,
+    "reason" text NOT NULL,
+    "unitCost" integer,
+    "previousUnitCost" integer,
+    "note" text,
+    "actorId" integer,
+    "codOrderId" bigint,
+    "parcelId" bigint,
+    "returnId" bigint,
+    CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
+    CONSTRAINT "CHK_inventory_movement_bucket" CHECK ("bucket" IN ('shelf', 'damaged', 'carrier')),
+    CONSTRAINT "CHK_inventory_movement_direction" CHECK ("direction" IN ('in', 'out', 'none')),
+    CONSTRAINT "CHK_inventory_movement_reason" CHECK ("reason" IN (${REASON_LIST})),
+    CONSTRAINT "CHK_inventory_movement_cost" CHECK ("unitCost" >= 0),
+    CONSTRAINT "CHK_inventory_movement_previous_cost" CHECK ("previousUnitCost" >= 0),
+    CONSTRAINT "CHK_inventory_movement_quantity" CHECK (
+      ("quantity" = 0 AND "direction" = 'none')
+      OR ("quantity" > 0 AND ("direction" <> 'none' OR "bucket" = 'carrier'))
+    ),
+    PRIMARY KEY ("recordedAt", "id")
+  ) PARTITION BY RANGE ("recordedAt");
+  CREATE INDEX "IDX_inventory_movement_store_time" ON "inventory_movement" ("businessId", "storeId", "recordedAt");
+  CREATE INDEX "IDX_inventory_movement_variant_time" ON "inventory_movement" ("businessId", "variantId", "recordedAt");
+  CREATE INDEX "IDX_inventory_movement_order" ON "inventory_movement" ("businessId", "codOrderId") WHERE "codOrderId" IS NOT NULL`,
+};
+
+export const inventoryMovementPartitionPolicy: PartitionPolicy = {
+  table: INVENTORY_MOVEMENT_TABLE,
+  column: 'recordedAt',
+  interval: 'month',
+  premake: INVENTORY_MOVEMENT_PREMAKE_MONTHS,
+  retain: INVENTORY_MOVEMENT_RETAIN_MONTHS,
+  keepIf: () => Promise.resolve(INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON),
+};

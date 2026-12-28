@@ -81,6 +81,11 @@ export const ACTIVITY_ACTIONS = {
   CARRIER_ACCOUNT_UPDATED: 'delivery.carrier-account.updated',
   CARRIER_REFUND_RATES_UPDATED: 'delivery.carrier-account.refund-rates-updated',
   CARRIER_ACCOUNT_DELETED: 'delivery.carrier-account.deleted',
+  STOCK_ADDED: 'inventory.stock.added',
+  STOCK_ADJUSTED: 'inventory.stock.adjusted',
+  STOCK_COUNTING_STOPPED: 'inventory.stock.counting-stopped',
+  LOW_STOCK_CHANGED: 'inventory.low-stock.changed',
+  BUY_PRICE_CHANGED: 'inventory.buy-price.changed',
   PRODUCT_STUDY_CREATED: 'finance.product-study.created',
   PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
   PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
@@ -111,6 +116,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   /** A customers export; one business's exports share its id, as `order-settings` does. */
   CUSTOMER_EXPORT: 'customer-export',
   CARRIER_ACCOUNT: 'carrier-account',
+  STOCK_ITEM: 'stock-item',
   PRODUCT_STUDY: 'product-study',
 } as const;
 

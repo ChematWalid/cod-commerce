@@ -21,6 +21,7 @@ import type { PackRepositoryPort } from '../domain/ports/pack-repository.port';
 import type { TransactionPort } from '../domain/ports/transaction.port';
 import { CatalogProductsAdapter } from './catalog-products.adapter';
 import { OtelPackSignals } from './pack-signals';
+import { PackContentsReader } from './pack-contents.reader';
 import { PackRecomputeConsumer } from './pack-recompute.consumer';
 import { PackUnitPriceResolver } from './pack-unit-price.resolver';
 import { PgPackLock } from './pg-pack-lock';
@@ -67,6 +68,7 @@ export const PACK_PROVIDERS: Provider[] = [
     inject: [CatalogProductCommands, RecomputePacksService],
   },
   PackUnitPriceResolver,
+  PackContentsReader,
   OtelPackSignals,
   { provide: PACK_SIGNALS, useExisting: OtelPackSignals },
 ];

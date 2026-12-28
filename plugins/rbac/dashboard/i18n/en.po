@@ -216,6 +216,10 @@ msgid "rbac.target-carrier-account"
 msgstr "Delivery company account"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-item"
+msgstr "Stock item"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "Product study"
 
@@ -414,6 +418,26 @@ msgstr "Delivery company return fees updated"
 #. js-lingui-explicit-id
 msgid "delivery.carrier-account.deleted"
 msgstr "Delivery company removed"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.added"
+msgstr "Stock added"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.adjusted"
+msgstr "Stock adjusted"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.counting-stopped"
+msgstr "Stock counting stopped"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-stock.changed"
+msgstr "Low-stock alert changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-price.changed"
+msgstr "Purchase price changed"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"

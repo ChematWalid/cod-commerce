@@ -18,6 +18,7 @@
     "migrate": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-migrate.ts",
     "seed:demo": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-seed-demo.ts",
     "seed:geo": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-seed-geo.ts",
+    "outbox:retry": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/main-outbox-retry.ts",
     "backfill:order-search-text": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/scripts/backfill-order-search-text.ts",
     "migration:generate": "ROLE=migrate node --env-file-if-exists=.env --conditions=@cod/source -r ts-node/register/transpile-only src/scripts/generate-migration.ts"
   },
@@ -43,6 +44,7 @@
     "@cod/plugin-delivery-pricing": "workspace:*",
     "@cod/plugin-distribution": "workspace:*",
     "@cod/plugin-geo": "workspace:*",
+    "@cod/plugin-inventory": "workspace:*",
     "@cod/plugin-merchant-shell": "workspace:*",
     "@cod/plugin-offers": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",

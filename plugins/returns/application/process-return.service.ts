@@ -5,6 +5,7 @@ import {
   type ReturnKind,
   type ReturnLine,
   type TenantScope,
+  goodsPlaceOf,
 } from '@cod/shared';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
@@ -17,7 +18,6 @@ import type {
 } from '../domain/ports/return-processing.port';
 import type { ReturnCaller, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf } from '../domain/return-state';
 import { splitOf, totalsOf, wholeOf } from '../domain/split';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';

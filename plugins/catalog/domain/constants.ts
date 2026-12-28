@@ -48,3 +48,6 @@ const NAME_KEY_GROWTH = 4;
 /** Longest stored key of a brand and of a tag name (D2140). */
 export const BRAND_NAME_KEY_MAX = BRAND_NAME_MAX * NAME_KEY_GROWTH;
 export const TAG_NAME_KEY_MAX = TAG_NAME_MAX * NAME_KEY_GROWTH;
+
+export const SELLS_PAST_STOCK_THRESHOLD = -1_000_000;
+export const STOPS_AT_STOCK_THRESHOLD = 0;

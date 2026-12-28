@@ -1,4 +1,4 @@
-import { SaleableStockCheck } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, SaleableStockCheck } from '@cod/plugin-order-intake';
 import { inOrderLockOrder } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -24,7 +24,7 @@ import {
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 import { OrderMoveUses } from './order-move-uses';
-import { allocatedUnitsOf, lockOrderRow } from './vendure-order-rows';
+import { lockOrderRow } from './vendure-order-rows';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -125,13 +125,18 @@ export class OrderOpsTransitions {
 
   /** The held lines, each no larger than what it holds allocated: an allocation may have been capped by stock. */
   private async releasableOf(ctx: RequestContext, order: Order) {
-    const releasable: { orderLineId: Order['lines'][number]['id']; quantity: number }[] = [];
-    for (const line of order.lines) {
-      if (line.quantity <= 0) continue;
-      const quantity = Math.min(line.quantity, await allocatedUnitsOf(this.connection, ctx, line));
-      if (quantity > 0) releasable.push({ orderLineId: line.id, quantity });
-    }
-    return releasable;
+    const lines = heldLinesOf(order);
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      lines.map(({ orderLineId }) => orderLineId),
+    );
+    return lines
+      .map(({ orderLineId, quantity }) => ({
+        orderLineId,
+        quantity: Math.min(quantity, held.get(String(orderLineId)) ?? 0),
+      }))
+      .filter(({ quantity }) => quantity > 0);
   }
 
   /**

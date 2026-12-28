@@ -1,8 +1,8 @@
-import { RETURN_ERROR_CODES as C, type ReturnableStatus } from '@cod/shared';
+import { RETURN_ERROR_CODES as C, type ReturnableStatus, goodsPlaceOf } from '@cod/shared';
 import { ReturnRefusalError } from './errors';
 import type { OpenSkipReason, ReturnedOrder } from './ports/returned-orders.port';
 import type { NewReturn, ReturnRecord } from './ports/returns-store.port';
-import { goodsPlaceOf, isInProgress } from './return-state';
+import { isInProgress } from './return-state';
 import { allLeftOf, chosenOf, type ChosenUnits, type ExpectedUnits, unitsLeftOf } from './units';
 
 /** What a member's request opens. */

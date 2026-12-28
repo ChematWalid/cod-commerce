@@ -40,6 +40,8 @@ describe('OUTBOX_TOPICS', () => {
       'order.assignment_flagged',
       'order.dispatched',
       'return.processed',
+      'stock.movement_recorded',
+      'order.fulfilment_changed',
     ]);
   });
 

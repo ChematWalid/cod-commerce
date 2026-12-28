@@ -147,7 +147,7 @@ describe('metricNamesIn', () => {
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
   it.each(
-    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing'.split(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing StockEventsFailing'.split(
       ' ',
     ),
   )('has the %s alert', (name) => {

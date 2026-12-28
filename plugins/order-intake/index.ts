@@ -39,7 +39,11 @@ export {
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
 export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
-export { SaleableStockCheck, type StockDemandLine } from './infrastructure/vendure/saleable-stock';
+export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure/saleable-stock';
+export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastructure/vendure/held-units';
+export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
+export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
+export { stockUnitsOf } from './domain/stock-units';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';

@@ -4,7 +4,7 @@ import gql from 'graphql-tag';
 import { randomUUID } from 'node:crypto';
 import { beforeAll } from 'vitest';
 import { type IntakeSuite, intakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { aStockLocation, aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
 import { CATALOG_IMPORT_TEST_PLUGIN } from './order-ops-kit';
@@ -57,7 +57,6 @@ export function orderActionsKit(suite: IntakeSuite) {
   beforeAll(async () => {
     const { a, b } = suite.fixtures;
     for (const store of [...a.stores, ...b.stores]) {
-      await aStockLocation(suite.app, store);
       variants.set(store.id, await aTrackedVariant(suite.app, store, `Kaftan ${store.id}`, stock));
     }
   });

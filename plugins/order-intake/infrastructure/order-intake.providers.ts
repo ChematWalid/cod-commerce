@@ -66,12 +66,16 @@ import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
 import { TenancySpoolStoreContexts } from './spool-store-contexts';
 import { SaleableStockCheck } from './vendure/saleable-stock';
+import { StockRowLocks } from './vendure/stock-row-locks';
+import { VariantStockRules } from './vendure/variant-stock-rules';
 
 /**
  * The adapters of the intake's ports (D3405, D3409, D3418), the buyer history the offers read (D3416) and the visitor
  * buffer (D3417).
  */
 const ADAPTERS: Provider[] = [
+  VariantStockRules,
+  StockRowLocks,
   SaleableStockCheck,
   VendureOrderWriter,
   CodOrderHistoryRepository,

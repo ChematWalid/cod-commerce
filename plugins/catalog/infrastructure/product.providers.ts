@@ -33,6 +33,7 @@ import {
   PRODUCT_PORTS,
   PRODUCT_SEARCH,
   PRODUCT_SETTINGS_REPOSITORY,
+  SELL_PAST_STOCK,
   SOLD_OUT_SOURCE,
   SOLD_OUT_SOURCE_REGISTRAR,
   STORE_SETTINGS,
@@ -49,6 +50,7 @@ import { WritePackValuesService } from '../application/write-pack-values.service
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
+import { CatalogSellPastStock } from './catalog-sell-past-stock';
 import { CollectionMembershipRegistry, registrarOf } from './collection-membership-registry';
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
 import { OutboxProductEvents } from './product-changed.outbox';
@@ -91,6 +93,7 @@ export const PORT_TOKEN_OF = {
   tags: TAG_REPOSITORY,
   highlights: HIGHLIGHT_REPOSITORY,
   settings: PRODUCT_SETTINGS_REPOSITORY,
+  sellPastStock: SELL_PAST_STOCK,
   media: MEDIA_REPOSITORY,
   storage: MEDIA_STORAGE,
   collections: PRODUCT_COLLECTION_REPOSITORY,
@@ -128,6 +131,7 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: BRAND_REPOSITORY, useClass: TypeOrmBrandRepository },
   { provide: PRODUCT_SETTINGS_REPOSITORY, useClass: TypeOrmProductSettingsRepository },
   { provide: MEDIA_REPOSITORY, useClass: TypeOrmMediaRepository },
+  { provide: SELL_PAST_STOCK, useExisting: CatalogSellPastStock },
   VendureAssetReads,
   { provide: MEDIA_STORAGE, useClass: VendureMediaStorage },
   { provide: DESCRIPTION_SANITIZER, useClass: HtmlDescriptionSanitizer },

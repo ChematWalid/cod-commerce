@@ -141,6 +141,23 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
   '**/plugins/order-intake/infrastructure/tenant-intake-transaction.adapter.ts',
+  // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
+  // start of counting finds none (D6102); all in the caller's transaction.
+  '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
+  // Vendure's stock ledger rows of order lines or of a variant the caller already reached: ids and unit sums only.
+  '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
+  // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
+  '**/plugins/inventory/infrastructure/vendure-shelf.ts',
+  // One read, for variants locked for counting: their orders with a `Pending` fulfilment. The order's row is joined on the
+  // scope's business and store, its parcel on that order; ids, order numbers and a yes or no only (D6104).
+  '**/plugins/inventory/infrastructure/open-shipments.query.ts',
+  // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
+  // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
+  '**/plugins/inventory/infrastructure/sale.recorder.ts',
+  // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
+  // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
+  // fulfilment rows they reference; counts and prices only (D6112).
+  '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',
@@ -166,7 +183,7 @@ export const RAW_DATA_ACCESS_FILES = [
   // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
   // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
-  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's sold
   // units, the COD payment's amount after an edit (P4.S3, D4302), a fulfilment's tracking code (P5.S1), and
   // its state set back to Shipped so that an order marked delivered by hand can follow its parcel (#636).
   '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
@@ -188,6 +205,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
   // (P5.S2, D5217).
   '**/plugins/tracking/infrastructure/labels/label-job.scan.ts',
+  // Vendure's variant-channel row, which holds no tenant column: whether one variant is on the caller's channel (D6103).
+  '**/plugins/tenancy/infrastructure/platform-stock-strategy.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

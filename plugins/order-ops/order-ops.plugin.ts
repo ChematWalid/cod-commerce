@@ -68,6 +68,7 @@ import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { ExportCarrierNames } from './infrastructure/export-carrier-names';
 import { LabelStatuses } from './infrastructure/label-statuses';
+import { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
@@ -88,6 +89,7 @@ import { SettingsActivityAdapter } from './infrastructure/settings-activity.adap
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
 import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
+import { configureFulfilmentProcess } from './infrastructure/vendure/order-ops-fulfilment-process';
 import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
 
 /** Every REST controller of order-ops. */
@@ -187,6 +189,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,
     EXCHANGE_CONFLICT_REGISTRAR,
+    LIVE_PARCEL_REGISTRAR,
     DuplicateOrderService,
     ORDER_CANCELLER,
     ORDER_DISPATCH,
@@ -215,7 +218,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderExportResolver,
     ],
   },
-  configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
+  configuration: (config) => configureConsistencyCheck(configureFulfilmentProcess(configureOrderOpsProcess(config))),
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

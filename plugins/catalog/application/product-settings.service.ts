@@ -2,7 +2,7 @@ import type { Snowflake } from '@cod/shared';
 import type { CoreId } from '../domain/core-id';
 import { assertOrderManagers } from '../domain/order-managers';
 import type { OperationContext } from '../domain/ports/operation-context';
-import { type ProductSettingsChange, settingsAfter } from '../domain/product-settings';
+import { DEFAULT_PRODUCT_SETTINGS, type ProductSettingsChange, settingsAfter } from '../domain/product-settings';
 import type { StoreScope } from '../domain/store-scope';
 import type { ProductPorts } from './catalog-ports';
 
@@ -48,5 +48,8 @@ export async function saveProductSettings(
   const current = await ports.settings.findByProduct(ctx, scope, productId);
   if (change === undefined && current !== undefined) return;
   const identity = { id: ports.ids.next(), scope, productId, now: ports.clock.now() };
-  await ports.settings.upsert(ctx, scope, settingsAfter(current, change ?? {}, identity));
+  const saved = settingsAfter(current, change ?? {}, identity);
+  await ports.settings.upsert(ctx, scope, saved);
+  const { allowOutOfStockOrders } = current ?? DEFAULT_PRODUCT_SETTINGS;
+  if (saved.allowOutOfStockOrders !== allowOutOfStockOrders) await ports.sellPastStock.follow(ctx, scope, productId);
 }

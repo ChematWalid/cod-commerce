@@ -3,6 +3,8 @@
 // clients, ADR 0017). api/, application/, domain/ and dashboard/ never do. The handoff lists what later sessions use.
 export { CatalogPlugin } from './catalog.plugin';
 export { CatalogProductQueries } from './infrastructure/catalog-product-queries';
+export { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
+export { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 // Carriers reads what a parcel says of an order's products (P5.S1).

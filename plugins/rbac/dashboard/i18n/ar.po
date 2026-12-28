@@ -216,6 +216,10 @@ msgid "rbac.target-carrier-account"
 msgstr "حساب شركة توصيل"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-item"
+msgstr "صنف في المخزون"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "دراسة منتج"
 
@@ -414,6 +418,26 @@ msgstr "تحديث رسوم إرجاع شركة توصيل"
 #. js-lingui-explicit-id
 msgid "delivery.carrier-account.deleted"
 msgstr "إزالة شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.added"
+msgstr "إضافة مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.adjusted"
+msgstr "تعديل المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.counting-stopped"
+msgstr "إيقاف عدّ المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-stock.changed"
+msgstr "تغيير تنبيه انخفاض المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-price.changed"
+msgstr "تغيير سعر الشراء"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"
