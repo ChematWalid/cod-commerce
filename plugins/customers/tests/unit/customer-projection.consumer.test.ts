@@ -135,7 +135,7 @@ describe('customer projection consumer (D4700, D4706)', () => {
     // Act
     world.endParcel(codOrderId, { deliveredAt: new Date(STATUS.at) });
     const once = await spentAfter('parcel.status_changed', delivered);
-    world.endParcel(codOrderId);
+    world.takeBackParcelEnd(codOrderId);
     const taken = await spentAfter('parcel.end_corrected', corrected);
 
     // Assert

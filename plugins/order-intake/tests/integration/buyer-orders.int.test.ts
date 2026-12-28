@@ -31,7 +31,7 @@ describe('buyer orders reader', () => {
     await server.destroy();
   });
 
-  it('counts a buyer per status group, spent from delivered orders only, across the stores', async () => {
+  it('counts a buyer per status group, spent from the cash collected, across the stores', async () => {
     // Arrange
     const { a } = fixtures;
     const [first, second] = [a.stores[0], a.stores[1]];

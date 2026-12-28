@@ -16,7 +16,6 @@ export interface ChosenUnits {
   readonly quantity: number;
 }
 
-/** Units of one line in a recorded return, and how many of them the buyer had refused. */
 export interface ReturnedUnits extends ExpectedUnits {
   readonly refusedQuantity: number;
 }

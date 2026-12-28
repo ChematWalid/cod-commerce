@@ -84,6 +84,11 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
   const failures: string[] = [];
   let clock = Date.parse('2026-12-01T00:00:00Z');
   const keyOf = (scope: TenantScope, phone: string) => `${scope.businessId}:${phone}`;
+  const orderOf = (id: string): FakeOrder => {
+    const order = orders.find((o) => o.id === id);
+    if (order === undefined) throw new Error(`no order ${id}`);
+    return order;
+  };
   const ownOrders = (scope: TenantScope, phone: string) =>
     orders.filter((o) => o.businessId === scope.businessId && o.phone === phone);
   const failIf = (scope: TenantScope) => {
@@ -196,7 +201,6 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
 
   return {
     projection,
-    /** One delivery's transaction: its row locks are released when `work` ends. */
     inTransaction: (scope: TenantScope, work: (tx: TenantScope) => Promise<void>): Promise<void> =>
       transactions.run(scope, work),
     /** A delivery of an order event, in its own transaction. */
@@ -227,11 +231,11 @@ export function projectionWorld(options: { failingBusiness?: string; failingPhon
       order.state = state;
       order.statusSince = new Date(clock);
     },
-    /** Its parcel ended, or with no `ending` that end was wrong; the order's own state stays. */
-    endParcel: (id: string, ending: Partial<ParcelEnding> = {}): void => {
-      const order = orders.find((o) => o.id === id);
-      if (order === undefined) throw new Error(`no order ${id}`);
-      order.ending = { ...NO_ENDING, ...ending };
+    endParcel: (id: string, ending: Partial<ParcelEnding>): void => {
+      orderOf(id).ending = { ...NO_ENDING, ...ending };
+    },
+    takeBackParcelEnd: (id: string): void => {
+      orderOf(id).ending = NO_ENDING;
     },
     /** An order edit (D4310): its buyer's phone or its total changed. */
     edit: (id: string, change: { phone?: string; total?: number }): void => {

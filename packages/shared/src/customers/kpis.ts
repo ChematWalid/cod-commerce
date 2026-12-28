@@ -7,7 +7,6 @@ export interface CustomerCounters {
   readonly deliveredCount: number;
   readonly returnedCount: number;
   readonly canceledCount: number;
-  /** Sum of the delivered orders' totals, in whole DZD. */
   readonly spent: number;
   readonly lastReturnedAt: string | null;
 }

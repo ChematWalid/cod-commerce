@@ -42,7 +42,7 @@ const deliveryPriceSql = (alias: string): string =>
       WHERE priced."businessId" = ${alias}."businessId" AND priced."storeId" = ${alias}."storeId"
         AND priced."codOrderId" = ${alias}."id"))`;
 
-/** SQL twin of {@link paidSplitOf} over the collected cash of `alias`, a `cod_order` row; an exchange keeps no goods here. */
+/** SQL twin of {@link paidSplitOf} on the cash of `alias`, a `cod_order` row; `keptGoodsSql` is never null. */
 export function paidSplitSql(alias: string, keptGoodsSql: string): PaidSplit<string> {
   const cash = `(${collectedCashSql(alias)})`;
   const keptGoods = `CASE WHEN ${alias}."exchangeCredit" IS NULL THEN ${keptGoodsSql} ELSE 0 END`;

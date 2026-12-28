@@ -268,7 +268,6 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'bigint', nullable: true })
   labelStatusId!: string | null;
 
-  /** Written by payouts (P6.S3); null on a delivered order reads as awaiting payment. */
   @Column({ type: 'text', nullable: true })
   payoutState!: string | null;
 

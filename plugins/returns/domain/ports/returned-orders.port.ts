@@ -12,7 +12,6 @@ export interface ReturnedOrder extends CashFacts {
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
-  /** What its delivery costs the buyer, whole DZD. */
   readonly shippingPrice: number;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
   readonly items: readonly (OrderedLine & PaidItem & { readonly label: string | null })[];

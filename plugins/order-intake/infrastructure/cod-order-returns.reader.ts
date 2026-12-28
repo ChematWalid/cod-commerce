@@ -38,7 +38,6 @@ export interface ReturnableOrder extends Readonly<
   >
 > {
   readonly storeId: string;
-  /** What its delivery costs the buyer, whole DZD. */
   readonly shippingPrice: number;
   readonly items: readonly ReturnableOrderItem[];
 }

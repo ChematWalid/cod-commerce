@@ -4,7 +4,6 @@ import type { ReturnedUnits } from './units';
 const byDearer = (left: PaidItem, right: PaidItem): number =>
   right.total * left.quantity - left.total * right.quantity || compareLockIds(left.id, right.id);
 
-/** The units of a return that arrived, by order line; a variant on two lines fills the dearer one first (D6323). */
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],
   expected: readonly ReturnedUnits[],
