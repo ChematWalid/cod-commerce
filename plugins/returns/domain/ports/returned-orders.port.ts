@@ -94,4 +94,6 @@ export interface OpenReturnSignals {
   skipped(scope: TenantScope, codOrderId: string, reason: OpenSkipReason): void;
   /** Tells once, after the commit, that the exchange of `record` was delivered and its return could not reopen. */
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
+  /** Tells once, after the commit, that a processed return never happened. */
+  reversed(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }

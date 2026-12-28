@@ -39,7 +39,7 @@ describe('returns entities', () => {
         name: 'return_record_exchange',
         columns: ['businessId', 'exchangeOrderId'],
         unique: true,
-        where: '"exchangeOrderId" IS NOT NULL',
+        where: `"exchangeOrderId" IS NOT NULL AND "state" <> 'reversed'`,
       },
       {
         name: 'return_record_in_progress',
@@ -58,7 +58,7 @@ describe('returns entities', () => {
         name: 'return_record_undelivered',
         columns: ['businessId', 'codOrderId'],
         unique: true,
-        where: `"kind" = 'undelivered' AND "state" <> 'void'`,
+        where: `"kind" = 'undelivered' AND NOT "state" IN ('void', 'reversed')`,
       },
     ]);
   });

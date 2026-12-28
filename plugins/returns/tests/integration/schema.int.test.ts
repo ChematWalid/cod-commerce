@@ -105,6 +105,22 @@ describe('the return tables', () => {
     expect(outcomes).toEqual([undefined, undefined, UNIQUE, undefined]);
   });
 
+  it('holds a new return beside one that was reversed, which keeps who processed it', async () => {
+    const [order, exchange] = [await anOrder(), await anOrder()];
+    const reversed = { ...processed, state: 'reversed' } as const;
+
+    const outcomes = [
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...processed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'exchange', exchangeOrderId: exchange })),
+      await refusalOf(insertRecord(order, planned(exchange))),
+      await refusalOf(insertRecord(order, { ...reversed, processedById: null })),
+      await refusalOf(insertRecord(order, { ...reversed, processedAt: null })),
+    ];
+
+    expect(outcomes).toEqual([...Array<undefined>(4).fill(undefined), CHECK, CHECK]);
+  });
+
   it('plans one return per exchange, whatever became of it', async () => {
     // Arrange
     const exchange = await anOrder();
@@ -230,15 +246,8 @@ describe('the return tables', () => {
     const scope = await kit.scopeOf(fixtures.a);
     const [first, second] = fixtures.a.stores;
     const returnId = await aRecord();
-    const line = {
-      storeId: first.id,
-      returnId,
-      productId: '3',
-      variantId: '7',
-      restockQty: 2,
-      damagedQty: 1,
-      missingQty: 0,
-    };
+    const units = { restockQty: 2, damagedQty: 1, missingQty: 0 };
+    const line = { storeId: first.id, returnId, productId: '3', variantId: '7', ...units };
     const insert = (change: RowChange<ReturnRecordLineEntity>): Promise<unknown> =>
       refusalOf(tables().lines.insert(scope, { ...line, id: newId(), ...change }));
 

@@ -20,7 +20,7 @@ import {
 } from '../domain/opening';
 import type { ReturnedOrder } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
-import { isCancellable, lastFailedExchangeOf } from '../domain/return-state';
+import { isCancellable, lastFailedExchangeOf, returnOfExchange } from '../domain/return-state';
 import { type ChosenUnits, unitsLeftOf } from '../domain/units';
 import { reachedOrder } from './reached-order';
 import type { OpenReturnPorts, ReturnSettlement } from './return-settlement';
@@ -168,7 +168,7 @@ export class OpenReturnService<Ctx> {
     const original = await orders.find(scope, [storeId], exchange.exchangeOfOrderId, { lock: true });
     if (original === null) throw new Error(`Exchange ${codOrderId} has no original in its store`);
     const returns = await this.settlement.settlePlanned(scope, original);
-    const own = returns.find(({ exchangeOrderId }) => exchangeOrderId === codOrderId);
+    const own = returnOfExchange(returns, codOrderId);
     if (own === undefined) return;
     if (own.state === 'void' && exchangeOutcomeOf(exchange) === 'delivered') {
       await this.settlement.reopenOrFlag(scope, original, returns, { ...own, parcelId: own.parcelId ?? parcelId });

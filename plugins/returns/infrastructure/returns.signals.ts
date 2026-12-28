@@ -47,6 +47,16 @@ class ReturnOpenedEvent extends VendureEvent {
   }
 }
 
+/** Published in the transaction that reversed a return, delivered after its commit like the conflict. */
+class ReturnReversedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly facts: { readonly kind: ReturnKind } & Readonly<Record<string, string>>,
+  ) {
+    super();
+  }
+}
+
 /** Runs `work` in an active span named `name`, marked failed when it throws. */
 const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
   trace.getTracer(RETURNS_METER_NAME).startActiveSpan(name, async (span) => {
@@ -91,6 +101,10 @@ export class ReturnsSignals
       this.meter.opened(facts.kind, 'ok');
       Logger.info(JSON.stringify({ event: 'returns.opened', ...facts }), LOG_CONTEXT);
     });
+    this.events.ofType(ReturnReversedEvent).subscribe(({ facts }) => {
+      this.meter.reversed(facts.kind);
+      Logger.info(JSON.stringify({ event: 'returns.reversed', ...facts }), LOG_CONTEXT);
+    });
   }
 
   processing<T>(work: () => Promise<T>): Promise<T> {
@@ -127,6 +141,11 @@ export class ReturnsSignals
   async opened(scope: TenantScope, { id, codOrderId, kind }: ReturnRecord): Promise<void> {
     const facts = { businessId: scope.businessId, returnId: id, codOrderId, kind };
     await this.events.publish(new ReturnOpenedEvent(transactionOf(scope), facts));
+  }
+
+  async reversed(scope: TenantScope, { id, codOrderId, kind }: ReturnRecord): Promise<void> {
+    const facts = { businessId: scope.businessId, returnId: id, codOrderId, kind };
+    await this.events.publish(new ReturnReversedEvent(transactionOf(scope), facts));
   }
 
   /** Runs once per return asked for, after its commit or rollback: the place to count it. */

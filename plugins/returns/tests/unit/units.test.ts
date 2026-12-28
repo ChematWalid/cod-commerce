@@ -27,6 +27,7 @@ describe('the units of an order no return holds yet (D5301)', () => {
     ['a planned exchange', [aReturn('planned', ['101', 3], ['103', 1])], [0, 1, 1]],
     ['a processed return, whatever was missing', [aReturn('processed', ['103', 2])], [3, 1, 0]],
     ['a void return', [aReturn('void', ['101', 3])], [3, 1, 2]],
+    ['a processed return that was undone', [aReturn('reversed', ['101', 3])], [3, 1, 2]],
     ['two returns of one line', [aReturn('processed', ['101', 1]), aReturn('open', ['101', 2])], [0, 1, 2]],
     ['the gift line beside the paid one', [aReturn('open', ['102', 1])], [3, 0, 2]],
   ])('counts them after %s', (_case, returns, left) => {

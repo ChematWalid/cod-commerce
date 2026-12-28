@@ -2,8 +2,8 @@ import { RETURN_ERROR_CODES as C, type ReturnableStatus, goodsPlaceOf } from '@c
 import { ReturnRefusalError } from './errors';
 import type { OpenSkipReason, ReturnedOrder } from './ports/returned-orders.port';
 import type { NewReturn, ReturnRecord } from './ports/returns-store.port';
-import { isInProgress } from './return-state';
-import { allLeftOf, chosenOf, type ChosenUnits, type ExpectedUnits, unitsLeftOf } from './units';
+import { holdsUnits, isInProgress } from './return-state';
+import { allLeftOf, areLeft, chosenOf, type ChosenUnits, type ExpectedUnits, unitsLeftOf } from './units';
 
 /** What a member's request opens. */
 export interface AskedReturn {
@@ -13,7 +13,14 @@ export interface AskedReturn {
 
 /** The return of the order's own undelivered parcel; one staff cancelled does not count (R18). */
 export const undeliveredOf = (returns: readonly ReturnRecord[]): ReturnRecord | undefined =>
-  returns.find(({ kind, state }) => kind === 'undelivered' && state !== 'void');
+  returns.find((record) => record.kind === 'undelivered' && holdsUnits(record));
+
+/** Whether nothing of the order is in progress and every one of `items` is still left. */
+export const canTakeAgain = (
+  order: ReturnedOrder,
+  returns: readonly ReturnRecord[],
+  { items }: Pick<ReturnRecord, 'items'>,
+): boolean => !returns.some(isInProgress) && areLeft(items, unitsLeftOf(order.items, returns));
 
 /** An open return of `order` that no parcel and nobody opened yet. */
 export const newReturnOf = ({ id, storeId }: ReturnedOrder, items: readonly ExpectedUnits[]) =>

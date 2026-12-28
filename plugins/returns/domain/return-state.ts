@@ -1,5 +1,5 @@
 import type { ExchangeOutcome, GoodsPlace, ReturnKind, ReturnState } from '@cod/shared';
-import { RETURNS_IN_PROGRESS } from './constants';
+import { RETURNS_IN_PROGRESS, RETURNS_WITHOUT_UNITS } from './constants';
 import type { ChosenUnits } from './units';
 
 /**
@@ -22,6 +22,15 @@ export const PLANNED_BECOMES: Readonly<Record<ExchangeOutcome, ReturnState>> = {
 export const isInProgress = ({ state }: { readonly state: ReturnState }): boolean =>
   RETURNS_IN_PROGRESS.includes(state);
 
+export const holdsUnits = ({ state }: { readonly state: ReturnState }): boolean =>
+  !RETURNS_WITHOUT_UNITS.includes(state);
+
+/** The return the exchange `exchangeOrderId` brings goods back in; one reversed has another in its place. */
+export const returnOfExchange = <T extends { readonly state: ReturnState; readonly exchangeOrderId: string | null }>(
+  returns: readonly T[],
+  exchangeOrderId: string,
+): T | undefined => returns.find((record) => record.exchangeOrderId === exchangeOrderId && record.state !== 'reversed');
+
 /** A return as the suggestion reads it. */
 interface PastReturn {
   readonly kind: ReturnKind;
@@ -35,6 +44,6 @@ interface PastReturn {
  * goods may have come back anyway (D5323). A return opened by mistake and cancelled does not count as later.
  */
 export function lastFailedExchangeOf<T extends PastReturn>(returns: readonly T[]): T | undefined {
-  const last = returns.findLast(({ kind, state }) => kind === 'exchange' || state !== 'void');
+  const last = returns.findLast((record) => record.kind === 'exchange' || holdsUnits(record));
   return last?.kind === 'exchange' && last.state === 'void' ? last : undefined;
 }
