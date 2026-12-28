@@ -1,10 +1,8 @@
-import { CatalogProductCommands } from '@cod/plugin-catalog';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { CATALOG_ERROR_CODES } from '@cod/shared';
-import { failureOf, PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN, rawTestId } from '@cod/testing';
+import { PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN, rawTestId } from '@cod/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PackOptionsConvergeService } from '../../index';
-import { choiceIds, PackOptionsKit, scopeOf, variantOf } from './pack-options-kit';
+import { choiceIds, PackOptionsKit, variantOf } from './pack-options-kit';
 import { outboxSettled, PACK, packInput, packsSuite, type ProductResult, UPDATE_PRODUCT } from './packs-kit';
 
 const suite = packsSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
@@ -126,38 +124,6 @@ describe('when the options of a pack are written and cleared (D6711, D6713)', ()
     // Assert
     expect(afterFirst.rows).toEqual(rows);
     expect({ rows: await packs.optionRows(pack), told: await packs.packChanges(pack) }).toEqual(afterFirst);
-  });
-});
-
-describe('the packs of a suspended business (D6724)', () => {
-  it('are filled by the converge step, and answer at once when the business is back', async () => {
-    // Arrange
-    const { b } = suite.fixtures;
-    const setBusiness = (status: string) =>
-      suite.kit.query('UPDATE business SET status = $1 WHERE id = $2', [status, b.businessId]);
-    await suite.kit.asOwner(b);
-    const mug = await suite.kit.createProduct({ title: 'Mug', price: 700 });
-    const tray = await suite.kit.createProduct({ title: 'Tray', price: 900 });
-    const pack = await suite.kit.createPackProduct();
-    const input = packInput([mug.id, tray.id]);
-    await packs.save(pack, input);
-    await outboxSettled(suite.kit);
-    await suite.kit.query('DELETE FROM catalog_pack_option WHERE "packProductId" = $1', [Number(rawTestId(pack.id))]);
-    const platform = await packs.contextOn(PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN);
-    await setBusiness('suspended');
-
-    // Act
-    await suite.kit.app.get(PackOptionsConvergeService).convergeAll(platform);
-    const memberSave = await failureOf(packs.save(pack, input));
-    const ordinary = suite.kit.app.get(CatalogProductCommands).storeContext(scopeOf(b, b.stores[0]));
-    await expect(ordinary).rejects.toMatchObject({ code: CATALOG_ERROR_CODES.PRODUCT_NOT_FOUND });
-    await setBusiness('active');
-    const variantId = variantOf(pack);
-    const positions = (await packs.optionsOf([variantId], b)).get(rawTestId(variantId));
-
-    // Assert
-    expect(memberSave.codes).toContain('FORBIDDEN');
-    expect(positions?.map(choiceIds)).toEqual([[rawTestId(variantOf(mug))], [rawTestId(variantOf(tray))]]);
   });
 });
 

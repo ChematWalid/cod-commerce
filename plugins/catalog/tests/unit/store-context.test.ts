@@ -4,6 +4,8 @@ import type { Channel, ChannelService, RequestContext, RequestContextService } f
 import { describe, expect, it } from 'vitest';
 import type { StoreScope } from '../../domain/store-scope';
 import { ProductNotFoundError } from '../../domain/errors';
+import type { CatalogCommandReads, CatalogPackEntries } from '../../infrastructure/catalog-command-use-cases';
+import { CatalogPackUpkeep } from '../../infrastructure/catalog-pack-upkeep';
 import { CatalogStoreContexts, CatalogUpkeepContexts } from '../../infrastructure/store-context';
 
 const SCOPE: StoreScope = { businessId: toBusinessId('1001'), storeId: toStoreId('2001') };
@@ -89,6 +91,20 @@ describe('the contexts of a suspended business', () => {
     await expect(ordinary).rejects.toBeInstanceOf(ProductNotFoundError);
     await expect(stores.assertScope(forUpkeep, SCOPE)).rejects.toBeInstanceOf(ProductNotFoundError);
     await expect(upkeep.assertScope(forUpkeep.copy(STORE_CHANNEL), SCOPE)).resolves.toBeUndefined();
+  });
+
+  it('open for the pack upkeep inside the transaction it is given (#260, D2282)', async () => {
+    // Arrange
+    const { upkeep, created } = arranged({ business: 'suspended' });
+    const packUpkeep = new CatalogPackUpkeep({} as CatalogPackEntries, {} as CatalogCommandReads, upkeep);
+    const within = aContext(DEFAULT_CHANNEL, { transaction: 'delivery' });
+
+    // Act
+    const ctx = await packUpkeep.storeContext(SCOPE, within);
+
+    // Assert
+    expect(created).toEqual([]);
+    expect(ctx).toMatchObject({ channelId: 7, transaction: 'delivery' });
   });
 
   it('never open an archived store or another channel, not even for the upkeep', async () => {

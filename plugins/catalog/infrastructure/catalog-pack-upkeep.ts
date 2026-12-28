@@ -18,8 +18,8 @@ export class CatalogPackUpkeep {
     private readonly contexts: CatalogUpkeepContexts,
   ) {}
 
-  storeContext(scope: StoreScope): Promise<RequestContext> {
-    return this.contexts.storeContext(scope);
+  storeContext(scope: StoreScope, within?: RequestContext): Promise<RequestContext> {
+    return this.contexts.storeContext(scope, within);
   }
 
   async withoutOptions(

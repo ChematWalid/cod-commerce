@@ -1,4 +1,4 @@
-import { CatalogPackUpkeep, CatalogProductCommands } from '@cod/plugin-catalog';
+import { CatalogPackUpkeep } from '@cod/plugin-catalog';
 import {
   BusinessStoreDirectory,
   type SnowflakeIdGeneratorPort,
@@ -65,21 +65,28 @@ export const PACK_PROVIDERS: Provider[] = [
   useCase(SavePackService),
   useCase(GetPackService),
   useCase(PreviewPackService),
-  useCase(RecomputePacksService),
   useCase(PackPricesService),
   {
+    provide: RecomputePacksService,
+    useFactory: (upkeep: CatalogPackUpkeep, ports: PackPorts) =>
+      new RecomputePacksService({ ...ports, catalog: new PackProductsAdapter(upkeep) }),
+    inject: [CatalogPackUpkeep, PACK_PORTS],
+  },
+  {
     provide: PackRecomputeConsumer,
-    useFactory: (commands: CatalogProductCommands, recomputing: RecomputePacksService) =>
-      new PackRecomputeConsumer(commands, recomputing),
-    inject: [CatalogProductCommands, RecomputePacksService],
+    useFactory: (upkeep: CatalogPackUpkeep, recomputing: RecomputePacksService) =>
+      new PackRecomputeConsumer(upkeep, recomputing),
+    inject: [CatalogPackUpkeep, RecomputePacksService],
   },
   {
     provide: PackOptionsConvergeService,
-    useFactory: (directory: BusinessStoreDirectory, upkeep: CatalogPackUpkeep, ports: PackPorts) => {
-      const recomputing = new RecomputePacksService({ ...ports, catalog: new PackProductsAdapter(upkeep) });
-      return new PackOptionsConvergeService(directory, upkeep, ports.packs, recomputing);
-    },
-    inject: [BusinessStoreDirectory, CatalogPackUpkeep, PACK_PORTS],
+    useFactory: (
+      directory: BusinessStoreDirectory,
+      upkeep: CatalogPackUpkeep,
+      packs: PackRepositoryPort,
+      recomputing: RecomputePacksService,
+    ) => new PackOptionsConvergeService(directory, upkeep, packs, recomputing),
+    inject: [BusinessStoreDirectory, CatalogPackUpkeep, PACK_REPOSITORY, RecomputePacksService],
   },
   PackUnitPriceResolver,
   PackContentsReader,

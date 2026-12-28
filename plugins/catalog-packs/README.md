@@ -14,11 +14,12 @@ explicit-scope facade `CatalogProductCommands` (D2201, D2227), never through the
 - Permissions (D2207): read `catalog.products.view`; save and preview `catalog.products.edit`. Preview is throttled
   per administrator (`catalog-pack-preview-actor`, D2217).
 - Stored values (D2203): a save writes price, weight and matrix only when they change; the outbox consumer recomputes
-  the packs holding a changed product in the store-channel context `CatalogProductCommands.storeContext` builds. A
+  the packs holding a changed product in the store-channel context catalog's `CatalogPackUpkeep` builds, for a suspended
+  business too; an archived store's delivery is parked. A
   component deleted, set to draft or losing the shared value marks the pack `stale` (last price kept,
   its options cleared, so it cannot be sold).
 - `PackOptionsConvergeService` runs in the `migrate` role and fills the options of `ok` packs that have none, in every
-  active store, suspended businesses included (D6724). It goes through catalog's `CatalogPackUpkeep`.
+  active store, suspended businesses included (D6724). It shares the consumer's recompute.
 - `PackUnitPriceResolver` (D2204, D2276) prices pack variants live for the offers' pricing pipeline; it registers itself on `UNIT_PRICE_RESOLVER_REGISTRAR` from `@cod/plugin-offers` on bootstrap, so `CatalogPacksPlugin` imports `OffersPlugin` and comes after it in `buildPlugins`.
 
 Tests: `pnpm --filter @cod/plugin-catalog-packs test` (unit, fakes) and `test:integration` (CI part
