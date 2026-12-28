@@ -59,10 +59,11 @@ async function parkedRecomputes(): Promise<number> {
   return row?.count ?? 0;
 }
 
-async function storedPrice(pack: ProductResult): Promise<number | undefined> {
+async function storedPrice(pack: ProductResult, store: StoreFixture): Promise<number | undefined> {
   const [row] = await suite.kit.query<{ price: number }>(
-    'SELECT price FROM product_variant_price WHERE "variantId" = $1',
-    [Number(rawTestId(variantOf(pack)))],
+    `SELECT price FROM product_variant_price
+      WHERE "variantId" = $1 AND "channelId" = (SELECT "channelId" FROM store WHERE id = $2)`,
+    [Number(rawTestId(variantOf(pack))), store.id],
   );
   return row?.price;
 }
@@ -101,7 +102,7 @@ describe('the packs of a suspended business', () => {
     await priceChangeArrives(store, mug, 1100);
 
     // Assert
-    expect(await storedPrice(pack)).toBe(1800);
+    expect(await storedPrice(pack, store)).toBe(1800);
     expect(await parkedRecomputes()).toBe(0);
   });
 
@@ -126,7 +127,7 @@ describe('the packs of an archived store', () => {
     // Arrange
     const [, store] = suite.fixtures.b.stores;
     const { mug, pack } = await savedPackIn(store);
-    const price = await storedPrice(pack);
+    const price = await storedPrice(pack, store);
     const parkedBefore = await parkedRecomputes();
     await suite.kit.query(`UPDATE store SET status = 'archived' WHERE id = $1`, [store.id]);
 
@@ -135,6 +136,6 @@ describe('the packs of an archived store', () => {
 
     // Assert
     expect(await parkedRecomputes()).toBe(parkedBefore + 1);
-    expect(await storedPrice(pack)).toBe(price);
+    expect(await storedPrice(pack, store)).toBe(price);
   });
 });
