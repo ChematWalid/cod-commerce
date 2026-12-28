@@ -96,6 +96,22 @@ describe('units that come back', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await stepsOf(order)).toEqual([left(depot), back(depot)]);
   });
 
+  it('go back to their location, the new count kept, also when nobody had heard they left', async () => {
+    const { variantId, itemId } = await kit.counted('Counted again, unheard');
+    const depot = await depotWith(variantId, 2);
+    const main = await defaultId();
+    const order = await kit.ordered(variantId);
+    const parcelId = await sent(order, depot);
+    await stock.stop(itemId);
+    await stock.counted({ variantId, quantity: 7, price: 900 });
+
+    await kit.undispatched(order, parcelId);
+    await kit.consume(order);
+
+    expect(await placesOf(variantId)).toEqual({ [main]: 7, [depot]: 2 });
+    expect((await kit.levelOf(variantId)).onHand).toBe(9);
+  });
+
   it('go nowhere when nobody counts them any more', async () => {
     const { variantId, itemId } = await kit.counted('No longer counted');
     const depot = await depotWith(variantId, 2);
