@@ -104,4 +104,12 @@ describe('abandoned checkout items stay in the signed store (#340)', () => {
     const stored = await Promise.all(sent.map(({ deviceId }) => storedOf(deviceId)));
     expect(stored.map(([row]) => row?.items)).toEqual([own, [{ variantId: pack, quantity: 1 }]]);
   });
+  it('keeps the buyer of a pack that cannot be packed, without its contents', async () => {
+    const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned and stale');
+    await sql(suite.app, 'DELETE FROM catalog_pack_option WHERE "packVariantId" = $1', [pack]);
+
+    const { deviceId } = await sendLines(storeA(), packLines(pack, red));
+
+    expect(await storedOf(deviceId)).toEqual([{ storeId: storeA().id, items: [{ variantId: pack, quantity: 1 }] }]);
+  });
 });

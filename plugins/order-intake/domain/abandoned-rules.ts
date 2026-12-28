@@ -1,7 +1,7 @@
 import {
   abandonedCheckoutBodySchema,
-  type LineProblem,
   type LineProblemReason,
+  type Quote,
   quoteLineOf,
   type QuoteRequestInput,
 } from '@cod/shared';
@@ -73,15 +73,15 @@ export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequest
  */
 export function withSellableItems(
   capture: AbandonedCapture,
-  lineProblems: readonly LineProblem[],
+  { lines, lineProblems }: Pick<Quote, 'lines' | 'lineProblems'>,
 ): AbandonedCapture | null {
   const refusedFor = (...reasons: readonly LineProblemReason[]) =>
     new Set(lineProblems.filter(({ reason }) => reasons.includes(reason)).map(({ variantId }) => variantId));
-  const unsold = refusedFor('not-available');
-  const misfits = refusedFor('choice-needed', 'pack-changed');
+  const sold = new Set(lines.map(({ variantId }) => variantId));
+  const misfits = refusedFor('not-available', 'choice-needed', 'pack-changed');
   const isUnchecked = refusedFor('too-many-units', 'too-many-products').size > 0;
   const items = capture.items
-    .filter(({ variantId }) => !unsold.has(variantId))
+    .filter(({ variantId }) => sold.has(variantId))
     .map(({ variantId, quantity, contents }) =>
       quoteLineOf({ variantId, quantity, contents: isUnchecked || misfits.has(variantId) ? null : contents }),
     );

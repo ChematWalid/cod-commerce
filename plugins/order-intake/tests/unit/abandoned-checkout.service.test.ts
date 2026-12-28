@@ -46,7 +46,10 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
           if (variantId === FOREIGN) return [{ variantId, reason: 'not-available' }];
           return variantId === SOLD_OUT ? [{ variantId, reason: 'sold-out' }] : [];
         });
-        return Promise.resolve(aQuote({ lineProblems, available: lineProblems.length === 0 }));
+        const lines = request.lines
+          .filter(({ variantId }) => variantId !== FOREIGN)
+          .flatMap(({ variantId }) => aQuote().lines.map((line) => ({ ...line, variantId })));
+        return Promise.resolve(aQuote({ lines, lineProblems, available: lineProblems.length === 0 }));
       },
     },
     storeBucket: {
