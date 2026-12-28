@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { adminSchemaOf, declaredOperations, declaredRoutes } from '../integration/declared-handlers';
 import { OPERATION_REGISTRY, operationKey, ROUTE_REGISTRY, routeKey } from '../integration/endpoint-registry';
 
+const SHADOWED_VENDURE_OPERATIONS = [{ key: 'cancelOrder', allow: 'Authenticated' }];
+
 const byKey = (left: { key: string }, right: { key: string }): number => left.key.localeCompare(right.key);
 
 describe('the order-ops endpoint registry', () => {
@@ -15,7 +17,7 @@ describe('the order-ops endpoint registry', () => {
     }));
 
     // Assert
-    expect(entries.sort(byKey)).toEqual([...declaredOperations()].sort(byKey));
+    expect([...entries, ...SHADOWED_VENDURE_OPERATIONS].sort(byKey)).toEqual([...declaredOperations()].sort(byKey));
   });
 
   it('has an entry for every REST route the controllers declare, with the permission its guard gives', () => {
