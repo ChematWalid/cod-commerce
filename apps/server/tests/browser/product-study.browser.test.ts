@@ -139,10 +139,13 @@ describe('product study', () => {
     await rowOf(page, copy).getByRole('button', { name: 'Delete' }).click();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await dialog.waitFor({ state: 'hidden' });
+    await rowOf(page, copy).waitFor();
     await expect(rowOf(page, copy).count()).resolves.toBe(1);
     await rowOf(page, copy).getByRole('button', { name: 'Delete' }).click();
     await dialog.getByRole('button', { name: 'Delete' }).click();
 
+    await dialog.waitFor({ state: 'hidden' });
+    await rowOf(page, SAVED).waitFor();
     await rowOf(page, copy).waitFor({ state: 'detached' });
     await expect(rowOf(page, SAVED).count()).resolves.toBe(1);
   });
