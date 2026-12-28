@@ -75,14 +75,13 @@ describe('undispatch after hand moves in Vendure (P5.S2)', { timeout: TEST_TIMEO
 });
 
 describe('undispatching a parcel whose order moved by hand', { timeout: TEST_TIMEOUT_MS }, () => {
-  it.each<[string, ActionCarrier, boolean]>([
-    ['asked by the worker', 'finds', false],
-    ['asked by the worker, its fulfilment cancelled too', 'finds', true],
-    ['with no network', 'idempotent', false],
-  ])('cancels at the carrier and leaves a Cancelled order and its stock alone (%s)', async (_case, kind, withIt) => {
+  it.each<[string, ActionCarrier]>([
+    ['asked by the worker', 'finds'],
+    ['with no network', 'idempotent'],
+  ])('cancels at the carrier and leaves a Cancelled order and its stock alone (%s)', async (_case, kind) => {
     // Arrange
     const { order, parcelId } = await kit.acceptedThen(async (moved) => {
-      if (withIt) await kit.moveFulfilment(moved, 'Cancelled');
+      await kit.moveFulfilment(moved, 'Cancelled');
       await kit.cancelOrder(moved);
     }, kind);
     const before = { stock: await kit.stockIn(), units: await unitsOf(order) };

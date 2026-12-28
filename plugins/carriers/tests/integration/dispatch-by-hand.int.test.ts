@@ -10,44 +10,28 @@ const { aParcel, moveFulfilment, cancelOrder, acceptedThen } = byHandKit(suite, 
 
 /** What the carrier took is at the carrier, whatever an admin did to the order meanwhile. */
 describe('an order moved by hand while the carrier takes its parcel', { timeout: TEST_TIMEOUT_MS }, () => {
-  it.each<[string, (order: ConfirmedOrder) => Promise<void>, string]>([
-    [
-      'its fulfilment, then the order, cancelled',
-      async (order) => {
-        await moveFulfilment(order, 'Cancelled');
-        await cancelOrder(order);
-      },
-      'Cancelled',
-    ],
-    ['cancelled with its fulfilment still open', cancelOrder, 'Shipped'],
-  ])('is dispatched with its number, stays Cancelled and tells nobody it left (%s)', async (_case, byHand, state) => {
-    // Act
-    const { order, parcel, trackingNumber } = await acceptedThen(byHand);
+  const cancelFulfilmentThenOrder = async (order: ConfirmedOrder): Promise<void> => {
+    await moveFulfilment(order, 'Cancelled');
+    await cancelOrder(order);
+  };
 
-    // Assert
+  it('is dispatched with its number, stays Cancelled and tells nobody it left', async () => {
+    const { order, parcel, trackingNumber } = await acceptedThen(cancelFulfilmentThenOrder);
+
     expect(parcel).toMatchObject({ state: 'dispatched', trackingNumber: expect.stringMatching(/^T-/) as string });
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', trackingNumber });
-    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state }]);
+    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
     expect(await kit.eventsOf(order)).toEqual([]);
   });
 
-  it.each<[string, (order: ConfirmedOrder) => Promise<void>]>([
-    [
-      'its fulfilment, then the order, cancelled',
-      async (order) => {
-        await moveFulfilment(order, 'Cancelled');
-        await cancelOrder(order);
-      },
-    ],
-    ['cancelled with its fulfilment still open', cancelOrder],
-  ])('gives a cancelled order its units back once, and the late yes takes none again (%s)', async (_case, byHand) => {
+  it('gives a cancelled order its units back once, and the late yes takes none again', async () => {
     // Arrange
     const unplaced = await kit.stockIn();
     const stock = { cancelled: unplaced };
 
     // Act
     const { order } = await acceptedThen(async (moved) => {
-      await byHand(moved);
+      await cancelFulfilmentThenOrder(moved);
       stock.cancelled = await kit.stockIn();
     });
 

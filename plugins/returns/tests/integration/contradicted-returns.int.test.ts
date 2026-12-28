@@ -49,6 +49,7 @@ describe('an exchange thought void, then delivered', { timeout: TEST_TIMEOUT_MS 
     const itemId = await kit.lineOf(original.codOrderId);
     const { order: exchange, parcelId } = await kit.acceptedThen(async (order) => {
       await kit.planned(original, order, [{ itemId, quantity: 2 }]);
+      await kit.moveFulfilment(order, 'Cancelled');
       await kit.cancelOrder(order);
       await kit.api().asOwner(a());
       await meanwhile(original, itemId);

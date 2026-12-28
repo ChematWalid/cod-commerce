@@ -63,6 +63,7 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     const admin = await dispatch.ownerContext(a());
     const cancelled = await dispatch.confirmed(store(), 2);
     const cancelledFulfilment = await dispatch.opened(a(), cancelled);
+    await suite.app.get(OrderService).transitionFulfillmentToState(admin, cancelledFulfilment, 'Cancelled');
     await suite.app.get(OrderService).cancelOrder(admin, { orderId: cancelled.orderId });
     const byHand = await dispatch.confirmed(store(), 2);
     const byHandFulfilment = await dispatch.opened(a(), byHand);

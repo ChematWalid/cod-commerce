@@ -1,6 +1,8 @@
 import {
   Allocation,
+  Cancellation,
   Fulfillment,
+  FulfillmentLine,
   type ID,
   Order,
   type OrderLine,
@@ -10,6 +12,7 @@ import {
   Sale,
   type TransactionalConnection,
 } from '@vendure/core';
+import { In } from 'typeorm';
 
 /*
  * The only raw reads and writes order-ops makes on Vendure's own order tables, each on one order already found within
@@ -51,6 +54,30 @@ export async function allocatedUnitsOf(
   const released = await connection.getRepository(ctx, Release).sum('quantity', where);
   const sold = await connection.getRepository(ctx, Sale).sum('quantity', where);
   return (allocated ?? 0) - (released ?? 0) + (sold ?? 0);
+}
+
+export async function soldUnitsOf(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  orderLineId: ID,
+): Promise<number> {
+  const where = { orderLine: { id: orderLineId } };
+  const sales = (await connection.getRepository(ctx, Sale).sum('quantity', where)) ?? 0;
+  const cancellations = (await connection.getRepository(ctx, Cancellation).sum('quantity', where)) ?? 0;
+  return -sales - cancellations;
+}
+
+const LIVE_FULFILMENT_STATES = ['Pending', 'Shipped', 'Delivered'] as const;
+
+export async function unitsOnLiveFulfilmentsOf(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  orderLineId: ID,
+): Promise<number> {
+  const lines = await connection
+    .getRepository(ctx, FulfillmentLine)
+    .find({ where: { orderLineId, fulfillment: { state: In([...LIVE_FULFILMENT_STATES]) } } });
+  return lines.reduce((units, { quantity }) => units + quantity, 0);
 }
 
 /** Sets a COD payment's amount: no money moved yet, so the claim follows the edited total. */

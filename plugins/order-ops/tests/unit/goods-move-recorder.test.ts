@@ -1,5 +1,4 @@
 import type { CodOrderReader } from '@cod/plugin-order-intake';
-import type { OutboxService } from '@cod/plugin-platform-outbox';
 import { orderFulfilmentChangedPayloadSchema } from '@cod/shared';
 import type { FulfillmentTransitionData, RequestContext } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';

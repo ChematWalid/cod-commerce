@@ -1,8 +1,10 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
-import { OrderService, TransactionalConnection } from '@vendure/core';
+import { OrderModifier, OrderService, TransactionalConnection } from '@vendure/core';
+import gql from 'graphql-tag';
 import { describe, expect, it } from 'vitest';
-import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit } from './order-edit-kit';
@@ -111,5 +113,95 @@ describe('order.fulfilment_changed (D6120)', () => {
     ]);
     expect(await toldOf(orderA.codOrderId)).toEqual([]);
     expect(await kit.businessRowsOf(a().businessId)).toEqual(before);
+  });
+});
+
+describe('units on a live fulfilment (D6120)', () => {
+  const a = () => suite.fixtures.a;
+  const store = () => a().stores[0];
+
+  const factsOf = async ({ orderId, codOrderId }: { orderId: string; codOrderId: string }) => ({
+    order: await kit.vendureOf(orderId),
+    row: await kit.rowOf(codOrderId),
+    movements: await dispatch.movementsOf(orderId),
+    stock: await kit.stockOf(kit.variantOf(store())),
+    fulfilments: await dispatch.fulfilmentsOf(orderId),
+  });
+
+  const lineIdOf = async (orderId: string): Promise<string> => {
+    const { lines } = await orderOf(suite.app, await storeContext(suite.app, store(), 'admin'), orderId);
+    return String(lines[0]?.id);
+  };
+
+  const cancelInVendure = async (orderId: string, lines?: { orderLineId: string; quantity: number }[]) => {
+    const { adminClient } = suite.environment;
+    await adminClient.asSuperAdmin();
+    return adminClient.query<{ cancelOrder: { state?: string } }>(
+      gql`
+        mutation CancelInVendure($input: CancelOrderInput!) {
+          cancelOrder(input: $input) {
+            ... on Order {
+              state
+            }
+          }
+        }
+      `,
+      { input: { orderId, ...(lines === undefined ? {} : { lines }) } },
+    );
+  };
+
+  it.each([
+    ['open', []],
+    ['shipped', ['Shipped']],
+    ['delivered', ['Shipped', 'Delivered']],
+  ] as const)("stay sold when Vendure's admin cancels the order, its fulfilment %s", async (_case, states) => {
+    const order = await openedIn(a(), store());
+    for (const state of states) await moveInVendure(store(), order.fulfilmentId, state);
+    const before = await factsOf(order);
+
+    const cancelling = cancelInVendure(order.orderId);
+
+    await expect(cancelling).rejects.toThrow(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
+    expect(await factsOf(order)).toEqual(before);
+  });
+
+  it("stay sold when Vendure's admin cancels only some of them", async () => {
+    const order = await openedIn(a(), store());
+    await dispatch.ship(a(), order);
+    const before = await factsOf(order);
+    const lines = [{ orderLineId: await lineIdOf(order.orderId), quantity: 1 }];
+
+    const cancelling = cancelInVendure(order.orderId, lines);
+
+    await expect(cancelling).rejects.toThrow(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
+    expect(await factsOf(order)).toEqual(before);
+  });
+
+  it("stay sold when Vendure's own modification lowers the line", async () => {
+    const order = await openedIn(a(), store());
+    await dispatch.ship(a(), order);
+    const before = await factsOf(order);
+    const adjustOrderLines = [{ orderLineId: await lineIdOf(order.orderId), quantity: 1 }];
+    const outer = await storeContext(suite.app, store(), 'admin');
+
+    const modifying = suite.app.get(TransactionalConnection).withTransaction(outer, async (ctx) => {
+      const vendure = await orderOf(suite.app, ctx, order.orderId);
+      const input = { orderId: order.orderId, dryRun: false, adjustOrderLines };
+      return suite.app.get(OrderModifier).modifyOrder(ctx, input, vendure);
+    });
+
+    await expect(modifying).rejects.toMatchObject({ code: ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST });
+    expect(await factsOf(order)).toEqual(before);
+  });
+
+  it("come back once when Vendure's admin cancels the fulfilment first, then the order", async () => {
+    const unplaced = await kit.stockOf(kit.variantOf(store()));
+    const order = await openedIn(a(), store());
+    await moveInVendure(store(), order.fulfilmentId, 'Cancelled');
+
+    const { cancelOrder } = await cancelInVendure(order.orderId);
+
+    expect(cancelOrder.state).toBe('Cancelled');
+    expect(await kit.stockOf(kit.variantOf(store()))).toEqual(unplaced);
   });
 });
