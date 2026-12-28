@@ -1,6 +1,6 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
-import { OrderModifier, OrderService, TransactionalConnection } from '@vendure/core';
+import { OrderService, TransactionalConnection } from '@vendure/core';
 import gql from 'graphql-tag';
 import { describe, expect, it } from 'vitest';
 import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
@@ -177,20 +177,18 @@ describe('units on a live fulfilment (D6120)', () => {
     expect(await factsOf(order)).toEqual(before);
   });
 
-  it("stay sold when Vendure's own modification lowers the line", async () => {
+  it("stay sold when Vendure's own modification lowers the line, which it refuses for a placed order", async () => {
     const order = await openedIn(a(), store());
     await dispatch.ship(a(), order);
     const before = await factsOf(order);
     const adjustOrderLines = [{ orderLineId: await lineIdOf(order.orderId), quantity: 1 }];
-    const outer = await storeContext(suite.app, store(), 'admin');
+    const admin = await storeContext(suite.app, store(), 'admin');
 
-    const modifying = suite.app.get(TransactionalConnection).withTransaction(outer, async (ctx) => {
-      const vendure = await orderOf(suite.app, ctx, order.orderId);
-      const input = { orderId: order.orderId, dryRun: false, adjustOrderLines };
-      return suite.app.get(OrderModifier).modifyOrder(ctx, input, vendure);
-    });
+    const answer = await suite.app
+      .get(OrderService)
+      .modifyOrder(admin, { orderId: order.orderId, dryRun: false, adjustOrderLines });
 
-    await expect(modifying).rejects.toMatchObject({ code: ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST });
+    expect(answer).toMatchObject({ errorCode: 'ORDER_MODIFICATION_STATE_ERROR' });
     expect(await factsOf(order)).toEqual(before);
   });
 
