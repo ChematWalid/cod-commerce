@@ -2,8 +2,9 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { PRICING_ERROR_CODES } from '@cod/shared';
 import { failureOf } from '@cod/testing';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PricingService } from '../../application/pricing.service';
 import { offersApiSuite } from './offers-api-kit';
-import { aVariantIn } from './offers-kit';
+import { aRequestFor, aVariantIn, scopeOf, storeContext } from './offers-kit';
 
 /** One snowflake worker id per offers integration file (D2433, D2525). */
 const SNOWFLAKE_WORKER_ID = 938;
@@ -40,8 +41,10 @@ describe('a pack as an add-on over REST and GraphQL (D6718)', () => {
     suite.kit.query('UPDATE product SET "customFieldsType" = $1 WHERE id = $2', [type, refs.packProductId]);
   const namings = () => [refs.packProduct, refs.packVariant];
 
-  const created = async (target: Target): Promise<string> => {
-    const { createOffer } = await suite.kit.gql<{ createOffer: { id: string } }>(CREATE, { input: offering(target) });
+  const created = async (...targets: readonly Target[]): Promise<string> => {
+    const { createOffer } = await suite.kit.gql<{ createOffer: { id: string } }>(CREATE, {
+      input: offering(...targets),
+    });
     return createOffer.id;
   };
 
@@ -98,6 +101,37 @@ describe('a pack as an add-on over REST and GraphQL (D6718)', () => {
       await expectRefused(['POST', `/offers/${paused}/resume`], moveOf('resumeOffer'), { id: paused });
       await expectRefused(['POST', `/offers/${draft}/duplicate`], moveOf('duplicateOffer'), { id: draft });
     }
+  });
+
+  it('is refused with its own reason in an offer saved before, which keeps its other add-ons', async () => {
+    // Arrange
+    const offerId = await created(refs.plain, refs.packVariant);
+    await suite.kit.gql(moveOf('publishOffer'), { id: offerId });
+    const bought = await aVariantIn(suite.server, store());
+    await typeOfPack('pack');
+    const [plain, pack] = [refs.plain.refId, refs.packVariant.refId];
+    const addons = [pack, plain].map((variantId) => ({ offerId, variantId, quantity: 1 }));
+
+    // Act
+    const quote = await suite.server.app
+      .get(PricingService)
+      .quoteForScope(
+        await storeContext(suite.server, store()),
+        scopeOf(suite.fixtures.a, store()),
+        aRequestFor(bought.variantId, 1, { addons }),
+      );
+
+    // Assert
+    expect(quote).toMatchObject({
+      available: true,
+      packProblems: [],
+      rejectedAddons: [{ offerId, variantId: pack, reason: 'pack_unsupported' }],
+    });
+    expect(quote.quoteToken).not.toBeNull();
+    expect(quote.lines.map(({ variantId, addonOf }) => [variantId, addonOf])).toEqual([
+      [bought.variantId, undefined],
+      [plain, offerId],
+    ]);
   });
 
   it('may still be what the buyer must buy', async () => {

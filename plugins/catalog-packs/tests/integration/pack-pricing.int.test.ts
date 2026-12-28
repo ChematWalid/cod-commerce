@@ -1,10 +1,11 @@
 import { asOperationContext, PricingService, type StoreScope } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { type QuoteRequestInput, toBusinessId, toStoreId } from '@cod/shared';
+import { type PackedUnits, type QuoteRequestInput, toBusinessId, toStoreId } from '@cod/shared';
 import { type BusinessFixture, rawTestId, type StoreFixture } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { PackUnitPriceResolver } from '../../index';
+import { variantOf } from './pack-options-kit';
 import { outboxSettled, packInput, packsSuite, SAVE_PACK } from './packs-kit';
 
 const suite = packsSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
@@ -27,10 +28,16 @@ const scopeOf = (business: BusinessFixture, store: StoreFixture): StoreScope => 
   storeId: toStoreId(store.id),
 });
 
-/** A storefront request for one of `variantId`, home delivery to Algiers. */
-const oneOf = (variantId: string): QuoteRequestInput => ({
+interface SavedPack {
+  readonly productId: string;
+  readonly variantId: string;
+  readonly contents: PackedUnits[];
+}
+
+/** A storefront request for one pack of `variantId` holding `contents`, home delivery to Algiers. */
+const oneOf = ({ variantId, contents }: Pick<SavedPack, 'variantId'> & Partial<SavedPack>): QuoteRequestInput => ({
   channel: 'storefront',
-  lines: [{ variantId, quantity: 1 }],
+  lines: [{ variantId, quantity: 1, contents }],
   destination: { provinceCode: '16', stopdesk: false },
 });
 
@@ -43,8 +50,8 @@ async function storedPriceOf(variantId: string): Promise<number | undefined> {
   return row?.price;
 }
 
-/** As `business`'s owner on its first store: a saved 10 % pack of a 1 500 and a 2 000 product; its row ids. */
-async function aSavedPackOf(business: BusinessFixture): Promise<{ productId: string; variantId: string }> {
+/** As `business`'s owner on its first store: a saved 10 % pack of a 1 500 and a 2 000 product; its row ids and what is in it. */
+async function aSavedPackOf(business: BusinessFixture): Promise<SavedPack> {
   await suite.kit.asOwner(business);
   const shirt = await suite.kit.createProduct({ title: 'Shirt', price: 1500, weight: 300 });
   const trousers = await suite.kit.createProduct({ title: 'Trousers', price: 2000, weight: 500 });
@@ -59,18 +66,20 @@ async function aSavedPackOf(business: BusinessFixture): Promise<{ productId: str
     STALE_STORED_PRICE,
     variantId,
   ]);
-  return { productId: rawTestId(pack.id), variantId };
+  const contents = [shirt, trousers].map((product) => ({ variantId: rawTestId(variantOf(product)), quantity: 1 }));
+  return { productId: rawTestId(pack.id), variantId, contents };
 }
 
 describe('the pack resolver registered with the offers (D2204, D2276)', () => {
   it('prices a pack line through the registered pack resolver', async () => {
     // Arrange
     const { a } = suite.fixtures;
-    const { variantId } = await aSavedPackOf(a);
+    const pack = await aSavedPackOf(a);
+    const { variantId } = pack;
     const ctx = await storeContext(a.stores[0]);
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeOf(a, a.stores[0]), oneOf(variantId));
+    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeOf(a, a.stores[0]), oneOf(pack));
 
     // Assert: the live pack price, not the variant's stored price
     expect(quote.available).toBe(true);
@@ -78,6 +87,25 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     expect(quote.lines[0]).toMatchObject({ variantId, originalPrice: PACK_PRICE, unitPrice: PACK_PRICE });
     expect(quote.subtotal).toBe(PACK_PRICE);
     expect(await storedPriceOf(variantId)).toBe(STALE_STORED_PRICE);
+  });
+
+  it('gives a pack without its contents no token', async () => {
+    // Arrange
+    const { a } = suite.fixtures;
+    const { variantId } = await aSavedPackOf(a);
+    const ctx = await storeContext(a.stores[0]);
+
+    // Act
+    const quote = await suite.kit.app
+      .get(PricingService)
+      .quoteForScope(ctx, scopeOf(a, a.stores[0]), oneOf({ variantId }));
+
+    // Assert
+    expect(quote).toMatchObject({
+      available: false,
+      quoteToken: null,
+      packProblems: [{ variantId, reason: 'choice-needed' }],
+    });
   });
 
   it('never prices a pack of business B for business A', async () => {
@@ -88,7 +116,7 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     const scopeA = scopeOf(a, a.stores[0]);
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeA, oneOf(foreign.variantId));
+    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeA, oneOf(foreign));
     const direct = await suite.kit.app.get(PackUnitPriceResolver).resolve(ctx, scopeA, [foreign]);
 
     // Assert: B's pack is unavailable to A and the resolver itself answers nothing for it in A's scope
