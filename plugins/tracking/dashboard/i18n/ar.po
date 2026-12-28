@@ -637,7 +637,19 @@ msgstr "شركة التوصيل هي التي تحدّث حالة هذا الط�
 
 #. js-lingui-explicit-id
 msgid "tracking.code-finished"
-msgstr "هذا الطرد سُلّم أو أُرجع بالفعل."
+msgstr "انتهى هذا الطرد بالفعل."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-delivered"
+msgstr "هذا الطلب مسجّل كمُسلَّم."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-not-shipped"
+msgstr "لا يمكن تسجيل طرد كمفقود إلا لطلب مُرسَل أو ملغى."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-lost-date"
+msgstr "اختر يومًا بين تاريخ الإرسال واليوم."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-busy"
@@ -758,6 +770,10 @@ msgstr "في طريق الإرجاع"
 #. js-lingui-explicit-id
 msgid "tracking.status-delivered"
 msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-lost"
+msgstr "مفقود"
 
 #. js-lingui-explicit-id
 msgid "tracking.status-returned"

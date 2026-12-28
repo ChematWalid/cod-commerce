@@ -10,6 +10,7 @@ export interface NewParcelEnd {
   readonly source: ParcelEventSource;
   readonly rawStatus: string | null;
   readonly actorId: number | null;
+  readonly reason: string | null;
   readonly stageBefore: TrackingStatus;
 }
 

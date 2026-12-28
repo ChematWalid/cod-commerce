@@ -1,11 +1,13 @@
 import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
+import { SettingsActivityAdapter } from '@cod/plugin-order-ops';
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
+import { ACTIVITY_ACTIONS, toSnowflake } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
 import { CarrierEventsService } from '../application/carrier-events.service';
 import { ParcelEndIds } from '../application/parcel-end-ids.service';
 import { RecordedEnds } from '../application/recorded-ends';
-import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
+import type { ScopedTransactions, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
 import { ParcelEndRepository } from './parcel-end.repository';
 import { OutboxParcelEvents } from './parcel-events.outbox';
 import { ParcelHistoryRepository } from './parcel-history.repository';
@@ -19,6 +21,13 @@ export const scopedTransactions = (transactions: TenantTransaction): ScopedTrans
     if (ctx === undefined) throw new Error('A tracking scope carries no request context');
     return transactions.run(ctx, scope, (tx) => work(new RequestTenantScope(tx, scope.businessId)));
   },
+});
+
+const markedLostActivityOf = ({ codOrderId, storeId }: TrackedParcel) => ({
+  action: ACTIVITY_ACTIONS.ORDER_UPDATED,
+  summary: 'Parcel marked lost',
+  storeId,
+  diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields: ['parcelEnd' as const] },
 });
 
 /** The use case, wired to its adapters. */
@@ -52,6 +61,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       recordedEnds: RecordedEnds,
       events: OutboxParcelEvents,
       accounts: CarrierShipments,
+      activity: SettingsActivityAdapter,
     ) =>
       new ApplyParcelEventService({
         transactions: scopedTransactions(transactions),
@@ -66,6 +76,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
         ends,
         recordedEnds,
         events,
+        activity: { markedLost: (scope, parcel) => activity.recordOrder(scope, markedLostActivityOf(parcel)) },
         signals: trackingSignals,
         now: () => new Date(),
       }),
@@ -79,6 +90,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RecordedEnds,
       OutboxParcelEvents,
       CarrierShipments,
+      SettingsActivityAdapter,
     ],
   },
   {

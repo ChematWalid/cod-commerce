@@ -1,4 +1,4 @@
-import { type ParcelRef, type ParcelStatusEvent, TRACKING_ROUTES, type TrackingStatus } from '@cod/shared';
+import { type ParcelRef, type ParcelStatusEvent, TRACKING_ROUTES, type CarrierTrackingStatus } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
@@ -13,7 +13,7 @@ const actions = trackingActionsKit(suite, kit);
 
 /** The carrier's present word for every parcel it is asked about. */
 const nowAt =
-  (status: TrackingStatus | null, rawStatus: string, over: Partial<ParcelStatusEvent> = {}) =>
+  (status: CarrierTrackingStatus | null, rawStatus: string, over: Partial<ParcelStatusEvent> = {}) =>
   (parcels: readonly ParcelRef[]): Promise<ParcelStatusEvent[]> =>
     Promise.resolve(
       parcels.map(({ trackingNumber }) => ({
@@ -51,7 +51,7 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     // Arrange
     const { parcelId, id } = await actions.dispatched();
     const accountId = await accountOf(parcelId);
-    const hear = async (status: TrackingStatus, raw: string) => {
+    const hear = async (status: CarrierTrackingStatus, raw: string) => {
       actions.carrier.statuses = nowAt(status, raw);
       await makeDue(parcelId);
       await poll(accountId);

@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 22,
+  orders: 23,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -26,6 +26,7 @@ const SENSITIVE_KEYS = [
   'orders.delete',
   'orders.cancel',
   'orders.returns.create',
+  'orders.parcels.mark-lost',
   'orders.comments.delete',
   'orders.discount',
   'orders.spam.view-phone',
@@ -57,11 +58,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 103 unique keys', () => {
+  it('holds exactly 104 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(103);
-    expect(new Set(keys).size).toBe(103);
+    expect(keys).toHaveLength(104);
+    expect(new Set(keys).size).toBe(104);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -77,7 +78,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 29 documented keys as sensitive', () => {
+  it('marks exactly the 30 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -101,7 +102,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(103);
+    expect(seen.size).toBe(104);
   });
 });
 
@@ -110,7 +111,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(103);
+    expect(new Set(names).size).toBe(104);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

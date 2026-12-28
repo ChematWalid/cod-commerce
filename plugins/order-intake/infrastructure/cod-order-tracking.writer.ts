@@ -12,6 +12,7 @@ export interface CodOrderTrackingCopy {
   readonly lateSince?: Date | null;
   readonly deliveredAt?: Date;
   readonly returnedAt?: Date;
+  readonly lostAt?: Date;
   readonly endId?: string;
   readonly hasCourierNotes?: boolean;
 }
@@ -26,6 +27,7 @@ const NO_TRACKING = {
   lateSince: null,
   deliveredAt: null,
   returnedAt: null,
+  lostAt: null,
   endId: null,
   labelStatusId: null,
   hasCourierNotes: false,

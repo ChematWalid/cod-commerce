@@ -3,7 +3,7 @@ import {
   type ParcelRef,
   type ParcelStatusEvent,
   TRACKING_ROUTES as R,
-  type TrackingStatus,
+  type CarrierTrackingStatus,
 } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, beforeEach, expect } from 'vitest';
@@ -76,7 +76,7 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
   /** Something heard of the parcel, as the carrier's webhook would bring it. */
   const hear = async (
     parcelId: string,
-    status: TrackingStatus,
+    status: CarrierTrackingStatus,
     event: Partial<ParcelEventInput> = {},
     business: BusinessFixture = suite.fixtures.a,
   ) =>
@@ -89,6 +89,11 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
       source: 'carrier',
       ...event,
     });
+
+  const markLost = async (parcelId: string, lostAt = new Date()) =>
+    suite.app
+      .get(ApplyParcelEventService)
+      .markLost(await kit.api().scopeOf(suite.fixtures.a), { parcelId, lostAt, reason: 'Stolen', actorId: 1 });
 
   const historyOf = async (parcelId: string) =>
     (
@@ -109,6 +114,7 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
     asked,
     poll,
     hear,
+    markLost,
     historyOf,
   };
 }

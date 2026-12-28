@@ -6,6 +6,7 @@ export const TRACKING_PERMISSIONS = {
   viewAll: 'tracking.view-all',
   update: 'tracking.update',
   deliver: 'orders.mark-delivered',
+  markLost: 'orders.parcels.mark-lost',
   dispatch: 'orders.dispatch',
   orders: 'orders.view',
   print: 'orders.print-labels',

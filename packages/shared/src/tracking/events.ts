@@ -12,7 +12,7 @@ export const parcelStatusChangedPayloadSchema = z.object({
   ...order,
   parcelId: idSchema,
   from: status,
-  to: z.enum([...TRACKING_STATUSES, 'lost']),
+  to: status,
   at: instant,
   source: z.enum(PARCEL_EVENT_SOURCES),
   endId: idSchema.nullable().default(null),

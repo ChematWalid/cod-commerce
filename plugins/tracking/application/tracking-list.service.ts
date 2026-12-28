@@ -43,6 +43,7 @@ function offers(order: TrackedOrder, grants: TrackingGrants) {
     canUpdateStatus: mayMove('in-transit') && grants.update,
     canDeliver: mayMove('delivered') && grants.deliver,
     canReturn: mayMove('returned') && grants.update,
+    canMarkLost: open && grants.markLost && (row.status === 'Shipped' || row.status === 'Cancelled'),
     unheard: unheardOf(capabilities, carrierDeletedAt),
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canPrint: grants.print,

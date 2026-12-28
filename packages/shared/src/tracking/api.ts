@@ -5,8 +5,7 @@ import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import type { ExportJobStatus } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
-import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
-import type { TrackingStatus } from '../statuses/tracking-statuses';
+import { CARRIER_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '../statuses/tracking-statuses';
 import views from './views.json';
 import type { ParcelEventSource } from './parcel-event';
 
@@ -18,6 +17,7 @@ export const TRACKING_ROUTES = {
   parcel: '/orders/tracking/:id',
   deliver: '/orders/deliver/:id',
   return: '/orders/return/:id',
+  lost: '/orders/tracking/:id/lost',
   undispatch: '/orders/undispatch',
   validate: '/orders/validate',
   refresh: '/orders/tracking/refresh',
@@ -61,10 +61,13 @@ export const TRACKING_ERROR_CODES = {
   NOT_FOUND: 'tracking.parcel-not-found',
   /** The carrier reports this parcel itself, so nobody sets its stage; only its end, once the login is refused (422). */
   NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
-  /** Delivered or returned: nothing moves it again (409). */
+  /** Delivered, returned or lost: nothing moves it again (409). */
   PARCEL_FINISHED: 'tracking.parcel-finished',
   /** The order stayed open, and its fulfilments do not hold every unit as delivered (409): they must be put right first. */
   ORDER_NOT_CLOSABLE: 'tracking.order-not-closable',
+  ORDER_MARKED_DELIVERED: 'tracking.order-marked-delivered',
+  ORDER_NOT_SHIPPED: 'tracking.order-not-shipped',
+  LOST_DATE_INVALID: 'tracking.lost-date-invalid',
   /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
   /** Another member's batch or labels, another business's and unknown ones alike (404). */
@@ -190,6 +193,7 @@ export interface TrackingDetail extends TrackingRow {
   readonly canUpdateStatus: boolean;
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
+  readonly canMarkLost: boolean;
   /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
   readonly unheard: UnheardReason | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
@@ -216,7 +220,16 @@ export interface ParcelNote {
   readonly occurredAt: string;
 }
 
-/** The body of the manual update: every stage but the two final ones, which have their own routes. */
+/** The body of the manual update: every stage but the ends, which have their own routes. */
 export const parcelStatusBodySchema = z.strictObject({
-  trackingStatus: z.enum(TRACKING_STATUSES).exclude(['delivered', 'returned']),
+  trackingStatus: z.enum(CARRIER_TRACKING_STATUSES).exclude(['delivered', 'returned']),
 });
+
+export const PARCEL_END_REASON_MAX = 500;
+
+/** The body of the request that marks a parcel lost: why, and on which day of the business. */
+export const lostParcelBodySchema = z.strictObject({
+  reason: z.string().trim().min(1).max(PARCEL_END_REASON_MAX),
+  lostAt: z.iso.date(),
+});
+export type LostParcelBody = z.output<typeof lostParcelBodySchema>;

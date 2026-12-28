@@ -2336,6 +2336,10 @@ msgid "order-ops.tracking-delivery-failed"
 msgstr "Delivery failed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.tracking-lost"
+msgstr "Lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "Returning"
 

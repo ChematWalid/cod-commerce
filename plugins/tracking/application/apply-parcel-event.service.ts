@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   isParcelEnd,
   judgeParcelEvent,
@@ -9,10 +10,14 @@ import {
   type TrackingStatus,
 } from '@cod/shared';
 import { STAGE_AT_DISPATCH } from '../domain/constants';
+import { LossOutsideItsOwnActionError } from '../domain/errors';
 import { movesByHand } from '../domain/hand-moves';
+import { lossRefusalOf } from '../domain/loss';
 import type {
+  MarkedLoss,
   OpenParcelActions,
   ParcelAccounts,
+  ParcelEndActivity,
   ParcelEventInput,
   ParcelEvents,
   ParcelHistory,
@@ -38,16 +43,26 @@ export interface ApplyParcelEventPorts {
   readonly ends: Pick<ParcelEnds, 'record'>;
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly events: ParcelEvents;
+  readonly activity: ParcelEndActivity;
   readonly signals: ParcelEventSignals;
   readonly now: () => Date;
 }
+
+type HeardEvent = Omit<ParcelEventInput, 'status'> & {
+  readonly status: TrackingStatus | null;
+  readonly reason?: string;
+};
 
 /** One event on a parcel held under its locks. */
 interface Held {
   readonly tx: TenantScope;
   readonly parcel: TrackedParcel;
-  readonly input: ParcelEventInput;
+  readonly input: HeardEvent;
 }
+
+const refuseUnannouncedLoss = (status: TrackingStatus | null): void => {
+  if (status === 'lost') throw new LossOutsideItsOwnActionError();
+};
 
 const rowOf = (
   { parcel, input }: Held,
@@ -76,18 +91,19 @@ const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParce
   source: input.source,
   rawStatus: input.rawStatus,
   actorId: input.actorId ?? null,
+  reason: input.reason ?? null,
   stageBefore: parcel.trackingStatus ?? STAGE_AT_DISPATCH,
 });
 
 /** Whether the parcel already stands as the carrier says. A word mapped only since it was stored still moves it. */
-const isKnown = (parcel: TrackedParcel, { rawStatus, status }: ParcelEventInput): boolean =>
+const isKnown = (parcel: TrackedParcel, { rawStatus, status }: HeardEvent): boolean =>
   rawStatus === parcel.rawStatus && (status === null || status === parcel.trackingStatus);
 
 /** Why a parcel takes no event. While the dispatch worker has not committed, the caller's retry applies it. */
 const closedAs = (state: string | undefined): ParcelEventOutcome => (state === 'dispatching' ? 'busy' : 'inactive');
 
-const rawOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawStatus });
-const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
+const rawOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawStatus });
+const rawCopyOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
 
 /**
  * The one way a parcel changes stage (ADR 0016): carrier webhooks and polls, staff updates and validations all pass
@@ -97,12 +113,22 @@ const rawCopyOf = ({ rawStatus }: ParcelEventInput) => (rawStatus === null ? {} 
 export class ApplyParcelEventService {
   constructor(private readonly ports: ApplyParcelEventPorts) {}
 
-  apply(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+  async apply(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+    refuseUnannouncedLoss(input.status);
+    return this.heard(scope, input);
+  }
+
+  markLost(scope: TenantScope, { parcelId, reason, lostAt, actorId }: MarkedLoss): Promise<ParcelEventOutcome> {
+    const said = { status: 'lost', rawStatus: null, source: 'staff', actorId, reason } as const;
+    return this.heard(scope, { ...said, parcelId, occurredAt: lostAt, eventKey: `staff:lost:${randomUUID()}` });
+  }
+
+  private heard(scope: TenantScope, input: HeardEvent): Promise<ParcelEventOutcome> {
     const ref = { businessId: scope.businessId, parcelId: input.parcelId, source: input.source };
     return this.ports.signals.applying(ref, () => this.applied(scope, input));
   }
 
-  private applied(scope: TenantScope, input: ParcelEventInput): Promise<ParcelEventOutcome> {
+  private applied(scope: TenantScope, input: HeardEvent): Promise<ParcelEventOutcome> {
     return this.ports.transactions.run(scope, async (tx) => {
       const found = await this.ports.parcels.find(tx, input.parcelId);
       if (found === null) return 'not-found';
@@ -133,10 +159,31 @@ export class ApplyParcelEventService {
     if (parcel.trackingStatus !== null && TERMINAL_TRACKING_STATUSES.includes(parcel.trackingStatus)) {
       return 'after-terminal';
     }
-    const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
-    if (!movesByHand(carrier, parcel.carrierDeletedAt, input.status)) return 'not-manual';
+    const refused =
+      input.status === 'lost'
+        ? await this.lossRefused(tx, parcel, input)
+        : await this.notByHand(tx, parcel, input.status);
+    if (refused !== null) return refused;
     // A member waits for the carrier's answer to what was asked before.
     return (await this.ports.actions.hasOpenChange(tx, parcel.id)) ? 'busy' : null;
+  }
+
+  private async lossRefused(
+    tx: TenantScope,
+    parcel: TrackedParcel,
+    { occurredAt }: HeardEvent,
+  ): Promise<ParcelEventOutcome | null> {
+    const status = await this.ports.orders.statusOf(tx, parcel);
+    return lossRefusalOf({ status, dispatchedAt: parcel.dispatchedAt }, occurredAt);
+  }
+
+  private async notByHand(
+    tx: TenantScope,
+    { carrierAccountId, carrierDeletedAt }: TrackedParcel,
+    status: TrackingStatus,
+  ): Promise<ParcelEventOutcome | null> {
+    const carrier = await this.ports.accounts.of(tx, carrierAccountId);
+    return movesByHand(carrier, carrierDeletedAt, status) ? null : 'not-manual';
   }
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {
@@ -209,6 +256,7 @@ export class ApplyParcelEventService {
     const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };
     if (status === 'delivered') copy.deliveredAt = at;
     if (status === 'returned') copy.returnedAt = at;
+    if (status === 'lost') copy.lostAt = at;
     if (endId !== null) copy.endId = endId;
     await this.ports.orders.copy(tx, parcel.codOrderId, { ...copy, ...rawCopyOf(input) });
     if (isParcelEnd(status)) {
@@ -225,5 +273,6 @@ export class ApplyParcelEventService {
       source: input.source,
       endId,
     });
+    if (status === 'lost') await this.ports.activity.markedLost(tx, parcel);
   }
 }

@@ -33,6 +33,7 @@ const PERMISSIONS = { view: 'tracking.view', viewAll: 'tracking.view-all' } as c
 const ACTIONS: readonly PermissionKey[] = [
   'tracking.update',
   'orders.mark-delivered',
+  'orders.parcels.mark-lost',
   'orders.dispatch',
   'orders.print-labels',
   'tracking.view',
@@ -132,6 +133,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return {
       update: can('tracking.update'),
       deliver: can('orders.mark-delivered'),
+      markLost: reached && can('orders.parcels.mark-lost'),
       dispatch: reached && can('orders.dispatch'),
       print: reached && can('orders.print-labels'),
       refresh: reached && can('tracking.view'),

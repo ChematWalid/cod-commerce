@@ -41,7 +41,7 @@ export const TRACKING_LIST_PROVIDERS: Provider[] = [
   {
     provide: ParcelStatusService,
     useFactory: (reads: TrackingReadsAdapter, parcels: StaffParcelsAdapter) =>
-      new ParcelStatusService<RequestContext>(reads, parcels),
+      new ParcelStatusService<RequestContext>(reads, parcels, () => new Date()),
     inject: [TrackingReadsAdapter, StaffParcelsAdapter],
   },
   {

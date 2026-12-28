@@ -110,7 +110,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return row === null ? null : recordOf(row);
   }
 
-  /** How many of the account's parcels are at the carrier, neither delivered, returned nor deleted there. */
+  /** How many of the account's parcels are at the carrier, neither ended nor deleted there. */
   parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
     return this.onTheWay(scope, carrierAccountId).getCount();
   }
@@ -175,7 +175,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere("parcel.state = 'dispatched'")
-      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
+      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned') AND parcel.trackingStatus <> 'lost'")
       .andWhere('parcel.carrierDeletedAt IS NULL');
   }
 }

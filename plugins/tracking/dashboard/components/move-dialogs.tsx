@@ -1,6 +1,6 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateLtr, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
+import { isolateLtr, isParcelEnd, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { STATUS_STYLES } from '../model/statuses';
@@ -14,8 +14,7 @@ interface MoveDialogProps {
   readonly onClose: () => void;
 }
 
-/** The stages a member sets by hand; delivered and returned have their own, final, buttons. */
-const BY_HAND = TRACKING_STATUSES.filter((status) => status !== 'delivered' && status !== 'returned');
+const BY_HAND = TRACKING_STATUSES.filter((status) => !isParcelEnd(status));
 
 /** Sets the stage of a parcel whose carrier reports none. */
 export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): ReactNode {

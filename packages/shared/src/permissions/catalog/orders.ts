@@ -14,6 +14,7 @@ export const ORDERS_PERMISSIONS = [
   full('orders.confirm', 'Confirm orders with buyers', 'تأكيد الطلبات مع المشترين'),
   sensitive('orders.cancel', 'Cancel orders', 'إلغاء الطلبات'),
   full('orders.schedule', 'Schedule order delivery', 'جدولة موعد التسليم'),
+  sensitive('orders.parcels.mark-lost', 'Mark a parcel as lost', 'تسجيل طرد كمفقود'),
   sensitive('orders.returns.create', 'Open a return', 'فتح طلب إرجاع'),
   full('orders.returns.process', 'Process returns', 'معالجة المرتجعات'),
   view('orders.returns.view', 'See returns', 'عرض المرتجعات'),

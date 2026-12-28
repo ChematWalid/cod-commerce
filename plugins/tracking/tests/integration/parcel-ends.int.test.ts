@@ -49,6 +49,7 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       endedAt: occurredAt,
       source,
       stageBefore: 'in-transit',
+      reason: null,
       ...said,
     });
     expect(await heardEndsOf(made)).toEqual([

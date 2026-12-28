@@ -51,7 +51,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([103, 85, 22, 15, 16, 3, 23]);
+    expect(sizes).toEqual([104, 86, 23, 15, 16, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -72,6 +72,12 @@ describe('built-in roles', () => {
     const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('store.stores.archive')).map((r) => r.key);
 
     expect(holders).toEqual(['owner']);
+  });
+
+  it('lets the owner, the manager and the order manager mark a parcel lost', () => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('orders.parcels.mark-lost')).map((r) => r.key);
+
+    expect(holders).toEqual(['owner', 'manager', 'order-manager']);
   });
 
   it('gives the store manager every Store and Products key except archiving stores', () => {

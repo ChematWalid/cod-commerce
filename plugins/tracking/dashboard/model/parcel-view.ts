@@ -21,6 +21,7 @@ const STEP_OF_STATUS: Readonly<Record<TrackingStatus, number>> = {
   returning: 1,
   delivered: 3,
   returned: 3,
+  lost: 3,
 };
 
 export const stepOf = (status: TrackingStatus): number => STEP_OF_STATUS[status];

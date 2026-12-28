@@ -259,6 +259,9 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   returnedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  lostAt!: Date | null;
+
   @Column({ type: 'bigint', nullable: true })
   endId!: string | null;
 

@@ -1,4 +1,7 @@
 import type {
+  CarrierTrackingStatus,
+  CodOrderState,
+  ParcelEnd,
   ParcelEventSource,
   ParcelState,
   ParcelStatusChangedInput,
@@ -7,6 +10,7 @@ import type {
 } from '@cod/shared';
 import type { ParcelEventKind } from '../constants';
 import type { HandMoves } from '../hand-moves';
+import type { ParcelLoss } from '../loss';
 
 /** One thing heard about a parcel, from a carrier, a member or the platform. */
 export interface ParcelEventInput {
@@ -15,7 +19,7 @@ export interface ParcelEventInput {
   readonly eventKey: string;
   readonly occurredAt: Date;
   /** Null for a carrier word we do not map: kept as `rawStatus`, the parcel does not move. */
-  readonly status: TrackingStatus | null;
+  readonly status: CarrierTrackingStatus | null;
   readonly rawStatus: string | null;
   readonly source: ParcelEventSource;
   /** Applies only to a parcel still at this stage. */
@@ -25,6 +29,11 @@ export interface ParcelEventInput {
   readonly actorId?: number | null;
   readonly note?: string;
   readonly driverPhone?: string;
+}
+
+export interface MarkedLoss extends ParcelLoss {
+  readonly parcelId: string;
+  readonly actorId: number | null;
 }
 
 /** The parcel as tracking reads and moves it. */
@@ -105,6 +114,7 @@ export interface TrackedOrderCopy {
   lateSince?: null;
   deliveredAt?: Date;
   returnedAt?: Date;
+  lostAt?: Date;
   endId?: string;
   hasCourierNotes?: true;
 }
@@ -113,17 +123,22 @@ export interface TrackedOrders {
   /** Takes the order's row lock. */
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void>;
-  /** Moves the order to Delivered or Returned; one that is no longer Shipped is left alone. */
+  statusOf(scope: TenantScope, parcel: TrackedParcel): Promise<CodOrderState | null>;
+  /** Moves the order to Delivered or, once its parcel came back or is lost, to Returned; one no longer Shipped is left alone. */
   finish(
     scope: TenantScope,
     parcel: TrackedParcel,
-    to: 'delivered' | 'returned',
+    to: ParcelEnd,
     by: { source: ParcelEventSource; actorId: number | null },
   ): Promise<void>;
 }
 
 export interface ParcelEvents {
   statusChanged(scope: TenantScope, payload: ParcelStatusChangedInput): Promise<void>;
+}
+
+export interface ParcelEndActivity {
+  markedLost(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
 }
 
 export interface ScopedTransactions {

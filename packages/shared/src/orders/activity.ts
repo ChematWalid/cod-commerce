@@ -22,6 +22,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   // A processed return and a placed exchange (P5.S3); the timeline row names the other order.
   'return',
   'exchange',
+  'parcelEnd',
 ] as const;
 /** Cancel reason fields a `cancel-reason` activity row may name as changed. */
 export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'archived'] as const;

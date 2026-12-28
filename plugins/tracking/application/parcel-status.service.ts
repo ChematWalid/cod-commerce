@@ -1,16 +1,37 @@
-import { TERMINAL_TRACKING_STATUSES, TRACKING_ERROR_CODES as C, type TrackingStatus } from '@cod/shared';
+import {
+  type CarrierTrackingStatus,
+  isParcelEnd,
+  type LostParcelBody,
+  type ParcelEventOutcome,
+  TRACKING_ERROR_CODES as C,
+} from '@cod/shared';
 import { TrackingRefusalError } from '../domain/errors';
+import { lostAtOf } from '../domain/loss';
 import { orderLeftOpen } from '../domain/parcel-action-rules';
 import type { StaffParcels, TrackedOrder, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 
-/**
- * A member moving a parcel nobody else reports, a private courier's or one whose carrier tells no more (D5127): the
- * same event path as a carrier's, under the permission of the route.
- */
+type Refusal = ConstructorParameters<typeof TrackingRefusalError>[0];
+
+const REFUSAL_OF: Readonly<Partial<Record<ParcelEventOutcome, Refusal>>> = {
+  'not-manual': C.NOT_MANUAL_CARRIER,
+  busy: C.PARCEL_BUSY,
+  'after-terminal': C.PARCEL_FINISHED,
+  inactive: C.PARCEL_FINISHED,
+  'order-delivered': C.ORDER_MARKED_DELIVERED,
+  'order-not-shipped': C.ORDER_NOT_SHIPPED,
+  'before-dispatch': C.LOST_DATE_INVALID,
+};
+
+function refuseUnmoved(outcome: ParcelEventOutcome): void {
+  const code = REFUSAL_OF[outcome];
+  if (code !== undefined) throw new TrackingRefusalError(code);
+}
+
 export class ParcelStatusService<Ctx> {
   constructor(
     private readonly reads: TrackingReads<Ctx>,
     private readonly parcels: StaffParcels<Ctx>,
+    private readonly now: () => Date,
   ) {}
 
   /**
@@ -26,16 +47,23 @@ export class ParcelStatusService<Ctx> {
       : this.set(ctx, codOrderId, 'delivered', 'deliver');
   }
 
-  /** @throws {TrackingRefusalError} not found, not manual, finished or busy. */
-  async set(ctx: Ctx, codOrderId: string, status: TrackingStatus, needs: keyof TrackingGrants): Promise<void> {
-    const found = await this.permitted(ctx, codOrderId, needs);
-    const stage = found.row.trackingStatus;
-    if (stage !== null && TERMINAL_TRACKING_STATUSES.includes(stage)) throw new TrackingRefusalError(C.PARCEL_FINISHED);
-    const outcome = await this.parcels.set(ctx, codOrderId, status);
-    if (outcome === 'not-manual') throw new TrackingRefusalError(C.NOT_MANUAL_CARRIER);
-    if (outcome === 'busy') throw new TrackingRefusalError(C.PARCEL_BUSY);
-    // Another member ended it, or took it back, while this request waited for its lock.
-    if (outcome === 'after-terminal' || outcome === 'inactive') throw new TrackingRefusalError(C.PARCEL_FINISHED);
+  async set(ctx: Ctx, codOrderId: string, status: CarrierTrackingStatus, needs: keyof TrackingGrants): Promise<void> {
+    await this.movable(ctx, codOrderId, needs);
+    refuseUnmoved(await this.parcels.set(ctx, codOrderId, status));
+  }
+
+  async markLost(ctx: Ctx, codOrderId: string, { reason, lostAt: day }: LostParcelBody): Promise<void> {
+    await this.movable(ctx, codOrderId, 'markLost');
+    const lostAt = lostAtOf(day, this.now());
+    if (lostAt === null) throw new TrackingRefusalError(C.LOST_DATE_INVALID);
+    refuseUnmoved(await this.parcels.markLost(ctx, codOrderId, { reason, lostAt }));
+  }
+
+  private async movable(ctx: Ctx, codOrderId: string, needs: keyof TrackingGrants): Promise<void> {
+    const { row } = await this.permitted(ctx, codOrderId, needs);
+    if (row.trackingStatus !== null && isParcelEnd(row.trackingStatus)) {
+      throw new TrackingRefusalError(C.PARCEL_FINISHED);
+    }
   }
 
   /** Out of reach and not permitted on the parcel's store read the same: not found (ADR 0002). */

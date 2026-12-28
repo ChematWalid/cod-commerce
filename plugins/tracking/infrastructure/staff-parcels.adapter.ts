@@ -1,10 +1,11 @@
 import { ParcelRepository } from '@cod/plugin-carriers';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
-import type { ParcelEventOutcome, TrackingStatus } from '@cod/shared';
+import type { CarrierTrackingStatus, ParcelEventOutcome, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
 import { CloseDeliveredOrderService } from '../application/close-delivered-order.service';
+import type { ParcelLoss } from '../domain/loss';
 import type { StaffParcels } from '../domain/ports/tracking-reads.port';
 
 /** {@link StaffParcels} over the one event path. */
@@ -22,14 +23,12 @@ export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
     await this.closing.close(scope, codOrderId, await this.actorOf(ctx));
   }
 
-  async set(ctx: RequestContext, codOrderId: string, status: TrackingStatus): Promise<ParcelEventOutcome> {
+  async set(ctx: RequestContext, codOrderId: string, status: CarrierTrackingStatus): Promise<ParcelEventOutcome> {
     const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
-    const found = await this.parcels.ofOrders(scope, [codOrderId]);
-    const live = found.find((parcel) => parcel.state === 'dispatched');
+    const live = await this.liveOf(scope, codOrderId);
     if (live === undefined) return 'inactive';
-    const parcel = await this.parcels.find(scope, live.id);
     // Keyed on the stage it moves from, so the same request twice at once is one event.
-    const key = `staff:${status}:${String(parcel?.lastEventAt?.getTime() ?? 0)}`;
+    const key = `staff:${status}:${String(live.lastEventAt?.getTime() ?? 0)}`;
     return this.events.apply(scope, {
       parcelId: live.id,
       status,
@@ -39,6 +38,17 @@ export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
       eventKey: key,
       actorId: await this.actorOf(ctx),
     });
+  }
+
+  async markLost(ctx: RequestContext, codOrderId: string, loss: ParcelLoss): Promise<ParcelEventOutcome> {
+    const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
+    const live = await this.liveOf(scope, codOrderId);
+    if (live === undefined) return 'inactive';
+    return this.events.markLost(scope, { ...loss, parcelId: live.id, actorId: await this.actorOf(ctx) });
+  }
+
+  private async liveOf(scope: TenantScope, codOrderId: string) {
+    return (await this.parcels.ofOrders(scope, [codOrderId])).find(({ state }) => state === 'dispatched');
   }
 
   /** The order's history names the administrator, as every staff move does. */

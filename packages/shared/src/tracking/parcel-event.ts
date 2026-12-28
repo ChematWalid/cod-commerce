@@ -1,7 +1,7 @@
 import type { TrackingStatus } from '../statuses/tracking-statuses';
 
 /** How a parcel ends. */
-export const PARCEL_ENDS = ['delivered', 'returned'] as const satisfies readonly TrackingStatus[];
+export const PARCEL_ENDS = ['delivered', 'returned', 'lost'] as const satisfies readonly TrackingStatus[];
 export type ParcelEnd = (typeof PARCEL_ENDS)[number];
 
 /** The stages a parcel never leaves. */
@@ -21,6 +21,9 @@ export type ParcelEventOutcome =
   | 'busy'
   /** A member's move of a parcel whose carrier reports it. */
   | 'not-manual'
+  | 'order-delivered'
+  | 'order-not-shipped'
+  | 'before-dispatch'
   | 'duplicate'
   | 'stale'
   | 'after-terminal'

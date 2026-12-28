@@ -10,6 +10,14 @@ export class TrackingRefusalError extends DomainError {
   }
 }
 
+export class LossOutsideItsOwnActionError extends DomainError {
+  readonly code = 'tracking.loss-outside-its-own-action';
+
+  constructor() {
+    super('Only marking a parcel lost says that it is');
+  }
+}
+
 export class UnknownParcelEndError extends DomainError {
   readonly code = 'tracking.parcel-end-unknown';
 

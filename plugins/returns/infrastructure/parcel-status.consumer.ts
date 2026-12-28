@@ -5,8 +5,10 @@ import {
   OutboxParkError,
 } from '@cod/plugin-platform-outbox';
 import {
+  isParcelEnd,
   orderOutcomePayloadSchema,
   type OutboxTopic,
+  type ParcelEnd,
   parcelStatusChangedPayloadSchema,
   type QueueName,
   type TenantScope,
@@ -23,16 +25,11 @@ export const RETURNS_CONSUMER_NAME = 'returns-open';
 const RETURNS_QUEUE: QueueName = 'order-effects';
 const TOPICS: readonly OutboxTopic[] = ['parcel.status_changed', 'order.delivered', 'order.returned'];
 
-/** How a parcel ended. */
-type ParcelEnd = 'delivered' | 'returned';
-
 /** An event as returns hear it; a parcel still on its way has no `end`. */
 interface HeardParcel {
   readonly end: ParcelEnd | null;
   readonly parcel: EndedParcel;
 }
-
-const isEnd = (status: string): status is ParcelEnd => status === 'delivered' || status === 'returned';
 
 /** What the delivery says, or null when it is malformed. */
 function heardOf({ topic, payload }: OutboxDelivery): HeardParcel | null {
@@ -40,7 +37,7 @@ function heardOf({ topic, payload }: OutboxDelivery): HeardParcel | null {
     const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
     if (data === undefined) return null;
     const { codOrderId, storeId, parcelId, at, to } = data;
-    return { end: isEnd(to) ? to : null, parcel: { codOrderId, storeId, parcelId, at: new Date(at) } };
+    return { end: isParcelEnd(to) ? to : null, parcel: { codOrderId, storeId, parcelId, at: new Date(at) } };
   }
   const { data } = orderOutcomePayloadSchema.safeParse(payload);
   if (data === undefined) return null;

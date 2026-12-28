@@ -637,7 +637,19 @@ msgstr "The delivery company reports this parcel's status itself."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-finished"
-msgstr "This parcel is already delivered or returned."
+msgstr "This parcel has already ended."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-delivered"
+msgstr "This order is marked delivered."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-not-shipped"
+msgstr "Only a shipped or cancelled order can have a lost parcel."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-lost-date"
+msgstr "Choose a day between the dispatch and today."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-busy"
@@ -758,6 +770,10 @@ msgstr "Returning"
 #. js-lingui-explicit-id
 msgid "tracking.status-delivered"
 msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.status-lost"
+msgstr "Lost"
 
 #. js-lingui-explicit-id
 msgid "tracking.status-returned"

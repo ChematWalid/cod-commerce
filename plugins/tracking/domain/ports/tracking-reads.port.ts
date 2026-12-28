@@ -1,4 +1,5 @@
 import type {
+  CarrierTrackingStatus,
   OrderListQuery,
   ParcelCheck,
   ParcelEventOutcome,
@@ -7,6 +8,7 @@ import type {
   TrackingStatus,
 } from '@cod/shared';
 import type { HandMoves } from '../hand-moves';
+import type { ParcelLoss } from '../loss';
 import type { ParcelHistoryRow } from './apply-parcel-event.port';
 
 /** The tracking filters in the order list's terms; each status set narrows on its own. */
@@ -46,6 +48,7 @@ export interface TrackedOrder {
 export interface TrackingGrants {
   readonly update: boolean;
   readonly deliver: boolean;
+  readonly markLost: boolean;
   readonly dispatch: boolean;
   readonly print: boolean;
   readonly refresh: boolean;
@@ -65,7 +68,8 @@ export interface TrackingReads<Ctx> {
 /** The staff's way into the event path. */
 export interface StaffParcels<Ctx> {
   /** Applies the stage to the order's live parcel as the caller's event. */
-  set(ctx: Ctx, codOrderId: string, status: TrackingStatus): Promise<ParcelEventOutcome>;
+  set(ctx: Ctx, codOrderId: string, status: CarrierTrackingStatus): Promise<ParcelEventOutcome>;
+  markLost(ctx: Ctx, codOrderId: string, loss: ParcelLoss): Promise<ParcelEventOutcome>;
   /**
    * Brings an order left open to Delivered as the caller, its parcel being delivered.
    *

@@ -4,7 +4,8 @@ import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } fr
 
 @Entity('parcel_end')
 @Check('CHK_parcel_end_store', '"storeId" IS NOT NULL')
-@Check('CHK_parcel_end_end', `"end" IN ('delivered', 'returned')`)
+@Check('CHK_parcel_end_end', `"end" IN ('delivered', 'returned', 'lost')`)
+@Check('CHK_parcel_end_lost', `"end" <> 'lost' OR ("source" = 'staff' AND "reason" IS NOT NULL)`)
 @Check('CHK_parcel_end_source', `"source" IN ('carrier', 'staff')`)
 @Index('parcel_end_parcel', ['businessId', 'parcelId'], { unique: true })
 export class ParcelEndEntity extends TenantEntity {
@@ -31,6 +32,9 @@ export class ParcelEndEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   actorId!: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  reason!: string | null;
 
   @Column({ type: 'text' })
   stageBefore!: TrackingStatus;

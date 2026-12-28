@@ -2,7 +2,7 @@ import {
   CARRIER_ROUTES,
   TRACKING_ERROR_CODES as C,
   TRACKING_ROUTES as R,
-  type TrackingStatus,
+  type CarrierTrackingStatus,
   type UnheardReason,
 } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
@@ -50,7 +50,7 @@ const SILENCED: Readonly<Record<UnheardReason, (made: Made) => Promise<unknown>>
 const REASONS = Object.keys(SILENCED) as UnheardReason[];
 
 /** What the carrier says of the parcel, as its webhook or the poll brings it. */
-const report = async (parcelId: string, status: TrackingStatus, eventKey: string) =>
+const report = async (parcelId: string, status: CarrierTrackingStatus, eventKey: string) =>
   suite.app.get(ApplyParcelEventService).apply(await kit.api().scopeOf(suite.fixtures.a), {
     ...{ parcelId, eventKey, status, rawStatus: `carrier-${status}`, occurredAt: new Date() },
     source: 'carrier',

@@ -29,13 +29,15 @@ export const newReturnOf = ({ id, storeId }: ReturnedOrder, items: readonly Expe
     items,
   }) satisfies NewReturn;
 
+const cannotComeBack = (order: ReturnedOrder): boolean => ['away', 'lost'].includes(goodsPlaceOf(order));
+
 /** Whether something of the order can come back now, or why not. */
 export function statusOf(
   order: ReturnedOrder,
   returns: readonly ReturnRecord[],
   left: ReadonlyMap<string, number>,
 ): ReturnableStatus {
-  if (goodsPlaceOf(order) === 'away') return 'not-delivered';
+  if (cannotComeBack(order)) return 'not-delivered';
   if (returns.some(isInProgress)) return 'in-progress';
   return [...left.values()].some((units) => units > 0) ? 'ok' : 'nothing-left';
 }
@@ -60,7 +62,7 @@ export function askedOf(
   returns: readonly ReturnRecord[],
   chosen: readonly ChosenUnits[],
 ): AskedReturn {
-  if (goodsPlaceOf(order) === 'away') throw new ReturnRefusalError(C.NOT_DELIVERED);
+  if (cannotComeBack(order)) throw new ReturnRefusalError(C.NOT_DELIVERED);
   if (!takesEveryUnit(order, returns)) return { kind: 'after-delivery', items: takenOf(order, returns, chosen) };
   const everything = allLeftOf(order.items, unitsLeftOf(order.items, returns));
   return { kind: 'undelivered', items: takenOf(order, returns, everything) };
