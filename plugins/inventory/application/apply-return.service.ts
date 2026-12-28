@@ -3,7 +3,14 @@ import type { GoodsMove, GoodsOut } from '../domain/goods-out';
 import type { ItemRef, MovementDraft, Shelf, StockItems } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
-import { movementsOfReturn, returnEffectOf, sentGoodsOf, takenBackUnheard } from '../domain/return-effect';
+import {
+  movementsOfReturn,
+  NOTHING_MOVED,
+  type ReturnEffect,
+  returnEffectOf,
+  sentGoodsOf,
+  takenBackUnheard,
+} from '../domain/return-effect';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ProcessedReturn extends HeardOrder {
@@ -47,8 +54,9 @@ export class ApplyReturnService {
     const eventKey = `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${processed.returnId}`;
     if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
     for (const variant of await this.returnedVariants(scope, processed)) {
-      if (variant.sent !== undefined) await this.keepFigures(scope, processed, variant.line);
-      if (await this.isCounted(scope, variant.item)) await this.moveStock(scope, processed, variant);
+      const effect = await this.effectOf(scope, variant);
+      if (variant.sent !== undefined) await this.keepFigures(scope, processed, variant.line, effect);
+      await this.moveStock(scope, processed, variant, effect);
     }
   }
 
@@ -88,8 +96,20 @@ export class ApplyReturnService {
     return (await shelf.variantOf(scope, item.variantId))?.isCounted ?? false;
   }
 
-  private keepFigures(scope: TenantScope, processed: ProcessedReturn, line: ReturnLine): Promise<void> {
-    const { variantId, restockQty: restockedQty, damagedQty, missingQty } = line;
+  private async effectOf(
+    scope: TenantScope,
+    { item, line, moves, sent, earlier }: ReturnedVariant,
+  ): Promise<ReturnEffect> {
+    if (!(await this.isCounted(scope, item))) return NOTHING_MOVED;
+    return returnEffectOf(sentGoodsOf(sent?.outQty ?? 0, unitsOf(earlier), moves), line);
+  }
+
+  private keepFigures(
+    scope: TenantScope,
+    processed: ProcessedReturn,
+    { variantId, restockQty: restockedQty, damagedQty, missingQty }: ReturnLine,
+    { shelfDelta: shelfMoved, damagedDelta: damagedMoved }: ReturnEffect,
+  ): Promise<void> {
     return this.ports.back.add(scope, processed, {
       returnId: processed.returnId,
       variantId,
@@ -98,15 +118,17 @@ export class ApplyReturnService {
       missingQty,
       missingSince: missingQty > 0 ? processed.at : null,
       writtenOffQty: 0,
+      shelfMoved,
+      damagedMoved,
     });
   }
 
   private async moveStock(
     scope: TenantScope,
     { codOrderId, parcelId, returnId }: ProcessedReturn,
-    { item, line, moves, sent, earlier }: ReturnedVariant,
+    { item, sent }: ReturnedVariant,
+    effect: ReturnEffect,
   ): Promise<void> {
-    const effect = returnEffectOf(sentGoodsOf(sent?.outQty ?? 0, unitsOf(earlier), moves), line);
     for (const movement of movementsOfReturn(effect)) {
       await this.ports.movements.record(scope, {
         ...movement,

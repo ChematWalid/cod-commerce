@@ -10,6 +10,10 @@ import { GoodsOutEntity } from './goods-out.entity';
 @Check('CHK_goods_back_missing', '"missingQty" >= 0')
 @Check('CHK_goods_back_written_off', '"writtenOffQty" >= 0')
 @Check('CHK_goods_back_missing_since', '"missingQty" = 0 OR "missingSince" IS NOT NULL')
+@Check(
+  'CHK_goods_back_moved',
+  '"shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty"',
+)
 @Index('goods_back_return_variant', ['businessId', 'returnId', 'variantId'], { unique: true })
 @Index('goods_back_goods_out', ['businessId', 'storeId', 'codOrderId', 'variantId'])
 @Index('goods_back_missing', ['businessId', 'storeId', 'missingSince', 'id'], { where: '"missingQty" > 0' })
@@ -40,6 +44,12 @@ export class GoodsBackEntity extends TenantEntity {
 
   @Column({ type: 'integer', default: 0 })
   writtenOffQty!: number;
+
+  @Column({ type: 'integer', default: 0 })
+  shelfMoved!: number;
+
+  @Column({ type: 'integer', default: 0 })
+  damagedMoved!: number;
 
   @ManyToOne('return_record', { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

@@ -9,6 +9,8 @@ export interface GoodsBack {
   readonly missingQty: number;
   readonly missingSince: Date | null;
   readonly writtenOffQty: number;
+  readonly shelfMoved: number;
+  readonly damagedMoved: number;
 }
 
 export interface GoodsBackBook {

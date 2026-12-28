@@ -85,6 +85,23 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
     });
 
     it.each([
+      ['more on the shelf than was restocked', { restockedQty: 1, shelfMoved: 2 }],
+      ['more off the shelf than came back otherwise', { restockedQty: 2, damagedQty: 1, shelfMoved: -2 }],
+      ['more damaged than the return says', { damagedQty: 1, damagedMoved: 2 }],
+      ['damaged units taken away', { damagedQty: 1, damagedMoved: -1 }],
+    ])('refuse goods back that moved %s', async (_case, figures) => {
+      const scope = await kit.api().scopeOf(a());
+      const out = await goodsOutOf(a());
+      await rowsOf(GoodsOutEntity).insert(scope, out);
+      const { storeId, codOrderId, variantId } = out;
+      const row = { id: newId(), storeId, codOrderId, variantId, returnId: await aReturnOf(a(), codOrderId) };
+
+      await expect(rowsOf(GoodsBackEntity).insert(scope, { ...row, ...figures })).rejects.toMatchObject({
+        driverError: { code: '23514' },
+      });
+    });
+
+    it.each([
       ['a negative price', { unitCost: -1 }],
       ['a negative earlier price', { previousUnitCost: -1 }],
       ['a reason nobody knows', { reason: 'gone' as 'received' }],

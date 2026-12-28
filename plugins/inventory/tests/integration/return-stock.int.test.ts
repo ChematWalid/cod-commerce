@@ -17,7 +17,10 @@ const stock = stockApiKit(dispatching);
 const back = (returnId: string, restockedQty: number, damagedQty = 0, missingQty = 0) => ({
   ...{ returnId, restockedQty, damagedQty, missingQty },
   isMissing: missingQty > 0,
+  shelfMoved: restockedQty,
+  damagedMoved: damagedQty,
 });
+const unmoved = { shelfMoved: 0, damagedMoved: 0 };
 
 describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => {
   it('restock 2, damaged 1, missing 1: shelf +2, damaged +1, 1 still at the carrier, three movements', async () => {
@@ -156,7 +159,7 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
       ['return_restocked', 'out', 1],
       ['return_damaged', 'in', 1],
     ]);
-    expect(await kit.goodsBackOf(order)).toEqual([back(returnId, 1, 1)]);
+    expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), shelfMoved: -1 }]);
     expect(await kit.goodsOutOf(order)).toMatchObject({ outQty: 0, unitCost: 900, parcelId });
     await kit.expectBooksToAgree(variantId);
   });
@@ -176,7 +179,7 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
 
     await kit.hearReturns(order);
 
-    expect(await kit.goodsBackOf(order)).toEqual([back(returnId, 1, 1)]);
+    expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), ...unmoved }]);
     expect([await kit.levelOf(variantId), await kit.damagedOf(variantId)]).toEqual([before, undefined]);
     expect([await kit.historyOf(order), await stock.eventsOf(variantId)]).toEqual([[], []]);
   });
@@ -190,7 +193,7 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
 
     await kit.hearReturns(order);
 
-    expect(await kit.goodsBackOf(order)).toEqual([back(returnId, 1, 1)]);
+    expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), ...unmoved }]);
     expect([await kit.levelOf(variantId), await kit.damagedOf(variantId)]).toEqual([before, 0]);
     expect(await kit.returnMovesOf(order)).toEqual([]);
   });

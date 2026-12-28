@@ -16,6 +16,8 @@ export interface ReturnEffect {
   readonly missing: number;
 }
 
+export const NOTHING_MOVED: ReturnEffect = { shelfDelta: 0, damagedDelta: 0, missing: 0 };
+
 export function sentGoodsOf(outQty: number, backQty: number, movesOldestFirst: readonly GoodsMove[]): SentUnits {
   const lastCancellation = movesOldestFirst.filter(({ units }) => units < 0).at(-1);
   return { outQty, backQty, isBackOnShelf: lastCancellation?.isCounted ?? false };

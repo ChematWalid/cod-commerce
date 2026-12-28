@@ -31,6 +31,8 @@ const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBack => (
   missingQty: 1,
   writtenOffQty: 0,
   missingSince: AT,
+  shelfMoved: 2,
+  damagedMoved: 1,
   ...change,
 });
 
@@ -138,8 +140,8 @@ describe('stock taking back a processed return', () => {
       ['return_missing', 'none', 1],
     ]);
     expect(world.back).toEqual([
-      back('80', { damagedQty: 0, missingQty: 0, missingSince: null }),
-      back('81', { restockedQty: 1, damagedQty: 0, missingQty: 1 }),
+      back('80', { damagedQty: 0, missingQty: 0, missingSince: null, damagedMoved: 0 }),
+      back('81', { restockedQty: 1, damagedQty: 0, missingQty: 1, shelfMoved: 1, damagedMoved: 0 }),
     ]);
   });
 
@@ -163,7 +165,7 @@ describe('stock taking back a processed return', () => {
 
     await world.hear('80', lineOf());
 
-    expect([world.journal, world.back]).toEqual([[], [back('80')]]);
+    expect([world.journal, world.back]).toEqual([[], [back('80', { shelfMoved: 0, damagedMoved: 0 })]]);
   });
 
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
@@ -179,7 +181,8 @@ describe('stock taking back a processed return', () => {
       ['return_damaged', 'in', 1],
     ]);
     expect(world.out.get('42')).toMatchObject({ outQty: 0, unitCost: 900, parcelId: '70' });
-    expect(world.back).toEqual([back('80', { restockedQty: 1, damagedQty: 1, missingQty: 0, missingSince: null })]);
+    const figures = { restockedQty: 1, damagedQty: 1, missingQty: 0, missingSince: null };
+    expect(world.back).toEqual([back('80', { ...figures, shelfMoved: -1, damagedMoved: 1 })]);
   });
 
   it('takes units of goods nobody saw leave to the shelf, without a price and without goods back', async () => {

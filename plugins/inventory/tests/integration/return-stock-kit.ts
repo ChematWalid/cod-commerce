@@ -92,7 +92,8 @@ export function returnStockKit(
   const goodsBackOf = ({ codOrderId }: ConfirmedOrder) =>
     kit.sql<Record<string, unknown>>(
       `SELECT "returnId"::text AS "returnId", "restockedQty", "damagedQty", "missingQty",
-         "missingSince" IS NOT NULL AS "isMissing"
+         "missingSince" IS NOT NULL AS "isMissing",
+         "shelfMoved", "damagedMoved"
        FROM goods_back WHERE "codOrderId" = $1 ORDER BY "returnId"`,
       [codOrderId],
     );
