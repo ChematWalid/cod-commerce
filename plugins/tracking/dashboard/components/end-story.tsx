@@ -24,7 +24,7 @@ export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail
       )}
       {end.correctableFrom !== null && (
         <p className="text-muted-foreground text-sm" data-testid="tracking-correctable-from">
-          {i18n._('tracking.correctable-from')} <Day day={end.correctableFrom} />
+          {i18n._('tracking.correctable-from')} <Day day={end.correctableFrom} />.
         </p>
       )}
     </>

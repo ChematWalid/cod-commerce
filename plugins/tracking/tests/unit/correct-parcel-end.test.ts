@@ -181,19 +181,17 @@ describe('correcting how a parcel ended', () => {
 
   it('names the processed returns it contradicts, and goes on only when the member named exactly those', async () => {
     const contradicted = [{ id: '1', kind: 'undelivered', restock: 3, damaged: 1, missing: 0 }] as const;
-    const kaftan = { name: 'Kaftan', bucket: 'shelf' } as const;
-    const countedSince = [
-      { ...kaftan, returnId: '1' },
-      { ...kaftan, returnId: '2' },
-    ];
-    const given = world(ended({ contradicted, countedSince }));
+    const moves = [{ name: 'Kaftan', move: 'off-damaged', quantity: 1 }] as const;
+    const countedSince = [{ name: 'Kaftan', bucket: 'shelf' }] as const;
+    const undoing = ['1', '2'].map((returnId) => ({ returnId, moves, countedSince }));
+    const given = world(ended({ contradicted, undoing }));
 
     for (const reverseReturnIds of [[], ['2'], ['1', '2']]) {
       const refused: unknown = await given.correcting
         .correct(SCOPE, asked({ reverseReturnIds }))
         .catch((e: unknown) => e);
       expect(refused).toBeInstanceOf(ReturnsContradictedError);
-      expect(refused).toMatchObject({ returns: [{ ...contradicted[0], countedSince: [kaftan] }] });
+      expect(refused).toMatchObject({ returns: [{ ...contradicted[0], moves, countedSince }] });
     }
     expect(writtenBy(given)).toEqual([]);
     await given.correcting.correct(SCOPE, asked({ reverseReturnIds: ['1'] }));

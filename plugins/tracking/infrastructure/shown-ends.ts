@@ -33,8 +33,7 @@ export class ShownEnds {
     if (parcel === undefined) return { end: null, corrections: [], countedSince: [], silence };
     const end = await this.presentOf(scope, parcel);
     const corrections = await this.correctionsOf(ctx, scope, parcel);
-    const now = end?.end === 'lost' ? await this.stock.countedSince(scope, parcel) : [];
-    const countedSince = stockOf(now.filter(({ returnId }) => returnId === null));
+    const countedSince = end?.end === 'lost' ? await this.stock.countedSince(scope, parcel) : [];
     return { end, corrections, countedSince, silence };
   }
 

@@ -1,16 +1,19 @@
-import { TRACKING_ERROR_CODES } from '@cod/shared';
+import { TRACKING_ERROR_CODES, type UndoneStockMove } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   contradictionOf,
   correctionBodyOf,
   correctionsOffered,
   needsReason,
+  undoneLinesOf,
 } from '../../dashboard/model/end-correction';
 import { goneSince } from '../../dashboard/model/parcel-view';
 
 const END = { id: '6', end: 'delivered', correction: 'free', mayBeLost: true } as const;
 const DRAFT = { to: 'on_the_way', reason: '', lostAt: '2026-12-28' } as const;
-const RETURNS = [{ id: '9', kind: 'undelivered', restock: 2, damaged: 1, missing: 0 }] as const;
+const RETURNS = [
+  { id: '9', kind: 'undelivered', restock: 2, damaged: 1, missing: 0, moves: [], countedSince: [] },
+] as const;
 
 describe('the dialog that corrects how a parcel ended', () => {
   it('offers every other end, and a loss only to a member who may mark one', () => {
@@ -46,6 +49,34 @@ describe('the dialog that corrects how a parcel ended', () => {
     expect(refused).toEqual({ returns: RETURNS, mayReverse: true });
     expect(correctionBodyOf(END, DRAFT, refused)).toMatchObject({ reverseReturnIds: ['9'] });
     expect(contradictionOf(TRACKING_ERROR_CODES.END_CHANGED, null)).toBeNull();
+  });
+});
+
+describe('what undoing the returns does to the stock', () => {
+  const units = (move: UndoneStockMove, quantity: number) => ({ name: 'Clock', move, quantity });
+
+  it('names each thing that moves, and what stays with its reason', () => {
+    const moves = [
+      units('off-shelf', 2),
+      units('back-on-shelf', 1),
+      units('off-damaged', 1),
+      units('no-longer-missing', 3),
+    ];
+    const countedSince = [{ name: 'Rug', bucket: 'damaged' }] as const;
+
+    expect(undoneLinesOf([{ moves, countedSince }])).toEqual([
+      { messageId: 'tracking.undo-off-shelf', name: 'Clock', count: 2 },
+      { messageId: 'tracking.undo-back-on-shelf', name: 'Clock', count: 1 },
+      { messageId: 'tracking.undo-off-damaged', name: 'Clock', count: 1 },
+      { messageId: 'tracking.undo-no-longer-missing', name: 'Clock', count: 3 },
+      { messageId: 'tracking.undo-damaged-stays', name: 'Rug' },
+    ]);
+  });
+
+  it('says only that everything stays when nothing moves', () => {
+    expect(undoneLinesOf([{ moves: [], countedSince: [{ name: 'Clock', bucket: 'shelf' }] }])).toEqual([
+      { messageId: 'tracking.undo-shelf-stays', name: 'Clock' },
+    ]);
   });
 });
 

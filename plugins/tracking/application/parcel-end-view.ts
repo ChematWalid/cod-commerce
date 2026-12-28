@@ -12,6 +12,7 @@ export function endViewOf(
   return {
     id: end.id,
     end: end.end,
+    stageBefore: end.stageBefore,
     endedAt: end.endedAt.toISOString(),
     source: end.source,
     reason: end.reason,

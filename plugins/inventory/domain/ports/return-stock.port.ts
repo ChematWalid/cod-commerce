@@ -15,8 +15,11 @@ export interface GoodsBack {
   readonly damagedCounts: number;
 }
 
+export type GoodsBackOfOrder = GoodsBack & Pick<StockedOrder, 'codOrderId'>;
+
 export interface GoodsBackBook {
   ofOrder(scope: TenantScope, order: StockedOrder): Promise<readonly GoodsBack[]>;
+  ofReturns(scope: TenantScope, storeId: string, returnIds: readonly string[]): Promise<readonly GoodsBackOfOrder[]>;
   reverse(scope: TenantScope, order: StockedOrder, returnId: string, at: Date): Promise<void>;
   add(scope: TenantScope, order: StockedOrder, goods: GoodsBack): Promise<void>;
 }

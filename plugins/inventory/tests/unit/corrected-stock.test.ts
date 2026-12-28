@@ -19,7 +19,10 @@ const putBack: GoodsMove = {
 };
 const taken = { journalledLost: 0, journalledLostFromShelf: 3, lostEndId: '600' };
 
-function correcting(counts: BucketCounts, { back = [returned], lost = {}, isCounted = true } = {}) {
+function correcting(
+  counts: BucketCounts,
+  { back = [returned], lost = {}, isCounted = true, damaged = { damagedQty: 1, mendedSinceCount: 0 } } = {},
+) {
   const left = [{ endId: '600', name: 'Kaftan', bucket: 'shelf' as const }];
   return new CorrectedStockService({
     orders: {
@@ -30,10 +33,13 @@ function correcting(counts: BucketCounts, { back = [returned], lost = {}, isCoun
       movesOf: () => Promise.resolve([putBack]),
       outOf: () => Promise.resolve(new Map([['42', { ...nothingOutOf([], PARCEL), ...lost }]])),
     },
-    back: { ofOrder: () => Promise.resolve(back) },
+    back: {
+      ofOrder: () => Promise.resolve(back),
+      ofReturns: () => Promise.resolve(back.map((row) => ({ ...row, codOrderId: '900' }))),
+    },
     items: {
       countsOf: () => Promise.resolve(counts),
-      damagedOf: () => Promise.resolve({ damagedQty: 1, mendedSinceCount: 0 }),
+      damagedOf: () => Promise.resolve(damaged),
     },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
     journal: { leftAsCounted: () => Promise.resolve(left) },
@@ -42,13 +48,41 @@ function correcting(counts: BucketCounts, { back = [returned], lost = {}, isCoun
 
 describe('what a corrected parcel end leaves as it was counted', () => {
   it.each([
-    ['nothing while nobody counted', { shelf: 0, damaged: 0 }, []],
-    ['a shelf counted since', { shelf: 1, damaged: 0 }, ['shelf']],
-    ['damaged units counted since', { shelf: 0, damaged: 1 }, ['damaged']],
-  ])('is, before a return is undone, %s', async (_case, counts, buckets) => {
-    const found = await correcting(counts).countedSince(scope, ORDER);
+    ['nothing while nobody counted', { shelf: 0, damaged: 0 }, ['off-shelf 2', 'off-damaged 1'], []],
+    ['a shelf counted since', { shelf: 1, damaged: 0 }, ['off-damaged 1'], ['shelf']],
+    ['damaged units counted since', { shelf: 0, damaged: 1 }, ['off-shelf 2'], ['damaged']],
+  ])('is, before a return is undone, %s, beside what moves', async (_case, counts, moved, buckets) => {
+    const [found, ...others] = await correcting(counts).undoing(scope, '5', ['80']);
 
-    expect(found).toEqual(buckets.map((bucket) => ({ returnId: '80', name: 'Kaftan', bucket })));
+    expect(others).toEqual([]);
+    expect(found?.returnId).toBe('80');
+    expect(found?.moves.map(({ move, quantity }) => `${move} ${String(quantity)}`)).toEqual([
+      ...moved,
+      'no-longer-missing 1',
+    ]);
+    expect(found?.countedSince).toEqual(buckets.map((bucket) => ({ name: 'Kaftan', bucket })));
+  });
+
+  it('takes the units of two returns from the same stock, one after the other', async () => {
+    const only = { shelfMoved: 0, damagedMoved: 2, missingQty: 0 };
+    const back = [
+      { ...returned, ...only, returnId: '81' },
+      { ...returned, ...only },
+    ];
+    const damaged = { damagedQty: 1, mendedSinceCount: 1 };
+    const found = await correcting({ shelf: 1, damaged: 0 }, { back, damaged }).undoing(scope, '5', ['80', '81']);
+
+    expect(found).toEqual([
+      {
+        returnId: '80',
+        moves: [
+          { name: 'Kaftan', move: 'off-shelf', quantity: 1 },
+          { name: 'Kaftan', move: 'off-damaged', quantity: 1 },
+        ],
+        countedSince: [],
+      },
+      { returnId: '81', moves: [], countedSince: [{ name: 'Kaftan', bucket: 'shelf' }] },
+    ]);
   });
 
   it('names the shelf a loss took units off, once it was counted since', async () => {
@@ -56,14 +90,14 @@ describe('what a corrected parcel end leaves as it was counted', () => {
 
     expect(await correcting({ shelf: 0, damaged: 0 }, lost).countedSince(scope, ORDER)).toEqual([]);
     expect(await correcting({ shelf: 1, damaged: 0 }, lost).countedSince(scope, ORDER)).toEqual([
-      { returnId: null, name: 'Kaftan', bucket: 'shelf' },
+      { name: 'Kaftan', bucket: 'shelf' },
     ]);
   });
 
   it('names nothing of a variant that is not counted now', async () => {
     const counts = { shelf: 1, damaged: 1 };
 
-    expect(await correcting(counts, { isCounted: false }).countedSince(scope, ORDER)).toEqual([]);
+    expect(await correcting(counts, { isCounted: false }).undoing(scope, '5', ['80'])).toEqual([]);
   });
 
   it('tells afterwards what the journal noted', async () => {

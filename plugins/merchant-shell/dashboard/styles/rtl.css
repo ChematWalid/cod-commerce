@@ -60,6 +60,16 @@ html[dir='rtl'] :is([data-slot='dialog-close'], [data-slot='sheet-close']) {
   inset-inline-end: 1rem;
 }
 
+/* The stock alert aligns its text to the physical left. */
+html[dir='rtl'] [data-slot='alert'] {
+  text-align: start;
+}
+
+/* The stock close button lies over the end of the title's row: the title wraps before it. */
+[data-slot='dialog-content']:has(> [data-slot='dialog-close']) [data-slot='dialog-title'] {
+  padding-inline-end: calc(var(--spacing) * 8);
+}
+
 /* Directional top-bar icons: the sidebar toggle draws the panel on the physical left, and Log out points to the
    physical right. Both follow the sidebar to the other side in RTL. */
 html[dir='rtl'] svg.lucide-panel-left,

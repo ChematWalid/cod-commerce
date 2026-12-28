@@ -1,4 +1,4 @@
-import type { CountedSince, TenantScope } from '@cod/shared';
+import type { CountedSince, TenantScope, UndoneStock } from '@cod/shared';
 
 export interface OrderOfStock {
   readonly codOrderId: string;
@@ -6,11 +6,14 @@ export interface OrderOfStock {
 }
 
 export interface CorrectedStock {
-  /** What undoing each return of the order, or the loss of its parcel (`returnId` null), would leave as counted now. */
-  countedSince(
+  /** What undoing the loss of the order's parcel would leave as counted now. */
+  countedSince(scope: TenantScope, order: OrderOfStock): Promise<readonly CountedSince[]>;
+  /** What undoing these returns, in this order, would do to the stock now. */
+  undoing(
     scope: TenantScope,
-    order: OrderOfStock,
-  ): Promise<readonly (CountedSince & { readonly returnId: string | null })[]>;
+    storeId: string,
+    returnIds: readonly string[],
+  ): Promise<readonly (UndoneStock & { readonly returnId: string })[]>;
   /** What corrections of the order's parcel ends did leave as counted. */
   leftAsCounted(
     scope: TenantScope,

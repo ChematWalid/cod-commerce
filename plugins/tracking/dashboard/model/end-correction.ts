@@ -4,9 +4,12 @@ import {
   type CorrectedParcelEnd,
   type CorrectParcelEndInput,
   CORRECTED_PARCEL_ENDS,
+  type CountedSince,
   dayOf,
   type ParcelEndView,
   TRACKING_ERROR_CODES,
+  type UndoneStock,
+  type UndoneStockMove,
 } from '@cod/shared';
 
 export interface Contradiction {
@@ -19,6 +22,30 @@ export function contradictionOf(code: string | undefined, body: unknown): Contra
   const { returns = [], mayReverse = false } = body as Partial<Contradiction>;
   return { returns, mayReverse };
 }
+
+const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {
+  'off-shelf': 'tracking.undo-off-shelf',
+  'back-on-shelf': 'tracking.undo-back-on-shelf',
+  'off-damaged': 'tracking.undo-off-damaged',
+  'no-longer-missing': 'tracking.undo-no-longer-missing',
+};
+
+const STAYS_IDS: Readonly<Record<CountedSince['bucket'], string>> = {
+  shelf: 'tracking.undo-shelf-stays',
+  damaged: 'tracking.undo-damaged-stays',
+};
+
+export interface UndoneLine {
+  readonly messageId: string;
+  readonly name: string;
+  readonly count?: number;
+}
+
+export const undoneLinesOf = (returns: readonly UndoneStock[]): UndoneLine[] =>
+  returns.flatMap(({ moves, countedSince }) => [
+    ...moves.map(({ name, move, quantity }) => ({ messageId: MOVE_IDS[move], name, count: quantity })),
+    ...countedSince.map(({ name, bucket }) => ({ messageId: STAYS_IDS[bucket], name })),
+  ]);
 
 export interface CorrectionDraft {
   readonly to: CorrectedParcelEnd;

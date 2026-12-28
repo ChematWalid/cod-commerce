@@ -15,7 +15,7 @@ import type {
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
 import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
-import type { CorrectedStock, OrderOfStock } from '../domain/ports/corrected-stock.port';
+import type { CorrectedStock } from '../domain/ports/corrected-stock.port';
 import type { RecordedEnd } from '../domain/ports/parcel-ends.port';
 import type { EndCorrection } from './end-correction';
 import type { RecordedEnds } from './recorded-ends';
@@ -30,7 +30,7 @@ export interface CorrectParcelEndPorts {
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
   readonly corrections: Pick<EndCorrection, 'correct'>;
-  readonly stock: Pick<CorrectedStock, 'countedSince'>;
+  readonly stock: Pick<CorrectedStock, 'undoing'>;
   readonly silence: { daysOf(scope: TenantScope): Promise<number> };
   readonly now: () => Date;
 }
@@ -54,7 +54,7 @@ export class CorrectParcelEndService {
       const contradicted = await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to });
       const ids = contradicted.map(({ id }) => id);
       if (!areSame(ids, reverseReturnIds)) {
-        throw new ReturnsContradictedError(await this.withCounts(tx, parcel, contradicted));
+        throw new ReturnsContradictedError(await this.withStock(tx, storeId, contradicted));
       }
       const status = null;
       const said = {
@@ -70,18 +70,21 @@ export class CorrectParcelEndService {
     });
   }
 
-  private async withCounts(
+  private async withStock(
     tx: TenantScope,
-    { codOrderId, storeId }: OrderOfStock,
+    storeId: string,
     returns: readonly UndoneReturn[],
   ): Promise<readonly ContradictedReturn[]> {
-    const counted = await this.ports.stock.countedSince(tx, { codOrderId, storeId });
-    return returns.map((undone) => ({
-      ...undone,
-      countedSince: counted
-        .filter(({ returnId }) => returnId === undone.id)
-        .map(({ name, bucket }) => ({ name, bucket })),
-    }));
+    const ids = returns.map(({ id }) => id);
+    const stock = await this.ports.stock.undoing(tx, storeId, ids);
+    return returns.map((undone) => {
+      const own = stock.filter(({ returnId }) => returnId === undone.id);
+      return {
+        ...undone,
+        moves: own.flatMap(({ moves }) => moves),
+        countedSince: own.flatMap(({ countedSince }) => countedSince),
+      };
+    });
   }
 
   private async locked(tx: TenantScope, { codOrderId, endId, to }: AskedCorrection) {

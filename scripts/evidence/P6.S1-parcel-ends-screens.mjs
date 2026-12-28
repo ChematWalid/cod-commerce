@@ -71,7 +71,8 @@ async function carrierWord(page) {
 async function countedSince(page) {
   const dialog = await openCorrection(page, 'asked', 'tracking.correct-delivered');
   await button(dialog, 'tracking.correct-save').click();
-  await shown(byTestId(dialog, 'tracking-undone'), t('tracking.counted-since'));
+  const stays = t('tracking.undo-shelf-stays').replace('{name}', '');
+  await visible(byTestId(dialog, 'tracking-undone').getByText(stays)).waitFor();
   await button(dialog, 'tracking.correct-undo-save').waitFor();
   await snap(page, 'counted-since');
 }

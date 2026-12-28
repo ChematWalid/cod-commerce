@@ -268,8 +268,36 @@ msgid "tracking.undo-returns-refused"
 msgstr "Returns of these goods were already processed. Someone who can undo returns has to do this:"
 
 #. js-lingui-explicit-id
-msgid "tracking.undo-return"
-msgstr "{restock} off the shelf, {damaged} off damaged, {missing} no longer missing"
+msgid "tracking.undo-off-shelf"
+msgstr "{name}: {count, plural, one {# unit comes} other {# units come}} off the shelf."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-back-on-shelf"
+msgstr "{name}: {count, plural, one {# unit goes} other {# units go}} back on the shelf."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-off-damaged"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as damaged."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-longer-missing"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as missing."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-shelf-stays"
+msgstr "{name}: the shelf was counted since, so its number stays."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-damaged-stays"
+msgstr "{name}: the damaged units were counted since, so their number stays."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-stock"
+msgstr "The stock does not change."
+
+#. js-lingui-explicit-id
+msgid "tracking.step-skipped"
+msgstr "(not reached)"
 
 #. js-lingui-explicit-id
 msgid "tracking.counted-since"

@@ -16,6 +16,7 @@ export interface StockNow {
 export interface Reversal {
   readonly movements: readonly Movement[];
   readonly mendedTaken: number;
+  readonly stockAfter: StockNow;
 }
 
 const REASON = 'return_reversed';
@@ -44,5 +45,6 @@ export function movementsOfReversal(moved: ReturnMoves, { damagedQty, mendedSinc
     ...(isDamagedCounted && moved.damagedMoved > 0 ? [leftAlone(REASON, 'damaged')] : []),
     ...[damaged, missing].filter(isMoved),
   ];
-  return { movements, mendedTaken };
+  const stockAfter = { damagedQty: damagedQty - offDamaged, mendedSinceCount: mendedSinceCount - mendedTaken, counts };
+  return { movements, mendedTaken, stockAfter };
 }

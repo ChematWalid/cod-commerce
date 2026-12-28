@@ -15,6 +15,10 @@ export class RegisteredCorrectedStock implements CorrectedStock, CorrectedStockR
     return (await this.stock?.countedSince(scope, order)) ?? [];
   }
 
+  async undoing(scope: TenantScope, storeId: string, returnIds: readonly string[]) {
+    return (await this.stock?.undoing(scope, storeId, returnIds)) ?? [];
+  }
+
   async leftAsCounted(scope: TenantScope, order: OrderOfStock) {
     return (await this.stock?.leftAsCounted(scope, order)) ?? [];
   }

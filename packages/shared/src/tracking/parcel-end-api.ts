@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ReturnKind } from '../events/return-processed';
 import { idSchema } from '../ids/id-schema';
+import type { TrackingStatus } from '../statuses/tracking-statuses';
 import { CORRECTED_PARCEL_ENDS, type CorrectedParcelEnd, type ParcelEnd, type ParcelEventSource } from './parcel-event';
 
 const RETURNS_REVERSED_MAX = 50;
@@ -51,9 +52,22 @@ export interface UndoneReturn {
   readonly missing: number;
 }
 
-export interface ContradictedReturn extends UndoneReturn {
+export type UndoneStockMove = 'off-shelf' | 'back-on-shelf' | 'off-damaged' | 'no-longer-missing';
+
+/** Units of one item that undoing a return would move now. */
+export interface UndoneUnits {
+  readonly name: string;
+  readonly move: UndoneStockMove;
+  readonly quantity: number;
+}
+
+/** What undoing a return would do to the stock now: the units it moves, and the counts it leaves. */
+export interface UndoneStock {
+  readonly moves: readonly UndoneUnits[];
   readonly countedSince: readonly CountedSince[];
 }
+
+export type ContradictedReturn = UndoneReturn & UndoneStock;
 
 /** What a member may do about a recorded end: correct it, correct it with a reason, or nothing. */
 export type EndCorrectionRight = 'free' | 'with-reason';
@@ -62,6 +76,7 @@ export type EndCorrectionRight = 'free' | 'with-reason';
 export interface ParcelEndView {
   readonly id: string;
   readonly end: ParcelEnd;
+  readonly stageBefore: TrackingStatus;
   readonly endedAt: string;
   readonly source: ParcelEventSource;
   readonly reason: string | null;

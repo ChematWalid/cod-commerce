@@ -5,8 +5,8 @@ import { Link } from '@tanstack/react-router';
 import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
-import { durationOf, stepOf, STEPS } from '../model/parcel-view';
-import { DELIVERY_TYPE_LABEL_IDS } from '../model/statuses';
+import { durationOf, stepsOf } from '../model/parcel-view';
+import { DELIVERY_TYPE_LABEL_IDS, DOT_CLASSES } from '../model/statuses';
 import { StatusBadge, When } from './atoms';
 import { CorrectionList, EndNotice, GoneNotice, RepeatedEndNotice } from './end-story';
 import { ProductsCell, ShipmentCell, StatusCell, TotalCell } from './parcel-cells';
@@ -25,15 +25,16 @@ const SOURCE_IDS = {
 /** Where the parcel is on its way; the step it is on is announced as current. */
 function Stepper({ detail }: { readonly detail: TrackingDetail }): ReactNode {
   const { i18n } = useLingui();
-  if (detail.trackingStatus === null) return null;
-  const current = stepOf(detail.trackingStatus);
+  const steps = stepsOf(detail);
+  if (steps.length === 0) return null;
   return (
     <ol aria-label={i18n._('tracking.progress')} className="grid grid-cols-4 gap-1">
-      {STEPS.map((labelId, step) => (
-        <li key={labelId} aria-current={step === current ? 'step' : undefined} className="grid content-start gap-1">
-          <span aria-hidden="true" className={`h-1 rounded-full ${step <= current ? 'bg-brand' : 'bg-muted'}`} />
-          <span className={`text-xs ${step === current ? 'font-medium' : 'text-muted-foreground'}`}>
+      {steps.map(({ labelId, tone, isCurrent, isSkipped }) => (
+        <li key={labelId} aria-current={isCurrent ? 'step' : undefined} className="grid content-start gap-1">
+          <span aria-hidden="true" className={`h-1 rounded-full ${tone === null ? 'bg-muted' : DOT_CLASSES[tone]}`} />
+          <span className={`text-xs ${isCurrent ? 'font-medium' : 'text-muted-foreground'}`}>
             {i18n._(labelId)}
+            {isSkipped && <span className="sr-only"> {i18n._('tracking.step-skipped')}</span>}
           </span>
         </li>
       ))}

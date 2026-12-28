@@ -12,8 +12,12 @@ const ACCOUNT = `Ends ${runId}`;
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const COUNTED = [{ name: 'Linen shirt', bucket: 'shelf' }];
+const MOVES = [{ name: 'Linen shirt', move: 'off-damaged', quantity: 1 }];
 const RETURNS = [
-  { id: '9007199254740897', kind: 'undelivered', restock: 3, damaged: 1, missing: 0, countedSince: COUNTED },
+  {
+    ...{ id: '9007199254740897', kind: 'undelivered', restock: 3, damaged: 1, missing: 0 },
+    ...{ moves: MOVES, countedSince: COUNTED },
+  },
 ];
 
 async function shootBoth(page: Page, name: string): Promise<void> {
@@ -27,14 +31,14 @@ const WORDS = {
   en: {
     ...{ lost: 'Mark lost', reason: 'What happened to it?', correct: 'Correct how it ended', what: 'What happened' },
     ...{ moving: 'Still on its way', delivered: 'It was delivered', save: 'Save the correction' },
-    ...{ counted: 'Counted since, not changed:', from: 'correcting it here is possible from' },
-    ...{ undo: '3 off the shelf, 1 off damaged', agree: 'Undo the returns and save', history: 'History' },
+    ...{ counted: 'the shelf was counted since, so its number stays.', from: 'correcting it here is possible from' },
+    ...{ undo: '1 unit is no longer counted as damaged.', agree: 'Undo the returns and save', history: 'History' },
   },
   ar: {
     ...{ lost: 'تسجيل كمفقود', reason: 'ماذا حدث له؟', correct: 'تصحيح النهاية', what: 'ما الذي حدث' },
     ...{ moving: 'ما زال في الطريق', delivered: 'تم توصيله', save: 'حفظ التصحيح' },
-    ...{ counted: 'جُرد بعد ذلك، لم يتغيّر:', from: 'فيمكن تصحيحها هنا' },
-    ...{ undo: '3 من الرف، 1 من التالف', agree: 'إلغاء المرتجعات والحفظ', history: 'السجل' },
+    ...{ counted: 'جُرد الرف بعد ذلك، فيبقى عدده كما هو.', from: 'فيمكن تصحيحها هنا' },
+    ...{ undo: 'تُخصم قطعة واحدة من التالف.', agree: 'إلغاء المرتجعات والحفظ', history: 'السجل' },
   },
 } as const;
 
@@ -124,7 +128,14 @@ describe('how a parcel ended', () => {
       await page.route(`**/orders/tracking/${id}`, async (route) => {
         const response = await route.fetch();
         const end = {
-          ...{ id: '6', end: 'returned', endedAt: new Date().toISOString(), source: 'carrier', reason: null },
+          ...{
+            id: '6',
+            end: 'returned',
+            stageBefore: 'in-transit',
+            endedAt: new Date().toISOString(),
+            source: 'carrier',
+            reason: null,
+          },
           ...{ isDisputed: true, correction: 'free', mayBeLost: true },
           ...{ correctableFrom: null, countedSince: [] },
         };
@@ -194,7 +205,14 @@ describe('how a parcel ended', () => {
       await page.route(`**/orders/tracking/${id}`, async (route) => {
         const response = await route.fetch();
         const end = {
-          ...{ id: '6', end: 'delivered', endedAt: new Date().toISOString(), source: 'carrier', reason: null },
+          ...{
+            id: '6',
+            end: 'delivered',
+            stageBefore: 'in-transit',
+            endedAt: new Date().toISOString(),
+            source: 'carrier',
+            reason: null,
+          },
           ...{ isDisputed: false, correction: null, mayBeLost: false, countedSince: [], ...shown },
         };
         await route.fulfill({ response, json: { ...((await response.json()) as object), end, canMarkLost: false } });
@@ -218,7 +236,14 @@ describe('how a parcel ended', () => {
     await page.route(`**/orders/tracking/${id}`, async (route) => {
       const response = await route.fetch();
       const end = {
-        ...{ id: '6', end: 'returned', endedAt: new Date().toISOString(), source: 'staff', reason: null },
+        ...{
+          id: '6',
+          end: 'returned',
+          stageBefore: 'in-transit',
+          endedAt: new Date().toISOString(),
+          source: 'staff',
+          reason: null,
+        },
         ...{ isDisputed: false, correction: 'free', correctableFrom: null, mayBeLost: true, countedSince: [] },
       };
       await route.fulfill({ response, json: { ...((await response.json()) as object), end } });

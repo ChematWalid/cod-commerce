@@ -1,5 +1,5 @@
 import { Modal, SelectField, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type CorrectedParcelEnd, isolateLtr, TRACKING_ROUTES, type TrackingDetail } from '@cod/shared';
+import { type CorrectedParcelEnd, isolateLtr, isolateName, TRACKING_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription } from '@vendure/dashboard';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
@@ -10,6 +10,7 @@ import {
   type CorrectionDraft,
   correctionsOffered,
   needsReason,
+  undoneLinesOf,
 } from '../model/end-correction';
 import { closesEndDialog, contradictionIn } from '../model/errors';
 import { useTrackingWrite } from '../queries';
@@ -84,18 +85,20 @@ const WHAT_HAPPENED: Readonly<Record<CorrectedParcelEnd, string>> = {
 
 function Undone({ contradiction }: { readonly contradiction: Contradiction }): ReactNode {
   const { i18n } = useLingui();
+  const lines = undoneLinesOf(contradiction.returns);
   return (
     <Alert variant="destructive" data-testid="tracking-undone">
       <AlertDescription className="grid gap-2">
         <p>{i18n._(contradiction.mayReverse ? 'tracking.undo-returns' : 'tracking.undo-returns-refused')}</p>
-        <ul className="list-disc ps-4">
-          {contradiction.returns.map(({ id, restock, damaged, missing, countedSince }) => (
-            <li key={id}>
-              {i18n._('tracking.undo-return', { restock, damaged, missing })}
-              <CountedSinceList counted={countedSince} />
-            </li>
-          ))}
-        </ul>
+        {lines.length === 0 ? (
+          <p>{i18n._('tracking.undo-no-stock')}</p>
+        ) : (
+          <ul className="list-disc ps-4">
+            {lines.map(({ messageId, name, count }, index) => (
+              <li key={`${messageId}-${String(index)}`}>{i18n._(messageId, { name: isolateName(name), count })}</li>
+            ))}
+          </ul>
+        )}
       </AlertDescription>
     </Alert>
   );

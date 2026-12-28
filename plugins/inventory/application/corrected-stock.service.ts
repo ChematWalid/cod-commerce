@@ -1,11 +1,11 @@
-import type { TenantScope } from '@cod/shared';
+import type { TenantScope, UndoneStock } from '@cod/shared';
 import type { DispatchedParcel, GoodsOut } from '../domain/goods-out';
 import { lossOf } from '../domain/lost-goods';
-import { isLeftAlone, type StockBucket } from '../domain/movement-types';
 import type { CountedBucket, DamagedGoods, ItemRef } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
-import { movementsOfReversal } from '../domain/return-reversal';
+import { movementsOfReversal, type StockNow } from '../domain/return-reversal';
+import { undoneStockOf } from '../domain/undone-stock';
 import { type CountedPorts, countsNow } from './counts-now';
 
 export interface CountedStock {
@@ -21,7 +21,7 @@ export interface OrderInSight {
 export interface CorrectedStockPorts extends CountedPorts {
   readonly orders: OrderInSight;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf'>;
-  readonly back: Pick<GoodsBackBook, 'ofOrder'>;
+  readonly back: Pick<GoodsBackBook, 'ofOrder' | 'ofReturns'>;
   readonly items: CountedPorts['items'] & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
   readonly journal: {
     leftAsCounted(
@@ -31,7 +31,9 @@ export interface CorrectedStockPorts extends CountedPorts {
   };
 }
 
-const isCounted = (bucket: StockBucket): bucket is CountedBucket => bucket !== 'carrier';
+const itemOf = (storeId: string, variantId: string, names: ReadonlyMap<string, string | null>): ItemRef => ({
+  ...{ storeId, variantId, name: names.get(variantId) ?? '', sku: '' },
+});
 
 export class CorrectedStockService {
   constructor(private readonly ports: CorrectedStockPorts) {}
@@ -40,30 +42,44 @@ export class CorrectedStockService {
     return this.ports.journal.leftAsCounted(scope, order);
   }
 
-  async countedSince(
-    scope: TenantScope,
-    order: StockedOrder,
-  ): Promise<readonly (CountedStock & { readonly returnId: string | null })[]> {
-    const names = await this.ports.orders.namesOf(scope, order);
-    const itemOf = (variantId: string): ItemRef => ({
-      ...{ storeId: order.storeId, variantId, name: names.get(variantId) ?? '', sku: '' },
-    });
-    const back = await this.ports.back.ofOrder(scope, order);
-    const ofReturns = await Promise.all(back.map((row) => this.ofReturn(scope, itemOf(row.variantId), row)));
+  async countedSince(scope: TenantScope, order: StockedOrder): Promise<readonly CountedStock[]> {
     const lost = [...(await this.ports.goods.outOf(scope, order))].filter(([, goods]) => goods.lostEndId !== null);
-    const ofLoss = await Promise.all(
-      lost.map(([variantId, goods]) => this.ofLoss(scope, order, { item: itemOf(variantId), goods, back })),
+    if (lost.length === 0) return [];
+    const names = await this.ports.orders.namesOf(scope, order);
+    const back = await this.ports.back.ofOrder(scope, order);
+    const left = await Promise.all(
+      lost.map(([variantId, goods]) =>
+        this.ofLoss(scope, order, { item: itemOf(order.storeId, variantId, names), goods, back }),
+      ),
     );
-    return [...ofReturns, ...ofLoss].flat();
+    return left.flat();
   }
 
-  private async ofReturn(scope: TenantScope, item: ItemRef, row: GoodsBack) {
+  async undoing(
+    scope: TenantScope,
+    storeId: string,
+    returnIds: readonly string[],
+  ): Promise<readonly (UndoneStock & { readonly returnId: string })[]> {
+    const rows = await this.ports.back.ofReturns(scope, storeId, returnIds);
+    const stock = new Map<string, StockNow | null>();
+    const undone: (UndoneStock & { readonly returnId: string })[] = [];
+    for (const returnId of returnIds) {
+      for (const row of rows.filter((moved) => moved.returnId === returnId)) {
+        const names = await this.ports.orders.namesOf(scope, { codOrderId: row.codOrderId, storeId });
+        const item = itemOf(storeId, row.variantId, names);
+        const before = stock.has(row.variantId) ? stock.get(row.variantId) : await this.stockNow(scope, item);
+        if (before === null || before === undefined) continue;
+        const { movements, stockAfter } = movementsOfReversal(row, before);
+        stock.set(row.variantId, stockAfter);
+        undone.push({ returnId, ...undoneStockOf(item.name, movements) });
+      }
+    }
+    return undone;
+  }
+
+  private async stockNow(scope: TenantScope, item: ItemRef): Promise<StockNow | null> {
     const counts = await countsNow(this.ports, scope, item);
-    if (counts === null) return [];
-    const damaged = await this.ports.items.damagedOf(scope, item);
-    return movementsOfReversal(row, { ...damaged, counts })
-      .movements.filter(isLeftAlone)
-      .flatMap(({ bucket }) => (isCounted(bucket) ? [{ returnId: row.returnId, name: item.name, bucket }] : []));
+    return counts === null ? null : { ...(await this.ports.items.damagedOf(scope, item)), counts };
   }
 
   private async ofLoss(
@@ -77,6 +93,6 @@ export class CorrectedStockService {
     const counts = await countsNow(this.ports, scope, item);
     const ofVariant = back.filter((row) => row.variantId === variantId);
     const { isShelfLeftAlone } = lossOf(goods, { moves, back: ofVariant, parcel, lostEndId: null, counts });
-    return isShelfLeftAlone ? [{ returnId: null, name, bucket: 'shelf' } as const] : [];
+    return isShelfLeftAlone ? [{ name, bucket: 'shelf' } as const] : [];
   }
 }

@@ -78,7 +78,7 @@ export interface Known {
   readonly history?: readonly ParcelHistoryRow[];
   readonly contradicted?: readonly UndoneReturn[];
   readonly silenceDays?: number;
-  readonly countedSince?: Awaited<ReturnType<CorrectedStock['countedSince']>>;
+  readonly undoing?: Awaited<ReturnType<CorrectedStock['undoing']>>;
 }
 
 type Written = Record<string, unknown>;
@@ -180,7 +180,7 @@ export function eventWorld(known: Known = {}) {
     actions: { hasOpenChange: () => Promise.resolve(known.isAsked ?? false) },
     signals: { applying: (_ref, work) => work() },
   });
-  const stock = { countedSince: () => Promise.resolve(known.countedSince ?? []) };
+  const stock = { undoing: () => Promise.resolve(known.undoing ?? []) };
   const silence = { daysOf: () => Promise.resolve(known.silenceDays ?? 14) };
   const correcting = new CorrectParcelEndService({
     ...{ silence, stock, transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },

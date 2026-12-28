@@ -268,8 +268,36 @@ msgid "tracking.undo-returns-refused"
 msgstr "تمت معالجة مرتجعات لهذه السلع. يجب أن يقوم بهذا من يملك صلاحية التراجع عن المرتجعات:"
 
 #. js-lingui-explicit-id
-msgid "tracking.undo-return"
-msgstr "{restock} من الرف، {damaged} من التالف، {missing} لم تعد ناقصة"
+msgid "tracking.undo-off-shelf"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الرف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-back-on-shelf"
+msgstr "{name}: {count, plural, zero {لا تعود أي قطعة} one {تعود قطعة واحدة} two {تعود قطعتان} few {تعود # قطع} many {تعود # قطعة} other {تعود # قطعة}} إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-off-damaged"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من التالف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-longer-missing"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الناقص."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-shelf-stays"
+msgstr "{name}: جُرد الرف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-damaged-stays"
+msgstr "{name}: جُرد التالف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-stock"
+msgstr "لا يتغيّر المخزون."
+
+#. js-lingui-explicit-id
+msgid "tracking.step-skipped"
+msgstr "(لم يصل إليها)"
 
 #. js-lingui-explicit-id
 msgid "tracking.counted-since"
