@@ -22,11 +22,11 @@ async function codeOf(response: Response): Promise<string | undefined> {
   return typeof code === 'string' ? code : undefined;
 }
 
-function headersOf(token: string | null, method: string, idempotencyKey: string | undefined): Record<string, string> {
-  const headers: Record<string, string> = { accept: 'application/json' };
-  if (token !== null) headers['vendure-token'] = token;
-  if (method !== 'GET') headers['content-type'] = 'application/json';
-  if (idempotencyKey !== undefined) headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
+function headersOf(token: string | null, method: string, idempotencyKey: string | undefined): Headers {
+  const headers = new Headers({ accept: 'application/json' });
+  if (token !== null) headers.set('vendure-token', token);
+  if (method !== 'GET') headers.set('content-type', 'application/json');
+  if (idempotencyKey !== undefined) headers.set(IDEMPOTENCY_KEY_HEADER, idempotencyKey);
   return headers;
 }
 
