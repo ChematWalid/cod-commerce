@@ -28,8 +28,8 @@ describe('expandRolePermissions', () => {
     ]);
   });
 
-  it('gives all 26 keys for Orders at Full', () => {
-    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(26);
+  it('gives all 27 keys for Orders at Full', () => {
+    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(27);
   });
 
   it('gives nothing for Orders at None', () => {

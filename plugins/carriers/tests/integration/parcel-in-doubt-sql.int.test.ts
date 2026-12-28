@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { ParcelRecord } from '../../domain/parcel';
+import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../../domain/unanswered';
+import { parcelInDoubtSql, parcelNotAdoptedSql, parcelUnsettledSql } from '../../infrastructure/parcel-in-doubt.sql';
+import { ParcelRepository } from '../../infrastructure/parcel.repository';
+import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { dispatchKit, dispatchSuite } from './dispatch-kit';
+
+const suite = dispatchSuite(1032);
+const kit = dispatchKit(suite);
+
+const UNKNOWN = `state = 'failed', "callStartedAt" = now()`;
+const CASES: Readonly<Record<string, readonly string[]>> = {
+  'nobody knows': [UNKNOWN],
+  'no call was started': [`state = 'failed'`],
+  'it is on its way': [`"callStartedAt" = now()`],
+  'it has a number': [`${UNKNOWN}, "trackingNumber" = 'T-1'`],
+  'it was found': [`${UNKNOWN}, "foundNumber" = 'T-1'`],
+  'it was never sent': [`${UNKNOWN}, "neverSentAt" = now(), "neverSentBy" = 'member'`],
+  'it was found after "never sent"': [
+    `${UNKNOWN}, "foundNumber" = 'T-1', "neverSentAt" = now(), "neverSentBy" = 'member'`,
+  ],
+  'a later parcel has its reference': [UNKNOWN, `state = 'failed'`],
+  'a later parcel has another reference': [UNKNOWN, `state = 'failed', reference = reference || '-2'`],
+};
+
+describe(
+  'the SQL of a parcel in doubt and its twin for rows already read (D6144)',
+  { timeout: TEST_TIMEOUT_MS },
+  () => {
+    it.each(Object.entries(CASES))('agree when %s', async (_name, changes) => {
+      const order = await kit.confirmed();
+      const accountId = await kit.account('finds');
+      for (const change of changes) {
+        const id = await kit.parcel(order, accountId);
+        await kit.api().sql(`UPDATE parcel SET ${change} WHERE id = $1`, [id]);
+      }
+      const scope = await kit.api().scopeOf(suite.fixtures.a);
+      const rows = await suite.app.get(ParcelRepository).ofOrders(scope, [order.codOrderId]);
+      const chosenBy = async (predicate: (parcel: string) => string) =>
+        (
+          await kit
+            .api()
+            .sql<{ id: string }>(
+              `SELECT id::text AS id FROM parcel WHERE "codOrderId" = $1 AND ${predicate('"parcel"')} ORDER BY id DESC`,
+              [order.codOrderId],
+            )
+        ).map(({ id }) => id);
+      const idsOf = (parcels: readonly ParcelRecord[]) => parcels.map(({ id }) => id);
+      expect(await chosenBy(parcelInDoubtSql)).toEqual(idsOf(inDoubtOf(rows)));
+      expect(await chosenBy(parcelNotAdoptedSql)).toEqual(idsOf(notAdoptedOf(rows)));
+      expect(await chosenBy(parcelUnsettledSql)).toEqual(idsOf(holdingUnitsOf(rows)));
+    });
+
+    it('says nothing of a parcel of another business', async () => {
+      const order = await kit.confirmed();
+      const id = await kit.parcel(order, await kit.account('finds'));
+      await kit.api().sql(`UPDATE parcel SET ${UNKNOWN} WHERE id = $1`, [id]);
+      const parcels = suite.app.get(ParcelRepository);
+
+      const answers = [];
+      for (const business of [suite.fixtures.a, suite.fixtures.b]) {
+        answers.push(await parcels.hasInDoubt(await kit.api().scopeOf(business), order.codOrderId));
+      }
+
+      expect(answers).toEqual([true, false]);
+    });
+  },
+);

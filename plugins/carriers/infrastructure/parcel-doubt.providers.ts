@@ -1,0 +1,160 @@
+import { ProductParcelFactsReader } from '@cod/plugin-catalog';
+import { CodOrderDispatchReader, OrderStockReader } from '@cod/plugin-order-intake';
+import {
+  ActionStores,
+  administratorIdOf,
+  ORDER_TIMELINE_WRITER,
+  type OrderTimelineWriter,
+  SettingsActivityAdapter,
+} from '@cod/plugin-order-ops';
+import { requestContextOf } from '@cod/plugin-tenancy';
+import { ACTIVITY_ACTIONS, type DoubtAnswer, ORDER_ACTIVITY_FIELDS, toSnowflake } from '@cod/shared';
+import type { Provider } from '@nestjs/common';
+import { AdministratorService, type RequestContext } from '@vendure/core';
+import { CARRIERS_PERMISSIONS } from '../api/permissions';
+import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { DoubtSettlement } from '../application/doubt-settlement';
+import { ParcelDoubtViews } from '../application/parcel-doubt-views';
+import { ParcelSteps } from '../application/parcel-steps';
+import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
+import { SentVersion } from '../application/sent-version';
+import { SettleDoubtService } from '../application/settle-doubt.service';
+import type { DoubtJournal, ShortItems } from '../domain/ports/doubt.port';
+import { CarrierAccountRepository } from './carrier-account.repository';
+import { carrierSignals } from './carriers.signals';
+import { OutboxDispatchAnnouncer } from './dispatch-announcer';
+import { OrderOpsFulfilments } from './order-fulfilments.adapter';
+import { isTrackingNumberTaken, ParcelRepository } from './parcel.repository';
+import { TenantScopedTransactions } from './tenant-scoped-transactions';
+
+const now = (): Date => new Date();
+
+const FIELD_OF: Readonly<Record<DoubtAnswer, (typeof ORDER_ACTIVITY_FIELDS)[number]>> = {
+  neverSent: 'parcelNeverSent',
+  carrierHasIt: 'parcelAtCarrier',
+};
+
+const journalOf = (
+  timeline: OrderTimelineWriter,
+  activity: SettingsActivityAdapter,
+  administrators: AdministratorService,
+): DoubtJournal => ({
+  answered: async (scope, { codOrderId, storeId }, answer) => {
+    const ctx = requestContextOf(scope);
+    if (ctx === undefined) throw new Error('A member answers for a parcel through a request');
+    const changedFields = [FIELD_OF[answer]];
+    await timeline.append(scope, {
+      codOrderId,
+      storeId,
+      kind: 'edit',
+      actorKind: 'staff',
+      actorId: await administratorIdOf(administrators, ctx),
+      payload: { changedFields },
+    });
+    await activity.recordOrder(scope, {
+      action: ACTIVITY_ACTIONS.ORDER_UPDATED,
+      summary: answer === 'neverSent' ? 'Parcel said never sent' : 'Parcel said at the carrier',
+      storeId,
+      diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields },
+    });
+  },
+});
+
+const shortItemsOf = (stock: OrderStockReader): ShortItems => ({
+  of: async (scope, codOrderId) => {
+    const lines = await stock.of(scope, [codOrderId]);
+    return new Set(lines.filter(({ canLeave }) => !canLeave).map(({ variantId }) => variantId));
+  },
+});
+
+const STEPS: Provider = {
+  provide: ParcelSteps,
+  useFactory: (
+    transactions: TenantScopedTransactions,
+    parcels: ParcelRepository,
+    fulfilments: OrderOpsFulfilments,
+    announcer: OutboxDispatchAnnouncer,
+  ) => new ParcelSteps({ transactions, parcels, fulfilments, announcer, now }),
+  inject: [TenantScopedTransactions, ParcelRepository, OrderOpsFulfilments, OutboxDispatchAnnouncer],
+};
+
+const DOUBTS: Provider = {
+  provide: DoubtSettlement,
+  useFactory: (steps: ParcelSteps, parcels: ParcelRepository, accounts: CarrierAccountRepository) =>
+    new DoubtSettlement({ steps, parcels, accounts }),
+  inject: [ParcelSteps, ParcelRepository, CarrierAccountRepository],
+};
+
+const VERSION: Provider = {
+  provide: SentVersion,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    parcels: ParcelRepository,
+    accounts: CarrierAccountRepository,
+    orders: CodOrderDispatchReader,
+    products: ProductParcelFactsReader,
+    returnedGoods: RegisteredReturnedGoods,
+    adapters: CarrierAdapterRegistry,
+  ) => new SentVersion({ parcels, accounts, orders, products, returnedGoods, adapters }),
+  inject: [
+    ParcelRepository,
+    CarrierAccountRepository,
+    CodOrderDispatchReader,
+    ProductParcelFactsReader,
+    RegisteredReturnedGoods,
+    CarrierAdapterRegistry,
+  ],
+};
+
+const VIEWS: Provider = {
+  provide: ParcelDoubtViews,
+  useFactory: (accounts: CarrierAccountRepository, adapters: CarrierAdapterRegistry, units: OrderOpsFulfilments) =>
+    new ParcelDoubtViews({ accounts, adapters, units, now }),
+  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments],
+};
+
+type SettleDeps = [
+  ActionStores,
+  CodOrderDispatchReader,
+  ParcelRepository,
+  CarrierAccountRepository,
+  CarrierAdapterRegistry,
+  DoubtSettlement,
+  ParcelDoubtViews,
+  SentVersion,
+  OrderStockReader,
+  OrderTimelineWriter,
+  SettingsActivityAdapter,
+  AdministratorService,
+];
+
+const SETTLE: Provider = {
+  provide: SettleDoubtService,
+  useFactory: (...deps: SettleDeps) => {
+    const [stores, orders, parcels, accounts, adapters, doubts, views, version, stock, ...journal] = deps;
+    return new SettleDoubtService<RequestContext>({
+      reach: { run: (ctx, work) => stores.run(ctx, CARRIERS_PERMISSIONS.settleDoubt, work) },
+      ...{ orders, parcels, accounts, adapters, doubts, views, version },
+      journal: journalOf(...journal),
+      shortItems: shortItemsOf(stock),
+      signals: carrierSignals,
+      isNumberTaken: isTrackingNumberTaken,
+    });
+  },
+  inject: [
+    ActionStores,
+    CodOrderDispatchReader,
+    ParcelRepository,
+    CarrierAccountRepository,
+    CarrierAdapterRegistry,
+    DoubtSettlement,
+    ParcelDoubtViews,
+    SentVersion,
+    OrderStockReader,
+    ORDER_TIMELINE_WRITER,
+    SettingsActivityAdapter,
+    AdministratorService,
+  ],
+};
+
+export const PARCEL_DOUBT_PROVIDERS: Provider[] = [STEPS, DOUBTS, VERSION, VIEWS, SETTLE];

@@ -22,6 +22,8 @@
     "order-ops-restore-lines-cancelled": "The order cannot be restored: its lines were cancelled.",
     "order-ops-restore-offer-limit": "The order cannot be restored: one of its offers or codes has reached its usage limit.",
     "order-ops-cancel-fulfilment-first": "Cancel the order's shipment first.",
+    "order-ops-parcel-in-doubt": "The delivery company did not confirm whether it has this order's parcel. First answer on the order page: was the parcel sent or not?",
+    "order-ops-shipment-missing": "This order has no shipment, so it cannot be recorded as returned.",
     "order-ops-vendure-cancel-refused": "Orders cannot be cancelled here. Open the order in the store's orders list and choose \"Cancel order\".",
     "order-ops-vendure-order-change-refused": "Orders cannot be changed here. Open the order in the store's orders list and use its own actions; how a parcel ended is corrected on the Tracking page.",
     "order-ops-vendure-draft-refused": "Orders cannot be made here. Open the store's orders list and choose \"New order\".",
@@ -62,6 +64,7 @@
   },
   "order-ops": {
     "goods-arrived": "This shipment cannot be cancelled: the goods reached the buyer or came back. Process a return of the order instead.",
+    "parcel-in-doubt": "This shipment cannot be cancelled: the delivery company did not confirm whether it has the parcel. Answer on the order page: was the parcel sent or not?",
     "parcel-live": "This shipment cannot be cancelled: a parcel carries it. While the parcel is being sent, wait for the delivery company's answer. Once it is sent, undispatch the order, or process its return when the parcel is back.",
     "order-ended": "This order has ended. If that is wrong, correct how its parcel ended on the tracking page.",
     "shipment-changed": "This shipment was changed at the same time. Reload the order and try again.",

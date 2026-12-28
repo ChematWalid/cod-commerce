@@ -1,0 +1,14 @@
+const lastUnconfirmedSql = (parcel: string): string => `${parcel}."state" = 'failed'
+  AND ${parcel}."callStartedAt" IS NOT NULL AND ${parcel}."trackingNumber" IS NULL
+  AND NOT EXISTS (SELECT 1 FROM "parcel" later WHERE later."businessId" = ${parcel}."businessId"
+    AND later."codOrderId" = ${parcel}."codOrderId" AND later."reference" = ${parcel}."reference"
+    AND later."id" > ${parcel}."id")`;
+
+export const parcelUnsettledSql = (parcel: string): string =>
+  `${lastUnconfirmedSql(parcel)} AND ${parcel}."neverSentAt" IS NULL`;
+
+export const parcelInDoubtSql = (parcel: string): string =>
+  `${parcelUnsettledSql(parcel)} AND ${parcel}."foundNumber" IS NULL`;
+
+export const parcelNotAdoptedSql = (parcel: string): string =>
+  `${lastUnconfirmedSql(parcel)} AND ${parcel}."foundNumber" IS NOT NULL`;

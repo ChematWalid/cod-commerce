@@ -1,3 +1,4 @@
+import { DoubtSettlement } from '@cod/plugin-carriers';
 import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
 import { type CodOrderState, compareLockIds, type ParcelEnd, type TenantScope } from '@cod/shared';
@@ -21,6 +22,7 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
     private readonly reader: CodOrderDispatchReader,
+    private readonly doubts: DoubtSettlement,
   ) {}
 
   async statusOf(scope: TenantScope, { codOrderId, storeId }: TrackedParcel): Promise<CodOrderState | null> {
@@ -74,6 +76,7 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
       const actor = { actorKind: 'staff', actorId } as const;
       await this.orders.undispatch(scope, { codOrderId, storeId, fulfilmentId, actor });
     }
+    await this.doubts.keepUnitsOffTheShelf(scope, parcel);
     await this.rows.clear(scope, codOrderId);
   }
 

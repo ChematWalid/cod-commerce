@@ -14,7 +14,7 @@ const suite = dispatchSuite(973);
 const orders = orderEditKit(suite);
 const buyers = orderProcessKit(suite);
 const kit = dispatchKit(suite, orders);
-const { unconfirmed, takenOver } = takeoverKit(suite, kit);
+const { unconfirmed, saidNeverSent } = takeoverKit(suite, kit);
 const { cancelOrder } = byHandKit(suite, kit);
 
 const service = () => suite.app.get(ParcelTakeoverService);
@@ -64,28 +64,29 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     const empty = () =>
       kit.api().sql('UPDATE stock_level SET "stockOnHand" = 0 WHERE "productVariantId" = $1', [variantId]);
 
-    const { order } = await takenOver(empty, { ...placed, storeId: store.id });
+    const { order } = await unconfirmed(true, { ...placed, storeId: store.id });
+    await empty();
+    await service().runDue();
 
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Shipped' });
-    expect((await kit.fulfilmentsOf(order)).map(({ state }) => state)).toEqual(['Cancelled', 'Shipped']);
-    expect(await orders.stockOf(variantId)).toEqual({ onHand: -2, allocated: 0 });
+    expect((await kit.fulfilmentsOf(order)).map(({ state }) => state)).toEqual(['Shipped']);
+    expect(await orders.stockOf(variantId)).toEqual({ onHand: 0, allocated: 0 });
     expect(await kit.eventsOf(order)).toHaveLength(1);
   });
 
-  it('records the parcel of an order cancelled meanwhile, whose units came back once, and tells nobody it left', async () => {
+  it('does not follow the parcel of an order cancelled after "never sent", and moves no unit', async () => {
     const unplaced = await kit.stockIn();
+    const { order, parcelId, numberAtCarrier } = await unconfirmed(true);
+    await saidNeverSent(parcelId);
+    await cancelOrder(order);
 
-    const { order, numberAtCarrier } = await takenOver(cancelOrder);
+    await service().runDue();
 
-    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', trackingNumber: numberAtCarrier });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', foundNumber: numberAtCarrier });
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', trackingNumber: null });
     expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
     expect(await kit.eventsOf(order)).toEqual([]);
     expect(await kit.stockIn()).toEqual(unplaced);
-    const units = (await kit.movementsOf(order)).filter(({ type }) => type === 'SALE' || type === 'CANCELLATION');
-    expect(units).toEqual([
-      { type: 'SALE', quantity: -1 },
-      { type: 'CANCELLATION', quantity: 1 },
-    ]);
   });
 
   it('adopts nothing for another business, whatever number or account it names (two-business isolation)', async () => {
@@ -104,18 +105,15 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
   });
 
-  it('takes over on a reported number only when the carrier answers with that number', async () => {
+  it('takes over a parcel its carrier has, whatever number the report named', async () => {
     // Arrange
     const { accountId, parcelId, numberAtCarrier } = await unconfirmed(true);
     const scope = await kit.api().scopeOf(suite.fixtures.a);
 
     // Act
     await service().byNumbers(scope, accountId, reportOf('T-of-another-parcel'));
-    const ignored = await kit.rowOf(parcelId);
-    await service().byNumbers(scope, accountId, reportOf(numberAtCarrier));
 
     // Assert
-    expect(ignored).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', trackingNumber: numberAtCarrier });
   });
 });
@@ -208,26 +206,15 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     expect(await askedAt(old.parcelId)).toBeNull();
   });
 
-  it('leaves an order edited since to a person, and marks it once the carrier reports it', async () => {
-    const { order, accountId, parcelId, numberAtCarrier } = await unconfirmed(true);
+  it('takes over an order whose amount changed since, and marks it', async () => {
+    const { order, parcelId } = await unconfirmed(true);
     await kit.api().sql('UPDATE cod_order SET total = 1234 WHERE id = $1', [order.codOrderId]);
 
     await service().runDue();
-    const left = await kit.rowOf(parcelId);
-    // A newer failed parcel must not hide the live one's warning. Its own reference, or the older one is over.
-    const newer = await kit.parcel(order, accountId);
-    await kit
-      .api()
-      .sql(
-        `UPDATE parcel SET state = 'failed', reason = 'carrierRejected', reference = reference || '-2' WHERE id = $1`,
-        [newer],
-      );
-    await service().byNumbers(await scopeOfA(), accountId, reportOf(numberAtCarrier));
 
-    expect(left).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', reasonDetail: 'outdated' });
     const view = await kit.api().rest('GET', DISPATCH_ROUTES.parcel.replace(':id', order.codOrderId));
-    expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' } });
+    expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' }, doubts: [] });
   });
 
   it('takes nothing whose number another live parcel already has', async () => {

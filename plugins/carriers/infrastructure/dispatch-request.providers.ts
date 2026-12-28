@@ -7,6 +7,7 @@ import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { DispatchPlanner } from '../application/dispatch-plan';
 import { DispatchService } from '../application/dispatch.service';
 import { DispatchViewsService } from '../application/dispatch-views.service';
+import { ParcelDoubtViews } from '../application/parcel-doubt-views';
 import type { DispatchActivity } from '../domain/ports/dispatch-request.port';
 import type { DispatchReach } from '../domain/ports/order-carrier.port';
 import { STOCK_AVAILABILITY, type StockAvailability } from '../domain/ports/stock-availability.port';
@@ -107,6 +108,7 @@ const VIEWS: Provider = {
     parcels: ParcelRepository,
     batches: DispatchBatchRepository,
     accounts: CarrierAccountRepository,
+    doubts: ParcelDoubtViews,
     administrators: AdministratorService,
   ) =>
     new DispatchViewsService<RequestContext>({
@@ -115,6 +117,7 @@ const VIEWS: Provider = {
       parcels,
       batches,
       accounts,
+      doubts,
       requesterOf: requesterOf(administrators),
     }),
   inject: [
@@ -123,6 +126,7 @@ const VIEWS: Provider = {
     ParcelRepository,
     DispatchBatchRepository,
     CarrierAccountRepository,
+    ParcelDoubtViews,
     AdministratorService,
   ],
 };

@@ -7,7 +7,7 @@ import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-or
 import type { DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import { waitOf } from '../domain/retry-after';
-import { canAskAgain } from '../domain/unanswered';
+import { canAskAgain, provesNotFound } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
 import {
@@ -125,8 +125,13 @@ export class CarrierHandover {
             startedAt: callStartedAt,
             isAlone: true,
           };
-        const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
+        const isSameVersion = inputHash === hash;
+        const waitSeconds = graceOf(adapter, isSameVersion) - sinceSeconds;
         if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
+        const dedupes = adapter.capabilities.idempotentReference && isSameVersion;
+        if (!dedupes && !provesNotFound(adapter, { isExchange: input.exchangeOf !== null })) {
+          return { end: noAnswer(callStartedAt) };
+        }
       }
       return this.create({ scope, claim, input, hash, isConfirmed }, { adapter, account, call, sinceSeconds });
     };
@@ -139,7 +144,9 @@ export class CarrierHandover {
   ): Promise<Answer | NotAsked> {
     const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
     const isAlone = sinceSeconds >= fullGraceOf(adapter);
-    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isAlone) };
+    const hasLooked = adapter.findParcel !== undefined;
+    const isProvenNone = isAlone && hasLooked && provesNotFound(adapter, { isExchange: input.exchangeOf !== null });
+    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isProvenNone) };
     const markedAt = this.ports.now();
     await this.mark(scope, claim, {
       callStartedAt: markedAt,

@@ -72,6 +72,8 @@ export class OrderOpsTransitions {
     ) {
       return ORDER_OPS_ERROR_CODES.ORDER_ENDED;
     }
+    if (await this.parcelInDoubtHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
+    if (await this.isReturnOfNothing(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING;
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
@@ -94,7 +96,7 @@ export class OrderOpsTransitions {
       await inOrderLockOrder({
         orderRows: () => lockOrderRow(this.connection, ctx, order.id),
         counters: () => this.uses.move(ctx, order, effect),
-        stock: async () => this.moveStock(ctx, order, (await this.orphaned(to, ctx, order)) ? 'release' : effect),
+        stock: () => this.moveStock(ctx, order, effect),
       });
     } catch (error: unknown) {
       if (error instanceof OrderMoveRefusedError) this.signals.restoreRefused(error.code);
@@ -119,12 +121,24 @@ export class OrderOpsTransitions {
     return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
   }
 
-  /**
-   * A return of an order whose fulfilment an admin cancelled: Vendure allocated its units again, and they are not sold.
-   * The offer uses stay, as for any return.
-   */
-  private async orphaned(to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
-    if (to !== 'Returned') return false;
+  private async parcelInDoubtHolds(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<boolean> {
+    const cancels = to === 'Cancelled' && isCodOrderState(from);
+    const unconfirms = from === 'Confirmed' && to === 'Pending';
+    return (cancels || unconfirms) && this.recorder.hasParcelInDoubt(ctx, order);
+  }
+
+  private async isReturnOfNothing(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<boolean> {
+    if (from !== 'Shipped' || to !== 'Returned') return false;
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
     return fulfilments.every((fulfilment) => fulfilment.state === 'Cancelled');
   }

@@ -20,6 +20,7 @@ interface World {
   readonly isListed?: boolean;
   readonly isOfAStore?: boolean;
   readonly hasLiveParcel?: boolean;
+  readonly hasUnsettledParcel?: boolean;
   readonly hasCarriers?: boolean;
   readonly stateNow?: string;
 }
@@ -29,6 +30,7 @@ function guardOver({
   isListed = true,
   isOfAStore = true,
   hasLiveParcel = false,
+  hasUnsettledParcel = false,
   hasCarriers = true,
   stateNow = 'Shipped',
 }: World) {
@@ -59,6 +61,8 @@ function guardOver({
         steps.push(`parcel of ${codOrderId} in ${String(businessId)}`);
         return Promise.resolve(hasLiveParcel);
       },
+      hasInDoubt: () => Promise.resolve(hasUnsettledParcel),
+      hasUnsettled: () => Promise.resolve(hasUnsettledParcel),
     });
   }
   const guard = new FulfilmentCancelGuard(
@@ -70,7 +74,7 @@ function guardOver({
   return { guard, steps };
 }
 
-const { GOODS_ARRIVED, PARCEL_LIVE, SHIPMENT_CHANGED } = ORDER_OPS_ERROR_CODES;
+const { GOODS_ARRIVED, PARCEL_IN_DOUBT, PARCEL_LIVE, SHIPMENT_CHANGED } = ORDER_OPS_ERROR_CODES;
 
 describe('cancelling a fulfilment', () => {
   const lines: string[] = [];
@@ -102,6 +106,16 @@ describe('cancelling a fulfilment', () => {
     ]);
   });
 
+  it.each([
+    ['Pending', PARCEL_IN_DOUBT],
+    ['Shipped', undefined],
+  ])('answers a %s one of an order whose other parcel may be at the carrier with %s', async (state, code) => {
+    const { guard } = guardOver({ hasUnsettledParcel: true, stateNow: state });
+    const move = { ...aMove, fulfillment: { id: 5, state } } as unknown as FulfillmentTransitionData;
+
+    expect(await guard.refusalOf('Cancelled', move)).toBe(code);
+  });
+
   it("asks everything in the order's own business, only once it holds the order row", async () => {
     const { guard, steps } = guardOver({});
 
@@ -129,6 +143,7 @@ describe('cancelling a fulfilment', () => {
   it.each([
     [GOODS_ARRIVED, 'goods-arrived', [/return/], [/إرجاع/]],
     [PARCEL_LIVE, 'parcel-live', [/[Ww]ait/, /[Uu]ndispatch/, /return/], [/انتظر/, /إلغاء الإرسال/, /إرجاع/]],
+    [PARCEL_IN_DOUBT, 'parcel-in-doubt', [/[Aa]nswer/, /order page/], [/أجب/, /صفحة الطلب/]],
     [SHIPMENT_CHANGED, 'shipment-changed', [/[Rr]eload/], [/تحميل/]],
   ] as const)('is refused with %s in words that say what to do, in both languages', (code, key, english, arabic) => {
     expect(code).toBe(`order-ops.${key}`);
@@ -140,7 +155,8 @@ describe('cancelling a fulfilment', () => {
 describe('the lookup of live parcels', () => {
   it('is registered once', () => {
     const parcels = new RegisteredLiveParcels();
-    const lookup = { hasLive: () => Promise.resolve(true) };
+    const yes = () => Promise.resolve(true);
+    const lookup = { hasLive: yes, hasInDoubt: yes, hasUnsettled: yes };
     parcels.register(lookup);
 
     expect(() => {

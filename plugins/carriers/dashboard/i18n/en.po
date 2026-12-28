@@ -4,6 +4,110 @@ msgstr ""
 "Language: en\n"
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-carrier-parcel-id"
+msgstr "The company's own parcel number"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found"
+msgstr "{name} has this parcel, sent on {date}, but the order does not follow it."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-after-never"
+msgstr "It was answered that this parcel, sent on {date}, was never sent, but {name} has it. The order does not follow it."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-not-followed"
+msgstr "{name} has a parcel of this order, sent on {date}, that the order cannot follow: the order changed since, or another parcel carries it. Ask the company to cancel it or send it back."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it"
+msgstr "The carrier has it"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it-hint"
+msgstr "The order becomes shipped and follows this parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it-title"
+msgstr "Does the delivery company have this parcel?"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-needs-permission"
+msgstr "Someone who may answer for parcels has to settle this."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent"
+msgstr "It was never sent"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent-hint"
+msgstr "Check with the delivery company first. The products go back on the shelf and the order can be changed, cancelled or sent again."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent-title"
+msgstr "Was this parcel never sent?"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-not-asked"
+msgstr "The company cannot be asked about it any more. Look the parcel up on its site, then answer."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-number-missing"
+msgstr "Enter this number."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-still-asked"
+msgstr "We keep asking the company. Look the parcel up on its site if you cannot wait."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-never-sent"
+msgstr "Saved: the parcel was never sent."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-recorded"
+msgstr "The number is saved, but the order cannot follow this parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-shipped"
+msgstr "The order is shipped and follows this parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-shipped-short"
+msgstr "The order is shipped. The shelf did not have enough of: {items}. Count them."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-unknown"
+msgstr "{name} did not confirm whether it has this parcel, sent on {date}. Its products stay off the shelf until this is known."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-carrier-parcel-id-required"
+msgstr "This company also needs its own parcel number. Enter both."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-has-parcels-in-doubt"
+msgstr "{parcels, plural, one {# parcel sent with this delivery agent was} other {# parcels sent with this delivery agent were}} never confirmed by the company. Answer on each order's page whether it was sent, then delete the delivery agent."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-cannot-follow"
+msgstr "The order changed since this parcel was sent, or another parcel carries it, so it cannot follow this one."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-answered"
+msgstr "This parcel was already answered for. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-found"
+msgstr "The delivery company was found to have this parcel, so it was sent."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-tracking-number-required"
+msgstr "Enter the parcel's tracking number."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-tracking-number-taken"
+msgstr "Another parcel already has this tracking number. Check the number."
+
+#. js-lingui-explicit-id
 msgid "carriers.list-title"
 msgstr "Delivery agents"
 

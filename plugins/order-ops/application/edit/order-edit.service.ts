@@ -2,7 +2,13 @@ import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type Tena
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { editedCartOf, quantitiesOf, quoteRequestOf, storedCartOf, targetLinesOf } from '../../domain/edit/cart';
 import { buildEditDiff, buyerOf, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
+import {
+  assertEditable,
+  editReachOf,
+  needsPricing,
+  outOfReachCodeOf,
+  touchesContact,
+} from '../../domain/edit/edit-rules';
 import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
@@ -86,7 +92,7 @@ export class OrderEditService {
    */
   async preview(caller: OrderEditCaller, id: string, request: EditRequest): Promise<OrderEditPreview> {
     const draft = await this.draftOf(caller, id, request, false);
-    assertEditable(draft.reach, draft.requested);
+    assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     return draft.preview;
   }
 
@@ -104,7 +110,7 @@ export class OrderEditService {
     const loaded = await this.loadOf(caller, id, false);
     return use(loaded.order, loaded.locked, async (input) => {
       const draft = await this.draftFrom(caller, loaded, input);
-      assertEditable(draft.reach, draft.requested);
+      assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
       return draft.preview;
     });
   }
@@ -126,7 +132,7 @@ export class OrderEditService {
     seen.kinds = editKindsOf(draft.requested);
     seen.drift = draft.priced === null ? null : Math.abs(draft.preview.drift);
     seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
-    assertEditable(draft.reach, draft.requested);
+    assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     if (draft.priced !== null) {
       if (!draft.locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
       assertDiscountWithinGoods(engineOf(draft.priced.after), draft.adjustment);

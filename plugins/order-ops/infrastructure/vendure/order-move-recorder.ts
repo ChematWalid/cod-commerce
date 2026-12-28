@@ -7,6 +7,7 @@ import { type Channel, EntityHydrator, Logger, Order, type RequestContext } from
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
 import { CodOrderRowMissingError, OrderMoveConflictError, OrderStoreAmbiguousError } from '../../domain/errors';
 import { TypeOrmOrderEventStore } from '../order-event.repository';
+import { RegisteredLiveParcels } from '../live-parcel.registry';
 import { orderStatusEvents } from '../order-status.outbox';
 import { type OrderMove, projectionOf, signalOf, statusEventOf } from './order-move-projection';
 
@@ -33,6 +34,7 @@ export class OrderMoveRecorder {
     @Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'moved'>,
     private readonly reader: CodOrderReader,
+    private readonly parcels: RegisteredLiveParcels,
   ) {}
 
   /**
@@ -50,6 +52,13 @@ export class OrderMoveRecorder {
   async isExchange(ctx: RequestContext, order: Order): Promise<boolean> {
     const tenant = await this.tenantOf(ctx, order);
     return tenant !== null && this.reader.isExchange(tenant, String(order.id));
+  }
+
+  async hasParcelInDoubt(ctx: RequestContext, order: Order): Promise<boolean> {
+    const tenant = await this.tenantOf(ctx, order);
+    if (tenant === null) return false;
+    const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
+    return codOrderId !== null && this.parcels.hasInDoubt(tenant, codOrderId);
   }
 
   private async tenantOf(ctx: RequestContext, order: Order): Promise<TenantScope | null> {

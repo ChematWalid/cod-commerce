@@ -16,4 +16,12 @@ export class RegisteredLiveParcels implements LiveParcels, LiveParcelRegistrar {
   async hasLive(scope: TenantScope, codOrderId: string): Promise<boolean> {
     return (await this.parcels?.hasLive(scope, codOrderId)) ?? false;
   }
+
+  async hasUnsettled(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return (await this.parcels?.hasUnsettled(scope, codOrderId)) ?? false;
+  }
+
+  async hasInDoubt(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return (await this.parcels?.hasInDoubt(scope, codOrderId)) ?? false;
+  }
 }

@@ -2,7 +2,7 @@ import type { ManualDiscount, ManualDiscountInput, OrderEditPreview, OrderTotals
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buildEditDiff, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { editReachOf } from '../../domain/edit/edit-rules';
+import { editReachOf, outOfReachCodeOf } from '../../domain/edit/edit-rules';
 import { ManualDiscountNotFoundError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
@@ -158,7 +158,7 @@ export class ManualDiscountService {
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
     if (editReachOf(order, locked.hasLiveFulfilment) !== 'all') {
-      throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
+      throw new OrderEditRefusedError(outOfReachCodeOf(order));
     }
     if (!locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
     const manual = await this.ports.rows.totalOf(caller.scope, order);

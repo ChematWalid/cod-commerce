@@ -13,6 +13,8 @@ import { lockOrderRow } from './vendure-order-rows';
 const HOOK_REFUSALS: ReadonlySet<string> = new Set([
   C.RESTORE_LINES_CANCELLED,
   C.CANCEL_FULFILMENT_FIRST,
+  C.PARCEL_IN_DOUBT,
+  C.SHIPMENT_MISSING,
   C.ORDER_MERGE_RESTORE_REFUSED,
   C.EXCHANGE_RESTORE_REFUSED,
 ]);

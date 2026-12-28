@@ -1,0 +1,161 @@
+import {
+  type DoubtAnswer,
+  isSnowflake,
+  ORDER_CARRIER_ERROR_CODES as C,
+  type ParcelDoubtView,
+  type SettledDoubtView,
+  type SettleDoubtRequest,
+  type TenantScope,
+} from '@cod/shared';
+import { DoubtAnsweredError, OrderCarrierRefusalError } from '../domain/errors';
+import type { ParcelRecord } from '../domain/parcel';
+import type { CarrierAccountStore } from '../domain/ports/account-store.port';
+import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
+import type { DoubtJournal, ShortItems } from '../domain/ports/doubt.port';
+import type { DispatchReach } from '../domain/ports/order-carrier.port';
+import type { DoubtEnd, TakeoverSignals } from '../domain/ports/takeover.port';
+import { reachesOrder } from '../domain/reach';
+import type { CarrierAdapterRegistry } from './adapter-registry';
+import type { Adoption, DoubtSettlement } from './doubt-settlement';
+import type { ParcelDoubtViews } from './parcel-doubt-views';
+import type { SentVersion } from './sent-version';
+
+export interface SettleDoubtPorts<Ctx> {
+  readonly reach: DispatchReach<Ctx>;
+  readonly orders: Pick<DispatchOrders, 'placesOf' | 'findForDispatch'>;
+  readonly parcels: Pick<ParcelStore, 'find'> & Pick<OrderParcels, 'ofOrders'>;
+  readonly accounts: Pick<CarrierAccountStore, 'find'>;
+  readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
+  readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
+  readonly views: Pick<ParcelDoubtViews, 'of'>;
+  readonly version: Pick<SentVersion, 'isOutdated'>;
+  readonly journal: DoubtJournal;
+  readonly shortItems: ShortItems;
+  readonly signals: Pick<TakeoverSignals, 'doubtEnded'>;
+  readonly isNumberTaken: (error: unknown) => boolean;
+}
+
+type CarrierHasIt = Extract<SettleDoubtRequest, { answer: 'carrierHasIt' }>;
+type Settled = SettledDoubtView & { readonly end: DoubtEnd };
+
+const answerOf = ({ neverSentAt, trackingNumber }: ParcelRecord): DoubtAnswer | null => {
+  if (neverSentAt !== null) return 'neverSent';
+  return trackingNumber === null ? null : 'carrierHasIt';
+};
+
+const NONE_SHORT: readonly string[] = [];
+
+export class SettleDoubtService<Ctx> {
+  constructor(private readonly ports: SettleDoubtPorts<Ctx>) {}
+
+  doubts(ctx: Ctx, codOrderId: string): Promise<readonly ParcelDoubtView[]> {
+    return this.ports.reach.run(ctx, async (caller) => {
+      await this.assertReached(caller, codOrderId);
+      return this.ports.views.of(caller.scope, await this.ports.parcels.ofOrders(caller.scope, [codOrderId]));
+    });
+  }
+
+  async settle(ctx: Ctx, codOrderId: string, request: SettleDoubtRequest): Promise<SettledDoubtView> {
+    const { end, ...settled } = await this.ports.reach
+      .run(ctx, async (caller) => {
+        await this.assertReached(caller, codOrderId);
+        return request.answer === 'neverSent'
+          ? this.neverSent(caller.scope, codOrderId, request.parcelId)
+          : this.carrierHasIt(caller.scope, codOrderId, request);
+      })
+      .catch((error: unknown) => {
+        throw this.ports.isNumberTaken(error) ? new OrderCarrierRefusalError(C.TRACKING_NUMBER_TAKEN) : error;
+      });
+    this.ports.signals.doubtEnded(end);
+    return settled;
+  }
+
+  private async neverSent(scope: TenantScope, codOrderId: string, parcelId: string): Promise<Settled> {
+    const parcel = await this.parcelOf(scope, codOrderId, parcelId);
+    const settled = await this.ports.doubts.neverSent(scope, parcelId, 'member');
+    if (settled === 'found') throw new OrderCarrierRefusalError(C.PARCEL_FOUND);
+    if (settled === null) throw await this.answeredAlready(scope, parcelId);
+    await this.ports.journal.answered(scope, parcel, 'neverSent');
+    const end = await this.endOf(scope, parcel, 'member');
+    return { outcome: 'neverSent', shortItems: NONE_SHORT, end };
+  }
+
+  private async carrierHasIt(scope: TenantScope, codOrderId: string, request: CarrierHasIt): Promise<Settled> {
+    const parcel = await this.parcelOf(scope, codOrderId, request.parcelId);
+    if (parcel.neverSentAt !== null && parcel.foundNumber === null) throw new DoubtAnsweredError('neverSent');
+    const accepted = await this.acceptedOf(scope, parcel, request);
+    const shortItems = await this.shortItemsOf(scope, parcel);
+    const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
+    const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, { accepted, by: 'member', isOutdated });
+    const outcome = await this.outcomeOf(scope, parcel.id, adoption);
+    await this.ports.journal.answered(scope, parcel, 'carrierHasIt');
+    const end = await this.endOf(scope, parcel, outcome === 'shipped' ? 'member' : 'not_adopted');
+    return { outcome, shortItems: outcome === 'shipped' ? shortItems : NONE_SHORT, end };
+  }
+
+  private async outcomeOf(
+    scope: TenantScope,
+    parcelId: string,
+    adoption: Adoption | null,
+  ): Promise<'shipped' | 'recorded'> {
+    if (adoption === null) throw await this.answeredAlready(scope, parcelId);
+    if (adoption.kind === 'numberTaken') throw new OrderCarrierRefusalError(C.TRACKING_NUMBER_TAKEN);
+    if (adoption.kind === 'adopted') return 'shipped';
+    if (!adoption.isNewlyFound) throw new OrderCarrierRefusalError(C.ORDER_CANNOT_FOLLOW);
+    return 'recorded';
+  }
+
+  private async acceptedOf(
+    scope: TenantScope,
+    { carrierAccountId, foundNumber, carrierParcelId, trackingStatus }: ParcelRecord,
+    typed: CarrierHasIt,
+  ): Promise<AcceptedParcel> {
+    if (foundNumber !== null) {
+      return { trackingNumber: foundNumber, carrierParcelId, trackingStatus: trackingStatus ?? 'to-desk' };
+    }
+    if (typed.trackingNumber === undefined) throw new OrderCarrierRefusalError(C.TRACKING_NUMBER_REQUIRED);
+    const account = await this.ports.accounts.find(scope, carrierAccountId);
+    const adapter = account === null ? undefined : this.ports.adapters.find(account.system);
+    if (adapter?.capabilities.needsCarrierParcelId === true && typed.carrierParcelId === undefined) {
+      throw new OrderCarrierRefusalError(C.CARRIER_PARCEL_ID_REQUIRED);
+    }
+    const { trackingNumber } = typed;
+    return { trackingNumber, carrierParcelId: typed.carrierParcelId ?? null, trackingStatus: 'to-desk' };
+  }
+
+  private async shortItemsOf(scope: TenantScope, parcel: ParcelRecord): Promise<readonly string[]> {
+    const { storeId, codOrderId } = parcel;
+    const short = await this.ports.shortItems.of(scope, codOrderId);
+    if (short.size === 0) return NONE_SHORT;
+    const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
+    const labels = (order?.items ?? []).filter(({ variantId }) => short.has(variantId)).map(({ label }) => label ?? '');
+    return [...new Set(labels)];
+  }
+
+  private async answeredAlready(scope: TenantScope, parcelId: string): Promise<DoubtAnsweredError> {
+    const parcel = await this.ports.parcels.find(scope, parcelId);
+    return new DoubtAnsweredError(parcel === null ? null : answerOf(parcel));
+  }
+
+  private async endOf(scope: TenantScope, parcel: ParcelRecord, result: DoubtEnd['result']): Promise<DoubtEnd> {
+    const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
+    const { id: parcelId, codOrderId } = parcel;
+    return { parcelId, codOrderId, businessId: scope.businessId, system: account?.system ?? 'unknown', result };
+  }
+
+  private async parcelOf(scope: TenantScope, codOrderId: string, parcelId: string): Promise<ParcelRecord> {
+    const parcel = await this.ports.parcels.find(scope, parcelId);
+    if (parcel?.codOrderId !== codOrderId) throw new OrderCarrierRefusalError(C.PARCEL_NOT_FOUND);
+    return parcel;
+  }
+
+  private async assertReached(
+    caller: Parameters<Parameters<DispatchReach<Ctx>['run']>[1]>[0],
+    codOrderId: string,
+  ): Promise<void> {
+    const ids = isSnowflake(codOrderId) ? [codOrderId] : [];
+    const [place] = await this.ports.orders.placesOf(caller.scope, caller.storeIds, ids);
+    if (place === undefined || !reachesOrder(caller, place)) throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
+  }
+}

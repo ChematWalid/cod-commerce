@@ -7,7 +7,10 @@ import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
 import { RegisteredReturnedGoods, RETURNED_GOODS_REGISTRAR } from '../application/returned-goods-registry';
+import { DoubtSettlement } from '../application/doubt-settlement';
 import { ParcelSettlement } from '../application/parcel-settlement';
+import { ParcelSteps } from '../application/parcel-steps';
+import { SentVersion } from '../application/sent-version';
 import { ParcelTakeoverService } from '../application/parcel-takeover.service';
 import { RunDispatchService } from '../application/run-dispatch.service';
 import { RunParcelActionService } from '../application/run-parcel-action.service';
@@ -22,7 +25,6 @@ import { carrierSignals } from './carriers.signals';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelActionReconcileSource } from './parcel-action.reconcile-source';
 import { ParcelRepository } from './parcel.repository';
-import { TenantScopedTransactions } from './tenant-scoped-transactions';
 import { CarrierWorkerScopes } from './worker-scopes';
 
 const now = (): Date => new Date();
@@ -54,21 +56,8 @@ export class DispatchRegistration implements OnModuleInit {
 
 const SETTLEMENT: Provider = {
   provide: ParcelSettlement,
-  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
-  useFactory: (
-    transactions: TenantScopedTransactions,
-    parcels: ParcelRepository,
-    accounts: CarrierAccountRepository,
-    fulfilments: OrderOpsFulfilments,
-    announcer: OutboxDispatchAnnouncer,
-  ) => new ParcelSettlement({ transactions, parcels, accounts, fulfilments, announcer, now }),
-  inject: [
-    TenantScopedTransactions,
-    ParcelRepository,
-    CarrierAccountRepository,
-    OrderOpsFulfilments,
-    OutboxDispatchAnnouncer,
-  ],
+  useFactory: (steps: ParcelSteps) => new ParcelSettlement(steps),
+  inject: [ParcelSteps],
 };
 
 const HANDOVER: Provider = {
@@ -125,10 +114,8 @@ const TAKEOVER: Provider = {
     accounts: CarrierAccountRepository,
     calls: CarrierCalls,
     orders: CodOrderDispatchReader,
-    products: ProductParcelFactsReader,
-    settlement: ParcelSettlement,
-    returnedGoods: RegisteredReturnedGoods,
-    adapters: CarrierAdapterRegistry,
+    doubts: DoubtSettlement,
+    version: SentVersion,
   ) =>
     new ParcelTakeoverService({
       parcels,
@@ -137,10 +124,8 @@ const TAKEOVER: Provider = {
       accounts,
       calls,
       orders,
-      products,
-      settlement,
-      returnedGoods,
-      adapters,
+      doubts,
+      version,
       signals: carrierSignals,
       now,
     }),
@@ -151,10 +136,8 @@ const TAKEOVER: Provider = {
     CarrierAccountRepository,
     CarrierCalls,
     CodOrderDispatchReader,
-    ProductParcelFactsReader,
-    ParcelSettlement,
-    RegisteredReturnedGoods,
-    CarrierAdapterRegistry,
+    DoubtSettlement,
+    SentVersion,
   ],
 };
 

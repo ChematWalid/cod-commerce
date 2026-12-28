@@ -1,7 +1,9 @@
 import { CarrierNoAnswerError } from '@cod/shared';
 import { expect } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
+import { DoubtSettlement } from '../../application/doubt-settlement';
+import { ParcelSteps } from '../../application/parcel-steps';
+import { NOT_SHIPPED_DETAIL } from '../../domain/constants';
 import { failing, losing } from '../fixtures/dispatching-carrier';
 import { type ConfirmedOrder, type dispatchKit, fakes } from './dispatch-kit';
 
@@ -23,16 +25,29 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     return { order, accountId, parcelId, numberAtCarrier: made?.trackingNumber ?? '' };
   };
 
+  const saidNeverSent = async (parcelId: string): Promise<void> => {
+    const scope = await kit.api().scopeOf(suite.fixtures.a);
+    expect(await suite.app.get(DoubtSettlement).neverSent(scope, parcelId, 'member')).toBe('settled');
+  };
+
   const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, ofOrder?: ConfirmedOrder) => {
     const lost = await unconfirmed(true, ofOrder);
+    const { parcelId, numberAtCarrier: trackingNumber } = lost;
+    await saidNeverSent(parcelId);
     await meanwhile(lost.order);
+    const steps = suite.app.get(ParcelSteps);
     const scope = await kit.api().scopeOf(suite.fixtures.a);
-    const report = { trackingNumbers: [lost.numberAtCarrier], reportedAt: new Date() };
-    await suite.app.get(ParcelTakeoverService).byNumbers(scope, lost.accountId, report);
-    const taken = { state: 'dispatched', trackingNumber: lost.numberAtCarrier };
-    expect(await kit.rowOf(lost.parcelId)).toMatchObject(taken);
+    await steps.withLocked(scope, { parcelId, state: 'failed' }, async (tx, { fulfilmentId, ...parcel }) => {
+      if (fulfilmentId === null) throw new Error(`Parcel ${parcelId} opened no fulfilment`);
+      const cleared = { callStartedAt: null, neverSentAt: null, neverSentBy: null, reason: null } as const;
+      await steps.ports.parcels.update(tx, parcelId, { ...cleared, trackingNumber });
+      const { heldIn } = await steps.sendOff(tx, { ...parcel, ...cleared, trackingNumber, fulfilmentId });
+      if (heldIn !== null) await steps.ports.parcels.update(tx, parcelId, { reasonDetail: NOT_SHIPPED_DETAIL });
+      return heldIn;
+    });
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', trackingNumber });
     return lost;
   };
 
-  return { unconfirmed, takenOver };
+  return { unconfirmed, saidNeverSent, takenOver };
 }

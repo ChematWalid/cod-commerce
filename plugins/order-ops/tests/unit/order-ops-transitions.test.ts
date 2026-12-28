@@ -22,7 +22,14 @@ const ctx = {} as RequestContext;
 
 const held = everyLineHolds(100);
 
-function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = false, exchange = false) {
+// eslint-disable-next-line max-params -- each argument is one fact of the order, most tests give one
+function fakes(
+  saleable = true,
+  fulfilmentStates: string[] = [],
+  mergedAway = false,
+  exchange = false,
+  parcelInDoubt = false,
+) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
   const check = { isSaleable: vi.fn().mockResolvedValue(saleable), lockStockOf: vi.fn() };
   const orders = { getOrderFulfillments: vi.fn().mockResolvedValue(fulfilmentStates.map((state) => ({ state }))) };
@@ -30,6 +37,7 @@ function fakes(saleable = true, fulfilmentStates: string[] = [], mergedAway = fa
     record: vi.fn(),
     isMergedAway: vi.fn().mockResolvedValue(mergedAway),
     isExchange: vi.fn().mockResolvedValue(exchange),
+    hasParcelInDoubt: vi.fn().mockResolvedValue(parcelInDoubt),
   };
   const steps: string[] = [];
   stock.createReleasesForOrderLines.mockImplementation(() => steps.push('stock'));
@@ -113,6 +121,35 @@ describe('order-ops transition guard', () => {
     // Assert
     expect(refusal).toBeUndefined();
     expect(check.isSaleable).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Confirmed', 'Cancelled', ['Pending']],
+    ['Confirmed', 'Pending', ['Pending']],
+    ['Confirmed', 'Cancelled', []],
+  ] as const)('refuses %s to %s while a parcel is in doubt, with shipments %j', async (from, to, shipments) => {
+    // Arrange
+    const { transitions } = fakes(true, [...shipments], false, false, true);
+
+    // Act
+    const refusal = await transitions.refusalOf(from, to, dataOf(2));
+
+    // Assert
+    expect(refusal).toBe(ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT);
+  });
+
+  it.each([
+    [['Cancelled'], ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING],
+    [['Cancelled', 'Shipped'], undefined],
+  ])('answers a return of a shipped order whose shipments are %j with %s', async (shipments, expected) => {
+    // Arrange
+    const { transitions } = fakes(true, shipments);
+
+    // Act
+    const refusal = await transitions.refusalOf('Shipped', 'Returned', dataOf(2));
+
+    // Assert
+    expect(refusal).toBe(expected);
   });
 
   it.each([

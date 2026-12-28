@@ -36,7 +36,7 @@ export class FulfilmentCancelGuard {
       const orderId = String(order.id);
       const code = (await this.hasMoved(ctx, fulfillment))
         ? C.SHIPMENT_CHANGED
-        : await this.goodsRefusal(scope, orderId);
+        : await this.goodsRefusal(scope, orderId, fulfillment);
       if (code === undefined) continue;
       const ids = { businessId: String(scope.businessId), orderId, fulfilmentId: String(fulfillment.id) };
       Logger.warn(
@@ -57,10 +57,12 @@ export class FulfilmentCancelGuard {
     return (await fulfilmentStateOf(this.connection, ctx, id)) !== state;
   }
 
-  private async goodsRefusal(scope: TenantScope, orderId: string): Promise<string | undefined> {
+  private async goodsRefusal(scope: TenantScope, orderId: string, { state }: Fulfillment): Promise<string | undefined> {
     const codOrderId = await this.reader.idOfOrder(scope, orderId);
     if (codOrderId === null) return undefined;
     if ((await this.reader.goodsPlaceOf(scope, orderId)) !== 'away') return C.GOODS_ARRIVED;
-    return (await this.parcels.hasLive(scope, codOrderId)) ? C.PARCEL_LIVE : undefined;
+    if (await this.parcels.hasLive(scope, codOrderId)) return C.PARCEL_LIVE;
+    const mayHaveLeft = state === 'Pending' && (await this.parcels.hasUnsettled(scope, codOrderId));
+    return mayHaveLeft ? C.PARCEL_IN_DOUBT : undefined;
   }
 }

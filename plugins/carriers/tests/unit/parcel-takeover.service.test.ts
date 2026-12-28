@@ -1,9 +1,14 @@
+import type { CarrierCapabilities, TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierCallFailure, CarrierCalls } from '../../application/carrier-calls';
 import { ParcelTakeoverService, type TakeoverPorts } from '../../application/parcel-takeover.service';
-import { OUTDATED_DETAIL } from '../../domain/constants';
+import { SentVersion } from '../../application/sent-version';
+import { OUTDATED_DETAIL, TAKEOVER_SETTLED_AFTER_MS } from '../../domain/constants';
+import { loginStampOf } from '../../domain/login-stamp';
 import { hashOf, parcelInputOf } from '../../domain/parcel-input';
 import type { ParcelRecord } from '../../domain/parcel';
+import type { ReturnedGoods } from '../../domain/ports/returned-goods.port';
+import type { Adoption } from '../../application/doubt-settlement';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
 import { DispatchingCarrier } from '../fixtures/dispatching-carrier';
@@ -31,6 +36,7 @@ const ACCOUNT = {
 const CURRENT = hashOf(
   parcelInputOf({ reference: 'r1', order: ORDER, account: ACCOUNT, products: new Map(), exchange: null }),
 );
+const LOGIN = { id: '9', config: {}, credentialsVersion: 1 };
 const REPORTED = { trackingNumbers: ['T-1'], reportedAt: NOW };
 const OTHER = { trackingNumbers: ['T-9'], reportedAt: NOW };
 const PARCEL = {
@@ -42,6 +48,8 @@ const PARCEL = {
   state: 'failed',
   callStartedAt: NOW,
   trackingNumber: null,
+  foundNumber: null,
+  neverSentAt: null,
   inputHash: CURRENT,
   reasonDetail: null,
 } as unknown as ParcelRecord;
@@ -52,66 +60,78 @@ interface Given {
   readonly number?: string | null;
   readonly failure?: CarrierCallFailure;
   readonly known?: readonly ParcelRecord[];
+  readonly later?: ParcelRecord;
+  readonly capabilities?: Partial<CarrierCapabilities>;
+  readonly adoption?: Adoption;
   /** What is still to be asked about after the loop. */
   readonly left?: readonly ParcelRecord[];
   readonly exchange?: DispatchOrderFacts['exchange'];
   /** The original's delivered parcel, for an exchange. */
   readonly original?: ParcelRecord;
-  readonly returnedGoods?: TakeoverPorts['returnedGoods'];
+  readonly returnedGoods?: ReturnedGoods;
   readonly ports?: (ports: TakeoverPorts) => Partial<TakeoverPorts>;
 }
 
-const NO_GOODS: TakeoverPorts['returnedGoods'] = { of: () => Promise.resolve([]) };
+const NO_GOODS: ReturnedGoods = { of: () => Promise.resolve([]) };
 
 function takeoverOf(given: Given = {}) {
   const { row, number = 'T-1', failure, known = [], left = [], exchange = null } = given;
-  const { original, returnedGoods = NO_GOODS } = given;
+  const { original, returnedGoods = NO_GOODS, later, capabilities = {}, adoption } = given;
   const parcel = { ...PARCEL, ...row };
-  const adapter = new DispatchingCarrier('finds', { supportsExchange: true });
+  const adapter = new DispatchingCarrier('finds', { supportsExchange: true, ...capabilities });
   if (number !== null) adapter.parcels.push({ input: { reference: 'r1' } as never, trackingNumber: number });
   const taken: unknown[] = [];
   const asked: string[] = [];
-  const found: (string | null | undefined)[] = [];
+  const words: string[] = [];
+  const settled: string[] = [];
   const told: string[] = [];
   const call: CarrierCalls['call'] = async (_scope, _id, work) => {
     if (failure !== undefined) return { ok: false, failure };
     const signal = new AbortController().signal;
-    return { ok: true, value: await work(adapter, {} as never, { signal, http: NO_HTTP(signal) }) };
+    return { ok: true, value: await work(adapter, LOGIN as never, { signal, http: NO_HTTP(signal) }) };
   };
+  const ofOrder = later === undefined ? [parcel] : [later, parcel];
+  const ofOrders = (_scope: TenantScope, ids: readonly string[]) =>
+    Promise.resolve(original !== undefined && ids.includes(original.codOrderId) ? [original] : ofOrder);
   const ports: TakeoverPorts = {
     parcels: {
       find: () => Promise.resolve(parcel),
-      ofOrders: (_scope, ids) =>
-        Promise.resolve(original !== undefined && ids.includes(original.codOrderId) ? [original] : [parcel]),
+      ofOrders,
       ofTracking: () => Promise.resolve(known),
       unconfirmed: (_scope, _account, { limit }) => Promise.resolve(limit === 1 ? left : [parcel]),
-      asked: (_scope, id, _at, number) => (asked.push(id), found.push(number), Promise.resolve()),
+      asked: (_scope, id, _at, word) => (asked.push(id), words.push(word), Promise.resolve()),
     },
     due: { unconfirmedDue: () => Promise.resolve([{ id: '5', businessId: SCOPE.businessId }]) },
     scopes: { of: () => Promise.resolve(SCOPE) },
     accounts: { find: () => Promise.resolve(ACCOUNT) },
     calls: { call },
     orders: { findForDispatch: () => Promise.resolve([{ ...ORDER, exchange }]) },
-    products: { of: () => Promise.resolve(new Map()) },
-    returnedGoods,
-    adapters: { find: () => adapter },
-    settlement: {
-      takeOver: async (scope, _id, accepted, version) => {
-        const outdated = await version.isOutdated(scope, parcel);
-        if (outdated && !version.takesOutdated) return 'leftOutdated';
+    version: new SentVersion({
+      parcels: { ofOrders },
+      accounts: { find: () => Promise.resolve(ACCOUNT) },
+      orders: { findForDispatch: () => Promise.resolve([{ ...ORDER, exchange }]) },
+      products: { of: () => Promise.resolve(new Map()) },
+      returnedGoods,
+      adapters: { find: () => adapter },
+    }),
+    doubts: {
+      carrierHasIt: async (scope, _id, { accepted, isOutdated }) => {
+        if (adoption !== undefined) return adoption;
+        const outdated = await isOutdated(scope, parcel);
         taken.push({ ...accepted, outdated });
-        return { heldIn: null, outdated };
+        return { kind: 'adopted', heldIn: null, outdated };
       },
+      neverSent: (_scope, id, by) => (settled.push(`${id} by ${by}`), Promise.resolve('settled')),
     },
     signals: {
       takenOver: ({ outdated }) => told.push(outdated ? 'taken_outdated' : 'taken'),
-      leftOutdated: () => told.push('left_outdated'),
+      doubtEnded: ({ result }) => told.push(result),
       takeoverFaulted: ({ error }) => told.push(error),
     },
     now: () => NOW,
   };
   const service = new ParcelTakeoverService({ ...ports, ...given.ports?.(ports) });
-  return { service, adapter, taken, asked, found, told };
+  return { service, adapter, taken, asked, words, settled, told };
 }
 
 describe('ParcelTakeoverService, a reported number we do not know (issue 662)', () => {
@@ -125,12 +145,12 @@ describe('ParcelTakeoverService, a reported number we do not know (issue 662)', 
     expect(told).toEqual(['taken']);
   });
 
-  it('adopts nothing for another number, and remembers the one the parcel has', async () => {
-    const { service, taken, found } = takeoverOf();
+  it('takes over a parcel the carrier answers with another number too', async () => {
+    const { service, taken, words } = takeoverOf();
 
     await service.byNumbers(SCOPE, '9', OTHER);
 
-    expect({ taken, found }).toEqual({ taken: [], found: ['T-1'] });
+    expect({ taken: taken.length, words }).toEqual({ taken: 1, words: ['answered'] });
   });
 
   it('notes a parcel the carrier does not have, so unknown numbers do not ask again at once', async () => {
@@ -188,23 +208,61 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
   });
 
   it.each([{ inputHash: 'an earlier version' }, { reasonDetail: OUTDATED_DETAIL }])(
-    'leaves a parcel of an older version for a person (%j)',
+    'takes over a parcel of an older version with its notice (%j)',
     async (row) => {
       const { service, taken, told } = takeoverOf({ row });
 
       await service.runDue();
 
-      expect({ taken, told }).toEqual({ taken: [], told: ['left_outdated'] });
+      expect(taken).toEqual([expect.objectContaining({ outdated: true })]);
+      expect(told).toEqual(['taken_outdated']);
     },
   );
 
-  it('leaves an exchange that may not leave any more for a person', async () => {
-    const exchange = { originalId: '900', isCurrent: false, goodsValue: 900 };
-    const { service, taken, told } = takeoverOf({ exchange });
+  it.each([
+    ['tells once of a parcel its order cannot follow', true, ['not_adopted']],
+    ['stays silent about one it told of before', false, []],
+  ])('%s', async (_name, isNewlyFound, expected) => {
+    const { service, told } = takeoverOf({ adoption: { kind: 'notAdopted', isNewlyFound } });
 
     await service.runDue();
 
-    expect({ taken, told }).toEqual({ taken: [], told: ['left_outdated'] });
+    expect(told).toEqual(expected);
+  });
+
+  const LONG_AGO = new Date(NOW.getTime() - TAKEOVER_SETTLED_AFTER_MS);
+  const SURE = { number: null, capabilities: { notFoundIsProof: 'every-parcel' } } as const;
+  const SURE_ROW = { callStartedAt: LONG_AGO, loginStamp: loginStampOf(LOGIN) };
+  const EXCHANGE = { originalId: '900', isCurrent: true, goodsValue: 900 };
+
+  it('settles a parcel the carrier proves it does not have', async () => {
+    const { service, settled, told } = takeoverOf({ ...SURE, row: SURE_ROW });
+
+    await service.runDue();
+
+    expect({ settled, told }).toEqual({ settled: ['5 by carrier'], told: ['none'] });
+  });
+
+  it.each<[string, Given]>([
+    ['too early', { ...SURE, row: { ...SURE_ROW, callStartedAt: new Date(LONG_AGO.getTime() + 1) } }],
+    ['another login', { ...SURE, row: { ...SURE_ROW, loginStamp: 'another' } }],
+    ['a carrier that declares nothing', { number: null, row: SURE_ROW }],
+    [
+      'an exchange where only plain parcels are proof',
+      {
+        ...{ number: null, row: SURE_ROW, exchange: EXCHANGE },
+        capabilities: { notFoundIsProof: 'all-but-exchanges' },
+      },
+    ],
+    ['an outage', { ...SURE, row: SURE_ROW, failure: { kind: 'no_answer' } }],
+    ['a refused login', { ...SURE, row: SURE_ROW, failure: { kind: 'auth' } }],
+    ['a later parcel of its reference', { ...SURE, row: SURE_ROW, later: { ...PARCEL, id: '6' } }],
+  ])('settles nothing on what is no proof: %s', async (_name, given) => {
+    const { service, settled } = takeoverOf(given);
+
+    await service.runDue();
+
+    expect(settled).toEqual([]);
   });
 
   it('takes over a cancelled exchange whose planned return was voided since, as it was sent', async () => {

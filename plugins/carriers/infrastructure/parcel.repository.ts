@@ -1,13 +1,16 @@
 import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { isSnowflake, TERMINAL_TRACKING_STATUSES, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
+import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
-import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
-import { ParcelEntity } from './parcel.entity';
+import type { CarrierWord, UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
+import { LIVE_TRACKING_INDEX, ParcelEntity } from './parcel.entity';
+import { parcelInDoubtSql, parcelUnsettledSql } from './parcel-in-doubt.sql';
+
+type ParcelPredicate = (parcel: string) => string;
 
 interface DueChecks {
   readonly now: Date;
@@ -17,6 +20,10 @@ interface DueChecks {
 
 const ENDED_BEFORE = `COALESCE(parcel.trackingStatus IN (:...ends) AND parcel.lastEventAt < :endedSince, FALSE)`;
 const endedBy = (endedSince: Date) => ({ ends: [...TERMINAL_TRACKING_STATUSES], endedSince });
+
+export const isTrackingNumberTaken = (error: unknown): boolean =>
+  error instanceof QueryFailedError &&
+  (error.driverError as { readonly constraint?: unknown }).constraint === LIVE_TRACKING_INDEX;
 
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
@@ -45,6 +52,20 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   async hasLive(scope: TenantScope, codOrderId: string): Promise<boolean> {
     return (await this.parcels.count(scope, { codOrderId, state: In([...LIVE_PARCEL_STATES]) })) > 0;
+  }
+
+  hasInDoubt(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.hasOneThat(parcelInDoubtSql, scope, codOrderId);
+  }
+
+  hasUnsettled(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.hasOneThat(parcelUnsettledSql, scope, codOrderId);
+  }
+
+  inDoubtAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
+    return this.those(parcelInDoubtSql, scope)
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .getCount();
   }
 
   async ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly ParcelRecord[]> {
@@ -94,10 +115,9 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return rows.map(recordOf);
   }
 
-  async asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void> {
-    const answered = found === undefined ? {} : { nextAttemptAt: at, foundNumber: found };
-    const patch = { lookupAt: at, ...answered };
-    await this.parcels.update(scope, { id, state: 'failed' }, patch);
+  async asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void> {
+    const answered = word === 'answered' ? { nextAttemptAt: at } : {};
+    await this.parcels.update(scope, { id, state: 'failed' }, { lookupAt: at, ...answered });
   }
 
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {
@@ -181,6 +201,14 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       if (isUniqueViolation(error)) return 'duplicate';
       throw error;
     }
+  }
+
+  private async hasOneThat(isSo: ParcelPredicate, scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return (await this.those(isSo, scope).andWhere('parcel.codOrderId = :codOrderId', { codOrderId }).getCount()) > 0;
+  }
+
+  private those(areSo: ParcelPredicate, scope: TenantScope): SelectQueryBuilder<ParcelEntity> {
+    return tenantQuery(scope, this.parcels, 'parcel').andWhere(areSo('"parcel"'));
   }
 
   private dueAt(

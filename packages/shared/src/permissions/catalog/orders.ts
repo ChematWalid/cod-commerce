@@ -15,6 +15,11 @@ export const ORDERS_PERMISSIONS = [
   sensitive('orders.cancel', 'Cancel orders', 'إلغاء الطلبات'),
   full('orders.schedule', 'Schedule order delivery', 'جدولة موعد التسليم'),
   sensitive('orders.parcels.mark-lost', 'Mark a parcel as lost', 'تسجيل طرد كمفقود'),
+  sensitive(
+    'orders.parcels.settle-doubt',
+    'Say whether an unanswered parcel was sent',
+    'تحديد ما إذا أُرسل طرد لم تُجب عنه شركة التوصيل',
+  ),
   sensitive('orders.parcels.correct-end', 'Correct how a parcel ended', 'تصحيح نهاية طرد'),
   sensitive('orders.returns.create', 'Open a return', 'فتح طلب إرجاع'),
   full('orders.returns.process', 'Process returns', 'معالجة المرتجعات'),

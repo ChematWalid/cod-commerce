@@ -38,7 +38,7 @@ import { insertParcel } from './parcel-seed';
 
 /** The three carriers of every dispatch test: one that finds a parcel, one that dedupes, one that can do neither. */
 export const fakes: Readonly<Record<DispatchFake, DispatchingCarrier>> = {
-  finds: new DispatchingCarrier('finds'),
+  finds: new DispatchingCarrier('finds', { notFoundIsProof: 'every-parcel' }),
   idempotent: new DispatchingCarrier('idempotent'),
   neither: new DispatchingCarrier('neither'),
 };
