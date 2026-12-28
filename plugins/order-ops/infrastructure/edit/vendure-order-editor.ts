@@ -1,5 +1,12 @@
-import { heldUnitsOfLines, isPackContentLine, StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
-import { cartLineKeyOf, type TenantScope } from '@cod/shared';
+import {
+  asOperationContext,
+  heldUnitsOfLines,
+  isPackContentLine,
+  OrderGoodsWriter,
+  StockRowLocks,
+  stockUnitsOf,
+} from '@cod/plugin-order-intake';
+import type { PackedUnits, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -13,13 +20,15 @@ import {
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
-import type { LockedOrder, OrderEditor, OrderLinesEdit } from '../../application/edit/ports';
+import type { LockedOrder, OrderEditor, OrderLinesEdit, OrderPacksEdit } from '../../application/edit/ports';
 import {
   addedUnitsOf,
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
+  type LineIdentity,
   stockChangeOf,
+  stockKeyOf,
   type TargetLine,
   touchedVariantsOf,
   vendureLinesOf,
@@ -40,10 +49,11 @@ const keyedOf = (line: OrderLine): KeyedQuantity => ({
   giftOfferId: line.customFields.giftOfferId ?? null,
   addonOfferId: line.customFields.addonOfferId ?? null,
   parentVariantId: line.customFields.addonParentVariantId ?? null,
+  isPackContent: isPackContentLine(line),
   quantity: line.quantity,
 });
 
-const soldLinesOf = (order: Order): OrderLine[] => order.lines.filter((line) => !isPackContentLine(line));
+const goodsLinesOf = ({ lines }: OrderPacksEdit) => lines.map(({ id, ...line }) => ({ ...line, itemId: id }));
 
 const livePaymentsOf = (payments: readonly Payment[]) =>
   payments.filter((payment) => !DEAD_PAYMENT_STATES.has(payment.state));
@@ -66,6 +76,7 @@ export class VendureOrderEditor implements OrderEditor {
     private readonly variants: ProductVariantService,
     private readonly stockRows: StockRowLocks,
     private readonly stock: StockMovementService,
+    private readonly goods: OrderGoodsWriter,
   ) {}
 
   async lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder> {
@@ -89,11 +100,28 @@ export class VendureOrderEditor implements OrderEditor {
 
   async apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void> {
     const ctx = await this.stores.onStore(scope, storeId);
+    const { packs } = edit;
+    if (packs === null) return this.write(ctx, orderId, edit, null);
+    const goods = {
+      ...{ scope: { businessId: scope.businessId, storeId }, orderId },
+      ...{ lines: goodsLinesOf(packs), recorded: packs.recorded },
+    };
+    await this.goods.write(asOperationContext(ctx), goods, {
+      setContents: (_ctx, _orderId, contents) => this.write(ctx, orderId, edit, contents),
+    });
+  }
+
+  private async write(
+    ctx: RequestContext,
+    orderId: string,
+    edit: OrderLinesEdit,
+    contents: readonly PackedUnits[] | null,
+  ): Promise<void> {
     const held = await this.orderOf(ctx, orderId);
-    const targets = vendureLinesOf(edit.lines);
-    const changes = await this.lockedStockChangesOf(ctx, held, targets);
+    const targets = vendureLinesOf(edit.lines, contents ?? []);
+    const edited = held.lines.filter((line) => contents !== null || !isPackContentLine(line));
+    const changes = await this.lockedStockChangesOf(ctx, edited, targets);
     await this.assertStock(ctx, changes);
-    // `applyPriceAdjustments` saves lines but not the order's custom fields: write them first (D4302 gotcha 2).
     const quoteDiscounts = edit.quoteDiscounts === '[]' ? null : edit.quoteDiscounts;
     await this.orders.updateCustomFields(ctx, orderId, { quotedShipping: edit.quotedShipping, quoteDiscounts });
     const order = await this.orderOf(ctx, orderId);
@@ -109,10 +137,10 @@ export class VendureOrderEditor implements OrderEditor {
 
   private async lockedStockChangesOf(
     ctx: RequestContext,
-    order: Order,
+    lines: readonly OrderLine[],
     targets: readonly TargetLine[],
   ): Promise<LineChange[]> {
-    const live = soldLinesOf(order).filter((line) => line.quantity > 0);
+    const live = lines.filter((line) => line.quantity > 0);
     const wanted = lineChangesOf(live.map(keyedOf), targets);
     await this.stockRows.lockForOrder(ctx, touchedVariantsOf(wanted));
     const held = await heldUnitsOfLines(
@@ -121,7 +149,7 @@ export class VendureOrderEditor implements OrderEditor {
       live.map(({ id }) => id),
     );
     return wanted.map((change) => {
-      const line = live.find((candidate) => cartLineKeyOf(keyedOf(candidate)) === cartLineKeyOf(change));
+      const line = live.find((candidate) => stockKeyOf(keyedOf(candidate)) === stockKeyOf(change));
       return stockChangeOf(change, line === undefined ? 0 : (held.get(String(line.id)) ?? 0));
     });
   }
@@ -150,7 +178,6 @@ export class VendureOrderEditor implements OrderEditor {
       const line = await this.lineFor(ctx, order, change);
       await this.moveStock(ctx, line, change);
       line.quantity = change.to;
-      // An order discount's share is divided by max(orderPlacedQuantity, quantity) (D4302 gotcha 1).
       line.orderPlacedQuantity = change.to;
       touched.add(line);
     }
@@ -163,16 +190,16 @@ export class VendureOrderEditor implements OrderEditor {
   }
 
   /** The order's line of `identity`'s key, preferring one that holds units; a new line when it has none. */
-  private async lineFor(ctx: RequestContext, order: Order, identity: LineChange | TargetLine): Promise<OrderLine> {
-    const key = cartLineKeyOf(identity);
-    const same = soldLinesOf(order).filter((line) => cartLineKeyOf(keyedOf(line)) === key);
+  private async lineFor(ctx: RequestContext, order: Order, identity: LineIdentity): Promise<OrderLine> {
+    const key = stockKeyOf(identity);
+    const same = order.lines.filter((line) => stockKeyOf(keyedOf(line)) === key);
     const found = same.find((line) => line.quantity > 0) ?? same[0];
     if (found !== undefined) return found;
     return this.modifier.getOrCreateOrderLine(ctx, order, identity.variantId, {
       giftOfferId: identity.giftOfferId,
       addonOfferId: identity.addonOfferId,
       addonParentVariantId: identity.parentVariantId,
-      isPackContent: null,
+      isPackContent: identity.isPackContent ? true : null,
     });
   }
 

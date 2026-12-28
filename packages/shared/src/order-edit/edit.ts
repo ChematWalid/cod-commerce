@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { moneySchema } from '../catalog/money';
 import { dashboardOrderClientSchema, dashboardOrderLineSchema } from '../orders/duplicate-order';
 import { MAX_QUOTE_LINES } from '../pricing/constants';
+import type { PackedUnits } from '../pricing/pack-contents';
 
 /** Where an order's shipping price came from: the engine's quote, or typed by an agent (D4303). */
 export const SHIPPING_PRICE_SOURCES = ['quote', 'manual'] as const;
@@ -47,6 +48,8 @@ export interface OrderEditPreviewLine {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** What is in one pack; null for a product that is not a pack. */
+  contents: PackedUnits[] | null;
 }
 
 /** What an edit would do, computed by the engine without writing (D4301). `drift` is the stored total minus the re-price of the unchanged cart. */

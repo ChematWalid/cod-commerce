@@ -1,4 +1,11 @@
-import { dashboardOrderClientSchema, MAX_LINE_QUANTITY, wholeNumberOf } from '@cod/shared';
+import {
+  cartLineKeyOf,
+  dashboardOrderClientSchema,
+  MAX_LINE_QUANTITY,
+  type PackedUnits,
+  quoteLineOf,
+  wholeNumberOf,
+} from '@cod/shared';
 import type { OrderDetailDto } from '../../order-detail/dto';
 import type { ClientDto, PickerProductDto, PickerVariantDto, PrefillDto } from '../dto';
 
@@ -15,6 +22,8 @@ export interface LineDraft {
   /** The catalogue's price, shown as a hint only: the server prices the cart. Null when not known. */
   readonly listPrice: number | null;
   readonly quantity: number;
+  /** What is in one pack, as the server gave it; null for a product that is not a pack. */
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /** Everything the three order forms (create, duplicate, edit) let the agent change. */
@@ -79,15 +88,19 @@ const formOfClient = (client: ClientDto): Omit<OrderForm, 'lines' | 'shippingOve
   note: client.note ?? '',
 });
 
-/** Merges lines of the same variant: an order never holds one variant twice (the server merges them too). */
+export const lineKeyOf = ({ variantId, contents }: Pick<LineDraft, 'variantId' | 'contents'>): string =>
+  cartLineKeyOf({ variantId, contents });
+
+/** Merges lines of the same variant with the same contents, as the server does. */
 export function mergedLines(lines: readonly LineDraft[]): readonly LineDraft[] {
-  const byVariant = new Map<string, LineDraft>();
+  const merged = new Map<string, LineDraft>();
   for (const line of lines) {
-    const held = byVariant.get(line.variantId);
+    const key = lineKeyOf(line);
+    const held = merged.get(key);
     const quantity = Math.min((held?.quantity ?? 0) + line.quantity, MAX_LINE_QUANTITY);
-    byVariant.set(line.variantId, { ...(held ?? line), quantity });
+    merged.set(key, { ...(held ?? line), quantity });
   }
-  return [...byVariant.values()];
+  return [...merged.values()];
 }
 
 /**
@@ -105,6 +118,7 @@ export function formOfOrder(order: OrderDetailDto): OrderForm {
       sku: item.sku,
       listPrice: item.unitPrice,
       quantity: item.quantity,
+      contents: item.contents,
     }));
   return {
     ...formOfClient({ ...buyer, phone: buyer.phone ?? '' }),
@@ -125,6 +139,7 @@ export function formOfPrefill(prefill: PrefillDto, source: OrderDetailDto): Orde
       sku: line?.sku ?? null,
       listPrice: line?.unitPrice ?? null,
       quantity: item.quantity,
+      contents: item.contents,
     };
   });
   return { ...formOfClient(prefill.client), lines: mergedLines(lines), shippingOverride: '' };
@@ -144,6 +159,7 @@ export const lineOfVariant = (product: PickerProductDto, variant: PickerVariantD
   sku: variant.sku === '' ? null : variant.sku,
   listPrice: variant.price,
   quantity: 1,
+  contents: null,
 });
 
 /** The buyer as the server takes it: text trimmed, an empty address or note as null. */
@@ -157,9 +173,8 @@ export const clientOf = (form: OrderForm): ClientDto => ({
   note: form.note.trim() === '' ? null : form.note.trim(),
 });
 
-/** The cart as the server takes it: the variant and the quantity, never a price (ADR 0004). */
-export const itemsOf = (form: OrderForm): readonly { variantId: string; quantity: number }[] =>
-  form.lines.map(({ variantId, quantity }) => ({ variantId, quantity }));
+/** The cart as the server takes it: the variant, the quantity and what is in a pack, never a price (ADR 0004). */
+export const itemsOf = (form: OrderForm) => form.lines.map(quoteLineOf);
 
 /** The typed delivery price: null when empty, undefined when it is not a whole number of dinars. */
 export const shippingOverrideOf = (form: OrderForm): number | null | undefined => wholeNumberOf(form.shippingOverride);

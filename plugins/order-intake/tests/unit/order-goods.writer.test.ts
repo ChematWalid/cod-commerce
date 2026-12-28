@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { OrderGoodsWriter } from '../../application/order-goods.writer';
 import { OrderBuildRefusedError } from '../../domain/errors';
-import type { GoodsLine, NewCodOrderItemComponent, OrderGoods, PackedProduct } from '../../domain/order-goods';
+import { recordedContentsOf } from '../../domain/order-goods';
+import type {
+  GoodsLine,
+  NewCodOrderItemComponent,
+  OrderGoods,
+  PackedProduct,
+  RecordedContents,
+} from '../../domain/order-goods';
 import { SCOPE } from '../support/placement-fixtures';
 import { A_CONTEXT } from '../support/recording-ports';
 
+const PACK = '90';
 const SHIRT = { productId: '71', listPrice: 2_000 };
 const CAP = { productId: '72', listPrice: 1_000 };
 const PRODUCTS = new Map<string, PackedProduct>([
@@ -15,6 +23,7 @@ const PRODUCTS = new Map<string, PackedProduct>([
 
 const packOf = (itemId: string, line: Partial<GoodsLine> = {}): GoodsLine => ({
   itemId,
+  variantId: PACK,
   quantity: 1,
   totalPrice: 2_400,
   contents: [
@@ -23,14 +32,25 @@ const packOf = (itemId: string, line: Partial<GoodsLine> = {}): GoodsLine => ({
   ],
   ...line,
 });
-const goodsOf = (...lines: GoodsLine[]): OrderGoods => ({ scope: SCOPE, orderId: '21', lines });
+const recordedAt = (contents: GoodsLine['contents'], ...products: [string, PackedProduct][]): RecordedContents => ({
+  variantId: PACK,
+  contents: contents ?? [],
+  products: new Map(products),
+});
+const goodsOf = (...lines: GoodsLine[]): OrderGoods => ({ scope: SCOPE, orderId: '21', lines, recorded: [] });
 
 async function written(goods: OrderGoods, products = PRODUCTS) {
   const steps: string[] = [];
   const rows: NewCodOrderItemComponent[] = [];
   const held: unknown[] = [];
+  const asked: string[] = [];
   const writer = new OrderGoodsWriter({
-    products: { of: () => Promise.resolve(products) },
+    products: {
+      of: (_ctx, variantIds) => {
+        asked.push(...variantIds);
+        return Promise.resolve(products);
+      },
+    },
     components: {
       insert: (_ctx, components) => {
         steps.push('rows');
@@ -48,7 +68,7 @@ async function written(goods: OrderGoods, products = PRODUCTS) {
       },
     })
     .catch((error: unknown) => error);
-  return { steps, rows, held, failure };
+  return { steps, rows, held, asked, failure };
 }
 
 describe('OrderGoodsWriter (D6705, D6706, D6708, D6728)', () => {
@@ -108,6 +128,54 @@ describe('OrderGoodsWriter (D6705, D6706, D6708, D6728)', () => {
     const { rows, held } = await written(goodsOf(packOf('501', { contents: null })));
 
     expect([rows, held]).toEqual([[], []]);
+  });
+
+  describe('of an order that already has packs (D6706, D6716)', () => {
+    const line = packOf('501');
+    const [shirtThen, capThen] = [
+      { productId: '71', listPrice: 500 },
+      { productId: '72', listPrice: 1_500 },
+    ];
+    const recorded = [recordedAt(line.contents, ['31', shirtThen], ['41', capThen])];
+
+    it('splits by the list prices of the day its contents were recorded, also when it was free then', async () => {
+      const { rows, asked } = await written({ ...goodsOf(line), recorded });
+
+      expect(rows.map(({ listPrice, shareTotal }) => [listPrice, shareTotal])).toEqual([
+        [500, 600],
+        [1_500, 1_800],
+      ]);
+      expect(asked).toEqual([]);
+    });
+
+    it('keeps them for a product the store no longer lists', async () => {
+      const { rows, failure } = await written({ ...goodsOf(line), recorded }, new Map());
+
+      expect(failure).toBeUndefined();
+      expect(rows.map(({ productId }) => productId)).toEqual(['71', '72']);
+    });
+
+    it('takes the prices of today for contents that are new to the order', async () => {
+      const blue = packOf('502', { contents: [{ variantId: '32', quantity: 1 }] });
+
+      const { rows, asked } = await written({ ...goodsOf(line, blue), recorded });
+
+      expect(rows.map(({ variantId, listPrice }) => [variantId, listPrice])).toEqual([
+        ['31', 500],
+        ['41', 1_500],
+        ['32', 2_000],
+      ]);
+      expect(asked).toEqual(['32']);
+    });
+
+    it('reads the recorded contents back from the rows, for one pack', () => {
+      const row = { ...shirtThen, variantId: '31', quantity: 6 };
+
+      expect(recordedContentsOf([{ variantId: PACK, quantity: 3, components: [row] }])).toEqual([
+        recordedAt([{ variantId: '31', quantity: 2 }], ['31', shirtThen]),
+      ]);
+      expect(recordedContentsOf([{ variantId: PACK, quantity: 3, components: [] }])).toEqual([]);
+    });
   });
 
   it('refuses a pack whose product is gone, and writes nothing', async () => {

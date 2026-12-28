@@ -1,8 +1,8 @@
 import type { StoreFixture } from '@cod/testing';
-import { Logger, TransactionalConnection } from '@vendure/core';
+import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { conflictLinesOf, untilSessionsWaitOnALock } from './deadlock-kit';
-import { accepted, intakeSuite, type RestAnswer } from './order-intake-http-kit';
+import { conflictLinesOf, whileStockIsHeld } from './deadlock-kit';
+import { accepted, intakeSuite } from './order-intake-http-kit';
 import { aTrackedVariant } from './order-mechanics-kit';
 import { packGoodsKit, packLine } from './pack-goods-kit';
 
@@ -10,28 +10,6 @@ const suite = intakeSuite(921, 'test-order-pack-races');
 const kit = packGoodsKit(suite);
 const store = (): StoreFixture => suite.fixtures.a.stores[0];
 const PHONES = ['0555888001', '0555888002'] as const;
-
-async function whileStockIsHeld(
-  variantId: string,
-  checkouts: readonly (() => Promise<RestAnswer>)[],
-): Promise<RestAnswer[]> {
-  const holder = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-  await holder.connect();
-  await holder.startTransaction();
-  try {
-    await holder.query('SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE', [variantId]);
-    const running: Promise<RestAnswer>[] = [];
-    for (const checkout of checkouts) {
-      running.push(checkout());
-      await untilSessionsWaitOnALock(suite.app, 'stock_level', running.length);
-    }
-    await holder.commitTransaction();
-    return await Promise.all(running);
-  } finally {
-    if (holder.isTransactionActive) await holder.rollbackTransaction();
-    await holder.release();
-  }
-}
 
 describe('two orders for the same shirts at once', () => {
   afterEach(() => {
@@ -54,6 +32,7 @@ describe('two orders for the same shirts at once', () => {
 
     // Act
     const answers = await whileStockIsHeld(
+      suite.app,
       red,
       drafts.map((draft) => () => kit.submitted(store(), draft)),
     );
@@ -92,6 +71,7 @@ describe('two orders for the same shirts at once', () => {
 
     // Act
     const answers = await whileStockIsHeld(
+      suite.app,
       lower,
       drafts.map((draft) => () => kit.submitted(store(), draft)),
     );

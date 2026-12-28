@@ -41,7 +41,7 @@ export class OrderEdits {
   /** Records the edit's signal after its transaction settles: a commit that fails is never counted `ok`. */
   edit(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderEditPreview> {
     return observeEdit(this.signals, (seen) =>
-      this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input, seen)),
+      this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input, { seen })),
     );
   }
 
@@ -62,7 +62,7 @@ export class OrderEdits {
           { ...caller, detailStoreIds: caller.storeIds, itemStoreIds: [], discountStoreIds: [] },
           orderId,
           request,
-          seen,
+          { seen },
         ),
       ),
     );

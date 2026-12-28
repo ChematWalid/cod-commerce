@@ -36,6 +36,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recordingSignals().signals,
     });
@@ -49,18 +50,11 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(preview).toMatchObject({ after: { goods: 4_500, shipping: 600, total: 5_100 }, delta: 2_000, drift: 0 });
     // Offer-use counters before Vendure's stock rows, the order intake takes them in (no deadlock).
     expect(ports.writes).toEqual(['lock', 'uses', 'vendure', 'save', 'timeline', 'outbox']);
+    const lines = [{ ...anItem('7', 2, 2_250), id: 'item-1' }];
     expect(ports.applied).toEqual([
       {
-        lines: [
-          {
-            variantId: '7',
-            giftOfferId: null,
-            addonOfferId: null,
-            quantity: 2,
-            unitPrice: 2_250,
-            parentVariantId: null,
-          },
-        ],
+        lines,
+        packs: { lines, recorded: [] },
         quotedShipping: 600,
         quoteDiscounts: '[]',
         expectedTotal: 5_100,
@@ -86,7 +80,9 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
 
     // Assert
     expect(preview.fields).toEqual(['items', 'total']);
-    expect(preview.lines).toEqual([{ variantId: '7', quantity: 2, unitPrice: 2_250, lineTotal: 4_500 }]);
+    expect(preview.lines).toEqual([
+      { variantId: '7', quantity: 2, unitPrice: 2_250, lineTotal: 4_500, contents: null },
+    ]);
     expect(ports.writes).toEqual([]);
   });
 

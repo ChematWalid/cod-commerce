@@ -1,6 +1,6 @@
 import type { OrderEditInput } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { editedCartOf, packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
+import { type EditCart, editedCartOf, packsOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buyerOf, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
@@ -27,6 +27,8 @@ export interface LoadedOrder {
 export interface RequestedEdit {
   readonly draft: Omit<EditDraft, 'after' | 'preview' | 'priced'>;
   readonly wanted: EditSnapshot;
+  readonly cart: EditCart;
+  readonly edited: EditCart;
   readonly storedAdjustment: ManualAdjustment;
 }
 
@@ -75,7 +77,13 @@ export function requestedEditOf(caller: EditPricingCaller, loaded: LoadedOrder, 
   };
   const requested = changedFieldsOf(before, wanted);
   const reach = editReachOf(order, locked.hasLiveFulfilment);
-  return { draft: { order, input, locked, reach, before, requested, adjustment }, wanted, storedAdjustment };
+  return {
+    draft: { order, input, locked, reach, before, requested, adjustment },
+    wanted,
+    cart: stored,
+    edited,
+    storedAdjustment,
+  };
 }
 
 export function assertPermitted(caller: OrderEditCaller, { draft: { order, requested } }: RequestedEdit): void {

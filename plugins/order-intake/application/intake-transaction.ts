@@ -200,7 +200,7 @@ export class IntakeTransaction {
     };
     const customerId = await this.ports.writer.ensureGuest(ctx, scope.businessId, recipient);
     const orderId = await this.ports.writer.openOrder(ctx, orderLinesOf(token));
-    await this.ports.goods.write(ctx, { scope, orderId, lines: goodsLinesOf(lines) }, this.ports.writer);
+    await this.ports.goods.write(ctx, { scope, orderId, lines: goodsLinesOf(lines), recorded: [] }, this.ports.writer);
     return this.ports.writer.arrangeOrder(ctx, orderId, {
       customerId,
       recipient,

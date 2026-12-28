@@ -17,6 +17,7 @@ export const duplicateAdminApiSchema = gql`
     variantId: String!
     productId: String
     quantity: Int!
+    contents: [CodOrderPackedUnits!]
   }
 
   type CodOrderOriginalTotal {
@@ -68,10 +69,17 @@ export const duplicateAdminApiSchema = gql`
     note: String
   }
 
+  input CodOrderPackedUnitsInput {
+    variantId: String!
+    quantity: Int!
+  }
+
+  "A line of a pack names what is in one pack in \`contents\`; any other line leaves it out."
   input CodOrderItemInput {
     variantId: String!
     quantity: Int!
     productId: String
+    contents: [CodOrderPackedUnitsInput!]
   }
 
   "No price or total: the order is placed at the server's calculated total."

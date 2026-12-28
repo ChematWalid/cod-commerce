@@ -14,6 +14,7 @@ import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { CodOrderQueryService } from './application/cod-order-query.service';
 import { HoldReview } from './application/hold-review';
+import { OrderGoodsWriter } from './application/order-goods.writer';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderAssignmentReader } from './infrastructure/cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './infrastructure/cod-order-assignment.writer';
@@ -100,6 +101,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderQueryService,
     CodOrderCountsReader,
     OrderSamples,
+    OrderGoodsWriter,
     CodOrderAssignmentWriter,
     CodOrderAssignmentReader,
     CodOrderCarrierWriter,

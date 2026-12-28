@@ -1,3 +1,4 @@
+import type { PackedUnits } from '../pricing/pack-contents';
 import type { AssignmentHow, AssignmentReason } from '../distribution/constants';
 import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
@@ -85,6 +86,8 @@ export interface OrderDetailItem {
   /** The price before any offer; null on a line recorded before it was kept. */
   originalUnitPrice: number | null;
   kind: 'cart' | 'gift' | 'addon';
+  /** What is in one pack; null for no pack, or a pack sold before it was recorded. */
+  contents: PackedUnits[] | null;
 }
 
 /** A discount line: an offer's order discount, or a manual row an agent added (D4303). */

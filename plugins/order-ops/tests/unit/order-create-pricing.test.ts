@@ -1,3 +1,4 @@
+import { lineKeyOf } from '../../dashboard/order-create/model/form';
 import { describe, expect, it } from 'vitest';
 import { GENERIC_ERROR_MESSAGE_ID } from '../../dashboard/model/api-error';
 import {
@@ -83,11 +84,11 @@ describe('server pricing views', () => {
       after: totals,
       delta: -500,
       drift: 0,
-      lines: [{ variantId: '11', quantity: 2, unitPrice: 3500, lineTotal: 7000 }],
+      lines: [{ variantId: '11', quantity: 2, unitPrice: 3500, lineTotal: 7000, contents: null }],
     });
 
     expect(view).toMatchObject({ status: 'ready', total: 7400, delta: -500 });
-    expect(view.lineTotals.get('11')).toBe(7000);
+    expect(view.lineTotals.get(lineKeyOf({ variantId: '11', contents: null }))).toBe(7000);
   });
 
   it('reads a refusal that says delivery is unavailable as an unpriced delivery', () => {

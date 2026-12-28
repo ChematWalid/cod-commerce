@@ -51,6 +51,8 @@ export interface OrderEditDiff {
   readonly manualDiscount: number;
   /** `"<variantId>:<before>:<after>"` per variant whose units changed. */
   readonly qtyChanges: readonly string[];
+  /** The packs whose choice of products changed; empty on rows written before it was kept. */
+  readonly contentsChanged: readonly string[];
 }
 
 /** An order's `statusHistory` and its timeline rows, oldest first. */
@@ -65,7 +67,7 @@ const numberOf = (value: unknown): number => (typeof value === 'number' ? value 
 /** The numbers of an order edit's row; any other row, or an edit row without `totalBefore`, has none. */
 function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
   if (kind !== 'edit' || typeof payload?.['totalBefore'] !== 'number') return null;
-  const qtyChanges = payload['qtyChanges'];
+  const { qtyChanges, contentsChanged } = payload;
   return {
     totalBefore: payload['totalBefore'],
     totalAfter: numberOf(payload['totalAfter']),
@@ -74,6 +76,7 @@ function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
     shippingSource: textOf(payload['shippingSource']) ?? '',
     manualDiscount: numberOf(payload['manualDiscount']),
     qtyChanges: Array.isArray(qtyChanges) ? qtyChanges : [],
+    contentsChanged: Array.isArray(contentsChanged) ? contentsChanged : [],
   };
 }
 

@@ -142,6 +142,7 @@ export class ManualDiscountService {
     const after = adjustedTotalsOf(engine, adjustment);
     await this.ports.editor.apply(caller.scope, order.storeId, order.orderId, {
       lines: order.items,
+      packs: null,
       quotedShipping: locked.quotedShipping,
       quoteDiscounts: quoteDiscountsWith(engineDiscountsOf(locked.quoteDiscounts), adjustment),
       expectedTotal: after.total,

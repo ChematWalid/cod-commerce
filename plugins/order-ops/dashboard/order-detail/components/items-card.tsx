@@ -1,4 +1,5 @@
 import { LtrRun, PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
+import { cartLineKeyOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -84,7 +85,7 @@ export function ItemsCard({ items }: { readonly items: readonly OrderDetailItemD
         </TableHeader>
         <TableBody>
           {items.map((item) => (
-            <ItemRow key={`${item.variantId}-${item.kind}`} item={item} />
+            <ItemRow key={`${cartLineKeyOf(item)}-${item.kind}`} item={item} />
           ))}
         </TableBody>
       </Table>

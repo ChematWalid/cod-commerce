@@ -1,4 +1,4 @@
-import type { DashboardOrderClient, ShippingPriceSource } from '@cod/shared';
+import { type CartLineFacts, cartLineKeyOf, type DashboardOrderClient, type ShippingPriceSource } from '@cod/shared';
 import type { OrderEventPayload } from '../ports/order-event-store.port';
 
 /** The buyer and delivery of an order as an edit compares them; their values never reach the timeline (D4309). */
@@ -29,7 +29,8 @@ export interface EditSnapshot {
   readonly shipping: number;
   readonly shippingSource: ShippingPriceSource;
   readonly quantities: ReadonlyMap<string, number>;
-  readonly packs: ReadonlyMap<string, number>;
+  /** The packs whose contents are recorded, one line per content. */
+  readonly packs: readonly CartLineFacts[];
   readonly buyer: EditBuyer;
 }
 
@@ -69,11 +70,28 @@ export function qtyChangesOf(before: ReadonlyMap<string, number>, after: Readonl
   });
 }
 
+const packUnitsOf = (packs: readonly CartLineFacts[]): ReadonlyMap<string, number> =>
+  new Map(packs.map((pack) => [cartLineKeyOf(pack), pack.quantity]));
+
+/** The packs of which some contents gain more units than the pack itself does: another choice was made (D6704). */
+export function contentsChangedOf(before: EditSnapshot, after: EditSnapshot): string[] {
+  const held = packUnitsOf(before.packs);
+  const gained = new Map<string, number>();
+  for (const pack of after.packs) {
+    const rise = Math.max(0, pack.quantity - (held.get(cartLineKeyOf(pack)) ?? 0));
+    gained.set(pack.variantId, (gained.get(pack.variantId) ?? 0) + rise);
+  }
+  const added = (variantId: string) =>
+    Math.max(0, (after.quantities.get(variantId) ?? 0) - (before.quantities.get(variantId) ?? 0));
+  return [...gained].flatMap(([variantId, units]) => (units > added(variantId) ? [variantId] : []));
+}
+
 /** The fields `after` changes from `before`, in {@link EDIT_FIELDS} order; unchanged ones are left out. */
 export function changedFieldsOf(before: EditSnapshot, after: EditSnapshot): string[] {
   const fields: string[] = [];
   const changesItems =
-    qtyChangesOf(before.quantities, after.quantities).length > 0 || qtyChangesOf(before.packs, after.packs).length > 0;
+    qtyChangesOf(before.quantities, after.quantities).length > 0 ||
+    qtyChangesOf(packUnitsOf(before.packs), packUnitsOf(after.packs)).length > 0;
   if (changesItems) fields.push(EDIT_FIELDS.items);
   for (const [key, field] of BUYER_FIELDS) if (before.buyer[key] !== after.buyer[key]) fields.push(field);
   if (before.shippingSource !== after.shippingSource) fields.push(EDIT_FIELDS.shippingSource);
@@ -102,6 +120,7 @@ export function buildEditDiff(before: EditSnapshot, after: EditSnapshot, manualD
       shippingSource: after.shippingSource,
       manualDiscount,
       qtyChanges: qtyChangesOf(before.quantities, after.quantities),
+      contentsChanged: contentsChangedOf(before, after),
     },
   };
 }

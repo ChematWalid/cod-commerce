@@ -13,6 +13,8 @@ export const detailAdminApiSchema = gql`
     lineTotal: Int!
     originalUnitPrice: Int
     kind: String!
+    "What is in one pack; null for a product that is not a pack, or a pack sold before it was recorded."
+    contents: [CodOrderPackedUnits!]
   }
 
   "A discount line: \`kind\` \`offer\` (offerId, code) or \`manual\` (id, note, actorId, createdAt)."

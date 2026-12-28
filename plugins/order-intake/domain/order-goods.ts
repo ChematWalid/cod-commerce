@@ -1,4 +1,4 @@
-import { type PackedUnits, splitTotal } from '@cod/shared';
+import { cartLineKeyOf, type PackedUnits, splitTotal } from '@cod/shared';
 import { type CodOrderEditItem, type CodOrderItemComponentRow, editItemOf, type ReadModelScope } from './rows';
 
 export interface PackedProduct {
@@ -10,29 +10,53 @@ export type PackedProducts = ReadonlyMap<string, PackedProduct>;
 
 export interface GoodsLine {
   readonly itemId: string;
+  readonly variantId: string;
   readonly quantity: number;
   readonly totalPrice: number;
   readonly contents: readonly PackedUnits[] | null;
+}
+
+/** What one pack of an order holds, with its products as they were when it was recorded. */
+export interface RecordedContents {
+  readonly variantId: string;
+  readonly contents: readonly PackedUnits[];
+  readonly products: PackedProducts;
 }
 
 export interface OrderGoods {
   readonly scope: ReadModelScope;
   readonly orderId: string;
   readonly lines: readonly GoodsLine[];
+  readonly recorded: readonly RecordedContents[];
 }
 
 export type NewCodOrderItemComponent = Omit<CodOrderItemComponentRow, 'id'>;
 
-export const packedVariantIdsOf = ({ lines }: OrderGoods): readonly string[] => [
-  ...new Set(lines.flatMap(({ contents }) => (contents ?? []).map(({ variantId }) => variantId))),
-];
+const packKeyOf = ({ variantId, contents }: Pick<GoodsLine, 'variantId' | 'contents'>): string =>
+  cartLineKeyOf({ variantId, contents });
+
+const recordedProductsOf = ({ recorded }: OrderGoods): ReadonlyMap<string, PackedProducts> =>
+  new Map(recorded.map((pack) => [packKeyOf(pack), pack.products]));
+
+export function newVariantIdsOf(goods: OrderGoods): readonly string[] {
+  const recorded = recordedProductsOf(goods);
+  const added = goods.lines.filter((line) => !recorded.has(packKeyOf(line)));
+  return [...new Set(added.flatMap(({ contents }) => (contents ?? []).map(({ variantId }) => variantId)))];
+}
 
 export function componentsOf(
-  { scope: { businessId, storeId }, lines }: OrderGoods,
+  goods: OrderGoods,
   productOf: (variantId: string) => PackedProduct,
 ): readonly NewCodOrderItemComponent[] {
-  return lines.flatMap(({ itemId, quantity, totalPrice, contents }) => {
-    const packed = (contents ?? []).map((units) => ({ ...productOf(units.variantId), ...units }));
+  const { businessId, storeId } = goods.scope;
+  const recorded = recordedProductsOf(goods);
+  return goods.lines.flatMap((line) => {
+    const { itemId, quantity, totalPrice, contents } = line;
+    const products = recorded.get(packKeyOf(line));
+    const packed = (contents ?? []).map((units) => ({
+      ...(products?.get(units.variantId) ?? productOf(units.variantId)),
+      ...units,
+    }));
     const shares = splitTotal(
       totalPrice,
       packed.map((units) => units.listPrice * units.quantity),
@@ -59,6 +83,21 @@ export const contentsOf = ({ quantity, components }: RecordedLine): readonly Pac
   components.length === 0
     ? null
     : components.map((packed) => ({ variantId: packed.variantId, quantity: packed.quantity / quantity }));
+
+interface RecordedPack extends RecordedLine {
+  readonly variantId: string;
+  readonly components: readonly (PackedUnits & PackedProduct)[];
+}
+
+export const recordedContentsOf = (items: readonly RecordedPack[]): readonly RecordedContents[] =>
+  items.flatMap((item) => {
+    const contents = contentsOf(item);
+    if (contents === null) return [];
+    const products = new Map(
+      item.components.map(({ variantId, productId, listPrice }) => [variantId, { productId, listPrice }]),
+    );
+    return [{ variantId: item.variantId, contents, products }];
+  });
 
 export type CodOrderStoredItem = CodOrderEditItem & Pick<GoodsLine, 'contents'>;
 

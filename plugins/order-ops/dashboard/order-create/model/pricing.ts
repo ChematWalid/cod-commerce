@@ -2,7 +2,7 @@ import type { ExchangeAmounts } from '@cod/shared';
 import { codeOf } from '../../model/api-error';
 import type { OrderDetailDto } from '../../order-detail/dto';
 import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
-import type { FormField } from './form';
+import { type FormField, lineKeyOf } from './form';
 
 /** Where the server's total for the form's current content stands. */
 export type PricingStatus = 'idle' | 'pending' | 'error' | 'ready';
@@ -18,7 +18,7 @@ export interface PricingView {
   readonly unavailableVariantIds: readonly string[];
   /** False when the store's fees price nothing for the place. */
   readonly deliveryPriced: boolean;
-  /** Priced lines by variant id, when the answer lists them (an edit preview). */
+  /** Priced lines by `lineKeyOf`, when the answer lists them (an edit preview). */
   readonly lineTotals: ReadonlyMap<string, number>;
   /** The refusal's message id, when status is `error`. */
   readonly errorId: string | null;
@@ -63,7 +63,7 @@ export const pricingOfPreview = (preview: EditPreviewDto): PricingView => ({
   shipping: preview.after.shipping,
   discounts: preview.after.discounts,
   delta: preview.delta,
-  lineTotals: new Map(preview.lines.map((line) => [line.variantId, line.lineTotal])),
+  lineTotals: new Map(preview.lines.map((line) => [lineKeyOf(line), line.lineTotal])),
 });
 
 /** An edit form that still equals its order: the order's own stored money, nothing for the server to price. */

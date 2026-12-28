@@ -23,6 +23,7 @@ export const ORDER: OrderDetailDto = {
       lineTotal: 7000,
       originalUnitPrice: null,
       kind: 'cart',
+      contents: null,
     },
     {
       variantId: '11',
@@ -34,6 +35,7 @@ export const ORDER: OrderDetailDto = {
       lineTotal: 0,
       originalUnitPrice: 3500,
       kind: 'gift',
+      contents: null,
     },
     {
       variantId: '12',
@@ -45,6 +47,7 @@ export const ORDER: OrderDetailDto = {
       lineTotal: 500,
       originalUnitPrice: null,
       kind: 'addon',
+      contents: null,
     },
   ],
   totals: { subtotal: 7500, shipping: 400, shippingPriceSource: 'quote', discountTotal: 0, total: 7900, itemCount: 4 },

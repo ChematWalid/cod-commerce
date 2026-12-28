@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import { forwardRef, type ReactNode, useRef } from 'react';
 import { ORDER_FORM_ADD_TEST_ID, ORDER_FORM_LINES_TEST_ID } from '../constants';
-import type { LineDraft } from '../model/form';
+import { type LineDraft, lineKeyOf } from '../model/form';
 import { Money } from '../../order-detail/components/atoms';
 import { QuantityInput } from './quantity-input';
 
@@ -124,11 +124,11 @@ export function LineList({ lines, unavailable, lineTotals, locked, onChange, onA
         <ul data-testid={ORDER_FORM_LINES_TEST_ID} aria-label={i18n._('order-ops.form-lines-title')}>
           {lines.map((line) => (
             <LineRow
-              key={line.variantId}
+              key={lineKeyOf(line)}
               line={line}
               locked={locked}
               unavailable={unavailable.has(line.variantId)}
-              total={lineTotals.get(line.variantId)}
+              total={lineTotals.get(lineKeyOf(line))}
               onQuantity={(quantity) => {
                 onChange(lines.map((held) => (held === line ? { ...held, quantity } : held)));
               }}

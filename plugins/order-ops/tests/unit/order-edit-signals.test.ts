@@ -50,6 +50,7 @@ describe('order edit signals (issue 507)', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recording.signals,
     });

@@ -42,6 +42,7 @@ async function editLocks(): Promise<OrderLock[]> {
     discounts: ports,
     timeline: ports,
     publisher: ports,
+    ids: ports,
     administrator: { idOf: () => Promise.resolve(42) },
     signals: recordingSignals().signals,
   });

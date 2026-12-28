@@ -78,7 +78,7 @@ export class OfferOptionsService {
     const priced: PricedCandidate[] = [];
     // One at a time: the previews share the request's transaction and its connection.
     for (const candidate of candidatesOf(line.quantity, breaks)) {
-      const cart = { lines: [{ variantId: line.variantId, quantity: candidate.quantity }] };
+      const cart = { lines: [{ ...line, quantity: candidate.quantity }] };
       const { after } = await preview(cartEditOf(order, cart));
       priced.push({ ...candidate, total: after.total, shipping: after.shipping });
     }

@@ -396,6 +396,10 @@ msgid "order-ops.changed-discount"
 msgstr "التخفيض"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-contents"
+msgstr "محتوى باقة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-items"
 msgstr "المنتجات"
 

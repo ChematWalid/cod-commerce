@@ -75,6 +75,7 @@ export function itemViewsOf(items: readonly EditItem[], names: ReadonlyMap<strin
     lineTotal: item.totalPrice,
     originalUnitPrice: item.originalUnitPrice,
     kind: item.kind ?? 'cart',
+    contents: item.contents === null ? null : [...item.contents],
   }));
 }
 

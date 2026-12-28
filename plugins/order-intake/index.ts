@@ -21,6 +21,7 @@ export {
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
 export type { CodOrderEditFields } from './infrastructure/cod-order-edit.patch';
+export type { CodOrderEditSource } from './infrastructure/cod-order-edit.source';
 export {
   type CodOrderCancel,
   type CodOrderProjection,
@@ -29,7 +30,6 @@ export {
 } from './infrastructure/cod-order.projector';
 export {
   type CancelReasonCount,
-  type CodOrderEditSource,
   type CodOrderHistoryRow,
   type CodOrderLineView,
   type CodOrderPhoneHistory,
@@ -38,7 +38,9 @@ export {
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
-export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
+export type { CodOrderEditItem, CodOrderNewItem, ReadModelScope } from './domain/rows';
+// The one writer of what is in an order's packs (D6728): order-ops' edit writes through it, with its own Vendure side.
+export { OrderGoodsWriter } from './application/order-goods.writer';
 export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure/saleable-stock';
 export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastructure/vendure/held-units';
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';

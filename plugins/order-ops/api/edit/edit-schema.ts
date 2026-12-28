@@ -2,7 +2,7 @@ import gql from 'graphql-tag';
 
 /** The order edit on the Admin API (P4.S3 Task 5, D4301, D4309): the preview, the edit and a timeline row's numbers. */
 export const orderEditAdminApiSchema = gql`
-  "What an order edit recorded, whole DZD; \`qtyChanges\` holds \`variantId:before:after\` per changed variant."
+  "What an order edit recorded, whole DZD; \`qtyChanges\` holds \`variantId:before:after\` per changed variant, \`contentsChanged\` the packs whose choice of products changed."
   type CodOrderEditDiff {
     totalBefore: Int!
     totalAfter: Int!
@@ -11,6 +11,7 @@ export const orderEditAdminApiSchema = gql`
     shippingSource: String!
     manualDiscount: Int!
     qtyChanges: [String!]!
+    contentsChanged: [String!]!
   }
 
   "An order's money, whole DZD."
@@ -21,11 +22,18 @@ export const orderEditAdminApiSchema = gql`
     total: Int!
   }
 
+  "Units of one variant inside one pack."
+  type CodOrderPackedUnits {
+    variantId: String!
+    quantity: Int!
+  }
+
   type CodOrderEditPreviewLine {
     variantId: String!
     quantity: Int!
     unitPrice: Int!
     lineTotal: Int!
+    contents: [CodOrderPackedUnits!]
   }
 
   "An edit at today's prices: \`delta\` and \`drift\` from the stored total, \`fields\` the i18n ids of what changes."

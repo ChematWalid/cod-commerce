@@ -10,7 +10,7 @@ import type { StoreFixture } from '@cod/testing';
 import type { INestApplication } from '@nestjs/common';
 import { type Order, type OrderLine, OrderService, TransactionalConnection } from '@vendure/core';
 import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
-import { targetLinesOf } from '../../domain/edit/cart';
+import { itemsOf } from '../../domain/edit/cart';
 import { VendureOrderEditor } from '../../infrastructure/edit/vendure-order-editor';
 
 /*
@@ -55,9 +55,13 @@ export async function spikeEdit(
     });
     if (!change.available) throw new Error(`unavailable: ${change.unavailableVariantIds.join(',')}`);
     const { quotedShipping, quoteDiscounts } = change.orderFields;
-    const lines = targetLinesOf(change.after.lines);
+    const lines = itemsOf(
+      change.after.lines,
+      next.map((line) => ({ ...line, contents: null })),
+    );
     await editor.apply(tenant, store.id, edit.orderId, {
       lines,
+      packs: null,
       quotedShipping,
       quoteDiscounts,
       expectedTotal: change.after.total,

@@ -31,12 +31,12 @@ const CLIENT_FIELDS = 'name phone wilayaCode communeOns address deliveryType not
 const QUOTE_FIELDS = 'total shipping discounts unavailableVariantIds deliveryPriced';
 const PLACED_FIELDS = 'id orderNumber status';
 const PREVIEW_FIELDS = `before { goods shipping discounts total } after { goods shipping discounts total }
-  delta drift lines { variantId quantity unitPrice lineTotal }`;
+  delta drift lines { variantId quantity unitPrice lineTotal contents { variantId quantity } }`;
 
 const QUOTE_QUERY = `query OrderOpsOrderQuote($input: CodOrderQuoteInput!) {
   codOrderQuote(input: $input) { ${QUOTE_FIELDS} } }`;
 const PREFILL_QUERY = `query OrderOpsDuplicatePrefill($id: String!) { codOrderDuplicatePrefill(id: $id) {
-  client { ${CLIENT_FIELDS} } items { variantId productId quantity } original { total }
+  client { ${CLIENT_FIELDS} } items { variantId productId quantity contents { variantId quantity } } original { total }
   calculated { ${QUOTE_FIELDS} } copiedFrom } }`;
 const EDIT_PREVIEW_QUERY = `query OrderOpsEditPreview($id: String!, $input: CodOrderEditInput!) {
   codOrderEditPreview(id: $id, input: $input) { ${PREVIEW_FIELDS} } }`;

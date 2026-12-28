@@ -33,13 +33,14 @@ export class PricingRepricer implements OrderRepricer {
 
   async reprice(scope: TenantScope, storeId: string, request: RepriceRequest): Promise<RepricedEdit> {
     const ctx = asOperationContext(await this.stores.onStore(scope, storeId));
-    const { current, next, storedTotal, appliedOffers, buyerOrdersBefore } = request;
+    const { current, next, storedTotal, appliedOffers, buyerOrdersBefore, acceptedContents } = request;
     const orderUsage = orderUsageOf(appliedOffers, buyerOrdersBefore);
     const change = await this.pricing.repriceOrderForScope(ctx, storeScopeOf(scope, storeId), {
       current,
       next,
       storedTotal,
       orderUsage,
+      acceptedContents,
     });
     if (!change.available) {
       const { unavailableVariantIds, packProblems } = change;

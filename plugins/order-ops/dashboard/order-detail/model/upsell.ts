@@ -1,4 +1,4 @@
-import { formatDzdAmount } from '@cod/shared';
+import { formatDzdAmount, quoteLineOf } from '@cod/shared';
 import { codeOf } from '../../model/api-error';
 import type { OfferOptionDto, OrderDetailDto } from '../dto';
 
@@ -78,7 +78,7 @@ export const canSwitchOf = (order: OrderDetailDto): boolean =>
 export function switchInputOf(order: OrderDetailDto, step: SwitchStep): object | null {
   const line = cartLineOf(order);
   if (line === undefined) return null;
-  return { lines: [{ variantId: line.variantId, quantity: step.quantity }], expectedTotal: step.total };
+  return { lines: [quoteLineOf({ ...line, quantity: step.quantity })], expectedTotal: step.total };
 }
 
 /** A price change as an agent reads it: "+3 120 DZD" more, "−500 DZD" less, nothing when equal. */

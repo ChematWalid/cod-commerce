@@ -9,6 +9,7 @@ import {
   type SentCartLine,
   unitsPerVariant,
   type VariantQuantity,
+  withContentsOf,
 } from '@cod/shared';
 import type { EditBuyer } from './edit-diff';
 
@@ -28,20 +29,36 @@ export interface EditItem {
   readonly contents: readonly PackedUnits[] | null;
 }
 
-/**
- * What keeps a line apart from another of the same variant: the gift or add-on offer behind it, and an add-on's parent
- * line (D4302 gotcha 4).
- */
-export type LineIdentity = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId' | 'parentVariantId'>;
+/** A line an edit writes, under the id its row takes. */
+export type NewEditItem = EditItem & { readonly id: string };
 
-/** A line's identity and how many units it holds. */
+/** What a pack held when it was recorded, with the product and list price of each part as they were. */
+export interface RecordedPack {
+  readonly variantId: string;
+  readonly contents: readonly PackedUnits[];
+  readonly products: ReadonlyMap<string, { readonly productId: string; readonly listPrice: number }>;
+}
+
+type SoldAs = Pick<EditItem, 'variantId' | 'giftOfferId' | 'addonOfferId' | 'parentVariantId'>;
+
+/** A line as it is sold, at the engine's unit price. */
+export type SoldLine = SoldAs & Pick<EditItem, 'quantity' | 'unitPrice'>;
+
+/**
+ * What keeps a Vendure line apart from another of the same variant: the gift or add-on offer behind it, an add-on's
+ * parent line (D4302 gotcha 4), and whether it only holds the stock of what is inside packs (D6708).
+ */
+export type LineIdentity = SoldAs & { readonly isPackContent: boolean };
+
 export type KeyedQuantity = LineIdentity & { readonly quantity: number };
 
-/** A line the edited order holds, at the engine's unit price. */
 export type TargetLine = KeyedQuantity & { readonly unitPrice: number };
 
 /** One line whose quantity an edit moves from `from` to `to` (0 for a new or a removed line). */
 export type LineChange = LineIdentity & { readonly from: number; readonly to: number };
+
+export const stockKeyOf = (line: LineIdentity): string =>
+  line.isPackContent ? `content:${line.variantId}` : cartLineKeyOf(identityOf(line));
 
 /** An order's cart as the engine prices it: cart lines (gift units included, ADR 0004) and accepted add-ons. */
 export interface EditCart {
@@ -93,11 +110,8 @@ export function editedCartOf(stored: EditCart, input: CartInput): EditCart {
 export const quantitiesOf = ({ lines, addons }: CartUnits): ReadonlyMap<string, number> =>
   unitsPerVariant([...lines, ...addons]);
 
-export const linesWithContents = ({ lines }: Pick<EditCart, 'lines'>): readonly CartLineFacts[] =>
+export const packsOf = ({ lines }: Pick<EditCart, 'lines'>): readonly CartLineFacts[] =>
   lines.filter(({ contents }) => contents !== null);
-
-export const packsOf = (cart: Pick<EditCart, 'lines'>): ReadonlyMap<string, number> =>
-  new Map(linesWithContents(cart).map((line) => [cartLineKeyOf(line), line.quantity]));
 
 /**
  * The quote request of `cart` for `buyer` on the order's pricing `channel`, with the codes the order was placed with
@@ -121,48 +135,44 @@ export const quoteRequestOf = (
   addons: cart.addons.map(({ offerId, variantId, quantity }) => ({ offerId, variantId, quantity })),
 });
 
-/** The engine's priced lines as the order must hold them. */
-export const targetLinesOf = (lines: readonly QuoteLine[]): TargetLine[] =>
-  lines.map((line) => ({
-    variantId: line.variantId,
-    giftOfferId: line.giftOf ?? null,
-    addonOfferId: line.addonOf ?? null,
-    quantity: line.quantity,
-    unitPrice: line.unitPrice,
-    parentVariantId: line.parentVariantId ?? null,
-  }));
-
-export function vendureLinesOf(lines: readonly TargetLine[]): TargetLine[] {
+/** The lines the Vendure order must hold: each sold line once, and one free line per product inside its packs. */
+export function vendureLinesOf(sold: readonly SoldLine[], contents: readonly PackedUnits[]): TargetLine[] {
   const held = new Map<string, TargetLine>();
-  for (const line of lines) {
-    const identity = identityOf(line);
-    const key = cartLineKeyOf(identity);
+  for (const line of sold) {
+    const identity = identityOf({ ...line, isPackContent: false });
+    const key = stockKeyOf(identity);
     const quantity = (held.get(key)?.quantity ?? 0) + line.quantity;
     held.set(key, { ...identity, quantity, unitPrice: line.unitPrice });
   }
-  return [...held.values()];
+  return [...held.values(), ...contents.map(contentLineOf)];
 }
 
-/** The engine's priced lines as read-model rows, as intake records them at placement (#353). */
-export const itemsOf = (lines: readonly QuoteLine[]): EditItem[] =>
-  lines.map((line) => ({
-    variantId: line.variantId,
-    productId: line.productId,
-    quantity: line.quantity,
-    unitPrice: line.unitPrice,
-    totalPrice: line.totalPrice,
-    giftOfferId: line.giftOf ?? null,
-    addonOfferId: line.addonOf ?? null,
-    parentVariantId: line.parentVariantId ?? null,
-    contents: null,
-    ...(line.addonOf === undefined
-      ? {
-          offerIds: line.discounts.map((discount) => discount.offerId),
-          kind: line.giftOf === undefined ? 'cart' : 'gift',
-          originalUnitPrice: line.originalPrice,
-        }
-      : { offerIds: [line.addonOf], kind: 'addon', originalUnitPrice: null }),
-  }));
+const contentLineOf = ({ variantId, quantity }: PackedUnits): TargetLine => ({
+  ...{ variantId, giftOfferId: null, addonOfferId: null, parentVariantId: null, isPackContent: true },
+  ...{ quantity, unitPrice: 0 },
+});
+
+const itemOf = (line: QuoteLine): Omit<EditItem, 'contents'> => ({
+  variantId: line.variantId,
+  productId: line.productId,
+  quantity: line.quantity,
+  unitPrice: line.unitPrice,
+  totalPrice: line.totalPrice,
+  giftOfferId: line.giftOf ?? null,
+  addonOfferId: line.addonOf ?? null,
+  parentVariantId: line.parentVariantId ?? null,
+  ...(line.addonOf === undefined
+    ? {
+        offerIds: line.discounts.map((discount) => discount.offerId),
+        kind: line.giftOf === undefined ? 'cart' : 'gift',
+        originalUnitPrice: line.originalPrice,
+      }
+    : { offerIds: [line.addonOf], kind: 'addon', originalUnitPrice: null }),
+});
+
+/** The engine's priced lines as read-model rows (#353), each pack with what the edited `cart` put in it (D6703). */
+export const itemsOf = (lines: readonly QuoteLine[], cart: readonly CartLineFacts[]): readonly EditItem[] =>
+  withContentsOf(lines.map(itemOf), cart);
 
 /**
  * The lines whose quantity moves: every held line and every target line by key, so a line the target drops goes to
@@ -170,19 +180,20 @@ export const itemsOf = (lines: readonly QuoteLine[]): EditItem[] =>
  */
 export function lineChangesOf(held: readonly KeyedQuantity[], target: readonly KeyedQuantity[]): LineChange[] {
   const changes = new Map<string, LineChange>();
-  for (const line of held) changes.set(cartLineKeyOf(line), { ...identityOf(line), from: line.quantity, to: 0 });
+  for (const line of held) changes.set(stockKeyOf(line), { ...identityOf(line), from: line.quantity, to: 0 });
   for (const line of target) {
-    const key = cartLineKeyOf(line);
+    const key = stockKeyOf(line);
     changes.set(key, { ...identityOf(line), from: changes.get(key)?.from ?? 0, to: line.quantity });
   }
   return [...changes.values()].filter((change) => change.from !== change.to);
 }
 
-const identityOf = ({ variantId, giftOfferId, addonOfferId, parentVariantId }: LineIdentity): LineIdentity => ({
-  variantId,
-  giftOfferId,
-  addonOfferId,
-  parentVariantId,
+const identityOf = (line: LineIdentity): LineIdentity => ({
+  variantId: line.variantId,
+  giftOfferId: line.giftOfferId,
+  addonOfferId: line.addonOfferId,
+  parentVariantId: line.parentVariantId,
+  isPackContent: line.isPackContent,
 });
 
 /**

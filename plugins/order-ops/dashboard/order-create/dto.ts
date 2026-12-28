@@ -1,5 +1,5 @@
 /** The answers for the create, duplicate, exchange and edit pages; an unset GraphQL field arrives as `null`. */
-import type { ExchangeableItem, ExchangeAmounts, ExchangeReason } from '@cod/shared';
+import type { ExchangeableItem, ExchangeAmounts, ExchangeReason, PackedUnits } from '@cod/shared';
 
 /** The buyer as the server returns and accepts one (`CodOrderClient`). */
 export interface ClientDto {
@@ -25,6 +25,7 @@ export interface PrefillItemDto {
   readonly variantId: string;
   readonly productId: string | null;
   readonly quantity: number;
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /** The duplicate form's start (`CodOrderDuplicatePrefill`). */
@@ -64,6 +65,7 @@ export interface EditPreviewLineDto {
   readonly quantity: number;
   readonly unitPrice: number;
   readonly lineTotal: number;
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /** What an edit would do (`CodOrderEditPreview`): `delta` is `after.total` minus the stored total. */

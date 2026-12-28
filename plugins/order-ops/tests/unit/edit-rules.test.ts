@@ -5,12 +5,18 @@ import { buildEditDiff, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '
 import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
 import { BUYER } from '../fakes/edit-fakes';
 
+type Packs = readonly (readonly [string, number])[];
+const aPackOf = (variantId: string, quantity: number) => ({
+  variantId: '90',
+  quantity,
+  contents: [{ variantId, quantity: 1 }],
+});
 const BEFORE: EditSnapshot = {
   total: 3_100,
   shipping: 600,
   shippingSource: 'quote',
   quantities: new Map([['7', 1]]),
-  packs: new Map(),
+  packs: [],
   buyer: BUYER,
 };
 
@@ -137,8 +143,8 @@ describe('the audit diff of an edit (D4309)', () => {
 
   it('counts another colour in a pack as a change of items, though no variant of the order gains a unit', () => {
     // Arrange
-    const [red, blue] = ['cart:90:contents:31x1', 'cart:90:contents:32x1'];
-    const packs = (key: string): EditSnapshot => ({ ...BEFORE, packs: new Map([[key, 1]]) });
+    const [red, blue] = ['31', '32'];
+    const packs = (inside: string): EditSnapshot => ({ ...BEFORE, packs: [aPackOf(inside, 1)] });
 
     // Act
     const fields = [
@@ -149,6 +155,53 @@ describe('the audit diff of an edit (D4309)', () => {
 
     // Assert
     expect(fields).toEqual([[EDIT_FIELDS.items], [EDIT_FIELDS.items], []]);
+  });
+
+  it.each([
+    ['another colour', [['31', 1]], [['32', 1]], ['90']],
+    ['another colour and one more', [['31', 1]], [['32', 2]], ['90']],
+    ['a colour for a pack that had none recorded', [], [['31', 1]], ['90']],
+    [
+      'one more of the red one, the blue one kept',
+      [
+        ['31', 1],
+        ['32', 1],
+      ],
+      [
+        ['31', 2],
+        ['32', 1],
+      ],
+      [],
+    ],
+    ['one less', [['31', 2]], [['31', 1]], []],
+    ['the pack taken out', [['31', 1]], [], []],
+  ] as const)('names the pack whose choice changed, for %s', (_change, was, is, named) => {
+    // Arrange
+    const unitsOf = (packs: Packs) => packs.reduce((sum, [, quantity]) => sum + quantity, 0);
+    const sideOf = (packs: Packs, units: number): EditSnapshot => ({
+      ...BEFORE,
+      quantities: new Map([['90', units]]),
+      packs: packs.map(([variantId, quantity]) => aPackOf(variantId, quantity)),
+    });
+
+    // Act
+    const { payload } = buildEditDiff(sideOf(was, Math.max(1, unitsOf(was))), sideOf(is, unitsOf(is)), 0);
+
+    // Assert
+    expect(payload['contentsChanged']).toEqual(named);
+  });
+
+  it('names no pack that is new to the order', () => {
+    // Act
+    const { payload } = buildEditDiff(
+      BEFORE,
+      { ...BEFORE, quantities: new Map([['90', 1]]), packs: [aPackOf('31', 1)] },
+      0,
+    );
+
+    // Assert
+    expect(payload['contentsChanged']).toEqual([]);
+    expect(payload['qtyChanges']).toEqual(['7:1:0', '90:0:1']);
   });
 
   it('records numbers and ids only: no buyer value reaches the payload', () => {
@@ -178,6 +231,7 @@ describe('the audit diff of an edit (D4309)', () => {
       shippingSource: 'manual',
       manualDiscount: 500,
       qtyChanges: ['7:1:2', '8:0:1'],
+      contentsChanged: [],
     });
     expect(JSON.stringify(diff.payload)).not.toMatch(/Someone|555000999/);
   });

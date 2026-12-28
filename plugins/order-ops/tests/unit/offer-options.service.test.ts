@@ -35,6 +35,7 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: (recording = recordingSignals()).signals,
     });

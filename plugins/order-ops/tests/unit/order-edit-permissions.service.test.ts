@@ -36,6 +36,7 @@ describe('what the member may change (D6726)', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recordingSignals().signals,
     });

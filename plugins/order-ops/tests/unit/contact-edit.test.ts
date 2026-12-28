@@ -78,6 +78,7 @@ describe('a contact edit through OrderEditService', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recordingSignals().signals,
     });

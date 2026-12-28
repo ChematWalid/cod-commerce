@@ -2,7 +2,6 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
 import { type PackOfShirtAndCap, packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
-import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { keyed, orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit } from './order-edit-kit';
@@ -125,17 +124,20 @@ describe('staff at work on an order with packs', () => {
     await goods.expectStockMatchesUnits(codOrderId);
   });
 
-  it('an edit that takes the pack out is refused and leaves its products held', async () => {
+  it('an edit that takes the pack out frees its products and leaves the same shirt sold alone held', async () => {
     // Arrange
-    const { red, order } = await anOrderOfTwo('Taken out');
+    const made = await goods.aShirtAndCap(store(), 'Taken out');
+    const alone = { variantId: made.red, quantity: 1 };
+    const { codOrderId } = await placed([packLine(made.pack, [made.red, made.cap], 2), alone]);
     await kit.http().asOwner(a());
-    const body = await kit.bodyOf(order.codOrderId, [{ variantId: red, quantity: 1 }]);
 
     // Act
-    const answer = await kit.edit(order.codOrderId, body);
+    const { answer } = await kit.editAtPreview(codOrderId, await kit.bodyOf(codOrderId, [alone]));
 
     // Assert
-    expect([answer.status, fieldsOf(answer)['code']]).toEqual([422, C.PACK_REFUSED]);
-    await goods.expectStockMatchesUnits(order.codOrderId);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const free = { onHand: 10, allocated: 0 };
+    expect(await stockOf(made)).toEqual({ red: { onHand: 10, allocated: 1 }, cap: free, pack: UNTOUCHED });
+    await goods.expectStockMatchesUnits(codOrderId);
   });
 });
