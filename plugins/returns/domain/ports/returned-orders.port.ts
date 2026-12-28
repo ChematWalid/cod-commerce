@@ -1,25 +1,21 @@
-import type { ExchangeFacts, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
+import type { CashFacts, PaidItem, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedLine } from '../units';
 import type { ReturnRecord } from './returns-store.port';
 
 /** An order whose goods may come back. `id` is its public id. */
-export interface ReturnedOrder extends ExchangeFacts {
+export interface ReturnedOrder extends CashFacts {
   readonly id: string;
   /** Vendure's id. */
   readonly orderId: string;
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
-  /** What its order-wide discounts and codes took off, whole DZD. */
-  readonly discountTotal: number;
+  /** What its delivery costs the buyer, whole DZD. */
+  readonly shippingPrice: number;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
-  readonly items: readonly (OrderedLine & {
-    readonly label: string | null;
-    /** After line offers, whole DZD. */
-    readonly unitPrice: number;
-  })[];
+  readonly items: readonly (OrderedLine & PaidItem & { readonly label: string | null })[];
 }
 
 /** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */

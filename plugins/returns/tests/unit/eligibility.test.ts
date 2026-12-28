@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { exchangeRefusalOf, type ExchangeStanding } from '../../domain/eligibility';
 
 const AT = new Date('2026-12-20T10:00:00Z');
-const LINE = { id: '1', productId: '70', variantId: '7', quantity: 2, label: 'Red / M', unitPrice: 1_000 };
+const LINE = {
+  ...{ id: '1', productId: '70', variantId: '7', quantity: 2, label: 'Red / M' },
+  ...{ total: 2_000, acceptedQuantity: null },
+};
 const ORDER = { status: 'Delivered', deliveredAt: AT, returnedAt: null, lostAt: null, items: [LINE] } as const;
 const READY: ExchangeStanding = { order: ORDER, returns: [], delivered: { canExchange: true }, earlier: [] };
 
 const returned = (state: 'planned' | 'open' | 'processed' | 'void', quantity: number) => ({
   state,
-  items: [{ itemId: '1', productId: '70', variantId: '7', quantity }],
+  items: [{ itemId: '1', productId: '70', variantId: '7', quantity, refusedQuantity: 0 }],
 });
 
 describe('whether an order can be exchanged (D5309)', () => {

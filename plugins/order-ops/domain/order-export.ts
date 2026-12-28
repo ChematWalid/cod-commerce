@@ -78,7 +78,7 @@ export interface OrderExportSource {
   readonly discountTotal: number;
   /** Lines − discounts + delivery, whole DZD. */
   readonly total: number;
-  /** What the courier collects: the total, less the credit on an exchange. */
+  /** What the courier collects, or really collected once the parcel ended with cash. */
   readonly collect: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
@@ -163,7 +163,7 @@ export interface ExportTable {
   readonly rows: readonly (readonly OrderExportCell[])[];
 }
 
-/** `table` without its `collect` column when every order collects its total: only an exchange makes them differ. */
+/** `table` without its `collect` column when every order collects its total. */
 export function withoutIdleCollect(template: ExportTemplateId, table: ExportTable): ExportTable {
   const columns = templateColumnsOf(template);
   const collect = columns.indexOf('collect');

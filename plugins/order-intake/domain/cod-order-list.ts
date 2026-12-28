@@ -38,9 +38,9 @@ export type CodOrderListItem = Pick<
   | 'buyerOrdersBefore'
   | 'address'
 > & {
-  /** The cash the courier collects: `total`, less the credit on an exchange (D5315). */
+  /** The cash the courier collects, or really collected once the parcel ended with cash (D6301). */
   readonly collect: number;
-  /** Where an exchange's money stands, the words for `collect`; null on an order that is no exchange. */
+  /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;

@@ -16,6 +16,11 @@ export interface ChosenUnits {
   readonly quantity: number;
 }
 
+/** Units of one line in a recorded return, and how many of them the buyer had refused. */
+export interface ReturnedUnits extends ExpectedUnits {
+  readonly refusedQuantity: number;
+}
+
 /** Units of one line that a return expects. */
 export interface ExpectedUnits extends ChosenUnits {
   readonly productId: string | null;

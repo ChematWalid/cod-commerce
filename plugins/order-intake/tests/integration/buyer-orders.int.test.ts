@@ -17,6 +17,7 @@ const PAGED_PHONE = '+213661000030';
 describe('buyer orders reader', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-buyer-orders');
   let fixtures: TwoBusinesses;
+  let endedPhones = 0;
   let kit: ReturnType<typeof projectionKit>;
   const reader = (): BuyerOrders => server.app.get(BuyerOrders);
 
@@ -104,6 +105,44 @@ describe('buyer orders reader', () => {
       expect([facts, credit, spent - before]).toEqual([facts, credit, state === 'due' ? collect : 0]);
       before = spent;
     }
+  });
+
+  it.each([
+    ['counts the cash of a cancelled order its carrier delivered anyway', 'Cancelled', '"deliveredAt" = now()', 3_500],
+    ['counts nothing of a cancelled order never delivered', 'Cancelled', '"deliveredAt" = NULL', 0],
+    ['counts an order an administrator marked Delivered', 'Delivered', '"deliveredAt" = NULL', 3_500],
+    ['counts nothing of one marked Delivered whose parcel came back', 'Delivered', '"returnedAt" = now()', 0],
+    ['counts nothing of one marked Delivered whose parcel was lost', 'Delivered', '"lostAt" = now()', 0],
+    [
+      'counts what the courier took on a partly accepted order',
+      'Delivered',
+      '"deliveredAt" = now(), "acceptedTotal" = 2500',
+      2_500,
+    ],
+    [
+      'counts 0 on an order accepted for nothing, not its total',
+      'Delivered',
+      '"deliveredAt" = now(), "acceptedTotal" = 0',
+      0,
+    ],
+    [
+      'counts what the buyer of a returned order paid for the delivery',
+      'Returned',
+      '"returnedAt" = now(), "returnedCash" = 500',
+      500,
+    ],
+  ])('%s', async (_name, status, ending, spent) => {
+    // Arrange
+    const { a } = fixtures;
+    const phone = `+2136627${String((endedPhones += 1)).padStart(5, '0')}`;
+    const { id } = await kit.seedOrder(a, a.stores[0], { phone, status, total: 3_500 });
+    await kit.sql(`UPDATE cod_order SET ${ending} WHERE id = $1`, [id]);
+
+    // Act
+    const stats = await reader().statsOf(await kit.scopeOf(a), phone);
+
+    // Assert
+    expect(stats).toMatchObject({ ordersCount: 1, spent });
   });
 
   it("counts an order whose parcel was lost among the buyer's orders, not among those that came back", async () => {

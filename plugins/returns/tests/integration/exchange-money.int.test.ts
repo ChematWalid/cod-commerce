@@ -245,7 +245,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(delivered).toBe((first ?? 0) + exchange.amounts.collect);
   });
 
-  it('never credits more than the goods cost, over an exchange that was refused and the one after it', async () => {
+  it('credits exactly what the goods cost, with a return before, over an exchange that was refused and the one after it', async () => {
     // Arrange
     const { codOrderId } = await aDeal((id) => discounted({ codOrderId: id, orderId: '' }));
     const itemId = await kit.lineOf(codOrderId);
@@ -260,7 +260,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.consume(second.codOrderId);
 
     // Assert
-    expect([refused.amounts.credit, second.amounts.credit]).toEqual([4_866, 4_866]);
+    expect([refused.amounts.credit, second.amounts.credit]).toEqual([4_867, 4_867]);
     const live = (await kit.returnsOf(codOrderId)).filter(({ state }) => state !== 'void');
     expect(live.map(({ units }) => units)).toEqual([{ [itemId]: 1 }, { [itemId]: 2 }]);
     expect((await kit.prefill(codOrderId)).body).toEqual({ eligible: false, reason: 'already-exchanged' });

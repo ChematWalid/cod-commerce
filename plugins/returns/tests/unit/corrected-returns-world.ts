@@ -15,7 +15,7 @@ import type { ReturnRecord } from '../../domain/ports/returns-store.port';
 export const TX: TenantScope = { businessId: toBusinessId('9') };
 export const NOW = new Date('2026-12-28T12:00:00Z');
 const STAFF = { actorId: 11 };
-export const ITEM = { itemId: '101', productId: '3', variantId: '7', quantity: 2 };
+export const ITEM = { itemId: '101', productId: '3', variantId: '7', quantity: 2, refusedQuantity: 0 };
 
 export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): ReturnedOrder => ({
   id,
@@ -23,13 +23,13 @@ export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): Returne
   storeId: '2',
   assigneeId: null,
   status: 'Shipped',
-  discountTotal: 0,
+  ...{ total: 600, shippingPrice: 400, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
   dispatchedAt: NOW,
   deliveredAt: null,
   returnedAt: null,
   lostAt: null,
   exchangeOfOrderId: null,
-  items: [{ id: '101', productId: '3', variantId: '7', quantity: 2, label: null, unitPrice: 100 }],
+  items: [{ id: '101', productId: '3', variantId: '7', quantity: 2, label: null, total: 200, acceptedQuantity: null }],
   ...facts,
 });
 export const aReturn = (kind: ReturnKind, state: ReturnState, facts: Partial<ReturnRecord> = {}): ReturnRecord => ({

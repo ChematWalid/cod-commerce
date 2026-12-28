@@ -337,7 +337,7 @@ msgstr "المنفق"
 
 #. js-lingui-explicit-id
 msgid "customers.kpi-spent-note"
-msgstr "الطلبات المسلّمة فقط"
+msgstr "المبالغ المحصّلة"
 
 #. js-lingui-explicit-id
 msgid "customers.in-progress"
