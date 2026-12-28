@@ -273,6 +273,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P6.S4-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S3.md`, `P6.S1.md`, `P1.S4.md`
 - `docs/research/second-pass.md`: "Cash collection and finance (performed)" — **Profit report worked example** (all numbers below come from it)
 - `docs/research/dashboard-captures.md`: "Finance" (Report, Costs, Products, Wilayas, Ads); `docs/research/api-surface.md`: "Finance" (`/finance/pnl`, `/products`, `/products/:id/wilayas`, `/products/:id/ads`, `/ads-spend`, `/exchange-rates`, `/health`) and `/expenses`, `/expenses/process-due`
@@ -308,7 +309,7 @@ link and stop without merging.
 - Multi-tenant: P&L, expenses, ad spend, rates and per-product views for business A never include B's data; date ranges and store filters respect the tenant guard.
 
 **Out of scope**
-- Linking Meta/TikTok campaigns to products and synced spend (P9.S4); wallet ledger and collections (P6.S3); home dashboard KPIs (P7.S2).
+- Linking Meta/TikTok campaigns to products and synced spend (P9.S4); wallet ledger and collections (P6.S3); home dashboard KPIs (P7.S2); calculating and paying commissions (P7.S1; this session leaves their expense category ready).
 
 **Kickoff prompt**
 ```
