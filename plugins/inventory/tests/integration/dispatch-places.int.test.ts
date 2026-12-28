@@ -83,9 +83,9 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.sellWhenOut(variantId, false);
     const depot = await depotWith(variantId, 1);
     const order = await kit.ordered(variantId);
-    await kit.sql('UPDATE stock_level SET "stockOnHand" = 1 WHERE "productVariantId" = $1', [variantId]);
 
     const { parcelId, failures } = await asked(order, depot);
+    await kit.sql('UPDATE stock_level SET "stockOnHand" = 1 WHERE "productVariantId" = $1', [variantId]);
     await dispatching.run(parcelId);
 
     expect(failures).toEqual([]);
