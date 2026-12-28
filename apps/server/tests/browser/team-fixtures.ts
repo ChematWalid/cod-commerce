@@ -45,6 +45,17 @@ export async function inviteThroughApi(page: Page, email: string): Promise<void>
   await adminApi(page, 'mutation ($input: InviteMemberInput!) { inviteMember(input: $input) { id } }', { input });
 }
 
+/** Invites `email` to every store with a new role called `roleName`, through the API. */
+export async function inviteWithRoleNamed(page: Page, email: string, roleName: string): Promise<void> {
+  const { createBusinessRole } = await adminApi<{ createBusinessRole: { id: string } }>(
+    page,
+    'mutation ($input: CreateBusinessRoleInput!) { createBusinessRole(input: $input) { id } }',
+    { input: { name: roleName, grants: ['orders.view'] } },
+  );
+  const input = { email, roleIds: [createBusinessRole.id], storeAccess: 'all', baseSalary: 30_000, locale: 'en' };
+  await adminApi(page, 'mutation ($input: InviteMemberInput!) { inviteMember(input: $input) { id } }', { input });
+}
+
 /** The token of the newest invitation mail to `email`. */
 export async function invitationToken(email: string, minCount = 1): Promise<string> {
   const mail = await waitForEmail(MAILPIT_URL, email, { contains: '/accept-invitation', minCount });

@@ -1,3 +1,4 @@
+import type { PreConfirmWarning } from '@cod/shared';
 import { ForbiddenError, Logger, type RequestContext } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrderBulkActions } from '../../api/order-bulk-actions';
@@ -8,12 +9,17 @@ import { CodOrderRowMissingError, IllegalTransitionError, OrderNotFoundError } f
 const CTX = {} as RequestContext;
 
 /** An `OrderActions` stand-in that records each call and fails the ids `failures` names. */
-function fakeActions(failures: Readonly<Record<string, Error>> = {}) {
+function fakeActions(
+  failures: Readonly<Record<string, Error>> = {},
+  warned: Readonly<Record<string, readonly PreConfirmWarning[]>> = {},
+) {
   const calls: string[] = [];
   const answer = (call: string, id: unknown) => {
     calls.push(call);
     const failure = failures[String(id)];
-    return failure === undefined ? Promise.resolve({ id }) : Promise.reject(failure);
+    return failure === undefined
+      ? Promise.resolve({ id, warnings: warned[String(id)] ?? [] })
+      : Promise.reject(failure);
   };
   const fake = {
     setStatus: (_ctx: RequestContext, id: unknown, body: unknown) =>
@@ -47,6 +53,18 @@ describe('the bulk status change', () => {
       { id: '3', ok: true },
       { id: '1', ok: true },
       { id: '2', ok: true },
+    ]);
+  });
+
+  it('says which confirmed orders came with a warning', async () => {
+    const warning = { checkId: 'stock', message: 'stock.short', lines: ['Shawl'] };
+    const { bulk } = fakeActions({}, { '2': [warning] });
+
+    const results = await bulk.setStatus(CTX, { ids: ['1', '2'], status: 'confirmed' });
+
+    expect(results).toEqual([
+      { id: '1', ok: true },
+      { id: '2', ok: true, warnings: [warning] },
     ]);
   });
 

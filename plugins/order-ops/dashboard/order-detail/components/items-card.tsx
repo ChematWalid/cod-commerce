@@ -1,10 +1,13 @@
-import { LtrRun, PhoneDetails } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, PhoneDetails, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import type { OrderStockLine } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ORDER_ITEMS_TEST_ID } from '../constants';
 import type { OrderDetailItemDto } from '../dto';
+import { useOrderStock } from '../queries';
 import { Count, Money } from './atoms';
+import { LineStock, StockReadState } from './line-stock';
 
 /** Hidden on a phone, where the unit price moves under the product's name. */
 const WIDE_ONLY = 'hidden md:table-cell';
@@ -29,7 +32,12 @@ function UnitPrice({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   );
 }
 
-function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
+interface ItemRowProps {
+  readonly item: OrderDetailItemDto;
+  readonly stock: OrderStockLine | undefined;
+}
+
+function ItemRow({ item, stock }: ItemRowProps): ReactNode {
   const { i18n } = useLingui();
   const tagId = Object.hasOwn(KIND_TAG_IDS, item.kind) ? KIND_TAG_IDS[item.kind] : undefined;
   return (
@@ -51,6 +59,7 @@ function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
             <LtrRun>{item.sku}</LtrRun>
           </p>
         )}
+        <LineStock line={stock} />
         <PhoneDetails>
           <UnitPrice item={item} />
         </PhoneDetails>
@@ -68,9 +77,17 @@ function ItemRow({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   );
 }
 
+interface ItemsCardProps {
+  readonly items: readonly OrderDetailItemDto[];
+  readonly orderId: string;
+  readonly scope: StoreScope | null;
+}
+
 /** The order's lines at the prices it was placed at; the table scrolls inside its card on a phone, never the page. */
-export function ItemsCard({ items }: { readonly items: readonly OrderDetailItemDto[] }): ReactNode {
+export function ItemsCard({ items, orderId, scope }: ItemsCardProps): ReactNode {
   const { i18n } = useLingui();
+  const stock = useOrderStock(scope, orderId);
+  const lineOf = (variantId: string) => stock.data?.lines.find((line) => line.variantId === variantId);
   return (
     <div className="overflow-x-auto">
       <Table aria-label={i18n._('order-ops.detail-items-title')} data-testid={ORDER_ITEMS_TEST_ID}>
@@ -84,10 +101,11 @@ export function ItemsCard({ items }: { readonly items: readonly OrderDetailItemD
         </TableHeader>
         <TableBody>
           {items.map((item) => (
-            <ItemRow key={`${item.variantId}-${item.kind}`} item={item} />
+            <ItemRow key={`${item.variantId}-${item.kind}`} item={item} stock={lineOf(item.variantId)} />
           ))}
         </TableBody>
       </Table>
+      <StockReadState stock={stock} />
     </div>
   );
 }

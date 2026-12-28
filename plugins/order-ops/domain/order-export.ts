@@ -50,11 +50,15 @@ export type ExportColumnKey = OrderExportColumnKey | DeliveryExportColumnKey;
 export const isDeliveryTemplate = (template: unknown): template is DeliveryExportTemplateId =>
   (DELIVERY_EXPORT_TEMPLATE_IDS as readonly unknown[]).includes(template);
 
-/** What a member must hold on the whole store to export with `template` (D4203, D5205). */
-export const exportPermissionsOf = (template: ExportTemplateId): readonly PermissionKey[] => [
+/** What a member must hold on the whole store to run the export (D4203, D5205). */
+export const exportPermissionsOf = ({
+  template,
+  query,
+}: Pick<OrderExportJobRequest, 'template' | 'query'>): readonly PermissionKey[] => [
   'orders.view',
   'orders.view-all',
   ...(isDeliveryTemplate(template) ? (['tracking.view', 'tracking.view-all'] as const) : []),
+  ...(query.stock === undefined ? [] : (['orders.stock-warnings.view'] as const)),
 ];
 
 /** A download's name without its extension: `orders-` or `deliveries-<storeId>-<YYYY-MM-DD>`, ascii only (D2208). */

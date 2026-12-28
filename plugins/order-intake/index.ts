@@ -44,6 +44,8 @@ export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastr
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';
+export type { OrderLineStock } from './domain/order-line-stock';
+export { OrderStockReader } from './infrastructure/order-stock.reader';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
@@ -53,7 +55,11 @@ export type { CodOrderTrackingFilter } from './domain/cod-order-list-filter';
 export { type CodOrderCountsRequest, CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
 export type { CodOrderTabCount, CodOrderTabCounts } from './domain/cod-order-counts';
 // The list's refusals, which order-ops answers with its own codes.
-export { CodOrderCursorInvalidError, CodOrderStoreRefusedError } from './domain/cod-order-list';
+export {
+  CodOrderCursorInvalidError,
+  CodOrderStoreRefusedError,
+  StockWarningsRefusedError,
+} from './domain/cod-order-list';
 export { CodOrderFilterInvalidError } from './domain/cod-order-list-filter';
 // An order's search text (D4205): P4.S3 rebuilds it when an edit changes the buyer or the products.
 export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
