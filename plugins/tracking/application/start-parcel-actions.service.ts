@@ -11,6 +11,7 @@ import {
   TRACKING_ERROR_CODES as C,
 } from '@cod/shared';
 import { refusalOf } from '../domain/parcel-action-rules';
+import type { TrackedOrders } from '../domain/ports/apply-parcel-event.port';
 import type {
   ActionEnd,
   ActionOutcomes,
@@ -31,7 +32,7 @@ export interface StartParcelActionsPorts<Ctx> {
   readonly reach: ActionReach<Ctx>;
   readonly parcels: Pick<ActionParcels, 'lock' | 'ofOrders'>;
   readonly carriers: ParcelCarriers;
-  readonly orders: Pick<UndispatchedOrders, 'lock' | 'ended'>;
+  readonly orders: Pick<TrackedOrders, 'lockWithOriginals'> & Pick<UndispatchedOrders, 'ended'>;
   readonly queued: Pick<QueuedActions, 'start'>;
   readonly rules: ActionRules;
   readonly signals: Pick<TrackingActionSignals, 'settledInline'>;
@@ -118,12 +119,9 @@ export class StartParcelActionsService<Ctx> {
   private async lock(scope: TenantScope, kind: ParcelActionKind, sorted: Sorted): Promise<Sorted> {
     const refused = new Map(sorted.refused);
     const eligible: ActionParcel[] = [];
-    const byOrder = [...sorted.eligible].sort((left, right) => compareLockIds(left.codOrderId, right.codOrderId));
     const byId = [...sorted.eligible].sort((left, right) => compareLockIds(left.id, right.id));
     await inOrderLockOrder({
-      orderRows: async () => {
-        for (const parcel of byOrder) await this.ports.orders.lock(scope, parcel);
-      },
+      orderRows: () => this.ports.orders.lockWithOriginals(scope, sorted.eligible),
       parcelRows: async () => {
         for (const { id, codOrderId, carrierAccountId } of byId) {
           const parcel = await this.ports.parcels.lock(scope, id);
