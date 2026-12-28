@@ -1,0 +1,256 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "simulator.title"
+msgstr "Product study"
+
+#. js-lingui-explicit-id
+msgid "simulator.new"
+msgstr "New study"
+
+#. js-lingui-explicit-id
+msgid "simulator.back"
+msgstr "Back to the studies"
+
+#. js-lingui-explicit-id
+msgid "simulator.name"
+msgstr "Study name"
+
+#. js-lingui-explicit-id
+msgid "simulator.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "simulator.saved"
+msgstr "Study saved"
+
+#. js-lingui-explicit-id
+msgid "simulator.open"
+msgstr "Open"
+
+#. js-lingui-explicit-id
+msgid "simulator.duplicate"
+msgstr "Duplicate"
+
+#. js-lingui-explicit-id
+msgid "simulator.copy-name"
+msgstr "Copy of {name}"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete"
+msgstr "Delete"
+
+#. js-lingui-explicit-id
+msgid "simulator.deleted"
+msgstr "Study deleted"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete-title"
+msgstr "Delete this study?"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete-body"
+msgstr "{name} will be deleted. This cannot be undone."
+
+#. js-lingui-explicit-id
+msgid "simulator.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "simulator.updated"
+msgstr "Updated {date}"
+
+#. js-lingui-explicit-id
+msgid "simulator.empty"
+msgstr "No saved studies yet. A study shows what a product would earn each day before you sell it."
+
+#. js-lingui-explicit-id
+msgid "simulator.loading"
+msgstr "Loading the studies"
+
+#. js-lingui-explicit-id
+msgid "simulator.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-price"
+msgstr "Price"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-ads"
+msgstr "Ads"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-rates"
+msgstr "Rates"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-fees"
+msgstr "Fees and fixed costs"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-buy-price"
+msgstr "Buy price"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-sale-price"
+msgstr "Sale price"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-packaging-cost"
+msgstr "Packaging per confirmed order"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-delivery-difference"
+msgstr "Delivery fee difference (buyer pays minus carrier charges)"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-ad-budget"
+msgstr "Ad budget per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-ad-cost"
+msgstr "Ad cost per order"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-usd-rate"
+msgstr "Price of 1 US dollar"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-confirmation-rate"
+msgstr "Confirmation rate"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-delivery-rate"
+msgstr "Delivery rate"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-cod-fee"
+msgstr "Cash on delivery fee per delivered parcel"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-return-fee"
+msgstr "Return fee per returned parcel"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-fixed-costs"
+msgstr "Fixed costs and staff per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-dzd"
+msgstr "DA"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-usd"
+msgstr "$"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-percent"
+msgstr "%"
+
+#. js-lingui-explicit-id
+msgid "simulator.usd-amount"
+msgstr "{amount} $"
+
+#. js-lingui-explicit-id
+msgid "simulator.results"
+msgstr "Results per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.results-incomplete"
+msgstr "Fill in every field to see the results."
+
+#. js-lingui-explicit-id
+msgid "simulator.not-available"
+msgstr "Not available"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-day"
+msgstr "Profit per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-delivered"
+msgstr "Profit per delivered order"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-order"
+msgstr "Profit per order"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-cost-delivered"
+msgstr "Cost per delivered order"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-orders"
+msgstr "Orders per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-delivered"
+msgstr "Delivered per day"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-break-even"
+msgstr "Break-even ad cost per order"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-break-even-usd"
+msgstr "Break-even ad cost in dollars"
+
+#. js-lingui-explicit-id
+msgid "simulator.error-required"
+msgstr "Enter a value."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-number"
+msgstr "Enter a number with at most two decimals, without thousands separators."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-whole"
+msgstr "Enter a whole number, without separators."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-too-small"
+msgstr "This value is too small."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-too-large"
+msgstr "This value is too large."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-name"
+msgstr "Enter a name of 1 to 80 characters."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-forbidden"
+msgstr "You need this permission on every store of the business."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-load"
+msgstr "The studies could not be loaded."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-defaults"
+msgstr "A new study could not be prepared."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-invalid-input"
+msgstr "Some values were refused. Check them and try again."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-not-found"
+msgstr "This study no longer exists."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-full"
+msgstr "The limit of saved studies is reached. Delete one first."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-unknown-outcome"
+msgstr "The server did not answer in time, so the change may have been saved. Check the list before trying again."

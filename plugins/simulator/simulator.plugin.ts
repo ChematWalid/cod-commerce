@@ -30,6 +30,7 @@ import { TypeOrmStudyStore } from './infrastructure/typeorm-study.store';
     },
   ],
   controllers: [StudiesController],
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Vendure plugin is a decorated class
