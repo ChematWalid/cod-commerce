@@ -52,7 +52,11 @@ describe('how a parcel ended', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    const placed = await dispatchedOrders(setup, ACCOUNT, [`Lina ${runId}`, `Karim ${runId}`, `Samy ${runId}`]);
+    const placed = await dispatchedOrders(browser, setup, ACCOUNT, [
+      `Lina ${runId}`,
+      `Karim ${runId}`,
+      `Samy ${runId}`,
+    ]);
     [orders.en, orders.ar, chained] = placed;
     for (const { id } of placed) {
       const parcel = `${new URL(DASHBOARD_URL).origin}/orders/tracking/${id}`;
