@@ -76,7 +76,9 @@ describe('hearing what became of an order', () => {
     expect(register).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'inventory-orders', topics: TOPICS, queue: 'order-effects' }),
     );
-    expect(counted).toEqual(TOPICS.map((topic) => [INVENTORY_METRICS.stockEventsFailed, 0, { topic }]));
+    expect(counted).toEqual(
+      [...TOPICS, 'return.processed'].map((topic) => [INVENTORY_METRICS.stockEventsFailed, 0, { topic }]),
+    );
   });
 
   it.each(TOPICS)('follows the order of %s', async (topic) => {

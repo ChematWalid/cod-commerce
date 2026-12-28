@@ -18,3 +18,5 @@ export const STOCK_EVENT_TOPICS = [
   'order.canceled',
   'order.dispatched',
 ] as const satisfies readonly OutboxTopic[];
+
+export const RETURN_EVENT_TOPICS = ['return.processed'] as const satisfies readonly OutboxTopic[];

@@ -3,7 +3,7 @@ import { describeFailure, quietly } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
-import { INVENTORY_METER_NAME, INVENTORY_METRICS, STOCK_EVENT_TOPICS } from '../domain/constants';
+import { INVENTORY_METER_NAME, INVENTORY_METRICS, RETURN_EVENT_TOPICS, STOCK_EVENT_TOPICS } from '../domain/constants';
 
 const LOG_CONTEXT = 'Inventory';
 const FAILURE_MAX_LENGTH = 200;
@@ -11,7 +11,7 @@ const FAILURE_MAX_LENGTH = 200;
 @Injectable()
 export class StockEventSignals implements OnApplicationBootstrap {
   onApplicationBootstrap(): void {
-    for (const topic of STOCK_EVENT_TOPICS) this.count(topic, 0);
+    for (const topic of [...STOCK_EVENT_TOPICS, ...RETURN_EVENT_TOPICS]) this.count(topic, 0);
   }
 
   failed({ topic, businessId, outboxId, aggregateId }: OutboxDelivery, error: unknown): void {

@@ -17,6 +17,7 @@ import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
 import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
 import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order-stock.providers';
+import { RETURN_STOCK_PROVIDERS } from './infrastructure/return-stock.providers';
 import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
 
 @VendurePlugin({
@@ -40,6 +41,7 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     ...MOVEMENT_RECORDER_PROVIDERS,
     ...STOCK_DESK_PROVIDERS,
     ...ORDER_STOCK_PROVIDERS,
+    ...RETURN_STOCK_PROVIDERS,
   ],
   exports: INVENTORY_READERS,
   controllers: [InventoryController],
