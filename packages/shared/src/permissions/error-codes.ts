@@ -90,6 +90,16 @@ export const ACTIVITY_ACTIONS = {
   PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
   PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
   PRODUCT_STUDY_DELETED: 'finance.product-study.deleted',
+  WALLET_CREATED: 'finance.wallet.created',
+  WALLET_RENAMED: 'finance.wallet.renamed',
+  WALLET_ARCHIVED: 'finance.wallet.archived',
+  WALLET_RESTORED: 'finance.wallet.restored',
+  WALLET_BALANCE_CORRECTED: 'finance.wallet.balance-corrected',
+  CASH_ADDED: 'finance.cash.added',
+  CASH_SPENT: 'finance.cash.spent',
+  CASH_MOVED: 'finance.cash.moved',
+  CAPITAL_ADDED: 'finance.capital.added',
+  CAPITAL_REDUCED: 'finance.capital.reduced',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -118,6 +128,9 @@ export const ACTIVITY_ENTITY_TYPES = {
   CARRIER_ACCOUNT: 'carrier-account',
   STOCK_ITEM: 'stock-item',
   PRODUCT_STUDY: 'product-study',
+  WALLET: 'wallet',
+  WALLET_ENTRY: 'wallet-entry',
+  WALLET_TRANSFER: 'wallet-transfer',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */

@@ -38,12 +38,13 @@ export class LedgerRepository implements Ledger {
     return id;
   }
 
-  async balances(scope: TenantScope): Promise<ReadonlyMap<string, bigint>> {
-    const rows = await tenantQuery(scope, this.entries, 'entry')
+  async balances(scope: TenantScope, walletIds?: readonly string[]): Promise<ReadonlyMap<string, bigint>> {
+    const sums = tenantQuery(scope, this.entries, 'entry')
       .select('entry.walletId', 'walletId')
       .addSelect('SUM(entry.amount)', 'balance')
-      .groupBy('entry.walletId')
-      .getRawMany<{ walletId: string; balance: string }>();
+      .groupBy('entry.walletId');
+    if (walletIds !== undefined) sums.andWhere('entry.walletId = ANY(:walletIds)', { walletIds });
+    const rows = await sums.getRawMany<{ walletId: string; balance: string }>();
     return new Map(rows.map(({ walletId, balance }) => [walletId, BigInt(balance)]));
   }
 }

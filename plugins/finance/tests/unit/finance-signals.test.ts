@@ -89,6 +89,16 @@ describe('finance signals', () => {
     ]);
   });
 
+  it('warn of an overdrawn wallet with ids alone', () => {
+    const warned = vi.spyOn(Logger, 'warn').mockReturnValue(undefined);
+
+    booted().signals.overdrawn({ businessId: '9', walletId: '7', operationId: '1' });
+
+    expect(warned.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
+      { event: 'finance.wallet.overdrawn', businessId: '9', walletId: '7', operationId: '1' },
+    ]);
+  });
+
   it('still log when the meter fails', async () => {
     vi.spyOn(metrics, 'getMeter').mockImplementation(() => {
       throw new Error('meter');
