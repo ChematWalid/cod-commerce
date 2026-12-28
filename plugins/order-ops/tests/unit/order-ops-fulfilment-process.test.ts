@@ -8,7 +8,7 @@ import {
   mergeConfig,
 } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ArrivedGoodsGuard } from '../../infrastructure/vendure/arrived-goods-guard';
+import { FulfilmentCancelGuard } from '../../infrastructure/vendure/fulfilment-cancel-guard';
 import { FulfilmentStockQueue } from '../../infrastructure/vendure/fulfilment-stock-queue';
 import { GoodsMoveRecorder } from '../../infrastructure/vendure/goods-move-recorder';
 import { orderOpsFulfilmentProcess } from '../../infrastructure/vendure/order-ops-fulfilment-process';
@@ -51,7 +51,7 @@ describe('orderOpsFulfilmentProcess', () => {
       },
     };
     const services = new Map<unknown, unknown>([
-      [ArrivedGoodsGuard, { refusalOf: () => Promise.resolve(refusal) }],
+      [FulfilmentCancelGuard, { refusalOf: () => Promise.resolve(refusal) }],
       [FulfilmentStockQueue, new FulfilmentStockQueue(rows as never)],
       [SaleWithinHold, {}],
       [GoodsMoveRecorder, {}],

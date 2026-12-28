@@ -35,7 +35,11 @@ function settlementOf(
     parcels: {
       find: () => Promise.resolve(parcel),
       lock: () => Promise.resolve(parcel),
-      update: (_scope, _id, patch) => (patches.push(patch), Promise.resolve()),
+      update: (_scope, _id, patch) => {
+        patches.push(patch);
+        if (patch.state === 'failed') steps.push('end');
+        return Promise.resolve();
+      },
       updateHeld: () => Promise.resolve(true),
       accept: () => Promise.resolve('saved'),
       ofOrders: () => Promise.resolve([parcel]),
@@ -57,7 +61,7 @@ function settlementOf(
 const PARTLY = { kind: 'refused', reason: 'partlyFulfilled' } as const;
 
 describe('ParcelSettlement', () => {
-  it('gives back the fulfilment it had opened when a later claim is refused', async () => {
+  it('ends its parcel, then gives back the fulfilment it had opened, when a later claim is refused', async () => {
     // Arrange
     const { settlement, steps, patches } = settlementOf(PARTLY);
 
@@ -66,7 +70,7 @@ describe('ParcelSettlement', () => {
 
     // Assert
     expect(claiming).toMatchObject({ kind: 'refused', reason: 'partlyFulfilled' });
-    expect(steps).toEqual(['lock', 'release 70']);
+    expect(steps).toEqual(['lock', 'end', 'release 70']);
     expect(patches).toMatchObject([{ state: 'failed', reason: 'partlyFulfilled' }]);
   });
 
@@ -78,10 +82,10 @@ describe('ParcelSettlement', () => {
     await settlement.claim(SCOPE, '5');
 
     // Assert
-    expect(steps).toEqual(['lock']);
+    expect(steps).toEqual(['lock', 'end']);
   });
 
-  it('ships under the fulfilment that is live now, when its own was cancelled by hand', async () => {
+  it('ships under the fulfilment that is live now, when its own is no longer', async () => {
     // Arrange
     const { settlement, steps, patches } = settlementOf(
       { kind: 'opened', fulfilmentId: '71' },
@@ -124,12 +128,12 @@ describe('ParcelSettlement', () => {
     expect(patches).toMatchObject([{ state: 'failed', reason: 'dispatchFailed', callStartedAt: null }]);
   });
 
-  it('gives back the fulfilment of a parcel it gives up', async () => {
+  it('ends a parcel it gives up before it gives back its fulfilment', async () => {
     const { settlement, steps } = settlementOf(BROKEN, { ...OLD, fulfilmentId: '70' });
 
     await settlement.abandon(SCOPE, '5');
 
-    expect(steps).toEqual(['lock', 'release 70']);
+    expect(steps).toEqual(['lock', 'end', 'release 70']);
   });
 
   it.each<[string, Partial<ParcelRecord>]>([

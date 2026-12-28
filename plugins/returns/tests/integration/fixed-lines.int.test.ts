@@ -2,6 +2,7 @@ import type { StoreFixture } from '@cod/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { fixedLinesKit } from '../../../order-ops/tests/integration/fixed-lines-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { consumerKit } from './consumer-kit';
@@ -11,6 +12,7 @@ const suite = returnsSuite(1001);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = { ...dispatching, ...returnsKit(suite, dispatching) };
+const { takenOver } = takeoverKit(suite, dispatching);
 // Held: the real one opens a return of a parcel that came back too, sometimes before the test does.
 consumerKit(suite, dispatching);
 const { placeFor, discounted, goodsOf, editNote, attemptsOf, gqlAttemptsOf, merge } = fixedLinesKit(suite, orders);
@@ -66,11 +68,11 @@ describe('the lines a return counts by (P5.S3, R15)', { timeout: TEST_TIMEOUT_MS
     expect({ goods: await goodsOf(codOrderId), left: await kit.leftOf(codOrderId) }).toEqual(before);
   });
 
-  it('stay for an order still open whose parcel came back, its fulfilment cancelled by hand', async () => {
+  it('stay for an order still open whose parcel came back, with nothing opened for it', async () => {
     // Arrange: the order never followed its parcel, so its status alone would let every edit through.
-    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
+    const { order, parcelId } = await takenOver(({ orderId }) => orders.move(store(), orderId, 'Pending'));
     const { codOrderId } = order;
-    await kit.moveFulfilment(order, 'Cancelled');
+    await orders.move(store(), order.orderId, 'Confirmed');
     const heard = await kit.hear(parcelId, 'returned');
     await kit.api().asOwner(suite.fixtures.a);
     await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity: 1 });

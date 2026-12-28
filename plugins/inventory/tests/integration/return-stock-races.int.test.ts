@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
@@ -91,9 +92,9 @@ describe("a fulfilment cancelled in Vendure's admin at the same moment", { timeo
   });
 
   it.each([
-    ['the parcel', ['arrive', 'cancel'], [['return_restocked', 'in', 2]]],
-    ['the cancel', ['cancel', 'arrive'], []],
-  ] as const)('as its parcel comes back: the units come back once, %s first', async (first, turns, moved) => {
+    ['the parcel', ['arrive', 'cancel']],
+    ['the cancel', ['cancel', 'arrive']],
+  ] as const)('as its parcel comes back: the units come back once, %s first', async (first, turns) => {
     const { variantId } = await kit.counted(`Cancelled as it arrives, ${first}`);
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     const sides = {
@@ -111,10 +112,82 @@ describe("a fulfilment cancelled in Vendure's admin at the same moment", { timeo
     await kit.hearReturns(order);
 
     expect(handled.map(({ status }) => status)).toEqual(
-      first === 'the parcel' ? ['fulfilled', 'rejected'] : ['fulfilled', 'fulfilled'],
+      turns.map((turn) => (turn === 'arrive' ? 'fulfilled' : 'rejected')),
     );
-    expect(await kit.returnMovesOf(order)).toEqual(moved);
+    expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 2]]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each([
+    ['yes, the answer first', ['answer', 'cancel'], 'yes'],
+    ['yes, the cancel first', ['cancel', 'answer'], 'yes'],
+    ['no, the answer first', ['answer', 'cancel'], 'no'],
+    ['no, the cancel first', ['cancel', 'answer'], 'no'],
+  ] as const)('as the carrier answers: the cancel is refused, %s', async (_case, turns, answer) => {
+    const { variantId } = await kit.counted(`Cancelled as the carrier answers, ${_case}`);
+    const order = await kit.ordered(variantId, 2);
+    let letCarrierAnswer = (): void => undefined;
+    let handing: Promise<unknown> = Promise.resolve();
+    await new Promise<void>((resolve, reject) => {
+      handing = kit.handed(order, async (input, make) => {
+        await new Promise<void>((answered) => {
+          letCarrierAnswer = answered;
+          resolve();
+        });
+        return answer === 'yes' ? make() : refusing('carrierRejected')(input, make);
+      });
+      handing.catch(reject);
+    });
+    const sides = {
+      answer: (): Promise<unknown> => {
+        letCarrierAnswer();
+        return handing;
+      },
+      cancel: (): Promise<unknown> => kit.cancelFulfilment(order),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_ORDER_SQL,
+      order.orderId,
+      turns.map((turn) => sides[turn]),
+    );
+    await kit.consume(order);
+
+    expect(handled.map(({ status }) => status)).toEqual(
+      turns.map((turn) => (turn === 'answer' ? 'fulfilled' : 'rejected')),
+    );
+    expect((await kit.movesOf(order)).map(({ units }) => units)).toEqual(answer === 'yes' ? [2] : [2, -2]);
+    expect(await kit.levelOf(variantId)).toEqual(
+      answer === 'yes' ? { onHand: 3, allocated: 0 } : { onHand: 5, allocated: 2 },
+    );
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each([
+    ['the undispatch', ['undispatch', 'cancel']],
+    ['the cancel', ['cancel', 'undispatch']],
+  ] as const)('as its parcel is undispatched: the units come back once, %s first', async (first, turns) => {
+    const { variantId } = await kit.counted(`Cancelled as it is undispatched, ${first}`);
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await kit.undispatchAsked(order);
+    const sides = {
+      undispatch: () => kit.runParcelAction(parcelId),
+      cancel: () => kit.cancelFulfilment(order),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_ORDER_SQL,
+      order.orderId,
+      turns.map((turn) => sides[turn]),
+    );
+    await kit.consume(order);
+
+    expect(handled.map(({ status }) => status)).toEqual(
+      turns.map((turn) => (turn === 'undispatch' ? 'fulfilled' : 'rejected')),
+    );
+    expect((await kit.movesOf(order)).map(({ units }) => units)).toEqual([2, -2]);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 2 });
     await kit.expectBooksToAgree(variantId);
   });
 });

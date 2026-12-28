@@ -81,9 +81,12 @@ export function orderStockKit(
     return parcelId;
   };
 
-  const undispatched = async ({ codOrderId }: ConfirmedOrder, parcelId: string): Promise<void> => {
+  const undispatchAsked = async ({ codOrderId }: ConfirmedOrder): Promise<void> => {
     const { results } = await tracking.asked('undispatch', codOrderId);
     expect(results).toEqual([{ id: codOrderId, status: 'open' }]);
+  };
+  const undispatched = async (order: ConfirmedOrder, parcelId: string): Promise<void> => {
+    await undispatchAsked(order);
     await tracking.run(parcelId);
   };
 
@@ -179,6 +182,7 @@ export function orderStockKit(
   return {
     ...{ a, b, storeOf, sql, port, hear: tracking.hear, cancelOrder: tracking.cancelOrder },
     moveFulfilment: tracking.moveFulfilment,
+    ...{ undispatchAsked, runParcelAction: tracking.run },
     ...{ aProduct, counted, ordered, handed, undispatched, deliver, publishedOf, consume },
     ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
   };

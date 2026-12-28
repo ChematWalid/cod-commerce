@@ -1,3 +1,4 @@
+import { ParcelRepository } from '@cod/plugin-carriers';
 import { describe, expect, it } from 'vitest';
 import { refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -87,23 +88,48 @@ describe('stock follows dispatch, undispatch and cancel', { timeout: TEST_TIMEOU
     await kit.expectBooksToAgree(variantId);
   });
 
-  it("an order cancelled in Vendure's admin after dispatch brings its units back once, its undispatch none", async () => {
+  it("a sent fulfilment is not cancelled in Vendure's admin, and its undispatch brings the units back once", async () => {
     const { variantId } = await kit.counted('Cancelled in the admin');
     const order = await kit.ordered(variantId);
     const parcelId = await kit.handed(order);
     await kit.consume(order);
+    const written = async () => ({
+      level: await kit.levelOf(variantId),
+      history: await kit.historyOf(order),
+      moves: await kit.movesOf(order),
+      told: await kit.publishedOf(order),
+    });
+    const before = await written();
 
-    await kit.moveFulfilment(order, 'Cancelled');
-    await kit.cancelOrder(order);
-    const topics = await kit.consume(order);
+    await expect(kit.moveFulfilment(order, 'Cancelled')).rejects.toThrow('order-ops.parcel-live');
+    const afterRefusal = await written();
     await kit.undispatched(order, parcelId);
     await kit.consume(order);
+    await kit.consume(order);
 
-    expect(topics).toContain('order.canceled');
-    expect(await dispatching.rowOf(parcelId)).toMatchObject({ state: 'undispatched' });
+    expect(afterRefusal).toEqual(before);
+    expect(before.level).toEqual({ onHand: 3, allocated: 0 });
     expect(await kit.historyOf(order)).toEqual([left(900, parcelId), back(900, parcelId)]);
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 2 });
     await kit.expectBooksToAgree(variantId);
+  });
+
+  it("a live parcel of business A stops A's cancel only: B cancels one sent without a parcel", async () => {
+    const { variantId } = await kit.counted('In the truck of business A');
+    const order = await kit.ordered(variantId);
+    await kit.handed(order);
+    const orderB = await kit.ordered(orders.variantOf(kit.storeOf(kit.b())), 1, kit.b());
+    const fulfilmentId = await kit.port.opened(kit.b(), orderB);
+    await kit.port.ship(kit.b(), { ...orderB, fulfilmentId });
+    const hasLive = async (business: ReturnType<typeof kit.a>) =>
+      suite.app.get(ParcelRepository).hasLive(await dispatching.api().scopeOf(business), order.codOrderId);
+
+    await kit.port.byHand(kit.b(), fulfilmentId, 'Cancelled');
+    await expect(kit.moveFulfilment(order, 'Cancelled')).rejects.toThrow('order-ops.parcel-live');
+
+    expect([await hasLive(kit.a()), await hasLive(kit.b())]).toEqual([true, false]);
+    expect(await kit.port.fulfilmentsOf(orderB.orderId)).toMatchObject([{ state: 'Cancelled' }]);
+    expect(await kit.port.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Shipped' }]);
   });
 
   it('goods that leave again by hand name no old parcel, when both moves are heard at once', async () => {

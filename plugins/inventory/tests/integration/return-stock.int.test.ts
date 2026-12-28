@@ -137,23 +137,20 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.expectBooksToAgree(variantId);
   });
 
-  it.each([
-    ['each event heard in its turn', true],
-    ['only the return heard', false],
-  ])('goods Vendure already put back are not given back twice, %s', async (_case, isHeardAtOnce) => {
-    const { variantId } = await kit.counted(`Cancelled on its way, ${String(isHeardAtOnce)}`);
-    const { order, parcelId } = await kit.sent(variantId, 2);
-    if (isHeardAtOnce) await kit.consume(order);
-    const onShelf = (await kit.levelOf(variantId)).onHand;
-    await kit.cancelledInAdmin(order);
-    if (isHeardAtOnce) await kit.consume(order);
+  it('goods Vendure already put back are not given back twice: cancelled before the carrier turned out to have them', async () => {
+    const { variantId } = await kit.counted('Found at the carrier');
+    const order = await kit.ordered(variantId, 2);
+    const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
+    await kit.consume(order);
+    const whileAway = await kit.levelOf(variantId);
     await kit.hear(parcelId, 'returned');
     const returnId = await kit.cameBack(order, 2, { arrived: 2, damaged: 1 });
 
     await kit.hearReturns(order);
     await kit.consume(order);
 
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: onShelf + 1, allocated: 0 });
+    expect(whileAway).toEqual({ onHand: 5, allocated: 0 });
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 4, allocated: 0 });
     expect(await kit.damagedOf(variantId)).toBe(1);
     expect(await kit.returnMovesOf(order)).toEqual([
       ['return_restocked', 'out', 1],
@@ -161,6 +158,25 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     ]);
     expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), shelfMoved: -1 }]);
     expect(await kit.goodsOutOf(order)).toMatchObject({ outQty: 0, unitCost: 900, parcelId });
+    await kit.expectBooksToAgree(variantId);
+  });
+});
+
+describe('a fulfilment whose goods are still in the truck', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('is not cancelled, so the shelf shows what a recount finds and the return ends it right', async () => {
+    const { variantId } = await kit.counted('Cancelled in the truck');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+
+    await expect(kit.cancelFulfilment(order)).rejects.toThrow('order-ops.parcel-live');
+    await kit.consume(order);
+    const whileAway = await kit.levelOf(variantId);
+    await kit.hear(parcelId, 'returned');
+    await kit.cameBack(order, 2, { arrived: 2 });
+    await kit.hearReturns(order);
+
+    expect(whileAway).toEqual({ onHand: 3, allocated: 0 });
+    expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 2]]);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
     await kit.expectBooksToAgree(variantId);
   });
 });

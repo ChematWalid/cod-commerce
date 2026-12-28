@@ -14,6 +14,8 @@ export const ORDER_OPS_ERROR_CODES = {
   /** A cancel or un-confirm refused while a fulfilment holds the units: Vendure sold them; cancel the fulfilment first. */
   CANCEL_FULFILMENT_FIRST: 'order-ops.cancel-fulfilment-first',
   GOODS_ARRIVED: 'order-ops.goods-arrived',
+  PARCEL_LIVE: 'order-ops.parcel-live',
+  SHIPMENT_CHANGED: 'order-ops.shipment-changed',
   /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */
   MOVE_CONFLICT: 'order-ops.move-conflict',
   /** The order's channels belong to more than one store, so its read-model row is ambiguous. */

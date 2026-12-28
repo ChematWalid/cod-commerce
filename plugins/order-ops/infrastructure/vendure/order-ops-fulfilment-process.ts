@@ -5,13 +5,13 @@ import {
   type Injector,
   type RuntimeVendureConfig,
 } from '@vendure/core';
-import { ArrivedGoodsGuard } from './arrived-goods-guard';
+import { FulfilmentCancelGuard } from './fulfilment-cancel-guard';
 import { FulfilmentStockQueue } from './fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './goods-move-recorder';
 import { SaleWithinHold } from './sale-within-hold';
 
 interface FulfilmentHooks {
-  readonly arrivals: ArrivedGoodsGuard;
+  readonly cancels: FulfilmentCancelGuard;
   readonly stockQueue: FulfilmentStockQueue;
   readonly sales: SaleWithinHold;
   readonly goods: GoodsMoveRecorder;
@@ -27,15 +27,15 @@ const hooksOfRunningServer = (): FulfilmentHooks => {
 export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
   init(injector: Injector) {
     hooks = {
-      arrivals: injector.get(ArrivedGoodsGuard),
+      cancels: injector.get(FulfilmentCancelGuard),
       stockQueue: injector.get(FulfilmentStockQueue),
       sales: injector.get(SaleWithinHold),
       goods: injector.get(GoodsMoveRecorder),
     };
   },
   async onTransitionStart(_from, to, data) {
-    const { arrivals, stockQueue } = hooksOfRunningServer();
-    const refusal = await arrivals.refusalOf(to, data);
+    const { cancels, stockQueue } = hooksOfRunningServer();
+    const refusal = await cancels.refusalOf(to, data);
     if (refusal !== undefined) return refusal;
     await stockQueue.joinFor(to, data);
     return undefined;

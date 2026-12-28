@@ -68,6 +68,7 @@ import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { ExportCarrierNames } from './infrastructure/export-carrier-names';
 import { LabelStatuses } from './infrastructure/label-statuses';
+import { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
@@ -188,6 +189,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,
     EXCHANGE_CONFLICT_REGISTRAR,
+    LIVE_PARCEL_REGISTRAR,
     DuplicateOrderService,
     ORDER_CANCELLER,
     ORDER_DISPATCH,

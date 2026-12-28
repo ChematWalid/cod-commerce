@@ -4,12 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordingLogger } from '../../../carriers/tests/fixtures/recording-logger';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { consumerKit } from './consumer-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(1004);
 const dispatching = dispatchKit(suite);
 const kit = { ...dispatching, ...returnsKit(suite, dispatching), ...consumerKit(suite, dispatching) };
+const { takenOver } = takeoverKit(suite, dispatching);
 
 const codeOf = ({ status, body }: { status: number; body: Record<string, unknown> }) => [status, body['code']];
 
@@ -43,13 +45,12 @@ describe('an exchange thought void, then delivered', { timeout: TEST_TIMEOUT_MS 
     return { original, itemId, exchange, parcelId };
   };
 
-  /** The same, cancelled by hand while the carrier takes its parcel; `meanwhile` runs before we hear it took it. */
+  /** The same, cancelled by hand after its dispatch got no answer; `meanwhile` runs before the carrier says it has it. */
   const cancelledInFlight = async (meanwhile: (original: ConfirmedOrder, itemId: string) => Promise<unknown>) => {
     const original = await kit.delivered(2);
     const itemId = await kit.lineOf(original.codOrderId);
-    const { order: exchange, parcelId } = await kit.acceptedThen(async (order) => {
+    const { order: exchange, parcelId } = await takenOver(async (order) => {
       await kit.planned(original, order, [{ itemId, quantity: 2 }]);
-      await kit.moveFulfilment(order, 'Cancelled');
       await kit.cancelOrder(order);
       await kit.api().asOwner(a());
       await meanwhile(original, itemId);
@@ -103,7 +104,7 @@ describe('an exchange thought void, then delivered', { timeout: TEST_TIMEOUT_MS 
     ]);
   });
 
-  it('reopens its return after a cancel while the parcel was at the carrier', async () => {
+  it('reopens its return after a cancel while nobody knew the carrier had the parcel', async () => {
     // Arrange: a member opened a return meanwhile, which settled the planned one, and took it back
     const { original, exchange, parcelId } = await cancelledInFlight(async ({ codOrderId }, itemId) => {
       await kit.cancel(await kit.opened(codOrderId, { itemId, quantity: 1 }));

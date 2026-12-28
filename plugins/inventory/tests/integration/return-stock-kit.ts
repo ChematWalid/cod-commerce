@@ -2,6 +2,7 @@ import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, expect, vi } from 'vitest';
 import type { ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { consumerKit } from '../../../returns/tests/integration/consumer-kit';
 import { processKit } from '../../../returns/tests/integration/process-kit';
@@ -23,6 +24,7 @@ export function returnStockKit(
   const { inTransaction } = stockKit(suite, dispatching);
   const returns = returnsKit(suite, dispatching);
   const processing = processKit(dispatching);
+  const { takenOver } = takeoverKit(suite, dispatching);
   consumerKit(suite, dispatching);
   let handle: ReturnProcessedConsumer['handle'];
   let deliveries = 0;
@@ -64,10 +66,6 @@ export function returnStockKit(
     return (await returns.returnsOf(original.codOrderId))[0]?.id ?? '';
   };
   const cancelFulfilment = (order: ConfirmedOrder): Promise<void> => returns.moveFulfilment(order, 'Cancelled');
-  const cancelledInAdmin = async (order: ConfirmedOrder): Promise<void> => {
-    await cancelFulfilment(order);
-    await kit.cancelOrder(order);
-  };
 
   const tell = (payload: OutboxDelivery['payload'], business: BusinessFixture = kit.a()): Promise<void> => {
     const outboxId = String((deliveries += 1));
@@ -112,7 +110,7 @@ export function returnStockKit(
       .map(({ reason, direction, quantity }) => [reason, direction, quantity]);
 
   return {
-    ...{ sent, sentAndHeard, process, cameBack, plannedFor, cancelledInAdmin, tell, toldOf, hearReturns },
+    ...{ sent, sentAndHeard, process, cameBack, plannedFor, takenOver, tell, toldOf, hearReturns },
     ...{ opened, cancelFulfilment, goodsBackOf, damagedOf, atCarrier, returnMovesOf },
   };
 }

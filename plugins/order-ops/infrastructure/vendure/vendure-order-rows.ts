@@ -44,6 +44,14 @@ export const variantOf = (
 ): Promise<ProductVariant> =>
   connection.getRepository(ctx, ProductVariant).findOneOrFail({ where: { id: variantId }, loadEagerRelations: false });
 
+export async function fulfilmentStateOf(
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  fulfilmentId: ID,
+): Promise<string | undefined> {
+  return (await connection.getRepository(ctx, Fulfillment).findOne({ where: { id: fulfilmentId } }))?.state;
+}
+
 export async function soldUnitsOf(
   connection: TransactionalConnection,
   ctx: RequestContext,

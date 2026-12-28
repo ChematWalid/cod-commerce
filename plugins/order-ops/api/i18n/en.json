@@ -52,6 +52,8 @@
   },
   "order-ops": {
     "goods-arrived": "This shipment cannot be cancelled: the goods reached the buyer or came back. Process a return of the order instead.",
+    "parcel-live": "This shipment cannot be cancelled: its parcel is being sent or is with the delivery company. Undispatch the order first, or process its return once the parcel is back.",
+    "shipment-changed": "This shipment was changed at the same time. Reload the order and try again.",
     "export": {
       "order-number": "Order number",
       "created-at": "Date",

@@ -2,31 +2,15 @@ import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
-import { failing, losing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { byHandKit } from './dispatch-by-hand-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
+import { takeoverKit } from './parcel-takeover-kit';
 
 const suite = dispatchSuite(973);
 const kit = dispatchKit(suite);
-
-/** An order whose dispatch got no answer and ended so; `madeIt`: the carrier has the parcel all the same. */
-async function unconfirmed(madeIt: boolean) {
-  const order = await kit.confirmed();
-  const accountId = await kit.account('finds');
-  const script = madeIt ? losing : failing;
-  fakes.finds.script.push(script(new CarrierNoAnswerError()));
-  await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
-  const parcelId = kit.jobs[0]?.parcelId ?? '';
-  await kit.run(parcelId).catch(() => undefined);
-  // What the reconciler does once the last attempt is gone.
-  await kit.api().sql('UPDATE parcel SET attempts = 5 WHERE id = $1', [parcelId]);
-  await kit.expire(parcelId);
-  await kit.reconcile();
-  const row = await kit.rowOf(parcelId);
-  expect(row).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', trackingNumber: null });
-  const numberAtCarrier = fakes.finds.parcels.find(({ input }) => input.reference === row['reference'])?.trackingNumber;
-  return { order, accountId, parcelId, numberAtCarrier: numberAtCarrier ?? '' };
-}
+const { unconfirmed, takenOver } = takeoverKit(suite, kit);
+const { cancelOrder } = byHandKit(suite, kit);
 
 const service = () => suite.app.get(ParcelTakeoverService);
 const reportOf = (...trackingNumbers: string[]) => ({ trackingNumbers, reportedAt: new Date() });
@@ -65,6 +49,22 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     expect(await kit.orderRowOf(found.order)).toMatchObject({ trackingNumber: found.numberAtCarrier });
     expect(await kit.eventsOf(found.order)).toHaveLength(1);
     expect(await kit.rowOf(missing.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+  });
+
+  it('records the parcel of an order cancelled meanwhile, whose units came back once, and tells nobody it left', async () => {
+    const unplaced = await kit.stockIn();
+
+    const { order, numberAtCarrier } = await takenOver(cancelOrder);
+
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', trackingNumber: numberAtCarrier });
+    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
+    expect(await kit.eventsOf(order)).toEqual([]);
+    expect(await kit.stockIn()).toEqual(unplaced);
+    const units = (await kit.movementsOf(order)).filter(({ type }) => type === 'SALE' || type === 'CANCELLATION');
+    expect(units).toEqual([
+      { type: 'SALE', quantity: -1 },
+      { type: 'CANCELLATION', quantity: 1 },
+    ]);
   });
 
   it('adopts nothing for another business, whatever number or account it names (two-business isolation)', async () => {
