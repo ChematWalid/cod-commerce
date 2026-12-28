@@ -13,7 +13,7 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-checks.sh
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
-export EV_MIN_QUOTE_TOKENS=0
+export EV_MIN_QUOTE_TOKENS=0 EV_API_ONLY=yes
 TRANSCRIPT_COUNT=5
 ev_stack_env
 
