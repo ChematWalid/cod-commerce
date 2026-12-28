@@ -72,6 +72,13 @@ describe('the credit of an exchange (D5307, D6331)', () => {
     expect(await creditOver({ lines: { '1': [wentTo('v1', 1)] } }).of(TX, order, [earlier], [units('1', 1)])).toBe(33);
   });
 
+  it('refuses to guess when a processed return has no date', async () => {
+    const order = anOrder('5', { ...DELIVERED, total: 2_500, shippingPrice: 500, items: TWO });
+    const undated = aReturn('after-delivery', 'processed', { items: [units('1', 1)], processedAt: null });
+
+    await expect(creditOver().of(TX, order, [undated], [units('2', 1)])).rejects.toThrow('has no date');
+  });
+
   describe('after an earlier exchange whose old goods were kept (D6331)', () => {
     const earlier = (credit: number) => [
       anOrder('6', { status: 'Delivered', returnedAt: NOW, exchangeOfOrderId: '5', exchangeCredit: credit }),

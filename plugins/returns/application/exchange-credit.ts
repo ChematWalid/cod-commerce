@@ -45,7 +45,8 @@ export class ExchangeCredit {
     const refundable: RefundableReturn[] = [];
     const standing: StandingCredit[] = [];
     for (const { id, kind, processedAt, state, exchangeOrderId, items: expected } of returns) {
-      if (state !== 'processed' || processedAt === null) continue;
+      if (state !== 'processed') continue;
+      if (processedAt === null) throw new Error(`Processed return ${id} has no date`);
       if (kind === 'after-delivery') {
         const arrived = arrivedUnitsOf(items, expected, await this.returns.linesOf(scope, id));
         refundable.push({ id, processedAt, arrived });
