@@ -1,4 +1,4 @@
-import type { ReturnRowItem } from '@cod/shared';
+import { isolateName, type ReturnRowItem } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -18,8 +18,8 @@ export function ProductName({ label }: { readonly label: string | null }): React
 export function FromPacks({ packs }: Pick<ReturnRowItem, 'packs'>): ReactNode {
   const { i18n } = useLingui();
   return packs.map(({ variantId, label, quantity }) => (
-    <span key={variantId} className="text-muted-foreground block text-xs font-normal">
-      {i18n._('returns.from-pack', { quantity })} <ProductName label={label} />
+    <span key={variantId} className="text-muted-foreground block text-xs font-normal [overflow-wrap:anywhere]">
+      {i18n._('returns.from-pack', { quantity, pack: isolateName(label ?? i18n._('returns.item-unnamed')) })}
     </span>
   ));
 }

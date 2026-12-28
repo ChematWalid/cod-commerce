@@ -85,8 +85,6 @@ export class ExchangeService<Ctx> {
   /**
    * What the new order costs today, the credit of the chosen goods, and what is left to collect or to give back.
    * Writes nothing.
-   *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `UNITS_EXCEEDED`, or the reason the order cannot be exchanged.
    */
   quote(ctx: Ctx, orderId: string, body: ExchangeQuoteBody): Promise<NewOrderTotals & ExchangeAmounts> {
     return this.asCaller(ctx, async (caller) => {
@@ -100,9 +98,6 @@ export class ExchangeService<Ctx> {
   /**
    * Places the new order, links it to the original with its credit, and holds the goods that come back: all of it or
    * nothing, once per `key`. The original is locked before anything else and until the end.
-   *
-   * @throws {ReturnRefusalError} as {@link quote}, or `TOTAL_CHANGED` when the total or the credit is not the quoted one.
-   * @throws {DomainError} order-ops' refusal of the new order or of the key.
    */
   place(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
     return this.ports.signals.exchanging(() => this.placeAndTell(ctx, orderId, body, key));
@@ -137,7 +132,6 @@ export class ExchangeService<Ctx> {
     return answer;
   }
 
-  /** What the chosen units are worth, all of them still left. @throws {ReturnRefusalError} `UNITS_EXCEEDED` */
   private async creditOf(
     scope: TenantScope,
     { order, returns }: Standing,

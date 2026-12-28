@@ -81,8 +81,6 @@ export class OpenReturnService<Ctx> {
   /**
    * Opens a return of the `chosen` units of a delivered order (D5323). An order that came back and has no return for it
    * gets that one instead, with every unit left, whatever was chosen.
-   *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; nothing is opened.
    */
   async open(ctx: Ctx, orderId: string, chosen: OpenReturnBody['items']): Promise<{ id: string }> {
     let businessId: string | undefined;
@@ -184,8 +182,6 @@ export class OpenReturnService<Ctx> {
 
   /**
    * Holds the goods an exchange will bring back, in the transaction that places it. `order` is locked by the caller.
-   *
-   * @throws {ReturnRefusalError} `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; the caller must roll back.
    */
   async plan(scope: TenantScope, order: ReturnedOrder, { exchangeOrderId, items }: PlannedExchange): Promise<void> {
     const returns = await this.settlement.settlePlanned(scope, order);

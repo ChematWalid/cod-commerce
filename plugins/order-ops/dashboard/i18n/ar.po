@@ -2553,7 +2553,11 @@ msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pick-from-pack"
-msgstr "من الحزمة"
+msgstr "من الحزمة {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-pack"
+msgstr "{name}، من الحزمة {pack}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"

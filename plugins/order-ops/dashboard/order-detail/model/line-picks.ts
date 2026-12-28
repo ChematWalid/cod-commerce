@@ -13,7 +13,6 @@ export interface PickLine {
   readonly unitPrice: number | null;
 }
 
-/** Units chosen by the id of the pick line; a line without an entry has none. */
 export type Picks = Readonly<Record<string, number>>;
 
 export type PickedUnits = Pick<PickLine, 'itemId' | 'componentId'> & { readonly quantity: number };

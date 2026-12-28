@@ -157,7 +157,7 @@ msgstr "منتج بدون اسم"
 
 #. js-lingui-explicit-id
 msgid "returns.from-pack"
-msgstr "{quantity} من الحزمة"
+msgstr "{quantity} من الحزمة {pack}"
 
 #. js-lingui-explicit-id
 msgid "returns.no-parcel"

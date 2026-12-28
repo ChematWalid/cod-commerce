@@ -10,7 +10,8 @@ import {
   type PricingView,
   pricingViewOf,
 } from '../model/pricing';
-import { type ChosenUnits, editBodyOf, type EditRights, exchangeQuoteBodyOf, placementOf } from '../model/requests';
+import type { PickedUnits } from '../../order-detail/model/line-picks';
+import { editBodyOf, type EditRights, exchangeQuoteBodyOf, placementOf } from '../model/requests';
 import { useEditPreview, useExchangeQuote, useOrderQuote } from '../queries';
 import { useDebounced } from './use-debounced';
 
@@ -25,7 +26,7 @@ interface PricingBase {
  */
 export type PricingTarget =
   | (PricingBase & { readonly kind: 'quote'; readonly storeId: string })
-  | (PricingBase & { readonly kind: 'exchange'; readonly orderId: string; readonly returned: readonly ChosenUnits[] })
+  | (PricingBase & { readonly kind: 'exchange'; readonly orderId: string; readonly returned: readonly PickedUnits[] })
   | (PricingBase & {
       readonly kind: 'edit';
       readonly orderId: string;

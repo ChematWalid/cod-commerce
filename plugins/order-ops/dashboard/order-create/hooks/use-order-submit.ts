@@ -3,24 +3,18 @@ import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useOrderWrite } from '../../order-detail/hooks/use-order-write';
+import type { PickedUnits } from '../../order-detail/model/line-picks';
 import type { OrderForm } from '../model/form';
 import type { PricingView } from '../model/pricing';
 import { type Attempt, attemptOf, EXCHANGE_AMOUNTS_CHANGED_MESSAGE_ID, refusalOutcomeOf } from '../model/refusal';
-import {
-  type ChosenUnits,
-  duplicateBodyOf,
-  editBodyOf,
-  type EditRights,
-  exchangeBodyOf,
-  placementOf,
-} from '../model/requests';
+import { duplicateBodyOf, editBodyOf, type EditRights, exchangeBodyOf, placementOf } from '../model/requests';
 import { createOrder, duplicateOrder, editOrder, placeExchange } from '../queries';
 
 /** What the submit does: a new order, a copy of an order, an exchange of one, or a change to an order. */
 export type SubmitTarget =
   | { readonly kind: 'create'; readonly storeId: string }
   | { readonly kind: 'duplicate'; readonly sourceId: string }
-  | { readonly kind: 'exchange'; readonly sourceId: string; readonly returned: readonly ChosenUnits[] }
+  | { readonly kind: 'exchange'; readonly sourceId: string; readonly returned: readonly PickedUnits[] }
   | { readonly kind: 'edit'; readonly orderId: string; readonly rights: EditRights };
 
 interface SubmitArgs {

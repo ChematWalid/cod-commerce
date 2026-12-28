@@ -185,7 +185,7 @@ describe('exchange form state', () => {
     const quote = { goods: 5000, shipping: 400, discounts: 0, total: 5400, credit: 3000, collect: 2400, owed: 0 };
     const priced = pricingOfExchangeQuote({ ...quote, lineProblems: [], deliveryPriced: true });
 
-    const body = exchangeBodyOf(form, [{ itemId: '1', quantity: 1 }], { total: 5400, credit: 3000 });
+    const body = exchangeBodyOf(form, [{ itemId: '1', componentId: null, quantity: 1 }], { total: 5400, credit: 3000 });
 
     expect(body).toMatchObject({ returned: [{ itemId: '1', quantity: 1 }], total: 5400, credit: 3000 });
     expect(priced.amounts).toEqual({ credit: 3000, collect: 2400, owed: 0 });

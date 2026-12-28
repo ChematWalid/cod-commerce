@@ -1,12 +1,6 @@
+import type { PickedUnits } from '../../order-detail/model/line-picks';
 import { MANUAL_SHIPPING_SOURCE } from '../constants';
 import { clientOf, itemsOf, type OrderForm, shippingOverrideOf } from './form';
-
-/** Units of one line, or of one product of a pack, of the exchanged order. */
-export interface ChosenUnits {
-  readonly itemId: string;
-  readonly componentId?: string | null;
-  readonly quantity: number;
-}
 
 /** What the quote and a create take: the store, the buyer and the cart. A create adds `expectedTotal`. */
 export const placementOf = (storeId: string, form: OrderForm) => ({
@@ -19,7 +13,7 @@ export const placementOf = (storeId: string, form: OrderForm) => ({
 export const duplicateBodyOf = (form: OrderForm) => ({ orderClient: clientOf(form), orderItems: itemsOf(form) });
 
 /** What an exchange is priced from: the new order, and which units of the first one come back. */
-export const exchangeQuoteBodyOf = (form: OrderForm, returned: readonly ChosenUnits[]) => ({
+export const exchangeQuoteBodyOf = (form: OrderForm, returned: readonly PickedUnits[]) => ({
   ...duplicateBodyOf(form),
   returned,
 });
@@ -27,7 +21,7 @@ export const exchangeQuoteBodyOf = (form: OrderForm, returned: readonly ChosenUn
 /** The POST carries the quoted total and credit, so the server refuses amounts the agent did not see. */
 export const exchangeBodyOf = (
   form: OrderForm,
-  returned: readonly ChosenUnits[],
+  returned: readonly PickedUnits[],
   quoted: { readonly total: number; readonly credit: number },
 ) => ({ ...exchangeQuoteBodyOf(form, returned), total: quoted.total, credit: quoted.credit });
 

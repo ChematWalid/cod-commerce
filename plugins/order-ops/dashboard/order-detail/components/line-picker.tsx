@@ -1,3 +1,4 @@
+import { isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { QuantityInput } from '../../order-create/components/quantity-input';
@@ -28,7 +29,7 @@ function PickFacts({ line, label, pack }: PickFactsProps): ReactNode {
       </p>
       {pack !== null && (
         <p className="text-muted-foreground text-xs break-words">
-          {i18n._('order-ops.pick-from-pack')} <bdi>{pack}</bdi>
+          {i18n._('order-ops.pick-from-pack', { pack: isolateName(pack) })}
         </p>
       )}
       <p className="text-muted-foreground text-xs">
@@ -63,7 +64,11 @@ function PickRow({
     <li className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3 last:border-b-0">
       <PickFacts line={line} label={label} pack={pack} />
       <QuantityInput
-        name={pack === null ? label : `${label}, ${i18n._('order-ops.pick-from-pack')} ${pack}`}
+        name={
+          pack === null
+            ? label
+            : i18n._('order-ops.pick-name-in-pack', { name: isolateName(label), pack: isolateName(pack) })
+        }
         value={quantity}
         min={0}
         max={line.max}
