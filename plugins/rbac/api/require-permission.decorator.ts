@@ -40,14 +40,19 @@ function allowEveryHandler(prototype: object, allow: AllowDecorator): void {
 }
 
 /**
- * Requires one of the catalog permissions on the active store and a tenant, on a resolver or controller method or on a
+ * Requires the catalog permission on the active store and a tenant, on a resolver or controller method or on a
  * whole class (D58). Vendure's check on the active channel is the per-store check; a platform superadmin passes it
  * but has no tenant, so it fails closed. The consuming plugin must import `TenancyPlugin`.
  * Warning: on a class, a handler's own `@Allow`, even `@Allow(Permission.Public)`, survives and wins.
  */
-export function requirePermission(
-  ...anyOf: readonly [PermissionKey, ...PermissionKey[]]
-): MethodDecorator & ClassDecorator {
+export const requirePermission = (key: PermissionKey): MethodDecorator & ClassDecorator => requireOneOf([key]);
+
+/** {@link requirePermission} for a handler that a caller with any one of the permissions may use. */
+export const requireAnyPermission = (
+  ...keys: readonly [PermissionKey, PermissionKey, ...PermissionKey[]]
+): MethodDecorator & ClassDecorator => requireOneOf(keys);
+
+function requireOneOf(anyOf: readonly PermissionKey[]): MethodDecorator & ClassDecorator {
   // Custom permissions extend the enum at runtime only, so the compiler cannot know this name.
   const allow = Allow(...anyOf.map((key) => vendurePermissionName(key) as unknown as Permission));
   const tenantScoped = TenantScoped();

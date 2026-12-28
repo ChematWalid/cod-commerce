@@ -3,7 +3,7 @@ import { vendurePermissionName } from '@cod/shared';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { PERMISSIONS_METADATA_KEY } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
-import { requirePermission } from '../../api/require-permission.decorator';
+import { requireAnyPermission, requirePermission } from '../../api/require-permission.decorator';
 
 class Parent {
   inheritedHandler(): boolean {
@@ -89,10 +89,10 @@ describe('requirePermission tenant scope', () => {
   });
 });
 
-describe('requirePermission with several permissions', () => {
+describe('requireAnyPermission', () => {
   it('lets a caller in who holds any of them', () => {
     class Handlers {
-      @requirePermission('orders.view', 'orders.create')
+      @requireAnyPermission('orders.view', 'orders.create')
       either(): boolean {
         return true;
       }

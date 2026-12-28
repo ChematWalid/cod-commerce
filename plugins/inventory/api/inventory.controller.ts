@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   addStockBatchBodySchema,
   addStockBodySchema,
@@ -62,7 +62,7 @@ export class InventoryController {
   }
 
   @Patch(R.one)
-  @requirePermission(K.editPrices, K.editLowStock)
+  @requireAnyPermission(K.editPrices, K.editLowStock)
   edit(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<StockItemView> {
     const itemId = itemIdOf(id);
     const change = parsed(editStockItemBodySchema, body);
