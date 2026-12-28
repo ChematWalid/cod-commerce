@@ -43,9 +43,9 @@ function exchangeMembersOf({ exchange, products }: ParcelSources) {
   if (exchange === null) return { exchangeOf: null };
   const goods = exchange.returned.map(({ productId, label, quantity }) => {
     const facts = productId === null ? undefined : products.get(productId);
-    return `${labelOf(label, facts)} x${String(quantity)}`;
+    return { label: labelOf(label, facts), quantity };
   });
-  return { exchangeOf: exchange.parcel, exchangeGoods: goods.join(', '), goodsValue: exchange.goodsValue };
+  return { exchangeOf: exchange.parcel, exchangeGoods: goods, goodsValue: exchange.goodsValue };
 }
 
 /** What the carrier is asked to carry. */

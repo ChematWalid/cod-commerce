@@ -66,7 +66,7 @@ describe('parcelInputOf (D5107, #509)', () => {
   it('names the parcel an exchange gives back, its goods and the new value, which makes it another parcel', () => {
     const input = parcelInputOf(sources({ exchange }));
 
-    const members = { exchangeOf: parcel, exchangeGoods: 'Blue / S x1', goodsValue: 4_500 };
+    const members = { exchangeOf: parcel, exchangeGoods: [{ label: 'Blue / S', quantity: 1 }], goodsValue: 4_500 };
     expect(input).toEqual({ ...parcelInputOf(sources()), ...members });
     expect(hashOf(input)).not.toBe(hashOf(parcelInputOf(sources())));
   });
@@ -91,7 +91,10 @@ describe('parcelInputOf (D5107, #509)', () => {
 
     const input = parcelInputOf(sources({ products, exchange: { ...exchange, returned } }));
 
-    expect(input.exchangeGoods).toBe(`Scarf x1, ${PARCEL_TEXTS.unnamedItem} x2`);
+    expect(input.exchangeGoods).toEqual([
+      { label: 'Scarf', quantity: 1 },
+      { label: PARCEL_TEXTS.unnamedItem, quantity: 2 },
+    ]);
   });
 
   it.each<[string, Partial<ParcelSources>]>([

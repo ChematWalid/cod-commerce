@@ -65,14 +65,22 @@ describe('payloadOf', () => {
 
     // Act
     const described = payloadOf(
-      parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0, goodsValue: 4500 }),
+      parcelOf({
+        exchangeOf,
+        exchangeGoods: [
+          { label: 'Montre', quantity: 1 },
+          { label: 'Sac', quantity: 2 },
+        ],
+        collect: 0,
+        goodsValue: 4500,
+      }),
       ROUTE,
     );
     const bare = payloadOf(parcelOf({ exchangeOf }), ROUTE);
 
     // Assert
     expect(described).toMatchObject({
-      ...{ has_exchange: true, product_to_collect: 'Montre x1' },
+      ...{ has_exchange: true, product_to_collect: 'Montre x1, Sac x2' },
       ...{ price: 0, declared_value: 4500, freeshipping: true },
     });
     expect(bare).toMatchObject({ has_exchange: true, product_to_collect: 'yal-0', price: 4500, declared_value: 4500 });

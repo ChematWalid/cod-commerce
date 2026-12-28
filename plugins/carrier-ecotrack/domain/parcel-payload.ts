@@ -1,4 +1,4 @@
-import { goodsTextWithin, nationalPhoneOf, type ParcelInput } from '@cod/shared';
+import { goodsTextWithin, nationalPhoneOf, type ParcelInput, type ParcelRef } from '@cod/shared';
 import { PAYLOAD_TEXT_MAX } from './constants';
 import { cutText } from './text';
 
@@ -32,6 +32,10 @@ export interface ParcelRoute {
 }
 
 const cut = (text: string): string => cutText(text, PAYLOAD_TEXT_MAX);
+const GOODS_TEXT = { max: PAYLOAD_TEXT_MAX, joiner: ', ', cut: cutText };
+
+const goodsToTakeBackOf = ({ trackingNumber }: ParcelRef, goods: ParcelInput['exchangeGoods']): string =>
+  goods === undefined ? cut(trackingNumber) : goodsTextWithin(goods, GOODS_TEXT);
 
 /** The parcel to send. `montant` is all the buyer pays, the delivery included. */
 export function payloadOf(input: ParcelInput, { wilayaId, commune, postalCode }: ParcelRoute): EcotrackParcel {
@@ -46,12 +50,11 @@ export function payloadOf(input: ParcelInput, { wilayaId, commune, postalCode }:
     code_wilaya: wilayaId,
     montant: input.collect,
     remarque: cut(input.note),
-    produit: goodsTextWithin(items, { max: PAYLOAD_TEXT_MAX, joiner: ', ', cut: cutText }),
+    produit: goodsTextWithin(items, GOODS_TEXT),
     stock: 0,
     type: exchangeOf === null ? TYPES.delivery : TYPES.exchange,
     stop_desk: input.deliveryType === 'desk' ? 1 : 0,
     ...(weightGrams === null ? {} : { weight: Math.ceil(weightGrams / GRAMS_PER_KG) }),
-    // Without a description, the old parcel's number tells the courier which goods to take.
-    ...(exchangeOf === null ? {} : { produit_a_recuperer: cut(exchangeGoods ?? exchangeOf.trackingNumber) }),
+    ...(exchangeOf === null ? {} : { produit_a_recuperer: goodsToTakeBackOf(exchangeOf, exchangeGoods) }),
   };
 }
