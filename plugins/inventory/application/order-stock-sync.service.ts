@@ -24,7 +24,7 @@ const variantIdsOf = (moves: readonly GoodsMove[]): string[] => [...new Set(move
 export class OrderStockSync {
   constructor(private readonly ports: OrderStockPorts) {}
 
-  async sync(scope: TenantScope, order: StockedOrder): Promise<void> {
+  async sync(scope: TenantScope, order: StockedOrder, returnedVariantIds: readonly string[] = []): Promise<void> {
     const { locks } = this.ports;
     let names: LockedOrder['names'] = new Map();
     let parcel: LockedOrder['parcel'] = null;
@@ -35,13 +35,18 @@ export class OrderStockSync {
       parcelRows: async () => {
         parcel = await locks.dispatchedParcel(scope, order);
       },
-      stock: () => this.follow(scope, { order, names, parcel }),
+      stock: () => this.follow(scope, { order, names, parcel }, returnedVariantIds),
     });
   }
 
-  private async follow(scope: TenantScope, { order, names, parcel }: LockedOrder): Promise<void> {
+  private async follow(
+    scope: TenantScope,
+    { order, names, parcel }: LockedOrder,
+    returnedVariantIds: readonly string[],
+  ): Promise<void> {
     const { locks, goods } = this.ports;
-    const skus = await locks.stock(scope, variantIdsOf(await goods.movesOf(scope, order)));
+    const soldVariantIds = variantIdsOf(await goods.movesOf(scope, order));
+    const skus = await locks.stock(scope, [...soldVariantIds, ...returnedVariantIds]);
     const moves = await goods.movesOf(scope, order);
     const known = await goods.outOf(scope, order);
     for (const [variantId, sku] of skus) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchStockKit } from '../../../order-ops/tests/integration/dispatch-stock-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
@@ -12,6 +13,9 @@ const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
 
+const { orderOfOneUnitOf } = dispatchStockKit(suite, orders, goods.port);
+
+const LOCK_STOCK_SQL = 'SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE';
 const LOCK_ORDER_SQL = 'SELECT o.id FROM "order" o JOIN cod_order c ON c."orderId" = o.id WHERE o.id = $1 FOR UPDATE';
 const [ARRIVED, LIVE, CHANGED] = ['goods-arrived', 'parcel-live', 'shipment-changed'].map(
   (name) => `order-ops.${name}`,
@@ -69,6 +73,35 @@ describe('a return heard by two at once', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
     await kit.expectBooksToAgree(variantId);
+  });
+});
+
+describe('a return of an order edited to another product', { timeout: TEST_TIMEOUT_MS }, () => {
+  it.each([
+    ['the return', ['return', 'dispatch'], '0550000801'],
+    ['the dispatch', ['dispatch', 'return'], '0550000802'],
+  ] as const)('and a dispatch of both products finish without a deadlock, %s first', async (first, turns, phone) => {
+    const returned = await kit.counted(`Edited to, ${first}`);
+    const sold = await kit.counted(`Sold first, ${first}`);
+    const order = await kit.ordered(sold.variantId, 2);
+    const { parcelId } = await kit.takenOver((lost) => kit.editedAndUnconfirmed(lost, returned.variantId), order);
+    await kit.hear(parcelId, 'returned');
+    await kit.cameBack(order, 2, { arrived: 2 });
+    const ofBoth = await orderOfOneUnitOf([returned.variantId, sold.variantId], phone);
+    const sides = {
+      return: (): Promise<unknown> => kit.hearReturns(order),
+      dispatch: (): Promise<unknown> => kit.port.opened(kit.a(), ofBoth),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_STOCK_SQL,
+      returned.variantId,
+      turns.map((turn) => sides[turn]),
+    );
+
+    expect(refusalsOf(handled)).toEqual(['done', 'done']);
+    expect((await kit.levelOf(returned.variantId)).onHand).toBe(6);
+    expect((await kit.levelOf(sold.variantId)).onHand).toBe(4);
   });
 });
 

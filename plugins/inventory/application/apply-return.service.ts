@@ -20,7 +20,9 @@ export interface ProcessedReturn extends HeardOrder {
 }
 
 export interface ApplyReturnPorts {
-  readonly orders: { sync(scope: TenantScope, order: HeardOrder): Promise<void> };
+  readonly orders: {
+    sync(scope: TenantScope, order: HeardOrder, returnedVariantIds: readonly string[]): Promise<void>;
+  };
   readonly keys: EventKeys;
   readonly locks: OrderStockLocks;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf' | 'start'>;
@@ -38,6 +40,8 @@ interface ReturnedVariant {
   readonly earlier: readonly GoodsBack[];
 }
 
+const variantIdsOf = ({ lines }: ProcessedReturn): string[] => lines.map(({ variantId }) => variantId);
+
 const unitsOf = (rows: readonly GoodsBack[]): number =>
   rows.reduce(
     (sum, { restockedQty, damagedQty, missingQty, writtenOffQty }) =>
@@ -50,7 +54,7 @@ export class ApplyReturnService {
 
   async apply(scope: TenantScope, processed: ProcessedReturn): Promise<void> {
     const { orders, keys } = this.ports;
-    await orders.sync(scope, processed);
+    await orders.sync(scope, processed, variantIdsOf(processed));
     const eventKey = `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${processed.returnId}`;
     if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
     for (const variant of await this.returnedVariants(scope, processed)) {
@@ -65,10 +69,7 @@ export class ApplyReturnService {
     const { storeId, lines } = processed;
     const names = await locks.order(scope, processed);
     const parcel = await locks.dispatchedParcel(scope, processed);
-    const skus = await locks.stock(
-      scope,
-      lines.map(({ variantId }) => variantId),
-    );
+    const skus = await locks.stock(scope, variantIdsOf(processed));
     const moves = await goods.movesOf(scope, processed);
     const known = await goods.outOf(scope, processed);
     const earlier = await back.ofOrder(scope, processed);

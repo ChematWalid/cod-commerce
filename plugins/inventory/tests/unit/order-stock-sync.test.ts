@@ -44,7 +44,7 @@ class OrderWorld {
     },
   });
 
-  hear = () => this.service.sync(scope, EVENT);
+  hear = (returned?: readonly string[]) => this.service.sync(scope, EVENT, returned);
 
   private called<T>(name: string, answer: T): Promise<T> {
     this.calls.push(name);
@@ -77,6 +77,17 @@ describe('stock following an order', () => {
       },
     ]);
     expect(world.goods.get('42')).toMatchObject({ outQty: 2, journalledNet: 2, unitCost: 900, parcelId: '70' });
+  });
+
+  it('locks the variants of a return with those that were sold, at once, before it writes', async () => {
+    const world = new OrderWorld();
+    world.moves = [left()];
+
+    await world.hear(['41']);
+
+    expect(world.calls.filter((call) => call.startsWith('stock'))).toEqual(['stock 42,41']);
+    expect([...world.goods.keys()]).toEqual(['42']);
+    expect(world.journal).toHaveLength(1);
   });
 
   it('changes nothing when told again', async () => {

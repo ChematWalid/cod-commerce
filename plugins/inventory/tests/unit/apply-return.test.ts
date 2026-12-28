@@ -48,9 +48,9 @@ class ReturnWorld {
   heardBySync: ReadonlyMap<string, GoodsOut> = new Map();
   private readonly service = new ApplyReturnService({
     orders: {
-      sync: () => {
+      sync: (_scope, _order, returned) => {
         this.heardBySync.forEach((goods, variantId) => this.out.set(variantId, goods));
-        return this.called('sync', undefined);
+        return this.called(`sync with ${returned.join()}`, undefined);
       },
     },
     keys: {
@@ -152,7 +152,7 @@ describe('stock taking back a processed return', () => {
 
     await world.hear('80', lineOf());
 
-    expect(world.calls).toEqual(['sync', 'claim 5 return.processed:80', 'order', 'parcel', 'stock 42']);
+    expect(world.calls).toEqual(['sync with 42', 'claim 5 return.processed:80', 'order', 'parcel', 'stock 42']);
     expect(world.journal[0]?.unitCost).toBe(900);
   });
 

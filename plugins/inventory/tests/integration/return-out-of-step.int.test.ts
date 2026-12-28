@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
@@ -40,13 +40,7 @@ describe('a return of an order that did not follow its parcel', { timeout: TEST_
   it('edited to another product meanwhile: what the return moved and what is missing are kept', async () => {
     const [{ variantId }, other] = [await kit.counted('Sent first'), await kit.counted('Edited to')];
     const order = await kit.ordered(variantId, 2);
-    const editedAndUnconfirmed = async ({ codOrderId, orderId }: ConfirmedOrder): Promise<void> => {
-      const body = await orders.bodyOf(codOrderId, [{ variantId: other.variantId, quantity: 2 }]);
-      const { answer } = await orders.editAtPreview(codOrderId, body);
-      expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(300);
-      await orders.move(kit.storeOf(kit.a()), orderId, 'Pending');
-    };
-    const { parcelId } = await kit.takenOver(editedAndUnconfirmed, order);
+    const { parcelId } = await kit.takenOver((lost) => kit.editedAndUnconfirmed(lost, other.variantId), order);
     await kit.hear(parcelId, 'returned');
     const returnId = await kit.cameBack(order, 2, { arrived: 1 });
 

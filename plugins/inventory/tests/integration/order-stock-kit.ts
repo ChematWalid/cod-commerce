@@ -81,6 +81,13 @@ export function orderStockKit(
     return parcelId;
   };
 
+  const editedAndUnconfirmed = async ({ codOrderId, orderId }: ConfirmedOrder, variantId: string): Promise<void> => {
+    const body = await orders.bodyOf(codOrderId, [{ variantId, quantity: 2 }]);
+    const { answer } = await orders.editAtPreview(codOrderId, body);
+    expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(300);
+    await buyers.move(storeOf(a()), orderId, 'Pending');
+  };
+
   const undispatchAsked = async ({ codOrderId }: ConfirmedOrder): Promise<void> => {
     const { results } = await tracking.asked('undispatch', codOrderId);
     expect(results).toEqual([{ id: codOrderId, status: 'open' }]);
@@ -182,7 +189,7 @@ export function orderStockKit(
   return {
     ...{ a, b, storeOf, sql, port, hear: tracking.hear, cancelOrder: tracking.cancelOrder },
     moveFulfilment: tracking.moveFulfilment,
-    ...{ undispatchAsked, runParcelAction: tracking.run },
+    ...{ editedAndUnconfirmed, undispatchAsked, runParcelAction: tracking.run },
     ...{ aProduct, counted, ordered, handed, undispatched, deliver, publishedOf, consume },
     ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
   };
