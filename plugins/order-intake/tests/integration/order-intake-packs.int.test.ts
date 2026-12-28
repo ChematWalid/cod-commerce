@@ -199,21 +199,28 @@ describe('a held pack', () => {
     await expectRecorded(draft.quoteToken, shirts.blue);
   });
 
-  it('stays held, without an error, when what its buyer picked is now a draft', async () => {
-    // Arrange
-    const shirts = await aPackOfShirts(suite, storeA(), 'Held and drafted');
-    const id = await heldOf(await quotedDraftOf(shirts.pack, shirts.blue));
-    await sql(
-      suite.app,
+  it.each([
+    [
+      'another colour can still fill the pack',
+      'pack_changed',
+      'UPDATE product_variant SET enabled = false WHERE id = $1',
+    ],
+    [
+      'nothing can fill the pack',
+      'cart_unavailable',
       'UPDATE product SET enabled = false WHERE id = (SELECT "productId" FROM product_variant WHERE id = $1)',
-      [shirts.blue],
-    );
+    ],
+  ])('stays held, without an error, when what its buyer picked is off sale and %s', async (what, reason, takeOff) => {
+    // Arrange
+    const shirts = await aPackOfShirts(suite, storeA(), `Held, ${what}`);
+    const id = await heldOf(await quotedDraftOf(shirts.pack, shirts.blue));
+    await sql(suite.app, takeOff, [shirts.blue]);
 
     // Act
     const result = await suite.app.get(HoldReview).release(await adminCtx(), allOfA(), id);
 
     // Assert
-    expect(result).toEqual({ kind: 'unavailable', reason: 'cart_unavailable' });
+    expect(result).toEqual({ kind: 'unavailable', reason });
     expect(await sql(suite.app, 'SELECT id FROM intake_hold WHERE id = $1', [id])).toHaveLength(1);
   });
 });

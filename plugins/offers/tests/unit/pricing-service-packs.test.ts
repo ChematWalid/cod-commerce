@@ -13,6 +13,9 @@ const GONE: PackedUnits[] = [{ variantId: '33', quantity: 1 }];
 const RED_OR_BLUE: readonly PackPosition[] = [
   { productId: '3', quantity: 1, isOpen: true, choices: [{ variantId: '31' }, { variantId: '32' }] },
 ];
+const ONLY_GONE: readonly PackPosition[] = [
+  { productId: '3', quantity: 1, isOpen: false, choices: [{ variantId: '33' }] },
+];
 
 const packLine = (contents?: PackedUnits[], quantity = 1) => ({ variantId: PACK, quantity, contents });
 const cartOf = (...lines: QuoteRequestInput['lines']): QuoteRequestInput => aRequest(1, { lines });
@@ -165,8 +168,13 @@ describe('PricingService: contents an order already has', () => {
     expect(liveVariants.asked).toEqual([['33']]);
   });
 
-  it('are not available once a variant in them cannot be sent', async () => {
-    const { service, ctx, liveVariants } = setUpPacks();
+  it.each([
+    ['are to be picked again when the pack can still be filled', 'pack-changed', RED_OR_BLUE],
+    ['are not available when nothing can fill the pack', 'not-available', []],
+    ['are not available when the pack still names the variant itself', 'not-available', ONLY_GONE],
+  ])('that hold a variant which cannot be sent %s', async (_case, reason, positions) => {
+    const { service, ctx, liveVariants, packs } = setUpPacks();
+    packs.packs.set(PACK, positions);
     liveVariants.retired.add('33');
 
     const answer = await service.quoteForScope(ctx, scopeA, cartOf(packLine(GONE)), {
@@ -176,7 +184,7 @@ describe('PricingService: contents an order already has', () => {
 
     expect(answer).toMatchObject({
       quoteToken: null,
-      lineProblems: [{ variantId: PACK, reason: 'not-available', line: 0 }],
+      lineProblems: [{ variantId: PACK, reason, line: 0 }],
     });
   });
 

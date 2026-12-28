@@ -93,10 +93,10 @@ export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: Pack
   if (oversized !== null) return [oversized];
   const acceptedKeys = new Set(accepted.map(cartLineKeyOf));
   const reasonOf = (line: CartLineFacts): LineProblemReason | null => {
-    if (line.contents === null || !acceptedKeys.has(cartLineKeyOf(line))) {
-      return packProblemOf(packs.get(line.variantId), line.contents);
-    }
-    return line.contents.every(({ variantId }) => liveAcceptedIds.has(variantId)) ? null : 'not-available';
+    const problemToday = packProblemOf(packs.get(line.variantId), line.contents);
+    if (line.contents === null || !acceptedKeys.has(cartLineKeyOf(line))) return problemToday;
+    const isLive = line.contents.every(({ variantId }) => liveAcceptedIds.has(variantId));
+    return isLive ? null : (problemToday ?? 'not-available');
   };
   return lines.flatMap((sentLine) => {
     const reason = reasonOf(sentLine);
