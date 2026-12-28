@@ -14,6 +14,7 @@ interface OpeningAt {
   readonly target: DispatchTarget;
   readonly store: FulfilmentStore;
   readonly origin: FulfilmentOrigin;
+  readonly openedId: string | null;
 }
 
 const refused = (reason: Extract<DispatchOpening, { kind: 'refused' }>['reason']): DispatchOpening => ({
@@ -48,6 +49,7 @@ export class FulfilmentOpening {
   }
 
   private async openAgain(at: OpeningAt, held: Order, fulfilmentId: string): Promise<DispatchOpening> {
+    if (fulfilmentId === at.openedId) return opened(fulfilmentId);
     if (await this.isShort(at, held, fulfilmentId)) return refused('locationShort');
     await this.places.take(at.store, fulfilmentId, at.origin);
     return opened(fulfilmentId);

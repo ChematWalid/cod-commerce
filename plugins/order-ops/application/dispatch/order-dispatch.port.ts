@@ -8,6 +8,8 @@ export interface DispatchOrder {
   readonly trackingNumber?: string | null;
   /** The stock location the parcel leaves from; the store's default when nobody named one. */
   readonly originId?: string | null;
+  /** The fulfilment this dispatch opened in an earlier attempt: it keeps the units it took, wherever from. */
+  readonly fulfilmentId?: string | null;
 }
 
 /** An order whose fulfilment is open. */

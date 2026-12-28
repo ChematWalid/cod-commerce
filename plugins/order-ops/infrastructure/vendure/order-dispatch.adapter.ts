@@ -58,7 +58,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
         if (held.state !== 'Confirmed') return;
         const origin = { originId: order.originId ?? null, isAtCarrier: Boolean(order.trackingNumber) };
         const store = { scope, storeId: order.storeId };
-        opening = await this.opening.open({ target, store, origin }, held);
+        opening = await this.opening.open({ target, store, origin, openedId: order.fulfilmentId ?? null }, held);
       },
     });
     return opening;
