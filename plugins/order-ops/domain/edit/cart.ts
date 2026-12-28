@@ -161,13 +161,3 @@ const identityOf = ({ variantId, giftOfferId, addonOfferId, parentVariantId }: L
  */
 export const stockChangeOf = (change: LineChange, allocated: number): LineChange =>
   change.to >= change.from ? change : { ...change, from: change.to + Math.min(change.from - change.to, allocated) };
-
-/**
- * Units each variant gains net of its other lines' losses: what the stock must still have before any write. Takes
- * the {@link stockChangeOf} changes, never the raw ones.
- */
-export function addedUnitsOf(changes: readonly LineChange[]): ReadonlyMap<string, number> {
-  const net = new Map<string, number>();
-  for (const { variantId, from, to } of changes) net.set(variantId, (net.get(variantId) ?? 0) + to - from);
-  return new Map([...net].filter(([, units]) => units > 0));
-}

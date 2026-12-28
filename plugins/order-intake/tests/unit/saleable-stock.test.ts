@@ -1,19 +1,25 @@
-import type { Order, ProductVariantService, RequestContext, StockLevelService } from '@vendure/core';
+import type { Order, ProductVariant, ProductVariantService, RequestContext, StockLevelService } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { SaleableStockCheck } from '../../infrastructure/vendure/saleable-stock';
+import type { StockRowLocks } from '../../infrastructure/vendure/stock-row-locks';
 
 const ctx = {} as RequestContext;
+const variantsUnderLock = (over: object = {}) =>
+  ({
+    lockForOrder: (_ctx: unknown, ids: Iterable<string>) =>
+      Promise.resolve(new Map([...ids].map((id) => [id, { id: Number(id), ...over } as ProductVariant]))),
+  }) as unknown as StockRowLocks;
 
 describe('SaleableStockCheck.isSaleable', () => {
   it('checks only the lines that still hold units, so an oversold variant of a zeroed line does not refuse', async () => {
     // Arrange: line 1 was cancelled to 0 by Vendure and its variant is now oversold
     const saleableOf: Record<string, number> = { '1': -1, '2': 5 };
-    const stockLevels = { lockStockLevelsForVariants: vi.fn() };
     const variants = {
       getSaleableStockLevel: vi.fn((_ctx: unknown, variant: { id: number }) => Promise.resolve(saleableOf[variant.id])),
     };
     const check = new SaleableStockCheck(
-      stockLevels as unknown as StockLevelService,
+      variantsUnderLock(),
+      {} as StockLevelService,
       variants as unknown as ProductVariantService,
     );
     const order = {
@@ -28,7 +34,23 @@ describe('SaleableStockCheck.isSaleable', () => {
 
     // Assert
     expect(saleable).toBe(true);
-    expect(stockLevels.lockStockLevelsForVariants).toHaveBeenCalledWith(ctx, [2]);
+  });
+
+  it('checks the variant as it is under the lock, not as the order was read before', async () => {
+    const getSaleableStockLevel = vi.fn((_ctx: unknown, { trackInventory }: { trackInventory: string }) =>
+      Promise.resolve(trackInventory === 'TRUE' ? 0 : Number.MAX_SAFE_INTEGER),
+    );
+    const check = new SaleableStockCheck(
+      variantsUnderLock({ trackInventory: 'TRUE' }),
+      {} as StockLevelService,
+      { getSaleableStockLevel } as unknown as ProductVariantService,
+    );
+    const readBeforeCounting = { id: 2, trackInventory: 'FALSE' };
+    const order = { lines: [{ productVariantId: 2, productVariant: readBeforeCounting, quantity: 1 }] };
+
+    const saleable = await check.isSaleable(ctx, order);
+
+    expect(saleable).toBe(false);
   });
 });
 
@@ -48,8 +70,8 @@ describe('SaleableStockCheck.shortagesOf', () => {
       getSaleableStockLevel: read(({ free }) => free),
     };
     return new SaleableStockCheck(
+      variantsUnderLock(),
       {
-        lockStockLevelsForVariants: vi.fn(),
         getAvailableStock: (_ctx: unknown, id: number) => {
           const { onHand, allocated } = figuresOf(id);
           return Promise.resolve({ stockOnHand: onHand, stockAllocated: allocated });
@@ -60,10 +82,8 @@ describe('SaleableStockCheck.shortagesOf', () => {
   };
   const linesOf = (...units: (readonly [variantId: number, quantity: number])[]) =>
     ({
-      lines: units.map(([id, quantity], index) => ({
-        id: index + 1,
+      lines: units.map(([id, quantity]) => ({
         productVariantId: id,
-        productVariant: { id },
         quantity,
       })),
     }) as unknown as Order;

@@ -1,12 +1,16 @@
+import { StockRowLocks } from '@cod/plugin-order-intake';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
+import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
+import { untilOneWaitsOnALock, whileCountingStarts } from '../../../order-intake/tests/integration/deadlock-kit';
+import { aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit, type PreviewBody } from './order-edit-kit';
+import { orderProcessKit } from './order-process-kit';
 import { fieldsOf } from './settings-api-kit';
 
 const suite = orderActionsSuite(950, 'test-order-dispatch-races', {
@@ -118,5 +122,123 @@ describe('opening a fulfilment under a concurrent edit or cancel (P5.S1, D4967)'
     expect(answer.status).toBe(200);
     expect(opening).toEqual({ kind: 'refused', reason: 'notConfirmed' });
     expect(await kit.stockOf(kit.variantOf(store()))).toEqual(before);
+  });
+});
+
+describe('orders of an uncounted variant (D6102)', () => {
+  const a = () => suite.fixtures.a;
+  const store = (): StoreFixture => a().stores[0];
+  const anUncountedVariant = (name: string) => aVariant(suite.app, store(), name, 900);
+  const orderOf = async (variantId: string, quantity: number) => ({
+    ...(await orderProcessKit(suite).place(store(), variantId, quantity)),
+    storeId: store().id,
+  });
+  const confirmedOrderOf = async (variantId: string, quantity: number) => {
+    const order = await orderOf(variantId, quantity);
+    await kit.move(store(), order.orderId, 'Confirmed');
+    return order;
+  };
+
+  const lockWithoutWaiting = async (
+    variantId: string,
+    strength: 'SHARE' | 'UPDATE',
+  ): Promise<'granted' | 'refused'> => {
+    const LOCK_NOT_AVAILABLE = '55P03';
+    const asking = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    await asking.connect();
+    await asking.startTransaction();
+    try {
+      await asking.query(`SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR ${strength} NOWAIT`, [
+        variantId,
+      ]);
+      return 'granted';
+    } catch (error: unknown) {
+      if ((error as { code?: string }).code !== LOCK_NOT_AVAILABLE) throw error;
+      return 'refused';
+    } finally {
+      await asking.rollbackTransaction();
+      await asking.release();
+    }
+  };
+
+  it('go out side by side while the start of counting has to wait for them', async () => {
+    const variantId = await anUncountedVariant('Hot and uncounted');
+    const first = await confirmedOrderOf(variantId, 1);
+    const second = await confirmedOrderOf(variantId, 1);
+    const meanwhile: unknown[] = [];
+
+    const opening = await dispatch.openPaused(a(), first, async () => {
+      meanwhile.push(await lockWithoutWaiting(variantId, 'SHARE'));
+      meanwhile.push(await lockWithoutWaiting(variantId, 'UPDATE'));
+      if (meanwhile[0] === 'granted') meanwhile.push((await dispatch.open(a(), second)).kind);
+    });
+
+    expect(opening.kind).toBe('opened');
+    expect(meanwhile).toEqual(['granted', 'refused', 'opened']);
+  });
+
+  it('keep the start of counting waiting even when the variant had no stock row', async () => {
+    const variantId = await anUncountedVariant('Without a stock row');
+    const order = await confirmedOrderOf(variantId, 1);
+    await kit.http().sql('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
+    const caller = await dispatch.ownerContext(a());
+    let countingStarted = false;
+    let startedBeforeCommit = true;
+    let counting: Promise<void> = Promise.resolve();
+
+    const opening = await dispatch.openPaused(a(), order, async () => {
+      counting = suite.app.get(TransactionalConnection).withTransaction(caller, async (ctx) => {
+        await suite.app.get(StockRowLocks).lockForCounting(ctx, [variantId]);
+        countingStarted = true;
+      });
+      await untilOneWaitsOnALock(suite.app, STOCK_ROW);
+      startedBeforeCommit = countingStarted;
+    });
+    await counting;
+
+    expect(opening.kind).toBe('opened');
+    expect([startedBeforeCommit, countingStarted]).toEqual([false, true]);
+    expect(await kit.http().sql('SELECT 1 FROM stock_level WHERE "productVariantId" = $1', [variantId])).toHaveLength(
+      1,
+    );
+  });
+
+  it('are checked against the count they waited for', async () => {
+    const variantId = await anUncountedVariant('Counted before dispatch');
+    const order = await confirmedOrderOf(variantId, 2);
+
+    const opening = await whileCountingStarts(suite.app, { variantId, onHand: 1 }, () => dispatch.open(a(), order));
+
+    expect(opening).toEqual({ kind: 'refused', reason: 'stockShort' });
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 1, allocated: 0 });
+  });
+
+  it('give back on an edit the units that the count they waited for held for them', async () => {
+    const variantId = await anUncountedVariant('Counted before edit');
+    const order = await orderOf(variantId, 2);
+    await kit
+      .http()
+      .sql('DELETE FROM stock_movement m USING order_line l WHERE l.id = m."orderLineId" AND l."orderId" = $1', [
+        order.orderId,
+      ]);
+    await kit.http().asOwner(a());
+    const body = await kit.bodyOf(order.codOrderId, [{ variantId, quantity: 1 }]);
+    const seen = fieldsOf(await kit.preview(order.codOrderId, body)) as unknown as PreviewBody;
+    const holdOpenOrders = async (counting: QueryRunner) => {
+      await counting.query(
+        `INSERT INTO stock_movement (type, discriminator, quantity, "productVariantId", "stockLocationId", "orderLineId")
+         SELECT 'ALLOCATION', 'Allocation', l.quantity, l."productVariantId", s."stockLocationId", l.id
+         FROM order_line l JOIN stock_level s ON s."productVariantId" = l."productVariantId" WHERE l."orderId" = $1`,
+        [order.orderId],
+      );
+      await counting.query('UPDATE stock_level SET "stockAllocated" = 2 WHERE "productVariantId" = $1', [variantId]);
+    };
+
+    const answer = await whileCountingStarts(suite.app, { variantId, onHand: 5, holdOpenOrders }, () =>
+      kit.edit(order.codOrderId, { ...body, expectedTotal: seen.after.total }),
+    );
+
+    expect(answer.status).toBe(200);
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 5, allocated: 1 });
   });
 });

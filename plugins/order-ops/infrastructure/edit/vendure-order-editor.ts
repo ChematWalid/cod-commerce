@@ -1,4 +1,5 @@
-import { compareLockIds, type TenantScope } from '@cod/shared';
+import { StockRowLocks } from '@cod/plugin-order-intake';
+import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -9,13 +10,11 @@ import {
   Logger,
   ProductVariantService,
   type RequestContext,
-  StockLevelService,
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
 import type { LockedOrder, OrderEditor, OrderLinesEdit } from '../../application/edit/ports';
 import {
-  addedUnitsOf,
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
@@ -27,6 +26,7 @@ import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
+import { addedUnitsOf, touchedVariantsOf } from './edit-stock-units';
 import { allocatedUnitsOf, lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
 
 /** Payment states that hold no money claim: the order's one COD payment is any other. */
@@ -61,7 +61,7 @@ export class VendureOrderEditor implements OrderEditor {
     private readonly orders: OrderService,
     private readonly modifier: OrderModifier,
     private readonly variants: ProductVariantService,
-    private readonly stockLevels: StockLevelService,
+    private readonly stockRows: StockRowLocks,
     private readonly stock: StockMovementService,
   ) {}
 
@@ -82,7 +82,7 @@ export class VendureOrderEditor implements OrderEditor {
   async apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void> {
     const ctx = await this.stores.onStore(scope, storeId);
     const held = await this.orderOf(ctx, orderId);
-    const changes = await this.stockChangesOf(ctx, held, edit.lines);
+    const changes = await this.lockedStockChangesOf(ctx, held, edit.lines);
     await this.assertStock(ctx, changes);
     // `applyPriceAdjustments` saves lines but not the order's custom fields: write them first (D4302 gotcha 2).
     const quoteDiscounts = edit.quoteDiscounts === '[]' ? null : edit.quoteDiscounts;
@@ -98,15 +98,16 @@ export class VendureOrderEditor implements OrderEditor {
     await this.followPayment(ctx, orderId, priced.totalWithTax);
   }
 
-  /** The held lines' changes to `targets`, each capped at the units its line holds allocated ({@link stockChangeOf}). */
-  private async stockChangesOf(
+  private async lockedStockChangesOf(
     ctx: RequestContext,
     order: Order,
     targets: readonly TargetLine[],
   ): Promise<LineChange[]> {
     const live = order.lines.filter((line) => line.quantity > 0);
+    const wanted = lineChangesOf(live.map(keyedOf), targets);
+    await this.stockRows.lockForOrder(ctx, touchedVariantsOf(wanted));
     const changes: LineChange[] = [];
-    for (const change of lineChangesOf(live.map(keyedOf), targets)) {
+    for (const change of wanted) {
       const line = live.find((held) => lineKeyOf(keyedOf(held)) === lineKeyOf(change));
       const allocated = line === undefined ? 0 : await allocatedUnitsOf(this.connection, ctx, line);
       changes.push(stockChangeOf(change, allocated));
@@ -114,11 +115,7 @@ export class VendureOrderEditor implements OrderEditor {
     return changes;
   }
 
-  /** Locks every touched variant's stock once, then refuses before any write when one lacks its net added units. */
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
-    const touched = [...new Set(changes.map((change) => change.variantId))].sort(compareLockIds);
-    if (touched.length === 0) return;
-    await this.stockLevels.lockStockLevelsForVariants(ctx, touched);
     for (const [variantId, units] of addedUnitsOf(changes)) {
       const variant = await this.variants.findOne(ctx, variantId);
       const saleable =

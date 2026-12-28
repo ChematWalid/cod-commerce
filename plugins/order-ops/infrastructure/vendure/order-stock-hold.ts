@@ -1,14 +1,17 @@
-import { SaleableStockCheck, type StockDemandLine, type StockShortage } from '@cod/plugin-order-intake';
+import { SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import {
   type ID,
   type Order,
+  type OrderLine,
   type RequestContext,
   StockLevelService,
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
 import { allocatedUnitsOf } from './vendure-order-rows';
+
+type UnheldLine = Pick<OrderLine, 'id' | 'productVariantId' | 'quantity'>;
 
 interface ShelfLoan {
   readonly variantId: ID;
@@ -48,17 +51,16 @@ export class OrderStockHold {
     return sold;
   }
 
-  private async unheldLinesOf(ctx: RequestContext, order: Order): Promise<StockDemandLine[]> {
-    const unheld: StockDemandLine[] = [];
+  private async unheldLinesOf(ctx: RequestContext, order: Order): Promise<UnheldLine[]> {
+    const unheld: UnheldLine[] = [];
     for (const line of order.lines) {
       const quantity = line.quantity - (await allocatedUnitsOf(this.connection, ctx, line));
-      const { id, productVariantId, productVariant } = line;
-      if (quantity > 0) unheld.push({ id, productVariantId, productVariant, quantity });
+      if (quantity > 0) unheld.push({ id: line.id, productVariantId: line.productVariantId, quantity });
     }
     return unheld;
   }
 
-  private async hold(ctx: RequestContext, lines: readonly StockDemandLine[]): Promise<void> {
+  private async hold(ctx: RequestContext, lines: readonly UnheldLine[]): Promise<void> {
     if (lines.length === 0) return;
     await this.stock.createAllocationsForOrderLines(
       ctx,

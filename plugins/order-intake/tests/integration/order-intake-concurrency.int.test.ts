@@ -13,7 +13,7 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
-import { conflictLinesOf, deadlockedOnce } from './deadlock-kit';
+import { conflictLinesOf, deadlockedOnce, whileCountingStarts } from './deadlock-kit';
 import { drainBucket, holdsOf, placedEventsOf, refillBucket } from './intake-holds-kit';
 import { aTrackedVariant, aVariant } from './order-mechanics-kit';
 
@@ -198,5 +198,42 @@ describe('a checkout Postgres aborts on a deadlock (#607, D5118)', () => {
       { event: 'order_db_conflict', flow: 'checkout', outcome: 'retried', code: '40P01' },
     ]);
     warn.mockRestore();
+  });
+});
+
+describe('a checkout that meets the start of counting (D6102)', () => {
+  const store = () => suite.fixtures.a.stores[1];
+  const anUncountedVariant = (name: string) => aVariant(suite.app, store(), name, LIST_PRICE);
+  const checkoutOf = async (variantId: string, phone: string) => {
+    const { draft } = await aQuotedDraft(suite.app, suite.fixtures.a, store(), { variantId, phone });
+    return () => submit(suite.app, store().id, draft);
+  };
+  const levelOf = (variantId: string) =>
+    sql(
+      suite.app,
+      'SELECT "stockOnHand" AS "onHand", "stockAllocated" AS allocated FROM stock_level WHERE "productVariantId" = $1',
+      [variantId],
+    );
+
+  it('waits for the count, then is refused when nothing is left', async () => {
+    const variantId = await anUncountedVariant('Counted to none');
+    const checkout = await checkoutOf(variantId, '0555999331');
+
+    const answer = await whileCountingStarts(suite.app, { variantId, onHand: 0 }, checkout);
+
+    expect(answer).toMatchObject({ status: 409, body: { code: 'QUOTE_MISMATCH' } });
+    expect(await levelOf(variantId)).toEqual([{ onHand: 0, allocated: 0 }]);
+  });
+
+  it('places both of two checkouts that waited for the same count, each holding its unit', async () => {
+    const variantId = await anUncountedVariant('Counted to five');
+    const checkouts = [await checkoutOf(variantId, '0555999332'), await checkoutOf(variantId, '0555999333')];
+
+    const answers = await whileCountingStarts(suite.app, { variantId, onHand: 5, waitingSessions: 2 }, () =>
+      Promise.all(checkouts.map((checkout) => checkout())),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([201, 201]);
+    expect(await levelOf(variantId)).toEqual([{ onHand: 5, allocated: 2 }]);
   });
 });

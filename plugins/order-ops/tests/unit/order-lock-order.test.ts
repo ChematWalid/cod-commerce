@@ -1,5 +1,5 @@
-import { Allocation } from '@vendure/core';
-import { SaleableStockCheck } from '@cod/plugin-order-intake';
+import { Allocation, ProductVariant } from '@vendure/core';
+import { SaleableStockCheck, StockRowLocks } from '@cod/plugin-order-intake';
 import { ORDER_LOCK_ORDER, type OrderEditPreview, type OrderLock, toBusinessId } from '@cod/shared';
 import type { OrderState, RequestContext } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
@@ -97,10 +97,19 @@ interface MoveRun {
 async function moveRun(from: OrderState, to: OrderState, activeUserId?: number): Promise<MoveRun> {
   const run: MoveRun = { locks: [], stockIds: [] };
   const take = (lock: OrderLock) => () => (run.locks.push(lock), Promise.resolve(true));
-  const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
+  const query = {
+    select: () => query,
+    setLock: () => query,
+    where: () => query,
+    orderBy: () => query,
+    getOne: take('orderRows'),
+    getMany: take('stock'),
+  };
   const connection = {
     getRepository: (_ctx: unknown, entity: unknown) => ({
       createQueryBuilder: () => query,
+      query: take('stock'),
+      find: () => Promise.resolve(entity === ProductVariant ? [{ id: 3 }, { id: 20 }] : []),
       sum: () => allocated(entity),
     }),
   };
@@ -113,7 +122,11 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   const variants = { getSaleableStockLevel: () => Promise.resolve(100) };
   const transitions = new OrderOpsTransitions(
     { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
-    new SaleableStockCheck(stockLevels as never, variants as never),
+    new SaleableStockCheck(
+      new StockRowLocks(connection as never, stockLevels as never),
+      stockLevels as never,
+      variants as never,
+    ),
     { getOrderFulfillments: () => Promise.resolve([]) } as never,
     {
       record: () => Promise.resolve(),
@@ -224,7 +237,7 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
       const { stockIds } = await moveRun(from, to);
 
       // Assert
-      expect(stockIds).toEqual([['3', '20']]);
+      expect([...new Set(stockIds.flat())]).toEqual(['3', '20']);
     },
   );
 });
