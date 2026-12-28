@@ -6,12 +6,21 @@ import {
   RbacConvergeService,
   SESSION_FLUSH_SETTLE_MS,
 } from '@cod/plugin-rbac';
-import type { DeliveryDefaultsConvergeReport } from '@cod/plugin-delivery-pricing';
+import {
+  asOperationContext as asDeliveryPricingContext,
+  type DeliveryDefaultsConvergeReport,
+  DeliveryDefaultsConvergeFailedError,
+  DeliveryDefaultsConvergeService,
+} from '@cod/plugin-delivery-pricing';
 import { GeoSeedService } from '@cod/plugin-geo';
-import type { OrderChannelConvergeReport } from '@cod/plugin-order-intake';
+import {
+  asOperationContext as asOrderIntakeContext,
+  OrderChannelConvergeFailedError,
+  type OrderChannelConvergeReport,
+  OrderChannelConvergeService,
+} from '@cod/plugin-order-intake';
 import { FlagSeedService } from '@cod/plugin-platform-flags';
 import { PartitionMaintenanceService } from '@cod/plugin-platform-partitions';
-import type { StockLocationConvergeReport } from '@cod/plugin-tenancy';
 import {
   asOperationContext as asTeamContext,
   type MemberConvergeReport,
@@ -27,14 +36,14 @@ import type { AppEnv } from '../config/env';
 import { buildVendureConfig } from '../config/vendure-config';
 import { seedPlatformDefaults, superadminContext } from '../seed/seed-platform-defaults';
 import type { SeedReport } from '../seed/seed.types';
-import { convergeDeliveryDefaults, convergeOrderChannels, convergeStockLocations } from './converge-stores';
 import {
-  CONVERGE_LOG_CONTEXT,
   MIGRATE_ADVISORY_LOCK_KEY,
   MIGRATE_LOCK_APPLICATION_NAME,
   MIGRATE_LOCK_POLL_MS,
   MIGRATE_LOCK_WAIT_MS,
 } from './migrate.constants';
+
+const CONVERGE_LOG_CONTEXT = 'migrate';
 
 /** The outcome of one `migrate` run. */
 export interface MigrateReport {
@@ -44,7 +53,6 @@ export interface MigrateReport {
   teamConverged: MemberConvergeReport;
   deliveryDefaults: DeliveryDefaultsConvergeReport;
   orderChannels: OrderChannelConvergeReport;
-  stockLocations: StockLocationConvergeReport;
 }
 
 /** Running the migrations failed, or left the schema out of step with the entities. */
@@ -209,9 +217,53 @@ async function seedGeo(app: INestApplicationContext): Promise<void> {
 }
 
 /**
+ * Links every active store to its "Platform default prices" table and repairs a default id the store does not own
+ * (D3112), after the geo seed; a store that fails is logged by id and rejects this once the others are done.
+ */
+async function convergeDeliveryDefaults(app: INestApplicationContext): Promise<DeliveryDefaultsConvergeReport> {
+  try {
+    const ctx = asDeliveryPricingContext(await superadminContext(app));
+    return await app.get(DeliveryDefaultsConvergeService).convergeAll(ctx);
+  } catch (error: unknown) {
+    if (error instanceof DeliveryDefaultsConvergeFailedError) {
+      for (const { businessId, storeId, reason } of error.failures) {
+        Logger.error(
+          `Store ${storeId} of business ${businessId} failed to link its default delivery fee group: ${reason}`,
+          CONVERGE_LOG_CONTEXT,
+        );
+      }
+    }
+    throw error;
+  }
+}
+
+/**
+ * Gives every active store's channel its COD delivery method, COD payment method and "Quote discounts" promotion
+ * (D3407); a store that fails is logged by id and rejects this once the others are done.
+ */
+async function convergeOrderChannels(app: INestApplicationContext): Promise<OrderChannelConvergeReport> {
+  try {
+    const ctx = asOrderIntakeContext(await superadminContext(app));
+    return await app.get(OrderChannelConvergeService).convergeAll(ctx);
+  } catch (error: unknown) {
+    if (error instanceof OrderChannelConvergeFailedError) {
+      for (const { businessId, storeId, reason } of error.failures) {
+        Logger.error(
+          `Store ${storeId} of business ${businessId} failed to get its COD order methods: ${reason}`,
+          CONVERGE_LOG_CONTEXT,
+        );
+      }
+    }
+    throw error;
+  }
+}
+
+/**
  * The `migrate` role: under the migrate advisory lock, runs the pending migrations over the direct
  * connection (a missing migrations table is created on the first run), then boots a worker without its job
- * queue to seed the platform defaults and bring older businesses and stores up to date.
+ * queue to seed the platform defaults, converge the roles of existing businesses and then their members, maintain the
+ * partitions, converge the flags and the geo seed, link every store to its default delivery fee table and give its
+ * channel the COD order methods.
  * Concurrent runs are serialised, so each migration applies once; one that cannot get the lock in time throws
  * {@link MigrationLockTimeoutError}.
  */
@@ -228,8 +280,7 @@ export async function runMigrate(env: AppEnv, options: { lockWaitMs?: number } =
       await seedGeo(worker.app);
       const deliveryDefaults = await convergeDeliveryDefaults(worker.app);
       const orderChannels = await convergeOrderChannels(worker.app);
-      const stockLocations = await convergeStockLocations(worker.app);
-      return { migrationsRun, seed, rbacConverged, teamConverged, deliveryDefaults, orderChannels, stockLocations };
+      return { migrationsRun, seed, rbacConverged, teamConverged, deliveryDefaults, orderChannels };
     } finally {
       await worker.app.close();
     }

@@ -139,6 +139,9 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
   '**/plugins/order-intake/infrastructure/tenant-intake-transaction.adapter.ts',
+  // Vendure's `stock_level` rows of one order's variants, locked `FOR SHARE` and added at zero when missing, which
+  // Vendure has no call for, and those variants read again under the locks (D6102); all in the caller's transaction.
+  '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',
@@ -186,8 +189,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
   // (P5.S2, D5217).
   '**/plugins/tracking/infrastructure/labels/label-job.scan.ts',
-  // Vendure's `channel`, `stock_level` and variant-channel rows, which hold no tenant column, for one store's channel.
-  '**/plugins/tenancy/infrastructure/vendure-stock-level-seed.ts',
+  // Vendure's variant-channel row, which holds no tenant column: whether one variant is on the caller's channel (D6103).
+  '**/plugins/tenancy/infrastructure/platform-stock-strategy.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

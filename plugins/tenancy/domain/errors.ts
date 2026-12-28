@@ -50,31 +50,6 @@ export class StoreNotFoundError extends DomainError {
   }
 }
 
-export class StoreStockLocationMissingError extends DomainError {
-  readonly code = 'tenancy.store-stock-location-missing';
-
-  constructor() {
-    super('The store has no stock location yet: run migrate');
-  }
-}
-
-export interface StockLocationConvergeFailure {
-  readonly businessId: string;
-  readonly storeId: string;
-  readonly reason: string;
-}
-
-export class StockLocationConvergeFailedError extends DomainError {
-  readonly code = 'tenancy.stock-location-converge-failed';
-
-  constructor(
-    readonly stores: number,
-    readonly failures: readonly StockLocationConvergeFailure[],
-  ) {
-    super(`${String(failures.length)} of ${String(stores)} stores failed to get their stock location`);
-  }
-}
-
 /** An archived store cannot change: its subdomain stays reserved (D4). */
 export class StoreArchivedError extends DomainError {
   readonly code = 'tenancy.store-archived';

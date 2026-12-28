@@ -16,7 +16,6 @@ import { StoreResolveController } from './api/store-resolve.controller';
 import { SubdomainController } from './api/subdomain.controller';
 import { CreateStoreService } from './application/create-store.service';
 import { GetBusinessService } from './application/get-business.service';
-import { StockLocationConvergeService } from './application/stock-location-converge.service';
 import { StoreNamesService } from './application/store-names.service';
 import { MemberAccountService } from './application/member-account.service';
 import { ProvisionBusinessService } from './application/provision-business.service';
@@ -48,7 +47,6 @@ import { BusinessStoreDirectory } from './domain/ports/business-store-directory.
 import { StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 import { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 import { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
-import { StoreStockLocations } from './domain/ports/store-stock-locations.port';
 import type { ChannelProvisionerPort } from './domain/ports/channel-provisioner.port';
 import type { IdGeneratorPort } from './domain/ports/id-generator.port';
 import type { MemberAccountPort } from './domain/ports/member-account.port';
@@ -61,11 +59,11 @@ import { BusinessOrderSequenceEntity } from './infrastructure/business-order-seq
 import { BusinessEntity } from './infrastructure/business.entity';
 import { CustomDomainEntity } from './infrastructure/custom-domain.entity';
 import { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
+import { PlatformStockStrategy } from './infrastructure/platform-stock-strategy';
 import { hostResolutionProviders } from './infrastructure/host-resolution.providers';
 import { StoreEntity } from './infrastructure/store.entity';
 import { STORE_USE_CASES } from './infrastructure/store-use-case.providers';
 import { storeReferenceProviders } from './infrastructure/store-reference.providers';
-import { stockLocationProviders } from './infrastructure/stock-location.providers';
 import { TenantStoreSettingsReader } from './infrastructure/store-settings-reader.adapter';
 import { TenantContextResolver } from './infrastructure/tenant-context.resolver';
 import { VendureStorefrontContexts } from './infrastructure/storefront-store-contexts';
@@ -122,6 +120,7 @@ function createIdGenerator(): ValkeySnowflakeGenerator {
 
 function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   config.authOptions.customPermissions.push(tenantBusinessPermission, tenantStorePermission, platformStaffPermission);
+  config.catalogOptions.stockLocationStrategy = new PlatformStockStrategy();
   config.customFields.Administrator.push({
     name: 'businessId',
     type: 'string',
@@ -192,7 +191,6 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     { provide: TENANT_STORES, useClass: TenantStoresAdapter },
     ...hostResolutionProviders(() => requireOptions()),
     ...storeReferenceProviders,
-    ...stockLocationProviders,
     {
       provide: STORE_ADMIN_PORTS,
       useFactory: (
@@ -250,8 +248,6 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     StoreDeliveryDefaults,
     // Carriers clears a deleted account from the stores that default to it (D5105).
     StoreCarrierDefaults,
-    StoreStockLocations,
-    StockLocationConvergeService,
     TenantContextResolver,
     TENANT_CONTEXT_RESOLVER,
     TenantGuard,

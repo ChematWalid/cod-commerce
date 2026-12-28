@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { asOperationContext, VisitorFlushService } from '@cod/plugin-order-intake';
-import { INTAKE_API_ROUTES, type PublicOrderAccepted } from '@cod/shared';
+import { INTAKE_API_ROUTES } from '@cod/shared';
 import type { INestApplicationContext } from '@nestjs/common';
 import { RequestContextService } from '@vendure/core';
 import gql from 'graphql-tag';
 import type { RawResponse } from '../e2e/support/signed-request';
-import type { IntakeBusiness, IntakeWorldPorts, sqlOf } from './intake-world';
+import type { IntakeBusiness, IntakeWorldPorts } from './intake-world';
 
 /*
  * The Admin API documents, the SQL reads and the abandoned and visitor calls of the P3 intake isolation file (`p3-intake-isolation.e2e.test.ts`),
@@ -130,29 +130,4 @@ export function abandonedOf(
 export async function flushVisits(app: INestApplicationContext): Promise<void> {
   const ctx = await app.get(RequestContextService).create({ apiType: 'admin' });
   await app.get(VisitorFlushService).flush(asOperationContext(ctx), new Date());
-}
-
-export interface UncountedHolds {
-  readonly ordersHeld: number;
-  readonly heldElsewhere: number;
-  readonly levelsMoved: number;
-}
-
-export async function uncountedHoldsOf(
-  sql: ReturnType<typeof sqlOf>,
-  orders: readonly PublicOrderAccepted[],
-): Promise<UncountedHolds | undefined> {
-  const [holds] = await sql<UncountedHolds>(
-    `SELECT count(DISTINCT co.id) FILTER (WHERE m.type = 'ALLOCATION' AND m.quantity = l.quantity)::int AS "ordersHeld",
-            count(*) FILTER (WHERE m."stockLocationId" <> s."stockLocationId")::int AS "heldElsewhere",
-            count(*) FILTER (WHERE level."stockOnHand" <> 0 OR level."stockAllocated" <> 0)::int AS "levelsMoved"
-     FROM cod_order co
-     JOIN store s ON s.id = co."storeId"
-     JOIN order_line l ON l."orderId" = co."orderId"
-     JOIN stock_movement m ON m."orderLineId" = l.id
-     JOIN stock_level level ON level."productVariantId" = l."productVariantId"
-     WHERE co.id = ANY($1::bigint[])`,
-    [orders.map((order) => order.id)],
-  );
-  return holds;
 }

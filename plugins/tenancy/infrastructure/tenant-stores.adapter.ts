@@ -18,7 +18,6 @@ export function toStore(row: StoreEntity): Store {
     storeId: id,
     channelId: row.channelId,
     sellerId: row.sellerId,
-    stockLocationId: row.stockLocationId,
     name: row.name,
     description: row.description,
     logoAssetId: row.logoAssetId,

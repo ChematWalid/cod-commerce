@@ -37,7 +37,6 @@ const storeRow = (id: StoreId, channelId: number, fields: Partial<Store> = {}): 
     businessId: toSnowflake(BUSINESS),
     channelId,
     sellerId: 3,
-    stockLocationId: 301,
     subdomain: `shop-${String(channelId)}`,
     input: { name: 'Shop', subdomain: `shop-${String(channelId)}`, language: 'ar' },
     now: new Date('2026-11-22T10:00:00.000Z'),

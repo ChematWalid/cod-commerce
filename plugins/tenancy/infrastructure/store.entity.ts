@@ -1,6 +1,5 @@
 import { SUBDOMAIN_MAX_LENGTH } from '@cod/shared';
-import { StockLocation } from '@vendure/core';
-import { Check, Column, Entity, JoinColumn, OneToOne, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, PrimaryColumn } from 'typeorm';
 import { LANGUAGE_CODE_MAX_LENGTH, NAME_MAX_LENGTH, STATE_COLUMN_MAX_LENGTH } from '../domain/constants';
 import type { SoldOutBehavior, StoreStatus } from '../domain/store';
 import { TenantEntity } from './tenant.entity';
@@ -17,13 +16,6 @@ export class StoreEntity extends TenantEntity {
 
   @Column({ type: 'int' })
   sellerId!: number;
-
-  @Column({ type: 'int', nullable: true })
-  stockLocationId!: number | null;
-
-  @OneToOne(() => StockLocation)
-  @JoinColumn({ name: 'stockLocationId' })
-  stockLocation?: StockLocation;
 
   @Column({ type: 'varchar', length: NAME_MAX_LENGTH })
   name!: string;

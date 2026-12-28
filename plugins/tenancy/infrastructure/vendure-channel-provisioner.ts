@@ -7,14 +7,15 @@ import {
   ChannelService,
   ConfigService,
   CurrencyCode,
-  EntityNotFoundError,
   GlobalSettingsService,
+  type ID,
   Injector,
   isGraphQlErrorResult,
   LanguageCode,
   type RequestContext,
   RoleService,
   SellerService,
+  StockLocation,
   StockLocationService,
   TransactionalConnection,
   Zone,
@@ -89,18 +90,8 @@ export class VendureChannelProvisioner implements ChannelProvisionerPort {
     if (isGraphQlErrorResult(created)) {
       throw new UnsupportedStoreLanguageError(language);
     }
+    await this.putOnThePlatformStockLocation(requestContext, created.id);
     return created.id as number;
-  }
-
-  async createStockLocation(ctx: OperationContext, channelId: number, name: string): Promise<number> {
-    const caller = toRequestContext(ctx);
-    const channel = await this.injector.get(ChannelService).findOne(caller, channelId);
-    if (channel === undefined) {
-      throw new EntityNotFoundError('Channel', channelId);
-    }
-    const onStoreChannel = caller.copy(channel);
-    const location = await this.injector.get(StockLocationService).create(onStoreChannel, { name });
-    return location.id as number;
   }
 
   async assignRoleToChannel(ctx: OperationContext, roleId: number, channelId: number): Promise<void> {
@@ -127,6 +118,11 @@ export class VendureChannelProvisioner implements ChannelProvisionerPort {
       customFields: { businessId },
     });
     return administrator.id as number;
+  }
+
+  private async putOnThePlatformStockLocation(ctx: RequestContext, channelId: ID): Promise<void> {
+    const { id } = await this.injector.get(StockLocationService).defaultStockLocation(ctx);
+    await this.injector.get(ChannelService).assignToChannels(ctx, StockLocation, id, [channelId]);
   }
 
   private superadmin(ctx: OperationContext): Promise<RequestContext> {

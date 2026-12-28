@@ -18,8 +18,6 @@ export const ALGERIA_ZONE_NAME = 'Algeria';
 /** The role a business's owner holds, unique per business (D6). */
 export const ownerRoleCode = (businessId: string): string => `owner-${businessId}`;
 
-export const STOCK_LEVEL_SEED_PAGE_SIZE = 1000;
-
 /** How long a worker id lease lasts without renewal (ADR 0003). */
 export const WORKER_LEASE_TTL_MS = 60_000;
 

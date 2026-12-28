@@ -39,7 +39,6 @@ const store = (fields: Partial<Store> = {}): Store => ({
     businessId: toSnowflake(BUSINESS),
     channelId: 7,
     sellerId: 3,
-    stockLocationId: 301,
     subdomain: 'shop',
     input: { name: 'Shop', subdomain: 'shop', language: 'ar' },
     now: new Date('2026-11-22T10:00:00.000Z'),

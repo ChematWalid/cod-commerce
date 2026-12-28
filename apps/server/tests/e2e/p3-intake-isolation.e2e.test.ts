@@ -172,11 +172,6 @@ describe('P3 isolation: a business orders, holds and lists only its own intakes'
     expect(orders.filter((row) => row.storeId !== storeOf(row.businessId))).toEqual([]);
   });
 
-  it("holds an uncounted product's units at the order's own store location, its level staying at zero (D6103)", async () => {
-    const holds = await intake.uncountedHoldsOf(sql, [...placed.a, ...placed.b]);
-    expect(holds).toEqual({ ordersHeld: 3, heldElsewhere: 0, levelsMoved: 0 });
-  });
-
   it("keeps B's hold and orders out of A's holds and counters", async () => {
     // Act
     const bHolds = await sql<{ businessId: string; storeId: string; reasons: string[] }>(
