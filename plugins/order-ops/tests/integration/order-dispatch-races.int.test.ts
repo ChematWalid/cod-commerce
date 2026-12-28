@@ -221,6 +221,19 @@ describe('orders of an uncounted variant (D6102)', () => {
     expect(steps).toEqual(['admin commits', 'counting']);
   });
 
+  it('that are dispatched again wait for the count, then use the same fulfilment and sell nothing twice', async () => {
+    const variantId = await anUncountedVariant('Dispatched again');
+    const order = await confirmedOrderOf(variantId, 2);
+    const fulfilmentId = await dispatch.opened(a(), order);
+    const sold = await dispatch.movementsOf(order.orderId);
+
+    const again = await whileCountingStarts(suite.app, { variantId, onHand: 5 }, () => dispatch.open(a(), order));
+
+    expect(again).toEqual({ kind: 'opened', fulfilmentId });
+    expect(await dispatch.movementsOf(order.orderId)).toEqual(sold);
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+  });
+
   it('that arrive after a waiting count are served after it', async () => {
     const variantId = await anUncountedVariant('Hot and soon counted');
     const early = await confirmedOrderOf(variantId, 1);

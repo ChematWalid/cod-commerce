@@ -8,7 +8,7 @@ import {
 } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { everyLineHolds } from '../fakes/held-units';
-import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
+import { type LockedSale, OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 
 const ctx = {} as RequestContext;
 const shortageOf = (over: Partial<StockShortage> = {}): StockShortage => ({
@@ -23,7 +23,7 @@ function aHoldOnOneOfTwoUnits(
   levels: readonly { readonly stockLocationId: number }[],
 ) {
   const steps: string[] = [];
-  const saleable = { lockStockOf: () => Promise.resolve(), shortagesOf: () => Promise.resolve(shortages) };
+  const saleable = { shortagesOf: () => Promise.resolve(shortages) };
   const stock = {
     createAllocationsForOrderLines: (_ctx: unknown, lines: readonly { quantity: number }[]) => {
       steps.push(`hold ${lines.map(({ quantity }) => quantity).join()}`);
@@ -48,8 +48,9 @@ function aHoldOnOneOfTwoUnits(
   );
   const line = { id: 1, productVariantId: 7, productVariant: { id: 7 }, quantity: 2 };
   const order = { lines: [line] } as unknown as Order;
-  const sell = (atCarrier: boolean, open: () => Promise<string> = () => Promise.resolve('55')) =>
-    hold.sellHeld(ctx, order, atCarrier, () => {
+  const variants: LockedSale['variants'] = new Map();
+  const sell = (isAtCarrier: boolean, open: () => Promise<string> = () => Promise.resolve('55')) =>
+    hold.sellHeld(ctx, { order, variants, isAtCarrier }, () => {
       steps.push('sell');
       return open();
     });
