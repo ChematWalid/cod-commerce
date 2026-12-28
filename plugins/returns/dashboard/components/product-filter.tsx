@@ -1,10 +1,10 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Input, Label } from '@vendure/dashboard';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { SEARCH_DEBOUNCE_MS } from '../constants';
 import { useProductMatches, useProductTitle } from '../queries';
-import { TapButton } from './atoms';
 
 interface ProductFilterProps {
   readonly scope: StoreScope | null;

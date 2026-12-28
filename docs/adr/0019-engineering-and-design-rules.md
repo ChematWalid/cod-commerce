@@ -20,7 +20,7 @@ Every session from P4 on, and every lane, reviewer and fixer session, follows th
 - Reuse what the repo already has before writing anything new: a plugin, a service, a component or a `packages/shared` contract. After that, use the platform or an installed dependency.
 - No speculative abstractions, options, wrappers or "for later" code.
 - Deletion beats addition. A smaller diff that works beats a bigger one.
-- A shortcut with a known limit carries a code comment in exactly this form: `shortcut: <the limit>, <when to upgrade>`.
+- A shortcut with a known limit becomes a GitHub issue and a line in the handoff. *(Amended 2026-12-28 by the user; until then it was a `shortcut:` code comment.)*
 - *(derived)* Never cut validation at trust boundaries, tenant isolation, error handling that prevents data loss, security, accessibility, or anything the brief asks for.
 - Run `/ponytail-review` on every PR before it merges. *(derived)* Fix what it finds, or file a GitHub issue for each finding you defer.
 - Run `/ponytail-audit` at the end of every phase, before the `phase/Pn → main` PR. *(derived)* Must-fix findings are fixed in that phase; every other finding becomes a GitHub issue.
@@ -59,7 +59,7 @@ Deciders: user. Settled:
 1. **Splitting.** The user's rule decides *when* to split a unit: when it has two reasons to change, or when it passes the ~40-line function or ~300-line file limit. Ponytail decides *how*: no wrapper or layer that has only one caller.
 2. **Data over constants.** The user's categories always live in data: divisions, prices, currency, formats, legal texts, carriers, and theme tokens. Ponytail's "keep values in the form the platform gives you" applies to every other value.
 3. **Tests.** The user's test rules win: tests first, integration tests per endpoint, two-business isolation tests and §3a.14 evidence. Ponytail only blocks tests beyond those rules.
-4. **TSDoc.** It stays on public functions and endpoints, one line where that is enough. Ponytail governs inline comments.
+4. **Comments.** *(Amended 2026-12-28 by the user; replaces "TSDoc stays on public functions and endpoints".)* Code carries no comments: "if you need a comment, it means the code isn't self documenting". Allowed are one line of doc text on what one plugin offers another (its public entry, `packages/shared`) and what a tool needs, such as a lint exception with its reason. Reasons go in the decisions log or an ADR, rules in tests. Code older than this is cleaned after P6 (issue 774), then a lint rule enforces it.
 
 Settled without a conflict:
 - The plugin layers and ports (§3a.1, §3a.7) are the structure ponytail says to keep.

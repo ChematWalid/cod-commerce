@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@vendure/dashboard';
 import { type ReactNode, useRef } from 'react';
@@ -7,7 +8,6 @@ import { useScanSheet } from '../hooks/use-scan-sheet';
 import type { ScanListState } from '../hooks/use-scan-list';
 import type { useScanReport } from '../hooks/use-scan-report';
 import { pendingIds } from '../model/scan-list';
-import { TapButton } from './atoms';
 import { ReturnDialogById } from './return-dialog';
 import { ScanBulk } from './scan-bulk';
 import { ScanInput } from './scan-input';

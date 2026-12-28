@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import {
   DELIVERY_EXPORT_TEMPLATE_IDS,
   type DeliveryExportTemplateId,
@@ -12,9 +13,7 @@ import { type ReactNode, useState } from 'react';
 import { type ExportChoice, useDeliveryExport } from '../hooks/use-delivery-export';
 import { errorMessageIdOf } from '../model/errors';
 import type { TrackingSearch } from '../model/tracking-search';
-import { SelectField } from './fields';
 import { PollFailed } from './list-states';
-import { Modal } from './modal';
 
 const TEMPLATE_LABEL_IDS: Readonly<Record<DeliveryExportTemplateId, string>> = {
   deliveries: 'tracking.export-deliveries',
@@ -103,6 +102,7 @@ export function ExportDialog({ scope, search, pageIds, onClose }: ExportDialogPr
       submit={{
         label: i18n._('tracking.export-start'),
         pending: working,
+        background: true,
         onSubmit: () => {
           run(search, choice, pageIds);
         },

@@ -1,12 +1,12 @@
 # P6 — Inventory & finance
 
-**Phase goal:** stock movements driven by delivery events, locations and packaging, the wallets ledger with carrier cash collection, the profit report with costs and ad spend, and the product study simulator.
+**Phase goal:** stock movements driven by delivery events, locations and packaging, the wallets ledger with carrier cash collection, the profit report with costs and ad spend, the product study simulator, packs that use the stock of their products, and partly accepted parcels.
 
-**Exit criteria (from README):** Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
+**Exit criteria (from README):** Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture; a pack uses the stock of its products; a partly accepted parcel counts only what was accepted and paid. `/ponytail-audit` run on the phase branch and its must-fix findings fixed before the phase PR into `main` (ADR 0019).
 
 **Rules for every session in this phase (ADR 0019, CLAUDE.md §3b):** ponytail (smallest complete change, reuse first) and napkin; UI follows root `DESIGN.md` tokens, mobile-first, RTL, real states, WCAG 2.2 AA. The user's rules also hold: one thing per unit, data over constants, no business rules in frontends (ADR 0017), and every deferred finding filed as an issue. Use the UI components the repo already has; no component library is adopted in part (an app-wide adoption is deferred until after P8).
 
-**Session order and lanes:** P6.S1 first (needs P5.S3 merged). Then P6.S2 (locations/packaging) and P6.S3 (wallets) in parallel; P6.S4 (profit) after P6.S3. P6.S5 (simulator) has no dependency on the rest of P6 (needs only P1.S5) and can run any time, including before P6.S1.
+**Session order and lanes:** P6.S1 first (needs P5.S3 merged). Then P6.S2 (locations/packaging) and P6.S3 (wallets) in parallel; then P6.S7 (packs) after P6.S1, and P6.S6 (partly accepted parcels) after P6.S7 and Task 1 of P6.S3, because both change which units an order line stands for; P6.S4 (profit) last, after P6.S3, P6.S6 and P6.S7. P6.S5 (simulator) has no dependency on the rest of P6 (needs only P1.S5) and can run any time, including before P6.S1.
 
 **Conventions for all P6 sessions**
 - Inventory and finance only SUBSCRIBE to domain events from `packages/shared/events` on the Vendure EventBus (`OrderDispatched`, `ReturnProcessed`, `OrderReturned`, `OrderDelivered`, `StockMovementRecorded`, `CarrierCollectionRecorded`); delivery code never calls them. `StockMovementRecorded` is defined by P6.S1, `CarrierCollectionRecorded` by P6.S3.
@@ -255,7 +255,7 @@ link and stop without merging.
 | **Goal** | The profit-and-loss report for any date range, with expenses, ad spend, exchange rates and per-product/wilaya/ad profit. |
 | **Branch** | `feat/p6-s4-profit-costs` |
 | **GitHub issue** | `P6.S4 Profit report, costs & ad spend` (label `phase-6`, milestone `P6 Inventory & finance`) |
-| **Prerequisites** | P6.S3 (and P1.S4 for salaries) |
+| **Prerequisites** | P6.S3, P6.S6, P6.S7 (and P1.S4 for salaries) |
 | **Parallel-safe** | Yes with P6.S2, P6.S5. Owns `plugins/profit/**` (report, per-product) and `plugins/finance/src/costs/**` (expenses, ad spend, exchange rates). |
 | **Model / size** | Opus · L |
 | **External needs** | None. Ad data comes from manual records now; campaign linking and synced spend arrive in P9.S4. |
@@ -395,3 +395,144 @@ link and stop without merging.
 ```
 
 **Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P6.S5.md` → commit → push → `gh pr create` → report PR link → stop.
+
+---
+
+## P6.S6 — Partly accepted parcels
+
+Added on 2026-12-28 by the owner's ruling on [issue 651](https://github.com/ChematWalid/cod-commerce/issues/651).
+
+| Field | Value |
+|---|---|
+| **Goal** | Staff record that a buyer kept only some items of a parcel, with the cash really collected, and stock, cash and sales follow what was accepted. |
+| **Branch** | `feat/p6-s6-partly-accepted` |
+| **GitHub issue** | [651](https://github.com/ChematWalid/cod-commerce/issues/651) (label `phase-6`, milestone `P6 Inventory & finance`) |
+| **Prerequisites** | P6.S1, Task 1 of P6.S3 (the cash function and its three columns), P6.S7 (which units an order line holds) |
+| **Parallel-safe** | Yes with P6.S2, P6.S5. Changes order-intake, returns and tracking: not beside a session that changes the lines of an order. |
+| **Model / size** | Opus · L |
+| **External needs** | None. No carrier is confirmed to report it, so staff record it by hand. |
+
+**Inventory rows covered**
+- none (owner's ruling; extends "Returns: To process / Processed / All" and "Auto movements")
+
+**Read first**
+- `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S1.md`, `P6.S3.md`, `P6.S7.md`, `P5.S3.md`
+- Issue 651 with its comments (the owner's rulings, the exchange rule included)
+- Section "Contract for P6.S6: the cash function" in `docs/roadmap/plans/P6.S3-plan.md`
+
+**High-level plan**
+1. The acceptance action: accepted units per line and the cash collected, delivery fee included, written in one transaction under the order's lock, with one event → commit `feat(order-intake): record a partly accepted order`
+2. The refused items' own return kind, processed like any return, opening no refund → commit `feat(returns): take back refused items`
+3. An exchange that is itself partly accepted: what is collected and what is owed count accepted items only → commit `feat(returns): settle a partly accepted exchange`
+4. Screens: choose accepted items and type the cash; "Goods are coming back" and "Exchange order" first ask whether everything was paid for → commit `feat(tracking): partly accepted dialog`
+
+**Deliverables**
+- The endpoint, its event, the return kind, migrations and dashboard dialogs.
+
+**Acceptance criteria**
+- [ ] Two of three products accepted: carrier cash and "spent" show the cash typed, and the refused product comes back through a return.
+- [ ] The refused return opens no refund; a later return of accepted items refunds only what was paid for them.
+- [ ] Exchange with credit 3 000, goods kept 2 000, delivery 500: nothing to collect, 500 owed back.
+- [ ] Some products of a pack can be refused, each with its share of the pack's price (P6.S7).
+- [ ] Refused while the order is in a standing carrier collection; the message says what to do first.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
+
+**Verification**
+- Unit: the cash and share functions. Integration: the endpoint, a replayed request, two requests at once.
+- Browser: the dialog on desktop and phone, Arabic and English.
+- Multi-tenant: an order of business A cannot be changed or read by B.
+
+**Out of scope**
+- Reading partial statuses from carriers; profit figures (P6.S4).
+
+**Kickoff prompt**
+```
+You are running session P6.S6 "Partly accepted parcels" of the roadmap in docs/roadmap/.
+Follow CLAUDE.md at the repo root for every step. Load the napkin and ponytail:ponytail skills
+(UI work: also awesome-design-md and read DESIGN.md), per CLAUDE.md §3b and ADR 0019. First write
+your plan with the writing-plans skill, save it to docs/roadmap/plans/P6.S6-plan.md (or follow it
+if it exists), commit it.
+Read docs/roadmap/P6-inventory-finance.md (section P6.S6), docs/roadmap/CONTRIBUTING.md,
+and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
+branch feat/p6-s6-partly-accepted from an up-to-date phase/P6 (PR into phase/P6, ADR 0018),
+small Conventional Commits after each step, no Claude attribution in commits or PRs.
+Implement the plan step by step, verifying each step. Finish with the end-of-session checklist
+in CLAUDE.md section 6.
+```
+
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P6.S6.md` → commit → push → `gh pr create` → squash-merge into `phase/P6` → report PR link.
+
+---
+
+## P6.S7 — Packs use the stock of their products
+
+Added on 2026-12-28 by the owner's ruling on [issue 772](https://github.com/ChematWalid/cod-commerce/issues/772).
+
+| Field | Value |
+|---|---|
+| **Goal** | Selling a pack uses the stock of the products inside it, and the order records which ones, with the size or colour picked. |
+| **Branch** | `feat/p6-s7-packs-stock` |
+| **GitHub issue** | [772](https://github.com/ChematWalid/cod-commerce/issues/772) (label `phase-6`, milestone `P6 Inventory & finance`) |
+| **Prerequisites** | P6.S1 |
+| **Parallel-safe** | Yes with P6.S2, P6.S3, P6.S5. Changes how an order line is placed, edited and counted (order-intake, order-ops, returns, storefront form): not beside P6.S6. |
+| **Model / size** | Opus · L |
+| **External needs** | None. |
+
+**Inventory rows covered**
+- none (owner's ruling; completes "Product types: physical product and Pack (bundle)" and "Auto movements" for packs)
+
+**Read first**
+- `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/CONTRIBUTING.md`; handoffs `P2.S2.md`, `P6.S1.md`, `P5.S3.md`
+- Issue 772; ADR 0004 (the quote token commits to a total); decisions D2200 to D2287 and D3434
+
+**High-level plan**
+1. The order records the products of each pack line, with variant, quantity and share of the price, frozen at placement → commit `feat(order-intake): record the products of a pack line`
+2. The buyer and staff pick a size or colour where the pack leaves it open; the server refuses a pack without it → commit `feat(storefront): choose the products of a pack`
+3. Holds, the last-unit lock, warnings, dispatch, undispatch, cancel and returns move the stock of the products → commit `feat(inventory): packs use the stock of their products`
+4. A pack is sold out when its products are; it has no stock of its own → commit `feat(catalog): sold-out packs follow their products`
+5. Order page, labels and carrier contents show what to pack → commit `feat(order-ops): show the products of a pack`
+
+**Deliverables**
+- The frozen record of a pack's products on the order, the choice in the storefront and staff forms, stock by product, migrations.
+
+**Acceptance criteria**
+- [ ] Two buyers, one buying the last shirt alone and one in a pack, get exactly one order.
+- [ ] A returned pack puts its products back; a part of a pack can come back alone.
+- [ ] A later change or removal of a pack changes no placed order.
+- [ ] A pack that needs a choice is refused without it, by the server, in every way an order is made.
+- [ ] Prices and totals are the same as before for the same basket.
+- [ ] The frozen cost of a pack is the sum of its products' buy prices at dispatch.
+- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
+- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [ ] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
+
+**Verification**
+- Unit: the split of a pack line. Integration: every way an order is made or changed; a last-unit race; returns of part of a pack.
+- Browser: product page, new order, edit and order page, on desktop and phone, Arabic and English.
+- Multi-tenant: business A cannot order, read or move the stock of B's pack or its products.
+
+**Out of scope**
+- Partly accepted parcels (P6.S6); profit figures (P6.S4).
+
+**Kickoff prompt**
+```
+You are running session P6.S7 "Packs use the stock of their products" of the roadmap in docs/roadmap/.
+Follow CLAUDE.md at the repo root for every step. Load the napkin and ponytail:ponytail skills
+(UI work: also awesome-design-md and read DESIGN.md), per CLAUDE.md §3b and ADR 0019. First write
+your plan with the writing-plans skill, save it to docs/roadmap/plans/P6.S7-plan.md (or follow it
+if it exists), commit it.
+Read docs/roadmap/P6-inventory-finance.md (section P6.S7), docs/roadmap/CONTRIBUTING.md,
+and the files listed under "Read first". Follow CONTRIBUTING.md exactly:
+branch feat/p6-s7-packs-stock from an up-to-date phase/P6 (PR into phase/P6, ADR 0018),
+small Conventional Commits after each step, no Claude attribution in commits or PRs.
+Implement the plan step by step, verifying each step. Finish with the end-of-session checklist
+in CLAUDE.md section 6.
+```
+
+**Ends with** (from CONTRIBUTING.md): tick inventory rows → write `docs/roadmap/handoff/P6.S7.md` → commit → push → `gh pr create` → squash-merge into `phase/P6` → report PR link.

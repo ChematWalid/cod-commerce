@@ -620,6 +620,10 @@ msgid "tracking.error-generic"
 msgstr "حدث خطأ. حاول مرة أخرى."
 
 #. js-lingui-explicit-id
+msgid "tracking.error-unknown-outcome"
+msgstr "لم يصل رد من الخادم، لذا لا نعرف إن تمت العملية. تحقق من الطرد قبل إعادة المحاولة."
+
+#. js-lingui-explicit-id
 msgid "tracking.error-forbidden"
 msgstr "ليس لديك إذن لهذا."
 
