@@ -42,6 +42,7 @@ function compiles(pattern = ''): boolean {
 
 /** The method each capability promises: screens and jobs read the capability, then call the method. */
 const METHOD_OF: Partial<Record<keyof CarrierCapabilities, keyof CarrierAdapter>> = {
+  notFoundIsProof: 'findParcel',
   polling: 'getStatuses',
   webhook: 'parseWebhook',
   validation: 'validate',
@@ -104,6 +105,10 @@ export class CarrierAdapterRegistry implements CarrierAdapterRegistrar {
 
   find(system: string): CarrierAdapter | undefined {
     return this.adapters.get(system);
+  }
+
+  systems(): string[] {
+    return [...this.adapters.keys()];
   }
 
   /** The systems whose statuses are read by polling. */

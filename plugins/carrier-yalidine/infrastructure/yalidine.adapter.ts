@@ -81,6 +81,7 @@ export class YalidineAdapter implements CarrierAdapter {
     prices: true,
     supportsExchange: true,
     lateCreateSeconds: LATE_CREATE_SECONDS,
+    notFoundIsProof: 'every-parcel',
   };
 
   constructor(private readonly options: YalidineAdapterOptions) {
