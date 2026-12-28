@@ -19,8 +19,8 @@ ev_stack_env
 
 trap on_exit EXIT
 ev_stack_up
-rm -rf "$out/api"
-mkdir -p "$out/api"
+rm -rf "$out/api" "$out/ops"
+mkdir -p "$out/api" "$out/ops"
 ev_signins
 
 # shellcheck source=P6.S1-api.sh
@@ -29,6 +29,11 @@ ev_signins
 inventory_api
 
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+
+# shellcheck source=P6.S1-outbox.sh
+. scripts/evidence/P6.S1-outbox.sh
+
+outbox_retry
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 
@@ -38,6 +43,10 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 
 Transcripts from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\` and
 \`scripts/evidence/lib/*\`). Data is synthetic. One stock total is set by SQL to reach the largest countable figure.
+
+## Operations
+
+[\`ops/outbox-retry.md\`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 
