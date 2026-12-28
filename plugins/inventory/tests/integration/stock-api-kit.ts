@@ -1,4 +1,5 @@
-import { INVENTORY_ROUTES as R, type StockItemView } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
+import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ROUTES as R, type StockItemView } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { expect } from 'vitest';
 import { pathOf, type RestAnswer } from '../../../carriers/tests/integration/carriers-kit';
@@ -17,13 +18,19 @@ export interface JournalRow {
 }
 
 export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
-  const rest = (method: 'POST' | 'PATCH', path: string, body: unknown = {}): Promise<RestAnswer> =>
-    kit.api().rest(method, path, body);
+  const rest = (
+    method: 'POST' | 'PATCH',
+    path: string,
+    body: unknown = {},
+    headers: Readonly<Record<string, string>> = {},
+  ): Promise<RestAnswer> => kit.api().rest(method, path, body, headers);
+  const once = (path: string, body: unknown, key: string = randomUUID()): Promise<RestAnswer> =>
+    rest('POST', path, body, { [IDEMPOTENCY_KEY_HEADER]: key });
 
   const calls = {
-    batch: (inventories: Rows) => rest('POST', R.batch, { inventories }),
-    add: (id: string, body: object) => rest('POST', pathOf(R.add, id), body),
-    adjust: (id: string, body: object) => rest('POST', pathOf(R.adjust, id), body),
+    batch: (inventories: Rows, key?: string) => once(R.batch, { inventories }, key),
+    add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
+    adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
     stop: (id: string) => rest('POST', pathOf(R.stopCounting, id)),
   };
@@ -70,6 +77,10 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
       items: await of('inventory_item', 'id'),
       journal: await of('inventory_movement', '"recordedAt", id'),
       activity: await of('activity_log', '"createdAt", id'),
+      keys: await of('inventory_event_key', 'id'),
+      events: await kit
+        .api()
+        .sql('SELECT id, topic, payload FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
       levels: await kit.api().sql('SELECT * FROM stock_level ORDER BY id'),
     };
   };

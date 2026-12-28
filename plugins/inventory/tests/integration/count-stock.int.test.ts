@@ -1,13 +1,10 @@
+import { StockRowLocks } from '@cod/plugin-order-intake';
 import type { StockItemView } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
-import {
-  COUNTING_QUEUE,
-  ORDER_QUEUE,
-  untilSessionsWaitOnALock,
-} from '../../../order-intake/tests/integration/deadlock-kit';
+import { COUNTING_QUEUE, untilSessionsWaitOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { orderDispatchKit } from '../../../order-ops/tests/integration/order-dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
@@ -99,14 +96,14 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     await expect(buyers.place(store(), variantId, 1)).resolves.toMatchObject({ orderId: expect.any(String) as string });
   });
 
-  const whileHeld = async <T>(queue: string, variantId: string, waiting: number, request: () => Promise<T>) => {
+  const whileCountedElsewhere = async <T>(variantId: string, waiting: number, request: () => Promise<T>) => {
     const other = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
     await other.connect();
     await other.startTransaction();
     try {
-      await other.query(`SELECT ${queue}, $1::int)`, [variantId]);
+      await other.query(`SELECT ${COUNTING_QUEUE}, $1::int)`, [variantId]);
       const answering = request();
-      await untilSessionsWaitOnALock(suite.app, 'pg_advisory_xact_lock', waiting);
+      await untilSessionsWaitOnALock(suite.app, COUNTING_QUEUE, waiting);
       await other.commitTransaction();
       return await answering;
     } finally {
@@ -115,18 +112,84 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     }
   };
 
-  it('waits for an order in flight before it starts', async () => {
+  it('waits for an order in flight and counts in what it holds', async () => {
     const { variantId } = await stock.productOf('Order in flight');
+    const locks = suite.app.get(StockRowLocks);
+    const lockForOrder = locks.lockForOrder.bind(locks);
+    const counting: Promise<StockItemView>[] = [];
+    vi.spyOn(locks, 'lockForOrder').mockImplementationOnce(async (...order) => {
+      const locked = await lockForOrder(...order);
+      counting.push(stock.counted({ variantId, quantity: 4 }));
+      await untilSessionsWaitOnALock(suite.app, COUNTING_QUEUE, 1);
+      return locked;
+    });
 
-    const item = await whileHeld(ORDER_QUEUE, variantId, 1, () => stock.counted({ variantId, quantity: 4 }));
+    await buyers.place(store(), variantId, 2);
 
-    expect(item.onHand).toBe(4);
+    expect(await Promise.all(counting)).toEqual([expect.objectContaining({ onHand: 4, allocated: 2, sellable: 2 })]);
+  });
+
+  it("does not let a line that sold more than it held lower another order's hold", async () => {
+    const { variantId } = await stock.productOf('Capped');
+    const capped = await confirmed(variantId, 2);
+    const fulfilmentId = await dispatches.opened(business(), capped);
+    await dispatches.ship(business(), { ...capped, fulfilmentId });
+    await kit.api().sql(
+      `UPDATE stock_movement SET quantity = 1 WHERE type = 'ALLOCATION'
+         AND "orderLineId" IN (SELECT id FROM order_line WHERE "orderId" = $1)`,
+      [capped.orderId],
+    );
+    await confirmed(variantId, 3);
+
+    expect(await stock.counted({ variantId, quantity: 5 })).toMatchObject({ onHand: 5, allocated: 3 });
+  });
+
+  it("follows the server's default for a variant that has no setting of its own", async () => {
+    const { variantId } = await stock.productOf('By default');
+    await kit.api().sql(`UPDATE product_variant SET "trackInventory" = 'INHERIT' WHERE id = $1`, [variantId]);
+
+    await stock.counted({ variantId, quantity: 5 });
+
+    expect(await orders.stockOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    expect((await stock.journalOf(variantId)).map(({ reason }) => reason)).toEqual(['received']);
+  });
+
+  it('stops and takes orders without stock again as soon as the product says so', async () => {
+    const { productId, variantId } = await stock.productOf('Switched');
+    await stock.counted({ variantId, quantity: 0 });
+    const allow = async (allowOutOfStockOrders: boolean) => {
+      const body = { settings: { allowOutOfStockOrders } };
+      const saved = await kit.api().rest('PATCH', `/catalog/products/${productId}`, body);
+      expect(saved.status, saved.text).toBe(200);
+    };
+
+    await allow(false);
+    await expect(buyers.place(store(), variantId, 1)).rejects.toThrow(/placement answered 4/);
+    await allow(true);
+    await expect(buyers.place(store(), variantId, 1)).resolves.toBeDefined();
+  });
+
+  it('writes nothing of a batch whose last row cannot be written', async () => {
+    const [first, full] = [await stock.productOf('Written first'), await stock.productOf('Full')];
+    await stock.counted({ variantId: full.variantId, quantity: 1 });
+    await kit
+      .api()
+      .sql('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [full.variantId, 2_147_483_647]);
+    const before = await stock.writtenIn(business());
+
+    const refused = await stock.batch([
+      { variantId: first.variantId, quantity: 3, price: 900 },
+      { variantId: full.variantId, quantity: 1 },
+    ]);
+
+    expect([refused.status, refused.body['code']]).toEqual([422, 'inventory.total-too-large']);
+    expect(await stock.writtenIn(business())).toEqual(before);
   });
 
   it('makes one item and one location of two first counts at once', async () => {
     const { variantId } = await stock.productOf('Counted twice');
 
-    const answers = await whileHeld(COUNTING_QUEUE, variantId, 2, () =>
+    const answers = await whileCountedElsewhere(variantId, 2, () =>
       Promise.all([stock.batch([{ variantId, quantity: 4 }]), stock.batch([{ variantId, quantity: 3 }])]),
     );
 
@@ -195,6 +258,9 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
 
     const again: StockItemView = await stock.counted({ variantId, quantity: 9 });
     expect(again).toMatchObject({ id, onHand: 9, allocated: 2, price: 900 });
-    expect((await stock.journalOf(variantId)).map(({ quantity }) => quantity)).toEqual([5, 9]);
+    expect((await stock.journalOf(variantId)).map(({ reason, quantity }) => [reason, quantity])).toEqual([
+      ['received', 5],
+      ['stock_count', 9],
+    ]);
   });
 });
