@@ -49,7 +49,7 @@ describe('PlatformStockStrategy', () => {
     await expect(strategy.getAvailableStock(ctx, VARIANT, [])).rejects.toBeInstanceOf(EntityNotFoundError);
   });
 
-  it('answers platform staff on the default channel, which the catalog takes every variant out of', async () => {
+  it('answers an admin request on the default channel, which the catalog takes every variant out of', async () => {
     const stock = await strategy.getAvailableStock(contextOf('admin', DEFAULT_CHANNEL), VARIANT, LEVELS);
 
     expect(stock).toEqual({ stockOnHand: 5, stockAllocated: 2 });

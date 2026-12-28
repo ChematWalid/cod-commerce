@@ -29,7 +29,7 @@ export class PlatformStockStrategy extends BaseStockLocationStrategy {
   }
 
   async getAvailableStock(ctx: RequestContext, variantId: ID, levels: StockLevel[]): Promise<AvailableStock> {
-    if (!(await this.isPlatformStaff(ctx)) && !(await this.isOnChannel(ctx, variantId))) {
+    if (!(await this.isVisible(ctx, variantId))) {
       throw new EntityNotFoundError('ProductVariant', variantId);
     }
     return this.oneLocation.getAvailableStock(ctx, variantId, levels);
@@ -44,8 +44,12 @@ export class PlatformStockStrategy extends BaseStockLocationStrategy {
     return this.oneLocation.forAllocation(ctx, locations, line, quantity);
   }
 
-  private async isPlatformStaff(ctx: RequestContext): Promise<boolean> {
-    if (ctx.apiType !== 'admin') return false;
+  private async isVisible(ctx: RequestContext, variantId: ID): Promise<boolean> {
+    if (ctx.apiType === 'admin' && (await this.isOnDefaultChannel(ctx))) return true;
+    return this.isOnChannel(ctx, variantId);
+  }
+
+  private async isOnDefaultChannel(ctx: RequestContext): Promise<boolean> {
     return idsAreEqual(ctx.channelId, (await this.channels.getDefaultChannel(ctx)).id);
   }
 

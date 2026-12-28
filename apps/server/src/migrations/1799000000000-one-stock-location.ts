@@ -1,9 +1,8 @@
-import { ONE_STOCK_LOCATION_SQL } from '@cod/shared';
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class OneStockLocation1799000000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(ONE_STOCK_LOCATION_SQL);
+    await queryRunner.query(`CREATE UNIQUE INDEX "stock_location_only_one" ON "stock_location" ((true))`);
     await this.blockNewVariantsUntilCommit(queryRunner);
     await this.putEveryStoreOnTheLocation(queryRunner);
     await this.giveEveryStoreVariantALevel(queryRunner);

@@ -1,8 +1,7 @@
-import { ONE_STOCK_LOCATION_SQL } from '@cod/shared';
 import type { TestServer } from '@vendure/testing';
 import { expect, it } from 'vitest';
 import { PLUGIN_TEST_INITIAL_DATA } from '../src/create-plugin-test-environment';
-import { withOneStockLocation } from '../src/one-stock-location';
+import { ONE_STOCK_LOCATION_SQL, withOneStockLocation } from '../src/one-stock-location';
 
 it('makes the database refuse a second stock location once the schema exists', async () => {
   const steps: string[] = [];

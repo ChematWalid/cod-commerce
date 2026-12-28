@@ -3,11 +3,11 @@ import { GeoSeedService } from '@cod/plugin-geo';
 import { parseInternalKeys } from '@cod/shared/internal-auth';
 import { RequestContextService, StockLocationService, TransactionalConnection } from '@vendure/core';
 import { createTestEnvironment } from '@vendure/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OneStockLocation1799000000000 } from '../../src/migrations/1799000000000-one-stock-location';
 import { errorCodesOf, UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
 import { type IntakeBusiness, type IntakeWorldPorts, provisionIntakeBusiness, sqlOf } from '../isolation/intake-world';
-import { LOCATION_CHANGES, STOCK_LOCATIONS, STOCK_OF_VARIANT } from '../isolation/stock-admin-queries';
+import { LOCATION_CHANGES, STOCK_LOCATION, STOCK_LOCATIONS, STOCK_OF_VARIANT } from '../isolation/stock-admin-queries';
 import {
   aCountedVariant,
   dispatchOrder,
@@ -16,6 +16,7 @@ import {
   movementsOf,
   placeOrder,
   recordStockLocationReads,
+  runMigrationStep,
   type StockLevelRow,
   undispatchOrder,
 } from '../isolation/stock-world';
@@ -175,49 +176,42 @@ describe('one stock location for the platform (D6103)', () => {
     });
 
     it.each([
-      ['its own', () => a.channelToken],
-      ["the other business's", () => b.channelToken],
-    ])("reads no stock of another business's variant through %s store", async (_whose, tokenOf) => {
+      ['its own store', () => a.channelToken],
+      ["the other business's store", () => b.channelToken],
+      ['no store, so the default channel', () => null],
+    ])("reads no stock of another business's variant through %s", async (_whose, tokenOf) => {
       adminClient.setChannelToken(tokenOf());
 
       expect(await errorCodesOf(adminClient.query(STOCK_OF_VARIANT, { id: countedOfB }))).toEqual(refused);
     });
 
-    it('reads no list of stock locations', async () => {
+    it('reads neither the shared location nor a list of locations', async () => {
       adminClient.setChannelToken(a.channelToken);
+      const [location] = await sql<{ id: string }>('SELECT id::text AS id FROM stock_location');
 
       expect(await errorCodesOf(adminClient.query(STOCK_LOCATIONS))).toEqual(refused);
+      expect(await errorCodesOf(adminClient.query(STOCK_LOCATION, { id: location?.id }))).toEqual(refused);
     });
 
-    it.each(LOCATION_CHANGES)('cannot $name the shared location', async ({ document, variablesOf }) => {
+    it.each(LOCATION_CHANGES)('cannot $name', async ({ document, variablesOf }) => {
       adminClient.setChannelToken(a.channelToken);
       const [location] = await sql<{ id: string; name: string }>('SELECT id::text AS id, name FROM stock_location');
       const [channel] = await sql<{ id: string }>('SELECT "channelId"::text AS id FROM store WHERE id = $1', [
         a.storeId,
       ]);
-      const target = { locationId: location?.id ?? '', channelId: channel?.id ?? '' };
+      const target = { locationId: location?.id ?? '', channelId: channel?.id ?? '', variantId: countedOfA };
+      const levels = await levelsOf(server.app);
 
       expect(await errorCodesOf(adminClient.query(document, variablesOf(target)))).toEqual(refused);
 
       expect(await sql('SELECT id::text AS id, name FROM stock_location')).toEqual([location]);
+      expect(await levelsOf(server.app)).toEqual(levels);
     });
   });
 
   describe('the migration', () => {
-    const migration = new OneStockLocation1799000000000();
-    const run = async (step: 'up' | 'down'): Promise<void> => {
-      const runner = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-      try {
-        await runner.startTransaction();
-        await migration[step](runner);
-        await runner.commitTransaction();
-      } catch (error: unknown) {
-        await runner.rollbackTransaction();
-        throw error;
-      } finally {
-        await runner.release();
-      }
-    };
+    const run = (step: 'up' | 'down'): Promise<void> =>
+      runMigrationStep(server.app, new OneStockLocation1799000000000(), step);
     const storesOnTheLocation = async (): Promise<number> =>
       (
         await sql(
@@ -246,6 +240,41 @@ describe('one stock location for the platform (D6103)', () => {
       await run('down');
       await run('up');
       expect(await storesOnTheLocation()).toBe(2);
+      expect(await levelsOf(server.app)).toEqual(before);
+    });
+
+    it('waits for a variant that is still being created, and gives it its level', async () => {
+      const before = await levelsOf(server.app);
+      const membership = '"productVariantId" = $1 AND "channelId" = (SELECT "channelId" FROM store WHERE id = $2)';
+      const variantInStore = [a.variantId, a.storeId];
+      await run('down');
+      await sql(`DELETE FROM product_variant_channels_channel WHERE ${membership}`, variantInStore);
+      await sql('DELETE FROM stock_level WHERE "productVariantId" = $1', [a.variantId]);
+      const creating = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+      await creating.startTransaction();
+      await creating.query(
+        'INSERT INTO product_variant_channels_channel SELECT $1::int, "channelId" FROM store WHERE id = $2',
+        variantInStore,
+      );
+
+      const migrating = run('up');
+      try {
+        await vi.waitFor(
+          async () => {
+            expect(
+              await sql(
+                `SELECT 1 FROM pg_locks WHERE NOT granted AND relation = 'product_variant_channels_channel'::regclass`,
+              ),
+            ).toHaveLength(1);
+          },
+          { timeout: 15_000 },
+        );
+      } finally {
+        await creating.commitTransaction();
+        await creating.release();
+      }
+      await migrating;
+
       expect(await levelsOf(server.app)).toEqual(before);
     });
 

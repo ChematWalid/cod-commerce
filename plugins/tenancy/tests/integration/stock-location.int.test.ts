@@ -74,6 +74,14 @@ describe("the platform's one stock location (D6103)", () => {
     }
   });
 
+  it('refuses a second location in the database of a plugin test server', async () => {
+    const creating = api.server.app
+      .get(StockLocationService)
+      .create(await contextOn(api.alpha.store.channelId), { name: 'Second' });
+
+    await expect(creating).rejects.toMatchObject({ driverError: { code: '23505' } });
+  });
+
   it('gives a new variant its one level row, and never calls an uncounted one short', async () => {
     const { channelId } = api.alpha.store;
     const variantId = await aVariant(channelId, 'uncounted');

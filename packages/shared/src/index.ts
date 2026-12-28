@@ -9,7 +9,6 @@ export * from './platform/brand';
 export * from './platform/database-url';
 export * from './platform/health';
 export * from './platform/inbound-gateway';
-export * from './platform/one-stock-location';
 export * from './platform/partitioned-table-schema';
 export * from './platform/platform-staff';
 export * from './platform/platform-defaults';

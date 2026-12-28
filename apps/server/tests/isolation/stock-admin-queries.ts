@@ -3,6 +3,7 @@ import gql from 'graphql-tag';
 export interface LocationTarget {
   readonly locationId: string;
   readonly channelId: string;
+  readonly variantId: string;
 }
 
 export const STOCK_OF_VARIANT = gql`
@@ -26,6 +27,30 @@ export const STOCK_LOCATIONS = gql`
         id
         name
       }
+    }
+  }
+`;
+
+export const STOCK_LOCATION = gql`
+  query ($id: ID!) {
+    stockLocation(id: $id) {
+      name
+    }
+  }
+`;
+
+const CREATE = gql`
+  mutation ($input: CreateStockLocationInput!) {
+    createStockLocation(input: $input) {
+      id
+    }
+  }
+`;
+
+const SET_STOCK = gql`
+  mutation ($input: [UpdateProductVariantInput!]!) {
+    updateProductVariants(input: $input) {
+      id
     }
   }
 `;
@@ -68,15 +93,27 @@ const withChannel = ({ locationId, channelId }: LocationTarget) => ({
 
 export const LOCATION_CHANGES = [
   {
-    name: 'rename',
+    name: 'create a second location',
+    document: CREATE,
+    variablesOf: () => ({ input: { name: 'Mine' } }),
+  },
+  {
+    name: 'set stock at the shared location',
+    document: SET_STOCK,
+    variablesOf: ({ locationId, variantId }: LocationTarget) => ({
+      input: [{ id: variantId, stockLevels: [{ stockLocationId: locationId, stockOnHand: 99 }] }],
+    }),
+  },
+  {
+    name: 'rename the shared location',
     document: RENAME,
     variablesOf: ({ locationId }: LocationTarget) => ({ input: { id: locationId, name: 'Mine' } }),
   },
   {
-    name: 'delete',
+    name: 'delete the shared location',
     document: DELETE,
     variablesOf: ({ locationId }: LocationTarget) => ({ input: { id: locationId } }),
   },
-  { name: 'assign', document: ASSIGN, variablesOf: withChannel },
-  { name: 'remove', document: REMOVE, variablesOf: withChannel },
+  { name: 'assign the shared location to a store', document: ASSIGN, variablesOf: withChannel },
+  { name: 'remove the shared location from a store', document: REMOVE, variablesOf: withChannel },
 ];

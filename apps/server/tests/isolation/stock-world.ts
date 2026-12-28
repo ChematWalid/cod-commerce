@@ -11,6 +11,7 @@ import {
   RequestContextService,
   TransactionalConnection,
 } from '@vendure/core';
+import type { MigrationInterface } from 'typeorm';
 import { vi } from 'vitest';
 import { aVariant, type IntakeBusiness, type IntakeWorldPorts, placeIn, sqlOf } from './intake-world';
 
@@ -136,4 +137,22 @@ export function recordStockLocationReads(app: INestApplicationContext): {
       spy.mockRestore();
     },
   };
+}
+
+export async function runMigrationStep(
+  app: INestApplicationContext,
+  migration: MigrationInterface,
+  step: 'up' | 'down',
+): Promise<void> {
+  const runner = app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    await migration[step](runner);
+    await runner.commitTransaction();
+  } catch (error: unknown) {
+    await runner.rollbackTransaction();
+    throw error;
+  } finally {
+    await runner.release();
+  }
 }
