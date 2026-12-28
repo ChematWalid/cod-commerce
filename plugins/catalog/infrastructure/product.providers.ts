@@ -2,6 +2,7 @@ import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenantRepository
 import type { Provider } from '@nestjs/common';
 import type { ProductPorts } from '../application/catalog-ports';
 import { BrandService } from '../application/brand.service';
+import { ClearPackOptionsService } from '../application/clear-pack-options.service';
 import { CreateProductService } from '../application/create-product.service';
 import { CreateProductWithVariantsService } from '../application/create-product-with-variants.service';
 import { DemoCatalogSeedService } from '../application/demo-catalog-seed.service';
@@ -26,6 +27,7 @@ import {
   MEDIA_REPOSITORY,
   MEDIA_STORAGE,
   ORDER_MANAGER_CHECK_REGISTRAR,
+  PACK_OPTION_REPOSITORY,
   PRODUCT_CATALOG,
   PRODUCT_COLLECTION_REPOSITORY,
   PRODUCT_EVENTS,
@@ -61,6 +63,7 @@ import { TransactionAdapter } from './transaction.adapter';
 import { TypeOrmBrandRepository } from './typeorm-brand.repository';
 import { TypeOrmHighlightRepository } from './typeorm-highlight.repository';
 import { TypeOrmMediaRepository } from './typeorm-media.repository';
+import { TypeOrmPackOptionRepository } from './typeorm-pack-option.repository';
 import { TypeOrmProductCollectionRepository } from './typeorm-product-collection.repository';
 import { TypeOrmProductSettingsRepository } from './typeorm-product-settings.repository';
 import { TypeOrmTagRepository } from './typeorm-tag.repository';
@@ -94,6 +97,7 @@ export const PORT_TOKEN_OF = {
   highlights: HIGHLIGHT_REPOSITORY,
   settings: PRODUCT_SETTINGS_REPOSITORY,
   sellPastStock: SELL_PAST_STOCK,
+  packOptions: PACK_OPTION_REPOSITORY,
   media: MEDIA_REPOSITORY,
   storage: MEDIA_STORAGE,
   collections: PRODUCT_COLLECTION_REPOSITORY,
@@ -130,6 +134,7 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: TRANSACTION, useClass: TransactionAdapter },
   { provide: BRAND_REPOSITORY, useClass: TypeOrmBrandRepository },
   { provide: PRODUCT_SETTINGS_REPOSITORY, useClass: TypeOrmProductSettingsRepository },
+  { provide: PACK_OPTION_REPOSITORY, useClass: TypeOrmPackOptionRepository },
   { provide: MEDIA_REPOSITORY, useClass: TypeOrmMediaRepository },
   { provide: SELL_PAST_STOCK, useExisting: CatalogSellPastStock },
   VendureAssetReads,
@@ -203,4 +208,5 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   useCase(CreateProductWithVariantsService),
   useCase(ProductLookupService),
   useCase(WritePackValuesService),
+  useCase(ClearPackOptionsService),
 ];

@@ -1,6 +1,7 @@
 import { BrandEntity } from './brand.entity';
 import { HighlightEntity } from './highlight.entity';
 import { MediaEntity } from './media.entity';
+import { PackOptionEntity } from './pack-option.entity';
 import { ProductCollectionEntity } from './product-collection.entity';
 import { ProductHighlightEntity } from './product-highlight.entity';
 import { ProductSettingsEntity } from './product-settings.entity';
@@ -17,4 +18,5 @@ export const CATALOG_ENTITIES = [
   ProductHighlightEntity,
   ProductSettingsEntity,
   MediaEntity,
+  PackOptionEntity,
 ];

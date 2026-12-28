@@ -46,8 +46,9 @@ export class SavePackService {
       const { products, computed } = await pricePack(this.ports, tx, scope, { packProductId: productId, definition });
       const status = componentsOnSale(products) ? 'ok' : 'stale';
       const pack = await this.ports.packs.save(tx, scope, { productId, status, definition });
-      const write = packWriteOf(productId, definition, computed);
-      if (!isWritten(product, write)) await this.ports.catalog.writePackValues(tx, scope, write);
+      const write = packWriteOf(pack, computed);
+      const options = await this.ports.catalog.packOptionsOf(tx, scope, productId);
+      if (!isWritten({ product, options }, write)) await this.ports.catalog.writePackValues(tx, scope, write);
       return { pack, price: computed.price, weightGrams: computed.weightGrams };
     });
   }

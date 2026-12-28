@@ -1,4 +1,5 @@
 import type { ComponentProduct } from '../component-product';
+import type { HeldPackOptions } from '../pack-options';
 import type { PackWrite } from '../pack-write';
 import type { StoreScope } from '../store-scope';
 import type { OperationContext } from './operation-context';
@@ -25,9 +26,11 @@ export interface CatalogProductsPort {
    */
   lockForSave(ctx: OperationContext, scope: StoreScope, lock: PackSaveLock): Promise<void>;
   /**
-   * Stores a pack's computed price, weight and variant matrix in its product (D2203, D2227).
+   * Stores a pack's computed price, weight, variant matrix and options in its product (D2203, D2227).
    *
    * @throws {PackNotFoundError} when the product is gone, {InvalidPackInputError} when catalog refuses the values.
    */
   writePackValues(ctx: OperationContext, scope: StoreScope, values: PackWrite): Promise<void>;
+  packOptionsOf(ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<readonly HeldPackOptions[]>;
+  clearPackOptions(ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<void>;
 }

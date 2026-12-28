@@ -12,8 +12,9 @@ import type { PackPorts } from './pack-ports';
 /**
  * Keeps stored pack prices true when a product changes (D2203): the packs holding it are repriced and their
  * product written when the values change; a component deleted, set to draft or losing the shared value marks the
- * pack `stale` and keeps its last price; a pack product that is gone or no longer a pack loses its pack rows. Each
- * pack runs in its own transaction under the pack's lock (a savepoint when the caller's context already holds one).
+ * pack `stale`, keeps its last price and clears its options; a pack product that is gone or no longer a pack loses
+ * its pack rows and options. Each pack runs in its own transaction under the pack's lock (a savepoint when the
+ * caller's context already holds one).
  */
 export class RecomputePacksService {
   constructor(private readonly ports: PackPorts) {}
@@ -47,6 +48,7 @@ export class RecomputePacksService {
       const product = await this.ports.catalog.byId(tx, scope, pack.productId);
       if (product?.type !== PACK_PRODUCT_TYPE) {
         await this.ports.packs.deleteByProduct(tx, scope, pack.productId);
+        await this.ports.catalog.clearPackOptions(tx, scope, pack.productId);
         return;
       }
       await this.reprice(tx, scope, { pack, product });
@@ -64,16 +66,22 @@ export class RecomputePacksService {
         definition: pack,
       });
       if (!componentsOnSale(products)) {
-        await this.mark(ctx, scope, pack, 'stale');
+        await this.takeOffSale(ctx, scope, pack);
         return;
       }
-      const write = packWriteOf(pack.productId, pack, computed);
-      if (!isWritten(product, write)) await this.ports.catalog.writePackValues(ctx, scope, write);
+      const write = packWriteOf({ ...pack, status: 'ok' }, computed);
+      const options = await this.ports.catalog.packOptionsOf(ctx, scope, pack.productId);
+      if (!isWritten({ product, options }, write)) await this.ports.catalog.writePackValues(ctx, scope, write);
       await this.mark(ctx, scope, pack, 'ok');
     } catch (error: unknown) {
       if (!isPackRuleError(error)) throw error;
-      await this.mark(ctx, scope, pack, 'stale');
+      await this.takeOffSale(ctx, scope, pack);
     }
+  }
+
+  private async takeOffSale(ctx: OperationContext, scope: StoreScope, pack: PackRecord): Promise<void> {
+    await this.mark(ctx, scope, pack, 'stale');
+    await this.ports.catalog.clearPackOptions(ctx, scope, pack.productId);
   }
 
   private async mark(ctx: OperationContext, scope: StoreScope, pack: PackRecord, status: PackRecord['status']) {

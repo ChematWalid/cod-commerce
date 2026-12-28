@@ -3,7 +3,13 @@ import { RecomputePacksService } from '../../application/recompute-packs.service
 import { aDefinition, aPackRecord, aProduct } from '../support/builders';
 import { CTX, packWorld, SCOPE_A } from '../fakes/pack-world';
 
-/** Components 11 (1 500) and 12 (2 000), pack product 20 storing 3 150 (10 % off). */
+const OPEN_POSITIONS = [
+  { productId: '11', variantId: null, quantity: 1 },
+  { productId: '12', variantId: null, quantity: 1 },
+];
+const OPEN_OPTIONS = [{ packValue: null, positions: OPEN_POSITIONS }];
+
+/** Components 11 (1 500) and 12 (2 000), pack product 20 storing 3 150 (10 % off) and its options. */
 function arranged() {
   const world = packWorld();
   world.catalog.put(
@@ -12,6 +18,7 @@ function arranged() {
     aProduct({ id: '12', price: 2000 }),
     aProduct({ id: '20', type: 'pack', price: 3150, weight: 0 }),
   );
+  world.catalog.putOptions(SCOPE_A, '20', [{ packVariantId: '2001', positions: OPEN_POSITIONS }]);
   world.packs.put(SCOPE_A, aPackRecord('20'));
   return { ...world, service: new RecomputePacksService(world.ports) };
 }
@@ -114,7 +121,9 @@ describe('RecomputePacksService (D2203)', () => {
     await service.recompute(CTX, SCOPE_A, '11');
 
     // Assert
-    expect(catalog.writes).toEqual([{ productId: '20', price: 3150, weight: 300, sharedOption: null }]);
+    expect(catalog.writes).toEqual([
+      { productId: '20', price: 3150, weight: 300, sharedOption: null, options: OPEN_OPTIONS },
+    ]);
   });
 
   it('reprices from the pack as stored once its lock is held, not the one read before (D2241)', async () => {
@@ -158,5 +167,35 @@ describe('RecomputePacksService (D2203)', () => {
 
     // Assert
     expect(catalog.maxReadsInFlight).toBe(1);
+  });
+
+  it('clears the options once when the pack goes stale, and writes them back when its components return', async () => {
+    // Arrange
+    const { catalog, service } = arranged();
+    catalog.put(SCOPE_A, aProduct({ id: '12', price: 2000, status: 'draft' }));
+
+    // Act
+    await service.recompute(CTX, SCOPE_A, '12');
+    const whileStale = catalog.optionsOf(SCOPE_A, '20');
+    await service.recompute(CTX, SCOPE_A, '12');
+    catalog.put(SCOPE_A, aProduct({ id: '12', price: 2000 }));
+    await service.recompute(CTX, SCOPE_A, '12');
+
+    // Assert
+    expect(whileStale).toEqual([]);
+    expect(catalog.changesTold).toBe(2);
+    expect(catalog.optionsOf(SCOPE_A, '20')).toEqual([{ packVariantId: '2001', positions: OPEN_POSITIONS }]);
+  });
+
+  it('clears the options of a product that is no longer a pack', async () => {
+    // Arrange
+    const { catalog, service } = arranged();
+    catalog.put(SCOPE_A, aProduct({ id: '20', type: 'physical', price: 3150 }));
+
+    // Act
+    await service.recompute(CTX, SCOPE_A, '20');
+
+    // Assert
+    expect(catalog.optionsOf(SCOPE_A, '20')).toEqual([]);
   });
 });

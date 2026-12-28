@@ -40,6 +40,7 @@ export const CATALOG_TABLE_COUNTS = {
   catalog_product_settings: BY_BUSINESS('catalog_product_settings'),
   catalog_product_collection: BY_BUSINESS('catalog_product_collection'),
   catalog_media: BY_BUSINESS('catalog_media'),
+  catalog_pack_option: BY_BUSINESS('catalog_pack_option'),
 } as const;
 
 /** The offers tables (P2.S4, D2405): the P2 world seeds an offer with a target and a code in each business. */

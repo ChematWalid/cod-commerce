@@ -3,6 +3,7 @@ import { CATALOG_ERROR_CODES, DomainError } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { ComponentProduct } from '../domain/component-product';
 import { InvalidPackInputError, PackNotFoundError } from '../domain/errors';
+import type { HeldPackOptions } from '../domain/pack-options';
 import type { CatalogProductsPort, PackSaveLock, PackWrite } from '../domain/ports/catalog-products.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
@@ -61,6 +62,18 @@ export class CatalogProductsAdapter implements CatalogProductsPort {
 
   async writePackValues(ctx: OperationContext, scope: StoreScope, values: PackWrite): Promise<void> {
     await this.commands.writePackValues(toRequestContext(ctx), scope, values).catch((error: unknown) => {
+      throw packErrorOf(error);
+    });
+  }
+
+  packOptionsOf(ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<readonly HeldPackOptions[]> {
+    return this.commands.packOptionsOf(toRequestContext(ctx), scope, packProductId).catch((error: unknown) => {
+      throw packErrorOf(error);
+    });
+  }
+
+  async clearPackOptions(ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<void> {
+    await this.commands.clearPackOptions(toRequestContext(ctx), scope, packProductId).catch((error: unknown) => {
       throw packErrorOf(error);
     });
   }

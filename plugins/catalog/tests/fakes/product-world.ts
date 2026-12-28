@@ -12,6 +12,7 @@ import { InMemoryBrandRepository } from './in-memory-brand-repository';
 import { InMemoryHighlightRepository } from './in-memory-highlight-repository';
 import { InMemoryMediaRepository } from './in-memory-media-repository';
 import { InMemoryMediaStorage } from './in-memory-media-storage';
+import { InMemoryPackOptionRepository } from './in-memory-pack-option-repository';
 import { InMemoryProductCatalog, storeContext } from './in-memory-product-catalog';
 
 /** The store a fake context stands for (see `storeContext`). */
@@ -34,6 +35,7 @@ export class ProductWorld {
   readonly tags = new InMemoryTagRepository();
   readonly highlights = new InMemoryHighlightRepository();
   readonly settings = new InMemoryProductSettingsRepository();
+  readonly packOptions = new InMemoryPackOptionRepository();
   readonly soldPastStock: CoreId[] = [];
   readonly media = new InMemoryMediaRepository();
   readonly storage = new InMemoryMediaStorage();
@@ -89,6 +91,7 @@ export class ProductWorld {
         return Promise.resolve();
       },
     },
+    packOptions: this.packOptions,
     media: this.media,
     storage: this.storage,
     collections: this.membership,

@@ -15,6 +15,7 @@ import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { packsAdminApiSchema } from './api/schema';
 import { CATALOG_PACKS_ENTITIES } from './infrastructure/pack-entities';
 import { PackContentsReader } from './infrastructure/pack-contents.reader';
+import { PackOptionsConvergeService } from './infrastructure/pack-options-converge.service';
 import { PackRecomputeConsumer } from './infrastructure/pack-recompute.consumer';
 import { PackUnitPriceResolver } from './infrastructure/pack-unit-price.resolver';
 import { PACK_PROVIDERS } from './infrastructure/providers';
@@ -35,7 +36,7 @@ export const CATALOG_PACKS_REST_CONTROLLERS = [PacksController];
   imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, RateLimitPlugin, CatalogPlugin, OffersPlugin],
   entities: CATALOG_PACKS_ENTITIES,
   providers: [...PACK_PROVIDERS, PackUseCases, PackActions, PackThrottle, PacksTranslations],
-  exports: [PackUnitPriceResolver, PackContentsReader],
+  exports: [PackUnitPriceResolver, PackContentsReader, PackOptionsConvergeService],
   adminApiExtensions: { schema: packsAdminApiSchema, resolvers: [PacksResolver] },
   controllers: CATALOG_PACKS_REST_CONTROLLERS,
   dashboard: './dashboard/index.tsx',

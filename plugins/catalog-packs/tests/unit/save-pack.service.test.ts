@@ -38,7 +38,8 @@ describe('SavePackService (D2202, D2203)', () => {
 
     // Assert
     expect(view).toMatchObject({ price: 3150, weightGrams: 800, pack: { productId: '20', status: 'ok' } });
-    expect(catalog.writes).toEqual([{ productId: '20', price: 3150, weight: 800, sharedOption: null }]);
+    const options = [{ packValue: null, positions: aDefinition().components }];
+    expect(catalog.writes).toEqual([{ productId: '20', price: 3150, weight: 800, sharedOption: null, options }]);
     expect(packs.all(SCOPE_A)).toHaveLength(1);
   });
 

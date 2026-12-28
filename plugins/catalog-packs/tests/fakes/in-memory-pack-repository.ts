@@ -43,6 +43,10 @@ export class InMemoryPackRepository implements PackRepositoryPort {
     return Promise.resolve(this.of(scope).filter((row) => row.components.some((line) => line.productId === productId)));
   }
 
+  packProductIds(_ctx: OperationContext, scope: StoreScope): Promise<readonly string[]> {
+    return Promise.resolve(this.of(scope).map((row) => row.productId));
+  }
+
   save(_ctx: OperationContext, scope: StoreScope, pack: PackSave): Promise<PackRecord> {
     const existing = this.of(scope).find((row) => row.productId === pack.productId);
     this.sequence += 1;

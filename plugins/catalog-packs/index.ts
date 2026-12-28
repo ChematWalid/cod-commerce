@@ -1,6 +1,11 @@
 // The public entry of catalog-packs (D2200, rule `catalog-packs-entry-infra-only`): another plugin imports it only
 // from its infrastructure/, its root *.plugin.ts file or its tests/; of the apps only apps/server does.
 export { CatalogPacksPlugin } from './catalog-packs.plugin';
+export {
+  PackOptionsConvergeFailedError,
+  type PackOptionsConvergeReport,
+  PackOptionsConvergeService,
+} from './infrastructure/pack-options-converge.service';
 export { PackContentsReader } from './infrastructure/pack-contents.reader';
 export { PackUnitPriceResolver } from './infrastructure/pack-unit-price.resolver';
 export type { PackUnitPrice, PriceLine as PackPriceLine } from './domain/ports/pack-price-resolver-shape.port';

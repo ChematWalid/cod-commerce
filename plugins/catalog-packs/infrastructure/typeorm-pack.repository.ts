@@ -48,6 +48,15 @@ export class TypeOrmPackRepository implements PackRepositoryPort {
     return records;
   }
 
+  async packProductIds(ctx: OperationContext, scope: StoreScope): Promise<readonly string[]> {
+    const rows = await this.packs.find(requestScope(ctx, scope), {
+      select: { productId: true },
+      where: inStore(scope),
+      order: { id: 'ASC' },
+    });
+    return rows.map((row) => String(row.productId));
+  }
+
   async save(ctx: OperationContext, scope: StoreScope, pack: PackSave): Promise<PackRecord> {
     const tenant = requestScope(ctx, scope);
     // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number

@@ -1,5 +1,10 @@
 import { CatalogProductCommands } from '@cod/plugin-catalog';
-import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import {
+  BusinessStoreDirectory,
+  type SnowflakeIdGeneratorPort,
+  SNOWFLAKE_ID_GENERATOR,
+  TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { GetPackService } from '../application/get-pack.service';
 import { PackPricesService } from '../application/pack-prices.service';
@@ -22,6 +27,7 @@ import type { TransactionPort } from '../domain/ports/transaction.port';
 import { CatalogProductsAdapter } from './catalog-products.adapter';
 import { OtelPackSignals } from './pack-signals';
 import { PackContentsReader } from './pack-contents.reader';
+import { PackOptionsConvergeService } from './pack-options-converge.service';
 import { PackRecomputeConsumer } from './pack-recompute.consumer';
 import { PackUnitPriceResolver } from './pack-unit-price.resolver';
 import { PgPackLock } from './pg-pack-lock';
@@ -66,6 +72,16 @@ export const PACK_PROVIDERS: Provider[] = [
     useFactory: (commands: CatalogProductCommands, recomputing: RecomputePacksService) =>
       new PackRecomputeConsumer(commands, recomputing),
     inject: [CatalogProductCommands, RecomputePacksService],
+  },
+  {
+    provide: PackOptionsConvergeService,
+    useFactory: (
+      directory: BusinessStoreDirectory,
+      commands: CatalogProductCommands,
+      packs: PackRepositoryPort,
+      recomputing: RecomputePacksService,
+    ) => new PackOptionsConvergeService(directory, commands, packs, recomputing),
+    inject: [BusinessStoreDirectory, CatalogProductCommands, PACK_REPOSITORY, RecomputePacksService],
   },
   PackUnitPriceResolver,
   PackContentsReader,
