@@ -84,6 +84,10 @@ column is gone; never roll back across one. If the image for `<previous-sha>` is
 - A failed hook leaves the old version serving. Read the hook output in the workflow log (it never prints env), fix
   forward, deploy again. Never edit the `migrations` table by hand.
 - A long data migration goes in a worker job, not in a schema migration (deploys wait on the hook).
+- While a deploy rolls out, both versions run on the same data and queues ([ADR 0016 §5](../adr/0016-data-lifecycle-outbox-partitioning.md)):
+  - **A new event field or value takes two releases:** first one whose workers accept it, then one that sends it.
+  - **A new table or column:** first the release that adds and writes it, then the backfill, by a worker after the
+    rollout (the old version may have written rows without it meanwhile), and last the release that reads it.
 - `pg_stat_statements` must exist for the slow-query report: `scripts/ops/slow-queries.sh --ensure` (idempotent).
 
 ## Rebuild the server

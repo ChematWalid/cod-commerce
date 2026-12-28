@@ -29,6 +29,7 @@ import { POLL_PROVIDERS } from './infrastructure/polling/poll.providers';
 import { carrierPollTickTask } from './infrastructure/polling/poll-tick.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { TRACKING_LIST_PROVIDERS } from './infrastructure/tracking-list.providers';
+import { ParcelEndBackfill, parcelEndBackfillTask } from './infrastructure/parcel-end-backfill';
 import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap';
 import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
 
@@ -36,7 +37,7 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
 
 /** Registers tracking's scheduled tasks once, replacing earlier registrations of the same ids. */
 export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVendureConfig {
-  const own = [lateParcelTask, labelExpiryTask, carrierPollTickTask];
+  const own = [lateParcelTask, labelExpiryTask, carrierPollTickTask, parcelEndBackfillTask];
   const others = config.schedulerOptions.tasks.filter((task) => !own.some(({ id }) => id === task.id));
   config.schedulerOptions.tasks = [...others, ...own];
   return config;
@@ -66,6 +67,7 @@ export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVen
     ...TRACKING_LIST_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
     ...LATE_SCAN_PROVIDERS,
+    ParcelEndBackfill,
     ...POLL_PROVIDERS,
     ...LABEL_PROVIDERS,
     ExportCarrierNamesRegistration,

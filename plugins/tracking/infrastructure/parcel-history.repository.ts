@@ -7,12 +7,13 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ParcelHistory, ParcelHistoryRow, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import type { HeardOfParcel } from '../domain/ports/parcel-ends.port';
 import { ParcelEventKeyEntity } from './parcel-event-key.entity';
 import { ParcelEventEntity } from './parcel-event.entity';
 
 /** A parcel's history and the keys already applied, through `TenantRepository` (ADR 0002). */
 @Injectable()
-export class ParcelHistoryRepository implements ParcelHistory {
+export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
   private readonly events: TenantRepository<ParcelEventEntity>;
   private readonly keys: TenantRepository<ParcelEventKeyEntity>;
 
@@ -35,6 +36,11 @@ export class ParcelHistoryRepository implements ParcelHistory {
   async of(scope: TenantScope, parcelId: string): Promise<ParcelHistoryRow[]> {
     const rows = await this.events.find(scope, { where: { parcelId }, order: { occurredAt: 'ASC', id: 'ASC' } });
     // The entity's columns are the row's fields; `storeId` is set on every insert.
+    return rows as ParcelHistoryRow[];
+  }
+
+  async inOrderHeard(scope: TenantScope, parcelId: string): Promise<ParcelHistoryRow[]> {
+    const rows = await this.events.find(scope, { where: { parcelId }, order: { recordedAt: 'ASC', id: 'ASC' } });
     return rows as ParcelHistoryRow[];
   }
 

@@ -19,6 +19,12 @@ interface ShelfLoan {
   readonly units: number;
 }
 
+export interface LockedSale {
+  readonly order: Order;
+  readonly variants: ReadonlyMap<string, ProductVariant>;
+  readonly isAtCarrier: boolean;
+}
+
 @Injectable()
 export class OrderStockHold {
   constructor(
@@ -34,11 +40,9 @@ export class OrderStockHold {
 
   async sellHeld<T>(
     ctx: RequestContext,
-    order: Order,
-    isAtCarrier: boolean,
+    { order, variants, isAtCarrier }: LockedSale,
     sell: () => Promise<T>,
   ): Promise<T | 'stockShort'> {
-    const variants = await this.lock(ctx, order);
     const unheld = await this.unheldLinesOf(ctx, order);
     const shortages = await this.saleable.shortagesOf(ctx, { order, unheld: { lines: unheld }, variants });
     const mayOversell = isAtCarrier || shortages.every(({ takesOrdersWhenOut }) => takesOrdersWhenOut);

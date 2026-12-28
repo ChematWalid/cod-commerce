@@ -137,11 +137,19 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
     // One at a time: a rejection nobody awaits yet fails the whole run.
     const malformed = [
       () => kit.tell('order.returned', codOrderId, { at: 'yesterday' }),
-      () => kit.tell('parcel.status_changed', codOrderId, { to: 'lost' }),
+      () => kit.tell('parcel.status_changed', codOrderId, { to: 'gone' }),
     ];
 
     // Assert
     for (const deliver of malformed) await expect(deliver()).rejects.toBeInstanceOf(OutboxParkError);
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+  });
+
+  it('opens no return for a lost parcel, and does not park it', async () => {
+    const { codOrderId } = await kit.confirmed();
+
+    await kit.tell('parcel.status_changed', codOrderId, { to: 'lost' });
+
     expect(await kit.returnsOf(codOrderId)).toEqual([]);
   });
 

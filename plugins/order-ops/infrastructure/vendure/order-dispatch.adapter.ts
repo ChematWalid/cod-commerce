@@ -226,11 +226,12 @@ export class VendureOrderDispatch implements OrderDispatchPort {
 
   private async openFor(target: DispatchTarget, held: Order, atCarrier: boolean): Promise<DispatchOpening> {
     const { onStore, orderId } = target;
+    const variants = await this.stock.lock(onStore, held);
     const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
     const whole = await this.wholeOf(target, held, live);
     if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
     if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    const sold = await this.stock.sellHeld(onStore, held, atCarrier, async () => {
+    const sold = await this.stock.sellHeld(onStore, { order: held, variants, isAtCarrier: atCarrier }, async () => {
       const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
       if (isGraphQlErrorResult(result)) throw refusedBy('open', orderId, result);
       return result;
