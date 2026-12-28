@@ -85,9 +85,10 @@ export class IdempotencyKeyReusedError extends DomainError {
 export class ShipmentOpenError extends DomainError {
   readonly code: string;
 
-  constructor(readonly shipment: Pick<OpenShipment, 'orderNumber' | 'isBeingSent'>) {
+  constructor(readonly shipment: Pick<OpenShipment, 'orderNumber' | 'isBeingSent' | 'isInDoubt'>) {
     super('An order of the variant has a shipment nobody has answered for');
-    this.code = shipment.isBeingSent ? C.ORDER_BEING_SENT : C.SHIPMENT_UNFINISHED;
+    const unanswered = shipment.isInDoubt ? C.ORDER_IN_DOUBT : C.SHIPMENT_UNFINISHED;
+    this.code = shipment.isBeingSent ? C.ORDER_BEING_SENT : unanswered;
   }
 }
 

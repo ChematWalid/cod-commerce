@@ -1,3 +1,4 @@
+import { parcelUnsettledSql } from '@cod/plugin-carriers';
 import { Injectable } from '@nestjs/common';
 import { FulfillmentLine, TransactionalConnection } from '@vendure/core';
 import type { OpenShipment } from '../domain/open-shipment';
@@ -7,7 +8,9 @@ import { contextOf } from './scope-context';
 const OPEN_SHIPMENTS_SQL = `
   SELECT DISTINCT o.id AS "id", o.id::text AS "codOrderId", o."orderNumber",
     EXISTS (SELECT 1 FROM parcel p
-      WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND p.state = 'dispatching') AS "isBeingSent"
+      WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND p.state = 'dispatching') AS "isBeingSent",
+    EXISTS (SELECT 1 FROM parcel p
+      WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND ${parcelUnsettledSql('p')}) AS "isInDoubt"
   FROM order_line line
   JOIN order_line_reference sent ON sent."orderLineId" = line.id
   JOIN fulfillment f ON f.id = sent."fulfillmentId" AND f.state = 'Pending'
@@ -23,6 +26,11 @@ export class OpenShipmentsQuery implements OpenShipments {
     const rows = await this.connection
       .getRepository(contextOf(scope), FulfillmentLine)
       .query<OpenShipment[]>(OPEN_SHIPMENTS_SQL, [variantIds, scope.businessId, storeId]);
-    return rows.map(({ codOrderId, orderNumber, isBeingSent }) => ({ codOrderId, orderNumber, isBeingSent }));
+    return rows.map(({ codOrderId, orderNumber, isBeingSent, isInDoubt }) => ({
+      codOrderId,
+      orderNumber,
+      isBeingSent,
+      isInDoubt,
+    }));
   }
 }

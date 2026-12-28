@@ -11,6 +11,7 @@
     "inventory-idempotency-key-required": "This form expired. Reload the page and try again.",
     "inventory-idempotency-key-reused": "This form was already used for another change. Reload the page and try again.",
     "inventory-order-being-sent": "{order} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order.",
+    "inventory-order-in-doubt": "{order} has a parcel the delivery company did not confirm: it may have it. Open the order and answer whether the parcel was sent, then count.",
     "inventory-shipment-unfinished": "{order} has an unfinished shipment. Contact support.",
     "inventory-total-too-large": "That is more units than can be counted.",
     "inventory-sheet-not-found": "This file was not found. It may have been applied already, or have expired. Upload it again.",
