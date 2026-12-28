@@ -1,3 +1,5 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
+
 const WRITE_TIMEOUT_MS = 30_000;
 const NO_CONTENT = 204;
 
@@ -5,6 +7,7 @@ export interface ApiRequestOptions {
   readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   readonly params?: Readonly<Record<string, string>>;
   readonly body?: object;
+  readonly idempotencyKey?: string;
 }
 
 export interface ApiTransport {
@@ -19,23 +22,24 @@ async function codeOf(response: Response): Promise<string | undefined> {
   return typeof code === 'string' ? code : undefined;
 }
 
-function headersOf(token: string | null, method: string): Record<string, string> {
+function headersOf(token: string | null, method: string, idempotencyKey: string | undefined): Record<string, string> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (token !== null) headers['vendure-token'] = token;
   if (method !== 'GET') headers['content-type'] = 'application/json';
+  if (idempotencyKey !== undefined) headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
   return headers;
 }
 
 export async function sendApiRequest<T>(
   { baseUrl, token, toError }: ApiTransport,
   path: string,
-  { method = 'GET', params = {}, body }: ApiRequestOptions = {},
+  { method = 'GET', params = {}, body, idempotencyKey }: ApiRequestOptions = {},
 ): Promise<T> {
   const query = new URLSearchParams(params).toString();
   const response = await fetch(`${baseUrl}${path}${query === '' ? '' : `?${query}`}`, {
     method,
     credentials: 'include',
-    headers: headersOf(token, method),
+    headers: headersOf(token, method, idempotencyKey),
     body: body === undefined ? null : JSON.stringify(body),
     signal: method === 'GET' ? null : AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });

@@ -47,6 +47,14 @@ describe('a dashboard REST request', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('sends the idempotency key of a write that has one', async () => {
+    const call = answer(201, '{}');
+
+    await sendApiRequest(transport, '/things', { method: 'POST', idempotencyKey: 'key-1' });
+
+    expect(call()[1].headers).toMatchObject({ 'idempotency-key': 'key-1' });
+  });
+
   it('sends a delete and reads an empty answer as nothing', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
     vi.stubGlobal('fetch', fetchMock);
