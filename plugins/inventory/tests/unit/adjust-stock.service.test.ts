@@ -99,6 +99,14 @@ describe('adjusting stock', () => {
     expect(world.activities.at(-1)).toMatchObject({ action: A.STOCK_ADJUSTED, reason: 'stock_count' });
   });
 
+  it('tells the storefront of a stop, which no movement does', async () => {
+    world.changedProducts.length = 0;
+
+    await world.stop(itemId);
+
+    expect(world.changedProducts).toEqual([`1${variantId}`]);
+  });
+
   it('finds no item under an unknown id', async () => {
     await expect(world.stop('1')).rejects.toBeInstanceOf(StockItemNotFoundError);
   });

@@ -66,4 +66,5 @@ export const E2E_PORTS = {
   p6SimulatorIsolation: 3096,
   p6OneStockLocation: 3097,
   p6InventoryIsolation: 3098,
+  p6SoldOutProjection: 3099,
 } as const;

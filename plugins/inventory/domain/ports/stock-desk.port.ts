@@ -1,7 +1,7 @@
 import type { ActivityAction, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
 import type { OpenShipment } from '../open-shipment';
-import type { Shelf } from './movement-recorder.port';
+import type { Shelf, StorefrontNews } from './movement-recorder.port';
 
 export interface StockCaller {
   readonly scope: TenantScope;
@@ -96,4 +96,5 @@ export interface StockDeskPorts {
   readonly shipments: OpenShipments;
   readonly visibleOrders: VisibleOrders;
   readonly requests: StockRequests;
+  readonly storefront: StorefrontNews;
 }

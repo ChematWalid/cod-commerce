@@ -84,7 +84,7 @@ export async function moveOrder(app: INestApplicationContext, order: StockOrder,
   if (isGraphQlErrorResult(moved)) throw new Error(`${to} refused: ${moved.transitionError}`);
 }
 
-async function inBusiness<T>(
+export async function inBusiness<T>(
   app: INestApplicationContext,
   business: IntakeBusiness,
   work: (scope: TenantScope) => Promise<T>,

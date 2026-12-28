@@ -1,5 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import type { Movement } from '../movement-types';
+import type { SellableChange } from '../sellable';
 
 export interface ItemRef {
   readonly storeId: string;
@@ -36,7 +37,11 @@ export interface ShelfVariant {
 
 export interface Shelf {
   variantOf(scope: TenantScope, variantId: string): Promise<ShelfVariant | null>;
-  change(scope: TenantScope, variantId: string, change: number): Promise<void>;
+  change(scope: TenantScope, variantId: string, change: number): Promise<SellableChange>;
+}
+
+export interface StorefrontNews {
+  changed(scope: TenantScope, storeId: string, productId: string): Promise<void>;
 }
 
 export interface StockItems {
@@ -56,6 +61,7 @@ export interface MovementEvents {
 export interface MovementRecorderPorts {
   readonly shelf: Shelf;
   readonly items: StockItems;
+  readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;
   readonly events: MovementEvents;
   readonly signals: MovementEvents;
