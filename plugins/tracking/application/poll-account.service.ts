@@ -1,6 +1,7 @@
 import type { ParcelStatusEvent, TenantScope } from '@cod/shared';
 import {
   backoffOf,
+  checksEndBefore,
   nextCheckOf,
   pauseOf,
   POLL_BATCH_PARCELS,
@@ -78,8 +79,20 @@ export class PollAccountService<Parcel extends PolledParcel> {
 
   private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
     const now = this.ports.now();
-    const due = { now, until: new Date(now.getTime() + POLL_CLAIM_MS), limit };
-    return this.ports.transactions.run(scope, (tx) => this.ports.parcels.claimDue(tx, accountId, due));
+    const { parcels } = this.ports;
+    return this.ports.transactions.run(scope, async (tx) => {
+      const until = new Date(now.getTime() + POLL_CLAIM_MS);
+      const checks = { now, limit, endedSince: checksEndBefore(now) };
+      const over = await parcels.endedBefore(tx, accountId, checks);
+      if (over.length > 0) {
+        await parcels.updateAll(
+          tx,
+          over.map(({ id }) => id),
+          { checksStoppedAt: now },
+        );
+      }
+      return parcels.claimDue(tx, accountId, { ...checks, until });
+    });
   }
 
   private async check(question: Question<Parcel>): Promise<PollAnswer['kind']> {

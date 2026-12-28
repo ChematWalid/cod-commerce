@@ -9,6 +9,7 @@ import {
   DomainError,
   OUTBOX_TOPICS,
   PARCEL_STATES,
+  CARRIER_TRACKING_STATUSES,
   TRACKING_STATUSES,
   carrierAccountCreateSchema,
   carrierAccountUpdateSchema,
@@ -42,7 +43,7 @@ const emptyResult = {
 describe('carrier vocabularies', () => {
   it('keeps parcel states and tracking statuses apart (D5108)', () => {
     expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed', 'undispatched']);
-    expect(TRACKING_STATUSES).toEqual([
+    expect(CARRIER_TRACKING_STATUSES).toEqual([
       'awaiting-validation',
       'to-desk',
       'in-desk',
@@ -55,6 +56,10 @@ describe('carrier vocabularies', () => {
       'delivered',
       'returned',
     ]);
+  });
+
+  it('knows a lost parcel as a stage no carrier may report (D6124)', () => {
+    expect(TRACKING_STATUSES).toEqual([...CARRIER_TRACKING_STATUSES, 'lost']);
   });
 
   it('registers the topic and the job kind', () => {

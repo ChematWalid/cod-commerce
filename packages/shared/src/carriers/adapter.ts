@@ -1,5 +1,5 @@
 import type { DeliveryType } from '../storefront/checkout-constants';
-import type { TrackingStatus } from '../statuses/tracking-statuses';
+import type { CarrierTrackingStatus } from '../statuses/tracking-statuses';
 import type { WilayaCode } from '../wilayas/wilayas';
 import type { CarrierRejection } from './dispatch';
 import type { CarrierField } from './fields';
@@ -88,7 +88,7 @@ export interface ParcelStatusEvent {
    * Null for a carrier status we do not map; `rawStatus` still says what it was. A carrier's own "cancelled" is null
    * too, never `returned`: no goods came back.
    */
-  readonly status: TrackingStatus | null;
+  readonly status: CarrierTrackingStatus | null;
   /** Empty when the event tells no stage: a courier's remark in `note`, or a parcel the carrier does not know. */
   readonly rawStatus: string;
   /** ISO 8601 with offset. */

@@ -129,6 +129,22 @@ describe('order-ops transition guard', () => {
     expect(refusal).toBe(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
   });
 
+  it.each(['Delivered', 'Returned'] as const)(
+    'takes a %s order back to Shipped only for the correction of its parcel',
+    async (from) => {
+      const { transitions } = fakes();
+      const actor = { orderId: '42', actorKind: 'staff', actorId: 7 } as const;
+      const ask = () => transitions.refusalOf(from, 'Shipped', dataOf(2));
+
+      expect(await ask()).toBe(ORDER_OPS_ERROR_CODES.ORDER_ENDED);
+      expect(await withOrderOpsAction(actor, ask)).toBe(ORDER_OPS_ERROR_CODES.ORDER_ENDED);
+      expect(await withOrderOpsAction({ ...actor, orderId: '41', reopensEnded: true }, ask)).toBe(
+        ORDER_OPS_ERROR_CODES.ORDER_ENDED,
+      );
+      expect(await withOrderOpsAction({ ...actor, reopensEnded: true }, ask)).toBeUndefined();
+    },
+  );
+
   it('lets a cancel through once every fulfilment is cancelled', async () => {
     // Arrange
     const { transitions } = fakes(true, ['Cancelled']);
@@ -273,14 +289,11 @@ describe('order-ops transition effects', () => {
   });
 
   it('lets a failing record reject, so Vendure rolls the transition back', async () => {
-    // Arrange
     const { transitions, recorder } = fakes();
     recorder.record.mockRejectedValue(new Error('outbox down'));
 
-    // Act
     const attempt = transitions.afterMove('Pending', 'Confirmed', dataOf(1));
 
-    // Assert
     await expect(attempt).rejects.toThrow('outbox down');
   });
 });

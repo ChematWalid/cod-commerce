@@ -105,36 +105,56 @@ describe('the return tables', () => {
     expect(outcomes).toEqual([undefined, undefined, UNIQUE, undefined]);
   });
 
+  it('holds a new return beside one that was reversed, which keeps who processed it', async () => {
+    const [order, exchange] = [await anOrder(), await anOrder()];
+    const reversed = { ...processed, state: 'reversed' } as const;
+
+    const outcomes = [
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...processed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'exchange', exchangeOrderId: exchange })),
+      await refusalOf(insertRecord(order, planned(exchange))),
+      await refusalOf(insertRecord(order, { ...reversed, processedById: null })),
+      await refusalOf(insertRecord(order, { ...reversed, processedAt: null })),
+    ];
+
+    expect(outcomes).toEqual([...Array<undefined>(4).fill(undefined), CHECK, CHECK]);
+  });
+
   it('plans one return per exchange, whatever became of it', async () => {
-    // Arrange
     const exchange = await anOrder();
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(await anOrder(), { ...planned(exchange), state: 'void' })),
       await refusalOf(insertRecord(await anOrder(), planned(exchange))),
     ];
 
-    // Assert
     expect(outcomes).toEqual([undefined, UNIQUE]);
   });
 
-  it('names another order exactly on an exchange, and a conflict only once that is void (R19)', async () => {
-    // Arrange
+  it('names another order exactly on an exchange', async () => {
     const [order, exchange] = [await anOrder(), await anOrder()];
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, { kind: 'exchange' })),
       await refusalOf(insertRecord(order, { exchangeOrderId: exchange })),
       await refusalOf(insertRecord(order, planned(order))),
       await refusalOf(insertRecord(order, { ...planned(exchange), openedAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), conflictAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), state: 'void', conflictAt: AT })),
     ];
 
-    // Assert
-    expect(outcomes).toEqual([...Array<string>(5).fill(CHECK), undefined]);
+    expect(outcomes).toEqual(Array(4).fill(CHECK));
+  });
+
+  it.each<[string, RowChange<ReturnRecordEntity>, string | undefined]>([
+    ['void', { state: 'void' }, undefined],
+    ['planned', {}, undefined],
+    ['open', { state: 'open', openedAt: AT }, undefined],
+    ['processed', { ...processed, openedAt: AT }, CHECK],
+    ['reversed', { ...processed, state: 'reversed', openedAt: AT }, CHECK],
+  ])('marks a conflict on an exchange that brought nothing back yet: %s (R19, D6134)', async (_state, row, refusal) => {
+    const conflicted = { ...planned(await anOrder()), ...row, conflictAt: AT };
+
+    expect(await refusalOf(insertRecord(await anOrder(), conflicted))).toBe(refusal);
   });
 
   it("refuses an exchange order of another store, another business or nobody's", async () => {
@@ -230,15 +250,8 @@ describe('the return tables', () => {
     const scope = await kit.scopeOf(fixtures.a);
     const [first, second] = fixtures.a.stores;
     const returnId = await aRecord();
-    const line = {
-      storeId: first.id,
-      returnId,
-      productId: '3',
-      variantId: '7',
-      restockQty: 2,
-      damagedQty: 1,
-      missingQty: 0,
-    };
+    const units = { restockQty: 2, damagedQty: 1, missingQty: 0 };
+    const line = { storeId: first.id, returnId, productId: '3', variantId: '7', ...units };
     const insert = (change: RowChange<ReturnRecordLineEntity>): Promise<unknown> =>
       refusalOf(tables().lines.insert(scope, { ...line, id: newId(), ...change }));
 

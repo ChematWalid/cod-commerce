@@ -1,4 +1,4 @@
-import type { ParcelEventOutcome, ParcelEventSource } from '@cod/shared';
+import type { CorrectedParcelEnd, ParcelEnd, ParcelEventOutcome, ParcelEventSource } from '@cod/shared';
 import type { ActionEnd } from './parcel-actions.port';
 
 /** One event being applied, as the signals name it: ids and codes only. */
@@ -14,6 +14,18 @@ export interface ParcelEventSignals {
 
 export interface ParcelEndSignals {
   endFromHistory(parcel: Omit<AppliedEventRef, 'source'>, outcome: 'recorded' | 'unknown'): void;
+}
+
+export interface EndCorrectionSignals {
+  endCorrected(parcel: AppliedEventRef & { readonly from: ParcelEnd; readonly to: CorrectedParcelEnd }): void;
+}
+
+export interface LossSignals {
+  markedLost(): void;
+}
+
+export interface ReopenSignals {
+  orderNotReopened(order: { readonly businessId: string; readonly codOrderId: string }): void;
 }
 
 export interface UndispatchSignals {

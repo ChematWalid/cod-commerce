@@ -14,5 +14,16 @@ export function endFromHistory(
   if (ending === undefined) return null;
   const { occurredAt: endedAt, source, rawStatus, actorId } = ending;
   const stageBefore = stages[position - 1]?.status ?? STAGE_AT_DISPATCH;
-  return { parcelId: id, storeId, codOrderId, end: trackingStatus, endedAt, source, rawStatus, actorId, stageBefore };
+  return {
+    parcelId: id,
+    storeId,
+    codOrderId,
+    end: trackingStatus,
+    endedAt,
+    source,
+    rawStatus,
+    actorId,
+    reason: null,
+    stageBefore,
+  };
 }

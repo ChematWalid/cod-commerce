@@ -54,6 +54,11 @@ describe('the deliveries export rows', () => {
     expect(templateColumnsOf('cash-reconciliation')).not.toContain('customerName');
   });
 
+  it.each(['delivered', 'returned', 'lost'])('counts no days at a stage once the parcel is %s', (trackingStatus) => {
+    expect(cellsFor('follow-up', { trackingStatus })).toContain('');
+    expect(cellsFor('follow-up', { trackingStatus })).not.toContain(3);
+  });
+
   it('awaits no payment for an exchange whose courier collected nothing', () => {
     const exchange = { ...sourceOf(1), collect: 0, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
 

@@ -7,6 +7,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { InventoryController } from './api/inventory.controller';
@@ -14,6 +15,7 @@ import { InventoryTranslations } from './api/inventory-translations';
 import { LocationsController } from './api/locations/locations.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
+import { CORRECTED_STOCK_PROVIDERS } from './infrastructure/corrected-stock.providers';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
 import { LOCATION_PROVIDERS } from './infrastructure/locations/location.providers';
@@ -33,6 +35,7 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     OrderIntakePlugin,
     OrderOpsPlugin,
     CarriersPlugin,
+    TrackingPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
   ],
@@ -46,6 +49,7 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     ...ORDER_STOCK_PROVIDERS,
     ...RETURN_STOCK_PROVIDERS,
     ...LOCATION_PROVIDERS,
+    ...CORRECTED_STOCK_PROVIDERS,
     SoldOutWatcher,
   ],
   exports: INVENTORY_READERS,

@@ -91,7 +91,7 @@ describe('OrderSettingsService', () => {
     const read = await service.get(A);
 
     // Assert
-    expect(read).toEqual({ requireCancelReason: false, useLabelStatuses: false });
+    expect(read).toEqual({ requireCancelReason: false, useLabelStatuses: false, carrierSilenceDays: null });
   });
 
   it('saves a change with its changed fields and writes nothing for the same settings', async () => {
@@ -100,8 +100,10 @@ describe('OrderSettingsService', () => {
     await service.put(A, { requireCancelReason: true, useLabelStatuses: false });
 
     // Assert
-    expect(saved).toEqual({ requireCancelReason: true, useLabelStatuses: false });
-    expect(await service.get(B)).toEqual({ requireCancelReason: false, useLabelStatuses: false });
+    expect(saved).toEqual({ requireCancelReason: true, useLabelStatuses: false, carrierSilenceDays: null });
+    expect(await service.get(B)).toEqual({
+      ...{ requireCancelReason: false, useLabelStatuses: false, carrierSilenceDays: null },
+    });
     expect(settings.saves).toBe(1);
     expect(activity.recorded).toEqual([
       {

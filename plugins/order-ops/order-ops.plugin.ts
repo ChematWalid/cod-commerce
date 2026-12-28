@@ -67,6 +67,7 @@ import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
 import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { ExportCarrierNames } from './infrastructure/export-carrier-names';
+import { CarrierSilence } from './infrastructure/carrier-silence';
 import { LabelStatuses } from './infrastructure/label-statuses';
 import { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
@@ -180,9 +181,11 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
     LabelStatuses,
+    CarrierSilence,
   ],
   exports: [
     LabelStatuses,
+    CarrierSilence,
     OrderExports,
     ExportCarrierNames,
     PRE_CONFIRM_CHECKS,

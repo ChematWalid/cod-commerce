@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE, dateTimeOf, type OrderExportRow } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dateTimeOf, PARCEL_ENDS, type OrderExportRow } from '@cod/shared';
 import {
   type DeliveryFacts,
   type ExportColumnKey,
@@ -14,7 +14,7 @@ const timeOf = (at: Date | null | undefined): string => (at ? dateTimeOf(at, BUS
 /** Whole days the parcel has been at its stage; none once it is over. */
 function daysInStageOf({ tracking }: OrderExportSource, now: Date): OrderExportCell {
   const since = tracking?.trackingStatusSince ?? tracking?.dispatchedAt;
-  const isOver = tracking?.trackingStatus === 'delivered' || tracking?.trackingStatus === 'returned';
+  const isOver = PARCEL_ENDS.some((end) => end === tracking?.trackingStatus);
   return since && !isOver ? Math.floor((now.getTime() - since.getTime()) / DAY_MS) : '';
 }
 

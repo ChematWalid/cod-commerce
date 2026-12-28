@@ -24,15 +24,19 @@ import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
-import type { TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
+import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
 import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelHistoryRepository } from './parcel-history.repository';
+import { ShownEnds } from './shown-ends';
 import { trackedRowOf } from './tracked-row';
 
 const PERMISSIONS = { view: 'tracking.view', viewAll: 'tracking.view-all' } as const;
 const ACTIONS: readonly PermissionKey[] = [
   'tracking.update',
   'orders.mark-delivered',
+  'orders.parcels.mark-lost',
+  'orders.parcels.correct-end',
+  'orders.returns.reverse',
   'orders.dispatch',
   'orders.print-labels',
   'tracking.view',
@@ -81,6 +85,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly administrators: AdministratorService,
     private readonly labels: LabelStatuses,
     private readonly reach: ActionReachAdapter,
+    private readonly ended: ShownEnds,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -108,7 +113,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       row: this.rowOf(item, read),
       text: textOf(order),
       check: live === undefined ? null : parcelCheckOf(live),
-      carrierDeletedAt: live?.carrierDeletedAt ?? null,
+      parcel: live ?? null,
       capabilities: carrier ?? NO_CARRIER,
     };
   }
@@ -124,6 +129,10 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return live === undefined ? [] : this.events.of(scope, live.id);
   }
 
+  async ends(ctx: RequestContext, codOrderId: string): Promise<TrackedEnds> {
+    return this.ended.of(ctx, await this.liveOf(scopeOf(ctx), codOrderId));
+  }
+
   async grants(ctx: RequestContext, { id, storeId }: Parameters<TrackingReads<never>['grants']>[1]) {
     const held = await this.stores.holdings(ctx, ACTIONS);
     const can = (permission: PermissionKey): boolean => held.get(permission)?.has(storeId) ?? false;
@@ -132,6 +141,9 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     return {
       update: can('tracking.update'),
       deliver: can('orders.mark-delivered'),
+      markLost: reached && can('orders.parcels.mark-lost'),
+      correctEnd: reached && can('orders.parcels.correct-end'),
+      reverseReturns: reached && can('orders.returns.reverse'),
       dispatch: reached && can('orders.dispatch'),
       print: reached && can('orders.print-labels'),
       refresh: reached && can('tracking.view'),

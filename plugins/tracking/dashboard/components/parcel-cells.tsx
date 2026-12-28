@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react';
 import { Badge, Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
+import { goneSince } from '../model/parcel-view';
 import { PAYOUT_LABEL_IDS } from '../model/statuses';
 import { StatusBadge, When } from './atoms';
 
@@ -132,7 +133,7 @@ export function StatusCell({ row }: CellProps): ReactNode {
     <div className="grid justify-items-start gap-1">
       {row.trackingStatus !== null && <StatusBadge status={row.trackingStatus} />}
       {row.late && <Badge variant="destructive">{i18n._('tracking.late')}</Badge>}
-      <GoneMark since={row.carrierDeletedAt} />
+      <GoneMark since={goneSince(row)} />
       {row.rawTrackingStatus !== null && (
         <bdi className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{row.rawTrackingStatus}</bdi>
       )}

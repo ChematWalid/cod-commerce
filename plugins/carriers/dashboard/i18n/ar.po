@@ -592,6 +592,10 @@ msgid "carriers.tracking-delivered"
 msgstr "تم التوصيل"
 
 #. js-lingui-explicit-id
+msgid "carriers.tracking-lost"
+msgstr "مفقود"
+
+#. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "مُرجع"
 

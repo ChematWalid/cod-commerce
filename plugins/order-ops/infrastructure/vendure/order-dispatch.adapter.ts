@@ -7,7 +7,6 @@ import {
   isGraphQlErrorResult,
   Order,
   OrderService,
-  PaymentService,
   type RequestContext,
   TransactionalConnection,
 } from '@vendure/core';
@@ -23,6 +22,7 @@ import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 import { fulfilmentInputOf } from './fulfilment-input';
 import { withOrderOpsAction } from './order-ops-action.context';
+import { OrderCash } from './order-cash';
 import { OrderStockHold } from './order-stock-hold';
 import { lockOrderRow, reopenAsShipped, setTrackingCode } from './vendure-order-rows';
 
@@ -50,7 +50,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly fulfilments: FulfillmentService,
     private readonly stock: OrderStockHold,
     private readonly connection: TransactionalConnection,
-    private readonly payments: PaymentService,
+    private readonly cash: OrderCash,
   ) {}
 
   async lock(scope: TenantScope, order: DispatchOrder): Promise<void> {
@@ -110,7 +110,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const live = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
     if (live === null) return 'left';
     return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
-      await this.shipConfirmed(target, live);
+      await this.shipWhole(target, live);
       return this.deliverHeld(target, held);
     });
   }
@@ -123,9 +123,22 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const unshipped = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
     if (held.state !== 'Shipped' && unshipped === null) return 'left';
     await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
-      if (unshipped !== null) await this.shipConfirmed(target, unshipped);
+      if (unshipped !== null) await this.shipWhole(target, unshipped);
       await this.moveOrder(target, 'Returned');
       await this.closePayments(target, 'cancel');
+    });
+    return 'moved';
+  }
+
+  async reopenEnded(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
+    const target = await this.targetOf(scope, move);
+    await this.lockOrder(target);
+    const held = await this.orderOf(target);
+    const live = held.state === 'Delivered' || held.state === 'Returned' ? await this.wholeLiveOf(target, held) : null;
+    if (live === null) return 'left';
+    await withOrderOpsAction({ orderId: target.orderId, ...move.actor, reopensEnded: true }, async () => {
+      await this.shipWhole(target, live);
+      await this.cash.expectAgain(target.onStore, await this.orderOf(target));
     });
     return 'moved';
   }
@@ -152,7 +165,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     return result;
   }
 
-  private async shipConfirmed(target: DispatchTarget, live: readonly Fulfillment[]): Promise<void> {
+  private async shipWhole(target: DispatchTarget, live: readonly Fulfillment[]): Promise<void> {
     for (const { id } of live) await reopenAsShipped(this.connection, target.onStore, id);
     await this.moveOrder(target, 'Shipped');
   }
@@ -213,15 +226,8 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to move order ${orderId} to ${to}`);
   }
 
-  /** The cash on delivery is collected, or never will be (ADR 0009 §4). */
-  private async closePayments({ onStore, orderId }: DispatchTarget, how: 'settle' | 'cancel'): Promise<void> {
-    for (const payment of await this.orders.getOrderPayments(onStore, orderId)) {
-      if (payment.state !== 'Authorized') continue;
-      const result = await (how === 'settle'
-        ? this.payments.settlePayment(onStore, payment.id)
-        : this.payments.cancelPayment(onStore, payment.id));
-      if (isGraphQlErrorResult(result)) throw new Error(`Vendure refused to ${how} the payment of order ${orderId}`);
-    }
+  private closePayments({ onStore, orderId }: DispatchTarget, how: 'settle' | 'cancel'): Promise<void> {
+    return this.cash.close(onStore, orderId, how);
   }
 
   private async openFor(target: DispatchTarget, held: Order, atCarrier: boolean): Promise<DispatchOpening> {

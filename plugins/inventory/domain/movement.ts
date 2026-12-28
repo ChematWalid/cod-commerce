@@ -1,4 +1,4 @@
-import { STOCK_ITEM_NAME_MAX, STOCK_TOTAL_MAX, type StockReason } from '@cod/shared';
+import { isCountReason, STOCK_ITEM_NAME_MAX, STOCK_TOTAL_MAX, type StockReason } from '@cod/shared';
 import { DamagedBelowZeroError, MovementNotAllowedError, StockTotalTooLargeError } from './errors';
 import type { Movement, StockBucket, StockDirection } from './movement-types';
 
@@ -16,9 +16,10 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   return_restocked: { shelf: ['in', 'out'] },
   return_damaged: { damaged: ['in'] },
   return_missing: { carrier: ['none'] },
+  return_reversed: { shelf: ['in', 'out', 'none'], damaged: ['out', 'none'], carrier: ['none'] },
   price_change: { shelf: ['none'] },
-  parcel_lost: { shelf: ['out'], carrier: ['out'] },
-  parcel_lost_reversed: { shelf: ['in'], carrier: ['in'] },
+  parcel_lost: { shelf: ['out', 'none'], carrier: ['out'] },
+  parcel_lost_reversed: { shelf: ['in', 'none'], carrier: ['in'] },
   missing_found: { shelf: ['in'] },
   missing_damaged: { damaged: ['in'] },
   missing_written_off: { carrier: ['out'] },
@@ -38,6 +39,11 @@ export function assertMovementAllowed(movement: Movement): void {
     throw new MovementNotAllowedError(movement);
   }
 }
+
+export const countsTheShelf = ({ bucket, reason }: Movement): boolean => bucket === 'shelf' && isCountReason(reason);
+
+export const isMended = ({ bucket, direction, reason }: Movement): boolean =>
+  reason === 'damaged' && bucket === 'damaged' && direction === 'out';
 
 const signedQuantity = ({ direction, quantity }: Movement): number => {
   if (direction === 'none') return 0;

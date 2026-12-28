@@ -11,6 +11,7 @@ import { ORDER_OPS_ERROR_CODES } from '../constants';
 /** How many of a buyer's orders are in one state. */
 export interface StatusCount {
   readonly status: CodOrderState;
+  readonly isLost: boolean;
   readonly count: number;
 }
 
@@ -37,17 +38,17 @@ export function assertHistoryReadable(subject: HistorySubject): void {
   if (subject.isMasked) throw new ClientHistoryRefusedError();
 }
 
-/** The counts of `byStatus` as the API reads them: a partial delivery counts as delivered (ADR 0009 §2). */
 export function clientHistoryOf(
   byStatus: readonly StatusCount[],
   latest: readonly ClientHistoryOrder[],
 ): ClientHistory {
   const countOf = (api: OrderStatus): number =>
     byStatus.filter(({ status }) => apiStatusOf(status) === api).reduce((sum, { count }) => sum + count, 0);
+  const broughtBack = byStatus.filter(({ status, isLost }) => apiStatusOf(status) === 'returned' && !isLost);
   return {
     orders: byStatus.reduce((sum, { count }) => sum + count, 0),
     delivered: countOf('delivered'),
-    returned: countOf('returned'),
+    returned: broughtBack.reduce((sum, { count }) => sum + count, 0),
     cancelled: countOf('canceled'),
     latest: [...latest],
   };

@@ -1,4 +1,5 @@
 import {
+  isParcelEnd,
   type ParcelActionKind,
   type ParcelState,
   TRACKING_ACTION_CODES as A,
@@ -16,7 +17,7 @@ describe('what a parcel can be asked', () => {
   it.each<[ParcelActionKind, readonly TrackingStatus[]]>([
     ['undispatch', ['awaiting-validation', 'to-desk', 'in-desk']],
     ['validate', ['awaiting-validation']],
-    ['refresh', TRACKING_STATUSES.filter((status) => status !== 'delivered' && status !== 'returned')],
+    ['refresh', TRACKING_STATUSES.filter((status) => !isParcelEnd(status))],
   ])('allows %s at its own stages only', (kind, stages) => {
     expect(TRACKING_STATUSES.filter((status) => stageAllows(kind, status))).toEqual(stages);
     expect(stageAllows(kind, null)).toBe(false);
@@ -27,6 +28,7 @@ describe('what a parcel can be asked', () => {
     ['a parcel given up', at('to-desk', 'undispatched'), ABLE, C.NOT_FOUND],
     ['one still being sent', at(null, 'dispatching'), ABLE, C.PARCEL_BUSY],
     ['a delivered one', at('delivered'), ABLE, C.PARCEL_FINISHED],
+    ['a lost one', at('lost'), ABLE, C.PARCEL_FINISHED],
     ['a carrier that cannot', at('to-desk'), { ...ABLE, undispatch: false }, A.NOT_SUPPORTED],
     ['a carrier account that is gone', at('to-desk'), undefined, A.NOT_SUPPORTED],
     ['one on its way', at('in-transit'), ABLE, A.STAGE_NOT_ELIGIBLE],

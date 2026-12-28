@@ -1,15 +1,20 @@
 import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
+import { type CorrectedParcelEnd, TRACKING_ROUTES } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, expect, vi } from 'vitest';
+import { pathOf } from '../../../carriers/tests/integration/carriers-kit';
 import type { ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { consumerKit } from '../../../returns/tests/integration/consumer-kit';
 import { processKit } from '../../../returns/tests/integration/process-kit';
 import { returnsKit } from '../../../returns/tests/integration/returns-kit';
-import { INVENTORY_RETURNS_CONSUMER, ReturnProcessedConsumer } from '../../infrastructure/return-processed.consumer';
+import type { RETURN_EVENT_TOPICS } from '../../domain/constants';
+import { INVENTORY_RETURNS_CONSUMER, ReturnEventsConsumer } from '../../infrastructure/return-events.consumer';
 import type { orderStockKit } from './order-stock-kit';
 import { stockKit } from './stock-kit';
+
+type ReturnTopic = (typeof RETURN_EVENT_TOPICS)[number];
 
 export interface Arrived {
   readonly arrived: number;
@@ -26,11 +31,11 @@ export function returnStockKit(
   const processing = processKit(dispatching);
   const { takenOver } = takeoverKit(suite, dispatching);
   consumerKit(suite, dispatching);
-  let handle: ReturnProcessedConsumer['handle'];
+  let handle: ReturnEventsConsumer['handle'];
   let deliveries = 0;
 
   beforeAll(() => {
-    const consumer = suite.app.get(ReturnProcessedConsumer);
+    const consumer = suite.app.get(ReturnEventsConsumer);
     handle = consumer.handle.bind(consumer);
     vi.spyOn(consumer, 'handle').mockResolvedValue();
   });
@@ -67,14 +72,18 @@ export function returnStockKit(
   };
   const cancelFulfilment = (order: ConfirmedOrder): Promise<void> => returns.moveFulfilment(order, 'Cancelled');
 
-  const tell = (payload: OutboxDelivery['payload'], business: BusinessFixture = kit.a()): Promise<void> => {
+  const tell = (
+    payload: OutboxDelivery['payload'],
+    business: BusinessFixture = kit.a(),
+    topic: ReturnTopic = 'return.processed',
+  ): Promise<void> => {
     const outboxId = String((deliveries += 1));
     const delivery: OutboxDelivery = {
       outboxId,
       createdAt: new Date().toISOString(),
       businessId: business.businessId,
       storeId: null,
-      topic: 'return.processed',
+      topic,
       aggregateId: null,
       payload,
       consumer: INVENTORY_RETURNS_CONSUMER,
@@ -87,6 +96,21 @@ export function returnStockKit(
     (await processing.rawEventsOf(codOrderId)) as OutboxDelivery['payload'][];
   const hearReturns = async (order: ConfirmedOrder, business?: BusinessFixture): Promise<void> => {
     for (const payload of await toldOf(order)) await tell(payload, business);
+  };
+
+  const hearReversals = async ({ codOrderId }: ConfirmedOrder, business?: BusinessFixture): Promise<void> => {
+    const told = await kit.sql<{ payload: OutboxDelivery['payload'] }>(
+      `SELECT payload FROM outbox_event WHERE topic = 'return.reversed' AND "aggregateId" = $1 ORDER BY id`,
+      [codOrderId],
+    );
+    for (const { payload } of told) await tell(payload, business, 'return.reversed');
+  };
+  const correctEnd = async (order: ConfirmedOrder, to: CorrectedParcelEnd, body: object = {}): Promise<void> => {
+    await dispatching.api().asOwner(kit.a());
+    const { endId } = await dispatching.orderRowOf(order);
+    const path = pathOf(TRACKING_ROUTES.correctEnd, order.codOrderId);
+    const answer = await dispatching.api().rest('POST', path, { endId: String(endId), to, ...body });
+    expect(answer.status, answer.text).toBe(201);
   };
 
   const goodsBackOf = ({ codOrderId }: ConfirmedOrder) =>
@@ -110,6 +134,7 @@ export function returnStockKit(
       .map(({ reason, direction, quantity }) => [reason, direction, quantity]);
 
   return {
+    ...{ markLost: returns.markLost, correctEnd, hearReversals },
     ...{ sent, sentAndHeard, process, cameBack, plannedFor, takenOver, tell, toldOf, hearReturns },
     ...{ opened, cancelFulfilment, goodsBackOf, damagedOf, atCarrier, returnMovesOf },
   };

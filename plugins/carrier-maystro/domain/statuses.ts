@@ -1,4 +1,4 @@
-import { type ParcelStatusEvent, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { type ParcelStatusEvent, CARRIER_TRACKING_STATUSES, type CarrierTrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import statusesData from '../data/statuses.json';
 import type { OrderHistory } from './answers';
@@ -10,14 +10,14 @@ export const STATUS_TABLE = z
     z.strictObject({
       code: z.number().int(),
       name: z.string().min(1),
-      status: z.enum(TRACKING_STATUSES).nullable(),
+      status: z.enum(CARRIER_TRACKING_STATUSES).nullable(),
     }),
   )
   .parse(statusesData);
 
 const BY_CODE = new Map(STATUS_TABLE.map((row) => [row.code, row]));
 
-const statusOf = (code: number, wasShipped: boolean): TrackingStatus | null =>
+const statusOf = (code: number, wasShipped: boolean): CarrierTrackingStatus | null =>
   code === ABORTED && wasShipped ? 'returning' : (BY_CODE.get(code)?.status ?? null);
 
 /**

@@ -75,12 +75,14 @@ describe('a delivery that fails is counted under the kind it has', () => {
 });
 
 describe('a return staff could not open is counted', () => {
-  const away = { id: '5', status: 'Confirmed', deliveredAt: null, returnedAt: null, items: [] };
+  const away = { id: '5', status: 'Confirmed', deliveredAt: null, returnedAt: null, lostAt: null, items: [] };
+  const lost = { ...away, status: 'Returned', lostAt: new Date(0) };
 
   it.each([
     ['a fault of the server', fault, FAULT],
     ['an order out of reach', () => Promise.resolve(null), { outcome: 'refused', code: C.NOT_FOUND }],
     ['a refusal thrown after the commit', () => Promise.resolve(away), { outcome: 'refused', code: C.NOT_DELIVERED }],
+    ['an order whose parcel is lost', () => Promise.resolve(lost), { outcome: 'refused', code: C.NOT_DELIVERED }],
   ])('once, for %s', async (_case, find, failure) => {
     const { service, openFailed } = opening(find);
 
@@ -128,8 +130,8 @@ describe('processing by the exchange counts what fails before the return is foun
 });
 
 describe('a lost parcel', () => {
-  it('opens and settles no return, and is not parked', async () => {
-    const returns = { openExchange: vi.fn(), openUndelivered: vi.fn() };
+  it('settles the exchange it carried and opens no return', async () => {
+    const returns = { openExchange: vi.fn(() => Promise.resolve()), openUndelivered: vi.fn() };
     const consumer = new ParcelStatusConsumer(
       {} as OutboxConsumerRegistry,
       returns as unknown as OpenReturnService<RequestContext>,
@@ -140,7 +142,7 @@ describe('a lost parcel', () => {
 
     await consumer.handle({ topic: 'parcel.status_changed', payload } as unknown as OutboxDelivery, SCOPE);
 
-    expect(returns.openExchange).not.toHaveBeenCalled();
+    expect(returns.openExchange).toHaveBeenCalledOnce();
     expect(returns.openUndelivered).not.toHaveBeenCalled();
   });
 });

@@ -100,6 +100,17 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:904']);
   });
 
+  it('recounts the order of a parcel whose recorded end was wrong, whose own state may not move', async () => {
+    const { consumer, calls } = consumerWith();
+    const facts = { orderId: '12', codOrderId: '905', storeId: '3', parcelId: '77', carrierAccountId: '8' };
+    const corrected = { ...facts, endId: '6', from: 'delivered', to: 'on_the_way', source: 'staff' };
+    const times = { endedAt: STATUS.at, recordedAt: STATUS.at };
+
+    await consumer.handle(delivery('parcel.end_corrected', { ...corrected, ...times }, '905'), SCOPE);
+
+    expect(calls).toEqual(['order:905']);
+  });
+
   it.each(['in-transit', 'returned', 'lost'])('recounts nothing for a parcel that is %s', async (to) => {
     // Arrange
     const { consumer, calls, events } = consumerWith();
@@ -124,7 +135,12 @@ describe('customer projection consumer (D4700, D4706)', () => {
     consumer.onModuleInit();
 
     // Assert
-    expect(topics).toEqual(expect.arrayContaining(['order.edited', 'order.contact_edited', 'parcel.status_changed']));
+    expect(topics).toEqual(
+      expect.arrayContaining([
+        ...['order.edited', 'order.contact_edited'],
+        ...['parcel.status_changed', 'parcel.end_corrected'],
+      ]),
+    );
   });
 
   it('re-reads the standing of a banned or unbanned phone and ignores a device ban', async () => {

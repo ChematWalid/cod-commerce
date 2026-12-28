@@ -36,6 +36,7 @@ export const TRACKING_MESSAGE_IDS: Readonly<Record<TrackingStatus, string>> = {
   returning: 'carriers.tracking-returning',
   delivered: 'carriers.tracking-delivered',
   returned: 'carriers.tracking-returned',
+  lost: 'carriers.tracking-lost',
 };
 
 /** The translated text of every dispatch state of a parcel. */

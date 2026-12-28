@@ -1,14 +1,13 @@
 import { inOrderLockOrder, isParcelEnd, type TenantScope } from '@cod/shared';
 import { UnknownParcelEndError } from '../domain/errors';
 import type { TrackedOrders, TrackedParcel, TrackedParcels } from '../domain/ports/apply-parcel-event.port';
-import type { RecordedEnds } from './recorded-ends';
 
 export interface ParcelEndIdsPorts {
   readonly parcels: Pick<TrackedParcels, 'lock'> & {
     ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly TrackedParcel[]>;
   };
   readonly orders: Pick<TrackedOrders, 'lock'>;
-  readonly ends: Pick<RecordedEnds, 'presentOf'>;
+  readonly ends: { presentOf(tx: TenantScope, lockedParcel: TrackedParcel): Promise<{ readonly id: string } | null> };
 }
 
 /** The id of the end an order's parcel has now, null without one; call it in your transaction before you lock `cod_order`. */

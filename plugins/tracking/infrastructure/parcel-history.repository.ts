@@ -44,6 +44,15 @@ export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
     return rows as ParcelHistoryRow[];
   }
 
+  async lastSaidAt(scope: TenantScope, parcelId: string): Promise<Date | null> {
+    const [row] = await this.events.find(scope, {
+      where: { parcelId, source: 'carrier', kind: 'status' },
+      order: { occurredAt: 'DESC' },
+      take: 1,
+    });
+    return row?.occurredAt ?? null;
+  }
+
   async append(scope: TenantScope, row: ParcelHistoryRow): Promise<void> {
     await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt: new Date() });
   }
