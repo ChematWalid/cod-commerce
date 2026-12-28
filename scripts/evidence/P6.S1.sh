@@ -11,14 +11,19 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-catalog.sh
 # shellcheck source=lib/p3-s4-checks.sh
 . scripts/evidence/lib/p3-s4-checks.sh
+# shellcheck source=lib/p5-carrier.sh
+. scripts/evidence/lib/p5-carrier.sh
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=9
+TRANSCRIPT_COUNT=16
 ev_stack_env
 
 trap on_exit EXIT
-ev_stack_up
+build_image
+use_synthetic_carrier P5.S7-carrier-stub.mjs
+ev_stack_up carrier
+assert_synthetic_carrier
 rm -rf "$out/api" "$out/ops" "$out/screens"
 mkdir -p "$out/api" "$out/ops" "$out/screens"
 ev_signins
@@ -40,15 +45,28 @@ outbox_retry
 
 sold_out_evidence
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+
+# shellcheck source=P6.S1-parcel-ends.sh
+. scripts/evidence/P6.S1-parcel-ends.sh
+
+parcel_ends_evidence
+((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock, lost parcels, corrected ends)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic. One stock total is set by SQL to reach the largest countable figure.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+
+Set by SQL, because a run can't wait for it:
+
+- one stock total, to reach the largest countable figure;
+- the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough.
+
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
@@ -59,6 +77,24 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \
 ## Screens
 
 Sold out follows stock, in [\`screens/\`](screens/): the dashboard (ar, en) and the storefront (ar, fr, en), desktop and 390 px.
+
+Lost parcels and corrected ends, \`screens/ends-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px. Nothing is saved while they are taken; the parcels were brought there by the transcripts.
+
+| Screen | What it shows |
+| --- | --- |
+| \`possible-from\` | An end the carrier reported, and the day from which staff may correct it |
+| \`lost-dialog\` | Marking a parcel lost |
+| \`carrier-word\` | The correction dialog of a silent carrier's end, with the carrier's word |
+| \`counted-since\` | The correction dialog after the server named the return to undo, and the shelf counted since |
+| \`corrected\` | The history of a parcel after its correction |
+| \`lost-parcel\` | A lost parcel, with the reason |
+| \`orders-list\` | "Returned, lost" in the orders list: a table on desktop, order cards on a phone |
+| \`lost-order\` | The page of the lost order |
+| \`return-reversed\` | The page of an order whose processed return was reversed |
+| \`silence-days\` | Status customization, with the days a carrier must be silent |
+| \`member-ended\`, \`member-travelling\` | The same drawers for a member without the keys: no button to correct or to mark lost |
+
+After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 
 ## API transcripts
 

@@ -27,6 +27,7 @@ export const CALLER: StockCaller = { scope: { businessId: toBusinessId('7') }, s
 export class StockWorld {
   readonly calls: string[] = [];
   readonly movements: RecordedMovement[] = [];
+  readonly counted: string[] = [];
   readonly activities: StockActivity[] = [];
   readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
@@ -158,6 +159,10 @@ export class StockWorld {
           this.changeItem(id, change);
           return Promise.resolve();
         },
+        counted: (_scope, { variantId }, bucket) => {
+          this.counted.push(`${variantId} ${bucket}`);
+          return Promise.resolve();
+        },
       },
       storefront: {
         changed: (_scope, _storeId, productId) => {
@@ -192,8 +197,10 @@ export class StockWorld {
     return new MovementRecorder({
       shelf: this.ports.shelf,
       items: {
+        counted: this.ports.items.counted,
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
+        mended: () => Promise.resolve(),
         changeDamaged: (_scope, { variantId }, change) => {
           const { id, damagedQty } = this.itemOf(variantId);
           this.changeItem(id, { damagedQty: damagedAfter(damagedQty, change) });

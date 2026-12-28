@@ -233,14 +233,18 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=1/2
           - part: carriers-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carriers -- --shard=2/2
-          - part: tracking
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking
+          - part: tracking-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking -- --shard=1/2
+          - part: tracking-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking -- --shard=2/2
           - part: returns-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/2
           - part: returns-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
-          - part: inventory
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory
+          - part: inventory-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=1/2
+          - part: inventory-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=2/2
           - part: finance-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-finance -- --shard=1/2
           - part: finance-2

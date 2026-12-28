@@ -47,6 +47,26 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
   const itemOf = (listed: unknown, id: string) =>
     (listed as { items: Record<string, unknown>[] }).items.find((item) => item['id'] === id);
 
+  it.each(['Shipped', 'Cancelled'])('is void once the carrier loses its parcel, its order %s', async (state) => {
+    const original = await kit.aDelivered(1);
+    const exchange = await kit.exchange(original.codOrderId);
+    const { codOrderId, orderId } = exchange;
+    const parcelId = await kit.sent(exchange);
+    await kit.set(codOrderId, `status = '${state}'`);
+    await kit.api().sql('UPDATE "order" SET state = $2 WHERE id = $1', [orderId, state]);
+    await kit.markLost(parcelId);
+
+    await kit.consume(codOrderId);
+    await kit.consume(codOrderId);
+
+    expect((await kit.detailOf(codOrderId))['exchange']).toMatchObject({
+      money: { state: 'void', collect: 0, owed: 0 },
+    });
+    expect((await kit.returnsOf(original.codOrderId)).map((found) => found.state)).toEqual(['void']);
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+    expect(await kit.viewOf(original.codOrderId)).toMatchObject({ status: 'ok', items: [{ left: 1, suggested: 0 }] });
+  });
+
   it('credits what the buyer paid for the goods, never the delivery, and owes what the new order leaves', async () => {
     // Arrange: 7,500 of goods given back for one scarf of 2,000
     const { codOrderId } = await aDeal();

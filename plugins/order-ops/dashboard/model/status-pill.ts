@@ -38,18 +38,24 @@ export interface CustomStatusLook {
   readonly color: string;
 }
 
+interface StatusFacts {
+  readonly status: string;
+  readonly customStatusId: string | null;
+  readonly isLost: boolean;
+}
+
 const isCodOrderState = (state: string): state is CodOrderState =>
   (COD_ORDER_STATES as readonly string[]).includes(state);
 
 /** The pill of a row: its custom status when it has a known one, else its state in the API vocabulary. */
 export function statusPillOf(
-  state: string,
-  customStatusId: string | null,
+  { status: state, customStatusId, isLost }: StatusFacts,
   customStatuses: ReadonlyMap<string, CustomStatusLook>,
 ): StatusPillView {
   const custom = customStatusId === null ? undefined : customStatuses.get(customStatusId);
   if (custom !== undefined) return { labelId: null, customName: custom.name, color: statusColorOf(custom.color) };
   if (!isCodOrderState(state)) return { labelId: null, customName: state, color: DEFAULT_STATUS_COLOR };
   const status = apiStatusOf(state);
-  return { labelId: STATUS_LABEL_IDS[status], customName: null, color: STATUS_COLORS_BY_STATUS[status] };
+  const labelId = isLost && status === 'returned' ? 'order-ops.status-returned-lost' : STATUS_LABEL_IDS[status];
+  return { labelId, customName: null, color: STATUS_COLORS_BY_STATUS[status] };
 }

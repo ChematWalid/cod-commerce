@@ -27,8 +27,8 @@ export const orderOpsProcess: OrderProcess<'Returned'> = {
     // `Confirmed` only through an undispatch (P5.S2): no action offers it, and the guard wants no live fulfilment.
     Shipped: { to: ['PartiallyDelivered', 'Delivered', 'Returned', 'Confirmed'], mergeStrategy: 'replace' },
     PartiallyDelivered: { to: ['Delivered'], mergeStrategy: 'replace' },
-    Delivered: { to: [], mergeStrategy: 'replace' },
-    Returned: { to: [] },
+    Delivered: { to: ['Shipped'], mergeStrategy: 'replace' },
+    Returned: { to: ['Shipped'] },
   },
   init(injector: Injector) {
     hooks = injector.get(OrderOpsTransitions);

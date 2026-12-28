@@ -9,3 +9,11 @@ export interface Movement {
   readonly direction: StockDirection;
   readonly quantity: number;
 }
+
+export const leftAlone = (reason: StockReason, bucket: StockBucket): Movement => ({
+  reason,
+  bucket,
+  direction: 'none',
+  quantity: 0,
+});
+export const isLeftAlone = ({ quantity }: Movement): boolean => quantity === 0;

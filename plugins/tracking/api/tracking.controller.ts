@@ -1,12 +1,14 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  type CarrierTrackingStatus,
+  correctParcelEndBodySchema,
   labelStatusBodySchema,
+  lostParcelBodySchema,
   parcelStatusBodySchema,
   TRACKING_ERROR_CODES,
   TRACKING_ROUTES as R,
   type TrackingDetail,
   type TrackingListPage,
-  type TrackingStatus,
   type TrackingViewCount,
 } from '@cod/shared';
 import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseFilters } from '@nestjs/common';
@@ -92,7 +94,29 @@ export class TrackingController {
     return this.moved(ctx, id, 'returned');
   }
 
-  private async moved(ctx: RequestContext, id: string, status: TrackingStatus): Promise<TrackingDetail> {
+  @Post(R.lost)
+  @requirePermission(P.markLost)
+  async lost(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<TrackingDetail> {
+    const parsed = lostParcelBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    await this.statuses.markLost(ctx, id, parsed.data);
+    return this.tracking.detail(ctx, id);
+  }
+
+  @Post(R.correctEnd)
+  @requirePermission(P.correctEnd)
+  async correctEnd(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<TrackingDetail> {
+    const parsed = correctParcelEndBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    await this.statuses.correctEnd(ctx, id, parsed.data);
+    return this.tracking.detail(ctx, id);
+  }
+
+  private async moved(ctx: RequestContext, id: string, status: CarrierTrackingStatus): Promise<TrackingDetail> {
     await this.statuses.set(ctx, id, status, 'update');
     return this.tracking.detail(ctx, id);
   }

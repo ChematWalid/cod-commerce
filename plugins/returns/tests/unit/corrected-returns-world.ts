@@ -1,0 +1,97 @@
+import {
+  type CorrectedParcelEnd,
+  type ReturnKind,
+  type ReturnState,
+  type TenantScope,
+  toBusinessId,
+} from '@cod/shared';
+import { vi } from 'vitest';
+import { CorrectedReturnsService } from '../../application/corrected-returns.service';
+import { OpenReturnService } from '../../application/open-return.service';
+import { ReturnSettlement } from '../../application/return-settlement';
+import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
+import type { ReturnRecord } from '../../domain/ports/returns-store.port';
+
+export const TX: TenantScope = { businessId: toBusinessId('9') };
+export const NOW = new Date('2026-12-28T12:00:00Z');
+const STAFF = { actorId: 11 };
+export const ITEM = { itemId: '101', productId: '3', variantId: '7', quantity: 2 };
+
+export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): ReturnedOrder => ({
+  id,
+  orderId: `v${id}`,
+  storeId: '2',
+  assigneeId: null,
+  status: 'Shipped',
+  discountTotal: 0,
+  dispatchedAt: NOW,
+  deliveredAt: null,
+  returnedAt: null,
+  lostAt: null,
+  exchangeOfOrderId: null,
+  items: [{ id: '101', productId: '3', variantId: '7', quantity: 2, label: null, unitPrice: 100 }],
+  ...facts,
+});
+export const aReturn = (kind: ReturnKind, state: ReturnState, facts: Partial<ReturnRecord> = {}): ReturnRecord => ({
+  id: '1',
+  storeId: '2',
+  codOrderId: '5',
+  kind,
+  state,
+  parcelId: null,
+  exchangeOrderId: kind === 'exchange' ? '6' : null,
+  openedAt: state === 'open' || state === 'processed' ? NOW : null,
+  openedById: null,
+  conflictAt: null,
+  items: [ITEM],
+  ...facts,
+});
+
+export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRecord[]) {
+  const records = given.map((record) => ({ ...record }));
+  const locked: string[] = [];
+  const told: string[] = [];
+  const tell = (what: string) =>
+    vi.fn((_tx: unknown, { id, state }: ReturnRecord) => {
+      told.push(`${what} ${id} ${state}`);
+      return Promise.resolve();
+    });
+  const ports = {
+    orders: {
+      find: (_tx: unknown, _stores: unknown, id: string, options?: { lock?: boolean }) => {
+        if (options?.lock === true) locked.push(id);
+        return Promise.resolve(orders.find((order) => order.id === id) ?? null);
+      },
+    },
+    returns: {
+      ofOrder: (_tx: unknown, id: string) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
+      insert: (_tx: unknown, draft: object) => {
+        const placed = { ...draft, id: String(records.length + 1), conflictAt: null } as ReturnRecord;
+        records.push(placed);
+        return Promise.resolve(placed);
+      },
+      change: (_tx: unknown, id: string, from: ReturnState, patch: object) => {
+        const found = records.find((record) => record.id === id && record.state === from);
+        Object.assign(found ?? {}, patch);
+        return Promise.resolve(found !== undefined);
+      },
+      linesOf: () => Promise.resolve([{ productId: '3', variantId: '7', restockQty: 1, damagedQty: 1, missingQty: 0 }]),
+    },
+    journal: { moved: tell('moved'), asked: tell('asked'), conflicted: tell('conflict') },
+    events: {
+      reversed: vi.fn(() => Promise.resolve()),
+    },
+    signals: { conflicted: () => Promise.resolve(), reversed: () => Promise.resolve() },
+    now: () => NOW,
+  };
+  const settlement = new ReturnSettlement(ports as never);
+  const service = new CorrectedReturnsService(ports as never, settlement);
+  const opening = new OpenReturnService(ports as never, settlement);
+  const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
+  return { service, opening, records, states, locked, told, reversed: ports.events.reversed };
+}
+
+export const correction = (codOrderId: string, to: CorrectedParcelEnd, reverseReturnIds: readonly string[] = []) => ({
+  ...{ codOrderId, storeId: '2', to, endId: '700' },
+  ...{ reverseReturnIds, staff: STAFF },
+});

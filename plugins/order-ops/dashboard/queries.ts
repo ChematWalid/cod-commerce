@@ -7,7 +7,7 @@ import type { ReasonForm, StatusForm } from './model/forms';
 
 const STATUS_FIELDS = 'id kind name description color isActive';
 const REASON_FIELDS = 'id name color askForNote archived sortOrder orderCount';
-const SETTINGS_FIELDS = 'requireCancelReason useLabelStatuses';
+const SETTINGS_FIELDS = 'requireCancelReason useLabelStatuses carrierSilenceDays';
 
 const STATUSES_QUERY = `query OrderOpsCustomStatuses { customStatuses { ${STATUS_FIELDS} } }`;
 const REASONS_QUERY = `query OrderOpsCancelReasons { cancelReasons { ${REASON_FIELDS} } }`;

@@ -8,14 +8,16 @@ export interface ExchangeFacts {
   readonly status: CodOrderState;
   readonly deliveredAt: Date | null;
   readonly returnedAt: Date | null;
+  readonly lostAt: Date | null;
   /** Set while a parcel is at a carrier: a cancelled order's may still be delivered. */
   readonly dispatchedAt: Date | null;
 }
 
 /** The outcome of an exchange, first match: one delivered and brought back later stays delivered (D5322). */
-export function exchangeOutcomeOf({ status, deliveredAt, returnedAt, dispatchedAt }: ExchangeFacts): ExchangeOutcome {
+export function exchangeOutcomeOf(facts: ExchangeFacts): ExchangeOutcome {
+  const { status, deliveredAt, returnedAt, lostAt, dispatchedAt } = facts;
   if (deliveredAt !== null || status === 'Delivered') return 'delivered';
-  if (returnedAt !== null || status === 'Returned') return 'void';
+  if (returnedAt !== null || lostAt !== null || status === 'Returned') return 'void';
   return status === 'Cancelled' && dispatchedAt === null ? 'void' : 'pending';
 }
 

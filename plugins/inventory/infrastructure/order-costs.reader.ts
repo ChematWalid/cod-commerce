@@ -1,7 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 import { GoodsBackEntity } from './goods-back.entity';
 import { GoodsOutEntity } from './goods-out.entity';
 
@@ -30,7 +30,7 @@ export class OrderCostsReader {
     if (codOrderIds.length === 0) return [];
     const where = { codOrderId: In([...codOrderIds]) };
     const sent = await this.goodsOut.find(scope, { where, order: { codOrderId: 'ASC', variantId: 'ASC' } });
-    const back = await this.goodsBack.find(scope, { where });
+    const back = await this.goodsBack.find(scope, { where: { ...where, reversedAt: IsNull() } });
     return sent.map(({ codOrderId, variantId, outQty, isCounted, unitCost }) => {
       const ofGoods = back.filter((row) => row.codOrderId === codOrderId && row.variantId === variantId);
       return {

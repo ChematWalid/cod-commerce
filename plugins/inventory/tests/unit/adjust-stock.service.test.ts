@@ -32,6 +32,23 @@ describe('adjusting stock', () => {
     },
   );
 
+  it.each(['correction', 'stock_count'] as const)(
+    'takes a "%s" that agrees with the shelf as a count, without a movement',
+    async (reason) => {
+      await world.adjust(itemId, { delta: 0, reason });
+
+      expect([world.movements, world.counted]).toEqual([[], ['42 shelf']]);
+      expect(world.activities).toEqual([expect.objectContaining({ action: A.STOCK_ADJUSTED, reason })]);
+    },
+  );
+
+  it('counts the shelf again after a stop, which had counted damaged as empty', async () => {
+    await world.stop(itemId);
+    await world.add({ variantId, quantity: 0 });
+
+    expect(world.counted).toEqual(['42 damaged', '42 shelf']);
+  });
+
   it('moves damaged units from the shelf to damaged, and back', async () => {
     await world.adjust(itemId, { delta: -3, reason: 'damaged' });
     await world.adjust(itemId, { delta: 1, reason: 'damaged' });

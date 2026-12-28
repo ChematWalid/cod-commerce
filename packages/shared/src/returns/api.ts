@@ -7,9 +7,9 @@ import { MAX_LINE_OFFERS_APPLIED, MAX_QUOTE_ADDONS, MAX_QUOTE_LINES } from '../p
 
 /**
  * Where a return stands (D5300): `planned` while its exchange is not delivered, `open` while it waits to be processed,
- * `void` when its exchange did not happen.
+ * `void` when its exchange did not happen, `reversed` when it was processed though its goods never came back.
  */
-export const RETURN_STATES = ['planned', 'open', 'processed', 'void'] as const;
+export const RETURN_STATES = ['planned', 'open', 'processed', 'void', 'reversed'] as const;
 export type ReturnState = (typeof RETURN_STATES)[number];
 
 /** The routes of returns and exchanges, under the Vendure server: `:id` is a return's under `/orders/returns`, else an order's. */

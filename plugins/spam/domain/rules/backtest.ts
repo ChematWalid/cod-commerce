@@ -16,6 +16,7 @@ export interface BacktestSample {
   readonly attribution: Attribution | null;
   readonly formMs: number | null;
   readonly status: string;
+  readonly lostAt: Date | null;
 }
 
 /**
@@ -36,8 +37,11 @@ const KEPT_STATUSES: ReadonlySet<string> = new Set([
   'PartiallyDelivered',
   'Delivered',
 ]);
-/** Statuses of an order that was lost; any other status (Pending) is not decided yet. */
-const LOST_STATUSES: ReadonlySet<string> = new Set(['Cancelled', 'Returned']);
+const NOT_KEPT_STATUSES: ReadonlySet<string> = new Set(['Cancelled', 'Returned']);
+
+const isKept = ({ status, lostAt }: BacktestSample): boolean =>
+  KEPT_STATUSES.has(status) || (status === 'Returned' && lostAt !== null);
+const isDecided = (sample: BacktestSample): boolean => isKept(sample) || NOT_KEPT_STATUSES.has(sample.status);
 
 /** What a backtest counted; `kept` and `decided` are over the matched orders only. */
 export interface BacktestCounts {
@@ -84,8 +88,8 @@ export function backtest(draft: SpamRuleDraft, samples: readonly BacktestSample[
   return {
     sampleSize: samples.length,
     matched: matched.length,
-    decided: matched.filter(({ status }) => KEPT_STATUSES.has(status) || LOST_STATUSES.has(status)).length,
-    kept: matched.filter(({ status }) => KEPT_STATUSES.has(status)).length,
+    decided: matched.filter(isDecided).length,
+    kept: matched.filter(isKept).length,
     skippedConditions,
   };
 }

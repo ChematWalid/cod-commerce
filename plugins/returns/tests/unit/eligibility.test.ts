@@ -4,7 +4,7 @@ import { exchangeRefusalOf, type ExchangeStanding } from '../../domain/eligibili
 
 const AT = new Date('2026-12-20T10:00:00Z');
 const LINE = { id: '1', productId: '70', variantId: '7', quantity: 2, label: 'Red / M', unitPrice: 1_000 };
-const ORDER = { status: 'Delivered', deliveredAt: AT, returnedAt: null, items: [LINE] } as const;
+const ORDER = { status: 'Delivered', deliveredAt: AT, returnedAt: null, lostAt: null, items: [LINE] } as const;
 const READY: ExchangeStanding = { order: ORDER, returns: [], delivered: { canExchange: true }, earlier: [] };
 
 const returned = (state: 'planned' | 'open' | 'processed' | 'void', quantity: number) => ({

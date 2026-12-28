@@ -1,6 +1,4 @@
-import { type ParcelStatusEvent, toBusinessId, type TrackingStatus } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { PollAccountService } from '../../application/poll-account.service';
 import {
   POLL_BATCH_PARCELS,
   POLL_CALLS_PER_RUN,
@@ -8,89 +6,8 @@ import {
   POLL_PARCELS_PER_RUN,
   POLL_UNKNOWN_ANSWERS,
 } from '../../domain/poll-schedule';
-import type { PollAnswer, PollMark } from '../../domain/ports/poll.port';
-
-const NOW = new Date('2026-12-24T10:00:00.000Z');
-const scope = { businessId: toBusinessId('9') };
-const ACCOUNT = { accountId: '7', businessId: scope.businessId, system: 'ecotrack' };
-
-interface Parcel {
-  readonly id: string;
-  readonly trackingNumber: string;
-  trackingStatus: TrackingStatus;
-  readonly failedChecks: number;
-  unknownChecks: number;
-}
-const parcelOf = (id: number, failedChecks = 0, unknownChecks = 0): Parcel => ({
-  id: String(id),
-  trackingNumber: `T-${String(id)}`,
-  trackingStatus: 'to-desk',
-  failedChecks,
-  unknownChecks,
-});
-const UNKNOWN = { status: null, rawStatus: '', isUnknown: true } as const;
-const says = (id: number, over: Partial<ParcelStatusEvent> = {}): ParcelStatusEvent => ({
-  trackingNumber: `T-${String(id)}`,
-  status: 'in-transit',
-  rawStatus: 'vers_wilaya',
-  occurredAt: NOW.toISOString(),
-  eventKey: '',
-  isCurrent: true,
-  ...over,
-});
-const answered = (...events: ParcelStatusEvent[]): PollAnswer => ({ kind: 'answered', events });
-const secondsTo = (mark: PollMark | undefined): number | undefined =>
-  mark?.nextCheckAt ? (mark.nextCheckAt.getTime() - NOW.getTime()) / 1000 : undefined;
-
-/** The service over `parcels`; applying an event moves its parcel, and `poison` is a number whose events fail. */
-function world(
-  parcels: Parcel[],
-  answer: PollAnswer | ((asked: readonly Parcel[]) => PollAnswer),
-  { poison, batch }: { poison?: string; batch?: number } = {},
-) {
-  const due = [...parcels];
-  const marks = new Map<string, PollMark>();
-  const seen: string[] = [];
-  let asked = 0;
-  const service = new PollAccountService<Parcel>({
-    transactions: { run: (tx, work) => work(tx) },
-    parcels: {
-      claimDue: (_scope, _account, { limit }) => Promise.resolve(due.splice(0, limit).map((parcel) => ({ ...parcel }))),
-      byIds: (_scope, ids) => Promise.resolve(parcels.filter(({ id }) => ids.includes(id))),
-      update: (_scope, id, mark) => Promise.resolve(void marks.set(id, mark)),
-      updateAll: (_scope, ids, mark) => {
-        for (const id of ids) marks.set(id, mark);
-        return Promise.resolve();
-      },
-    },
-    carrier: {
-      batchOf: () => batch,
-      ask: (_scope, _account, named) => {
-        asked += 1;
-        return Promise.resolve(typeof answer === 'function' ? answer(named) : answer);
-      },
-    },
-    events: {
-      apply: (_scope, _account, events) => {
-        for (const { trackingNumber, status } of events) {
-          if (trackingNumber === poison) return Promise.reject(new TypeError('ours'));
-          const parcel = parcels.find((candidate) => candidate.trackingNumber === trackingNumber);
-          if (parcel !== undefined && status !== null) parcel.trackingStatus = status;
-        }
-        return Promise.resolve(events.length);
-      },
-    },
-    signals: {
-      polling: (work) => work(),
-      asked: ({ result, why }) => void seen.push(`asked ${result} ${why}`),
-      checked: (_system, result) => void seen.push(result),
-      faulted: ({ parcelId, error }) => void seen.push(`fault ${parcelId} ${error}`),
-    },
-    now: () => NOW,
-    random: () => 0,
-  });
-  return { run: () => service.run(scope, ACCOUNT), marks, seen, asked: () => asked };
-}
+import type { PollAnswer } from '../../domain/ports/poll.port';
+import { NOW, parcelOf, UNKNOWN, says, answered, secondsTo, world } from '../fixtures/poll-world';
 
 describe('the poll of one account', () => {
   it('asks nothing when no parcel is due', async () => {
@@ -123,7 +40,7 @@ describe('the poll of one account', () => {
     expect(marks.get('2')?.failedChecks).toBe(0);
   });
 
-  it('never asks again for a parcel that is finished or gone at the carrier', async () => {
+  it('asks an ended parcel again much later, and one gone at the carrier never', async () => {
     const { run, marks, seen } = world(
       [parcelOf(1), parcelOf(2)],
       answered(says(1, { status: 'delivered' }), says(2, { status: null, rawStatus: '', isGone: true })),
@@ -132,8 +49,37 @@ describe('the poll of one account', () => {
     await run();
 
     expect(seen).toEqual(['asked answered none', 'moved', 'gone']);
-    expect(marks.get('1')?.nextCheckAt).toBeNull();
+    expect(secondsTo(marks.get('1'))).toBe(172_800);
     expect(marks.get('2')).toMatchObject({ nextCheckAt: null, carrierDeletedAt: NOW });
+  });
+
+  it('stops asking about parcels that ended long ago, and goes on with the others', async () => {
+    const longAgo = new Date(NOW.getTime() - 15 * 86_400_000);
+    const over = { ...parcelOf(1), trackingStatus: 'delivered' as const, lastEventAt: longAgo };
+    const { run, marks, asked } = world([over, parcelOf(2)], answered(says(2)), { batch: 1 });
+
+    await run();
+
+    expect(marks.get('1')).toEqual({ checksStoppedAt: NOW });
+    expect(asked()).toBe(1);
+    expect(marks.get('2')).toMatchObject({ lastCheckedAt: NOW });
+  });
+
+  it('asks about every parcel on its way before it is done with any number that ended long ago', async () => {
+    const longAgo = new Date(NOW.getTime() - 15 * 86_400_000);
+    const ended = Array.from({ length: 2 * POLL_PARCELS_PER_RUN }, (_, index) => ({
+      ...parcelOf(index + 2),
+      ...{ trackingStatus: 'returned' as const, lastEventAt: longAgo },
+    }));
+    const { run, marks, asked } = world([...ended, parcelOf(1)], answered(says(1)));
+
+    await run();
+
+    expect(asked()).toBe(1);
+    expect(marks.get('1')).toMatchObject({ lastCheckedAt: NOW });
+    expect([...marks.values()].filter(({ checksStoppedAt }) => checksStoppedAt === NOW)).toHaveLength(
+      POLL_BATCH_PARCELS,
+    );
   });
 
   it('takes a parcel for gone only once its carrier has said often enough that it has none', async () => {

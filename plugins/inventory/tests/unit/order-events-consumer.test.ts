@@ -21,6 +21,19 @@ const PAYLOADS = {
     trackingNumber: 'T-1',
     dispatchedAt: AT,
   },
+  'parcel.status_changed': {
+    ...ids,
+    parcelId: '70',
+    from: 'in-transit',
+    to: 'lost',
+    at: AT,
+    source: 'staff',
+    endId: '6',
+  },
+  'parcel.end_corrected': {
+    ...{ ...ids, parcelId: '70', carrierAccountId: '8', endId: '6', from: 'lost', to: 'on_the_way' },
+    ...{ source: 'staff', endedAt: AT, recordedAt: AT },
+  },
 } as const;
 type Topic = keyof typeof PAYLOADS;
 const TOPICS = Object.keys(PAYLOADS) as Topic[];
@@ -81,6 +94,21 @@ describe('hearing what became of an order', () => {
 
     expect(heard).toEqual([{ codOrderId: '900', storeId: '5' }]);
     expect(lines).toEqual([]);
+  });
+
+  it.each([
+    ['parcel.status_changed', { to: 'delivered' }],
+    ['parcel.end_corrected', { from: 'delivered' }],
+  ] as const)('passes over %s of a parcel that was never lost', async (topic, change) => {
+    const heard: StockedOrder[] = [];
+    const { consumer } = consumerOver((order) => {
+      heard.push(order);
+      return Promise.resolve();
+    });
+
+    await consumer.handle(deliveryOf(topic, { ...PAYLOADS[topic], ...change }), scope);
+
+    expect([heard, lines]).toEqual([[], []]);
   });
 
   it.each(TOPICS)('parks a malformed %s and logs it', async (topic) => {

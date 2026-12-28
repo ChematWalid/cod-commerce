@@ -1,6 +1,6 @@
 import { Pager, type StoreScope, TapButton, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { DISPATCH_KEY, ORDERS_VIEW_ALL_KEY, PAGE_TEST_ID, PRINT_KEY, UPDATE_KEY, VIEW_ALL_KEY } from '../constants';
 import { useParcelActions } from '../hooks/use-parcel-actions';
 import { usePlaceNames } from '../hooks/use-place-names';
@@ -122,10 +122,11 @@ function ScreenBulkBar({ scope, held, ticked, selection, actions, setDialog }: S
 /** The open dialog, inside the parcel's drawer while one is open. */
 function ScreenDialogs(state: ScreenState & { readonly dialog: PageDialog | null }): ReactNode {
   const { scope, search, change, actions, dialog, setDialog } = state;
+  const heading = useRef<HTMLHeadingElement>(null);
   const close = () => {
     setDialog(null);
   };
-  const dialogs = { scope, search, dialog, actions, onClose: close };
+  const dialogs = { scope, search, dialog, actions, heading, onClose: close };
   const { orderId } = search;
   if (orderId === undefined) return <PageDialogs {...dialogs} />;
   return (

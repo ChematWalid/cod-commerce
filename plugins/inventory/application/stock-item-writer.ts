@@ -1,6 +1,7 @@
 import { ACTIVITY_ACTIONS, type StockReason } from '@cod/shared';
 import type { Movement } from '../domain/movement-types';
 import type { StockCaller, StockDeskPorts, StockItem, StockVariant } from '../domain/ports/stock-desk.port';
+import type { CountedBucket } from '../domain/ports/movement-recorder.port';
 import type { MovementRecorder } from './movement-recorder.service';
 
 export interface CountedItem {
@@ -38,6 +39,14 @@ export class StockItemWriter {
       await this.log(caller, counted, ACTIVITY_ACTIONS.STOCK_ADDED, 'Stock added');
     }
     if (movement.reason === 'stock_count') await this.adjusted(caller, counted.variant, movement.reason);
+  }
+
+  counted(
+    { scope, storeId }: StockCaller,
+    { variantId, name, sku }: StockVariant,
+    bucket: CountedBucket,
+  ): Promise<void> {
+    return this.ports.items.counted(scope, { storeId, variantId, name, sku }, bucket);
   }
 
   adjusted(caller: StockCaller, variant: StockVariant, reason: StockReason): Promise<void> {

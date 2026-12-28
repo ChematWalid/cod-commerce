@@ -44,6 +44,7 @@ export type CodOrderListItem = Pick<
   readonly exchangeState: SettlementState | null;
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
+  readonly isLost: boolean;
   readonly customStatusId: string | null;
   /** When the order was first confirmed (P4.S1). */
   readonly confirmedAt: Date | null;

@@ -34,6 +34,7 @@
     "@cod/config": "workspace:*",
     "@cod/plugin-catalog-packs": "workspace:*",
     "@cod/plugin-returns": "workspace:*",
+    "@cod/plugin-tracking": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "typescript": "5.9.3",

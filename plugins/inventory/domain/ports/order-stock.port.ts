@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { GoodsPlace, TenantScope } from '@cod/shared';
 import type { DispatchedParcel, GoodsMove, GoodsOut } from '../goods-out';
 
 export interface StockedOrder {
@@ -6,8 +6,14 @@ export interface StockedOrder {
   readonly storeId: string;
 }
 
+export interface LockedOrderRow {
+  readonly names: ReadonlyMap<string, string | null>;
+  readonly lostEndId: string | null;
+  readonly place: GoodsPlace;
+}
+
 export interface OrderStockLocks {
-  order(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, string | null>>;
+  order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow>;
   dispatchedParcel(scope: TenantScope, order: StockedOrder): Promise<DispatchedParcel | null>;
   stock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }
