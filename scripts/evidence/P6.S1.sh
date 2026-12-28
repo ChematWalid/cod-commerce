@@ -13,14 +13,14 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-checks.sh
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
-export EV_MIN_QUOTE_TOKENS=0 EV_API_ONLY=yes
-TRANSCRIPT_COUNT=5
+export EV_MIN_QUOTE_TOKENS=0
+TRANSCRIPT_COUNT=8
 ev_stack_env
 
 trap on_exit EXIT
 ev_stack_up
-rm -rf "$out/api" "$out/ops"
-mkdir -p "$out/api" "$out/ops"
+rm -rf "$out/api" "$out/ops" "$out/screens"
+mkdir -p "$out/api" "$out/ops" "$out/screens"
 ev_signins
 
 # shellcheck source=P6.S1-api.sh
@@ -34,21 +34,31 @@ inventory_api
 . scripts/evidence/P6.S1-outbox.sh
 
 outbox_retry
+
+# shellcheck source=P6.S1-sold-out.sh
+. scripts/evidence/P6.S1-sold-out.sh
+
+sold_out_evidence
+((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock)
 
-Transcripts from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\` and
-\`scripts/evidence/lib/*\`). Data is synthetic. One stock total is set by SQL to reach the largest countable figure.
+Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\` and
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic. One stock total is set by SQL to reach the largest countable figure.
 
 ## Operations
 
 [\`ops/outbox-retry.md\`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
+
+## Screens
+
+Sold out follows stock, in [\`screens/\`](screens/): the dashboard (ar, en) and the storefront (ar, fr, en), desktop and 390 px.
 
 ## API transcripts
 
@@ -59,4 +69,6 @@ README
 } >"$out/README.md"
 
 ev_final_checks
+mkdir -p "$SCREENSHOTS_COPY_DIR"
+command cp -f "$out"/screens/*.png "$SCREENSHOTS_COPY_DIR"/
 echo "EVIDENCE-OK"

@@ -491,14 +491,14 @@ async function quotes(pricing: Pricing, a1: Store, ids: OfferIds): Promise<void>
       title: 'A variant of a draft product: unavailable, no token',
       about:
         'The cart has a variant of a draft product. The gate refuses it (D2423): the quote is `available: false`, lists ' +
-        'it in `unavailableVariantIds` and carries no token (D2425); the priced line still shows.',
+        'it in `lineProblems` and carries no token (D2425); the priced line still shows.',
       input: request([line(catalog.red, 1), line(catalog.draftVariant, 1)]),
     },
     (q) =>
       !q.available &&
       q.quoteToken === null &&
       q.expiresAt === null &&
-      q.unavailableVariantIds.join() === catalog.draftVariant &&
+      q.lineProblems.map(({ variantId }) => variantId).join() === catalog.draftVariant &&
       q.lines.length === 1,
   );
 }

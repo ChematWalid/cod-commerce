@@ -5,6 +5,7 @@ import { CartPage, type CartPageLabels } from '../../cart/cart-page';
 import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
 import { codFormLabelsOf, variantNamesOf } from '../../checkout/cod-form-labels';
 import { turnstileChallenge } from '../../config/storefront-env';
+import { lineProblemTextsOf } from '../../i18n/line-problem-texts';
 import { t } from '../../i18n/messages';
 import { assetBase } from '../../images/asset-source';
 import type { SectionProps, ThemePageData } from '../section-props';
@@ -19,6 +20,7 @@ function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
     quantity: t(locale, 'product.quantity'),
     increase: t(locale, 'product.increase'),
     decrease: t(locale, 'product.decrease'),
+    lineProblems: lineProblemTextsOf(locale),
   };
 }
 

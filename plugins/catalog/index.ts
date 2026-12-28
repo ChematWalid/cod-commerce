@@ -5,6 +5,8 @@ export { CatalogPlugin } from './catalog.plugin';
 export { CatalogProductQueries } from './infrastructure/catalog-product-queries';
 export { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 export { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
+export { CatalogOrderability, type OrderedUnits } from './infrastructure/catalog-orderability';
+export { CatalogProductNews } from './infrastructure/catalog-product-news';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 // Carriers reads what a parcel says of an order's products (P5.S1).
@@ -61,11 +63,7 @@ export {
   type DemoProductSpec,
 } from './domain/demo-products';
 export type { PublicListContext, PublicVisibilityContext } from './domain/visibility';
-export {
-  COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
-  ORDER_MANAGER_CHECK_REGISTRAR,
-  SOLD_OUT_SOURCE_REGISTRAR,
-} from './application/tokens';
+export { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
 export type {
   CollectionMembershipSource,
   CollectionMembershipSourceRegistrar,
@@ -73,7 +71,6 @@ export type {
 } from './domain/ports/collection-membership-source.port';
 export { CollectionMembershipSourceAlreadyRegisteredError } from './domain/errors';
 export { CATALOG_MAX_AMONG_IDS } from './domain/constants';
-export type { SoldOutSource, SoldOutSourceRegistrar } from './domain/ports/sold-out-source.port';
 export { type CoreId, parseCoreId, toCoreId } from './domain/core-id';
 export type { OrderManagerCheck, OrderManagerCheckRegistrar } from './domain/ports/order-manager-check.port';
 export {

@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { storefrontIdSchema } from '../../src/storefront/catalog-dto';
+import { storefrontIdSchema, storefrontProductSchema } from '../../src/storefront/catalog-dto';
+
+describe('whether a variant can be ordered', () => {
+  const parsed = (variant: object) =>
+    storefrontProductSchema.parse({
+      ...{ id: '1', slug: 'shirt', name: 'Shirt', description: '', images: [], optionGroups: [] },
+      ...{ metaTitle: '', metaDescription: '' },
+      variants: [{ id: '4', sku: '', price: 900, oldPrice: null, optionCodes: [], imagePath: null, ...variant }],
+    }).variants[0]?.orderable;
+
+  it.each([
+    [{ soldOut: true, orderable: true }, true],
+    [{ soldOut: false, orderable: false }, false],
+  ])('is what the server says: %o', (variant, orderable) => {
+    expect(parsed(variant)).toBe(orderable);
+  });
+
+  it.each([true, false])('follows sold out = %s when an older server does not say', (soldOut) => {
+    expect(parsed({ soldOut })).toBe(!soldOut);
+  });
+});
 
 describe('storefrontIdSchema (ADR 0003)', () => {
   it('accepts the largest bigint id and keeps its exact digits', () => {

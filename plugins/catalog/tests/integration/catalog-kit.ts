@@ -20,10 +20,11 @@ import {
   type TwoBusinesses,
   withPartitionedSchemas,
 } from '@cod/testing';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import {
   CollectionService,
   LanguageCode,
+  type RequestContext,
   RequestContextService,
   TransactionalConnection,
   type VendureConfig,
@@ -112,10 +113,6 @@ export interface RestAnswer {
 }
 
 /**
- * A Vendure test server with the catalog and what it needs: tenancy, rbac (business roles), the outbox
- * `product.changed` goes to (D2127) and its partitioned tables (D130).
- */
-/**
  * What a catalog test server takes from rbac: its module and the partitioned table it writes. Only a test file may
  * import another plugin's entry (rule `no-cross-plugin-internals`), so each test file passes them.
  */
@@ -168,9 +165,16 @@ export class CatalogKit {
     this.app.get<unknown, OrderManagerCheckRegistrar>(ORDER_MANAGER_CHECK_REGISTRAR).register(check);
   }
 
-  /** Test-only direct SQL (test files are outside the data access gate). */
   query<T>(sql: string, parameters: readonly unknown[] = []): Promise<T[]> {
     return this.app.get(TransactionalConnection).rawConnection.query<T[]>(sql, [...parameters]);
+  }
+
+  service<T>(type: Type<T>): T {
+    return this.app.get(type);
+  }
+
+  contextOf(store: StoreFixture): Promise<RequestContext> {
+    return this.app.get(RequestContextService).create({ apiType: 'admin', channelOrToken: store.channelToken });
   }
 
   /** Signs in as `credentials` and makes `store` the channel of the following calls. */
@@ -208,9 +212,7 @@ export class CatalogKit {
 
   /** A Vendure collection in `store`'s channel, as P2.S3 will make them (D2134). */
   async createCollection(store: StoreFixture, name = `Collection ${randomBytes(3).toString('hex')}`): Promise<string> {
-    const ctx = await this.app
-      .get(RequestContextService)
-      .create({ apiType: 'admin', channelOrToken: store.channelToken });
+    const ctx = await this.contextOf(store);
     const collection = await this.app.get(CollectionService).create(ctx, {
       translations: [
         { languageCode: LanguageCode.ar, name, slug: name.toLowerCase().replaceAll(' ', '-'), description: '' },

@@ -21,6 +21,7 @@ describe('cart line views', () => {
       variantLabel: 'Red',
       image: 'b/1/s/1001/preview/scarf.jpg',
       totalPrice: 5000,
+      problems: [],
     });
   });
 

@@ -5,31 +5,34 @@ import {
   type Dispatch,
   type SyntheticEvent,
   type ReactNode,
+  type RefObject,
+  useLayoutEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { lineNamesOf } from '../cart/cart-lines';
 import { type CartLine, cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
+import { holdsFocus } from '../client/order-form-focus';
 import { type ProductSelection, selectionSnapshot, subscribeSelection } from '../client/product-selection';
+import { type BuyerFieldsProps, PlaceFields, type TextFieldName, TextFields } from './buyer-fields';
 import { QuoteNoticeLine, SubmitNoticeLine } from './checkout-notice';
-import { CommuneSelect, TextField, WilayaSelect } from './cod-form-fields';
 import type { CodFormLabels } from './cod-form-labels';
 import { COD_FORM_ID } from './constants';
 import { DeliveryOptions } from './delivery-options';
 import { DiscountCode } from './discount-code';
 import { ErrorSummary } from './error-summary';
 import {
-  type CheckoutErrorKey,
   deliveryAvailability,
   type FormAction,
   formReducer,
   type FormState,
   initialFormState,
   isFormComplete,
-  isRequired,
 } from './form-state';
+import { LineProblemsNotice } from './line-problems-notice';
 import { quoteRefusesOrder, quoteVerdict } from './live-quote';
 import { deliveryPriceText, OrderSummary } from './order-summary';
 import { buildCartQuoteBody, withStopdesk } from './quote-request';
@@ -37,7 +40,6 @@ import { quotesDeliveryType, radioPrices } from './radio-prices';
 import { useTurnstileFrame } from './turnstile-frame';
 import { useAbandonedCheckout } from './use-abandoned-checkout';
 import { useLiveQuote } from './use-live-quote';
-import { useCommunes, useProvinces } from './use-provinces';
 import { useSubmitOrder } from './use-submit-order';
 
 /** What the store and the section decide about the form (D3306). */
@@ -94,77 +96,6 @@ function useQuotes(state: FormState, lines: readonly CartLine[], codes: readonly
   };
   return { selected: selected.snapshot, other: other.snapshot, retry, adopt: selected.adopt };
 }
-
-function PlaceFields({ props, state, dispatch }: FieldsProps): ReactNode {
-  const { locale, labels } = props;
-  const { values, errors } = state;
-  const provinces = useProvinces();
-  const towns = useCommunes(values.provinceCode);
-  const errorText = (key: CheckoutErrorKey | undefined): string | undefined =>
-    key === undefined ? undefined : labels.errors[key];
-  return (
-    <>
-      <WilayaSelect
-        locale={locale}
-        label={labels.wilaya}
-        provinces={provinces}
-        value={values.provinceCode}
-        error={errorText(errors.wilaya)}
-        onSelect={(provinceCode) => {
-          dispatch({ type: 'selectWilaya', provinceCode });
-        }}
-        onBlur={() => {
-          dispatch({ type: 'blur', field: 'wilaya' });
-        }}
-      />
-      <CommuneSelect
-        locale={locale}
-        label={labels.commune}
-        deskAvailable={labels.deskAvailable}
-        towns={towns}
-        value={values.commune}
-        error={errorText(errors.commune)}
-        onSelect={(commune) => {
-          dispatch({ type: 'selectCommune', commune });
-        }}
-        onBlur={() => {
-          dispatch({ type: 'blur', field: 'commune' });
-        }}
-      />
-    </>
-  );
-}
-
-interface FieldsProps {
-  readonly props: CodFormProps;
-  readonly state: FormState;
-  readonly dispatch: Dispatch<FormAction>;
-}
-
-function TextFields({ props, state, dispatch, fields }: FieldsProps & { fields: readonly TextFieldName[] }): ReactNode {
-  const { labels } = props;
-  return fields.map((field) => {
-    const key = state.errors[field];
-    return (
-      <TextField
-        key={field}
-        field={field}
-        label={labels[field]}
-        value={state.values[field]}
-        required={isRequired(field, state)}
-        error={key === undefined ? undefined : labels.errors[key]}
-        onEdit={(value) => {
-          dispatch({ type: 'edit', field, value });
-        }}
-        onBlur={() => {
-          dispatch({ type: 'blur', field });
-        }}
-      />
-    );
-  });
-}
-
-type TextFieldName = 'name' | 'phone' | 'address' | 'note';
 
 function trailingFields(settings: CodFormSettings): readonly TextFieldName[] {
   return [...(settings.showAddress ? (['address'] as const) : []), ...(settings.showNote ? (['note'] as const) : [])];
@@ -251,7 +182,7 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
       <p>{labels.cod}</p>
       {form.challengeFrame}
       {/* Tappable while the form is incomplete, so a tap says what is missing (#454); the submit itself waits. */}
-      <button type="submit" className="button" disabled={submitting} aria-busy={submitting}>
+      <button type="submit" className="button" aria-disabled={submitting || undefined} aria-busy={submitting}>
         {labels.confirm}
       </button>
     </>
@@ -265,16 +196,59 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
  * deliverable quote, then re-quotes when the token or the form moved on (D3315).
  */
 export function CodForm(props: CodFormProps): ReactNode {
-  const { locale, labels, settings } = props;
+  const { labels, settings } = props;
   const [state, dispatch] = useReducer(formReducer, settings, (start: CodFormSettings) =>
     initialFormState({ defaultDeliveryType: start.defaultDeliveryType, requireAddress: start.showAddress }),
   );
   const order = useOrder(props, state);
   const form = useFormSubmit(props, state, dispatch, order);
+  const focusWasInForm = useRef(false);
   useAbandonedCheckout(state.values, order.lines, form.status !== 'submitting');
-  const fieldsProps = { props, state, dispatch };
+  if (form.verdict.notice === 'unavailable') {
+    return (
+      <LineProblemsNotice
+        problems={order.quotes.selected.quote?.lineProblems ?? []}
+        lineNames={order.summaryNames}
+        texts={labels.lineProblems}
+        fallback={labels.notices.unavailable}
+        takesFocus={focusWasInForm}
+      />
+    );
+  }
+  return <OrderFields {...{ props, state, dispatch, order, form, focusWasInForm }} />;
+}
+
+type OrderFieldsProps = Pick<BuyerFieldsProps, 'state' | 'dispatch'> & {
+  readonly props: CodFormProps;
+  readonly order: Order;
+  readonly form: FormSubmit;
+  readonly focusWasInForm: RefObject<boolean>;
+};
+
+function useFocusMemory(focusWasInForm: RefObject<boolean>): RefObject<HTMLFormElement | null> {
+  const formRef = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    return () => {
+      focusWasInForm.current = holdsFocus(form);
+    };
+  }, [focusWasInForm]);
+  return formRef;
+}
+
+function OrderFields({ props, state, dispatch, order, form, focusWasInForm }: OrderFieldsProps): ReactNode {
+  const { locale, labels, settings } = props;
+  const fieldsProps = { locale, labels, state, dispatch };
+  const formRef = useFocusMemory(focusWasInForm);
   return (
-    <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>
+    <form
+      ref={formRef}
+      id={COD_FORM_ID}
+      className="cod-form"
+      noValidate
+      onSubmit={form.submit}
+      onInputCapture={form.markInput}
+    >
       {state.submitted ? (
         <ErrorSummary title={labels.errorSummary} errors={state.errors} messages={labels.errors} />
       ) : null}

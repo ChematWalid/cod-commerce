@@ -2089,6 +2089,9 @@ importers:
 
   plugins/order-intake:
     dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-offers':
         specifier: workspace:*
         version: link:../offers
@@ -2147,9 +2150,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-catalog':
-        specifier: workspace:*
-        version: link:../catalog
       '@cod/plugin-delivery-pricing':
         specifier: workspace:*
         version: link:../delivery-pricing

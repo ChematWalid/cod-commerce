@@ -90,6 +90,7 @@ describe('editor form', () => {
       price: '2500',
       isHidden: false,
       featuredAssetId: null,
+      soldOut: false,
     });
     expect(editorFormErrors(form)).toEqual({});
   });
@@ -127,7 +128,15 @@ describe('variants table visibility', () => {
       ...editorFormOf(savedRunner),
       options: [{ name: 'Color', values: ['Red'] }],
       variants: [
-        { id: '101', optionValues: ['Red'], sku: 'RUN-1', price: '2500', isHidden: false, featuredAssetId: null },
+        {
+          id: '101',
+          optionValues: ['Red'],
+          sku: 'RUN-1',
+          price: '2500',
+          isHidden: false,
+          featuredAssetId: null,
+          soldOut: false,
+        },
       ],
     };
 
@@ -142,7 +151,17 @@ describe('variants table visibility', () => {
     // Arrange
     const form = {
       ...emptyEditorForm(),
-      variants: [{ id: '201', optionValues: [], sku: 'TEE', price: '900', isHidden: false, featuredAssetId: null }],
+      variants: [
+        {
+          id: '201',
+          optionValues: [],
+          sku: 'TEE',
+          price: '900',
+          isHidden: false,
+          featuredAssetId: null,
+          soldOut: false,
+        },
+      ],
     };
 
     // Act

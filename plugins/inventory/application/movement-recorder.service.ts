@@ -1,6 +1,7 @@
 import type { TenantScope } from '@cod/shared';
 import { StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
 import { assertMovementAllowed, damagedChangeOf, leavesCountsAlone, shelfChangeOf } from '../domain/movement';
+import { flipsSoldOut } from '../domain/sellable';
 import type { MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
 
 export class MovementRecorder {
@@ -14,17 +15,20 @@ export class MovementRecorder {
     if (variant === null) throw new StockItemNotFoundError();
     if (!variant.isCounted && !leavesCountsAlone(draft)) throw new StockItemNotFoundError();
 
-    await this.changeCounts(scope, draft);
+    await this.changeCounts(scope, draft, variant.productId);
     const movement = { ...draft, id: nextId(), productId: variant.productId, recordedAt: now() };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
     await signals.recorded(scope, movement);
   }
 
-  private async changeCounts(scope: TenantScope, draft: MovementDraft): Promise<void> {
+  private async changeCounts(scope: TenantScope, draft: MovementDraft, productId: string): Promise<void> {
     const shelfChange = shelfChangeOf(draft);
     const damagedChange = damagedChangeOf(draft);
-    if (shelfChange !== 0) await this.ports.shelf.change(scope, draft.item.variantId, shelfChange);
+    if (shelfChange !== 0) {
+      const sellable = await this.ports.shelf.change(scope, draft.item.variantId, shelfChange);
+      if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
+    }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
   }
 }

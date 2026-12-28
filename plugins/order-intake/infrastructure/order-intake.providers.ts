@@ -23,6 +23,7 @@ import { CodOrderReturnsReader } from './cod-order-returns.reader';
 import { CodOrderReturnsWriter } from './cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
+import { CatalogOrderableProducts } from './catalog-orderable-products.adapter';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
 import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
@@ -83,6 +84,7 @@ const ADAPTERS: Provider[] = [
   BuyerOrders,
   CodOrderListRepository,
   TenancyStoreCarrier,
+  CatalogOrderableProducts,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
@@ -137,6 +139,7 @@ const TRANSACTION_PORTS = {
   events: OutboxOrderPlaced,
   abandoned: PgAbandonedCheckoutWriter,
   carriers: TenancyStoreCarrier,
+  products: CatalogOrderableProducts,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {

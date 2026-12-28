@@ -1,6 +1,12 @@
 import { type AcceptRisk, inOrderLockOrder, type IntakeSignalFlag, type OrderChannel } from '@cod/shared';
 import { type CodOrderSource, newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
-import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
+import { STOCK_REFUSAL_STEP, STOREFRONT_INTAKE_CHANNEL } from '../domain/constants';
+import {
+  HoldAlreadyHandledError,
+  IntakeRaceLostError,
+  OrderBuildRefusedError,
+  QuoteClaimConflictError,
+} from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import type { NewIntakeHold } from '../domain/intake-hold-record';
 import { orderLinesOf } from '../domain/accepted-answer';
@@ -12,6 +18,7 @@ import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../d
 import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-transaction.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { BuiltOrder } from '../domain/order-build';
+import type { OrderableProductsPort } from '../domain/ports/orderable-products.port';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import type { StoreCarrierPort } from '../domain/ports/store-carrier.port';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
@@ -27,6 +34,7 @@ export interface IntakeTransactionPorts {
   readonly events: OrderPlacedPublisher;
   readonly abandoned: AbandonedConversionPort;
   readonly carriers: StoreCarrierPort;
+  readonly products: OrderableProductsPort;
 }
 
 /** One verified, priced intake to place: the token, the draft, and the buyer history it was priced with. */
@@ -139,6 +147,7 @@ export class IntakeTransaction {
     // A release places under its hold's hash, deleted just above: a claim still there is another release's order.
     if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
+    await this.refuseLineProblems(tx.ctx, placement);
     const carrierAccountId =
       placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
     const built = await this.buildOrder(tx.ctx, placement);
@@ -173,6 +182,14 @@ export class IntakeTransaction {
     const claim = await this.ports.orders.findClaim(tx.ctx, scope, quoteHash);
     if (claim === null || draft.deviceId === null || !adoptsHold(claim, draft.deviceId, receivedAt)) return claim;
     return (await this.ports.holds.delete(tx.ctx, scope, claim.id)) ? null : claim;
+  }
+
+  private async refuseLineProblems(ctx: OperationContext, placement: Placement): Promise<void> {
+    const { scope, token, channel, releasesHoldId } = placement;
+    if (channel !== STOREFRONT_INTAKE_CHANNEL || releasesHoldId !== undefined) return;
+    const [problem] = await this.ports.products.problemsOf(ctx, scope, orderLinesOf(token));
+    if (problem === undefined) return;
+    throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${problem.variantId} is ${problem.reason}`);
   }
 
   /** The guest customer and the Vendure order at the token's prices, in `ArrangingPayment` (ADR 0004). */

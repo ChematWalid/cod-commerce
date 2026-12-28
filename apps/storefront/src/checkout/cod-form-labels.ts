@@ -2,6 +2,7 @@ import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
 import { lineTitle } from '../cart/cart-lines';
 import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
+import { type LineProblemTexts, lineProblemTextsOf } from '../i18n/line-problem-texts';
 import type { SubmitNoticeLabels } from './checkout-notice';
 import type { DeliveryOptionsLabels } from './delivery-options';
 import type { DiscountCodeLabels } from './discount-code';
@@ -29,6 +30,7 @@ export interface CodFormLabels
   /** The summary name of a cart line stored without a display snapshot. */
   readonly lineFallback: string;
   readonly notices: Readonly<Record<QuoteNotice, string>>;
+  readonly lineProblems: LineProblemTexts;
   readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
 }
 
@@ -71,9 +73,10 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     lineFallback: t(locale, 'cart.lineFallback'),
     notices: {
       notDelivered: t(locale, 'checkout.notDelivered'),
-      unavailable: t(locale, 'checkout.unavailable'),
+      unavailable: t(locale, 'checkout.lineProblem.not-available'),
       quoteFailed: t(locale, 'checkout.quoteFailed'),
     },
+    lineProblems: lineProblemTextsOf(locale),
     errors: errorLabelsOf(locale),
   };
 }

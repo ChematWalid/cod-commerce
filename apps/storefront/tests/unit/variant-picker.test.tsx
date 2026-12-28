@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { addToCart, CART_STORAGE_KEY, type CartStorage, readCart, removeFromCart } from '../../src/client/cart-store';
 import { clampQuantity } from '../../src/client/quantity';
 import { VariantPicker } from '../../src/client/variant-picker';
-import { initialSelection, type Selection, variantOf, withOption } from '../../src/client/variant-selection';
+import {
+  initialSelection,
+  type Selection,
+  type VariantChoice,
+  variantOf,
+  withOption,
+} from '../../src/client/variant-selection';
 import { optionGroupChoicesOf, variantChoicesOf } from '../../src/theme/sections/product-info';
 import { productFixture } from '../support/storefront-fixtures';
 
@@ -25,8 +31,9 @@ function choices() {
   return result;
 }
 
-function renderPicker(initial?: Selection): string {
-  const { groups, variants } = choices();
+function renderPicker(initial?: Selection, change: Partial<VariantChoice> = {}): string {
+  const { groups, variants: all } = choices();
+  const variants = all.map((variant) => (variant.soldOut ? { ...variant, ...change } : variant));
   const productImage = { src: `${BASE}/b/1/s/1001/preview/scarf.jpg`, alt: 'Wool Scarf' };
   return renderToStaticMarkup(
     <VariantPicker groups={groups} variants={variants} labels={LABELS} productImage={productImage} initial={initial} />,
@@ -55,6 +62,28 @@ describe('variant picker', () => {
     expect(html).toContain(encodeURIComponent(`${BASE}/b/1/s/1001/preview/scarf-blue.jpg`));
     expect(html).toContain('Sold out');
     expect(html).toMatch(/<button type="button" class="button" disabled="">Add to cart/);
+  });
+
+  it('stops both buttons for a sold-out variant whose orders are stopped', () => {
+    const html = renderPicker({ color: 'blue' });
+
+    expect(html).toMatch(/disabled="">Add to cart/);
+    expect(html).toMatch(/disabled="">Order now/);
+  });
+
+  it('takes orders for a sold-out variant whose product still takes them, marked as sold out', () => {
+    const html = renderPicker({ color: 'blue' }, { orderable: true });
+
+    expect(html).toContain('<p class="sold-out-badge">Sold out</p>');
+    expect(html).not.toMatch(/disabled="">(Add to cart|Order now)/);
+  });
+
+  it('marks only the option that is sold out, before it is chosen', () => {
+    const html = renderPicker({ color: 'red' });
+
+    expect(html).toContain('Blue<span class="option-sold-out"> Sold out</span>');
+    expect(html).toContain('>Red</button>');
+    expect(html).not.toContain('sold-out-badge');
   });
 
   it('selects by option: choosing blue after red lands on the blue variant', () => {

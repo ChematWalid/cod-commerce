@@ -1,5 +1,6 @@
 import type { ProductListTab } from '@cod/shared';
 import { EDIT_PRODUCTS_KEY } from '../constants';
+import type { EditorForm } from './editor-form';
 
 /** The catalogue ids of the marks a sold-out product carries in the list. */
 export const SOLD_OUT_LABEL_ID = 'catalog.sold-out';
@@ -19,6 +20,11 @@ export function soldOutBadgesOf({ soldOut, allowOutOfStockOrders }: SoldOutMarks
   if (!soldOut) return [];
   return allowOutOfStockOrders ? [SOLD_OUT_LABEL_ID] : [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID];
 }
+
+export const soldOutSwitchOf = ({ stock, settings }: Pick<EditorForm, 'stock' | 'settings'>) => ({
+  checked: stock.isCounted ? stock.soldOut : settings.soldOut,
+  locked: stock.isCounted,
+});
 
 /** Whether the list offers "Stop orders" and "Resume orders": on the sold-out tab, to a caller who may edit. */
 export const soldOutOrdersOffered = (tab: ProductListTab, held: ReadonlySet<string>): boolean =>

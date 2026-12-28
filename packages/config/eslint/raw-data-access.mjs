@@ -72,6 +72,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // ids are parsed first. Vendure's services read one product at a time (N+1) and have no keyset page or option list
   // (P2.S3, D2308).
   '**/plugins/catalog/infrastructure/vendure-product-facts.query.ts',
+  // One read of Vendure's product, variant, stock level and global settings rows with the scope's own settings row, always
+  // joined to the caller's channel: whether products are sold out, and the ids of their empty variants (D6106).
+  '**/plugins/catalog/infrastructure/vendure-sale-states.query.ts',
   // Runs only the transaction advisory lock that serialises the membership writers of one store (P2.S3, D2334).
   '**/plugins/collections-rules/infrastructure/pg-collections-lock.ts',
   // Runs only the transaction advisory locks that order the storefront projection's writers (post-P3 audit, #362).
@@ -156,6 +159,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
   // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
   '**/plugins/inventory/infrastructure/sale.recorder.ts',
+  // In the transaction of Vendure's own stock movement: what the variants it moved have left, with the business and store
+  // of their one `inventory_item` row, never the caller's (D6106).
+  '**/plugins/inventory/infrastructure/sold-out.watcher.ts',
   // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
