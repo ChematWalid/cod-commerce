@@ -49,13 +49,13 @@ export type Refusal =
   | { readonly status: number; readonly empty: true };
 
 /** One way to name the other business's rows. */
-export interface ForeignProbe<Rows extends CarrierRows = CarrierRows> {
+export interface ForeignProbe<Rows extends object = CarrierRows> {
   readonly label: string;
   readonly call: (own: Rows, theirs: Rows) => CarrierCall;
   readonly refusal: Refusal;
 }
 
-export interface SweptCarrierRoute<Rows extends CarrierRows = CarrierRows> {
+export interface SweptCarrierRoute<Rows extends object = CarrierRows> {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly route: string;
   /** The route called with `rows`. */
@@ -233,7 +233,7 @@ export type Label = (typeof LABELS)[number];
 export const theOther = (label: Label): Label => (label === 'a' ? 'b' : 'a');
 
 /** Every route once per business (as A against B and B against A), and every foreign probe of each. */
-export function directionsOf<Rows extends CarrierRows>(sweep: readonly SweptCarrierRoute<Rows>[]) {
+export function directionsOf<Rows extends object>(sweep: readonly SweptCarrierRoute<Rows>[]) {
   const directions = sweep.flatMap((swept) => LABELS.map((label) => ({ swept, label })));
   const named = (entries: typeof directions) =>
     entries.map((entry) => ({ ...entry, name: `${entry.label}: ${sweptKey(entry.swept)}` }));

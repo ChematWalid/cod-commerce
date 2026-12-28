@@ -72,7 +72,7 @@ export async function seedCarriers(
 const MIN_ID_LENGTH = 8;
 
 /** The answer with the ids the call named blanked, and without the id of the batch it made. */
-export function shapeOf(answer: Exchange, names: CarrierRows): { status: number; body: string } {
+export function shapeOf(answer: Exchange, names: object): { status: number; body: string } {
   let text = JSON.stringify(answer.body).replaceAll(/"dispatchBatchId":"\d+",?/g, '');
   for (const id of Object.values(names)) {
     if (String(id).length >= MIN_ID_LENGTH) text = text.replaceAll(String(id), '<id>');

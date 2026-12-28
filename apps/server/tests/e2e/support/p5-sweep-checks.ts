@@ -1,6 +1,6 @@
 import type { PermissionKey } from '@cod/shared';
 import { expect } from 'vitest';
-import type { CarrierRows, Refusal, SweptCarrierRoute } from '../../isolation/carriers-sweep';
+import type { Refusal, SweptCarrierRoute } from '../../isolation/carriers-sweep';
 import type { Exchange, IsolationHttp } from '../../isolation/http';
 import type { IntakeWorldPorts } from '../../isolation/intake-world';
 import type { BusinessWorld } from '../../isolation/world';
@@ -11,7 +11,7 @@ export const INTERNALS = [/\bselect\b.+\bfrom\b/i, /QueryFailedError/, /EntityNo
 export type Sql = <T>(statement: string, parameters?: unknown[]) => Promise<T>;
 
 /** What one plugin's sweep brings to the shared world. */
-export interface P5Sweep<Rows extends CarrierRows> {
+export interface P5Sweep<Rows extends object> {
   /** Names the database, the queues and the log of the suite. */
   readonly suite: string;
   readonly port: number;
@@ -31,7 +31,7 @@ export interface P5Sweep<Rows extends CarrierRows> {
 }
 
 /** The victim's values in an answer that the request did not send. */
-export function leaksIn(answer: Exchange, theirs: CarrierRows): string[] {
+export function leaksIn(answer: Exchange, theirs: object): string[] {
   const sent = `${answer.request.path} ${JSON.stringify(answer.request.body ?? null)}`;
   const text = JSON.stringify(answer.body);
   // Short ids are engine ids, which appear in any answer by chance.
