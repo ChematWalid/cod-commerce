@@ -12,7 +12,7 @@ const AREA_COUNTS: Record<string, number> = {
   catalog: 8,
   offers: 4,
   inventory: 7,
-  finance: 10,
+  finance: 25,
   analytics: 2,
   team: 12,
   delivery: 8,
@@ -21,7 +21,26 @@ const AREA_COUNTS: Record<string, number> = {
   settings: 3,
 };
 
+const MONEY_KEYS = [
+  'finance.carrier-cash.view',
+  'finance.collections.record',
+  'finance.collections.undo',
+  'finance.carrier-balance.correct',
+  'finance.wallets.view',
+  'finance.entries.record',
+  'finance.transfers.record',
+  'finance.wallets.correct',
+  'finance.wallets.manage',
+  'finance.settings.edit',
+  'finance.refunds.view',
+  'finance.refunds.record',
+  'finance.refunds.correct',
+  'finance.compensations.record',
+  'finance.compensations.correct',
+];
+
 const SENSITIVE_KEYS = [
+  ...MONEY_KEYS,
   'orders.view-all',
   'orders.delete',
   'orders.cancel',
@@ -57,11 +76,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 103 unique keys', () => {
+  it('holds exactly 118 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(103);
-    expect(new Set(keys).size).toBe(103);
+    expect(keys).toHaveLength(118);
+    expect(new Set(keys).size).toBe(118);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -77,7 +96,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 29 documented keys as sensitive', () => {
+  it('marks exactly the 44 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -98,10 +117,27 @@ describe('permission catalog', () => {
     }
   });
 
+  it('explains the keys that open only part of a job, or show more than their name says, in both languages', () => {
+    const explained = PERMISSION_CATALOG.flatMap(({ key, help }) => (help === undefined ? [] : [{ key, help }]));
+
+    expect(explained.map(({ key }) => key)).toEqual(MONEY_KEYS);
+    for (const { key, help } of explained) {
+      expect(help.en.trim(), key).not.toBe('');
+      expect(help.ar, key).toMatch(ARABIC_SCRIPT);
+    }
+  });
+
+  it('says that who sees balances sees every entry behind them, and the pay of an only employee', () => {
+    const help = PERMISSION_CATALOG.find(({ key }) => key === 'finance.wallets.view')?.help?.en;
+
+    expect(help).toMatch(/refunds and delivery company payouts/);
+    expect(help).toMatch(/one employee/);
+  });
+
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(103);
+    expect(seen.size).toBe(118);
   });
 });
 
@@ -110,7 +146,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(103);
+    expect(new Set(names).size).toBe(118);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {
