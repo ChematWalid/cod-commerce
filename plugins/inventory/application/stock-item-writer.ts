@@ -13,7 +13,6 @@ export interface GoodsReceived {
   readonly quantity: number;
   readonly price?: number;
   readonly lowQuantity?: number | null;
-  readonly note?: string;
   readonly reason?: 'received' | 'stock_count';
 }
 
@@ -32,7 +31,7 @@ export class StockItemWriter {
     const movement = movementOf(goods, isPriceChanged);
     if (movement === null) return;
     await this.record(caller, { item: { ...counted.item, unitCost: price }, variant: counted.variant }, movement, {
-      note: goods.note ?? null,
+      note: null,
       previousUnitCost: isPriceChanged ? counted.item.unitCost : null,
     });
     if (movement.reason === 'received') {

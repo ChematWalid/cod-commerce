@@ -38,7 +38,7 @@ describe('adding stock', () => {
         quantity: 5,
         unitCost: 900,
         previousUnitCost: null,
-        note: 'Initial inventory creation (batch)',
+        note: null,
         actorId: 1,
       }),
     ]);
