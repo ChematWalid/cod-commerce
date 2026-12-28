@@ -43,7 +43,7 @@ export function setUpOrderAddons({ registerTarget = true } = {}) {
   const quoteOptions: ScopedQuoteOptions[] = [];
   const quoter: ConstructorParameters<typeof OrderAddonService>[0]['pricing'] = {
     quoteForScope: (ctx, scope, request, options) => {
-      if (options !== undefined) quoteOptions.push(options);
+      quoteOptions.push(options);
       return pricing.service.quoteForScope(ctx, scope, request, options);
     },
   };
