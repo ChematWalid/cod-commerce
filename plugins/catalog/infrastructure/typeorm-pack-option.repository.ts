@@ -1,4 +1,4 @@
-import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
 import { type CoreId, toCoreId } from '../domain/core-id';
 import type { PackOptionPosition, PackVariantOptions } from '../domain/pack-options';
@@ -38,6 +38,15 @@ export class TypeOrmPackOptionRepository implements PackOptionRepositoryPort {
       positionsOf.set(packVariantId, [...(positionsOf.get(packVariantId) ?? []), positionOf(row)]);
     }
     return [...positionsOf].map(([packVariantId, positions]) => ({ packVariantId, positions }));
+  }
+
+  async packsWithOptions(ctx: OperationContext, scope: StoreScope): Promise<ReadonlySet<string>> {
+    const rows = await tenantQuery(requestScope(ctx, scope), this.rows, 'held')
+      .select('held.packProductId', 'packProductId')
+      .distinct(true)
+      .andWhere('held.storeId = :storeId', { storeId: scope.storeId })
+      .getRawMany<{ packProductId: number }>();
+    return new Set(rows.map((row) => String(row.packProductId)));
   }
 
   async replace(

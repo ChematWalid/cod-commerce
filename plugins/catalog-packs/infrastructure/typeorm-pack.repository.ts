@@ -1,6 +1,6 @@
 import type { SnowflakeIdGeneratorPort, TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { In } from 'typeorm';
-import type { PackRecord } from '../domain/pack';
+import type { PackRecord, PackStatus } from '../domain/pack';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { PackRepositoryPort, PackSave, PackStatusChange } from '../domain/ports/pack-repository.port';
 import type { StoreScope } from '../domain/store-scope';
@@ -48,10 +48,10 @@ export class TypeOrmPackRepository implements PackRepositoryPort {
     return records;
   }
 
-  async packProductIds(ctx: OperationContext, scope: StoreScope): Promise<readonly string[]> {
+  async productIdsWithStatus(ctx: OperationContext, scope: StoreScope, status: PackStatus): Promise<readonly string[]> {
     const rows = await this.packs.find(requestScope(ctx, scope), {
       select: { productId: true },
-      where: inStore(scope),
+      where: { ...inStore(scope), status },
       order: { id: 'ASC' },
     });
     return rows.map((row) => String(row.productId));

@@ -6,6 +6,8 @@ import type { OperationContext } from './operation-context';
 export interface PackOptionRepositoryPort {
   ofPack(ctx: OperationContext, scope: StoreScope, packProductId: CoreId): Promise<readonly PackVariantOptions[]>;
 
+  packsWithOptions(ctx: OperationContext, scope: StoreScope): Promise<ReadonlySet<string>>;
+
   replace(
     ctx: OperationContext,
     scope: StoreScope,

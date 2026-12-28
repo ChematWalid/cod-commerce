@@ -5,6 +5,7 @@ export { CatalogPlugin } from './catalog.plugin';
 export { CatalogProductQueries } from './infrastructure/catalog-product-queries';
 export { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 export { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
+export { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
 export { PackOptionsReader } from './infrastructure/pack-options.reader';
 export { type HoldingPack, PacksHoldingReader } from './infrastructure/packs-holding.reader';
 export type { PackChoice, PackPosition } from './domain/pack-positions';

@@ -26,7 +26,6 @@ export interface StoredPackProduct {
   readonly options: readonly HeldPackOptions[];
 }
 
-/** The write that stores `computed` into the product of `pack`; a stale pack offers nothing (D6713). */
 export function packWriteOf(pack: Omit<PackRecord, 'id'>, computed: PackComputation): PackWrite {
   const sharedOption =
     pack.packVariantMode === 'shared_option'

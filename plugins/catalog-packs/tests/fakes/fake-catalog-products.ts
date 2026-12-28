@@ -11,7 +11,6 @@ export class FakeCatalogProducts implements CatalogProductsPort {
   private readonly products = new Map<string, Map<string, ComponentProduct>>();
   private readonly options = new Map<string, readonly HeldPackOptions[]>();
   readonly writes: PackWrite[] = [];
-  /** How many times catalog would have published `product.changed` for a pack product. */
   changesTold = 0;
   readonly saveLocks: PackSaveLock[] = [];
   /** Runs once the save locks are "granted", standing in for a component write that committed before them. */

@@ -49,7 +49,8 @@ import { PackOptionsReader } from './infrastructure/pack-options.reader';
 import { PacksHoldingReader } from './infrastructure/packs-holding.reader';
 import { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 import { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
-import { CatalogStoreContexts } from './infrastructure/store-context';
+import { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
+import { CatalogStoreContexts, CatalogUpkeepContexts } from './infrastructure/store-context';
 
 /** Every REST controller; the product read controller first, its `slug-availability` route before `:id` (D2103). */
 export const CATALOG_REST_CONTROLLERS = [
@@ -90,6 +91,8 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogCommandReads,
     CatalogPackEntries,
     CatalogStoreContexts,
+    CatalogUpkeepContexts,
+    CatalogPackUpkeep,
     CatalogProductCommands,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
@@ -113,6 +116,7 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogStockVariants,
     PackOptionsReader,
     PacksHoldingReader,
+    CatalogPackUpkeep,
     CatalogReadService,
     DemoCatalogSeedService,
     ORDER_MANAGER_CHECK_REGISTRAR,

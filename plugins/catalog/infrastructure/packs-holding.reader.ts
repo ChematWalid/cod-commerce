@@ -8,8 +8,8 @@ import { PackOptionEntity } from './pack-option.entity';
 import { requestScope } from './request-scope';
 import { CatalogStoreContexts } from './store-context';
 
-const POSITION_TAKES_VARIANT = `"variant"."id" = "held"."variantId"
-  OR ("held"."variantId" IS NULL AND "variant"."productId" = "held"."productId")`;
+const POSITION_TAKES_VARIANT = `"variant"."productId" = "held"."productId"
+  AND ("held"."variantId" IS NULL OR "held"."variantId" = "variant"."id")`;
 
 export interface HoldingPack {
   readonly packVariantId: string;

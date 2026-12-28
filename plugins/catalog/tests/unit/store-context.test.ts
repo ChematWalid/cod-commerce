@@ -3,7 +3,8 @@ import { toBusinessId, toStoreId } from '@cod/shared';
 import type { Channel, ChannelService, RequestContext, RequestContextService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import type { StoreScope } from '../../domain/store-scope';
-import { CatalogStoreContexts } from '../../infrastructure/store-context';
+import { ProductNotFoundError } from '../../domain/errors';
+import { CatalogStoreContexts, CatalogUpkeepContexts } from '../../infrastructure/store-context';
 
 const SCOPE: StoreScope = { businessId: toBusinessId('1001'), storeId: toStoreId('2001') };
 const STORE_CHANNEL = { id: 7 } as unknown as Channel;
@@ -19,15 +20,15 @@ function aContext(channel: Channel, carried: Record<string, unknown> = {}): Requ
   return ctx as unknown as RequestContext;
 }
 
-function arranged() {
+function arranged({ business = 'active', store = 'active' } = {}) {
   const directoryContexts: unknown[] = [];
   const created: unknown[] = [];
   const directory = {
     isActiveBusiness: (ctx: unknown) => {
       directoryContexts.push(ctx);
-      return Promise.resolve(true);
+      return Promise.resolve(business === 'active');
     },
-    storesOf: () => Promise.resolve([{ id: SCOPE.storeId, status: 'active', channelId: 7 }]),
+    storesOf: () => Promise.resolve([{ id: SCOPE.storeId, status: store, channelId: 7 }]),
   } as unknown as BusinessStoreDirectory;
   const channels = {
     findOne: () => Promise.resolve(STORE_CHANNEL),
@@ -39,7 +40,12 @@ function arranged() {
       return Promise.resolve(aContext(input.channelOrToken ?? DEFAULT_CHANNEL));
     },
   } as unknown as RequestContextService;
-  return { stores: new CatalogStoreContexts(directory, channels, contexts), directoryContexts, created };
+  return {
+    stores: new CatalogStoreContexts(directory, channels, contexts),
+    upkeep: new CatalogUpkeepContexts(directory, channels, contexts),
+    directoryContexts,
+    created,
+  };
 }
 
 describe('CatalogStoreContexts.storeContext', () => {
@@ -67,5 +73,35 @@ describe('CatalogStoreContexts.storeContext', () => {
     expect(created).toEqual([]);
     expect(directoryContexts[0]).toBe(within);
     expect(ctx).toMatchObject({ channelId: 7, transaction: 'delivery' });
+  });
+});
+
+describe('the contexts of a suspended business', () => {
+  it('are refused to everyone but the platform upkeep', async () => {
+    // Arrange
+    const { stores, upkeep } = arranged({ business: 'suspended' });
+
+    // Act
+    const ordinary = stores.storeContext(SCOPE);
+    const forUpkeep = await upkeep.storeContext(SCOPE);
+
+    // Assert
+    await expect(ordinary).rejects.toBeInstanceOf(ProductNotFoundError);
+    await expect(stores.assertScope(forUpkeep, SCOPE)).rejects.toBeInstanceOf(ProductNotFoundError);
+    await expect(upkeep.assertScope(forUpkeep.copy(STORE_CHANNEL), SCOPE)).resolves.toBeUndefined();
+  });
+
+  it('never open an archived store or another channel, not even for the upkeep', async () => {
+    // Arrange
+    const archived = arranged({ store: 'archived' });
+    const live = arranged();
+
+    // Act
+    const opening = archived.upkeep.storeContext(SCOPE);
+    const elsewhere = live.upkeep.assertScope(aContext({ id: 8 } as unknown as Channel), SCOPE);
+
+    // Assert
+    await expect(opening).rejects.toBeInstanceOf(ProductNotFoundError);
+    await expect(elsewhere).rejects.toBeInstanceOf(ProductNotFoundError);
   });
 });

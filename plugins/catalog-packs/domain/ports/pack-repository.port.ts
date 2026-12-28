@@ -22,7 +22,7 @@ export interface PackRepositoryPort {
   findByProduct(ctx: OperationContext, scope: StoreScope, productId: string): Promise<PackRecord | undefined>;
   /** Every pack with a component line on product `productId`. */
   holding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly PackRecord[]>;
-  packProductIds(ctx: OperationContext, scope: StoreScope): Promise<readonly string[]>;
+  productIdsWithStatus(ctx: OperationContext, scope: StoreScope, status: PackStatus): Promise<readonly string[]>;
   /** Inserts or replaces the pack of `pack.productId`, components included. */
   save(ctx: OperationContext, scope: StoreScope, pack: PackSave): Promise<PackRecord>;
   /** Sets the status of stored pack `change.packId`, leaving its definition as it is. */

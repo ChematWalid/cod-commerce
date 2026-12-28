@@ -14,6 +14,12 @@ export class InMemoryPackOptionRepository implements PackOptionRepositoryPort {
     return Promise.resolve(this.rows.get(keyOf(scope, packProductId)) ?? []);
   }
 
+  packsWithOptions(_ctx: OperationContext, scope: StoreScope): Promise<ReadonlySet<string>> {
+    const prefix = `${scope.businessId}:${scope.storeId}:`;
+    const filled = [...this.rows].filter(([key, options]) => key.startsWith(prefix) && options.length > 0);
+    return Promise.resolve(new Set(filled.map(([key]) => key.slice(prefix.length))));
+  }
+
   replace(
     _ctx: OperationContext,
     scope: StoreScope,

@@ -1,4 +1,5 @@
 import {
+  type PackOptionsConvergeFailure,
   PackOptionsConvergeFailedError,
   type PackOptionsConvergeReport,
   PackOptionsConvergeService,
@@ -32,36 +33,47 @@ interface StoreFailure {
   readonly reason: string;
 }
 
-interface StoreStep {
-  readonly failedError: abstract new (...args: never[]) => Error & { readonly failures: readonly StoreFailure[] };
-  readonly failure: string;
+interface StoreStep<F extends StoreFailure> {
+  readonly failedError: abstract new (...args: never[]) => Error & { readonly failures: readonly F[] };
+  readonly describe: (failure: F) => string;
 }
 
-async function loggingFailedStores<T>({ failedError, failure }: StoreStep, converge: () => Promise<T>): Promise<T> {
+async function loggingFailedStores<T, F extends StoreFailure>(
+  { failedError, describe }: StoreStep<F>,
+  converge: () => Promise<T>,
+): Promise<T> {
   try {
     return await converge();
   } catch (error: unknown) {
     if (error instanceof failedError) {
-      for (const { businessId, storeId, reason } of error.failures) {
-        Logger.error(`Store ${storeId} of business ${businessId} ${failure}: ${reason}`, CONVERGE_LOG_CONTEXT);
+      for (const failure of error.failures) {
+        const { businessId, storeId, reason } = failure;
+        const what = describe(failure);
+        Logger.error(`Store ${storeId} of business ${businessId} ${what}: ${reason}`, CONVERGE_LOG_CONTEXT);
       }
     }
     throw error;
   }
 }
 
+const packFailure = ({ packProductId }: PackOptionsConvergeFailure): string =>
+  packProductId === null ? 'failed to open for its packs' : `failed to get the options of pack ${packProductId}`;
+
 export async function convergeStores(app: INestApplicationContext): Promise<StoresConvergeReport> {
   const ctx = await superadminContext(app);
   const deliveryDefaults = await loggingFailedStores(
-    { failedError: DeliveryDefaultsConvergeFailedError, failure: 'failed to link its default delivery fee group' },
+    {
+      failedError: DeliveryDefaultsConvergeFailedError,
+      describe: () => 'failed to link its default delivery fee group',
+    },
     () => app.get(DeliveryDefaultsConvergeService).convergeAll(asDeliveryPricingContext(ctx)),
   );
   const orderChannels = await loggingFailedStores(
-    { failedError: OrderChannelConvergeFailedError, failure: 'failed to get its COD order methods' },
+    { failedError: OrderChannelConvergeFailedError, describe: () => 'failed to get its COD order methods' },
     () => app.get(OrderChannelConvergeService).convergeAll(asOrderIntakeContext(ctx)),
   );
   const packOptions = await loggingFailedStores(
-    { failedError: PackOptionsConvergeFailedError, failure: 'failed to get the options of its packs' },
+    { failedError: PackOptionsConvergeFailedError, describe: packFailure },
     () => app.get(PackOptionsConvergeService).convergeAll(ctx),
   );
   return { deliveryDefaults, orderChannels, packOptions };

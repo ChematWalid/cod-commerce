@@ -43,8 +43,9 @@ export class InMemoryPackRepository implements PackRepositoryPort {
     return Promise.resolve(this.of(scope).filter((row) => row.components.some((line) => line.productId === productId)));
   }
 
-  packProductIds(_ctx: OperationContext, scope: StoreScope): Promise<readonly string[]> {
-    return Promise.resolve(this.of(scope).map((row) => row.productId));
+  productIdsWithStatus(_ctx: OperationContext, scope: StoreScope, status: PackStatus): Promise<readonly string[]> {
+    const rows = this.of(scope).filter((row) => row.status === status);
+    return Promise.resolve(rows.map((row) => row.productId).sort());
   }
 
   save(_ctx: OperationContext, scope: StoreScope, pack: PackSave): Promise<PackRecord> {

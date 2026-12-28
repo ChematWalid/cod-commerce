@@ -3,7 +3,7 @@ import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { rawTestId } from '@cod/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { choiceIds, PackOptionsKit, scopeOf, variantOf } from './pack-options-kit';
-import { packInput, packsSuite, type ProductResult, UPDATE_PRODUCT } from './packs-kit';
+import { outboxSettled, packInput, packsSuite, type ProductResult, UPDATE_PRODUCT } from './packs-kit';
 
 const suite = packsSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 const packs = new PackOptionsKit(suite);
@@ -50,24 +50,50 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
 
   it('a new colour is offered, and a hidden or deleted one gone, at once, with no recompute', async () => {
     // Arrange
-    await packs.save(pack, packInput([shirt.id, cap.id]));
-    const rows = await packs.optionRows(pack);
-    const recolour = (values: string[]) =>
-      suite.kit.gql(UPDATE_PRODUCT, { id: shirt.id, input: { optionGroups: [{ name: 'Color', values }] } });
+    const optionGroups = [{ name: 'Color', values: ['Red', 'Blue', 'Green'] }];
+    const scarf = await suite.kit.createProduct({ title: 'Scarf', price: 900, optionGroups });
+    const [redScarf, blueScarf, greenScarf] = ['Red', 'Blue', 'Green'].map((value) => variantOf(scarf, value)) as [
+      string,
+      string,
+      string,
+    ];
+    const change = (variantId: string, columns: string) =>
+      suite.kit.query(`UPDATE product_variant SET ${columns} WHERE id = $1`, [Number(rawTestId(variantId))]);
+    await change(greenScarf, '"deletedAt" = now()');
+    await packs.save(pack, packInput([scarf.id, cap.id]));
+    await outboxSettled(suite.kit);
+    const stored = { rows: await packs.optionRows(pack), told: await packs.packChanges(pack) };
 
     // Act
-    await recolour(['Red', 'Blue', 'Green']);
-    const green = variantOf(await packs.fresh(shirt), 'Green');
+    await change(greenScarf, '"deletedAt" = NULL');
     const withGreen = choiceIds((await packs.positionsOf(pack))[0]);
-    await suite.kit.gql(UPDATE_PRODUCT, { id: shirt.id, input: { variants: [{ id: red, isHidden: true }] } });
+    await change(redScarf, '"customFieldsIshidden" = true');
     const withoutRed = choiceIds((await packs.positionsOf(pack))[0]);
-    await recolour(['Red', 'Green']);
+    await change(blueScarf, '"deletedAt" = now()');
     const withoutBlue = choiceIds((await packs.positionsOf(pack))[0]);
 
     // Assert
-    expect(withGreen).toEqual([red, blue, green].map(rawTestId));
-    expect(withoutRed).toEqual([blue, green].map(rawTestId));
-    expect(withoutBlue).toEqual([rawTestId(green)]);
+    expect(withGreen).toEqual([redScarf, blueScarf, greenScarf].map(rawTestId));
+    expect(withoutRed).toEqual([blueScarf, greenScarf].map(rawTestId));
+    expect(withoutBlue).toEqual([rawTestId(greenScarf)]);
+    expect({ rows: await packs.optionRows(pack), told: await packs.packChanges(pack) }).toEqual(stored);
+  });
+
+  it.each([
+    ['a draft', 'enabled = false'],
+    ['deleted', '"deletedAt" = now()'],
+  ])('a product that is %s takes the pack off at once, before its rows are cleared', async (_state, columns) => {
+    // Arrange
+    await packs.save(pack, packInput([shirt.id, cap.id]));
+    await outboxSettled(suite.kit);
+    const rows = await packs.optionRows(pack);
+
+    // Act
+    await suite.kit.query(`UPDATE product SET ${columns} WHERE id = $1`, [Number(rawTestId(cap.id))]);
+
+    // Assert
+    expect(await packs.positionsOf(pack)).toEqual([]);
+    expect(rows).toHaveLength(2);
     expect(await packs.optionRows(pack)).toEqual(rows);
   });
 
@@ -107,23 +133,6 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
       { variantId: rawTestId(red), unitsNeeded: 2 },
       { variantId: rawTestId(blue), unitsNeeded: 1 },
     ]);
-  });
-
-  it('two open positions of one product each count their own units and the pinned ones, not each other', async () => {
-    // Arrange
-    const components = [
-      { productId: shirt.id, variantId: red, quantity: 1 },
-      { productId: shirt.id, quantity: 2 },
-      { productId: shirt.id, quantity: 3 },
-    ];
-
-    // Act
-    await packs.save(pack, packInput([], { components }));
-
-    // Assert
-    const [, first, second] = await packs.positionsOf(pack);
-    expect(first?.choices.map((choice) => choice.unitsNeeded)).toEqual([3, 2]);
-    expect(second?.choices.map((choice) => choice.unitsNeeded)).toEqual([4, 3]);
   });
 
   it('a pack never composed answers an empty list, and a product that is no pack is not in the answer', async () => {

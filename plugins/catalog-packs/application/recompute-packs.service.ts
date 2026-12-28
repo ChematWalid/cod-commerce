@@ -7,17 +7,10 @@ import { isWritten, packWriteOf } from '../domain/pack-write';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import { pricePack } from './pack-components';
-import type { PackPorts } from './pack-ports';
+import type { PackRecomputePorts } from './pack-ports';
 
-/**
- * Keeps stored pack prices true when a product changes (D2203): the packs holding it are repriced and their
- * product written when the values change; a component deleted, set to draft or losing the shared value marks the
- * pack `stale`, keeps its last price and clears its options; a pack product that is gone or no longer a pack loses
- * its pack rows and options. Each pack runs in its own transaction under the pack's lock (a savepoint when the
- * caller's context already holds one).
- */
 export class RecomputePacksService {
-  constructor(private readonly ports: PackPorts) {}
+  constructor(private readonly ports: PackRecomputePorts) {}
 
   /** Recomputes for a change of product `productId` of the scope's store. */
   async recompute(ctx: OperationContext, scope: StoreScope, productId: string): Promise<void> {

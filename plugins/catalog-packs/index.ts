@@ -2,6 +2,7 @@
 // from its infrastructure/, its root *.plugin.ts file or its tests/; of the apps only apps/server does.
 export { CatalogPacksPlugin } from './catalog-packs.plugin';
 export {
+  type PackOptionsConvergeFailure,
   PackOptionsConvergeFailedError,
   type PackOptionsConvergeReport,
   PackOptionsConvergeService,
