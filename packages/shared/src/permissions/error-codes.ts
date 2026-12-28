@@ -90,6 +90,16 @@ export const ACTIVITY_ACTIONS = {
   PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
   PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
   PRODUCT_STUDY_DELETED: 'finance.product-study.deleted',
+  WALLET_CREATED: 'finance.wallet.created',
+  WALLET_RENAMED: 'finance.wallet.renamed',
+  WALLET_ARCHIVED: 'finance.wallet.archived',
+  WALLET_RESTORED: 'finance.wallet.restored',
+  WALLET_BALANCE_CORRECTED: 'finance.wallet.balance-corrected',
+  CASH_ADDED: 'finance.cash.added',
+  CASH_SPENT: 'finance.cash.spent',
+  CASH_MOVED: 'finance.cash.moved',
+  CAPITAL_ADDED: 'finance.capital.added',
+  CAPITAL_REDUCED: 'finance.capital.reduced',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -118,19 +128,26 @@ export const ACTIVITY_ENTITY_TYPES = {
   CARRIER_ACCOUNT: 'carrier-account',
   STOCK_ITEM: 'stock-item',
   PRODUCT_STUDY: 'product-study',
+  WALLET: 'wallet',
+  WALLET_ENTRY: 'wallet-entry',
+  WALLET_TRANSFER: 'wallet-transfer',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[keyof typeof ACTIVITY_ENTITY_TYPES];
 
+const ALL_STORES_ONLY_PREFIXES = ['team.', 'finance.wallet.', 'finance.cash.', 'finance.capital.'] as const;
+
 /**
- * Actions whose rows carry no store and describe a team member, its access or a commission (D217). rbac's activity
- * query shows them only to viewers with all-store access, so a store-limited viewer never learns of members outside
- * its reach (D211). The member-access change counts too: every Team action that touches access writes one next to
- * its team row, and its diff names the member's roles and stores.
+ * Actions whose rows carry no store and describe a team member, its access or a commission (D217), or the money of
+ * the whole business (D6326). rbac's activity query shows them only to viewers with all-store access, so a
+ * store-limited viewer never learns of members outside its reach (D211). The member-access change counts too: every
+ * Team action that touches access writes one next to its team row, and its diff names the member's roles and stores.
  */
 export const ALL_STORES_ONLY_ACTIVITY_ACTIONS: readonly ActivityAction[] = Object.values(ACTIVITY_ACTIONS).filter(
-  (action) => action.startsWith('team.') || action === ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED,
+  (action) =>
+    ALL_STORES_ONLY_PREFIXES.some((prefix) => action.startsWith(prefix)) ||
+    action === ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED,
 );
 
 const ALL_STORES_ONLY_SET: ReadonlySet<string> = new Set(ALL_STORES_ONLY_ACTIVITY_ACTIONS);

@@ -10,6 +10,7 @@ import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
 import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { DistributionPlugin } from '@cod/plugin-distribution';
+import { FinancePlugin } from '@cod/plugin-finance';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { InventoryPlugin } from '@cod/plugin-inventory';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
@@ -235,6 +236,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     TrackingPlugin,
     ReturnsPlugin,
     InventoryPlugin,
+    FinancePlugin,
     // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
     ...CARRIER_ADAPTER_PLUGINS,
     SimulatorPlugin,

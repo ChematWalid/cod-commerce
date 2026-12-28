@@ -224,6 +224,18 @@ msgid "rbac.target-product-study"
 msgstr "دراسة منتج"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-wallet"
+msgstr "محفظة"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-entry"
+msgstr "حركة محفظة"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-transfer"
+msgstr "نقل بين المحافظ"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -454,6 +466,46 @@ msgstr "نسخ دراسة منتج"
 #. js-lingui-explicit-id
 msgid "finance.product-study.deleted"
 msgstr "حذف دراسة منتج"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.created"
+msgstr "إنشاء محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.renamed"
+msgstr "تغيير اسم محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.archived"
+msgstr "أرشفة محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.restored"
+msgstr "استعادة محفظة مؤرشفة"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.balance-corrected"
+msgstr "تصحيح رصيد محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.added"
+msgstr "إضافة مال إلى محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.spent"
+msgstr "صرف مال من محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.moved"
+msgstr "نقل مال بين المحافظ"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.added"
+msgstr "إدخال مال من المالكين"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.reduced"
+msgstr "سحب مال للمالكين"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

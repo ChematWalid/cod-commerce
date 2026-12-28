@@ -224,6 +224,18 @@ msgid "rbac.target-product-study"
 msgstr "Product study"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-wallet"
+msgstr "Wallet"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-entry"
+msgstr "Wallet entry"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-transfer"
+msgstr "Transfer between wallets"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -454,6 +466,46 @@ msgstr "Product study copied"
 #. js-lingui-explicit-id
 msgid "finance.product-study.deleted"
 msgstr "Product study deleted"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.created"
+msgstr "Wallet created"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.renamed"
+msgstr "Wallet renamed"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.archived"
+msgstr "Wallet archived"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.restored"
+msgstr "Wallet brought back"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.balance-corrected"
+msgstr "Wallet balance corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.added"
+msgstr "Money added to a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.spent"
+msgstr "Money spent from a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.moved"
+msgstr "Money moved between wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.added"
+msgstr "Owners' money put in"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.reduced"
+msgstr "Owners' money taken out"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

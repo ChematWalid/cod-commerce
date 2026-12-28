@@ -1,3 +1,6 @@
+import { BY_BUSINESS } from './by-business';
+import { FINANCE_TABLE_COUNTS } from './finance-tables';
+
 /**
  * Every P1 table that holds one business's data, with the SQL that counts a business's rows in it. The census proves
  * the world gave both businesses something to steal before the matrix reaches for it. `custom_domain` (a stub
@@ -5,8 +8,6 @@
  * P1 and are left out; `inbound_webhook_key` is keyed by provider account, not by business. `salary_payment` stays empty:
  * only an active member other than the payer can be paid, and the only way to one is the invitation mail's token.
  */
-const BY_BUSINESS = (table: string): string => `SELECT count(*)::int AS n FROM "${table}" WHERE "businessId" = $1`;
-
 export const TENANT_TABLE_COUNTS = {
   business: 'SELECT count(*)::int AS n FROM "business" WHERE "id" = $1',
   administrator: 'SELECT count(*)::int AS n FROM "administrator" WHERE "customFieldsBusinessid" = $1',
@@ -223,6 +224,7 @@ const ALL_TABLE_COUNTS = {
   ...RETURNS_TABLE_COUNTS,
   ...INVENTORY_TABLE_COUNTS,
   ...SIMULATOR_TABLE_COUNTS,
+  ...FINANCE_TABLE_COUNTS,
 };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
