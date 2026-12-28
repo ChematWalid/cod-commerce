@@ -69,12 +69,6 @@ const DUPLICATE_IDS_SQL = `SELECT own.id FROM cod_order own
   ${setTwin.lines}
   WHERE own."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND own.status = 'Pending'`;
 
-/**
- * The row has a line, or a product packed in one, naming `:${parameter}` in `column`, read as the business's set of
- * such orders (`cod_order_item_product` / `_variant` and their `_component` twins) and hashed once: a correlated probe
- * per row read the line index cold for every order the newest-first walk passed (2.2 s p95 at 1 M orders,
- * docs/evidence/P4.S2/explain).
- */
 const goodsWith = (column: 'productId' | 'variantId', parameter: string): string => `${o}.id IN (
   SELECT line."codOrderId" FROM cod_order_item line
   WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter}

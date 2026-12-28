@@ -75,7 +75,25 @@ describe('payloadOf', () => {
 
     // Assert
     const { nom_client, adresse, remarque, produit, produit_a_recuperer } = payload;
-    expect(new Set([nom_client, adresse, remarque, produit, produit_a_recuperer])).toEqual(new Set(['x'.repeat(254)]));
+    expect(new Set([nom_client, adresse, remarque, produit_a_recuperer])).toEqual(new Set(['x'.repeat(254)]));
+    expect(produit).toBe(`${'x'.repeat(252)} x1`);
+  });
+
+  it('counts the products it has no room for, and never cuts a quantity', () => {
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      variantId: String(index),
+      label: `Chemise en coton à manches longues ${String(index)}`,
+      quantity: 12,
+    }));
+
+    const { produit } = payloadOf(parcelOf({ items }), ROUTE);
+
+    expect(produit).toBe(
+      `${items
+        .slice(0, 6)
+        .map(({ label }) => `${label} x12`)
+        .join(', ')}, +4`,
+    );
   });
 
   it('makes the buyer pay exactly what is to be collected, over 100 orders', () => {

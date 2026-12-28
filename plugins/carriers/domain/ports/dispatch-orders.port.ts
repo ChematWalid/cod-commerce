@@ -1,6 +1,5 @@
 import type { CodOrderState, ParcelInput, TenantScope } from '@cod/shared';
 
-/** Units of one variant in an order to dispatch. */
 export interface DispatchGoods {
   readonly variantId: string;
   readonly productId: string | null;
@@ -9,9 +8,7 @@ export interface DispatchGoods {
   readonly quantity: number;
 }
 
-/** One line of an order to dispatch. */
 export interface DispatchOrderItem extends DispatchGoods {
-  /** The products of a pack, for the whole line; empty for any other line. */
   readonly components: readonly DispatchGoods[];
 }
 

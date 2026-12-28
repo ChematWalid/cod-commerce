@@ -55,6 +55,23 @@ describe('the parameters of a parcel', () => {
     expect(params['product']).toBe('Robe bleue x1 + A B x3');
   });
 
+  const shirts = (count: number, label: string, quantity = 12) =>
+    Array.from({ length: count }, (_, index) => ({ variantId: String(index), label, quantity }));
+
+  it.each([
+    [6, 'Chemise en coton', 1, Array(6).fill('Chemise en x1').join(' + ')],
+    [12, 'Ab', 1, Array(12).fill('Ab x1').join(' + ')],
+  ])('shortens the names of %i products that fit so, as it always did', (count, label, quantity, product) => {
+    expect(paramsOf(parcelOf({ items: shirts(count, label, quantity) }), TO)['product']).toBe(product);
+  });
+
+  it.each([
+    [10, `${Array(6).fill('Chemise  x12').join(' + ')} + +4`],
+    [15, `${Array(6).fill('Chemise  x12').join(' + ')} + +9`],
+  ])('counts what it has no room for of %i products, keeping names readable and quantities whole', (count, product) => {
+    expect(paramsOf(parcelOf({ items: shirts(count, 'Chemise en coton') }), TO)['product']).toBe(product);
+  });
+
   it('gives a single name twice, and the commune when there is no address', () => {
     // Act
     const params = paramsOf(withRecipient({ name: ' Amel ', address: null }), TO);

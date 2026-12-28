@@ -166,7 +166,6 @@ describe('the filtered order list', () => {
     ['product', { productId: PACKED_PRODUCT }, ['cod_order_item_product', 'cod_order_item_component_product']],
     ['variant', { variantId: PACKED_VARIANT }, ['cod_order_item_variant', 'cod_order_item_component_variant']],
   ])('finds the lines and the packs of a %s through their indexes', async (_name, filter, indexes) => {
-    // Arrange
     const businessId = toBusinessId(fixtures.a.businessId);
     const orders = server.app.get(TenantRepositoryFactory).for(CodOrderEntity);
     const [sql, parameters] = tenantQuery(new RequestTenantScope(toRequestContext(ctx), businessId), orders, LIST_ALIAS)
@@ -174,7 +173,6 @@ describe('the filtered order list', () => {
       .getQueryAndParameters();
     const runner = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
 
-    // Act
     await runner.query('ANALYZE cod_order, cod_order_item, cod_order_item_component');
     await runner.startTransaction();
     let plan: string;
@@ -186,7 +184,6 @@ describe('the filtered order list', () => {
       await runner.release();
     }
 
-    // Assert
     for (const index of indexes) expect(plan).toMatch(new RegExp(`\\b${index}\\b`));
     expect(plan).not.toContain('Seq Scan');
   });

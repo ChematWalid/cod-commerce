@@ -70,9 +70,35 @@ describe('cod order returns reader and writer', () => {
           label: 'Blue scarf',
           quantity: 2,
           unitPrice: 4_550,
+          components: [],
         },
       ],
     });
+  });
+
+  it('answers the products packed in a line, named only when names are asked', async () => {
+    const { a } = fixtures;
+    const [store] = a.stores;
+    const { id } = await kit.seedOrder(a, store, { status: 'Delivered' });
+    const shirt = await aVariant(server.app, store, 'Packed shirt', 2_000);
+    const cap = await aVariant(server.app, store, 'Packed cap', 1_000);
+    await kit.packInto(id, cap, 2);
+    await kit.packInto(id, shirt, 4);
+    const scope = await kit.scopeOf(a);
+
+    const named = await reader().find(scope, storesOf(a), id, { names: true });
+    const unnamed = await reader().find(scope, storesOf(a), id);
+
+    expect(named?.items.map(({ components }) => components)).toEqual([
+      [
+        { variantId: shirt, productId: '4', label: 'Packed shirt', quantity: 4 },
+        { variantId: cap, productId: '4', label: 'Packed cap', quantity: 2 },
+      ],
+    ]);
+    expect(unnamed?.items[0]?.components).toMatchObject([
+      { variantId: shirt, label: null, quantity: 4 },
+      { variantId: cap, label: null, quantity: 2 },
+    ]);
   });
 
   it('loads no variant under the lock for lines that have their product id, unless their names are asked', async () => {

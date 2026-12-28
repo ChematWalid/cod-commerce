@@ -1,5 +1,11 @@
 import { requestContextOf, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { cashToCollectOf, type DeliveryType, type ParcelInput, type TenantScope } from '@cod/shared';
+import {
+  cashToCollectOf,
+  type DeliveryType,
+  linesAndPackedGoodsOf,
+  type ParcelInput,
+  type TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type ProductVariant, ProductVariantService } from '@vendure/core';
 import { In } from 'typeorm';
@@ -11,7 +17,6 @@ import { CodOrderEntity } from './cod-order.entity';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { StoreChannelContexts } from './vendure/store-channel-contexts';
 
-/** Units of one variant in an order as a parcel lists them. */
 export interface CodOrderDispatchGoods {
   readonly variantId: string;
   /** Null for a line recorded before its product was kept whose variant the store no longer has. */
@@ -21,9 +26,7 @@ export interface CodOrderDispatchGoods {
   readonly quantity: number;
 }
 
-/** One line of an order as a parcel lists it. */
 export interface CodOrderDispatchItem extends CodOrderDispatchGoods {
-  /** The products of a pack, for the whole line; empty for any other line and for a pack recorded without them. */
   readonly components: readonly CodOrderDispatchGoods[];
 }
 
@@ -62,14 +65,11 @@ export interface CodOrderPlace {
 /** What a line does not keep of its variant. */
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
-type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
+export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
 type StoredLine = StoredGoods & { readonly components: readonly StoredGoods[] };
 
 const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
   `${String(storeId)}:${variantId}`;
-
-export const linesAndPackedGoodsOf = (lines: readonly StoredLine[]): readonly StoredGoods[] =>
-  lines.flatMap((line) => [line, ...line.components]);
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
 
@@ -83,7 +83,6 @@ function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, VariantF
   };
 }
 
-/** What a line says of its variant and of those packed in it: the product, and the name it has today. */
 export const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchItem => ({
   ...namedGoodsOf(line, variants),
   components: line.components.map((packed) => namedGoodsOf(packed, variants)),
@@ -165,7 +164,7 @@ export class CodOrderDispatchReader {
       order: { id: 'ASC' },
     });
     const lines = await this.components.withComponents(scope, items);
-    const variants = await this.variantsOf(scope, linesAndPackedGoodsOf(lines));
+    const variants = await this.variantsOf(scope, linesAndPackedGoodsOf<StoredGoods>(lines));
     const links = await this.exchangeLinksOf(scope, rows);
     return rows.map((row) => {
       const held = lines.filter((line) => line.codOrderId === row.id);

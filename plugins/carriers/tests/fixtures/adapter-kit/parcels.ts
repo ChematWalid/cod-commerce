@@ -31,7 +31,6 @@ const packedProduct = (variantId: string, productId: string, label: string, quan
 });
 const productWeighing = (weightGrams: number) => ({ allowParcelOpening: true, nameInDelivery: null, weightGrams });
 
-/** The parcel of an order of two packs, each of two shirts and a cap and weighing 1.3 kg. */
 export function packParcelOf(): ParcelInput {
   const { reference, orderNumber, storeId, recipient, deliveryType, collect } = parcelOf();
   const components = [packedProduct('72', '3', 'Shirt', 4), packedProduct('9', '4', 'Cap', 2)];

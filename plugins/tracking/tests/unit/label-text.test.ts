@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { code128B } from '../../domain/labels/code128';
 import { fitText, type FittedLine } from '../../domain/labels/fit-text';
-import { labelTextsOf, moreItemsOf, type ParcelLabel } from '../../domain/labels/label-model';
+import { labelTextsOf, moreItemsOf, moreTextOf, type ParcelLabel } from '../../domain/labels/label-model';
 import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
 
 /** The two font files, roughly: no script is in both. */
@@ -101,12 +101,12 @@ describe('fitText', () => {
   });
 });
 
-describe('moreItemsOf', () => {
+describe('moreTextOf', () => {
   it.each([
     [1, '+ 1 autre / + 1 أخرى'],
     [5, '+ 5 autres / + 5 أخرى'],
   ])('says %i items are not listed, in both languages', (count, line) => {
-    expect(moreItemsOf(count)).toBe(line);
+    expect(moreTextOf(count)).toBe(line);
   });
 });
 
@@ -125,21 +125,37 @@ const PARCEL: Omit<ParcelLabel, 'items'> = {
 };
 
 describe('labelTextsOf', () => {
-  it("lists what to pack under the pack's name, a line each", () => {
-    const components = [
-      { label: 'Shirt\n M', quantity: 4 },
-      { label: null, quantity: 2 },
-    ];
+  const packsOf = (quantity: number): ParcelLabel => ({
+    ...PARCEL,
+    items: [
+      {
+        label: 'Summer pack',
+        quantity,
+        components: [
+          { label: 'Shirt\n M', quantity: 2 * quantity },
+          { label: null, quantity },
+        ],
+      },
+      { label: 'Montre', quantity: 2, components: [] },
+    ],
+  });
 
-    const { items } = labelTextsOf({
-      ...PARCEL,
-      items: [
-        { label: 'Summer pack', quantity: 2, components },
-        { label: 'Montre', quantity: 1, components: [] },
-      ],
-    });
+  it.each([
+    [1, '1 × Summer pack'],
+    [2, '2 × Summer pack (par pack / لكل حزمة)'],
+  ])('lists what ONE pack holds under the name of the pack, and says so for more than one: %i', (quantity, heading) => {
+    const { items } = labelTextsOf(packsOf(quantity));
 
-    expect(items.split('\n')).toEqual(['2 × Summer pack', '- 4 × Shirt M', '- 2 × Article', '1 × Montre']);
+    expect(items.split('\n')).toEqual([heading, '- 2 × Shirt M', '- 1 × Article', '2 × Montre']);
+  });
+
+  it.each([
+    [1, '+ 1 autre'],
+    [2, '+ 2 autres'],
+    [3, '+ 3 autres'],
+    [4, '+ 3 autres'],
+  ])('counts the products in the last %i lines, not the name of their pack', (hiddenLines, text) => {
+    expect(moreItemsOf(packsOf(2), hiddenLines)).toContain(text);
   });
 
   it('dates an order placed at 00:30 in Algiers that day, and names an item the store no longer has', () => {

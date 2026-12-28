@@ -1,3 +1,4 @@
+import { hasPackedGoods } from '@cod/shared';
 import type { CodOrderItemRow, CodOrderItemComponentRow } from './rows';
 
 export interface OrderUnit {
@@ -30,4 +31,4 @@ const packedUnitsOf = ({ id: itemId, components }: ItemWithComponents): OrderUni
 
 /** The units an order is made of: its lines, and in place of a pack's line the products recorded in it. */
 export const orderUnitsOf = (items: readonly ItemWithComponents[]): readonly OrderUnit[] =>
-  items.flatMap((item) => (item.components.length === 0 ? [ownUnitOf(item)] : packedUnitsOf(item)));
+  items.flatMap((item) => (hasPackedGoods(item) ? packedUnitsOf(item) : [ownUnitOf(item)]));

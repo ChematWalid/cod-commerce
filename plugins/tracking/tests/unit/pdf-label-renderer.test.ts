@@ -7,7 +7,7 @@ import { directionOf } from '../../domain/labels/visual-runs';
 import {
   LABEL_HEADINGS,
   labelTextsOf,
-  moreItemsOf,
+  moreTextOf,
   type ParcelLabel,
   UNPRINTABLE_LABEL,
 } from '../../domain/labels/label-model';
@@ -32,8 +32,7 @@ const label: ParcelLabel = {
 const MM_PER_POINT = 25.4 / 72;
 const { xMm, yMm, widthMm, heightMm } = layout.fields.items;
 
-/** The lines drawn in the box of the items, from the top, each as its runs are seen from the left. */
-async function itemLinesOf(items: ParcelLabel['items']): Promise<string[]> {
+async function drawnItemLinesOf(items: ParcelLabel['items']): Promise<string[]> {
   const draw = vi.spyOn(PDFPage.prototype, 'drawText');
   await new PdfLabelRenderer().render([{ label: { ...label, items } }]);
   const lines = new Map<number, string>();
@@ -117,9 +116,9 @@ describe('PdfLabelRenderer', { timeout: 60_000 }, () => {
 
   it.each([
     ['English', 'Summer pack', 'Cotton shirt'],
-    ['Arabic', 'باقة الصيف', 'قميص قطني'],
+    ['Arabic', 'حزمة الصيف', 'قميص قطني'],
   ])('draws a pack of 10 products whole, a line each: %s', async (_language, pack, name) => {
-    const lines = await itemLinesOf([{ label: pack, quantity: 2, components: products(10, name) }]);
+    const lines = await drawnItemLinesOf([{ label: pack, quantity: 2, components: products(10, name) }]);
 
     expect(lines).toHaveLength(11);
     expect(lines.filter((line) => line.includes('-'))).toHaveLength(10);
@@ -128,13 +127,13 @@ describe('PdfLabelRenderer', { timeout: 60_000 }, () => {
 
   it.each([
     ['English', 'Summer pack', 'Cotton shirt with long sleeves and a pocket'],
-    ['Arabic', 'باقة الصيف', 'قميص قطني بأكمام طويلة وجيب على الصدر'],
+    ['Arabic', 'حزمة الصيف', 'قميص قطني بأكمام طويلة وجيب على الصدر'],
   ])('says how many it leaves out when two packs are too long for the label: %s', async (_language, pack, name) => {
     const items = [1, 2].map((quantity) => ({ label: pack, quantity, components: products(10, name) }));
 
-    const lines = await itemLinesOf(items);
+    const lines = await drawnItemLinesOf(items);
 
-    const hidden = 2 * 11 - (lines.length - 1);
+    const hidden = 20 - lines.filter((line) => line.includes('-')).length;
     expect(lines.at(-1)).toContain(`+ ${String(hidden)} autres`);
   });
 
@@ -153,8 +152,9 @@ describe('PdfLabelRenderer', { timeout: 60_000 }, () => {
       refused,
       formatDzd('fr', 1_234_500),
       '- 2 × a[…]',
-      moreItemsOf(1),
-      moreItemsOf(5),
+      moreTextOf(1),
+      moreTextOf(5),
+      labelTextsOf({ ...label, items: [{ label: 'a', quantity: 2, components: products(1, 'b') }] }).items,
     ].flatMap((text) =>
       [regular, bold].flatMap((font) => font.runsOf({ text, direction: directionOf(text) }, 1).map((run) => run.text)),
     );

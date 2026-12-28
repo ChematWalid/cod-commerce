@@ -3,7 +3,7 @@ import { type ProductParcelFacts, ProductParcelFactsReader } from '@cod/plugin-c
 import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
 import { type CodOrderDispatchGoods, CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
 import { nationalPhoneOf } from '@cod/plugin-order-ops';
-import { isWilayaCode, type TenantScope, WILAYAS } from '@cod/shared';
+import { isWilayaCode, linesAndPackedGoodsOf, type TenantScope, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { LabelGoods } from '../../domain/labels/label-model';
 import type { CarrierLabelRef, LabelledParcel, LabelReads } from '../../domain/ports/labels.port';
@@ -97,6 +97,4 @@ const labelGoodsOf = ({ productId, label, quantity }: CodOrderDispatchGoods, fac
 const productsIn = (orders: readonly CodOrderForDispatch[], storeId: string): string[] =>
   orders
     .filter((order) => order.storeId === storeId)
-    .flatMap(({ items }) =>
-      items.flatMap((item) => [item, ...item.components]).flatMap(({ productId }) => productId ?? []),
-    );
+    .flatMap(({ items }) => linesAndPackedGoodsOf(items).flatMap(({ productId }) => productId ?? []));

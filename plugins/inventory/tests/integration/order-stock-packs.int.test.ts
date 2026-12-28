@@ -42,7 +42,7 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
   const outOf = ({ codOrderId }: ConfirmedOrder) =>
     kit.sql(
       `SELECT "variantId"::text AS "variantId", "outQty", "isCounted", "unitCost" FROM goods_out
-       WHERE "codOrderId" = $1 ORDER BY "variantId"`,
+       WHERE "codOrderId" = $1 ORDER BY goods_out."variantId"`,
       [codOrderId],
     );
   const journalOf = ({ codOrderId }: ConfirmedOrder) =>
@@ -53,11 +53,9 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
     );
 
   it('a dispatched pack lowers each product once and journals each, and an undispatch brings all back', async () => {
-    // Arrange
     const { shirt, cap, order } = await twoPacksAndAShirt('Sent');
     const before = await kit.totalsOf();
 
-    // Act
     const parcelId = await kit.handed(order);
     await kit.consume(order);
     await kit.consume(order);
@@ -71,7 +69,6 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.undispatched(order, parcelId);
     await kit.consume(order);
 
-    // Assert
     expect(sent.out).toEqual([
       { variantId: shirt, outQty: 3, isCounted: true, unitCost: 900 },
       { variantId: cap, outQty: 2, isCounted: true, unitCost: 400 },
@@ -102,13 +99,10 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it("the carrier is told the products, and the label lists them under the pack's name", async () => {
-    // Arrange
     const { shirt, cap, order } = await twoPacksAndAShirt('Labelled');
 
-    // Act
     await kit.handed(order);
 
-    // Assert
     expect(fakes.finds.creates.at(-1)?.items).toEqual([
       { variantId: shirt, label: named('Labelled shirt'), quantity: 2 },
       { variantId: cap, label: named('Labelled cap'), quantity: 2 },
@@ -129,18 +123,15 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it('a pack recorded without its products still leaves as itself', async () => {
-    // Arrange
     const { shirt, cap, pack, order } = await twoPacksAndAShirt('From before');
     await kit.sql(
       `DELETE FROM cod_order_item_component WHERE "itemId" IN (SELECT id FROM cod_order_item WHERE "codOrderId" = $1)`,
       [order.codOrderId],
     );
 
-    // Act
     await kit.handed(order);
     await kit.consume(order);
 
-    // Assert
     expect(await outOf(order)).toEqual([
       { variantId: shirt, outQty: 3, isCounted: true, unitCost: 900 },
       { variantId: cap, outQty: 2, isCounted: true, unitCost: 400 },
@@ -148,8 +139,34 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
   });
 
+  it('a pack sent, taken back, edited out of the order and cancelled leaves nothing out and nothing of its own', async () => {
+    const { shirt, cap, order } = await twoPacksAndAShirt('Taken out');
+    const { codOrderId } = order;
+    await kit.undispatched(order, await kit.handed(order));
+
+    const body = await orders.bodyOf(codOrderId, [{ variantId: shirt, quantity: 1 }]);
+    const { answer } = await orders.editAtPreview(codOrderId, body);
+    await kit.cancelOrder(order);
+    await kit.consume(order);
+
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const moved = await kit.sql(
+      `SELECT "variantId"::text AS id, sum(units)::int AS units FROM goods_move WHERE "codOrderId" = $1
+       GROUP BY goods_move."variantId" ORDER BY goods_move."variantId"`,
+      [codOrderId],
+    );
+    expect(moved).toEqual([
+      { id: shirt, units: 0 },
+      { id: cap, units: 0 },
+    ]);
+    expect([await outOf(order), await journalOf(order)]).toEqual([[], []]);
+    for (const variantId of [shirt, cap]) {
+      expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+      await kit.expectBooksToAgree(variantId);
+    }
+  });
+
   it('a product is not counted for the first time while a pack that holds it is being sent', async () => {
-    // Arrange
     const variantId = await kit.aProduct('Being sent shirt');
     const pack = await packOf('Being sent', variantId);
     const order = await ordered([packLine(pack, [variantId])]);
@@ -157,10 +174,8 @@ describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
     fakes.finds.script.push(losing(new CarrierNoAnswerError()));
     await dispatching.run(parcelId).catch(() => undefined);
 
-    // Act
     const answer = await stock.batch([{ variantId, quantity: 5 }]);
 
-    // Assert
     expect([answer.status, answer.body['code']]).toEqual([409, 'inventory.order-being-sent']);
   });
 });

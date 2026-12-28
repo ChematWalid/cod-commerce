@@ -25,14 +25,6 @@ describe('cod order dispatch reader', () => {
       productId,
     ]);
 
-  const pack = (codOrderId: string, componentId: string, variantId: string, quantity: number) =>
-    kit.sql(
-      `INSERT INTO cod_order_item_component ("id", "businessId", "storeId", "itemId", "productId", "variantId",
-         "quantity", "listPrice", "shareTotal")
-       SELECT $2, "businessId", "storeId", id, 4, $3, $4, 100, 100 FROM cod_order_item WHERE "codOrderId" = $1`,
-      [codOrderId, componentId, variantId, quantity],
-    );
-
   /** The statements `work` sent that read `table`. */
   const readsOf = async (table: string, work: () => Promise<unknown>): Promise<number> => {
     const { logger } = server.app.get(TransactionalConnection).rawConnection;
@@ -101,7 +93,6 @@ describe('cod order dispatch reader', () => {
   });
 
   it('names the products packed in a line by ascending variant, under the name of the pack', async () => {
-    // Arrange
     const { a, b } = fixtures;
     const [store] = a.stores;
     const order = await kit.seedOrder(a, store);
@@ -112,14 +103,12 @@ describe('cod order dispatch reader', () => {
     ];
     const foreign = await aVariant(server.app, b.stores[0], 'Foreign packed secret', 100);
     await setVariant(order.id, packVariant);
-    await pack(order.id, '70003', foreign, 2);
-    await pack(order.id, '70002', cap, 2);
-    await pack(order.id, '70001', shirt, 4);
+    await kit.packInto(order.id, foreign, 2);
+    await kit.packInto(order.id, cap, 2);
+    await kit.packInto(order.id, shirt, 4);
 
-    // Act
     const [found] = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [order.id]);
 
-    // Assert
     expect(found?.items).toEqual([
       {
         variantId: packVariant,

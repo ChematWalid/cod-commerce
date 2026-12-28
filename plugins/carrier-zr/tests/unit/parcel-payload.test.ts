@@ -65,8 +65,7 @@ describe('payloadOf', () => {
     // Assert
     expect(customer.name).toHaveLength(100);
     expect(orderedProducts.map(({ productName }) => productName)).toEqual(['a b', 'p'.repeat(100)]);
-    expect(description).toHaveLength(250);
-    expect(description.endsWith('. Sonner')).toBe(true);
+    expect(description).toBe('a|b x1, +1. Sonner');
     expect(payloadOf(parcelOf({ note: 'n'.repeat(400) }), ROUTE).description).toHaveLength(250);
   });
 

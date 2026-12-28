@@ -1,4 +1,4 @@
-import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
+import { goodsTextWithin, nationalPhoneOf, type ParcelInput } from '@cod/shared';
 import { PAYLOAD_TEXT_MAX } from './constants';
 import { cutText } from './text';
 
@@ -46,7 +46,7 @@ export function payloadOf(input: ParcelInput, { wilayaId, commune, postalCode }:
     code_wilaya: wilayaId,
     montant: input.collect,
     remarque: cut(input.note),
-    produit: cut(items.map(({ label, quantity }) => `${label} x${String(quantity)}`).join(', ')),
+    produit: goodsTextWithin(items, { max: PAYLOAD_TEXT_MAX, joiner: ', ', cut: cutText }),
     stock: 0,
     type: exchangeOf === null ? TYPES.delivery : TYPES.exchange,
     stop_desk: input.deliveryType === 'desk' ? 1 : 0,

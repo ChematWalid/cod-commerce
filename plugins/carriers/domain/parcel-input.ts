@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { byCoreId, type ParcelInput, type ParcelRef } from '@cod/shared';
+import { byCoreId, goodsToPackOf, linesAndPackedGoodsOf, type ParcelInput, type ParcelRef } from '@cod/shared';
 import { PARCEL_TEXTS } from './parcel-texts';
 import type { CarrierAccountRecord } from './ports/account-store.port';
 import type { DispatchGoods, DispatchOrderFacts, DispatchOrderItem, ProductFacts } from './ports/dispatch-orders.port';
@@ -31,13 +31,8 @@ function noteOf({ order, account }: ParcelSources, openingAllowed: boolean): str
   return [account.writeOpeningNote ? opening : '', order.buyerNote ?? ''].filter((part) => part !== '').join('. ');
 }
 
-export const linesAndPackedGoodsOf = ({ items }: Pick<DispatchOrderFacts, 'items'>): readonly DispatchGoods[] =>
-  items.flatMap((line) => [line, ...line.components]);
-
-const goodsToPackOf = (line: DispatchOrderItem): readonly DispatchGoods[] =>
-  line.components.length === 0
-    ? [line]
-    : [...line.components].sort((left, right) => byCoreId(left.variantId, right.variantId));
+const goodsByVariantOf = (line: DispatchOrderItem): readonly DispatchGoods[] =>
+  [...goodsToPackOf(line)].sort((left, right) => byCoreId(left.variantId, right.variantId));
 
 /** The name a parcel carries for a line's goods. */
 const labelOf = (label: string | null, facts: ProductFacts | undefined): string =>
@@ -60,7 +55,7 @@ export function parcelInputOf(sources: ParcelSources): ParcelInput {
   // One refusal is enough to protect a sealed product (D5107).
   const openingAllowed =
     account.openingAllowed &&
-    linesAndPackedGoodsOf(order).every((goods) => factsOf(goods)?.allowParcelOpening === true);
+    linesAndPackedGoodsOf(order.items).every((goods) => factsOf(goods)?.allowParcelOpening === true);
   const weights = order.items.map((line) => (factsOf(line)?.weightGrams ?? NaN) * line.quantity);
   const weight = weights.reduce((sum, grams) => sum + grams, 0);
   return {
@@ -72,7 +67,7 @@ export function parcelInputOf(sources: ParcelSources): ParcelInput {
     collect: order.collect,
     note: noteOf(sources, openingAllowed),
     openingAllowed,
-    items: order.items.flatMap(goodsToPackOf).map((goods) => ({
+    items: order.items.flatMap(goodsByVariantOf).map((goods) => ({
       variantId: goods.variantId,
       label: labelOf(goods.label, factsOf(goods)),
       quantity: goods.quantity,

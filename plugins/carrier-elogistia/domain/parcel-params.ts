@@ -1,10 +1,11 @@
-import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
+import { goodsTextWithin, nationalPhoneOf, type ParcelInput } from '@cod/shared';
 
 /** The longest texts the carrier documents, in characters. */
 const SHORT_TEXT = 100;
 const LONG_TEXT = 255;
 
 const JOINER = ' + ';
+const SHORTENED_NAME_MIN = 8;
 
 const HOME = '1';
 const DESK = '2';
@@ -28,13 +29,14 @@ function namesOf(fullName: string): { readonly firstname: string; readonly name:
 /** One product text: the carrier's documents split a list at `|` in one place and at `,` in another. */
 function productOf(items: ParcelInput['items']): string {
   const share = Math.floor(SHORT_TEXT / items.length) - JOINER.length;
-  const texts = items.map(({ label, quantity }) => {
-    const count = ` x${String(quantity)}`;
-    const name = label.replaceAll(/[,|\s]+/g, ' ').trim();
-    // Long names are cut, never the quantities.
-    return `${cut(name, Math.max(1, share - count.length))}${count}`;
-  });
-  return cut(texts.join(JOINER), SHORT_TEXT);
+  const goods = items.map(({ label, quantity }) => ({
+    label: cut(
+      label.replaceAll(/[,|\s]+/g, ' ').trim(),
+      Math.max(SHORTENED_NAME_MIN, share - ` x${String(quantity)}`.length),
+    ),
+    quantity,
+  }));
+  return goodsTextWithin(goods, { max: SHORT_TEXT, joiner: JOINER, cut });
 }
 
 /**

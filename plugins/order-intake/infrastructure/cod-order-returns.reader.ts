@@ -1,13 +1,13 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { linesAndPackedGoodsOf, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import {
   type CodOrderDispatchItem,
   CodOrderDispatchReader,
-  linesAndPackedGoodsOf,
   namedLineOf,
+  type StoredGoods,
 } from './cod-order-dispatch.reader';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -86,7 +86,9 @@ export class CodOrderReturnsReader {
     if (row === undefined) return null;
     const stored = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
     const lines = await this.components.withComponents(scope, stored);
-    const looked = names ? linesAndPackedGoodsOf(lines) : lines.filter(({ productId }) => productId === null);
+    const looked = names
+      ? linesAndPackedGoodsOf<StoredGoods>(lines)
+      : lines.filter(({ productId }) => productId === null);
     const variants = await this.dispatch.variantsOf(scope, looked);
     const items = lines.map((line) => ({
       ...namedLineOf(line, variants),
