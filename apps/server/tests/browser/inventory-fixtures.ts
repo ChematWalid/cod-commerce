@@ -12,14 +12,22 @@ export interface CreatedProduct {
   readonly variants: readonly { readonly id: string; readonly name: string }[];
 }
 
-export async function createProduct(page: Page, title: string, sizes: readonly string[] = []): Promise<CreatedProduct> {
-  const optionGroups = sizes.length === 0 ? [] : [{ name: 'Size', values: sizes }];
+interface OptionGroup {
+  readonly name: string;
+  readonly values: readonly string[];
+}
+
+export async function createProduct(
+  page: Page,
+  title: string,
+  optionGroups: readonly OptionGroup[] = [],
+): Promise<CreatedProduct> {
   const { createCatalogProduct } = await adminApi<{ createCatalogProduct: { product: CreatedProduct } }>(
     page,
     `mutation ($input: CreateCatalogProductInput!) {
        createCatalogProduct(input: $input) { product { id variants { id name } } }
      }`,
-    { input: { title, status: 'active', price: 2500, ...(sizes.length === 0 ? {} : { optionGroups }) } },
+    { input: { title, status: 'active', price: 2500, ...(optionGroups.length === 0 ? {} : { optionGroups }) } },
   );
   return createCatalogProduct.product;
 }

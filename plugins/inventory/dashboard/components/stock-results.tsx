@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react';
 import { EmptyState } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { STOCK_KEYS } from '../constants';
+import { usePageStep } from '../hooks/use-page-step';
 import type { SearchState } from '../hooks/use-search-state';
 import { isNarrowed, NO_FILTERS, type StockSearch } from '../model/stock-search';
 import { type OpenSizes, withToggled } from '../model/stock-view';
@@ -62,14 +63,7 @@ function StockRows({ list, search, change, actions }: StockRowsProps): ReactNode
         }}
         actions={actions}
       />
-      <Pages
-        cursor={search.cursor}
-        nextCursor={list.data.nextCursor}
-        isBusy={list.isFetching}
-        onCursor={(cursor) => {
-          change({ cursor });
-        }}
-      />
+      <Pages pageInfo={list.data.pageInfo} isBusy={list.isFetching} onPage={change} />
     </>
   );
 }
@@ -95,15 +89,13 @@ function NothingToShow({ search, change, held }: SearchState<StockSearch> & { re
 }
 
 export function StockResults({ list, search, change, actions }: StockRowsProps): ReactNode {
+  const step = usePageStep(list, { search, change });
   const retry = () => void list.refetch();
   if (list.data === undefined) {
     return list.isError ? <LoadError error={list.error} onRetry={retry} /> : <LoadingRows />;
   }
-  const isEmpty = list.data.items.length === 0;
-  if (isEmpty && list.isPlaceholderData) return <LoadingRows />;
-  if (isEmpty && search.cursor === undefined) {
-    return <NothingToShow search={search} change={change} held={actions.held} />;
-  }
+  if (step === 'wait' || step === 'first-page') return <LoadingRows />;
+  if (step === 'empty') return <NothingToShow search={search} change={change} held={actions.held} />;
   return (
     <div aria-busy={list.isFetching} className="grid grid-cols-1 gap-4">
       {list.isError && <LoadError error={list.error} onRetry={retry} />}

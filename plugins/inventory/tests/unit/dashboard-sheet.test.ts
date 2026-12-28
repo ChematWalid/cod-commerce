@@ -9,7 +9,15 @@ import {
 import { describe, expect, it } from 'vitest';
 import { leftOutWordsOf } from '../../dashboard/model/left-out';
 import { fileProblemOf, formatOf } from '../../dashboard/model/sheet-file';
-import { confirmBodyOf, runOf, runSheet, savedCountOf, type SheetRun } from '../../dashboard/model/sheet-run';
+import {
+  confirmBodyOf,
+  endWordsOf,
+  runOf,
+  runSheet,
+  savedCountOf,
+  type SheetRun,
+  stepOf,
+} from '../../dashboard/model/sheet-run';
 
 const figures = { quantity: 1, lowQuantity: null };
 const change = (row: number): StockSheetChange => ({
@@ -97,6 +105,32 @@ describe('confirming a stock sheet', () => {
       [4, 'stock-moved'],
     ]);
     expect(savedCountOf(preview, done)).toBe(1);
+  });
+});
+
+describe('what a run of a stock sheet says', () => {
+  const preview = previewOf([2, 4, 6], [problem(3)]);
+  const start = runOf(preview);
+
+  it('is still to review only before it starts', () => {
+    expect(stepOf(start, false, null)).toBe('review');
+    expect(stepOf(start, true, null)).toBe('saving');
+    expect(stepOf(start, false, new Error('lost'))).toBe('stopped');
+    expect(stepOf({ ...start, isDone: true }, false, null)).toBe('done');
+  });
+
+  it('counts what was saved and left out, whether it ended or stopped', () => {
+    const leftOut = { id: 'inventory.sheet-left-out', values: { count: 1 } };
+
+    expect(endWordsOf(preview, { ...start, after: 2 })).toEqual([
+      { id: 'inventory.sheet-saved-so-far', values: { count: 1 } },
+      leftOut,
+    ]);
+    expect(endWordsOf(preview, { ...start, isDone: true })).toEqual([
+      { id: 'inventory.sheet-saved', values: { count: 3 } },
+      leftOut,
+    ]);
+    expect(endWordsOf(previewOf([2]), { ...runOf(previewOf([2])), isDone: true })).toHaveLength(1);
   });
 });
 

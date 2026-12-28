@@ -5,6 +5,7 @@ import {
   anId,
   anyText,
   oneOf,
+  type PagePosition,
   paramsOf,
   readUrl,
   type StoresChoice,
@@ -14,7 +15,7 @@ import {
 export const DIRECTIONS = ['in', 'out'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export interface MovementsSearch {
+export interface MovementsSearch extends PagePosition {
   readonly reason?: StockReason;
   readonly direction?: Direction;
   readonly from?: string;
@@ -22,7 +23,6 @@ export interface MovementsSearch {
   readonly productId?: string;
   readonly variantId?: string;
   readonly stores?: StoresChoice;
-  readonly cursor?: string;
 }
 
 const READERS: UrlReaders<MovementsSearch> = {
@@ -33,7 +33,8 @@ const READERS: UrlReaders<MovementsSearch> = {
   productId: anId,
   variantId: anId,
   stores: oneOf([ALL_STORES]),
-  cursor: anyText,
+  after: anyText,
+  before: anyText,
 };
 
 export const parseMovementsSearch = (raw: Readonly<Record<string, unknown>>): MovementsSearch => readUrl(READERS, raw);
@@ -44,7 +45,7 @@ const filtersOf = ({ reason, direction, from, to, productId, variantId }: Moveme
 });
 
 export const movementsParamsOf = (search: MovementsSearch, storeIds: string): Record<string, string> =>
-  paramsOf({ ...filtersOf(search), cursor: search.cursor, storeIds });
+  paramsOf({ ...filtersOf(search), after: search.after, before: search.before, storeIds });
 
 export const isNarrowed = (search: MovementsSearch): boolean =>
   Object.values(filtersOf(search)).some((value) => value !== undefined);

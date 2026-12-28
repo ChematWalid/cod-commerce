@@ -79,7 +79,6 @@ export function StockToolbar({
         <StockSearchField {...state} />
         <StoreField
           stores={stores}
-          choice={state.search.stores}
           onChange={(choice) => {
             state.change({ stores: choice });
           }}

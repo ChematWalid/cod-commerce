@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useMemo } from 'react';
 import { parseMovementsSearch } from '../model/movements-search';
 import { parseStockSearch } from '../model/stock-search';
-import { paramsOf, withChange } from '../model/url-state';
+import { type PagePosition, paramsOf, withChange } from '../model/url-state';
 
 export type ChangeSearch<S> = (change: Partial<S>, options?: { readonly replace?: boolean }) => void;
 
@@ -13,7 +13,7 @@ export interface SearchState<S> {
 
 type Parse<S> = (raw: Readonly<Record<string, unknown>>) => S;
 
-function useSearchState<S extends { readonly cursor?: string }>(parse: Parse<S>): SearchState<S> {
+function useSearchState<S extends PagePosition>(parse: Parse<S>): SearchState<S> {
   const raw: Record<string, unknown> = useSearch({ strict: false });
   const navigate = useNavigate();
   const search = useMemo(() => parse(raw), [parse, raw]);

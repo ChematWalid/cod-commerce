@@ -4,10 +4,12 @@ import {
   Pager,
   TapButton,
 } from '@cod/plugin-merchant-shell/shell-api';
+import type { StockPageInfo } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { EmptyState } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { errorWordsOf, isForbidden } from '../model/errors';
+import { FIRST_PAGE, type PagePosition } from '../model/url-state';
 
 export function LoadingRows(): ReactNode {
   return <ShellLoadingRows labelId="inventory.loading" />;
@@ -37,29 +39,25 @@ export function NoMatch({ onClear }: { readonly onClear: () => void }): ReactNod
 }
 
 interface PagesProps {
-  readonly cursor: string | undefined;
-  readonly nextCursor: string | null;
+  readonly pageInfo: StockPageInfo;
   readonly isBusy: boolean;
-  readonly onCursor: (cursor: string | undefined) => void;
+  readonly onPage: (position: PagePosition) => void;
 }
 
-export function Pages({ cursor, nextCursor, isBusy, onCursor }: PagesProps): ReactNode {
+export function Pages({ pageInfo, isBusy, onPage }: PagesProps): ReactNode {
   return (
     <Pager
       labelId="inventory.pager"
-      previousId="inventory.first-page"
+      previousId="inventory.previous-page"
       nextId="inventory.next-page"
       busy={isBusy}
-      pageInfo={{
-        startCursor: cursor ?? null,
-        endCursor: nextCursor,
-        hasPreviousPage: cursor !== undefined,
-        hasNextPage: nextCursor !== null,
+      pageInfo={pageInfo}
+      onPrevious={(before) => {
+        onPage({ ...FIRST_PAGE, before });
       }}
-      onPrevious={() => {
-        onCursor(undefined);
+      onNext={(after) => {
+        onPage({ ...FIRST_PAGE, after });
       }}
-      onNext={onCursor}
     />
   );
 }

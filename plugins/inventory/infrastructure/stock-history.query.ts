@@ -2,7 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { StockHistoryPosition, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
-import type { HistoryEntry, HistoryFilter, StockHistory } from '../domain/ports/stock-reads.port';
+import type { HistoryEntry, HistoryFilter, PageWindow, StockHistory } from '../domain/ports/stock-reads.port';
 import { InventoryMovementEntity } from './inventory-movement.entity';
 
 type StoredIds = Record<'variantId' | 'productId', number>;
@@ -10,10 +10,7 @@ type RawEntry = Omit<HistoryEntry, keyof StoredIds> & StoredIds;
 type Movements = SelectQueryBuilder<InventoryMovementEntity>;
 type StoreFilter = Omit<HistoryFilter, 'storeIds'> & { readonly storeId: string };
 
-interface HistoryWindow {
-  readonly after?: StockHistoryPosition;
-  readonly limit: number;
-}
+type HistoryWindow = PageWindow<StockHistoryPosition>;
 
 const COLUMNS = [
   'id',
@@ -64,10 +61,13 @@ export class StockHistoryQuery implements StockHistory {
         ...rows.map((row) => ({ ...row, productId: String(row.productId), variantId: String(row.variantId) })),
       );
     }
-    return entries.sort(byNewest).slice(0, window.limit);
+    const newestFirst = entries.sort(byNewest);
+    return window.before === undefined ? newestFirst.slice(0, window.limit) : newestFirst.slice(-window.limit);
   }
 
-  ofStoreSelect(scope: TenantScope, filter: StoreFilter, { after, limit }: HistoryWindow): Movements {
+  ofStoreSelect(scope: TenantScope, filter: StoreFilter, { after, before, limit }: HistoryWindow): Movements {
+    const [direction, beyond] = before === undefined ? (['DESC', '<'] as const) : (['ASC', '>'] as const);
+    const position = after ?? before;
     const matching = this.matching(scope, filter)
       .leftJoin(
         'cod_order',
@@ -76,14 +76,14 @@ export class StockHistoryQuery implements StockHistory {
          AND ordered."storeId" = movement."storeId"`,
       )
       .select('ordered.orderNumber', 'orderNumber')
-      .orderBy('movement.recordedAt', 'DESC')
-      .addOrderBy('movement.id', 'DESC')
+      .orderBy('movement.recordedAt', direction)
+      .addOrderBy('movement.id', direction)
       .limit(limit);
     for (const column of COLUMNS) matching.addSelect(`movement.${column}`, column);
-    if (after === undefined) return matching;
+    if (position === undefined) return matching;
     return matching.andWhere(
-      '(movement.recordedAt, movement.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))',
-      { afterAt: after.recordedAt, afterId: after.id },
+      `(movement.recordedAt, movement.id) ${beyond} (CAST(:positionAt AS timestamptz), CAST(:positionId AS bigint))`,
+      { positionAt: position.recordedAt, positionId: position.id },
     );
   }
 

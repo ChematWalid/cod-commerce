@@ -60,10 +60,6 @@ msgid "inventory.pager"
 msgstr "الصفحات"
 
 #. js-lingui-explicit-id
-msgid "inventory.first-page"
-msgstr "الصفحة الأولى"
-
-#. js-lingui-explicit-id
 msgid "inventory.previous-page"
 msgstr "السابق"
 
@@ -85,7 +81,7 @@ msgstr "جرّب بحثًا آخر، أو امسح الفلاتر."
 
 #. js-lingui-explicit-id
 msgid "inventory.empty-title"
-msgstr "لا تعدّ أي منتج بعد"
+msgstr "لم تبدأ عدّ أي منتج بعد"
 
 #. js-lingui-explicit-id
 msgid "inventory.empty-body"
@@ -221,27 +217,27 @@ msgstr "بواسطة"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-sizes"
-msgstr "عرض {count, plural, zero {المقاسات} one {مقاسًا واحدًا} two {مقاسين} few {# مقاسات} many {# مقاسًا} other {# مقاس}}"
+msgstr "عرض {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-sizes"
-msgstr "إخفاء {count, plural, zero {المقاسات} one {مقاسًا واحدًا} two {مقاسين} few {# مقاسات} many {# مقاسًا} other {# مقاس}}"
+msgstr "إخفاء {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-sizes-of"
-msgstr "عرض {count, plural, zero {المقاسات} one {مقاسًا واحدًا} two {مقاسين} few {# مقاسات} many {# مقاسًا} other {# مقاس}} من {name}"
+msgstr "عرض {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}} من {name}"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-sizes-of"
-msgstr "إخفاء {count, plural, zero {المقاسات} one {مقاسًا واحدًا} two {مقاسين} few {# مقاسات} many {# مقاسًا} other {# مقاس}} من {name}"
+msgstr "إخفاء {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}} من {name}"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-every-size"
-msgstr "عرض كل المقاسات"
+msgstr "عرض كل المتغيرات"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-every-size"
-msgstr "إخفاء كل المقاسات"
+msgstr "إخفاء كل المتغيرات"
 
 #. js-lingui-explicit-id
 msgid "inventory.more-of"
@@ -317,11 +313,11 @@ msgstr "لا يوجد منتج مطابق. جرّب اسمًا آخر."
 
 #. js-lingui-explicit-id
 msgid "inventory.for-all"
-msgstr "لكل المقاسات"
+msgstr "لكل المتغيرات"
 
 #. js-lingui-explicit-id
 msgid "inventory.apply-to-all"
-msgstr "تطبيق على كل المقاسات"
+msgstr "تطبيق على كل المتغيرات"
 
 #. js-lingui-explicit-id
 msgid "inventory.quantity"
@@ -498,6 +494,10 @@ msgstr "غيّر منتجات كثيرة دفعة واحدة من ملف Excel �
 #. js-lingui-explicit-id
 msgid "inventory.sheet-review-hint"
 msgstr "لم يُحفظ شيء بعد. راجع التغييرات ثم احفظها."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving-hint"
+msgstr "يمكنك فتح صفحة أخرى في هذه الأثناء، لكن أبقِ هذه النافذة مفتوحة. ستخبرك رسالة بالنتيجة."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-start"

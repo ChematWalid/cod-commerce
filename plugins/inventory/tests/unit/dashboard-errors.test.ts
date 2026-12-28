@@ -8,7 +8,7 @@ import {
   errorWordsOf,
   InventoryApiError,
   isForbidden,
-  isSheetGone,
+  sheetErrorWordsOf,
   SHOWN_CODES,
 } from '../../dashboard/model/errors';
 
@@ -85,6 +85,9 @@ describe('a stock sheet that stopped half way', () => {
     expect(canGoOnAfter(gone)).toBe(false);
     expect(canGoOnAfter(new InventoryApiError(409, SHEET_CHANGED))).toBe(false);
     expect(canGoOnAfter(new InventoryApiError(403, SHEET_PRICE_FORBIDDEN))).toBe(false);
-    expect([isSheetGone(gone), isSheetGone(new TypeError('x'))]).toEqual([true, false]);
+    expect([gone, new TypeError('x')].map((error) => sheetErrorWordsOf(error, 'en').id)).toEqual([
+      'inventory.sheet-gone',
+      'inventory.error-offline',
+    ]);
   });
 });

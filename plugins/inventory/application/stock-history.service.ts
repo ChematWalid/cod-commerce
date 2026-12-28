@@ -12,19 +12,16 @@ import type {
   HistoryEntry,
   HistoryFilter,
   MemberNames,
+  PageWindow,
   StockHistory,
   StockReach,
 } from '../domain/ports/stock-reads.port';
+import { pageWithin } from './page-within';
 
 export interface StockHistoryPorts {
   readonly history: StockHistory;
   readonly visibleOrders: VisibleOrders;
   readonly members: MemberNames;
-}
-
-interface HistoryWindow {
-  readonly after?: StockHistoryPosition;
-  readonly limit: number;
 }
 
 interface Known {
@@ -44,16 +41,18 @@ export class StockHistoryService {
     scope: TenantScope,
     { storeIds, pricedStoreIds }: StockReach,
     filter: Omit<HistoryFilter, 'storeIds'>,
-    { after, limit }: HistoryWindow,
+    window: PageWindow<StockHistoryPosition>,
   ): Promise<StockHistoryPage> {
-    const found = await this.ports.history.newestFirst(scope, { ...filter, storeIds }, { after, limit: limit + 1 });
-    const entries = found.slice(0, limit);
-    const last = entries.at(-1);
+    const { rows: entries, pageInfo } = await pageWithin(window, {
+      read: (asked) => this.ports.history.newestFirst(scope, { ...filter, storeIds }, asked),
+      positionOf: (entry) => entry,
+      cursorOf: stockHistoryCursorOf,
+    });
     const orderIds = await this.visibleAmong(scope, distinct(entries.map(({ codOrderId }) => codOrderId)));
     const names = await this.ports.members.namesOf(scope, distinct(entries.map(({ actorId }) => actorId)));
     return {
       items: entries.map((entry) => entryViewOf(entry, { orderIds, names, pricedStoreIds })),
-      nextCursor: found.length > limit && last !== undefined ? stockHistoryCursorOf(last) : null,
+      pageInfo,
     };
   }
 

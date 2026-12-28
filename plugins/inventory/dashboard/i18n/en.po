@@ -60,10 +60,6 @@ msgid "inventory.pager"
 msgstr "Pages"
 
 #. js-lingui-explicit-id
-msgid "inventory.first-page"
-msgstr "First page"
-
-#. js-lingui-explicit-id
 msgid "inventory.previous-page"
 msgstr "Previous"
 
@@ -221,27 +217,27 @@ msgstr "By"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-sizes"
-msgstr "{count, plural, one {Show # option} other {Show # options}}"
+msgstr "{count, plural, one {Show # variant} other {Show # variants}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-sizes"
-msgstr "{count, plural, one {Hide # option} other {Hide # options}}"
+msgstr "{count, plural, one {Hide # variant} other {Hide # variants}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-sizes-of"
-msgstr "{count, plural, one {Show # option} other {Show # options}} of {name}"
+msgstr "{count, plural, one {Show # variant} other {Show # variants}} of {name}"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-sizes-of"
-msgstr "{count, plural, one {Hide # option} other {Hide # options}} of {name}"
+msgstr "{count, plural, one {Hide # variant} other {Hide # variants}} of {name}"
 
 #. js-lingui-explicit-id
 msgid "inventory.show-every-size"
-msgstr "Show all options"
+msgstr "Show all variants"
 
 #. js-lingui-explicit-id
 msgid "inventory.hide-every-size"
-msgstr "Hide all options"
+msgstr "Hide all variants"
 
 #. js-lingui-explicit-id
 msgid "inventory.more-of"
@@ -317,11 +313,11 @@ msgstr "No product matches. Try another name."
 
 #. js-lingui-explicit-id
 msgid "inventory.for-all"
-msgstr "For all options"
+msgstr "For all variants"
 
 #. js-lingui-explicit-id
 msgid "inventory.apply-to-all"
-msgstr "Apply to all options"
+msgstr "Apply to all variants"
 
 #. js-lingui-explicit-id
 msgid "inventory.quantity"
@@ -498,6 +494,10 @@ msgstr "Change many products at once from an Excel or CSV file. You see every ch
 #. js-lingui-explicit-id
 msgid "inventory.sheet-review-hint"
 msgstr "Nothing is saved yet. Check the changes, then save them."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving-hint"
+msgstr "You can open another page meanwhile, but keep this window open. A message will tell you how it ended."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-start"

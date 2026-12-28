@@ -3,7 +3,7 @@ import type { StockMovementRecordedPayload } from '../events/stock-movement-reco
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { commaListOf } from '../text/comma-list';
 import { STOCK_REASONS, type StockReason } from './reasons';
-import { stockPageSizeSchema, stockStoresSchema } from './stock-list';
+import { asksOneWay, type StockPageInfo, stockPageSizeSchema, stockStoresSchema } from './stock-list';
 
 const CURSOR_SEPARATOR = '_';
 
@@ -27,9 +27,11 @@ export const stockHistoryQuerySchema = z
     direction: z.enum(['in', 'out']).optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
-    cursor: stockHistoryCursorSchema.optional(),
+    after: stockHistoryCursorSchema.optional(),
+    before: stockHistoryCursorSchema.optional(),
     limit: stockPageSizeSchema,
   })
+  .refine(asksOneWay)
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 
 /** `counted-none`: counting began at 0. `counted-since`: a correction left a later count as it was. */
@@ -65,5 +67,5 @@ export interface StockEntryView {
 
 export interface StockHistoryPage {
   readonly items: readonly StockEntryView[];
-  readonly nextCursor: string | null;
+  readonly pageInfo: StockPageInfo;
 }

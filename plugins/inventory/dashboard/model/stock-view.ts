@@ -1,5 +1,11 @@
-import type { StockProductView, StockVariantView } from '@cod/shared';
-import { type PermissionKey, vendurePermissionName } from '@cod/shared';
+import {
+  type PermissionKey,
+  STOCK_STORES_MAX,
+  type StockProductView,
+  type StockVariantView,
+  vendurePermissionName,
+} from '@cod/shared';
+import type { StoresChoice } from './url-state';
 
 export type StockFlag = 'out' | 'low';
 
@@ -31,6 +37,11 @@ export const sumsOf = ({ variants }: Pick<StockProductView, 'variants'>): UnitSu
 export const showsPrices = (products: readonly StockProductView[]): boolean =>
   products.some(({ variants }) => variants.some(({ price }) => price !== undefined));
 
+export const itemNowOf = (
+  products: readonly Pick<StockProductView, 'variants'>[],
+  opened: StockVariantView,
+): StockVariantView => products.flatMap(({ variants }) => variants).find(({ id }) => id === opened.id) ?? opened;
+
 export interface OpenSizes {
   readonly byDefault: boolean;
   readonly toggled: ReadonlySet<string>;
@@ -50,6 +61,11 @@ export interface StockStore {
   readonly name: string;
   readonly channelId: string;
 }
+
+export const choiceAmong = (
+  stores: readonly StockStore[],
+  choice: StoresChoice | undefined,
+): StoresChoice | undefined => (stores.length > STOCK_STORES_MAX ? undefined : choice);
 
 interface HeldChannel {
   readonly id: string;

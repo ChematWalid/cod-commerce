@@ -26,7 +26,7 @@ import {
 import { REASON_LABEL_IDS } from '../model/entry-view';
 import type { Direction } from '../model/movements-search';
 import { Problem, Units } from './atoms';
-import type { ItemDialogProps } from './item-dialogs';
+import type { ItemDialogProps } from './dialog-props';
 
 const REASON_HINT_IDS: Readonly<Record<ManualReason, string>> = {
   received: 'inventory.hint-received',

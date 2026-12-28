@@ -141,7 +141,6 @@ export function MovementsFilters(props: MovementsFiltersProps): ReactNode {
         />
         <StoreField
           stores={stores}
-          choice={search.stores}
           onChange={(choice) => {
             change({ stores: choice });
           }}

@@ -14,7 +14,7 @@ import {
   editFormOf,
 } from '../model/edit-form';
 import { Problem } from './atoms';
-import type { ItemDialogProps } from './item-dialogs';
+import type { ItemDialogProps } from './dialog-props';
 
 interface EditFieldsProps {
   readonly held: ReadonlySet<string>;
@@ -58,14 +58,15 @@ function EditFields({ held, form, errors, onChange }: EditFieldsProps): ReactNod
 
 export function EditDialog({ scope, held, item, onClose }: ItemDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const [form, setForm] = useState(() => editFormOf(item));
+  const [shown] = useState(item);
+  const [form, setForm] = useState(() => editFormOf(shown));
   const [errors, setErrors] = useState<EditErrors>({});
   const { save, isSaving, error } = useItemWrite(scope, 'inventory.edited', onClose);
   const submit = (): void => {
-    const found = editErrorsOf(form, item);
+    const found = editErrorsOf(form, shown);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const body = editBodyOf(form, item);
+    const body = editBodyOf(form, shown);
     if (body === null) onClose();
     else save({ path: routeOf(INVENTORY_ROUTES.one, item.id), method: 'PATCH', body });
   };

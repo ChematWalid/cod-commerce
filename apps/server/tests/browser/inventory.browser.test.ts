@@ -12,18 +12,19 @@ const SUBDOMAIN = `inv${runId}`;
 const STOCK_BLIND_EMAIL = 'settingsview@demo.example.test';
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
+const PART = 100;
 const CONFIRM_SHEET = '**/inventory/imports/*/confirm';
 const LANGUAGES = ['en', 'ar'] as const;
 type Language = (typeof LANGUAGES)[number];
 const WORDS = {
   en: {
-    ...{ add: 'Add stock', searchProduct: 'Search for a product', forAll: 'For all options', quantity: 'Quantity' },
-    ...{ applyToAll: 'Apply to all options', adjust: 'Adjust', units: 'Units', save: 'Save', note: 'Note (optional)' },
+    ...{ add: 'Add stock', searchProduct: 'Search for a product', forAll: 'For all variants', quantity: 'Quantity' },
+    ...{ applyToAll: 'Apply to all variants', adjust: 'Adjust', units: 'Units', save: 'Save', note: 'Note (optional)' },
     ...{ more: 'More for', movements: 'See movements', received: 'Received', soldOut: 'Sold out', low: 'Low' },
   },
   ar: {
-    ...{ add: 'إضافة مخزون', searchProduct: 'ابحث عن منتج', forAll: 'لكل المقاسات', quantity: 'الكمية' },
-    ...{ applyToAll: 'تطبيق على كل المقاسات', adjust: 'تعديل', units: 'الوحدات', save: 'حفظ' },
+    ...{ add: 'إضافة مخزون', searchProduct: 'ابحث عن منتج', forAll: 'لكل المتغيرات', quantity: 'الكمية' },
+    ...{ applyToAll: 'تطبيق على كل المتغيرات', adjust: 'تعديل', units: 'الوحدات', save: 'حفظ' },
     ...{ note: 'ملاحظة (اختيارية)', more: 'المزيد عن', movements: 'عرض الحركات', received: 'استلام' },
     ...{ soldOut: 'نفد', low: 'منخفض' },
   },
@@ -41,6 +42,7 @@ describe('the stock pages', () => {
   const added: Partial<Record<Language, CreatedProduct>> = {};
   let shelf: CreatedProduct;
   let sheet: CreatedProduct;
+  let firstPart: CreatedProduct;
 
   const openStore = async (): Promise<Page> => {
     const opened = await (await browser.newContext({ viewport: DESKTOP })).newPage();
@@ -61,10 +63,16 @@ describe('the stock pages', () => {
     await first.context().close();
     const setup = await openStore();
     for (const language of LANGUAGES) {
-      added[language] = await createProduct(setup, `Shirt ${language} ${runId}`, ['Small', 'Large']);
+      added[language] = await createProduct(setup, `Shirt ${language} ${runId}`, [
+        { name: 'Model', values: ['Small', 'Large'] },
+      ]);
     }
-    shelf = await createProduct(setup, `Shelf ${runId}`, ['Red', 'Blue', 'Green']);
-    sheet = await createProduct(setup, `Sheet ${runId}`, ['One', 'Two', 'Three']);
+    shelf = await createProduct(setup, `Shelf ${runId}`, [{ name: 'Model', values: ['Red', 'Blue', 'Green'] }]);
+    sheet = await createProduct(setup, `Sheet ${runId}`, [{ name: 'Model', values: ['One', 'Two', 'Three'] }]);
+    firstPart = await createProduct(setup, `Part ${runId}`, [
+      { name: 'Length', values: Array.from({ length: 10 }, (_none, index) => `L${String(index)}`) },
+      { name: 'Width', values: Array.from({ length: 10 }, (_none, index) => `W${String(index)}`) },
+    ]);
     const [red, blue, green] = shelf.variants;
     const [one, two, three] = sheet.variants;
     if (!red || !blue || !green || !one || !two || !three) throw new Error('A product was created without its sizes');
@@ -74,6 +82,10 @@ describe('the stock pages', () => {
       { variantId: green.id, quantity: 40, price: 900 },
       ...[one, two, three].map(({ id }) => ({ variantId: id, quantity: 10, lowQuantity: 3 })),
     ]);
+    await countStock(
+      setup,
+      firstPart.variants.map(({ id }) => ({ variantId: id, quantity: 10 })),
+    );
     await setup.context().close();
   }, 240_000);
 
@@ -197,7 +209,10 @@ describe('the stock pages', () => {
   });
 
   const sheetOf = (quantities: readonly [string, string, string]) => {
-    const lines = sheet.variants.map(({ id }, index) => `${id},,${quantities[index] ?? ''},,`);
+    const lines = [
+      ...firstPart.variants.map(({ id }) => `${id},,11,,`),
+      ...sheet.variants.map(({ id }, index) => `${id},,${quantities[index] ?? ''},,`),
+    ];
     const text = ['variant_id,sku,quantity,low_quantity,price', ...lines].join('\r\n');
     return { name: 'stock.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') };
   };
@@ -211,13 +226,22 @@ describe('the stock pages', () => {
     return panel;
   };
 
-  it('previews a sheet with its left-out rows, goes on after a lost connection, and saves it once', async () => {
+  it('previews a sheet with its left-out rows, goes on after a saved part whose answer was lost, and saves it once', async () => {
     const panel = await checkSheet(['25', '10', '1.000']);
     const preview = await panel.innerText();
     const leftOut = await panel.getByTestId('inventory-sheet-left-out').innerText();
     const overflows = await shootBoth('sheet-preview');
 
-    await page.route(CONFIRM_SHEET, (route) => route.abort('connectionfailed'), { times: 1 });
+    let savedUnheard = 0;
+    await page.route(
+      CONFIRM_SHEET,
+      async (route) => {
+        const answer = (await (await route.fetch()).json()) as { appliedCount: number };
+        savedUnheard = answer.appliedCount;
+        await route.abort('connectionfailed');
+      },
+      { times: 1 },
+    );
     await panel.getByRole('button', { name: 'Save the changes' }).click();
     await panel.getByRole('alert').getByText('No connection').waitFor();
     await panel.getByRole('button', { name: 'Continue saving' }).click();
@@ -226,11 +250,34 @@ describe('the stock pages', () => {
     await page.getByLabel('Search by product or SKU').fill(`Sheet ${runId}`);
     await variantRow(page, 'One').getByText('25', { exact: true }).first().waitFor();
 
-    expect(preview).toContain('1 row will change');
+    expect(savedUnheard).toBe(PART);
+    expect(preview).toContain(`${String(PART + 1)} rows will change`);
     expect(preview).toContain('1 row already matches your stock');
     expect(leftOut).toContain('without dots or commas');
-    expect(result).toContain('1 change is now in your stock');
+    expect(result).toContain(`${String(PART + 1)} changes are now in your stock`);
     expect(overflows).toBe(false);
+  });
+
+  it('tells how a sheet ended after its page was left', async () => {
+    const panel = await checkSheet(['30', '10', '10']);
+    let release = (): void => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(CONFIRM_SHEET, async (route) => {
+      await released;
+      await route.continue();
+    });
+
+    await panel.getByRole('button', { name: 'Save the changes' }).click();
+    await panel.getByText('You can open another page meanwhile').waitFor();
+    const whileSaving = await panel.innerText();
+    await page.locator('a[href$="/inventory/movements"]').filter({ visible: true }).first().click();
+    await page.getByTestId(INVENTORY_MOVEMENTS_PAGE_TEST_ID).waitFor();
+    release();
+
+    await page.getByText('now in your stock').first().waitFor();
+    expect(whileSaving).not.toContain('Nothing is saved yet');
   });
 
   it('downloads the stock as a CSV file', async () => {

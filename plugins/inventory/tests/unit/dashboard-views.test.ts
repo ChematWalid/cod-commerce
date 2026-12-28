@@ -1,7 +1,16 @@
-import { type StockEntryView, vendurePermissionName } from '@cod/shared';
+import { STOCK_STORES_MAX, type StockEntryView, type StockVariantView, vendurePermissionName } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { authorOf, changeOf, signOf } from '../../dashboard/model/entry-view';
-import { flagOf, isOpen, showsPrices, storesHolding, sumsOf, withToggled } from '../../dashboard/model/stock-view';
+import {
+  choiceAmong,
+  flagOf,
+  isOpen,
+  itemNowOf,
+  showsPrices,
+  storesHolding,
+  sumsOf,
+  withToggled,
+} from '../../dashboard/model/stock-view';
 
 const entry = (change: Partial<StockEntryView>): StockEntryView => ({
   ...{ id: '1', recordedAt: '2026-12-28T15:28:51.144Z', storeId: '3', productId: '4', variantId: '5' },
@@ -83,5 +92,29 @@ describe('the stock list', () => {
     ];
 
     expect(storesHolding('inventory.stock.view', stores, channels).map(({ id }) => id)).toEqual(['1']);
+  });
+});
+
+describe('the item of an open dialog', () => {
+  const item = (id: string, onHand: number): StockVariantView => ({
+    ...{ id, variantId: id, name: 'Cap', sku: '', onHand, atCarrier: 0, isLow: false, isOut: false },
+  });
+
+  it('is the one the list shows now, or the one it was opened with once the list has none', () => {
+    const opened = item('1', 5);
+    const products = [{ variants: [item('2', 1)] }, { variants: [item('1', 7)] }];
+
+    expect(itemNowOf(products, opened).onHand).toBe(7);
+    expect(itemNowOf([], opened)).toBe(opened);
+  });
+});
+
+describe('all my stores', () => {
+  const stores = (count: number) =>
+    Array.from({ length: count }, (_none, index) => ({ id: String(index), name: 'Shop', channelId: String(index) }));
+
+  it('is shown for as many stores as one request may name', () => {
+    expect(choiceAmong(stores(STOCK_STORES_MAX), 'all')).toBe('all');
+    expect(choiceAmong(stores(STOCK_STORES_MAX + 1), 'all')).toBeUndefined();
   });
 });

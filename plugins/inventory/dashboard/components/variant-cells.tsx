@@ -31,7 +31,8 @@ export function VariantIdentity({ item }: { readonly item: StockVariantView }): 
 
 export function BuyPrice({ item }: { readonly item: StockVariantView }): ReactNode {
   const { i18n } = useLingui();
-  if (typeof item.price === 'number') return <Money amount={item.price} />;
+  if (item.price === undefined) return null;
+  if (item.price !== null) return <Money amount={item.price} />;
   return <span className="text-muted-foreground text-sm">{i18n._('inventory.no-price')}</span>;
 }
 

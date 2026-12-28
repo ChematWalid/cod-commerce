@@ -1,4 +1,5 @@
 import { SelectField } from '@cod/plugin-merchant-shell/shell-api';
+import { STOCK_STORES_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { StockStores } from '../hooks/use-stock-stores';
@@ -8,13 +9,12 @@ const THIS_STORE = 'this';
 
 interface StoreFieldProps {
   readonly stores: StockStores;
-  readonly choice: StoresChoice | undefined;
   readonly onChange: (choice: StoresChoice | undefined) => void;
 }
 
-export function StoreField({ stores, choice, onChange }: StoreFieldProps): ReactNode {
+export function StoreField({ stores: { stores, choice }, onChange }: StoreFieldProps): ReactNode {
   const { i18n } = useLingui();
-  if (stores.stores.length < 2 && choice === undefined) return null;
+  if (stores.length > STOCK_STORES_MAX || (stores.length < 2 && choice === undefined)) return null;
   return (
     <SelectField
       label={i18n._('inventory.stores')}

@@ -6,7 +6,7 @@ import { PRODUCT_TEST_ID, VARIANT_TEST_ID } from '../constants';
 import { isOpen, showsPrices, sumsOf, type UnitSums } from '../model/stock-view';
 import { StoreName, Units } from './atoms';
 import { SizeToggle } from './size-toggle';
-import type { ProductProps, StockListProps } from './stock-list';
+import type { ProductProps, StockListProps } from './stock-list-props';
 import { type RowActions, VariantActions } from './variant-actions';
 import { BuyPrice, LowLevel, VariantIdentity } from './variant-cells';
 

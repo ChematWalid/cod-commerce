@@ -5,17 +5,26 @@ import { type PropsWithChildren, type ReactNode, useEffect, useRef } from 'react
 type PanelFrameProps = PropsWithChildren<{
   readonly testId: string;
   readonly title: string;
-  readonly hint: string;
+  readonly hint: string | null;
+  readonly step: string;
   readonly isBusy?: boolean;
   readonly onBack: () => void;
 }>;
 
-export function PanelFrame({ testId, title, hint, isBusy = false, onBack, children }: PanelFrameProps): ReactNode {
+export function PanelFrame({
+  testId,
+  title,
+  hint,
+  step,
+  isBusy = false,
+  onBack,
+  children,
+}: PanelFrameProps): ReactNode {
   const { i18n } = useLingui();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
-  }, []);
+  }, [step]);
   return (
     <section data-testid={testId} aria-label={title} className="@container grid grid-cols-1 gap-4">
       <div>
@@ -27,7 +36,7 @@ export function PanelFrame({ testId, title, hint, isBusy = false, onBack, childr
         <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
           {title}
         </h2>
-        <p className="text-muted-foreground max-w-prose text-sm">{hint}</p>
+        {hint !== null && <p className="text-muted-foreground max-w-prose text-sm">{hint}</p>}
       </div>
       {children}
     </section>

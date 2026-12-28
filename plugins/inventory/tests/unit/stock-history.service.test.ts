@@ -65,7 +65,7 @@ describe('what an entry of the stock history says', () => {
 
 describe('a page of the stock history', () => {
   it('names the member and links the order', async () => {
-    const { items, nextCursor } = await pageOf([entryOf('1')]);
+    const { items, pageInfo } = await pageOf([entryOf('1')]);
 
     expect(items).toEqual([
       expect.objectContaining({
@@ -75,7 +75,7 @@ describe('a page of the stock history', () => {
         previousPrice: null,
       }),
     ]);
-    expect(nextCursor).toBeNull();
+    expect(pageInfo.hasNextPage).toBe(false);
   });
 
   it('leaves out an order the member may not see, and prices without the key', async () => {
@@ -86,9 +86,9 @@ describe('a page of the stock history', () => {
   });
 
   it('goes on from its last entry', async () => {
-    const { items, nextCursor } = await pageOf([entryOf('3'), entryOf('2'), entryOf('1')], { limit: 2 });
+    const { items, pageInfo } = await pageOf([entryOf('3'), entryOf('2'), entryOf('1')], { limit: 2 });
 
     expect(items.map(({ id }) => id)).toEqual(['3', '2']);
-    expect(nextCursor).toBe('1970-01-01T00:00:00.002Z_2');
+    expect(pageInfo).toMatchObject({ endCursor: '1970-01-01T00:00:00.002Z_2', hasNextPage: true });
   });
 });

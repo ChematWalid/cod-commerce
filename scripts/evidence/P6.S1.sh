@@ -132,14 +132,14 @@ The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}
 
 | Screen | What it shows |
 | --- | --- |
-| \`list\`, \`sizes\` | The tiles and every counted product, then one product searched for, with its sizes open |
+| \`list\`, \`sizes\` | The tiles and every counted product, then one product searched for, with its variants open |
 | \`sold-out\`, \`no-match\` | The sold out tab, and a search that finds nothing |
 | \`loading\`, \`error\`, \`empty\` | The list while it loads, when it fails, and in a store that counts nothing |
 | \`menu\`, \`edit\`, \`stop\` | The menu of a row, the price and alert with a refused number, and the question before counting stops |
 | \`adjust\`, \`adjust-refused\` | An adjustment, and one the shelf can't give |
-| \`add-pick\`, \`add\` | Adding stock: the product, then its sizes after "Apply to all" |
+| \`add-pick\`, \`add\` | Adding stock: the product, then its variants after "Apply to all" |
 | \`sheet-upload\`, \`sheet-preview\`, \`sheet-stopped\`, \`sheet-result\` | A stock sheet: the file, every change and left-out row, a lost connection, and what was saved |
-| \`movements\`, \`movements-of-one\` | Every movement, then those of one size |
+| \`movements\`, \`movements-of-one\` | Every movement, then those of one variant |
 | \`movements-no-match\`, \`movements-empty\` | Filters that match nothing, and a store without movements |
 | \`view-only\` | The list for a member who may only see stock: no price and no action |
 | \`no-key\`, \`movements-no-key\` | Both pages for a member without the key |

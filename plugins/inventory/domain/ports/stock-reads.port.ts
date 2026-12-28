@@ -30,12 +30,14 @@ export interface StockStanding {
   readonly outCount: number;
 }
 
+export interface PageWindow<Position> {
+  readonly after?: Position;
+  readonly before?: Position;
+  readonly limit: number;
+}
+
 export interface StockRows {
-  productIds(
-    scope: TenantScope,
-    filter: StockFilter,
-    page: { readonly after?: string; readonly limit: number },
-  ): Promise<readonly string[]>;
+  productIds(scope: TenantScope, filter: StockFilter, window: PageWindow<string>): Promise<readonly string[]>;
   ofProducts(scope: TenantScope, filter: StockFilter, productIds: readonly string[]): Promise<readonly StockRow[]>;
   ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
   standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding>;
@@ -81,7 +83,7 @@ export interface StockHistory {
   newestFirst(
     scope: TenantScope,
     filter: HistoryFilter,
-    page: { readonly after?: StockHistoryPosition; readonly limit: number },
+    window: PageWindow<StockHistoryPosition>,
   ): Promise<readonly HistoryEntry[]>;
 }
 

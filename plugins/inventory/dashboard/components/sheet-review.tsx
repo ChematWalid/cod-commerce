@@ -6,8 +6,8 @@ import { type ReactNode, useEffect } from 'react';
 import { SHEET_RESULT_TEST_ID } from '../constants';
 import { useSheetRun } from '../hooks/use-sheet-run';
 import { useWords } from '../hooks/use-words';
-import { canGoOnAfter, isSheetGone } from '../model/errors';
-import { savedCountOf } from '../model/sheet-run';
+import { canGoOnAfter, sheetErrorWordsOf } from '../model/errors';
+import { savedCountOf, type SheetStep } from '../model/sheet-run';
 import { LeftOutRows } from './left-out-rows';
 import { ChangeFigures, PagedRows, RowIdentity } from './sheet-rows';
 
@@ -18,7 +18,7 @@ interface SheetReviewProps {
   readonly preview: StockSheetPreview;
   readonly onRestart: () => void;
   readonly onFinish: () => void;
-  readonly onBusy: (isBusy: boolean) => void;
+  readonly onStep: (step: SheetStep) => void;
 }
 
 function Counts({ preview }: { readonly preview: StockSheetPreview }): ReactNode {
@@ -63,10 +63,10 @@ function RunProgress({ preview, running }: { readonly preview: StockSheetPreview
 
 function RunProblem({ error, saved }: { readonly error: unknown; readonly saved: number }): ReactNode {
   const { i18n } = useLingui();
-  const { sayError } = useWords();
+  const { say, language } = useWords();
   return (
     <div role="alert" className="grid gap-1 text-sm">
-      <p className="text-destructive">{isSheetGone(error) ? i18n._('inventory.sheet-gone') : sayError(error)}</p>
+      <p className="text-destructive">{say(sheetErrorWordsOf(error, language))}</p>
       <p>{i18n._('inventory.sheet-saved-so-far', { count: saved })}</p>
     </div>
   );
@@ -79,8 +79,9 @@ interface ReviewButtonsProps extends Pick<SheetReviewProps, 'onRestart'> {
 
 function ReviewButtons({ running, canSave, onRestart }: ReviewButtonsProps): ReactNode {
   const { i18n } = useLingui();
-  const { isRunning, error, go } = running;
-  const isStopped = error !== null;
+  const { step, error, go } = running;
+  const isRunning = step === 'saving';
+  const isStopped = step === 'stopped';
   return (
     <div className="flex flex-wrap gap-2">
       {canSave && (!isStopped || canGoOnAfter(error)) && (
@@ -116,21 +117,23 @@ function SheetDone({
   );
 }
 
-export function SheetReview({ scope, preview, onRestart, onFinish, onBusy }: SheetReviewProps): ReactNode {
+export function SheetReview({ scope, preview, onRestart, onFinish, onStep }: SheetReviewProps): ReactNode {
   const running = useSheetRun(scope, preview);
-  const { run, isRunning, hasStarted, error } = running;
+  const { run, step, error } = running;
   const saved = savedCountOf(preview, run);
   useEffect(() => {
-    onBusy(isRunning);
-  }, [isRunning, onBusy]);
+    onStep(step);
+  }, [step, onStep]);
   return (
     <div className="grid grid-cols-1 gap-4">
-      {run.isDone ? <SheetDone {...{ saved, onRestart, onFinish }} /> : <Counts preview={preview} />}
-      {isRunning && <RunProgress preview={preview} running={running} />}
-      {error !== null && <RunProblem error={error} saved={saved} />}
-      {!run.isDone && <ReviewButtons running={running} canSave={preview.changes.length > 0} onRestart={onRestart} />}
+      {step === 'done' ? <SheetDone {...{ saved, onRestart, onFinish }} /> : <Counts preview={preview} />}
+      {step === 'saving' && <RunProgress preview={preview} running={running} />}
+      {step === 'stopped' && <RunProblem error={error} saved={saved} />}
+      {step !== 'done' && (
+        <ReviewButtons running={running} canSave={preview.changes.length > 0} onRestart={onRestart} />
+      )}
       <LeftOutRows rows={run.leftOut} />
-      {!hasStarted && <Changes preview={preview} />}
+      {step === 'review' && <Changes preview={preview} />}
     </div>
   );
 }

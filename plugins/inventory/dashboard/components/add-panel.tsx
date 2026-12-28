@@ -8,6 +8,8 @@ import { ItemName } from './atoms';
 import { PanelFrame } from './panel-frame';
 import { ProductPicker } from './product-picker';
 
+const PICKING = 'pick';
+
 interface AddPanelProps {
   readonly scope: StoreScope | null;
   readonly held: ReadonlySet<string>;
@@ -23,6 +25,7 @@ export function AddPanel({ scope, held, onBack }: AddPanelProps): ReactNode {
       testId={ADD_TEST_ID}
       title={i18n._('inventory.add')}
       hint={i18n._(product === null ? 'inventory.add-pick' : 'inventory.add-hint')}
+      step={product?.id ?? PICKING}
       onBack={onBack}
     >
       {!mayPick && <p className="text-sm">{i18n._('inventory.add-needs-products')}</p>}

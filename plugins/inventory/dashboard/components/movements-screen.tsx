@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react';
 import { EmptyState } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { MOVEMENTS_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
+import { usePageStep } from '../hooks/use-page-step';
 import { type SearchState, useMovementsSearch } from '../hooks/use-search-state';
 import { useStockStores } from '../hooks/use-stock-stores';
 import { isNarrowed, movementsParamsOf, type MovementsSearch, NO_FILTERS } from '../model/movements-search';
@@ -33,24 +34,18 @@ function NoMovement({ search, change }: SearchState<MovementsSearch>): ReactNode
 }
 
 function MovementsBody({ page, search, change, storeNameOf }: MovementsBodyProps): ReactNode {
+  const step = usePageStep(page, { search, change });
   const retry = () => void page.refetch();
   if (page.isError && page.data === undefined) return <LoadError error={page.error} onRetry={retry} />;
   if (page.data === undefined) return <LoadingRows />;
-  const { items, nextCursor } = page.data;
-  if (items.length === 0 && page.isPlaceholderData) return <LoadingRows />;
-  if (items.length === 0 && search.cursor === undefined) return <NoMovement search={search} change={change} />;
+  const { items, pageInfo } = page.data;
+  if (step === 'wait' || step === 'first-page') return <LoadingRows />;
+  if (step === 'empty') return <NoMovement search={search} change={change} />;
   return (
     <div aria-busy={page.isFetching} className="grid grid-cols-1 gap-4">
       {page.isError && <LoadError error={page.error} onRetry={retry} />}
       <MovementsList entries={items} storeNameOf={storeNameOf} />
-      <Pages
-        cursor={search.cursor}
-        nextCursor={nextCursor}
-        isBusy={page.isFetching}
-        onCursor={(cursor) => {
-          change({ cursor });
-        }}
-      />
+      <Pages pageInfo={pageInfo} isBusy={page.isFetching} onPage={change} />
     </div>
   );
 }

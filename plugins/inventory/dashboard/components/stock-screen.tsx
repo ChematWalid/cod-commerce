@@ -4,9 +4,11 @@ import { STOCK_KEYS, STOCK_PAGE_TEST_ID } from '../constants';
 import { type SearchState, useStockSearch } from '../hooks/use-search-state';
 import { type StockStores, useStockStores } from '../hooks/use-stock-stores';
 import { type StockPanel, type StockSearch, stockParamsOf } from '../model/stock-search';
+import { itemNowOf } from '../model/stock-view';
 import { useStockList, useStockSummary } from '../queries';
 import { AddPanel } from './add-panel';
-import { ItemDialogs, type OpenDialog } from './item-dialogs';
+import type { OpenDialog } from './dialog-props';
+import { ItemDialogs } from './item-dialogs';
 import { SheetPanel } from './sheet-panel';
 import { StockActions } from './stock-actions';
 import { StockResults } from './stock-results';
@@ -24,7 +26,7 @@ function useRowActions(props: ScreenProps & { readonly stores: StockStores }, pa
   const actions: RowActions = {
     held: props.held,
     activeStoreId: props.scope?.storeId,
-    storesChoice: props.search.stores,
+    storesChoice: props.stores.choice,
     storeNameOf: props.stores.nameOf,
     onSwitch: props.stores.switchTo,
     onOpen: (kind, item) => {
@@ -48,12 +50,13 @@ function StockOverview(props: ScreenProps): ReactNode {
   const summary = useStockSummary(scope, storeIds === null ? null : { storeIds });
   const list = useStockList(scope, storeIds === null ? null : stockParamsOf(search, storeIds));
   const { actions, dialog, close } = useRowActions({ ...props, stores }, page);
+  const opened = dialog && { ...dialog, item: itemNowOf(list.data?.items ?? [], dialog.item) };
   return (
     <div ref={page} tabIndex={-1} className="grid grid-cols-1 gap-4 outline-none">
       <StockActions
         scope={scope}
         held={held}
-        isEveryStore={search.stores !== undefined}
+        isEveryStore={stores.choice !== undefined}
         onPanel={(panel) => {
           change({ panel });
         }}
@@ -61,7 +64,7 @@ function StockOverview(props: ScreenProps): ReactNode {
       <StockTiles summary={summary} />
       <StockToolbar search={search} change={change} stores={stores} />
       <StockResults list={list} search={search} change={change} actions={actions} />
-      {dialog !== null && <ItemDialogs open={dialog} scope={scope} held={held} onClose={close} />}
+      {opened !== null && <ItemDialogs open={opened} scope={scope} held={held} onClose={close} />}
     </div>
   );
 }

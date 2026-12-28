@@ -1,19 +1,13 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { toast } from '@vendure/dashboard';
-import { useEffect, useRef } from 'react';
 import type { Write } from '../api';
 import { useInventoryWrite } from '../queries';
+import { useIsShown } from './use-is-shown';
 import { useWords } from './use-words';
 
 export function useItemWrite(scope: StoreScope | null, savedId: string, onSaved: () => void) {
   const { say, sayError } = useWords();
-  const isShown = useRef(true);
-  useEffect(() => {
-    isShown.current = true;
-    return () => {
-      isShown.current = false;
-    };
-  }, []);
+  const isShown = useIsShown();
   const write = useInventoryWrite(scope, {
     onSuccess: () => {
       toast.success(say({ id: savedId }));

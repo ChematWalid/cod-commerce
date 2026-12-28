@@ -7,8 +7,7 @@ import type { ReactNode } from 'react';
 import { STOCK_KEYS } from '../constants';
 import { editableFieldsOf } from '../model/edit-form';
 import type { StoresChoice } from '../model/url-state';
-
-export type ItemDialog = 'adjust' | 'edit' | 'stop';
+import type { ItemDialog } from './dialog-props';
 
 export interface RowActions {
   readonly held: ReadonlySet<string>;

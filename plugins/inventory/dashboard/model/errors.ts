@@ -122,5 +122,7 @@ const LOST_SHEET_CODES: ReadonlySet<string | undefined> = new Set([
 export const canGoOnAfter = (error: unknown): boolean =>
   !isForbidden(error) && !(error instanceof InventoryApiError && LOST_SHEET_CODES.has(error.code));
 
-export const isSheetGone = (error: unknown): boolean =>
-  error instanceof InventoryApiError && error.code === C.SHEET_NOT_FOUND;
+const isSheetGone = (error: unknown): boolean => error instanceof InventoryApiError && error.code === C.SHEET_NOT_FOUND;
+
+export const sheetErrorWordsOf = (error: unknown, language: string): Words =>
+  isSheetGone(error) ? { id: 'inventory.sheet-gone' } : errorWordsOf(error, language);
