@@ -1,5 +1,7 @@
 import {
+  isParcelEnd,
   judgeParcelEvent,
+  type ParcelEnd,
   type ParcelEventJudgement,
   type ParcelEventOutcome,
   TERMINAL_TRACKING_STATUSES,
@@ -20,6 +22,7 @@ import type {
   TrackedParcel,
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
+import type { NewParcelEnd, ParcelEnds } from '../domain/ports/parcel-ends.port';
 import type { ParcelEventSignals } from '../domain/ports/signals.port';
 
 /** What applying needs. */
@@ -30,6 +33,7 @@ export interface ApplyParcelEventPorts {
   readonly actions: OpenParcelActions;
   readonly orders: TrackedOrders;
   readonly history: ParcelHistory;
+  readonly ends: ParcelEnds;
   readonly events: ParcelEvents;
   readonly signals: ParcelEventSignals;
   readonly now: () => Date;
@@ -58,6 +62,18 @@ const rowOf = (
   actorId: input.actorId ?? null,
   note,
   driverPhone: input.driverPhone ?? null,
+});
+
+const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParcelEnd => ({
+  parcelId: parcel.id,
+  storeId: parcel.storeId,
+  codOrderId: parcel.codOrderId,
+  end,
+  endedAt,
+  source: input.source,
+  rawStatus: input.rawStatus,
+  actorId: input.actorId ?? null,
+  stageBefore: parcel.trackingStatus,
 });
 
 /** Whether the parcel already stands as the carrier says. A word mapped only since it was stored still moves it. */
@@ -176,8 +192,9 @@ export class ApplyParcelEventService {
   }
 
   private async endedByMember({ tx, parcel }: Held): Promise<boolean> {
-    const known = await this.ports.history.of(tx, parcel.id);
-    return known.some((row) => row.source === 'staff' && row.status === parcel.trackingStatus);
+    const end = await this.ports.ends.presentOf(tx, parcel.id);
+    if (end === null) throw new Error(`Parcel ${parcel.id} ended but has no recorded end`);
+    return end.source === 'staff';
   }
 
   private async move(held: Held, { status, at }: ParcelEventJudgement): Promise<void> {
@@ -186,11 +203,13 @@ export class ApplyParcelEventService {
     const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
+    const endId = isParcelEnd(status) ? await this.ports.ends.record(tx, endOf(held, status, at)) : null;
     const copy: TrackedOrderCopy = { trackingStatus: status, trackingStatusSince: at, lateSince: null };
     if (status === 'delivered') copy.deliveredAt = at;
     if (status === 'returned') copy.returnedAt = at;
+    if (endId !== null) copy.endId = endId;
     await this.ports.orders.copy(tx, parcel.codOrderId, { ...copy, ...rawCopyOf(input) });
-    if (status === 'delivered' || status === 'returned') {
+    if (isParcelEnd(status)) {
       await this.ports.orders.finish(tx, parcel, status, { source: input.source, actorId: input.actorId ?? null });
     }
     await this.ports.events.statusChanged(tx, {
@@ -202,6 +221,7 @@ export class ApplyParcelEventService {
       to: status,
       at: at.toISOString(),
       source: input.source,
+      endId,
     });
   }
 }

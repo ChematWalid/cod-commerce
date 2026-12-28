@@ -4,6 +4,7 @@ import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
 import { CarrierEventsService } from '../application/carrier-events.service';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
+import { ParcelEndRepository } from './parcel-end.repository';
 import { OutboxParcelEvents } from './parcel-events.outbox';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
@@ -21,6 +22,7 @@ export const scopedTransactions = (transactions: TenantTransaction): ScopedTrans
 /** The use case, wired to its adapters. */
 export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   ParcelHistoryRepository,
+  ParcelEndRepository,
   TrackedOrdersAdapter,
   OutboxParcelEvents,
   {
@@ -32,6 +34,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       actions: ParcelActions,
       orders: TrackedOrdersAdapter,
       history: ParcelHistoryRepository,
+      ends: ParcelEndRepository,
       events: OutboxParcelEvents,
       accounts: CarrierShipments,
     ) =>
@@ -45,6 +48,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
         },
         orders,
         history,
+        ends,
         events,
         signals: trackingSignals,
         now: () => new Date(),
@@ -55,6 +59,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       ParcelActions,
       TrackedOrdersAdapter,
       ParcelHistoryRepository,
+      ParcelEndRepository,
       OutboxParcelEvents,
       CarrierShipments,
     ],
