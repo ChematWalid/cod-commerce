@@ -72,6 +72,8 @@ export class LocationBook {
   }
 
   async move(store: StoreScope, { locations, units }: LockedPlaces, moves: readonly UnitsMoved[]): Promise<void> {
+    const named = new Set(moves.flatMap(({ fromId, toId }) => [fromId, toId]));
+    for (const locationId of named) theOne(locations, ({ id }) => id === locationId);
     for (const variantId of new Set(moves.map((move) => move.variantId))) {
       const held = units.get(variantId);
       for (const [locationId, delta] of changesOf(moves.filter((move) => move.variantId === variantId))) {

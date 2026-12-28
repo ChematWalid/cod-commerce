@@ -96,6 +96,10 @@ describe('a transfer', () => {
     await expect(world.transfer(VARIANT, [rest, '99'], 1)).rejects.toBeInstanceOf(LocationNotFoundError);
     await expect(world.transfer(VARIANT, ['99', rest], 1)).rejects.toBeInstanceOf(LocationNotFoundError);
   });
+
+  it('finds no unknown destination before it counts what the source holds', async () => {
+    await expect(world.transfer(VARIANT, [depot, '99'], 1)).rejects.toBeInstanceOf(LocationNotFoundError);
+  });
 });
 
 describe('bringing all stock into one location', () => {
