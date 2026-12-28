@@ -98,7 +98,7 @@ export const SHELL_TREE = [
     leaf('finance.wilayas', '/finance/wilayas', ['finance.records.view'], 'P6.S4'),
     leaf('finance.ads', '/finance/ads', ['finance.records.view'], 'P6.S4'),
     leaf('finance.wallets', '/finance/wallets', ['finance.records.view'], 'P6.S3'),
-    leaf('finance.study', '/finance/study', ['finance.records.view'], 'P6.S5'),
+    leaf('finance.study', '/finance/study', ['finance.study.view'], 'P6.S5'),
   ]),
   group('team', [
     leaf('team.members', '/team', ['team.members.view'], 'P1.S4'),

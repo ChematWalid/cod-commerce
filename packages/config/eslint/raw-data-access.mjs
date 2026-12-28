@@ -124,6 +124,8 @@ export const RAW_DATA_ACCESS_FILES = [
   'apps/server/src/scripts/backfill-order-search-text.ts',
   // Runs only the transaction advisory lock that serialises the rule writers of one store (P4.S6, D4610 f).
   '**/plugins/spam/infrastructure/pg-spam-rules-lock.ts',
+  // Runs only the transaction advisory lock that serialises who adds product studies to one business (P6.S5, D6506).
+  '**/plugins/simulator/infrastructure/pg-studies-lock.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO

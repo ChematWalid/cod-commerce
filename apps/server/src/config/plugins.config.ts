@@ -24,6 +24,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { SimulatorPlugin } from '@cod/plugin-simulator';
 import { SpamPlugin } from '@cod/plugin-spam';
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -234,6 +235,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     ReturnsPlugin,
     // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
     ...CARRIER_ADAPTER_PLUGINS,
+    SimulatorPlugin,
   ];
 }
 

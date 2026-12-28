@@ -88,6 +88,7 @@ const CARRIER_ECOTRACK = '@cod/plugin-carrier-ecotrack';
 const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
 /** So has the Elogistia adapter (P5.S7). */
 const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
+const SIMULATOR = '@cod/plugin-simulator';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -126,6 +127,7 @@ const othersExclusions = [
   CARRIER_ECOTRACK,
   ...CARRIERS_A,
   CARRIER_ELOGISTIA,
+  SIMULATOR,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -171,6 +173,7 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'carrier-ecotrack', command: unshardedCommand(CARRIER_ECOTRACK) },
   { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
   { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
+  { part: 'simulator', command: unshardedCommand(SIMULATOR) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 

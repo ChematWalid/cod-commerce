@@ -345,6 +345,7 @@ link and stop without merging.
 - Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs
 
 **Read first**
+- `docs/roadmap/plans/P6.S5-plan.md` (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P1.S5.md`
 - `docs/research/dashboard-captures.md`: "Finance" (Product study `/finance/simulator`); `docs/research/api-surface.md`: "Finance" (`/simulations`, `/simulations/:id`); `docs/feature-inventory.md` section 10 row text

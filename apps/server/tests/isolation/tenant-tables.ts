@@ -179,6 +179,8 @@ export const RETURNS_TABLE_COUNTS = {
   return_record_line: BY_BUSINESS('return_record_line'),
 } as const;
 
+export const SIMULATOR_TABLE_COUNTS = { cod_simulation: BY_BUSINESS('cod_simulation') } as const;
+
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
   ...TENANT_TABLE_COUNTS,
@@ -209,6 +211,7 @@ const ALL_TABLE_COUNTS = {
   ...CARRIERS_TABLE_COUNTS,
   ...TRACKING_TABLE_COUNTS,
   ...RETURNS_TABLE_COUNTS,
+  ...SIMULATOR_TABLE_COUNTS,
 };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
@@ -291,3 +294,5 @@ export const RETURNS_TABLES = Object.keys(RETURNS_TABLE_COUNTS) as TenantTable[]
 
 /** The P5 tables: carriers', tracking's and returns'. */
 export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES, ...RETURNS_TABLES];
+
+export const SIMULATOR_TABLES = Object.keys(SIMULATOR_TABLE_COUNTS) as TenantTable[];
