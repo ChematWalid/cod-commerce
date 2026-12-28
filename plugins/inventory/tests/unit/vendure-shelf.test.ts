@@ -15,6 +15,7 @@ const scope = new RequestTenantScope({} as RequestContext, toBusinessId('7'));
 
 function shelfWith({ held = [], follows = true }: { held?: readonly number[]; follows?: boolean } = {}) {
   const update = vi.fn().mockResolvedValue({ affected: 1 });
+  const updateVariants = vi.fn();
   const repositories = new Map<unknown, object>([
     [Allocation, { query: () => Promise.resolve(held.map((units, line) => ({ lineId: String(line), held: units }))) }],
     [StockLevel, { update }],
@@ -24,11 +25,11 @@ function shelfWith({ held = [], follows = true }: { held?: readonly number[]; fo
   const rules = { isCounted: () => Promise.resolve(follows) };
   const shelf = new VendureShelf(
     connection as unknown as TransactionalConnection,
-    { update: vi.fn() } as unknown as ProductVariantService,
+    { update: updateVariants } as unknown as ProductVariantService,
     locks as unknown as StockRowLocks,
     rules as unknown as VariantStockRules,
   );
-  return { shelf, update };
+  return { shelf, update, updateVariants };
 }
 
 describe("Vendure's shelf", () => {
@@ -38,6 +39,18 @@ describe("Vendure's shelf", () => {
     await shelf.startCounting(scope, '42');
 
     expect(update).toHaveBeenCalledWith({ productVariantId: '42' }, { stockOnHand: 0, stockAllocated: 5 });
+  });
+
+  it("starts and stops counting the variant Vendure already has, by the engine's own number", async () => {
+    const { shelf, updateVariants } = shelfWith();
+
+    await shelf.startCounting(scope, '42');
+    await shelf.stopCounting(scope, '42');
+
+    expect(updateVariants.mock.calls.map(([, changes]) => changes as unknown)).toEqual([
+      [{ id: 42, trackInventory: 'TRUE' }],
+      [{ id: 42, trackInventory: 'FALSE' }],
+    ]);
   });
 
   it.each([true, false])("asks the server's one rule whether a variant is counted: %s", async (follows) => {

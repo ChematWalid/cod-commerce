@@ -1,5 +1,5 @@
 import { heldUnitsOfVariant, StockRowLocks, VariantStockRules } from '@cod/plugin-order-intake';
-import type { TenantScope } from '@cod/shared';
+import { engineIdOf, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { GlobalFlag } from '@vendure/common/lib/generated-types';
 import { ProductVariant, ProductVariantService, StockLevel, TransactionalConnection } from '@vendure/core';
@@ -33,11 +33,11 @@ export class VendureShelf implements CountedShelf {
     const stockAllocated = [...held.values()].reduce((sum, units) => sum + Math.max(0, units), 0);
     const levels = this.connection.getRepository(ctx, StockLevel);
     await levels.update({ productVariantId: variantId }, { stockOnHand: 0, stockAllocated });
-    await this.variants.update(ctx, [{ id: variantId, trackInventory: GlobalFlag.TRUE }]);
+    await this.variants.update(ctx, [{ id: engineIdOf(variantId), trackInventory: GlobalFlag.TRUE }]);
   }
 
   async stopCounting(scope: TenantScope, variantId: string): Promise<void> {
-    await this.variants.update(contextOf(scope), [{ id: variantId, trackInventory: GlobalFlag.FALSE }]);
+    await this.variants.update(contextOf(scope), [{ id: engineIdOf(variantId), trackInventory: GlobalFlag.FALSE }]);
   }
 
   async levelsOf(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockLevels>> {
