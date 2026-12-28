@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { moneySchema } from '../catalog/money';
 import { coreIdSchema } from '../ids/id-schema';
 import { STOCK_BATCH_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
-import { MANUAL_STOCK_REASONS } from './reasons';
+import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
 /** The inventory routes under the Vendure server; `:id` is a counted item's. */
 export const INVENTORY_ROUTES = {
@@ -33,14 +33,11 @@ export const addStockBodySchema = z.strictObject({ ...receivedGoods, quantity: u
 
 export const adjustStockBodySchema = z
   .strictObject({
-    delta: z
-      .int()
-      .min(-STOCK_QUANTITY_MAX)
-      .max(STOCK_QUANTITY_MAX)
-      .refine((delta) => delta !== 0),
+    delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
     reason: z.enum(MANUAL_STOCK_REASONS),
     note: z.string().trim().min(1).max(STOCK_NOTE_MAX).optional(),
   })
+  .refine(({ delta, reason }) => delta !== 0 || isCountReason(reason))
   .refine(({ delta, reason }) => reason !== 'received' || delta > 0);
 export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
 

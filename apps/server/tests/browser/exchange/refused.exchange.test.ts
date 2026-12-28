@@ -18,7 +18,7 @@ const TIMEOUT = 240_000;
 const WORKER_WAIT = { timeout: 60_000, interval: 2_000 };
 /** Each message in either language: a picture is taken only once it says this. */
 const REFUSED = /first order's carrier account|بحساب التوصيل الذي سلّم الطلب الأول/;
-const CONFLICT = /its return could not be reopened|تعذّرت إعادة فتح مرتجعه/;
+const CONFLICT = /return of the first order no longer fit|لم يعد (هذا )?الاستبدال ومرتجع الطلب الأول/;
 
 /** Places an exchange of `units` of `back` from the exchange form, and confirms it. */
 async function confirmedExchange(page: Page, original: PlacedOrder, back: DemoItem, units: number) {

@@ -17,6 +17,7 @@ interface Instruments {
   readonly exchanges: Counter;
   readonly opened: Counter;
   readonly conflicts: Counter;
+  readonly reversed: Counter;
   readonly processDuration: Histogram;
 }
 
@@ -27,7 +28,8 @@ function instrumentsOn(meter: Meter): Instruments {
     units: counter(M.units, 'Units of processed returns, by where they went'),
     exchanges: counter(M.exchanges, 'Requests to place an exchange, by outcome'),
     opened: counter(M.opened, 'Returns opened or not, by kind and outcome'),
-    conflicts: counter(M.conflicts, 'Exchanges delivered whose return could not reopen'),
+    conflicts: counter(M.conflicts, 'Exchanges that no longer fit what came back of their original'),
+    reversed: counter(M.reversed, 'Processed returns undone because their goods never came back, by kind'),
     processDuration: meter.createHistogram(M.processDuration, {
       description: 'One request to process a return',
       unit: 's',
@@ -82,6 +84,12 @@ export class ReturnsMeter {
   conflicted(): void {
     this.record((on) => {
       on.conflicts.add(1);
+    });
+  }
+
+  reversed(kind: OpenFailure['kind']): void {
+    this.record((on) => {
+      on.reversed.add(1, { kind });
     });
   }
 

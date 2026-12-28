@@ -1,7 +1,8 @@
 import { TenantTransaction } from '@cod/plugin-tenancy';
+import { TRACKING_ROUTES } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { PARCEL_EVENT_SCHEMA, ParcelEndIds, TrackingPlugin, UnknownParcelEndError } from '../../index';
 import { scopedTransactions } from '../../infrastructure/apply-parcel-event.providers';
@@ -54,6 +55,27 @@ describe("another plugin asks for the id of an order's end", { timeout: TEST_TIM
     ]);
 
     expect(await endsOf(made.parcelId)).toMatchObject([{ id: endId }]);
+  });
+
+  it('is given to the drawer of a parcel that ended under an older version', async () => {
+    const made = await endedByOldVersion();
+    await kit.api().asOwner(suite.fixtures.a);
+
+    const seen = await kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, made.order.codOrderId));
+
+    const [recorded] = await endsOf(made.parcelId);
+    expect(seen.status).toBe(200);
+    expect(seen.body['end']).toMatchObject({ id: recorded?.['id'], end: 'delivered' });
+  });
+
+  it('leaves the drawer without one when the history does not tell the end', async () => {
+    const made = await endedByOldVersion();
+    await kit.api().sql('DELETE FROM parcel_event WHERE "parcelId" = $1', [made.parcelId]);
+    await kit.api().asOwner(suite.fixtures.a);
+
+    const seen = await kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, made.order.codOrderId));
+
+    expect([seen.status, seen.body['end']]).toEqual([200, null]);
   });
 
   it('gets null for an order without a parcel and for a parcel on its way', async () => {

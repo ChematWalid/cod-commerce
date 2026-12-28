@@ -216,6 +216,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
   return {
     hear: tracking.hear,
     acceptedThen: tracking.acceptedThen,
+    markLost: tracking.markLost,
     moveFulfilment: tracking.moveFulfilment,
     cancelOrder: tracking.cancelOrder,
     ...{ set, delivered, dispatched, arrived, aDelivered, addGift, linesOf, lineOf, inTransaction, planned, exchanged },

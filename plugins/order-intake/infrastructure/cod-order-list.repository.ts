@@ -62,6 +62,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   status: row.status,
   isSpam: row.isSpam,
   isDuplicate,
+  isLost: row.lostAt !== null,
   riskLevel: row.riskLevel,
   riskReasons: row.riskReasons ?? [],
   assigneeId: row.assigneeId,

@@ -37,6 +37,9 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
   where: `"status" = 'Pending'`,
 })
+@Index('cod_order_goods_open', ['businessId', 'storeId', 'id'], {
+  where: `"goodsSettledAt" IS NULL AND "lostAt" IS NULL AND "status" NOT IN ('Cancelled', 'Pending', 'Scheduled') AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
+})
 // Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })
@@ -259,8 +262,14 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   returnedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  lostAt!: Date | null;
+
   @Column({ type: 'bigint', nullable: true })
   endId!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  goodsSettledAt!: Date | null;
 
   /** When the late scan flagged the current stage; a new stage clears it. */
   @Column({ type: 'timestamptz', nullable: true })
@@ -276,8 +285,6 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: false })
   hasCourierNotes!: boolean;
-
-  /* Exchanges (P5.S3): written only by `CodOrderReturnsWriter`. Metadata-only adds. */
 
   /** On an exchange: the public id of the order it exchanges. */
   @Column({ type: 'bigint', nullable: true })

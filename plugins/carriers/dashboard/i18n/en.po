@@ -588,6 +588,10 @@ msgid "carriers.tracking-delivered"
 msgstr "Delivered"
 
 #. js-lingui-explicit-id
+msgid "carriers.tracking-lost"
+msgstr "Lost"
+
+#. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
 msgstr "Returned"
 

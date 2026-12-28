@@ -12,7 +12,7 @@ import { countedList } from '../fakes/counted-list';
 
 const { thinOrders, minDecided, broadShare, minMatchedForShare } = SPAM_RULE_LIMITS.quality;
 
-const sample = (status: string, itemCount = 1): BacktestSample => ({
+const sample = (status: string, itemCount = 1, lostAt: Date | null = null): BacktestSample => ({
   customerName: 'Amine',
   address: null,
   phoneE164: '+213555000111',
@@ -22,6 +22,7 @@ const sample = (status: string, itemCount = 1): BacktestSample => ({
   attribution: null,
   formMs: 20_000,
   status,
+  lostAt,
 });
 
 const big: SpamRuleDraft = {
@@ -50,6 +51,14 @@ describe('backtest', () => {
       ]),
     );
     expect(counts).toMatchObject({ sampleSize: thinOrders, matched: 9, decided: 5, kept: 3, skippedConditions: [] });
+  });
+
+  it('keeps an order whose parcel the carrier lost: the buyer did nothing wrong', () => {
+    const lost = new Date('2026-12-27T10:00:00Z');
+
+    const counts = backtest(big, [sample('Returned', 9, lost), sample('Returned', 9), sample('Cancelled', 9, lost)]);
+
+    expect(counts).toMatchObject({ matched: 3, decided: 3, kept: 1 });
   });
 
   const OUTCOME_OF: Readonly<Record<CodOrderState, 'kept' | 'lost' | 'undecided'>> = {

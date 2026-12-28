@@ -30,7 +30,8 @@ export function parcelEndsKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
       ...event,
     });
 
-  const endsOf = (parcelId: string) => kit.api().sql('SELECT * FROM parcel_end WHERE "parcelId" = $1', [parcelId]);
+  const endsOf = (parcelId: string) =>
+    kit.api().sql('SELECT * FROM parcel_end WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
   const orderEndOf = async ({ order }: Made) => (await kit.orderRowOf(order))['endId'];
   const heardEndsOf = async ({ order }: Made) =>
     (
@@ -45,14 +46,17 @@ export function parcelEndsKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
     const holder = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
     await holder.startTransaction();
     await holder.query('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', [order.orderId]);
-    const working = Promise.all(works.map((work) => work()));
+    const working: Promise<T>[] = [];
     try {
-      await untilSessionsWaitOnALock(suite.app, ANY_STATEMENT, works.length);
+      for (const work of works) {
+        working.push(work());
+        await untilSessionsWaitOnALock(suite.app, ANY_STATEMENT, working.length);
+      }
     } finally {
       await holder.commitTransaction();
       await holder.release();
     }
-    return working;
+    return Promise.all(working);
   }
 
   const endedByOldVersion = async () => {

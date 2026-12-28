@@ -75,20 +75,24 @@ describe('buyer orders reader', () => {
     const at = new Date('2026-12-20T10:00:00Z');
     const scope = await kit.scopeOf(a);
     const times = [null, at];
-    const cases = COD_ORDER_STATES.flatMap((status) =>
+    const lost = COD_ORDER_STATES.map((status) => ({
+      ...{ status, deliveredAt: null, returnedAt: null, lostAt: at },
+      credit: 1_000,
+    }));
+    const others = COD_ORDER_STATES.flatMap((status) =>
       times.flatMap((deliveredAt) =>
         times.flatMap((returnedAt) =>
-          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, credit })),
+          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, lostAt: null, credit })),
         ),
       ),
     );
 
     let before = 0;
-    for (const { credit, ...facts } of cases) {
+    for (const { credit, ...facts } of [...others, ...lost]) {
       const { id } = await kit.seedOrder(a, a.stores[0], { phone: EXCHANGE_PHONE, status: facts.status, total: 3_000 });
       await sqlOf(server.app)(
-        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4 WHERE id = $1',
-        [id, credit, facts.deliveredAt, facts.returnedAt],
+        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4, "lostAt" = $5 WHERE id = $1',
+        [id, credit, facts.deliveredAt, facts.returnedAt, facts.lostAt],
       );
 
       // Act
@@ -100,6 +104,23 @@ describe('buyer orders reader', () => {
       expect([facts, credit, spent - before]).toEqual([facts, credit, state === 'due' ? collect : 0]);
       before = spent;
     }
+  });
+
+  it("counts an order whose parcel was lost among the buyer's orders, not among those that came back", async () => {
+    const { a } = fixtures;
+    const phone = '+213661777001';
+    const lost = await kit.seedOrder(a, a.stores[0], { phone, status: 'Returned', total: 1_000 });
+    await sqlOf(server.app)('UPDATE cod_order SET "lostAt" = now() WHERE id = $1', [lost.id]);
+
+    const stats = await reader().statsOf(await kit.scopeOf(a), phone);
+
+    expect(stats).toMatchObject({
+      ordersCount: 1,
+      inProgressCount: 0,
+      returnedCount: 0,
+      lastReturnedAt: null,
+      spent: 0,
+    });
   });
 
   it('keeps two businesses with the same phone apart', async () => {

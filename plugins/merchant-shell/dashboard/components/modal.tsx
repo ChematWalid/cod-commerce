@@ -15,6 +15,7 @@ interface ModalProps {
   };
   readonly scannerSafe?: boolean;
   readonly testId?: string;
+  readonly finalFocus?: () => HTMLElement | true;
   readonly onClose: () => void;
   readonly children?: ReactNode;
 }
@@ -43,7 +44,7 @@ function ModalButtons({ closeLabel, submit, onClose }: Pick<ModalProps, 'closeLa
 
 /** A dialog that stays open while its save runs; `scannerSafe` for pages a scanner types into. */
 export function Modal(props: ModalProps): ReactNode {
-  const { title, description, closeLabel, submit, scannerSafe = false, testId, onClose, children } = props;
+  const { title, description, closeLabel, submit, scannerSafe = false, testId, finalFocus, onClose, children } = props;
   const popup = useRef<HTMLDivElement>(null);
   return (
     <Dialog
@@ -55,6 +56,7 @@ export function Modal(props: ModalProps): ReactNode {
       <DialogContent
         ref={popup}
         {...(scannerSafe ? { initialFocus: popup, showCloseButton: false } : {})}
+        {...(finalFocus === undefined ? {} : { finalFocus })}
         data-testid={testId}
         className="max-h-[90dvh] overflow-y-auto"
       >

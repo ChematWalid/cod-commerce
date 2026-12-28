@@ -9,6 +9,7 @@ import {
   TenantRepositoryFactory,
   TenantTransaction,
 } from '@cod/plugin-tenancy';
+import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import {
   type BusinessFixture,
@@ -53,8 +54,8 @@ export interface HeldTransaction<T> {
 
 export function financeKit(snowflakeWorkerId: number) {
   const { server, adminClient } = carriersTestEnvironment(snowflakeWorkerId, {
-    after: [ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
-    partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
+    after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
+    partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
   });
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });

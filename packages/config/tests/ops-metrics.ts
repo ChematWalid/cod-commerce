@@ -176,7 +176,6 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'tenancy', name: 'tenancy_resolve_host_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tenancy', name: 'tenancy_snowflake_lease_events_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_host_invalidation_failures_total', unit: '', kind: 'counter' },
-  // The carriers signals on the platform meter (plugins/carriers/domain/constants.ts `CARRIERS_METRICS`, P5.S1).
   { source: 'carriers', name: 'dispatch_attempts_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_preflight_failures_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
@@ -185,31 +184,30 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'parcel_takeovers_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
-  // The pricing editor's refused saves (plugins/delivery-pricing/domain/constants.ts, issue 360).
   { source: 'delivery-pricing', name: 'delivery_pricing_stale_saves_total', unit: '', kind: 'counter' },
-  // Every adapter's signal (plugins/carriers/domain/adapter-kit.ts, P5.S4, P5.S6).
   { source: 'carriers-adapter-kit', name: 'carrier_adapter_problems_total', unit: '', kind: 'counter' },
-  // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).
   { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_ends_from_history_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_ends_corrected_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcels_lost_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_orders_not_reopened_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'carrier_polls_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'carrier_polled_parcels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
-  // The returns signals on the platform meter (plugins/returns/domain/constants.ts `RETURNS_METRICS`, P5.S3).
   { source: 'returns', name: 'returns_processed_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_units_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'exchanges_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'returns_opened_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_reversed_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_events_total', unit: '', kind: 'counter' },
   { source: 'simulator', name: 'cod_simulation_writes_total', unit: '', kind: 'counter' },
-  // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_oauth_total', unit: '', kind: 'counter' },

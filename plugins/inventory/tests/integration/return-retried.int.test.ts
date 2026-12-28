@@ -4,7 +4,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { MovementRecorder } from '../../application/movement-recorder.service';
-import { INVENTORY_RETURNS_CONSUMER } from '../../infrastructure/return-processed.consumer';
+import { INVENTORY_RETURNS_CONSUMER } from '../../infrastructure/return-events.consumer';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 

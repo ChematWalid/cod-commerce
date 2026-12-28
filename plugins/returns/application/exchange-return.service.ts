@@ -3,6 +3,7 @@ import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type { ProcessReturnSignals } from '../domain/ports/return-processing.port';
 import type { ReturnedOrders } from '../domain/ports/returned-orders.port';
 import type { ReturnsStore } from '../domain/ports/returns-store.port';
+import { returnOfExchange } from '../domain/return-state';
 import type { OpenReturnService } from './open-return.service';
 import type { ProcessedReturnView, ProcessReturnService } from './process-return.service';
 import { reachedOrder } from './reached-order';
@@ -39,9 +40,7 @@ export class ExchangeReturnService<Ctx> {
       known = { kind: 'exchange', codOrderId: id };
       // Its delivery may not have been heard of yet; what that settles is true whatever becomes of this request.
       await this.opening.openExchange(caller.scope, { codOrderId: id, storeId, parcelId: null, at: now() });
-      const own = (await returns.ofOrder(caller.scope, exchangeOfOrderId)).find(
-        (record) => record.exchangeOrderId === id,
-      );
+      const own = returnOfExchange(await returns.ofOrder(caller.scope, exchangeOfOrderId), id);
       if (own === undefined) throw new ReturnRefusalError(C.NOT_FOUND);
       return own.id;
     });

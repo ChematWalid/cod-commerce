@@ -2,7 +2,7 @@ import { isolateLtr, type TrackingDetail } from '@cod/shared';
 import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@vendure/dashboard';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, type RefObject, useEffect } from 'react';
 import { DRAWER_TEST_ID } from '../constants';
 import { usePlaceNames } from '../hooks/use-place-names';
 import { isNotFound } from '../model/errors';
@@ -14,7 +14,8 @@ import { LoadError, LoadingRows } from './list-states';
 import { PageDialogs, type PageDialog, type PageDialogsProps } from './page-dialogs';
 import { numberOf } from './parcel-cells';
 
-interface ParcelDrawerProps extends PageDialogsProps {
+interface ParcelDrawerProps extends Omit<PageDialogsProps, 'heading'> {
+  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly orderId: string;
   readonly onDialog: (dialog: PageDialog) => void;
   readonly onCloseDrawer: () => void;
@@ -22,17 +23,18 @@ interface ParcelDrawerProps extends PageDialogsProps {
 
 interface DrawerHeaderProps {
   readonly detail: TrackingDetail | undefined;
+  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly onClose: () => void;
 }
 
-function DrawerHeader({ detail, onClose }: DrawerHeaderProps): ReactNode {
+function DrawerHeader({ detail, heading, onClose }: DrawerHeaderProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <SheetHeader>
       <TapButton variant="ghost" className="self-end" onClick={onClose}>
         {i18n._('tracking.close')}
       </TapButton>
-      <SheetTitle>
+      <SheetTitle ref={heading} tabIndex={-1}>
         {detail === undefined
           ? i18n._('tracking.parcel')
           : i18n._('tracking.parcel-of', { number: isolateLtr(numberOf(detail)) })}
@@ -72,7 +74,7 @@ export function ParcelDrawer({ orderId, onDialog, onCloseDrawer, ...dialogs }: P
         showCloseButton={false}
         className="overflow-y-auto data-[side=left]:w-full data-[side=right]:w-full"
       >
-        <DrawerHeader detail={found} onClose={onCloseDrawer} />
+        <DrawerHeader detail={found} heading={dialogs.heading} onClose={onCloseDrawer} />
         <div className="px-4" aria-busy={detail.isFetching}>
           {detail.isError && <LoadError error={detail.error} onRetry={() => void detail.refetch()} />}
           {found === undefined && !detail.isError && <LoadingRows />}

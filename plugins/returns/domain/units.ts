@@ -1,4 +1,5 @@
 import { RETURN_ERROR_CODES, type ReturnState } from '@cod/shared';
+import { RETURNS_WITHOUT_UNITS } from './constants';
 import { ReturnRefusalError } from './errors';
 
 /** A line of an order: its own id, since a variant may be on a paid line and a gift line. */
@@ -22,14 +23,14 @@ export interface ExpectedUnits extends ChosenUnits {
 }
 
 /**
- * How many units of each line no return holds yet (D5301). A void return holds none; a processed one keeps all it
+ * How many units of each line no return holds yet (D5301). A void or reversed return holds none; a processed one keeps all it
  * expected, the missing ones included.
  */
 export function unitsLeftOf(
   ordered: readonly OrderedLine[],
   returns: readonly { readonly state: ReturnState; readonly items: readonly ChosenUnits[] }[],
 ): ReadonlyMap<string, number> {
-  const held = returns.filter(({ state }) => state !== 'void').flatMap(({ items }) => items);
+  const held = returns.filter(({ state }) => !RETURNS_WITHOUT_UNITS.includes(state)).flatMap(({ items }) => items);
   return new Map(
     ordered.map(({ id, quantity }) => [
       id,

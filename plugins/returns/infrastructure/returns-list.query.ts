@@ -43,6 +43,7 @@ export interface ReturnKeyRaw {
   readonly status: GoodsFacts['status'];
   readonly deliveredAt: Date | null;
   readonly returnedAt: Date | null;
+  readonly lostAt: Date | null;
   readonly openedAt: Date;
   readonly processedAt: Date | null;
   readonly cursorAt: string;
@@ -123,6 +124,7 @@ export function keysSelect(
     .addSelect(`${O}.status`, 'status')
     .addSelect(`${O}."deliveredAt"`, 'deliveredAt')
     .addSelect(`${O}."returnedAt"`, 'returnedAt')
+    .addSelect(`${O}."lostAt"`, 'lostAt')
     .addSelect(`${R}.openedAt`, 'openedAt')
     .addSelect(`${R}.processedAt`, 'processedAt')
     // To the microsecond, as the cursor needs it: a JS `Date` would cut it to the millisecond.

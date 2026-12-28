@@ -3,6 +3,7 @@ import {
   ACTIVITY_ENTITY_TYPES,
   ORDER_SETTINGS_ACTIVITY_FIELDS,
   type OrderSettings,
+  type OrderSettingsInput,
   type TenantScope,
 } from '@cod/shared';
 import { changedFieldsOf } from '../domain/changed-fields';
@@ -21,8 +22,8 @@ export class OrderSettingsService {
 
   /** The saved settings, or the defaults before the first save. */
   async get(scope: TenantScope): Promise<OrderSettings> {
-    const { requireCancelReason, useLabelStatuses } = await this.ports.settings.get(scope);
-    return { requireCancelReason, useLabelStatuses };
+    const { requireCancelReason, useLabelStatuses, carrierSilenceDays } = await this.ports.settings.get(scope);
+    return { requireCancelReason, useLabelStatuses, carrierSilenceDays };
   }
 
   /**
@@ -30,16 +31,22 @@ export class OrderSettingsService {
    *
    * @throws {OrderSettingsConflictError} when a concurrent first save of the business won.
    */
-  async put(scope: TenantScope, input: OrderSettings): Promise<OrderSettings> {
-    const changedFields = changedFieldsOf(await this.get(scope), input, ORDER_SETTINGS_ACTIVITY_FIELDS);
-    if (changedFields.length === 0) return input;
-    await this.ports.settings.save(scope, input);
+  async put(scope: TenantScope, input: OrderSettingsInput): Promise<OrderSettings> {
+    const saved = await this.get(scope);
+    const settings = { ...saved, ...input };
+    const changedFields = changedFieldsOf<OrderSettings, keyof OrderSettings>(
+      saved,
+      settings,
+      ORDER_SETTINGS_ACTIVITY_FIELDS,
+    );
+    if (changedFields.length === 0) return settings;
+    await this.ports.settings.save(scope, settings);
     await this.ports.activity.record(scope, {
       action: ACTIVITY_ACTIONS.ORDER_SETTINGS_UPDATED,
       summary: 'Order settings updated',
       entityType: ACTIVITY_ENTITY_TYPES.ORDER_SETTINGS,
       diff: { changedFields },
     });
-    return input;
+    return settings;
   }
 }

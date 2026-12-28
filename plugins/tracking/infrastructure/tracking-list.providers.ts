@@ -11,6 +11,7 @@ import { DeliveryExportsAdapter } from './delivery-exports.adapter';
 import { ParcelStatusService } from '../application/parcel-status.service';
 import { LabelStatusService } from '../application/label-status.service';
 import { ActionReachAdapter } from './action-reach.adapter';
+import { ShownEnds } from './shown-ends';
 import { StaffParcelsAdapter } from './staff-parcels.adapter';
 import { scopedTransactions } from './apply-parcel-event.providers';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
@@ -19,6 +20,7 @@ import { trackingSignals } from './tracking.signals';
 
 /** The page's use case over its reads. */
 export const TRACKING_LIST_PROVIDERS: Provider[] = [
+  ShownEnds,
   TrackingReadsAdapter,
   {
     provide: TrackingListService,
@@ -41,7 +43,7 @@ export const TRACKING_LIST_PROVIDERS: Provider[] = [
   {
     provide: ParcelStatusService,
     useFactory: (reads: TrackingReadsAdapter, parcels: StaffParcelsAdapter) =>
-      new ParcelStatusService<RequestContext>(reads, parcels),
+      new ParcelStatusService<RequestContext>(reads, parcels, () => new Date()),
     inject: [TrackingReadsAdapter, StaffParcelsAdapter],
   },
   {

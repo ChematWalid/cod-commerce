@@ -61,6 +61,8 @@ describe('cod order returns reader and writer', () => {
       dispatchedAt: DISPATCHED_AT,
       deliveredAt: DELIVERED_AT,
       returnedAt: null,
+      lostAt: null,
+      endId: null,
       exchangeOfOrderId: null,
       items: [
         {

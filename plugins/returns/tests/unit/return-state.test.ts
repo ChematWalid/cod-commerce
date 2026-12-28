@@ -1,6 +1,6 @@
 import type { ReturnKind, ReturnState } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { isCancellable, lastFailedExchangeOf } from '../../domain/return-state';
+import { isCancellable, lastFailedExchangeOf, returnOfExchange } from '../../domain/return-state';
 
 describe('the failed exchange whose goods may have come back anyway (D5323)', () => {
   const past = (id: string, kind: ReturnKind, state: ReturnState) => ({
@@ -25,15 +25,31 @@ describe('the failed exchange whose goods may have come back anyway (D5323)', ()
       [past('1', 'exchange', 'void'), past('2', 'after-delivery', 'void')],
       '1',
     ],
+    [
+      'it still, after a return that was undone',
+      [past('1', 'exchange', 'void'), past('2', 'after-delivery', 'reversed')],
+      '1',
+    ],
     ['none for a delivered exchange', [past('1', 'exchange', 'open')], undefined],
   ])('is %s', (_case, returns, id) => {
     expect(lastFailedExchangeOf(returns)?.id).toBe(id);
   });
 });
 
+it('finds the return that stands for an exchange, never the one undone', () => {
+  const returns = [
+    { id: '1', state: 'reversed', exchangeOrderId: '9' },
+    { id: '2', state: 'open', exchangeOrderId: '8' },
+    { id: '3', state: 'planned', exchangeOrderId: '9' },
+  ] as const;
+
+  expect(returnOfExchange(returns, '9')?.id).toBe('3');
+  expect(returnOfExchange(returns, '7')).toBeUndefined();
+});
+
 describe('whether a return can be cancelled (R2, R18)', () => {
   const kinds = ['after-delivery', 'undelivered', 'exchange'] as const;
-  const states = ['planned', 'open', 'processed', 'void'] as const;
+  const states = ['planned', 'open', 'processed', 'void', 'reversed'] as const;
   const places = ['back', 'delivered', 'away'] as const;
 
   it('is true only for an open return staff opened, or an undelivered one whose goods the buyer has', () => {
