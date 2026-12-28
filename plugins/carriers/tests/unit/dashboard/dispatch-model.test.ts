@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   groupByAgent,
   needsRecall,
+  originsToChooseOf,
   outcomesOf,
   parcelSettled,
   pollIntervalOf,
@@ -22,6 +23,7 @@ const result = (over: Partial<DispatchBatchResult> = {}): DispatchBatchResult =>
   provinceUnavailable: [],
   townUnavailable: [],
   stockShort: [],
+  locationShort: [],
   carrierAuthFailed: [],
   carrierRateLimited: [],
   senderBalanceRequired: [],
@@ -86,6 +88,29 @@ describe('the dispatch dialog model', () => {
     expect(unread.get('1')).toEqual({ kind: 'refused', reason: 'notFound' });
     expect(unread.get('2')).toEqual({ kind: 'pending' });
     expect(read.get('1')).toEqual({ kind: 'refused', reason: 'notFound' });
+  });
+
+  it('keeps where the units are, which only the POST says', () => {
+    const unitsAt = [{ item: 'Kaftan', location: 'Depot', quantity: 2 }];
+    const refused = [{ ...failure('1', 'locationShort'), unitsAt }];
+    const read = result({ failureReasons: [failure('1', 'locationShort')] });
+
+    expect(outcomesOf([sent(['1'], { refused, result: read })]).get('1')).toEqual({
+      kind: 'refused',
+      reason: 'locationShort',
+      unitsAt,
+    });
+  });
+
+  it('offers the locations of one store when there is a choice, and none for orders of two stores', () => {
+    const [shop, depot, other] = ['1', '2', '3'].map((id) => ({ id, name: `L${id}`, isDefault: id === '1' }));
+    const of = (...origins: (typeof shop)[]) => ({ origins: origins.flatMap((origin) => origin ?? []) });
+
+    expect(originsToChooseOf([of(shop, depot), of(shop, depot)]).map(({ id }) => id)).toEqual(['1', '2']);
+    expect(originsToChooseOf([of(shop)])).toEqual([]);
+    expect(originsToChooseOf([of(shop, depot), of(other, depot)])).toEqual([]);
+    expect(originsToChooseOf([of(shop, depot), of()])).toEqual([]);
+    expect(originsToChooseOf([])).toEqual([]);
   });
 
   it('lets a later send decide an order, and offers again only the unanswered ones', () => {

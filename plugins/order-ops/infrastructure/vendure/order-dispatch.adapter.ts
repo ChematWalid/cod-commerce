@@ -7,7 +7,6 @@ import {
   isGraphQlErrorResult,
   Order,
   OrderService,
-  type RequestContext,
   TransactionalConnection,
 } from '@vendure/core';
 import type {
@@ -20,21 +19,12 @@ import type {
 } from '../../application/dispatch/order-dispatch.port';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
-import { fulfilmentInputOf } from './fulfilment-input';
+import { type DispatchTarget, refusedBy } from './dispatch-target';
+import { FulfilmentOpening } from './fulfilment-opening';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { OrderCash } from './order-cash';
 import { OrderStockHold } from './order-stock-hold';
 import { lockOrderRow, reopenAsShipped, setTrackingCode } from './vendure-order-rows';
-
-/** The Vendure order a dispatch acts on and a context on its store's channel. */
-interface DispatchTarget {
-  readonly onStore: RequestContext;
-  readonly orderId: string;
-}
-
-/** What Vendure refused, as an error: whatever it wrote so far must roll back with the caller's transaction. */
-const refusedBy = (step: string, orderId: string, result: object): Error =>
-  new Error(`Vendure refused to ${step} the fulfilment of order ${orderId}: ${JSON.stringify(result)}`);
 
 /**
  * {@link OrderDispatchPort} over Vendure's fulfilments, with its manual handler: our carriers are called by the
@@ -51,6 +41,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly stock: OrderStockHold,
     private readonly connection: TransactionalConnection,
     private readonly cash: OrderCash,
+    private readonly opening: FulfilmentOpening,
   ) {}
 
   async lock(scope: TenantScope, order: DispatchOrder): Promise<void> {
@@ -64,7 +55,10 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        if (held.state === 'Confirmed') opening = await this.openFor(target, held, Boolean(order.trackingNumber));
+        if (held.state !== 'Confirmed') return;
+        const origin = { originId: order.originId ?? null, isAtCarrier: Boolean(order.trackingNumber) };
+        const store = { scope, storeId: order.storeId };
+        opening = await this.opening.open({ target, store, origin }, held);
       },
     });
     return opening;
@@ -228,37 +222,6 @@ export class VendureOrderDispatch implements OrderDispatchPort {
 
   private closePayments({ onStore, orderId }: DispatchTarget, how: 'settle' | 'cancel'): Promise<void> {
     return this.cash.close(onStore, orderId, how);
-  }
-
-  private async openFor(target: DispatchTarget, held: Order, atCarrier: boolean): Promise<DispatchOpening> {
-    const { onStore, orderId } = target;
-    const variants = await this.stock.lock(onStore, held);
-    const live = (await this.fulfilmentsOf(target)).filter((fulfilment) => fulfilment.state !== 'Cancelled');
-    const whole = await this.wholeOf(target, held, live);
-    if (whole?.state === 'Pending') return { kind: 'opened', fulfilmentId: String(whole.id) };
-    if (live.length > 0) return { kind: 'refused', reason: 'partlyFulfilled' };
-    const sold = await this.stock.sellHeld(onStore, { order: held, variants, isAtCarrier: atCarrier }, async () => {
-      const result = await this.orders.createFulfillment(onStore, fulfilmentInputOf(held));
-      if (isGraphQlErrorResult(result)) throw refusedBy('open', orderId, result);
-      return result;
-    });
-    return sold === 'stockShort'
-      ? { kind: 'refused', reason: sold }
-      : { kind: 'opened', fulfilmentId: String(sold.id) };
-  }
-
-  /** The one of `live` that holds every unit of the order. */
-  private async wholeOf(
-    { onStore }: DispatchTarget,
-    { lines }: Order,
-    live: readonly Fulfillment[],
-  ): Promise<Fulfillment | undefined> {
-    for (const fulfilment of live) {
-      const held = await this.fulfilments.getFulfillmentLines(onStore, fulfilment.id);
-      const unitsOf = new Map(held.map((line) => [String(line.orderLineId), line.quantity]));
-      if (lines.every(({ id, quantity }) => quantity === (unitsOf.get(String(id)) ?? 0))) return fulfilment;
-    }
-    return undefined;
   }
 
   private async releaseFor(target: DispatchTarget, fulfilmentId: string): Promise<void> {

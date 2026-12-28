@@ -78,6 +78,7 @@ function dispatchOver({ state, fulfilments, payments = [AUTHORIZED] }: World) {
     {} as never,
     connection as never,
     cash,
+    {} as never,
   );
   return { dispatch, moves, fulfilments, cancelledPayments, authorised, reopening };
 }

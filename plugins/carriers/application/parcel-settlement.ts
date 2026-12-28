@@ -9,6 +9,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrigins } from '../domain/ports/dispatch-origins.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { mayBeTakenOver } from '../domain/unanswered';
@@ -55,6 +56,7 @@ export interface SettlementPorts {
     };
   readonly accounts: SharedAccounts;
   readonly fulfilments: OrderFulfilments;
+  readonly origins: Pick<DispatchOrigins, 'originOf'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -73,7 +75,7 @@ export class ParcelSettlement {
     return this.withLockedParcel(scope, parcelId, async (tx, parcel) => {
       const now = this.ports.now();
       if (parcel.claimedUntil !== null && parcel.claimedUntil > now) return null;
-      const opening = await this.ports.fulfilments.open(tx, parcel);
+      const opening = await this.openAtOrigin(tx, parcel);
       const isAcceptedByCarrier = parcel.trackingNumber !== null;
       if (opening.kind === 'refused' && !isAcceptedByCarrier) {
         const { codOrderId, storeId, fulfilmentId, callStartedAt } = parcel;
@@ -136,8 +138,13 @@ export class ParcelSettlement {
     return this.withLockedParcel(scope, parcelId, takeOne, 'failed');
   }
 
+  private async openAtOrigin(tx: TenantScope, parcel: ParcelRecord): ReturnType<OrderFulfilments['open']> {
+    const originId = await this.ports.origins.originOf(tx, parcel.id);
+    return this.ports.fulfilments.open(tx, { ...parcel, originId });
+  }
+
   private async openedOrPreviousFulfilmentOf(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
-    const opening = await this.ports.fulfilments.open(tx, parcel);
+    const opening = await this.openAtOrigin(tx, parcel);
     return opening.kind === 'opened' ? opening.fulfilmentId : parcel.fulfilmentId;
   }
 

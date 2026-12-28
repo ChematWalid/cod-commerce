@@ -1,4 +1,11 @@
-import type { DispatchBatchResult, DispatchFailure, DispatchReason, ParcelState } from '@cod/shared';
+import type {
+  DispatchBatchResult,
+  DispatchFailure,
+  DispatchOrderView,
+  DispatchOriginView,
+  DispatchReason,
+  ParcelState,
+} from '@cod/shared';
 
 const POLL_MS = 1000;
 
@@ -13,7 +20,7 @@ export interface SentBatch {
 /** Where one order of the dialog stands. */
 export type DispatchOutcome =
   | { readonly kind: 'pending' | 'dispatched' }
-  | { readonly kind: 'refused'; readonly reason: DispatchReason }
+  | { readonly kind: 'refused'; readonly reason: DispatchReason; readonly unitsAt?: DispatchFailure['unitsAt'] }
   | { readonly kind: 'unsent'; readonly errorId: string };
 
 /** One request per agent: the orders of `ids`, in order, by the agent `choices` gives each. */
@@ -26,6 +33,17 @@ export function groupByAgent(ids: readonly string[], choices: Readonly<Record<st
   return [...groups].map(([agentId, grouped]) => ({ agentId, ids: grouped }));
 }
 
+/** The locations the orders can all leave from, when there is more than one to choose from. */
+export function originsToChooseOf(
+  orders: readonly Pick<DispatchOrderView, 'origins'>[],
+): readonly DispatchOriginView[] {
+  const [first, ...others] = orders;
+  const shared = (first?.origins ?? []).filter(({ id }) =>
+    others.every(({ origins }) => origins.some((origin) => origin.id === id)),
+  );
+  return shared.length < 2 ? [] : shared;
+}
+
 /** A batch is polled every second until nothing is pending; a failed poll waits for the member's retry. */
 export const pollIntervalOf = (result: DispatchBatchResult | undefined, failed: boolean): number | false =>
   failed || result?.pending.length === 0 ? false : POLL_MS;
@@ -34,8 +52,11 @@ function outcomeOf(id: string, { refused, result, errorId }: SentBatch): Dispatc
   if (errorId !== null) return { kind: 'unsent', errorId };
   if (result?.dispatchedOrders.some((done) => done === id)) return { kind: 'dispatched' };
   // The poll leaves out what the member cannot reach, so what the POST refused still counts.
-  const failure = [...(result?.failureReasons ?? []), ...refused].find(({ codOrderId }) => codOrderId === id);
-  if (failure !== undefined) return { kind: 'refused', reason: failure.reason };
+  const failure = [...refused, ...(result?.failureReasons ?? [])].find(({ codOrderId }) => codOrderId === id);
+  if (failure !== undefined) {
+    const { reason, unitsAt } = failure;
+    return { kind: 'refused', reason, ...(unitsAt === undefined ? {} : { unitsAt }) };
+  }
   // An order a received batch lists nowhere went out of reach: nothing more will be said of it.
   const settled = result !== undefined && !result.pending.some((waiting) => waiting === id);
   return settled ? { kind: 'refused', reason: 'notFound' } : { kind: 'pending' };

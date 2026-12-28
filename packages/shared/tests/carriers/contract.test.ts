@@ -32,6 +32,7 @@ const emptyResult = {
   provinceUnavailable: [],
   townUnavailable: [],
   stockShort: [],
+  locationShort: [],
   carrierAuthFailed: [],
   carrierRateLimited: [],
   senderBalanceRequired: [],
@@ -75,6 +76,19 @@ describe('dispatch schemas', () => {
     for (const bad of [[], ids(101), ['1', '1']]) {
       expect(dispatchRequestSchema.safeParse({ ids: bad }).success).toBe(false);
     }
+  });
+
+  it('takes the location the parcels leave from', () => {
+    expect(dispatchRequestSchema.safeParse({ ids: ['1'], locationId: '7' }).success).toBe(true);
+    expect(dispatchRequestSchema.safeParse({ ids: ['1'], locationId: 'Depot' }).success).toBe(false);
+  });
+
+  it('says where the units of a short order are', () => {
+    const short = { codOrderId: '1', reason: 'locationShort', detail: null };
+    const unitsAt = [{ item: 'Kaftan', location: 'Depot', quantity: 2 }];
+    const result = { ...emptyResult, locationShort: ['1'], failureReasons: [{ ...short, unitsAt }] };
+
+    expect(dispatchBatchResultSchema.parse(result)).toEqual(result);
   });
 
   it('refuses an unknown reason in a batch result', () => {

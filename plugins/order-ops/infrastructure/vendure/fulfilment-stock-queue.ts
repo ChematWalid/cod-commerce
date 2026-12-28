@@ -2,7 +2,7 @@ import { StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import { type FulfillmentTransitionData, idsAreEqual } from '@vendure/core';
 
-const STATES_ENTERED_WITH_A_STOCK_MOVE: ReadonlySet<string> = new Set(['Pending', 'Cancelled']);
+export const STATES_ENTERED_WITH_A_STOCK_MOVE: ReadonlySet<string> = new Set(['Pending', 'Cancelled']);
 
 @Injectable()
 export class FulfilmentStockQueue {

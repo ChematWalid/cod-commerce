@@ -6,6 +6,7 @@ import { Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
+import { RegisteredDispatchOrigins } from '../application/dispatch-origins.registry';
 import { RegisteredReturnedGoods, RETURNED_GOODS_REGISTRAR } from '../application/returned-goods-registry';
 import { ParcelSettlement } from '../application/parcel-settlement';
 import { ParcelTakeoverService } from '../application/parcel-takeover.service';
@@ -61,13 +62,15 @@ const SETTLEMENT: Provider = {
     accounts: CarrierAccountRepository,
     fulfilments: OrderOpsFulfilments,
     announcer: OutboxDispatchAnnouncer,
-  ) => new ParcelSettlement({ transactions, parcels, accounts, fulfilments, announcer, now }),
+    origins: RegisteredDispatchOrigins,
+  ) => new ParcelSettlement({ transactions, parcels, accounts, fulfilments, announcer, origins, now }),
   inject: [
     TenantScopedTransactions,
     ParcelRepository,
     CarrierAccountRepository,
     OrderOpsFulfilments,
     OutboxDispatchAnnouncer,
+    RegisteredDispatchOrigins,
   ],
 };
 

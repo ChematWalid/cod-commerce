@@ -29,6 +29,7 @@ import { CarrierCalls } from './application/carrier-calls';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
 import { ParcelTakeoverService } from './application/parcel-takeover.service';
+import { DISPATCH_ORIGINS_REGISTRAR } from './application/dispatch-origins.registry';
 import { RETURNED_GOODS_REGISTRAR } from './application/returned-goods-registry';
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
@@ -104,6 +105,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
   exports: [
     CARRIER_ADAPTER_REGISTRAR,
     RETURNED_GOODS_REGISTRAR,
+    DISPATCH_ORIGINS_REGISTRAR,
     CarrierAdapterKit,
     STOCK_AVAILABILITY,
     CarrierAccounts,

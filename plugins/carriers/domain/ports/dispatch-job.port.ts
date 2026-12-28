@@ -44,10 +44,10 @@ export interface OrderFulfilments {
   lock(scope: TenantScope, order: OrderRef): Promise<void>;
   open(
     scope: TenantScope,
-    order: OrderRef & { readonly trackingNumber: string | null },
+    order: OrderRef & { readonly trackingNumber: string | null; readonly originId: string | null },
   ): Promise<
     | { readonly kind: 'opened'; readonly fulfilmentId: string }
-    | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' }
+    | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' }
   >;
   /** Ships the order; one moved by hand only gets the number. */
   ship(

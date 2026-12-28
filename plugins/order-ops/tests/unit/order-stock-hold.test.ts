@@ -49,8 +49,12 @@ function aHoldOnOneOfTwoUnits(
   const line = { id: 1, productVariantId: 7, productVariant: { id: 7 }, quantity: 2 };
   const order = { lines: [line] } as unknown as Order;
   const variants: LockedSale['variants'] = new Map();
-  const sell = (isAtCarrier: boolean, open: () => Promise<string> = () => Promise.resolve('55')) =>
-    hold.sellHeld(ctx, { order, variants, isAtCarrier }, () => {
+  const sell = (
+    isAtCarrier: boolean,
+    open: () => Promise<string> = () => Promise.resolve('55'),
+    isShortAtOrigin = () => Promise.resolve(false),
+  ) =>
+    hold.sellHeld(ctx, { order, variants, isAtCarrier, isShortAtOrigin }, () => {
       steps.push('sell');
       return open();
     });
@@ -85,6 +89,17 @@ describe('OrderStockHold.sellHeld', () => {
 
     expect(answers).toEqual(['55', 'stockShort']);
     expect(some.steps).toEqual([]);
+  });
+
+  it('refuses a sale the origin lacks units for before it writes, and a total that is short as its own', async () => {
+    const isShort = () => Promise.resolve(true);
+    const here = aHoldOnOneOfTwoUnits([], SHELF);
+    const nowhere = aHoldOnOneOfTwoUnits([shortageOf()], SHELF);
+
+    const answers = [await here.sell(false, undefined, isShort), await nowhere.sell(false, undefined, isShort)];
+
+    expect(answers).toEqual(['locationShort', 'stockShort']);
+    expect([here.steps, nowhere.steps]).toEqual([[], []]);
   });
 
   it.each([

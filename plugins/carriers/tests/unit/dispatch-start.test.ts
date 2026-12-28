@@ -1,6 +1,7 @@
 import type { DispatchRequest } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { DispatchPlanner, type PlannerPorts } from '../../application/dispatch-plan';
+import { RegisteredDispatchOrigins } from '../../application/dispatch-origins.registry';
 import { DispatchService } from '../../application/dispatch.service';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
@@ -23,6 +24,7 @@ const orderOf = (id: string, assigneeId: string) =>
     exchange: null,
   }) as unknown as DispatchOrderFacts;
 const ORDERS = [orderOf('1', '41'), orderOf('2', '42')];
+const NOTHING_SEEN = { locations: new Set<string>(), units: new Set<string>() };
 const requestOf = (...ids: string[]) => ({ ids }) as unknown as DispatchRequest;
 
 /** A planner over {@link ORDERS}, whose parcels are `live`; `locked` is what it asked to lock. */
@@ -42,6 +44,7 @@ function plannerOf(live: readonly Partial<ParcelRecord>[] = []) {
     adapters: { find: () => undefined },
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
+    origins: new RegisteredDispatchOrigins(),
   };
   return { planner: new DispatchPlanner(ports), locked };
 }
@@ -52,7 +55,7 @@ describe('starting a dispatch', () => {
     const { planner, locked } = plannerOf();
 
     // Act
-    const plan = await planner.plan(AGENT, requestOf('1', '2'), { lock: true });
+    const plan = await planner.plan(AGENT, requestOf('1', '2'), { lock: true, sight: NOTHING_SEEN });
 
     // Assert
     expect(locked).toEqual([['1']]);
@@ -76,6 +79,8 @@ describe('starting a dispatch', () => {
       queue: { add: () => Promise.resolve() },
       signals: { preflightRefused: () => undefined, notQueued: () => undefined, batch: (work) => work() },
       requesterOf: () => Promise.resolve(null),
+      origins: new RegisteredDispatchOrigins(),
+      sightOf: () => Promise.resolve(NOTHING_SEEN),
     });
 
     // Act

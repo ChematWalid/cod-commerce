@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
+import { RegisteredFulfilmentPlaces } from '../../infrastructure/fulfilment-places.registry';
+import { FulfilmentOpening } from '../../infrastructure/vendure/fulfilment-opening';
 import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
 import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
@@ -169,19 +171,22 @@ async function dispatchRun(
     connection as never,
     {} as never,
   );
+  const orders = {
+    findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
+    getOrderFulfillments: () => Promise.resolve(fulfilments),
+    createFulfillment: take('stock', { id: 5 }),
+    transitionFulfillmentToState: take('stock', { id: 5 }),
+  };
+  const fulfilmentLines = { getFulfillmentLines: () => Promise.resolve([]) };
   const dispatch = new VendureOrderDispatch(
     { findById: () => Promise.resolve({ orderId: '42' }) } as never,
     { onStore: () => Promise.resolve({}) } as never,
-    {
-      findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
-      getOrderFulfillments: () => Promise.resolve(fulfilments),
-      createFulfillment: take('stock', { id: 5 }),
-      transitionFulfillmentToState: take('stock', { id: 5 }),
-    } as never,
-    { getFulfillmentLines: () => Promise.resolve([]) } as never,
+    orders as never,
+    fulfilmentLines as never,
     stock,
     connection as never,
     {} as never,
+    new FulfilmentOpening(orders as never, fulfilmentLines as never, stock, new RegisteredFulfilmentPlaces()),
   );
   const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
   await dispatch[step](A, order);

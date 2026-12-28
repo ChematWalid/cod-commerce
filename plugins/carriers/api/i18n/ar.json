@@ -12,6 +12,9 @@
     "carriers-order-not-found": "الطلب غير موجود.",
     "carriers-order-not-confirmed": "أكّد الطلب قبل اختيار شركة التوصيل.",
     "carriers-order-has-parcel": "هذا الطلب لدى شركة توصيل بالفعل، لذلك لا يمكن تغييرها.",
-    "carriers-batch-not-found": "لم يتم العثور على عملية الإرسال هذه."
+    "carriers-batch-not-found": "لم يتم العثور على عملية الإرسال هذه.",
+    "carriers-location-not-found": "لا يوجد في هذا المتجر موقع مخزون كهذا.",
+    "carriers-location-unavailable": "لا تُرسَل الطرود من هذا الموقع: إما أنه مغلق أو لا يشحن. اختر موقعًا آخر.",
+    "carriers-location-forbidden": "لا يمكنك اختيار موقع: لا تملك صلاحية رؤية مواقع مخزون هذا المتجر."
   }
 }

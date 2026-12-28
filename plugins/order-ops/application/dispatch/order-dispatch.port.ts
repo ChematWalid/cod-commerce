@@ -6,6 +6,8 @@ export interface DispatchOrder {
   readonly storeId: string;
   /** Set once a carrier has the parcel: the goods have left, so a short hold refuses nothing. */
   readonly trackingNumber?: string | null;
+  /** The stock location the parcel leaves from; the store's default when nobody named one. */
+  readonly originId?: string | null;
 }
 
 /** An order whose fulfilment is open. */
@@ -28,7 +30,7 @@ export type ParcelMoveResult = 'moved' | 'left';
 /** What opening a fulfilment answers; a refusal wrote nothing. */
 export type DispatchOpening =
   | { readonly kind: 'opened'; readonly fulfilmentId: string }
-  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' };
+  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' };
 
 /**
  * The only way to move an order through a fulfilment (D5111). Each call runs in the transaction `scope` carries, on the

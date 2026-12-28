@@ -726,3 +726,15 @@ msgstr "{name} saved. Parcels cannot be sent with it yet."
 #. js-lingui-explicit-id
 msgid "carriers.toast-saved-connect-only"
 msgstr "Changes saved. Parcels cannot be sent with this carrier yet."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-origin"
+msgstr "Leaves from"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-units-at"
+msgstr "{name}: {quantity} at {location}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-rerouted"
+msgstr "{closed} is closed, so the units went back to {location}."

@@ -12,6 +12,7 @@ const READY: PreflightFacts = {
   wilayaKnown: true,
   communeKnown: true,
   stockShort: false,
+  locationShort: false,
   unanswered: false,
 };
 
@@ -30,7 +31,8 @@ describe('dispatch preflight (D5112)', () => {
     ['wrongPhone', { phoneE164: '+21312' }],
     ['provinceUnavailable', { wilayaKnown: false, communeKnown: false }],
     ['townUnavailable', { communeKnown: false }],
-    ['stockShort', { stockShort: true }],
+    ['stockShort', { stockShort: true, locationShort: true }],
+    ['locationShort', { locationShort: true }],
     ['carrierNoAnswer', { unanswered: true }],
   ])('refuses %s for %o', (reason, facts) => {
     expect(refusalOf({ ...READY, ...facts })).toBe(reason);

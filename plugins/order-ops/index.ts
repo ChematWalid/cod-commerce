@@ -56,5 +56,13 @@ export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-co
 export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';
 export { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 export type { LiveParcelRegistrar, LiveParcels } from './domain/ports/live-parcels.port';
+export { FULFILMENT_PLACES_REGISTRAR } from './infrastructure/fulfilment-places.registry';
+export type {
+  FulfilmentOrigin,
+  FulfilmentPlaces,
+  FulfilmentPlacesRegistrar,
+  FulfilmentStore,
+  LeavingGoods,
+} from './domain/ports/fulfilment-places.port';
 // Inventory tells a stock request sent again from another one under the same key.
 export { bodyHashOf } from './application/idempotent-placement';

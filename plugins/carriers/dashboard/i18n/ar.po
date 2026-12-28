@@ -726,3 +726,15 @@ msgstr "حُفظ {name}. لا يمكن إرسال الطرود معه بعد."
 #. js-lingui-explicit-id
 msgid "carriers.toast-saved-connect-only"
 msgstr "تم حفظ التغييرات. لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-origin"
+msgstr "يُرسَل من"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-units-at"
+msgstr "{name}: {quantity} في {location}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-rerouted"
+msgstr "موقع {closed} مغلق، لذلك أُعيدت الوحدات إلى {location}."

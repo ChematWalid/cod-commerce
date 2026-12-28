@@ -4,9 +4,11 @@ import { ACTIVITY_ACTIONS, type PermissionKey, toSnowflake } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { DISPATCH_ORIGINS_REGISTRAR, RegisteredDispatchOrigins } from '../application/dispatch-origins.registry';
 import { DispatchPlanner } from '../application/dispatch-plan';
 import { DispatchService } from '../application/dispatch.service';
 import { DispatchViewsService } from '../application/dispatch-views.service';
+import type { LocationSight } from '../domain/ports/dispatch-origins.port';
 import type { DispatchActivity } from '../domain/ports/dispatch-request.port';
 import type { DispatchReach } from '../domain/ports/order-carrier.port';
 import { STOCK_AVAILABILITY, type StockAvailability } from '../domain/ports/stock-availability.port';
@@ -28,6 +30,16 @@ const requesterOf =
   async (ctx: RequestContext): Promise<string | null> => {
     const id = await administratorIdOf(administrators, ctx);
     return id === null ? null : String(id);
+  };
+
+const SEES_LOCATIONS: PermissionKey = 'inventory.locations.view';
+const SEES_UNITS: PermissionKey = 'inventory.stock.view';
+
+const sightOf =
+  (stores: ActionStores) =>
+  async (ctx: RequestContext): Promise<LocationSight> => {
+    const held = await stores.holdings(ctx, [SEES_LOCATIONS, SEES_UNITS]);
+    return { locations: held.get(SEES_LOCATIONS) ?? new Set(), units: held.get(SEES_UNITS) ?? new Set() };
   };
 
 const activityOf = (activity: SettingsActivityAdapter): DispatchActivity => ({
@@ -54,7 +66,8 @@ const PLANNER: Provider = {
     adapters: CarrierAdapterRegistry,
     places: GeoPlaces,
     stock: StockAvailability,
-  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock }),
+    origins: RegisteredDispatchOrigins,
+  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock, origins }),
   inject: [
     CodOrderDispatchReader,
     ParcelRepository,
@@ -62,6 +75,7 @@ const PLANNER: Provider = {
     CarrierAdapterRegistry,
     GeoPlaces,
     STOCK_AVAILABILITY,
+    RegisteredDispatchOrigins,
   ],
 };
 
@@ -76,6 +90,7 @@ const STARTER: Provider = {
     activity: SettingsActivityAdapter,
     queue: DispatchQueue,
     administrators: AdministratorService,
+    origins: RegisteredDispatchOrigins,
   ) =>
     new DispatchService<RequestContext>({
       reach: reachOf(stores),
@@ -86,6 +101,8 @@ const STARTER: Provider = {
       queue,
       signals: carrierSignals,
       requesterOf: requesterOf(administrators),
+      origins,
+      sightOf: sightOf(stores),
     }),
   inject: [
     ActionStores,
@@ -95,6 +112,7 @@ const STARTER: Provider = {
     SettingsActivityAdapter,
     DispatchQueue,
     AdministratorService,
+    RegisteredDispatchOrigins,
   ],
 };
 
@@ -108,6 +126,7 @@ const VIEWS: Provider = {
     batches: DispatchBatchRepository,
     accounts: CarrierAccountRepository,
     administrators: AdministratorService,
+    origins: RegisteredDispatchOrigins,
   ) =>
     new DispatchViewsService<RequestContext>({
       reach: reachOf(stores),
@@ -116,6 +135,8 @@ const VIEWS: Provider = {
       batches,
       accounts,
       requesterOf: requesterOf(administrators),
+      origins,
+      sightOf: sightOf(stores),
     }),
   inject: [
     ActionStores,
@@ -124,6 +145,7 @@ const VIEWS: Provider = {
     DispatchBatchRepository,
     CarrierAccountRepository,
     AdministratorService,
+    RegisteredDispatchOrigins,
   ],
 };
 
@@ -134,6 +156,8 @@ export const DISPATCH_REQUEST_PROVIDERS: Provider[] = [
     provide: STOCK_AVAILABILITY,
     useValue: { shortOrdersOf: () => Promise.resolve(new Set()) } satisfies StockAvailability,
   },
+  { provide: RegisteredDispatchOrigins, useFactory: () => new RegisteredDispatchOrigins() },
+  { provide: DISPATCH_ORIGINS_REGISTRAR, useExisting: RegisteredDispatchOrigins },
   PLANNER,
   STARTER,
   VIEWS,
