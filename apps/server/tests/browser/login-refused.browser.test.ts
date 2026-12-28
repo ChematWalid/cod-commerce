@@ -7,7 +7,6 @@ import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import type { PlacedOrder } from './dispatch-fixtures';
 import { dispatchedOrders } from './returns-fixtures';
-import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
 const ACCOUNT = `Courier ${runId}`;
@@ -34,9 +33,7 @@ describe('a delivery agent that reports its parcels no more', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    await setDisplayLanguage(setup, 'en');
-    await addActiveMember(browser, setup, uniqueEmail('refused'));
-    [order] = (await dispatchedOrders(setup, ACCOUNT, [`Amina ${runId}`])) as [PlacedOrder];
+    [order] = (await dispatchedOrders(browser, setup, ACCOUNT, [`Amina ${runId}`])) as [PlacedOrder];
     const parcel = `${new URL(DASHBOARD_URL).origin}/orders/tracking/${order.id}`;
     await vi.waitFor(() => carriersApi(setup, parcel), { timeout: 60_000, interval: 1_000 });
     await setup.context().close();
@@ -55,6 +52,7 @@ describe('a delivery agent that reports its parcels no more', () => {
   });
 
   afterEach(async () => {
+    await page.unrouteAll({ behavior: 'wait' });
     await page.context().close();
   });
 

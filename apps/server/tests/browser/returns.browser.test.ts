@@ -15,7 +15,6 @@ import {
   typeOnArabicLayout,
 } from './returns-fixtures';
 import { SECOND_BUSINESS_OWNER_EMAIL, switchableStores } from './store-switcher-fixtures';
-import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
 const RETURNS_URL = `${DASHBOARD_URL}/tracking/returns`;
@@ -43,10 +42,8 @@ describe('returns', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    await setDisplayLanguage(setup, 'en');
-    await addActiveMember(browser, setup, uniqueEmail('returns'));
     const names = [`Amina ${runId}`, `Karim ${runId}`, `Lila ${runId}`, `Nadia ${runId}`];
-    const placed = await dispatchedOrders(setup, `Courier ${runId}`, names);
+    const placed = await dispatchedOrders(browser, setup, `Courier ${runId}`, names);
     [refused, raced, broughtBack, scanned] = placed as [PlacedOrder, PlacedOrder, PlacedOrder, PlacedOrder];
     await parcelEnds(setup, refused, 'return');
     await parcelEnds(setup, raced, 'return');
