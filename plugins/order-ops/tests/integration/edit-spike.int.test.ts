@@ -10,12 +10,7 @@ import {
 import { isGraphQlErrorResult, type Order, OrderModifier, OrderService, TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { accepted, aQuotedDraft, sql, submit } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import {
-  aStockLocation,
-  aTrackedVariant,
-  orderOf,
-  storeContext,
-} from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { spikeEdit, type WantedQuantities } from './edit-spike-kit';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
@@ -95,7 +90,6 @@ const quoteDiscountSum = (raw: string): number =>
   (JSON.parse(raw) as { amount: number }[]).reduce((sum, discount) => sum + discount.amount, 0);
 
 beforeAll(async () => {
-  await aStockLocation(suite.app, store());
   kaftan = await aTrackedVariant(suite.app, store(), 'Spike kaftan', { listPrice: 2_500, stockOnHand: 20 });
   scarf = await aTrackedVariant(suite.app, store(), 'Spike scarf', { listPrice: 1_300, stockOnHand: 20 });
   belt = await aTrackedVariant(suite.app, store(), 'Spike belt', { listPrice: 900, stockOnHand: 20 });

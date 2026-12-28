@@ -171,6 +171,10 @@ describe('handler permissions gate', () => {
       `${RBAC_GUARD} @requirePermission('a.b') @Resolver() class A { @Query() f() {} }`,
     ],
     [
+      'requireAnyPermission from the rbac guard entry',
+      "import { requireAnyPermission } from '@cod/plugin-rbac/guard'; @Resolver() class A { @Query() @requireAnyPermission('a.b', 'a.c') f() {} }",
+    ],
+    [
       'an aliased requirePermission from the rbac guard entry',
       "import { requirePermission as needs } from '@cod/plugin-rbac/guard'; @Resolver() class A { @Query() @needs('a.b') f() {} }",
     ],

@@ -115,9 +115,12 @@ describe('applying a parcel event (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(outcome).toBe('applied');
   });
 
-  it.each(['delivered', 'returned'] as const)(
-    'commits "%s" once on an order left Confirmed by a hand delivery, touching no stock or payment',
-    async (status) => {
+  it.each([
+    ['delivered', 'Confirmed', 'Authorized'],
+    ['returned', 'Returned', 'Cancelled'],
+  ] as const)(
+    'commits "%s" once on an order left Confirmed by a hand delivery: %s, its payment %s, no stock touched',
+    async (status, orderStatus, payment) => {
       // Arrange
       const { order, parcelId } = await dispatched();
       // As the race leaves it: the fulfilment delivered by hand, the order never Shipped.
@@ -137,10 +140,10 @@ describe('applying a parcel event (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => 
 
       // Assert
       expect([first, again]).toEqual(['applied', 'duplicate']);
-      expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', trackingStatus: status });
+      expect(await kit.orderRowOf(order)).toMatchObject({ status: orderStatus, trackingStatus: status });
       expect({ stock: await kit.stockIn(), moves: await kit.movementsOf(order) }).toEqual(before);
       const payments = await kit.api().sql('SELECT state FROM payment WHERE "orderId" = $1', [order.orderId]);
-      expect(payments).toEqual([{ state: 'Authorized' }]);
+      expect(payments).toEqual([{ state: payment }]);
     },
   );
 

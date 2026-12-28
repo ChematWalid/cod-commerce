@@ -79,11 +79,11 @@ describe('Built-in roles at provisioning', () => {
       const sizes = Object.fromEntries(rows.map((row) => [row.builtInKey ?? '', row.permissions.length]));
       expect(rows).toHaveLength(BUILT_IN_COUNT);
       expect(sizes).toEqual({
-        owner: 97,
-        manager: 80,
+        owner: 103,
+        manager: 85,
         'order-manager': 22,
-        'inventory-manager': 12,
-        accountant: 12,
+        'inventory-manager': 15,
+        accountant: 16,
         'order-tracker': 3,
         'store-manager': 23,
       });

@@ -45,8 +45,6 @@ export interface OrderDispatchPort {
   /**
    * Opens a fulfilment of every unit a Confirmed order holds: its stock is sold and the order stays Confirmed, but can
    * no longer be cancelled or have its items edited. An order with an open fulfilment of every unit answers that one.
-   * An order that holds fewer units than that, its allocation having been capped, takes the missing ones first, or
-   * refuses `stockShort`: they are another order's (#635).
    * One made by hand for some of them, or that an admin moved on (Vendure lets it go to Delivered and leaves the order
    * Confirmed), refuses `partlyFulfilled`: shipping would send half the order, or one the buyer has.
    */
@@ -65,7 +63,7 @@ export interface OrderDispatchPort {
    * goes through Shipped to Delivered and its cash payment is settled (#636). `left` when they do not hold every unit.
    */
   closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
-  /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
+  /** The parcel of a Shipped order, or of a Confirmed one whose units all left, came back: Returned, its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**
    * The carrier gave the parcel up: the fulfilment is cancelled, so the order holds its units again, and a Shipped

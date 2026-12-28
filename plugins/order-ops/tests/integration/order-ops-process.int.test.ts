@@ -10,11 +10,7 @@ import {
 } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import {
-  aStockLocation,
-  aTrackedVariant,
-  storeContext,
-} from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { OrderMoveRefusedError } from '../../domain/errors';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
@@ -73,7 +69,6 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
   let variantId: string;
 
   beforeAll(async () => {
-    await aStockLocation(suite.app, store());
     variantId = await aTrackedVariant(suite.app, store(), 'Hooked kaftan', { listPrice: 2_500, stockOnHand: 10 });
   });
 

@@ -11,6 +11,7 @@ import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { DistributionPlugin } from '@cod/plugin-distribution';
 import { GeoPlugin } from '@cod/plugin-geo';
+import { InventoryPlugin } from '@cod/plugin-inventory';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
@@ -24,6 +25,7 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { SimulatorPlugin } from '@cod/plugin-simulator';
 import { SpamPlugin } from '@cod/plugin-spam';
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -232,8 +234,10 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
     ReturnsPlugin,
+    InventoryPlugin,
     // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
     ...CARRIER_ADAPTER_PLUGINS,
+    SimulatorPlugin,
   ];
 }
 

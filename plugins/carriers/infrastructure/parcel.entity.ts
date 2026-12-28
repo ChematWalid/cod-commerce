@@ -23,6 +23,7 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Index('parcel_live_tracking', ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
 // An order's parcels whatever their state: a dispatch reads the failed ones too, for an unanswered call (B1).
 @Index('parcel_order', ['businessId', 'codOrderId'])
+@Index('parcel_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
 // The reconciler's scan for parcels whose job was lost.
 @Index('parcel_dispatching', ['state', 'stateAt'], { where: `"state" = 'dispatching'` })
 // The poll's read of one account's parcels that are due (P5.S5).

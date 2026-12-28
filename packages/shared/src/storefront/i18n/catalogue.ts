@@ -1,3 +1,4 @@
+import { isolateLtr } from '../../text/bidi-isolate';
 import { z } from 'zod';
 import type { PlatformLanguageCode } from '../../platform/platform-defaults';
 import ar from './ar.json';
@@ -64,10 +65,11 @@ export function storefrontMessages(locale: StorefrontLocale): StorefrontMessages
  */
 export function formatNumber(locale: StorefrontLocale, value: number): string {
   const { intlLocale, groupSeparator } = NUMBER_FORMATS[locale];
-  return new Intl.NumberFormat(intlLocale, { numberingSystem: 'latn', maximumFractionDigits: 0 })
+  const text = new Intl.NumberFormat(intlLocale, { numberingSystem: 'latn', maximumFractionDigits: 0 })
     .formatToParts(value)
     .map((part) => (part.type === 'group' ? groupSeparator : part.value))
     .join('');
+  return value < 0 && locale === 'ar' ? isolateLtr(text) : text;
 }
 
 function pluralText(locale: StorefrontLocale, message: PluralMessage, count: unknown): string {

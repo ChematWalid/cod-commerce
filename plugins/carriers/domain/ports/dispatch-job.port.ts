@@ -44,7 +44,7 @@ export interface OrderFulfilments {
   lock(scope: TenantScope, order: OrderRef): Promise<void>;
   open(
     scope: TenantScope,
-    order: OrderRef,
+    order: OrderRef & { readonly trackingNumber: string | null },
   ): Promise<
     | { readonly kind: 'opened'; readonly fulfilmentId: string }
     | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' }

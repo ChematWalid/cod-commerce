@@ -34,6 +34,7 @@ export class ProductWorld {
   readonly tags = new InMemoryTagRepository();
   readonly highlights = new InMemoryHighlightRepository();
   readonly settings = new InMemoryProductSettingsRepository();
+  readonly soldPastStock: CoreId[] = [];
   readonly media = new InMemoryMediaRepository();
   readonly storage = new InMemoryMediaStorage();
   readonly collections = new InMemoryProductCollectionRepository();
@@ -82,6 +83,12 @@ export class ProductWorld {
     tags: this.tags,
     highlights: this.highlights,
     settings: this.settings,
+    sellPastStock: {
+      follow: (_ctx, _scope, productId) => {
+        this.soldPastStock.push(productId);
+        return Promise.resolve();
+      },
+    },
     media: this.media,
     storage: this.storage,
     collections: this.membership,

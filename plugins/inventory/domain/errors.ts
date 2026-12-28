@@ -1,0 +1,113 @@
+import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
+import type { Movement } from './movement-types';
+import type { OpenShipment } from './open-shipment';
+
+export class MovementNotAllowedError extends DomainError {
+  readonly code = 'inventory.movement-not-allowed';
+
+  constructor({ reason, bucket, direction, quantity }: Movement) {
+    super(`A "${reason}" movement cannot be ${bucket} ${direction} ${String(quantity)}`);
+  }
+}
+
+export class DamagedBelowZeroError extends DomainError {
+  readonly code = C.NOT_ENOUGH_DAMAGED;
+
+  constructor(damaged: number, change: number) {
+    super(`${String(damaged)} damaged units cannot change by ${String(change)}`);
+  }
+}
+
+export class StockItemNotFoundError extends DomainError {
+  readonly code = C.ITEM_NOT_FOUND;
+
+  constructor() {
+    super('The variant has no inventory in this store');
+  }
+}
+
+export class StockTransactionRequiredError extends DomainError {
+  readonly code = 'inventory.transaction-required';
+
+  constructor() {
+    super('A stock movement is recorded inside the transaction that holds the stock lock');
+  }
+}
+
+export class SoldOnOtherTermsError extends DomainError {
+  readonly code = 'inventory.sold-on-other-terms';
+
+  constructor() {
+    super('Units of this variant already left for the order at another buy price, or before it was counted');
+  }
+}
+
+export class InventoryInputInvalidError extends DomainError {
+  readonly code = C.INVALID_INPUT;
+
+  constructor() {
+    super('The request body is not valid');
+  }
+}
+
+export class NotEnoughOnShelfError extends DomainError {
+  readonly code = C.NOT_ENOUGH_ON_SHELF;
+
+  constructor() {
+    super('The shelf holds fewer units than are taken off');
+  }
+}
+
+export class StockTotalTooLargeError extends DomainError {
+  readonly code = C.TOTAL_TOO_LARGE;
+
+  constructor() {
+    super('The units would be more than can be counted');
+  }
+}
+
+export class IdempotencyKeyRequiredError extends DomainError {
+  readonly code = C.IDEMPOTENCY_KEY_REQUIRED;
+
+  constructor() {
+    super('The request names no idempotency key');
+  }
+}
+
+export class IdempotencyKeyReusedError extends DomainError {
+  readonly code = C.IDEMPOTENCY_KEY_REUSED;
+
+  constructor() {
+    super('The idempotency key belongs to another request');
+  }
+}
+
+export class ShipmentOpenError extends DomainError {
+  readonly code: string;
+
+  constructor(readonly shipment: Pick<OpenShipment, 'orderNumber' | 'isBeingSent'>) {
+    super('An order of the variant has a shipment nobody has answered for');
+    this.code = shipment.isBeingSent ? C.ORDER_BEING_SENT : C.SHIPMENT_UNFINISHED;
+  }
+}
+
+export class StockConflictError extends DomainError {
+  readonly code = C.CONFLICT;
+
+  constructor() {
+    super('Another change of the same stock came first');
+  }
+}
+
+export interface PackedProduct {
+  readonly productId: string;
+  readonly name: string;
+}
+
+export class PackNotCountedError extends DomainError {
+  readonly code = C.PACK_NOT_COUNTED;
+
+  constructor(readonly products: readonly PackedProduct[]) {
+    super('A pack has no stock of its own');
+  }
+}

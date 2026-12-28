@@ -13,6 +13,9 @@ export const FINANCE_PERMISSIONS = [
   finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف'),
   finance.sensitive('finance.expenses.delete', 'Delete expenses', 'حذف المصاريف'),
   finance.full('finance.expenses.edit', 'Edit expenses', 'تعديل المصاريف'),
+  finance.sensitive('finance.study.view', 'See product studies', 'عرض دراسات المنتجات'),
+  finance.full('finance.study.manage', 'Create and edit product studies', 'إنشاء دراسات المنتجات وتعديلها'),
+  finance.sensitive('finance.study.delete', 'Delete product studies', 'حذف دراسات المنتجات'),
 ] as const;
 
 export const ANALYTICS_PERMISSIONS = [

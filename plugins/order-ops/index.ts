@@ -53,3 +53,7 @@ export { nationalPhoneOf } from './domain/order-export';
 export { DuplicateOrderService } from './application/duplicate-order.service';
 export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';
+export { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
+export type { LiveParcelRegistrar, LiveParcels } from './domain/ports/live-parcels.port';
+// Inventory tells a stock request sent again from another one under the same key.
+export { bodyHashOf } from './application/idempotent-placement';

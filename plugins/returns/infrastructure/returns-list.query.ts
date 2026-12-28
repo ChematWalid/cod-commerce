@@ -8,10 +8,9 @@ import {
   searchClauses,
 } from '@cod/plugin-order-intake';
 import { type TenantRepository, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import type { TenantScope, GoodsFacts } from '@cod/shared';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import type { ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
-import type { GoodsFacts } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import type { ReturnRecordEntity } from './return-record.entity';
 

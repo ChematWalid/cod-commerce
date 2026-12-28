@@ -21,6 +21,7 @@ const MANAGER_EXCLUDES = [
   'offers.delete',
   'finance.records.delete',
   'finance.expenses.delete',
+  'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
   'team.commissions.delete',
@@ -50,7 +51,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([97, 80, 22, 12, 12, 3, 23]);
+    expect(sizes).toEqual([103, 85, 22, 15, 16, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -61,7 +62,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 17 excluded keys', () => {
+  it('gives the manager everything except the 18 excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());
@@ -81,11 +82,23 @@ describe('built-in roles', () => {
     expect(role('store-manager').permissions).toHaveLength(inAreas.length - missing.length);
   });
 
-  it('gives the accountant finance, order views and view-all', () => {
-    const p = role('accountant').permissions;
+  it('gives stock to the owner, the manager and the inventory manager only, and buy prices to the accountant too', () => {
+    const inventoryKeys = PERMISSION_CATALOG.filter((entry) => entry.area === 'inventory').map((entry) => entry.key);
 
-    expect(p).toEqual(expect.arrayContaining(['orders.view-all', 'orders.view', 'finance.records.add']));
-    expect(p).not.toContain('orders.create');
+    for (const key of inventoryKeys) {
+      const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
+      const accountant = key === 'inventory.buy-prices' ? ['accountant'] : [];
+      expect(holders, key).toEqual(['owner', 'manager', 'inventory-manager', ...accountant]);
+    }
+  });
+
+  it('gives the accountant finance, every order to read and buy prices, and nothing else', () => {
+    const finance = PERMISSION_CATALOG.filter((entry) => entry.area === 'finance').map((entry) => entry.key);
+    const orderViews = ['orders.customers.view', 'orders.returns.view', 'orders.spam.view', 'orders.view'];
+
+    expect(role('accountant').permissions).toEqual(
+      [...finance, ...orderViews, 'orders.view-all', 'inventory.buy-prices'].sort(),
+    );
   });
 
   it('writes distinct English and Arabic labels and descriptions', () => {
