@@ -33,19 +33,17 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
 
   describe('its constraints', () => {
     const foreignKeyRefusal = { driverError: { code: '23503' } };
-    const goodsOutOf = async (business: BusinessFixture, variantId = kit.variantId(storeOf(business))) => {
-      const { codOrderId } = await kit.confirmed(storeOf(business));
-      return { id: newId(), storeId: storeOf(business).id, codOrderId, variantId };
+    const goodsOutOf = async (business: BusinessFixture) => {
+      const store = storeOf(business);
+      const { codOrderId } = await kit.confirmed(store);
+      return { id: newId(), storeId: store.id, codOrderId, variantId: kit.variantId(store), isCounted: true };
     };
 
-    it("refuse goods out on another business's variant or order", async () => {
+    it("refuse goods out of another business's order", async () => {
       const scopeOfA = await kit.api().scopeOf(a());
-      const foreignVariant = await goodsOutOf(a(), kit.variantId(storeOf(b())));
       const foreignOrder = { ...(await goodsOutOf(b())), storeId: storeOf(a()).id, variantId: kit.variantId() };
 
-      for (const row of [foreignVariant, foreignOrder]) {
-        await expect(rowsOf(GoodsOutEntity).insert(scopeOfA, row)).rejects.toMatchObject(foreignKeyRefusal);
-      }
+      await expect(rowsOf(GoodsOutEntity).insert(scopeOfA, foreignOrder)).rejects.toMatchObject(foreignKeyRefusal);
     });
 
     it("refuse a second item on a variant, another business's too, both ways", async () => {
@@ -133,7 +131,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       const storeId = storeOf(a()).id;
       const { codOrderId } = await kit.confirmed();
       const line = { storeId, codOrderId, variantId: kit.variantId() };
-      await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId() });
+      await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId(), isCounted: true });
       await rowsOf(GoodsBackEntity).insert(scope, {
         ...line,
         id: newId(),

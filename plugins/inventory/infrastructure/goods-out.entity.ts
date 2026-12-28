@@ -1,13 +1,13 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
+import { ProductVariant } from '@vendure/core';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CORE_ID_COLUMN } from './core-id.column';
-import { InventoryItemEntity } from './inventory-item.entity';
 
 @Entity('goods_out')
 @Check('CHK_goods_out_store', '"storeId" IS NOT NULL')
 @Check('CHK_goods_out_quantity', '"outQty" >= 0')
 @Check('CHK_goods_out_lost', '"journalledLost" >= 0')
-@Check('CHK_goods_out_cost', '"unitCost" >= 0')
+@Check('CHK_goods_out_cost', '"unitCost" IS NULL OR ("isCounted" AND "unitCost" >= 0)')
 @Index('goods_out_order_variant', ['businessId', 'codOrderId', 'variantId'], { unique: true })
 @Index('goods_out_scope', ['businessId', 'storeId', 'codOrderId', 'variantId'], { unique: true })
 @Index('goods_out_variant', ['businessId', 'variantId'])
@@ -33,6 +33,9 @@ export class GoodsOutEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   journalledLost!: number;
 
+  @Column({ type: 'boolean' })
+  isCounted!: boolean;
+
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 
@@ -56,11 +59,7 @@ export class GoodsOutEntity extends TenantEntity {
   ])
   parcel?: unknown;
 
-  @ManyToOne(() => InventoryItemEntity, { nullable: false })
-  @JoinColumn([
-    { name: 'businessId', referencedColumnName: 'businessId' },
-    { name: 'storeId', referencedColumnName: 'storeId' },
-    { name: 'variantId', referencedColumnName: 'variantId' },
-  ])
-  item?: InventoryItemEntity;
+  @ManyToOne(() => ProductVariant, { nullable: false })
+  @JoinColumn({ name: 'variantId' })
+  variant?: ProductVariant;
 }
