@@ -176,17 +176,19 @@ describe('marking a parcel lost', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await activityOf(made)).toHaveLength(1);
   });
 
-  it('wins or loses whole against a delivery the carrier reports at the same moment', async () => {
+  it('gives way to a delivery the carrier reports at the same moment, whichever is written first', async () => {
     const made = await dispatched();
 
     await atOnce<unknown>(made, [() => markLost(made), () => hear(made.parcelId, { status: 'delivered' })]);
 
-    const [end, ...others] = await endsOf(made.parcelId);
-    expect(others).toEqual([]);
+    const ends = await endsOf(made.parcelId);
+    const present = ends.at(-1);
+    expect([['delivered'], ['lost', 'delivered']]).toContainEqual(ends.map(({ end }) => end));
+    expect(present).toMatchObject({ source: 'carrier' });
     expect(await kit.orderRowOf(made.order)).toMatchObject({
-      status: end?.['end'] === 'lost' ? 'Returned' : 'Delivered',
-      trackingStatus: end?.['end'],
-      endId: end?.['id'],
+      status: 'Delivered',
+      trackingStatus: 'delivered',
+      endId: present?.['id'],
     });
   });
 

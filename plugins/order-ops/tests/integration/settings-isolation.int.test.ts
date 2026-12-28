@@ -102,7 +102,7 @@ describe('order-ops settings over GraphQL and between businesses', () => {
     const ofB = await kit.rest('GET', '/order-settings');
 
     expect(kept.body).toEqual({ requireCancelReason: true, useLabelStatuses: true, carrierSilenceDays: 5 });
-    expect(outside.status).toBe(422);
+    expect(outside.status).toBe(400);
     expect(ofB.body).toMatchObject({ carrierSilenceDays: null });
   });
 
