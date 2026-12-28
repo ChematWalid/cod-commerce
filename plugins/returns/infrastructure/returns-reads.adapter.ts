@@ -19,13 +19,19 @@ import {
   tenantOf,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { RETURN_ERROR_CODES as C, type ReturnRow, type ReturnRowItem, type TenantScope } from '@cod/shared';
+import {
+  RETURN_ERROR_CODES as C,
+  type ReturnRow,
+  type ReturnRowItem,
+  type TenantScope,
+  goodsPlaceOf,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
-import { goodsPlaceOf, isCancellable } from '../domain/return-state';
+import { isCancellable } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
