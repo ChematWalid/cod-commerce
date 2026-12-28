@@ -37,7 +37,7 @@ export class CorrectedReturnsService {
     private readonly ports: CorrectedReturnsPorts,
     private readonly settlement: Pick<
       ReturnSettlement,
-      'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move'
+      'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
     >,
   ) {}
 
@@ -124,6 +124,7 @@ export class CorrectedReturnsService {
     { returns, own, state }: { returns: readonly ReturnRecord[]; own: ReturnRecord; state: ReturnState },
   ): Promise<void> {
     if (state === 'void' && own.conflictAt !== null) await this.change(tx, own, { conflictAt: null });
+    if (state === 'open') return this.settlement.reopenOrFlag(tx, original, returns, own);
     if (state !== 'planned') return;
     if (!canTakeAgain(original, returns, own)) return this.flag(tx, own);
     await this.change(tx, own, { state, conflictAt: null });
