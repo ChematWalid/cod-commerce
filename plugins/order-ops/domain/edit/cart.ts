@@ -132,6 +132,18 @@ export const targetLinesOf = (lines: readonly QuoteLine[]): TargetLine[] =>
     parentVariantId: line.parentVariantId ?? null,
   }));
 
+/** Lines as Vendure keeps them: one per variant sold the same way, whatever the packs in it contain. */
+export function vendureLinesOf(lines: readonly TargetLine[]): TargetLine[] {
+  const held = new Map<string, TargetLine>();
+  for (const line of lines) {
+    const identity = identityOf(line);
+    const key = cartLineKeyOf(identity);
+    const quantity = (held.get(key)?.quantity ?? 0) + line.quantity;
+    held.set(key, { ...identity, quantity, unitPrice: line.unitPrice });
+  }
+  return [...held.values()];
+}
+
 /** The engine's priced lines as read-model rows, as intake records them at placement (#353). */
 export const itemsOf = (lines: readonly QuoteLine[]): EditItem[] =>
   lines.map((line) => ({

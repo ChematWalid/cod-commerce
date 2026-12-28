@@ -1,3 +1,4 @@
+import { SNOWFLAKE_ID_GENERATOR } from '@cod/plugin-tenancy';
 import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
 import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
@@ -6,6 +7,7 @@ import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
 import { IntakeHoldPurgeService, type IntakeHoldPurgePorts } from '../application/intake-hold-purge.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
+import { OrderGoodsWriter, type OrderGoodsPorts } from '../application/order-goods.writer';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { VisitorFlushService, type VisitorFlushPorts } from '../application/visitor-flush.service';
 import {
@@ -29,6 +31,8 @@ import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './cod-order-copy.reader';
 import { CodOrderReader } from './cod-order.reader';
 import { DashboardOrderPlacer } from './dashboard-order.placer';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
+import { VendurePackedProducts } from './packed-products.reader';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
@@ -87,6 +91,8 @@ const ADAPTERS: Provider[] = [
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
   TypeOrmCodOrderStore,
+  CodOrderItemComponentRepository,
+  VendurePackedProducts,
   CodOrderProjector,
   CodOrderReader,
   CodOrderAssignmentWriter,
@@ -127,11 +133,18 @@ const ADAPTERS: Provider[] = [
   ...INTAKE_SCREENING_ADAPTERS,
 ];
 
+const ORDER_GOODS_PORTS = {
+  products: VendurePackedProducts,
+  components: CodOrderItemComponentRepository,
+} as const satisfies Record<keyof OrderGoodsPorts, InjectionToken>;
+
 const TRANSACTION_PORTS = {
   transactions: TenantIntakeTransaction,
   orders: TypeOrmCodOrderStore,
   holds: TypeOrmIntakeHoldStore,
   writer: VendureOrderWriter,
+  goods: OrderGoodsWriter,
+  ids: SNOWFLAKE_ID_GENERATOR,
   numbers: TenancyOrderNumbers,
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
@@ -223,6 +236,7 @@ const INTAKE_HOLD_PURGE_PORTS = {
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
+  fromPorts(OrderGoodsWriter, ORDER_GOODS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS, withPhaseSignals),
   fromPorts(HoldReview, HOLD_REVIEW_PORTS),

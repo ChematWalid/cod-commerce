@@ -12,6 +12,7 @@ import { OrderChannelConvergeService } from '../../infrastructure/vendure/order-
 import {
   aTrackedVariant,
   aVariant,
+  buildThroughWriter,
   BUYER,
   orderOf,
   placeThroughWriter,
@@ -154,8 +155,7 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
     // Act
     const refusal = await server.app.get(TenantTransaction).run(requestContext, scope, async (txCtx) => {
       const tx = asOperationContext(txCtx);
-      const customerId = await writer.ensureGuest(tx, business.businessId, BUYER);
-      const { orderId } = await writer.buildOrder(tx, { ...spikeOrder(), customerId });
+      const { orderId } = await buildThroughWriter(writer, tx, business.businessId, spikeOrder());
       return server.app
         .get(OrderService)
         .addPaymentToOrder(txCtx, orderId, { method: COD_PAYMENT_METHOD_CODE, metadata: {} });

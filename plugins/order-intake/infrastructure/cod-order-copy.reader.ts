@@ -1,7 +1,9 @@
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import type { DashboardOrderClient, PackedUnits, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { contentsOf } from '../domain/order-goods';
 import type { CodOrderItemKind } from '../domain/rows';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 
@@ -39,7 +41,10 @@ export class CodOrderCopyReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
   private readonly items: TenantRepository<CodOrderItemEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly components: CodOrderItemComponentRepository,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
   }
@@ -48,17 +53,15 @@ export class CodOrderCopyReader {
   async find(scope: TenantScope, id: string): Promise<CodOrderCopy | null> {
     const row = await this.orders.findOne(scope, { id });
     if (row === null) return null;
-    const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const items = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const lines = await this.components.withComponents(scope, items);
     return {
       orderNumber: row.orderNumber,
       total: row.total,
       client: clientOf(row),
-      lines: lines.map(({ variantId, productId, quantity, kind }) => ({
-        variantId,
-        productId,
-        quantity,
-        kind,
-        contents: null,
+      lines: lines.map(({ variantId, productId, quantity, kind, components }) => ({
+        ...{ variantId, productId, quantity, kind },
+        contents: contentsOf({ quantity, components }),
       })),
     };
   }

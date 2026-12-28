@@ -1,4 +1,4 @@
-import { type AcceptRisk, inOrderLockOrder, type IntakeSignalFlag, type OrderChannel } from '@cod/shared';
+import { type AcceptRisk, cartLineOf, inOrderLockOrder, type IntakeSignalFlag, type OrderChannel } from '@cod/shared';
 import { type CodOrderSource, newCodOrderOf, type PlacedDraft } from '../domain/cod-order-record';
 import { HoldAlreadyHandledError, IntakeRaceLostError, QuoteClaimConflictError } from '../domain/errors';
 import type { BuyerSnapshot, IntakeClaim, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
@@ -13,8 +13,11 @@ import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-tra
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { BuiltOrder } from '../domain/order-build';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
+import type { RowIdPort } from '../domain/ports/row-ids.port';
 import type { StoreCarrierPort } from '../domain/ports/store-carrier.port';
+import { goodsLinesOf, type PlacedLines, placedLinesOf } from '../domain/placed-lines';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
+import type { OrderGoodsWriter } from './order-goods.writer';
 
 /** What the intake transaction writes through. */
 export interface IntakeTransactionPorts {
@@ -22,6 +25,8 @@ export interface IntakeTransactionPorts {
   readonly orders: CodOrderStore;
   readonly holds: IntakeHoldStore;
   readonly writer: OrderWriterPort;
+  readonly goods: OrderGoodsWriter;
+  readonly ids: RowIdPort;
   readonly numbers: OrderNumberPort;
   readonly usage: OfferUsagePort;
   readonly events: OrderPlacedPublisher;
@@ -74,8 +79,9 @@ export const snapshotOfferIds = (token: VerifiedQuoteToken): string[] => [
 
 /**
  * The intake transaction (D3405), in its fixed statement order: the quote-hash lock and claim re-check, the buyer lock
- * and history re-check, the Vendure order, the offers' total uses, then the stock allocation and the number, which
- * hold the hottest row locks and so come last, then only inserts and narrow upserts. Any refusal rolls it all back.
+ * and history re-check, the Vendure order with the products of its packs, the offers' total uses, then the stock
+ * allocation and the number, which hold the hottest row locks and so come last, then only inserts and narrow upserts.
+ * Any refusal rolls it all back.
  */
 export class IntakeTransaction {
   constructor(private readonly ports: IntakeTransactionPorts) {}
@@ -141,9 +147,12 @@ export class IntakeTransaction {
     if (claim !== null) return { kind: 'claimed', claim };
     const carrierAccountId =
       placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
-    const built = await this.buildOrder(tx.ctx, placement);
+    const lines = placedLinesOf(placement.token, placement.draft.orderItems.map(cartLineOf), () =>
+      this.ports.ids.next(),
+    );
+    const built = await this.buildOrder(tx.ctx, placement, lines);
     const orderNumber = await this.allocateAndNumber(tx.ctx, placement, built.orderId);
-    const codOrderId = await this.record(tx.ctx, { ...placement, carrierAccountId }, built, orderNumber);
+    const codOrderId = await this.record(tx.ctx, { ...placement, lines, carrierAccountId }, built, orderNumber);
     return { kind: 'placed', codOrderId, orderNumber };
   }
 
@@ -176,7 +185,11 @@ export class IntakeTransaction {
   }
 
   /** The guest customer and the Vendure order at the token's prices, in `ArrangingPayment` (ADR 0004). */
-  private async buildOrder(ctx: OperationContext, { scope, draft, token, channel }: Placement): Promise<BuiltOrder> {
+  private async buildOrder(
+    ctx: OperationContext,
+    { scope, draft, token, channel }: Placement,
+    lines: PlacedLines,
+  ): Promise<BuiltOrder> {
     const { orderClient } = draft;
     const recipient = {
       name: orderClient.name,
@@ -186,11 +199,12 @@ export class IntakeTransaction {
       ...(orderClient.address === undefined ? {} : { address: orderClient.address }),
     };
     const customerId = await this.ports.writer.ensureGuest(ctx, scope.businessId, recipient);
-    return this.ports.writer.buildOrder(ctx, {
+    const orderId = await this.ports.writer.openOrder(ctx, orderLinesOf(token));
+    await this.ports.goods.write(ctx, { scope, orderId, lines: goodsLinesOf(lines) }, this.ports.writer);
+    return this.ports.writer.arrangeOrder(ctx, orderId, {
       customerId,
       recipient,
       ...(orderClient.note === undefined ? {} : { note: orderClient.note }),
-      lines: orderLinesOf(token),
       shipping: token.shipping,
       discounts: token.discounts,
       total: token.total,
@@ -223,7 +237,7 @@ export class IntakeTransaction {
    */
   private async record(
     ctx: OperationContext,
-    placement: Omit<Placement, 'carrierAccountId'> & Pick<CodOrderSource, 'carrierAccountId'>,
+    placement: Omit<Placement, 'carrierAccountId'> & Pick<CodOrderSource, 'lines' | 'carrierAccountId'>,
     { orderId, productIds, productNames }: BuiltOrder,
     orderNumber: string,
   ): Promise<string> {

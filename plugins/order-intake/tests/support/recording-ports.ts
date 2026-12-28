@@ -1,7 +1,9 @@
 import type { IntakeHoldReason } from '@cod/shared';
 import type { IntakeTransactionPorts } from '../../application/intake-transaction';
+import { OrderGoodsWriter } from '../../application/order-goods.writer';
 import type { IntakeClaim, TokenVerdict } from '../../domain/intake';
 import type { CodOrderStore } from '../../domain/ports/cod-order-store.port';
+import type { NewCodOrderItemComponent } from '../../domain/order-goods';
 import type { InFlightMarkerPort } from '../../domain/ports/intake-effects.port';
 import type { IntakeHoldStore } from '../../domain/ports/intake-hold-store.port';
 import type { IntakeGuardsPort } from '../../domain/ports/intake-guards.port';
@@ -56,8 +58,13 @@ export function recordingWriter(steps: StepLog): OrderWriterPort {
       steps.push('ensureGuest');
       return Promise.resolve('11');
     },
-    buildOrder: (_ctx, request) => {
-      steps.push('buildOrder');
+    openOrder: () => {
+      steps.push('openOrder');
+      return Promise.resolve('21');
+    },
+    setContents: step('setContents'),
+    arrangeOrder: (_ctx, _orderId, request) => {
+      steps.push('arrangeOrder');
       return Promise.resolve({ orderId: '21', totalWithTax: request.total, productIds: {}, productNames: [] });
     },
     addCodPayment: step('addCodPayment'),
@@ -83,6 +90,26 @@ export function recordingHolds(steps: StepLog): IntakeHoldStore {
   };
 }
 
+export const A_PACKED_PRODUCT = { productId: '71', listPrice: 2_000 };
+
+/** The real goods writer over a catalogue that knows every variant; `recorded` receives the rows. */
+export const recordingGoods = (steps: StepLog, recorded: NewCodOrderItemComponent[] = []): OrderGoodsWriter =>
+  new OrderGoodsWriter({
+    products: { of: (_ctx, ids) => Promise.resolve(new Map(ids.map((id) => [id, A_PACKED_PRODUCT]))) },
+    components: {
+      insert: (_ctx, components) => {
+        steps.push('insertComponents');
+        recorded.push(...components);
+        return Promise.resolve();
+      },
+    },
+  });
+
+function countingIds(): IntakeTransactionPorts['ids'] {
+  let last = 0;
+  return { next: () => String((last += 1)) };
+}
+
 /** Every port of the intake transaction, recording into `steps`; the read model finds `claim` (none by default). */
 export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | null = null): IntakeTransactionPorts {
   return {
@@ -103,6 +130,8 @@ export function recordingTransactionPorts(steps: StepLog, claim: IntakeClaim | n
     orders: recordingOrders(steps, claim),
     holds: recordingHolds(steps),
     writer: recordingWriter(steps),
+    goods: recordingGoods(steps),
+    ids: countingIds(),
     numbers: {
       next: () => {
         steps.push('nextOrderNumber');

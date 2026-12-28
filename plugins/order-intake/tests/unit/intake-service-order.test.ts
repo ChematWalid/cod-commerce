@@ -25,7 +25,7 @@ const PLACING_STEPS = ['insertCodOrder', 'addCodPayment', 'nextOrderNumber', 'ad
 function writerRefusingAt(step: string): OrderWriterPort {
   return {
     ...recordingWriter([]),
-    buildOrder: () => Promise.reject(new OrderBuildRefusedError(step, 'refused by the fake')),
+    openOrder: () => Promise.reject(new OrderBuildRefusedError(step, 'refused by the fake')),
   };
 }
 

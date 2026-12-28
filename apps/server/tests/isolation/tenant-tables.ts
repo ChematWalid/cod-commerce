@@ -106,6 +106,7 @@ export const STOREFRONT_TABLE_COUNTS = {
 export const ORDER_INTAKE_TABLE_COUNTS = {
   cod_order: BY_BUSINESS('cod_order'),
   cod_order_item: BY_BUSINESS('cod_order_item'),
+  cod_order_item_component: BY_BUSINESS('cod_order_item_component'),
   order_counter: BY_BUSINESS('order_counter'),
   intake_hold: BY_BUSINESS('intake_hold'),
   abandoned_checkout: BY_BUSINESS('abandoned_checkout'),

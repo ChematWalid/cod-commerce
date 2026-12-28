@@ -11,6 +11,7 @@ import {
   storedCartOf,
   targetLinesOf,
   touchedVariantsOf,
+  vendureLinesOf,
 } from '../../domain/edit/cart';
 import { anItem, aQuoteLine, BUYER } from '../fakes/edit-fakes';
 
@@ -174,6 +175,25 @@ describe('the edit cart (D4302, #353)', () => {
     // Assert
     expect(capped.map(({ from, to }) => `${String(from)}>${String(to)}`)).toEqual(['2>1', '0>2']);
     expect([...addedUnitsOf(capped)]).toEqual([['7', 1]]);
+  });
+
+  it('holds two contents of one pack as one Vendure line, and a gifted pack apart (D6704)', () => {
+    // Arrange
+    const inside = (variantId: string) => ({ contents: [{ variantId, quantity: 1 }] });
+    const items = [
+      anItem('90', 2, 2_400, inside('31')),
+      anItem('90', 1, 2_400, inside('32')),
+      anItem('90', 1, 0, { ...inside('32'), giftOfferId: '501' }),
+    ];
+
+    // Act
+    const lines = vendureLinesOf(items);
+
+    // Assert
+    expect(lines.map((held) => [cartLineKeyOf(held), held.quantity, held.unitPrice])).toEqual([
+      ['cart:90', 3, 2_400],
+      ['gift:501:90', 1, 0],
+    ]);
   });
 
   it('maps the engine lines to target lines and read-model rows by kind', () => {

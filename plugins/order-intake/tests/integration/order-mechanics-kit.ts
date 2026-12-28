@@ -14,7 +14,8 @@ import {
   TransactionalConnection,
 } from '@vendure/core';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
-import type { BuiltOrder, OrderBuildRequest } from '../../domain/order-build';
+import type { BuiltOrder, OrderBuildRequest, QuotedLine } from '../../domain/order-build';
+import type { OperationContext } from '../../domain/ports/operation-context.port';
 import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
 
 type VariantInput = Parameters<ProductVariantService['create']>[1][number];
@@ -85,6 +86,19 @@ export const aTrackedVariant = (
     stockOnHand: stock.stockOnHand,
   });
 
+export type WriterRequest = Omit<OrderBuildRequest, 'customerId'> & { readonly lines: readonly QuotedLine[] };
+
+/** The Vendure order of `request` for its buyer's guest customer, in `ArrangingPayment`. */
+export async function buildThroughWriter(
+  writer: VendureOrderWriter,
+  tx: OperationContext,
+  businessId: string,
+  { lines, ...request }: WriterRequest,
+): Promise<BuiltOrder> {
+  const customerId = await writer.ensureGuest(tx, businessId, request.recipient);
+  return writer.arrangeOrder(tx, await writer.openOrder(tx, lines), { ...request, customerId });
+}
+
 /** What an intake-like run did: the order it built, and whether the request context it started from was marked. */
 export interface WriterRun {
   readonly built: BuiltOrder;
@@ -99,15 +113,14 @@ export async function placeThroughWriter(
   app: INestApplicationContext,
   business: BusinessFixture,
   store: StoreFixture,
-  request: Omit<OrderBuildRequest, 'customerId'>,
+  request: WriterRequest,
 ): Promise<WriterRun> {
   const requestContext = await storeContext(app, store);
   const writer = app.get(VendureOrderWriter);
   const scope = { businessId: business.businessId as BusinessId };
   const built = await app.get(TenantTransaction).run(requestContext, scope, async (txCtx) => {
     const tx = asOperationContext(txCtx);
-    const customerId = await writer.ensureGuest(tx, business.businessId, request.recipient);
-    const order = await writer.buildOrder(tx, { ...request, customerId });
+    const order = await buildThroughWriter(writer, tx, business.businessId, request);
     await writer.addCodPayment(tx, order.orderId);
     await writer.transitionPending(tx, order.orderId);
     return order;
@@ -123,7 +136,7 @@ export async function raceThroughWriter(
   app: INestApplicationContext,
   business: BusinessFixture,
   store: StoreFixture,
-  requests: readonly Omit<OrderBuildRequest, 'customerId'>[],
+  requests: readonly WriterRequest[],
 ): Promise<PromiseSettledResult<BuiltOrder>[]> {
   const writer = app.get(VendureOrderWriter);
   const scope = { businessId: business.businessId as BusinessId };
@@ -135,11 +148,10 @@ export async function raceThroughWriter(
       if (built === requests.length) resolve();
     };
   });
-  const placeOne = async (request: Omit<OrderBuildRequest, 'customerId'>): Promise<BuiltOrder> =>
+  const placeOne = async (request: WriterRequest): Promise<BuiltOrder> =>
     app.get(TenantTransaction).run(await storeContext(app, store), scope, async (txCtx) => {
       const tx = asOperationContext(txCtx);
-      const customerId = await writer.ensureGuest(tx, business.businessId, request.recipient);
-      const order = await writer.buildOrder(tx, { ...request, customerId }).finally(arrive);
+      const order = await buildThroughWriter(writer, tx, business.businessId, request).finally(arrive);
       await allBuilt;
       await writer.addCodPayment(tx, order.orderId);
       await writer.transitionPending(tx, order.orderId);

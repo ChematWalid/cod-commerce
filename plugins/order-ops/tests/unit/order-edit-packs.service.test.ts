@@ -2,7 +2,7 @@ import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
@@ -75,6 +75,38 @@ describe('an edit of an order with packs', () => {
 
       // Assert
       expect(ports.requests).toEqual([]);
+      expect(ports.entries[0]?.payload?.['changedFields']).toEqual(['customerName']);
+    });
+  });
+
+  describe('a pack of an order whose contents are recorded', () => {
+    const RED = [{ variantId: '31', quantity: 1 }];
+    const aPack = anItem('90', 1, 2_500, { contents: RED });
+
+    it('refuses to take the pack out, since its products would keep their stock', async () => {
+      // Arrange
+      ports.order = anEditableOrder({ items: [aPack, anItem('7', 1, 2_500)], total: 5_600 });
+
+      // Act
+      const refused = await service.edit(caller, '1001', anEditInput(1, 3_100)).catch((error: unknown) => error);
+
+      // Assert
+      expect(refused).toMatchObject({
+        code: C.PACK_REFUSED,
+        packProblems: [{ variantId: '90', reason: 'pack-changed' }],
+      });
+      expect(ports.writes).toEqual(['lock']);
+    });
+
+    it('renames its buyer when the pack is sent back as it is', async () => {
+      // Arrange
+      ports.order = anEditableOrder({ items: [aPack] });
+      const input = anEditInput(1, 3_100, { lines: [{ variantId: '90', quantity: 1, contents: RED }] });
+
+      // Act
+      await service.edit(caller, '1001', { ...input, client: { ...input.client, name: 'Amina C.' } });
+
+      // Assert
       expect(ports.entries[0]?.payload?.['changedFields']).toEqual(['customerName']);
     });
   });

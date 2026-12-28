@@ -19,11 +19,13 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
+import { packGoodsKit } from './pack-goods-kit';
 import { aPackOfShirts, packLines, type PackOfShirts } from './packs-kit';
 
 const APP_ENV = 'test-order-intake-packs';
 const challenge = challengeStub();
 const suite = intakeSuite(937, APP_ENV, { challenge: challenge.options });
+const goods = packGoodsKit(suite);
 const redis = rawValkey();
 
 const storeA = (): StoreFixture => suite.fixtures.a.stores[0];
@@ -41,6 +43,17 @@ const quotedDraftOf = async (pack: string, picked: string): Promise<PublicOrderD
   const { quoteToken } = await publicQuoteOf(suite.app, suite.fixtures.a, storeA(), draft);
   if (quoteToken === null) throw new Error('the pack got no token');
   return { ...draft, quoteToken };
+};
+
+const expectRecorded = async (quoteToken: string, picked: string): Promise<void> => {
+  const [order] = await sql<{ id: string }>(suite.app, 'SELECT id::text AS id FROM cod_order WHERE "quoteHash" = $1', [
+    quoteHashOf(quoteToken),
+  ]);
+  const id = order?.id ?? '';
+  expect((await goods.itemsOf(id)).map(({ components }) => components)).toMatchObject([
+    [{ variantId: picked, quantity: 1, listPrice: 2_000, shareTotal: 2_400 }],
+  ]);
+  await goods.expectStockMatchesUnits(id);
 };
 
 const onlyAllow = ({ pack }: PackOfShirts, variantId: string): Promise<unknown> =>
@@ -132,6 +145,7 @@ describe('POST /store/orders for packs', () => {
     expect(answer.status).toBe(202);
     expect(report).toMatchObject({ replayed: 1, refused: 0, dead: 0 });
     expect(await ordersOfHashes(suite.app, [quoteHashOf(draft.quoteToken)])).toBe(1);
+    await expectRecorded(draft.quoteToken, blue);
   });
 });
 
@@ -157,7 +171,8 @@ describe('a held pack', () => {
   it('keeps what its buyer picked, and is released with it', async () => {
     // Arrange
     const { pack, blue } = await aPackOfShirts(suite, storeA(), 'Held');
-    const id = await heldOf(await quotedDraftOf(pack, blue));
+    const draft = await quotedDraftOf(pack, blue);
+    const id = await heldOf(draft);
     const found = await suite.app.get(HoldReview).find(await adminCtx(), allOfA(), id);
 
     // Act
@@ -166,6 +181,7 @@ describe('a held pack', () => {
     // Assert
     expect(found?.draft.orderItems).toEqual(packLines(pack, blue));
     expect(result.kind).toBe('released');
+    await expectRecorded(draft.quoteToken, blue);
   });
 
   it('says so when it changed since, and stays held', async () => {

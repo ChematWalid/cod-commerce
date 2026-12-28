@@ -36,7 +36,7 @@ export function dashboardQuoteRequestOf({ client, lines }: DashboardOrder): Quot
  * The draft facts a merchant's order records: the buyer as entered and the overweight fee the quote priced; no device,
  * form timings, attribution or pixel id, which only a storefront submit has.
  */
-export function dashboardDraftOf({ client }: DashboardOrder, overweightFee: number): PlacedDraft {
+export function dashboardDraftOf({ client, lines }: DashboardOrder, overweightFee: number): PlacedDraft {
   const [address, note] = [client.address ?? undefined, client.note ?? undefined];
   return {
     orderClient: {
@@ -47,6 +47,7 @@ export function dashboardDraftOf({ client }: DashboardOrder, overweightFee: numb
       ...(address === undefined ? {} : { address }),
       ...(note === undefined ? {} : { note }),
     },
+    orderItems: lines.map(quoteLineOf),
     stopdesk: client.deliveryType === 'stopdesk',
     overweightFeeShown: overweightFee,
     deviceId: null,

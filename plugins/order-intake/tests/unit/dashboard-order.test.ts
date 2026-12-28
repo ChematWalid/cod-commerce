@@ -59,6 +59,7 @@ describe('a merchant order (D4110)', () => {
       orderNumber: '#00000002',
       quoteHash: null,
       token: aVerifiedToken(),
+      lines: { cart: [], addons: [] },
       draft,
       channel: 'dashboard',
       signals: [],
@@ -70,6 +71,7 @@ describe('a merchant order (D4110)', () => {
     });
 
     // Assert
+    expect(draft.orderItems).toEqual(ORDER.lines.map(({ variantId, quantity }) => ({ variantId, quantity })));
     expect(draft.orderClient).toEqual({
       name: 'Amina B.',
       phone: '+213555123456',

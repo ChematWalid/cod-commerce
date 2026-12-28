@@ -78,8 +78,8 @@ interface LoadedOrder {
 /** Previews an edit of an order already read; each call is one engine call and no read of the order. */
 export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
 
-function assertRecordable(cart: EditCart): void {
-  const unrecorded = linesWithContents(cart);
+function assertRecordable(...carts: readonly EditCart[]): void {
+  const unrecorded = carts.flatMap(linesWithContents);
   if (unrecorded.length === 0) return;
   throw packRefusalOf(unrecorded.map(({ variantId }) => ({ variantId, reason: 'pack-changed' })));
 }
@@ -243,7 +243,7 @@ export class OrderEditService {
         ? new EditVariantUnavailableError(unavailableVariantIds)
         : packRefusalOf(packProblems);
     }
-    assertRecordable(edited);
+    assertRecordable(cart, edited);
     const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), stored);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
     const after: EditSnapshot = {

@@ -1,4 +1,4 @@
-import { type CustomFieldConfig, LanguageCode, type RuntimeVendureConfig } from '@vendure/core';
+import { type CustomFieldConfig, LanguageCode, type OrderLine, type RuntimeVendureConfig } from '@vendure/core';
 
 /*
  * The custom fields the quote becomes Vendure totals through (ADR 0004 "How the quote becomes Vendure totals", D3406).
@@ -17,6 +17,7 @@ declare module '@vendure/core/dist/entity/custom-entity-fields' {
     addonOfferId?: string | null;
     /** On an add-on line: the cart variant it rides with; null on an any-order add-on and on every other line. */
     addonParentVariantId?: string | null;
+    isPackContent?: boolean | null;
   }
   interface CustomOrderFields {
     /** The quote's shipping `sh`. */
@@ -70,6 +71,12 @@ export const ORDER_LINE_CUSTOM_FIELDS: CustomFieldConfig[] = [
     ...INTAKE_ONLY,
     ...label('Add-on parent variant', 'Variante parente', 'المتغير الأصلي للإضافة'),
   },
+  {
+    name: 'isPackContent',
+    type: 'boolean',
+    ...INTAKE_ONLY,
+    ...label('Product in a pack', "Produit d'un pack", 'منتج داخل باقة'),
+  },
 ];
 
 /** The order fields. */
@@ -107,3 +114,7 @@ export function addOrderCustomFields(config: RuntimeVendureConfig): void {
   config.customFields.OrderLine.push(...ORDER_LINE_CUSTOM_FIELDS);
   config.customFields.Order.push(...ORDER_CUSTOM_FIELDS);
 }
+
+/** Whether a Vendure line holds the stock of products inside packs: the buyer's order shows the pack, never this line. */
+export const isPackContentLine = ({ customFields }: Pick<OrderLine, 'customFields'>): boolean =>
+  customFields.isPackContent === true;

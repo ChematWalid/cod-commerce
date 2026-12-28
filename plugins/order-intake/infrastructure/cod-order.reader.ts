@@ -16,7 +16,9 @@ import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import { hasFixedLines } from '../domain/fixed-lines';
-import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
+import { type CodOrderStoredItem, storedItemOf } from '../domain/order-goods';
+import type { AppliedOfferRecord } from '../domain/rows';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
@@ -77,7 +79,7 @@ export interface CodOrderEditSource {
   readonly hasFixedLines: boolean;
   /** It gives goods of another order back (P5.S3). */
   readonly isExchange: boolean;
-  readonly items: readonly CodOrderEditItem[];
+  readonly items: readonly CodOrderStoredItem[];
 }
 
 /** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
@@ -123,7 +125,10 @@ export class CodOrderReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
   private readonly items: TenantRepository<CodOrderItemEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly components: CodOrderItemComponentRepository,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
   }
@@ -193,7 +198,8 @@ export class CodOrderReader {
   async findForEdit(scope: TenantScope, id: string): Promise<CodOrderEditSource | null> {
     const row = await this.orders.findOne(scope, { id });
     if (row === null) return null;
-    const items = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const items = await this.components.withComponents(scope, lines);
     const { orderId, status, channel, total, discountTotal, customerName, phoneE164, wilayaCode } = row;
     const { communeOns, address, deliveryType, buyerNote, shippingPriceSource, buyerOrdersBefore } = row;
     return {
@@ -203,7 +209,7 @@ export class CodOrderReader {
       buyerOrdersBefore,
       hasFixedLines: hasFixedLines(row),
       isExchange: row.exchangeOfOrderId !== null,
-      items: items.map(editItemOf),
+      items: items.map(storedItemOf),
     };
   }
 

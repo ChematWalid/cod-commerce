@@ -9,7 +9,7 @@ export { OrderIntakePlugin } from './order-intake.plugin';
 // Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
 export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
 // Re-exported for the same reason: order-ops reads `quoteDiscounts`, `quotedUnitPrice` and the gift and add-on fields.
-export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
+export { isPackContentLine, ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
@@ -44,6 +44,7 @@ export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastr
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';
+export { type ItemWithComponents, type OrderUnit, orderUnitsOf } from './domain/order-units';
 export { codOrderScopeOf } from './domain/cod-order-reach';
 // The merchant orders list (D4200): order-ops serves `GET /orders` through it.
 export { type CodOrderListPageRequest, CodOrderQueryService } from './application/cod-order-query.service';
