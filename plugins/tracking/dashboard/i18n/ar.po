@@ -516,10 +516,6 @@ msgid "tracking.source-staff"
 msgstr "الفريق"
 
 #. js-lingui-explicit-id
-msgid "tracking.source-system"
-msgstr "النظام"
-
-#. js-lingui-explicit-id
 msgid "tracking.duration-days"
 msgstr "دامت {days} ي و{hours} س"
 
@@ -618,6 +614,10 @@ msgstr "تم الإرجاع"
 #. js-lingui-explicit-id
 msgid "tracking.error-generic"
 msgstr "حدث خطأ. حاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-unknown-outcome"
+msgstr "لم يصل رد من الخادم، لذا لا نعرف إن تمت العملية. تحقق من الطرد قبل إعادة المحاولة."
 
 #. js-lingui-explicit-id
 msgid "tracking.error-forbidden"

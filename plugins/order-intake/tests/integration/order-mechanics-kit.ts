@@ -11,7 +11,6 @@ import {
   ProductVariantService,
   type RequestContext,
   RequestContextService,
-  StockLocationService,
   TransactionalConnection,
 } from '@vendure/core';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
@@ -19,7 +18,6 @@ import type { BuiltOrder, OrderBuildRequest } from '../../domain/order-build';
 import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
 
 type VariantInput = Parameters<ProductVariantService['create']>[1][number];
-/** Stock is not tracked, as the catalog makes variants (store channels have no stock location of their own). */
 // GlobalFlag lives in @vendure/common, which this package does not depend on; the value is its `FALSE` member.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
 const UNTRACKED = 'FALSE' as VariantInput['trackInventory'];
@@ -86,12 +84,6 @@ export const aTrackedVariant = (
     trackInventory: TRACKED,
     stockOnHand: stock.stockOnHand,
   });
-
-/** A stock location of `store`'s own channel, so stock entered there is saleable on that channel. */
-export async function aStockLocation(app: INestApplicationContext, store: StoreFixture): Promise<void> {
-  const ctx = await storeContext(app, store, 'admin');
-  await app.get(StockLocationService).create(ctx, { name: `Shelf ${store.id}` });
-}
 
 /** What an intake-like run did: the order it built, and whether the request context it started from was marked. */
 export interface WriterRun {

@@ -83,6 +83,12 @@ describe('carriers entities', () => {
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
       {
+        name: 'parcel_scope',
+        columns: ['businessId', 'storeId', 'codOrderId', 'id'],
+        unique: true,
+        where: undefined,
+      },
+      {
         name: 'parcel_unconfirmed',
         columns: ['businessId', 'carrierAccountId', 'lookupAt'],
         unique: false,

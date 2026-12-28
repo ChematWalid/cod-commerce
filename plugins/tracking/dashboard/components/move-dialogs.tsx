@@ -1,11 +1,11 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { STATUS_STYLES } from '../model/statuses';
+import { mayHaveSaved } from '../model/errors';
 import { useTrackingWrite } from '../queries';
-import { SelectField } from './fields';
-import { Modal } from './modal';
 
 interface MoveDialogProps {
   readonly scope: StoreScope | null;
@@ -21,6 +21,9 @@ const BY_HAND = TRACKING_STATUSES.filter((status) => status !== 'delivered' && s
 export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
+  const closeOnceSent = (_data: unknown, error: unknown) => {
+    if (mayHaveSaved(error)) onClose();
+  };
   const [status, setStatus] = useState<string>('in-transit');
   return (
     <Modal
@@ -32,7 +35,7 @@ export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): R
         pending: write.isPending,
         onSubmit: () => {
           const path = TRACKING_ROUTES.parcel.replace(':id', id);
-          write.mutate({ path, method: 'PATCH', body: { trackingStatus: status } }, { onSuccess: onClose });
+          write.mutate({ path, method: 'PATCH', body: { trackingStatus: status } }, { onSettled: closeOnceSent });
         },
       }}
       onClose={onClose}
@@ -92,6 +95,9 @@ export function FinalMoveDialog({
 }: MoveDialogProps & { readonly move: keyof typeof FINAL }): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
+  const closeOnceSent = (_data: unknown, error: unknown) => {
+    if (mayHaveSaved(error)) onClose();
+  };
   const words = FINAL[move];
   return (
     <Modal
@@ -103,7 +109,7 @@ export function FinalMoveDialog({
         destructive: words.destructive,
         pending: write.isPending,
         onSubmit: () => {
-          write.mutate({ path: words.route.replace(':id', id), method: 'POST' }, { onSuccess: onClose });
+          write.mutate({ path: words.route.replace(':id', id), method: 'POST' }, { onSettled: closeOnceSent });
         },
       }}
       onClose={onClose}

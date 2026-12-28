@@ -10,6 +10,7 @@ import {
   stockChangeOf,
   storedCartOf,
   targetLinesOf,
+  touchedVariantsOf,
 } from '../../domain/edit/cart';
 import { anItem, aQuoteLine, BUYER } from '../fakes/edit-fakes';
 
@@ -132,6 +133,14 @@ describe('the edit cart (D4302, #353)', () => {
 
     // Assert
     expect([...added]).toEqual([['8', 2]]);
+  });
+
+  it('touches the variants whose units an edit takes or gives back', () => {
+    const changes = lineChangesOf([cart('7', 3), cart('9', 1)], [cart('8', 2), cart('9', 1)]);
+
+    const touched = touchedVariantsOf(changes);
+
+    expect(touched).toEqual(['7', '8']);
   });
 
   it('checks the stock of units a short-allocated line cannot give back', () => {

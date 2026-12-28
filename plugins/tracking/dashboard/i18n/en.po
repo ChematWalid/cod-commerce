@@ -516,10 +516,6 @@ msgid "tracking.source-staff"
 msgstr "Team"
 
 #. js-lingui-explicit-id
-msgid "tracking.source-system"
-msgstr "System"
-
-#. js-lingui-explicit-id
 msgid "tracking.duration-days"
 msgstr "Lasted {days} d {hours} h"
 
@@ -618,6 +614,10 @@ msgstr "Mark returned"
 #. js-lingui-explicit-id
 msgid "tracking.error-generic"
 msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "tracking.error-unknown-outcome"
+msgstr "No answer from the server, so we don't know if this went through. Check the parcel before trying again."
 
 #. js-lingui-explicit-id
 msgid "tracking.error-forbidden"

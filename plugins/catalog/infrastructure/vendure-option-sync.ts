@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { engineIdOf } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type DeletionResponse, DeletionResult } from '@vendure/common/lib/generated-types';
 import {
@@ -13,7 +14,7 @@ import { comparableText } from '../domain/comparable-text';
 import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord, OptionValueRecord } from '../domain/product';
 import type { OptionGroupSpec } from '../domain/variant-matrix';
-import { coreIdOf, engineIdOf } from './vendure-product-mapper';
+import { coreIdOf } from './vendure-product-mapper';
 
 /** The options of a product after a sync, and what must go once the variants that use it are removed. */
 export interface OptionSyncResult {

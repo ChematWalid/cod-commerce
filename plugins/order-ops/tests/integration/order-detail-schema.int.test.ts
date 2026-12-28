@@ -5,12 +5,7 @@ import { toBusinessId } from '@cod/shared';
 import { OrderService, TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { accepted, aQuotedDraft, sql, submit } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import {
-  aStockLocation,
-  aTrackedVariant,
-  orderOf,
-  storeContext,
-} from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { TypeOrmManualDiscounts } from '../../infrastructure/discounts/manual-discount.repository';
 import { orderProcessKit, orderProcessSuite, type PlacedOrder } from './order-process-kit';
 
@@ -106,7 +101,6 @@ function anEdit(variantId: string): { fields: CodOrderEditFields; items: CodOrde
 describe('order detail schema (P4.S3 Task 3, D4303, D4307, D4310)', () => {
   beforeAll(async () => {
     for (const store of [...a().stores, ...b().stores]) {
-      await aStockLocation(suite.app, store);
       variants.set(
         store.id,
         await aTrackedVariant(suite.app, store, `Detail ${store.id}`, { listPrice: 2_500, stockOnHand: 50 }),

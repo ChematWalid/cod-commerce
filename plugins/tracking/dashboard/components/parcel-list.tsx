@@ -1,10 +1,10 @@
 import type { TrackingRow } from '@cod/shared';
+import { Fact } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Checkbox, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ROW_TEST_ID } from '../constants';
 import type { PlaceName } from '../hooks/use-place-names';
-import { Fact } from './atoms';
 import { CustomerCell, numberOf, OrderCell, ProductsCell, ShipmentCell, StatusCell, TotalCell } from './parcel-cells';
 
 export interface ParcelListProps {

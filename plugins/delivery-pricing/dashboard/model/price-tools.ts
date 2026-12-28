@@ -3,7 +3,6 @@ import {
   deliveryFeeCommunePricesInputSchema,
   type DeliveryFeePriceAdjustmentInput,
   deliveryFeePriceAdjustmentInputSchema,
-  FEE_GROUP_NAME_MAX,
   type PriceAdjustmentKind,
   type WilayaCode,
 } from '@cod/shared';
@@ -109,19 +108,6 @@ export function communePricesInputOf(
   };
   const parsed = deliveryFeeCommunePricesInputSchema.safeParse({ provinceCode, prices });
   return parsed.success ? { ok: true, input: parsed.data } : { ok: false };
-}
-
-/**
- * The name a copy starts with: the translated pattern around the source's name, cut to the contract's length
- * (`FEE_GROUP_NAME_MAX`, UTF-16 units) between two characters, never inside one.
- */
-export function copyNameOf(source: string, pattern: (name: string) => string): string {
-  let name = '';
-  for (const character of pattern(source)) {
-    if (name.length + character.length > FEE_GROUP_NAME_MAX) break;
-    name += character;
-  }
-  return name;
 }
 
 /** Whether two states of the editor hold the same values (the form is plain data, so its JSON says it all). */

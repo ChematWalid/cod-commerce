@@ -79,12 +79,16 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
     return row === null ? null : { id: row.id, name: row.name, system: row.system };
   }
 
-  /** What a parcel's screens need of its account; no `deletedAt` filter, since the parcel keeps pointing at it (D5105). */
+  /** What a parcel's screens and its return fee need of its account; no `deletedAt` filter, since the parcel keeps pointing at it (D5105). */
   async ofParcel(
     scope: TenantScope,
     id: string,
-  ): Promise<Pick<CarrierAccountEntity, 'id' | 'name' | 'system' | 'status' | 'deletedAt'> | null> {
-    const select = { id: true, name: true, system: true, status: true, deletedAt: true };
+  ): Promise<Pick<
+    CarrierAccountEntity,
+    'id' | 'name' | 'system' | 'status' | 'deletedAt' | 'returnFeeHome' | 'returnFeeDesk'
+  > | null> {
+    const fees = { returnFeeHome: true, returnFeeDesk: true };
+    const select = { id: true, name: true, system: true, status: true, deletedAt: true, ...fees };
     const [row] = await this.accounts.find(scope, { select, where: { id: In([id]) } });
     return row ?? null;
   }

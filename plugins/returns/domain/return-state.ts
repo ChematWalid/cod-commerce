@@ -1,24 +1,6 @@
-import type { CodOrderState, ExchangeOutcome, ReturnKind, ReturnState } from '@cod/shared';
+import type { ExchangeOutcome, GoodsPlace, ReturnKind, ReturnState } from '@cod/shared';
 import { RETURNS_IN_PROGRESS } from './constants';
 import type { ChosenUnits } from './units';
-
-/** Where an order's goods are: with the merchant's side, with the buyer, or on their way. */
-export type GoodsPlace = 'back' | 'delivered' | 'away';
-
-/** The facts that place an order's goods. */
-export interface GoodsFacts {
-  readonly status: CodOrderState;
-  readonly deliveredAt: Date | null;
-  readonly returnedAt: Date | null;
-}
-
-/** Where the order's goods are. What the parcel did wins over the status, which staff may have moved by hand (R18). */
-export function goodsPlaceOf({ status, deliveredAt, returnedAt }: GoodsFacts): GoodsPlace {
-  if (returnedAt !== null) return 'back';
-  if (deliveredAt !== null) return 'delivered';
-  if (status === 'Returned') return 'back';
-  return status === 'Delivered' ? 'delivered' : 'away';
-}
 
 /**
  * Whether staff may cancel a return (R2, R18): while open, one they opened themselves, or an undelivered parcel's whose

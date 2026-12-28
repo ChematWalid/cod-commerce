@@ -139,6 +139,20 @@ describe('tracking signals', () => {
     expect(of(M.flaggedLate)).toEqual([[{ stage: 'in-desk' }, 3]]);
   });
 
+  it('counts the ends taken from the history, and names a parcel whose history tells none', () => {
+    const { signals, of } = recording();
+    const parcel = { businessId: '9', parcelId: '5' };
+
+    signals.endFromHistory(parcel, 'recorded');
+    signals.endFromHistory(parcel, 'unknown');
+
+    expect(of(M.endsFromHistory)).toEqual([
+      [{ outcome: 'recorded' }, 1],
+      [{ outcome: 'unknown' }, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'parcel.end.unknown', ...parcel }]);
+  });
+
   it('adds a request settled here to the parcel request counter', () => {
     const { signals, of } = recording();
 

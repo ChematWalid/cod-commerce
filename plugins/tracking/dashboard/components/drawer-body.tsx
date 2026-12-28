@@ -1,4 +1,4 @@
-import { AddressText, LtrRun, ParcelCheckNoticeSlot } from '@cod/plugin-merchant-shell/shell-api';
+import { AddressText, Fact, LtrRun, ParcelCheckNoticeSlot } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
 import { durationOf, stepOf, STEPS } from '../model/parcel-view';
 import { DELIVERY_TYPE_LABEL_IDS } from '../model/statuses';
-import { Fact, StatusBadge, When } from './atoms';
+import { StatusBadge, When } from './atoms';
 import { ProductsCell, ShipmentCell, StatusCell, TotalCell } from './parcel-cells';
 
 const DURATION_IDS = {
@@ -19,7 +19,6 @@ const DURATION_IDS = {
 const SOURCE_IDS = {
   carrier: 'tracking.source-carrier',
   staff: 'tracking.source-staff',
-  system: 'tracking.source-system',
 } as const;
 
 /** Where the parcel is on its way; the step it is on is announced as current. */

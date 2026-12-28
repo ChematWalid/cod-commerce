@@ -259,6 +259,9 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   returnedAt!: Date | null;
 
+  @Column({ type: 'bigint', nullable: true })
+  endId!: string | null;
+
   /** When the late scan flagged the current stage; a new stage clears it. */
   @Column({ type: 'timestamptz', nullable: true })
   lateSince!: Date | null;

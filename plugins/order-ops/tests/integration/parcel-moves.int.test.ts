@@ -63,6 +63,7 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     const admin = await dispatch.ownerContext(a());
     const cancelled = await dispatch.confirmed(store(), 2);
     const cancelledFulfilment = await dispatch.opened(a(), cancelled);
+    await suite.app.get(OrderService).transitionFulfillmentToState(admin, cancelledFulfilment, 'Cancelled');
     await suite.app.get(OrderService).cancelOrder(admin, { orderId: cancelled.orderId });
     const byHand = await dispatch.confirmed(store(), 2);
     const byHandFulfilment = await dispatch.opened(a(), byHand);
@@ -81,6 +82,23 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     expect(await kit.rowOf(cancelled.codOrderId)).toMatchObject({ status: 'Cancelled' });
     expect(await kit.rowOf(byHand.codOrderId)).toMatchObject({ status: 'Confirmed' });
     expect(await dispatch.allocatedUnits(byHand.orderId)).toBe(2);
+  });
+
+  it('returns an order left Confirmed by a fulfilment an admin marked delivered, giving no stock back', async () => {
+    const confirmed = await dispatch.confirmed(store(), 2);
+    const fulfilmentId = await dispatch.opened(a(), confirmed);
+    await dispatch.byHand(a(), fulfilmentId, 'Delivered');
+    const order = { ...confirmed, fulfilmentId, actor: { actorKind: 'carrier' as const } };
+    const before = { row: await kit.rowOf(order.codOrderId), stock: await stock() };
+
+    const result = await dispatch.takeBack(a(), order);
+
+    expect(before.row).toMatchObject({ status: 'Confirmed' });
+    expect(result).toBe('moved');
+    expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Returned' });
+    expect(await stock()).toEqual(before.stock);
+    expect(await dispatch.fulfilmentsOf(order.orderId)).toMatchObject([{ state: 'Shipped' }]);
+    expect(await paymentsAndTopicsOf(order)).toEqual({ payments: ['Cancelled'], outcome: ['order.returned'] });
   });
 
   it('puts an undispatched order back to Confirmed with its units held once', async () => {

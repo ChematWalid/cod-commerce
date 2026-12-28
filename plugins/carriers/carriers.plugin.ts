@@ -2,7 +2,7 @@ import { CatalogPlugin } from '@cod/plugin-catalog';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
-import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { LIVE_PARCEL_REGISTRAR, type LiveParcelRegistrar, OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -123,6 +123,8 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
   constructor(
     @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
     @Inject(CARRIER_ADAPTER_REGISTRAR) private readonly adapters: CarrierAdapterRegistrar,
+    @Inject(LIVE_PARCEL_REGISTRAR) private readonly liveParcels: LiveParcelRegistrar,
+    @Inject(ParcelRepository) private readonly parcels: ParcelRepository,
   ) {}
 
   /**
@@ -136,6 +138,7 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
       internal: true,
     });
     this.adapters.register(PRIVATE_COURIER);
+    this.liveParcels.register(this.parcels);
   }
 
   onApplicationBootstrap(): void {

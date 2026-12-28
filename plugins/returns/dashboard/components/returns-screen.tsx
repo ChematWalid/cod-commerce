@@ -1,11 +1,12 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Pager } from '@cod/plugin-merchant-shell/shell-api';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { PAGE_TEST_ID } from '../constants';
 import { useDialogActions } from '../hooks/use-dialog-actions';
 import { type ChangeSearch, useReturnsSearch } from '../hooks/use-returns-search';
 import { DEFAULT_VIEW, FIRST_PAGE, isNarrowed, pageStep, type ReturnsSearchState } from '../model/returns-search';
 import { useProvinces, useReturnsList } from '../queries';
-import { EmptyList, LoadError, LoadingRows, Pager } from './list-states';
+import { EmptyList, LoadError, LoadingRows } from './list-states';
 import { ReturnDialogById } from './return-dialog';
 import { ReturnsList, type ReturnsListProps } from './returns-list';
 import { Toolbar } from './toolbar';
@@ -48,6 +49,9 @@ function ListBody({ list, search, change, clear, ...rows }: ListBodyProps): Reac
       {list.isError && <LoadError error={list.error} onRetry={() => void list.refetch()} />}
       <ReturnsList {...rows} rows={list.data.items} wilayas={provinces.data ?? []} />
       <Pager
+        labelId="returns.pager"
+        previousId="returns.previous"
+        nextId="returns.next"
         pageInfo={list.data.pageInfo}
         busy={list.isFetching}
         onPrevious={(before) => {

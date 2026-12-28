@@ -1,3 +1,4 @@
+import { engineIdOf } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { GlobalFlag, type UpdateProductVariantInput } from '@vendure/common/lib/generated-types';
 import { ProductVariantService } from '@vendure/core';
@@ -6,7 +7,7 @@ import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord, ProductFields, VariantChange, VariantRecord } from '../domain/product';
 import type { MatrixPlan, NewVariant } from '../domain/variant-matrix';
 import type { OptionTarget } from './vendure-option-sync';
-import { clearableId, engineIdOf, type VariantCustomFields } from './vendure-product-mapper';
+import { clearableId, type VariantCustomFields } from './vendure-product-mapper';
 
 /** The option ids of a combination, one per group in group order. */
 function optionIdsOf(groups: readonly OptionGroupRecord[], optionValues: readonly string[]): number[] {

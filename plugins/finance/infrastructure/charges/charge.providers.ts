@@ -1,0 +1,64 @@
+import type { Provider } from '@nestjs/common';
+import { ChargeListService } from '../../application/charges/charge-list.service';
+import type { ChargePorts } from '../../application/charges/charge-ports';
+import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { PayChargesService } from '../../application/charges/pay-charges.service';
+import { PostReturnFeeService } from '../../application/charges/post-return-fee.service';
+import { UndoPaymentService } from '../../application/charges/undo-payment.service';
+import { FinanceSettingsService } from '../../application/finance-settings.service';
+import { FINANCE_KEYS } from '../../domain/ports/keys.port';
+import { LEDGER } from '../../domain/ports/ledger.port';
+import { FinanceActivityAdapter } from '../finance-activity.adapter';
+import { FinanceSettingsRepository } from '../finance-settings.repository';
+import { CarriersAdapter } from './carriers.adapter';
+import { ChargesRepository } from './charges.repository';
+import { PgCarrierLock } from './pg-carrier-lock';
+
+const CHARGE_PORTS = Symbol('ChargePorts');
+
+const SERVICES = [
+  PostReturnFeeService,
+  PayChargesService,
+  CorrectFeeService,
+  UndoPaymentService,
+  ChargeListService,
+  FinanceSettingsService,
+] as const;
+
+type Ports = [
+  ChargePorts['carriers'],
+  ChargePorts['lock'],
+  ChargePorts['charges'],
+  ChargePorts['settings'],
+  ChargePorts['ledger'],
+  ChargePorts['keys'],
+  ChargePorts['activity'],
+];
+
+export const CHARGE_PROVIDERS: Provider[] = [
+  CarriersAdapter,
+  PgCarrierLock,
+  ChargesRepository,
+  FinanceSettingsRepository,
+  {
+    provide: CHARGE_PORTS,
+    useFactory: (...[carriers, lock, charges, settings, ledger, keys, activity]: Ports): ChargePorts => ({
+      ...{ carriers, lock, charges, settings },
+      ...{ ledger, keys, activity },
+    }),
+    inject: [
+      CarriersAdapter,
+      PgCarrierLock,
+      ChargesRepository,
+      FinanceSettingsRepository,
+      LEDGER,
+      FINANCE_KEYS,
+      FinanceActivityAdapter,
+    ],
+  },
+  ...SERVICES.map((Service) => ({
+    provide: Service,
+    useFactory: (ports: ChargePorts) => new Service(ports),
+    inject: [CHARGE_PORTS],
+  })),
+];

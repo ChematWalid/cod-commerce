@@ -107,6 +107,7 @@ export interface LockedOrder {
   readonly paymentEditable: boolean;
   /** The order's stored `quoteDiscounts` JSON (the engine's and the manual item); null for none. */
   readonly quoteDiscounts: string | null;
+  readonly variantIds: readonly string[];
 }
 
 /** The Vendure side of an edit (D4302 path b): lines, order fields, stock and the COD payment. */
@@ -122,6 +123,7 @@ export interface OrderLinesEdit {
 export interface OrderEditor {
   /** Reads the order; `forUpdate` first takes the order-row lock every order-ops move takes (a preview does not). */
   lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder>;
+  lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
   /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
 }

@@ -45,6 +45,8 @@ import { PRODUCT_PROVIDERS } from './infrastructure/product.providers';
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
+import { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
+import { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
 import { CatalogStoreContexts } from './infrastructure/store-context';
 
 /** Every REST controller; the product read controller first, its `slug-availability` route before `:id` (D2103). */
@@ -89,6 +91,8 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogProductCommands,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
+    CatalogSellPastStock,
+    CatalogStockVariants,
   ],
   // The read facades of later sessions (D2104, D2109), the registrar team's order-manager check joins (D2114) and the
   // registrar P6.S1's sold-out source joins (D2107); collection rules read product facts through the batched reader
@@ -101,6 +105,8 @@ export const CATALOG_REST_CONTROLLERS = [
     ProductParcelFactsReader,
     CatalogProductFactsReader,
     CatalogProductCommands,
+    CatalogSellPastStock,
+    CatalogStockVariants,
     CatalogReadService,
     DemoCatalogSeedService,
     ORDER_MANAGER_CHECK_REGISTRAR,

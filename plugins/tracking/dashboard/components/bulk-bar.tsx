@@ -1,8 +1,8 @@
 import { useLingui } from '@lingui/react';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReactNode } from 'react';
 import { BULK_BAR_TEST_ID } from '../constants';
 import type { OrderNumbers, ParcelActions } from '../hooks/use-parcel-actions';
-import { TapButton } from './atoms';
 import type { PageDialog } from './page-dialogs';
 
 interface BulkBarProps {

@@ -14,7 +14,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 
 1. **[2026-11-30] The `browser` workflow never runs on PRs; green PR checks let it go red on `main` for 8 merges (#471)**
    Do instead: before squash-merging any UI or browser-test change into `main`, `gh workflow run browser --ref <branch>` and wait for all four jobs green; reproduce a CI-only layout failure by logging measurements from the test in that run (no 40-min local build).
-   To run it without cancelling the PR's CI, push the same commit to a side branch and dispatch there (2026-12-24). In a test: wait for the account menu before switching the language, switch at desktop width (a phone hides the menu), and open the page at the width you shoot (a resize empties forms, issue 664). A made-up carrier for a walk: `apps/server/tests/browser/exchange-carrier.cjs`.
+   To run it without cancelling the PR's CI, push the same commit to a side branch and dispatch there (2026-12-24). In a test: wait for the account menu before switching the language, switch at desktop width (a phone hides the menu), and open the page at the width you shoot (a resize empties forms, issue 664). A made-up carrier for a walk: `apps/server/tests/browser/exchange-carrier.cjs`. A job cut at its time limit is not proof of a hang: read the step times (`gh run view <id> --json jobs`); checkout alone once took 362 s (2026-12-28).
 2. **[2026-11-29] The main checkout is shared by parallel sessions**
    Do instead: work in your own `git worktree add ../cod-worktrees/<name> -b <branch> origin/main`; never stash, reset or switch branches in `cod-commerce/`.
 3. **[2026-11-29] Shell commands on `/mnt/drive3` can exceed the 2-minute tool timeout**
@@ -98,6 +98,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
    Dashboard (2026-12-24, issue 626): a `grid` without `grid-cols-1` takes its widest child's one-row width (tabs) and runs off a phone screen; wrap a `TabsList` in `max-w-full overflow-x-auto`.
 9. **[2026-12-04] Hand-written migrations drift; `migration:generate` needs a DB at HEAD's schema**
     Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
+    A migration holds its SQL as text and imports only types (ADR 0016). A value import from a plugin makes every app boot of the server e2e suite fail to load and retry for 27 s, so both parts are cut at 10 minutes with no output (2026-12-28). `TenantEntity`'s `businessId` can't be overridden as a primary column: use an `id` and a unique index.
 10. **[2026-12-19] Vendure owns the table name `customer`; `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node)**
    Do instead: name plugin tables `cod_<thing>`; generate migrations through a throwaway vitest test against your own Postgres, then rerun to see "No changes".
 

@@ -7,6 +7,7 @@ import {
   OrderService,
   type OrderState,
   type OrderStateTransitionError,
+  type RequestContext,
 } from '@vendure/core';
 import gql from 'graphql-tag';
 import {
@@ -93,8 +94,8 @@ export function orderProcessKit(suite: IntakeSuite) {
   };
 
   /** Ships every unit of the order in one manual fulfilment, left `Pending` (Vendure records the sale there). */
-  const fulfil = async (store: StoreFixture, orderId: string): Promise<void> => {
-    const ctx = await storeContext(app(), store, 'admin');
+  const fulfil = async (store: StoreFixture, orderId: string, inTransaction?: RequestContext): Promise<void> => {
+    const ctx = inTransaction ?? (await storeContext(app(), store, 'admin'));
     const { lines } = await orderOf(app(), ctx, orderId);
     const result = await app()
       .get(OrderService)

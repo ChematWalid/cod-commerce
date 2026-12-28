@@ -95,17 +95,42 @@ describe('team commission activity diff (D216)', () => {
   });
 });
 
+const MONEY_ACTIONS = [
+  ACTIVITY_ACTIONS.WALLET_CREATED,
+  ACTIVITY_ACTIONS.WALLET_RENAMED,
+  ACTIVITY_ACTIONS.WALLET_ARCHIVED,
+  ACTIVITY_ACTIONS.WALLET_RESTORED,
+  ACTIVITY_ACTIONS.WALLET_BALANCE_CORRECTED,
+  ACTIVITY_ACTIONS.CASH_ADDED,
+  ACTIVITY_ACTIONS.CASH_SPENT,
+  ACTIVITY_ACTIONS.CASH_MOVED,
+  ACTIVITY_ACTIONS.CAPITAL_ADDED,
+  ACTIVITY_ACTIONS.CAPITAL_REDUCED,
+  ACTIVITY_ACTIONS.CARRIER_CHARGE_PAID,
+  ACTIVITY_ACTIONS.CARRIER_CHARGE_CORRECTED,
+  ACTIVITY_ACTIONS.CARRIER_CHARGE_PAYMENT_UNDONE,
+  ACTIVITY_ACTIONS.RETURN_FEE_CHANGED,
+];
+
 describe('activity rows only all-store viewers see (D217)', () => {
-  it('holds every team action and the member-access change, and no role action', () => {
+  it('holds every team and money action and the member-access change, and no role action', () => {
     // Arrange
     const teamActions = Object.values(ACTIVITY_ACTIONS).filter((action) => action.startsWith('team.'));
-    const expected = [...teamActions, ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED];
+    const expected = [...teamActions, ...MONEY_ACTIONS, ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED];
 
     // Act
     const restricted = [...ALL_STORES_ONLY_ACTIVITY_ACTIONS];
 
     // Assert
     expect(restricted.sort()).toEqual(expected.sort());
+  });
+
+  it.each(MONEY_ACTIONS)('hides %s, since the money is of the whole business (D6326)', (action) => {
+    expect(isAllStoresOnlyActivityAction(action)).toBe(true);
+  });
+
+  it('leaves the product studies to every viewer', () => {
+    expect(isAllStoresOnlyActivityAction(ACTIVITY_ACTIONS.PRODUCT_STUDY_CREATED)).toBe(false);
   });
 
   it('answers per action', () => {

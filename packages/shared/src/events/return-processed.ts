@@ -49,7 +49,7 @@ const textOf = (line: ReturnLine): string =>
  * only, so `lines` travels as text; parsing gives consumers {@link ReturnLine}s. One event per processed return: a
  * consumer dedupes on `returnId`, never on the order (D5303).
  */
-export const returnProcessedPayloadSchema = z.strictObject({
+export const returnProcessedPayloadSchema = z.object({
   returnId: idSchema,
   codOrderId: idSchema,
   orderId: coreIdSchema,

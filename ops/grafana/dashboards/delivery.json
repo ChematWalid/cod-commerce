@@ -1567,6 +1567,60 @@
         }
       ],
       "description": "Parcels a carrier had although their create got no answer. taken_outdated and left_outdated may collect an old amount: see the runbook."
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Stock events per hour by consumer and result",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 112
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (consumer, result) (increase(outbox_deliveries_total{consumer=~\"inventory-.*\"}[1h]))",
+          "legendFormat": "{{consumer}} {{result}}",
+          "range": true
+        }
+      ],
+      "description": "Orders and returns that stock follows. failed is a delivery given up: the order is behind, see the runbook."
     }
   ]
 }

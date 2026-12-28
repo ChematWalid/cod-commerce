@@ -1,4 +1,4 @@
-import { FEE_GROUP_NAME_MAX } from '@cod/shared';
+import { cutToLength, FEE_GROUP_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -13,7 +13,6 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { COPY_CONFIRM_TEST_ID, COPY_DIALOG_TEST_ID, COPY_NAME_TEST_ID } from '../constants';
 import type { FeeGroupSummaryDto } from '../dto';
-import { copyNameOf } from '../model/price-tools';
 
 interface CopyDialogProps {
   readonly group: FeeGroupSummaryDto;
@@ -46,7 +45,7 @@ function CopyNameField({ name, onName }: { readonly name: string; readonly onNam
 export function CopyDialog({ group, pending, onConfirm, onClose }: CopyDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [name, setName] = useState(() =>
-    copyNameOf(group.name, (source) => i18n._('delivery-pricing.copy-name', { name: source })),
+    cutToLength(i18n._('delivery-pricing.copy-name', { name: group.name }), FEE_GROUP_NAME_MAX),
   );
   return (
     <Dialog

@@ -15,4 +15,5 @@ export interface PermissionDefinition<K extends string = string, A extends Permi
   /** Needs an explicit choice: never part of a "View" area level (D62). */
   readonly sensitive: boolean;
   readonly label: LocalizedLabel;
+  readonly help?: LocalizedLabel;
 }

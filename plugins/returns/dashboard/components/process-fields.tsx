@@ -1,9 +1,10 @@
 import { ORDER_COMMENT_MAX_LENGTH, type ReturnRow } from '@cod/shared';
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Label, Textarea } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { arrivalOf, type Draft, type ExpectedProduct, setDamaged, setMissing, splitTotalsOf } from '../model/split';
-import { ProductName, TapButton } from './atoms';
+import { ProductName } from './atoms';
 import { QuantityField } from './quantity-field';
 
 /** What staff have filled in of a return so far. */

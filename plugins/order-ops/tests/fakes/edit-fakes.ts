@@ -154,6 +154,7 @@ export class InMemoryEditPorts
     hasLiveFulfilment: false,
     paymentEditable: true,
     quoteDiscounts: null,
+    variantIds: ['7'],
   };
   manualDiscount = 0;
   shipping = 600;
@@ -211,6 +212,11 @@ export class InMemoryEditPorts
 
   lockUses(): Promise<void> {
     this.writes.push('lock-uses');
+    return Promise.resolve();
+  }
+
+  lockStock(): Promise<void> {
+    this.writes.push('lock-stock');
     return Promise.resolve();
   }
 

@@ -22,5 +22,8 @@ export const PLUGIN_METRIC_SOURCES = [
   ['catalog-packs', 'plugins/catalog-packs/domain/constants.ts'],
   ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
   ['returns', 'plugins/returns/domain/constants.ts'],
+  ['inventory', 'plugins/inventory/domain/constants.ts'],
+  ['finance', 'plugins/finance/domain/constants.ts'],
+  ['simulator', 'plugins/simulator/domain/constants.ts'],
   ['platform-secrets', 'plugins/platform-secrets/domain/constants.ts'],
 ] as const;

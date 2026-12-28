@@ -29,13 +29,18 @@ function settlementOf(
   const parcel = { ...PARCEL, ...row };
   const steps: string[] = [];
   const patches: ParcelPatch[] = [];
+  const opened: (string | null)[] = [];
   const step = (name: string): Promise<void> => (steps.push(name), Promise.resolve());
   const settlement = new ParcelSettlement({
     transactions: { run: (scope, work) => work(scope) },
     parcels: {
       find: () => Promise.resolve(parcel),
       lock: () => Promise.resolve(parcel),
-      update: (_scope, _id, patch) => (patches.push(patch), Promise.resolve()),
+      update: (_scope, _id, patch) => {
+        patches.push(patch);
+        if (patch.state === 'failed') steps.push('end');
+        return Promise.resolve();
+      },
       updateHeld: () => Promise.resolve(true),
       accept: () => Promise.resolve('saved'),
       ofOrders: () => Promise.resolve([parcel]),
@@ -44,20 +49,23 @@ function settlementOf(
     accounts: { share: () => Promise.resolve(hasAccount) },
     fulfilments: {
       lock: () => step('lock'),
-      open: () => (opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening)),
+      open: (_scope, { trackingNumber }) => {
+        opened.push(trackingNumber);
+        return opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening);
+      },
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
     announcer: { dispatched: async () => (await step('announce'), announced) },
     now: () => NOW,
   });
-  return { settlement, steps, patches };
+  return { settlement, steps, patches, opened };
 }
 
 const PARTLY = { kind: 'refused', reason: 'partlyFulfilled' } as const;
 
 describe('ParcelSettlement', () => {
-  it('gives back the fulfilment it had opened when a later claim is refused', async () => {
+  it('ends its parcel, then gives back the fulfilment it had opened, when a later claim is refused', async () => {
     // Arrange
     const { settlement, steps, patches } = settlementOf(PARTLY);
 
@@ -66,7 +74,7 @@ describe('ParcelSettlement', () => {
 
     // Assert
     expect(claiming).toMatchObject({ kind: 'refused', reason: 'partlyFulfilled' });
-    expect(steps).toEqual(['lock', 'release 70']);
+    expect(steps).toEqual(['lock', 'end', 'release 70']);
     expect(patches).toMatchObject([{ state: 'failed', reason: 'partlyFulfilled' }]);
   });
 
@@ -78,10 +86,10 @@ describe('ParcelSettlement', () => {
     await settlement.claim(SCOPE, '5');
 
     // Assert
-    expect(steps).toEqual(['lock']);
+    expect(steps).toEqual(['lock', 'end']);
   });
 
-  it('ships under the fulfilment that is live now, when its own was cancelled by hand', async () => {
+  it('ships under the fulfilment that is live now, when its own is no longer', async () => {
     // Arrange
     const { settlement, steps, patches } = settlementOf(
       { kind: 'opened', fulfilmentId: '71' },
@@ -124,12 +132,12 @@ describe('ParcelSettlement', () => {
     expect(patches).toMatchObject([{ state: 'failed', reason: 'dispatchFailed', callStartedAt: null }]);
   });
 
-  it('gives back the fulfilment of a parcel it gives up', async () => {
+  it('ends a parcel it gives up before it gives back its fulfilment', async () => {
     const { settlement, steps } = settlementOf(BROKEN, { ...OLD, fulfilmentId: '70' });
 
     await settlement.abandon(SCOPE, '5');
 
-    expect(steps).toEqual(['lock', 'release 70']);
+    expect(steps).toEqual(['lock', 'end', 'release 70']);
   });
 
   it.each<[string, Partial<ParcelRecord>]>([
@@ -159,11 +167,12 @@ describe('ParcelSettlement', () => {
   const OUTDATED = { isOutdated: () => Promise.resolve(true), takesOutdated: false };
 
   it('takes over a parcel found at the carrier: number saved, mark cleared, order shipped (issue 662)', async () => {
-    const { settlement, steps, patches } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
+    const { settlement, steps, patches, opened } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, LOST);
 
     const shipped = await settlement.takeOver(SCOPE, '5', FOUND, CURRENT);
 
     expect(shipped).toEqual({ heldIn: null, outdated: false });
+    expect(opened).toEqual(['T-1']);
     expect(steps).toEqual(['lock', 'ship 71', 'announce']);
     expect(patches).toMatchObject([
       { trackingNumber: 'T-1', callStartedAt: null, reason: null },
