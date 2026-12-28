@@ -17,6 +17,7 @@ const buyers = orderProcessKit(suite);
 const kit = dispatchKit(suite, orders);
 const dispatches = orderDispatchKit(suite, orders);
 const stock = stockApiKit(kit);
+const ANY_QUERY = '';
 
 describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
   const business = () => suite.fixtures.a;
@@ -103,7 +104,8 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     try {
       await other.query(`SELECT ${COUNTING_QUEUE}, $1::int)`, [variantId]);
       const answering = request();
-      await untilSessionsWaitOnALock(suite.app, COUNTING_QUEUE, waiting);
+      await untilSessionsWaitOnALock(suite.app, COUNTING_QUEUE, 1);
+      await untilSessionsWaitOnALock(suite.app, ANY_QUERY, waiting);
       await other.commitTransaction();
       return await answering;
     } finally {
