@@ -21,7 +21,7 @@ const rowOf = (entry: WalletTransactionEntity): LedgerRow => ({
   carrierAccountId: entry.carrierAccountId,
   itemName: entry.itemName,
   quantity: entry.quantity,
-  actorId: entry.actorId,
+  actorId: entry.actorId === null ? null : String(entry.actorId),
   note: entry.note,
 });
 

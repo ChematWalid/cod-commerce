@@ -209,6 +209,17 @@ describe('the list of wallets', () => {
 });
 
 describe('what a write answers', () => {
+  it('to a member who only manages wallets is a name, with no balance and no archived mark', async () => {
+    await store().signInAsMember(a(), ['finance.wallets.manage']);
+
+    const answers = [await create({ name: 'Till', currency: 'DZD' }), await update(rows.full, { name: 'Main safe' })];
+
+    expect(answers.map(({ status }) => status)).toEqual([201, 200]);
+    for (const { body } of answers) {
+      expect(Object.keys(body as object).sort()).toEqual(['currency', 'id', 'isDefault', 'name']);
+    }
+  });
+
   it.each([
     ['no sight of balances', [], false],
     ['wallets but no buy prices', ['finance.wallets.view'], false],

@@ -112,6 +112,14 @@ export class FinanceKeyNotOpenError extends DomainError {
   }
 }
 
+export class LedgerWalletMissingError extends DomainError {
+  readonly code = 'finance.ledger-wallet-missing';
+
+  constructor() {
+    super('The ledger holds money of a wallet that is not among those read');
+  }
+}
+
 export class FinanceResultMissingError extends DomainError {
   readonly code = 'finance.result-missing';
 

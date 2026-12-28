@@ -4,27 +4,32 @@ import { Injectable } from '@nestjs/common';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
 import { SEES_BALANCES } from './permissions';
 
+export interface FinanceAccess {
+  readonly seesBalances: boolean;
+}
+
 @Injectable()
 export class FinanceGate {
   constructor(private readonly permissions: EveryStorePermissions) {}
 
-  async require(ctx: RequestContext, ...keys: readonly PermissionKey[]): Promise<void> {
-    if (!(await this.holds(ctx, keys))) throw new ForbiddenError();
+  require(ctx: RequestContext, ...keys: readonly PermissionKey[]): Promise<FinanceAccess> {
+    return this.accessOf(ctx, keys, (holds) => keys.every(holds));
+  }
+
+  requireAny(ctx: RequestContext, keys: readonly PermissionKey[]): Promise<FinanceAccess> {
+    return this.accessOf(ctx, keys, (holds) => keys.some(holds));
+  }
+
+  private async accessOf(
+    ctx: RequestContext,
+    keys: readonly PermissionKey[],
+    isEnough: (holds: (key: PermissionKey) => boolean) => boolean,
+  ): Promise<FinanceAccess> {
+    const held = await this.permissions.heldOf(ctx, [...keys, ...SEES_BALANCES]);
+    const holds = (key: PermissionKey): boolean => held.has(key);
+    if (!isEnough(holds)) throw new ForbiddenError();
     await requireFinance(ctx);
-  }
-
-  async requireAny(ctx: RequestContext, keys: readonly PermissionKey[]): Promise<void> {
-    if ((await this.permissions.heldOf(ctx, keys)).size === 0) throw new ForbiddenError();
-    await requireFinance(ctx);
-  }
-
-  seesBalances(ctx: RequestContext): Promise<boolean> {
-    return this.holds(ctx, SEES_BALANCES);
-  }
-
-  private async holds(ctx: RequestContext, keys: readonly PermissionKey[]): Promise<boolean> {
-    const held = await this.permissions.heldOf(ctx, keys);
-    return keys.every((key) => held.has(key));
+    return { seesBalances: SEES_BALANCES.every(holds) };
   }
 }
 

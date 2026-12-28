@@ -4,7 +4,8 @@ import { IdempotencyKeyReusedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { LedgerFilter } from '../../domain/ports/ledger-reads.port';
 import type { OverdrawnWallet } from '../../domain/ports/wallet-signals.port';
-import type { LedgerEntry } from '../../domain/wallets/ledger-types';
+import { CAPITAL_TYPES, type LedgerEntry } from '../../domain/wallets/ledger-types';
+import type { WalletSums } from '../../domain/wallets/totals';
 import { postable, type Wallet } from '../../domain/wallets/wallet';
 
 export const BUSINESS: BusinessId = toBusinessId('9');
@@ -46,10 +47,15 @@ export function walletWorld() {
     entries.push({ ...postable(entry, walletOf(entry.walletId)), id });
     return id;
   };
-  const balanceOf = (id: string): bigint =>
-    sumOf(entries.filter(({ walletId }) => walletId === id).map(({ amount }) => amount));
+  const amountsOf = (id: string, filter: LedgerFilter = {}): readonly number[] =>
+    entries.filter((entry) => entry.walletId === id && matches(filter, entry)).map(({ amount }) => amount);
+  const balanceOf = (id: string): bigint => sumOf(amountsOf(id));
+  const sumsOf = (walletId: string): WalletSums => {
+    const capital = amountsOf(walletId, { types: CAPITAL_TYPES });
+    return { walletId, balance: balanceOf(walletId), capital: capital.length === 0 ? null : sumOf(capital) };
+  };
   const flowOf = (walletId: string, filter: LedgerFilter) => {
-    const amounts = entries.filter((e) => e.walletId === walletId && matches(filter, e)).map(({ amount }) => amount);
+    const amounts = amountsOf(walletId, filter);
     const [plus, minus] = [amounts.filter((amount) => amount > 0), amounts.filter((amount) => amount < 0)];
     return { walletId, in: sumOf(plus), out: -sumOf(minus) };
   };
@@ -75,9 +81,7 @@ export function walletWorld() {
     ledger: {
       postToOpenWallet: (_tx, entry) => Promise.resolve().then(() => post(entry)),
       balances: (_scope, ids = [...wallets.keys()]) =>
-        Promise.resolve(
-          new Map(ids.filter((id) => entries.some((e) => e.walletId === id)).map((id) => [id, balanceOf(id)])),
-        ),
+        Promise.resolve(new Map(ids.filter((id) => amountsOf(id).length > 0).map((id) => [id, sumsOf(id)]))),
     },
     reads: {
       newestFirst: (_scope, filter, { limit }) =>
@@ -92,7 +96,10 @@ export function walletWorld() {
               ...{ itemName: null, quantity: null, actorId: null, note: null },
             })),
         ),
-      flows: (_scope, filter) => Promise.resolve([...wallets.keys()].map((id) => flowOf(id, filter))),
+      flows: (_scope, filter) =>
+        Promise.resolve(
+          [...wallets.keys()].filter((id) => amountsOf(id, filter).length > 0).map((id) => flowOf(id, filter)),
+        ),
     },
     keys: {
       claim: (_tx, key, bodyHash = '') => {

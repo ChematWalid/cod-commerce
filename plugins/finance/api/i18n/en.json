@@ -7,7 +7,7 @@
     "finance-wallet-not-found": "This wallet was not found.",
     "finance-wallet-archived": "This wallet is archived. Bring it back first, or choose another one.",
     "finance-wallet-is-default": "This is your main wallet. It can't be archived.",
-    "finance-wallet-not-empty": "This wallet is not empty. Move its money to another wallet, then archive it.",
+    "finance-wallet-not-empty": "This wallet's balance must be 0 before you can archive it.",
     "finance-wallet-in-use": "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one.",
     "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",
     "finance-conflict": "Someone else is changing this wallet. Try again."

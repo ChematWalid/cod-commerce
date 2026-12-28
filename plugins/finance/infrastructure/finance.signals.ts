@@ -1,12 +1,11 @@
-import { requestContextOf } from '@cod/plugin-tenancy';
 import { quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { FINANCE_METER_NAME, FINANCE_METRICS } from '../domain/constants';
-import { FinanceTransactionRequiredError } from '../domain/errors';
 import type { OverdrawnWallet, WalletSignals } from '../domain/ports/wallet-signals.port';
 import type { LedgerEntry } from '../domain/wallets/ledger-types';
+import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Finance';
 
@@ -34,9 +33,7 @@ export class FinanceSignals implements OnApplicationBootstrap, WalletSignals {
   }
 
   async posted(tx: TenantScope, entryId: string, entry: LedgerEntry): Promise<void> {
-    const ctx = requestContextOf(tx);
-    if (ctx === undefined) throw new FinanceTransactionRequiredError();
-    await this.events.publish(new LedgerEntryCommittedEvent(ctx, tx.businessId, entryId, entry));
+    await this.events.publish(new LedgerEntryCommittedEvent(contextOf(tx), tx.businessId, entryId, entry));
   }
 
   overdrawn({ businessId, walletId, operationId }: OverdrawnWallet): void {

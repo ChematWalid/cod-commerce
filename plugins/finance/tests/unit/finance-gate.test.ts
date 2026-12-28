@@ -37,14 +37,14 @@ describe('the finance gate', () => {
 
     await expect(gate.require(CTX, 'finance.wallets.correct', 'inventory.buy-prices')).rejects.toThrow(ForbiddenError);
     expect(asked).toEqual([]);
-    await expect(gate.require(CTX, 'finance.wallets.correct', 'finance.wallets.view')).resolves.toBeUndefined();
+    await expect(gate.require(CTX, 'finance.wallets.correct', 'finance.wallets.view')).resolves.toBeDefined();
     expect(asked).toEqual(['finance 9101']);
   });
 
   it('takes any one key of a list, and none of another', async () => {
     const gate = gateOfHolder('finance.refunds.record');
 
-    await expect(gate.requireAny(CTX, ['finance.wallets.view', 'finance.refunds.record'])).resolves.toBeUndefined();
+    await expect(gate.requireAny(CTX, ['finance.wallets.view', 'finance.refunds.record'])).resolves.toBeDefined();
     await expect(gate.requireAny(CTX, ['finance.wallets.view'])).rejects.toThrow(ForbiddenError);
   });
 
@@ -60,7 +60,17 @@ describe('the finance gate', () => {
     [true, ['finance.wallets.view', 'inventory.buy-prices']],
     [false, ['finance.wallets.view']],
     [false, ['inventory.buy-prices']],
-  ])('balances are seen: %s, with %j', async (sees, held) => {
-    expect(await gateOfHolder(...held).seesBalances(CTX)).toBe(sees);
+  ])('balances are seen: %s, with %j', async (seesBalances, held) => {
+    const gate = gateOfHolder('finance.wallets.manage', ...held);
+
+    expect(await gate.require(CTX, 'finance.wallets.manage')).toEqual({ seesBalances });
+    expect(await gate.requireAny(CTX, ['finance.wallets.manage', 'finance.refunds.record'])).toEqual({ seesBalances });
+  });
+
+  it('takes the sight of balances for none of the keys asked for', async () => {
+    const gate = gateOfHolder('finance.wallets.view', 'inventory.buy-prices');
+
+    await expect(gate.require(CTX, 'finance.wallets.manage')).rejects.toThrow(ForbiddenError);
+    await expect(gate.requireAny(CTX, ['finance.wallets.manage'])).rejects.toThrow(ForbiddenError);
   });
 });

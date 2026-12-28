@@ -19,7 +19,7 @@ const setTo = (walletId: string, actual: number) => (tx: TenantScope) =>
   app().get(SetBalanceService).set(callerOf(tx), { walletId, actual, note: 'counted' }, requestOf());
 const archive = (walletId: string) => (tx: TenantScope) =>
   app().get(WalletAdminService).change(callerOf(tx), walletId, { archived: true }, requestOf());
-const balanceOf = async (walletId: string) => (await ledger().balances(await scopeOf(A))).get(walletId);
+const balanceOf = async (walletId: string) => (await ledger().balances(await scopeOf(A))).get(walletId)?.balance;
 const entriesOf = (walletId: string) =>
   sql<{ id: string }>('SELECT id::text FROM wallet_transaction WHERE "walletId" = $1', [walletId]);
 const isArchived = async (walletId: string): Promise<boolean> => {

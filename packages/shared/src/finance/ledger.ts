@@ -27,7 +27,7 @@ export type LedgerDirection = (typeof LEDGER_DIRECTIONS)[number];
 
 /** The ledger list's query; `from` and `to` are whole days in the business's time zone. */
 export const ledgerQuerySchema = z
-  .object({
+  .strictObject({
     walletIds: commaListOf(idSchema, LEDGER_FILTER_MAX_VALUES).optional(),
     types: commaListOf(z.enum(LEDGER_TYPES), LEDGER_FILTER_MAX_VALUES).optional(),
     direction: z.enum(LEDGER_DIRECTIONS).optional(),
@@ -52,7 +52,7 @@ export interface LedgerRowView {
   readonly carrierAccountId: string | null;
   readonly itemName: string | null;
   readonly quantity: number | null;
-  readonly actorId: number | null;
+  readonly actorId: string | null;
   readonly note: string | null;
 }
 

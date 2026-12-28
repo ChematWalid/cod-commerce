@@ -15,7 +15,7 @@ import { OverdraftCheck } from '../../application/wallets/overdraft-check.servic
 import { RecordMovementService } from '../../application/wallets/record-movement.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
-import { FinanceGate } from '../finance-gate';
+import { type FinanceAccess, FinanceGate } from '../finance-gate';
 import { keyedRequestOf } from '../finance-request';
 import { FINANCE_KEYS_OF as K, KEY_OF_MOVEMENT, SEES_BALANCES } from '../permissions';
 import { cursorOf, ledgerQueryOf } from './ledger-query';
@@ -39,18 +39,18 @@ export class TransactionsController {
   async record(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<PostedView> {
     await this.gate.requireAny(ctx, [K.recordEntries, K.correctWallets]);
     const { input, request } = keyedRequestOf(movementBodySchema, 'movement', body);
-    await this.gate.require(ctx, KEY_OF_MOVEMENT[input.kind]);
+    const access = await this.gate.require(ctx, KEY_OF_MOVEMENT[input.kind]);
     const operation = await this.desk.run(ctx, (caller) => this.movements.record(caller, input, request));
-    return this.posted(ctx, input.walletId, operation);
+    return this.posted(ctx, access, input.walletId, operation);
   }
 
   @Post(R.transfers)
   @requirePermission(K.recordTransfers)
   async move(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<PostedView> {
-    await this.gate.require(ctx, K.recordTransfers);
+    const access = await this.gate.require(ctx, K.recordTransfers);
     const { input, request } = keyedRequestOf(transferBodySchema, 'transfer', body);
     const operation = await this.desk.run(ctx, (caller) => this.transfers.move(caller, input, request));
-    return this.posted(ctx, input.fromWalletId, operation);
+    return this.posted(ctx, access, input.fromWalletId, operation);
   }
 
   @Get(R.transactions)
@@ -62,8 +62,13 @@ export class TransactionsController {
     return { ...page, nextCursor: next === null ? null : cursorOf(next) };
   }
 
-  private async posted(ctx: RequestContext, walletId: string, operation: Operation): Promise<PostedView> {
+  private async posted(
+    ctx: RequestContext,
+    { seesBalances }: FinanceAccess,
+    walletId: string,
+    operation: Operation,
+  ): Promise<PostedView> {
     const isOverdrawn = await this.overdrafts.afterCommit(scopeOf(ctx), walletId, operation);
-    return { id: operation.id, ...((await this.gate.seesBalances(ctx)) ? { isOverdrawn } : {}) };
+    return { id: operation.id, ...(seesBalances ? { isOverdrawn } : {}) };
   }
 }

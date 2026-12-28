@@ -1,9 +1,10 @@
-import { FINANCE_ERROR_CODES as C, type MovementKind } from '@cod/shared';
+import { FINANCE_AMOUNT_MAX, FINANCE_ERROR_CODES as C, type MovementKind } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { MoveMoneyService } from '../../application/wallets/move-money.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { RecordMovementService } from '../../application/wallets/record-movement.service';
 import { SetBalanceService } from '../../application/wallets/set-balance.service';
+import { WalletAdminService } from '../../application/wallets/wallet-admin.service';
 import { BUSINESS, CALLER, newRequest, walletWorld } from '../fakes/wallet-world';
 
 describe('recording money', () => {
@@ -36,6 +37,22 @@ describe('recording money', () => {
 
     expect([first.isNew, again]).toEqual([true, { id: first.id, isNew: false }]);
     expect([world.entries, world.activity].map(({ length }) => length)).toEqual([1, 1]);
+  });
+
+  it('answers the first entry again after its wallet was archived', async () => {
+    const world = walletWorld();
+    const service = new RecordMovementService(world.ports);
+    const walletId = world.add();
+    const movement = { kind: 'spend', walletId, amount: 5 } as const;
+    const request = newRequest();
+    const first = await service.record(CALLER, movement, request);
+    world.has(walletId, 5);
+    await new WalletAdminService(world.ports).change(CALLER, walletId, { archived: true }, newRequest());
+
+    const again = await service.record(CALLER, movement, request);
+
+    expect(world.walletOf(walletId).archivedAt).not.toBeNull();
+    expect(again).toEqual({ id: first.id, isNew: false });
   });
 
   it("refuses the key of another request, and a wallet the business doesn't have", async () => {
@@ -102,6 +119,17 @@ describe('recording what a wallet really holds', () => {
       [[walletId], 'update'],
     ]);
     expect(world.activity).toEqual([['balance-correction', first?.id]]);
+  });
+
+  it('corrects by more than one typed amount may be', async () => {
+    const world = walletWorld();
+    const walletId = world.add();
+    world.has(walletId, -FINANCE_AMOUNT_MAX);
+
+    const count = { walletId, actual: FINANCE_AMOUNT_MAX, note: 'counted' };
+    await new SetBalanceService(world.ports).set(CALLER, count, newRequest());
+
+    expect(world.balanceOf(walletId)).toBe(BigInt(FINANCE_AMOUNT_MAX));
   });
 
   it('brings an overdrawn wallet to 0', async () => {

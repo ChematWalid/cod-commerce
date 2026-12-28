@@ -1,11 +1,24 @@
-import { FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { FINANCE_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { WalletDeskPorts } from '../../application/wallets/wallet-desk-ports';
 import { LedgerListService } from '../../application/wallets/ledger-list.service';
 import { WalletViews } from '../../application/wallets/wallet-views.service';
+import { LedgerWalletMissingError } from '../../domain/errors';
 import type { LedgerFilter } from '../../domain/ports/ledger-reads.port';
+import { totalsByCurrency } from '../../domain/wallets/totals';
 import { CALLER, walletWorld } from '../fakes/wallet-world';
 
 const { scope } = CALLER;
+
+const withAWalletMadeAfterEachList = ({ ports, add }: ReturnType<typeof walletWorld>): WalletDeskPorts => {
+  const all = async (tx: TenantScope) => {
+    const listed = await ports.wallets.all(tx);
+    const late = { walletId: add(), type: 'capital-add', amount: 5, currency: 'DZD', occurredAt: new Date(0) } as const;
+    await ports.ledger.postToOpenWallet(tx, late);
+    return listed;
+  };
+  return { ...ports, wallets: { ...ports.wallets, all } };
+};
 
 describe('the wallets as their reader may see them', () => {
   const world = walletWorld();
@@ -36,7 +49,13 @@ describe('the wallets as their reader may see them', () => {
       [old, '0', true],
       [expect.any(String), '0', false],
     ]);
-    expect(seen.capital?.find(({ currency }) => currency === 'EUR')).toEqual({ currency: 'EUR', amount: '700' });
+    expect(seen.capital).toEqual([{ currency: 'EUR', amount: '700' }]);
+  });
+
+  it('leave out a wallet made while they were read, rather than fail on its money', async () => {
+    const busy = new WalletViews(withAWalletMadeAfterEachList(world));
+
+    expect((await busy.all(scope, true)).wallets).toHaveLength(3);
   });
 
   it('show one wallet by the same rule', async () => {
@@ -75,6 +94,20 @@ describe('the ledger list', () => {
 
     expect(first.next?.id).toBe(first.rows[1]?.id);
     expect([whole.rows.length, whole.next]).toEqual([4, null]);
+  });
+
+  it('counts no wallet made while it was read, rather than fail on its money', async () => {
+    const busy = new LedgerListService(withAWalletMadeAfterEachList(world));
+
+    const { totals } = await busy.page(scope, {}, { limit: 10 });
+
+    expect(totals[0]).toMatchObject({ currency: 'DZD', in: '150' });
+  });
+
+  it('never drops the money of a wallet it cannot name', () => {
+    const flows = [{ walletId: dzd, in: 5n, out: 0n }];
+
+    expect(() => totalsByCurrency(flows, [{ id: eur, currency: 'EUR' }])).toThrow(LedgerWalletMissingError);
   });
 
   it('refuses a wallet the business does not have, among others it has', async () => {

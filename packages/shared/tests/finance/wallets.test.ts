@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createWalletBodySchema,
+  FINANCE_AMOUNT_MAX,
   FINANCE_NOTE_MAX,
   LEDGER_PAGE_MAX,
   LEDGER_PAGE_SIZE,
@@ -40,6 +41,11 @@ describe('the body that records money', () => {
     expect(takes(movementBodySchema, { ...body, ...change })).toBe(false);
   });
 
+  it('takes an amount up to the limit, and no more', () => {
+    expect(takes(movementBodySchema, { ...body, amount: FINANCE_AMOUNT_MAX })).toBe(true);
+    expect(takes(movementBodySchema, { ...body, amount: FINANCE_AMOUNT_MAX + 1 })).toBe(false);
+  });
+
   it('takes a note of several lines', () => {
     expect(takes(movementBodySchema, { ...body, note: 'rent\nMay' })).toBe(true);
   });
@@ -66,6 +72,8 @@ describe('the bodies about wallets', () => {
 
   it.each([
     [true, { actual: 0, note: 'counted' }],
+    [true, { actual: FINANCE_AMOUNT_MAX, note: 'counted' }],
+    [false, { actual: FINANCE_AMOUNT_MAX + 1, note: 'counted' }],
     [false, { actual: -1, note: 'counted' }],
     [false, { actual: 5 }],
     [false, { actual: 5, note: ' ' }],
@@ -78,6 +86,8 @@ describe('the bodies about wallets', () => {
 
     expect(takes(transferBodySchema, body)).toBe(true);
     expect(takes(transferBodySchema, { ...body, toWalletId: undefined })).toBe(false);
+    expect(takes(transferBodySchema, { ...body, amount: FINANCE_AMOUNT_MAX })).toBe(true);
+    expect(takes(transferBodySchema, { ...body, amount: FINANCE_AMOUNT_MAX + 1 })).toBe(false);
   });
 });
 
@@ -106,6 +116,7 @@ describe('the query of the ledger', () => {
     { limit: '0' },
     { limit: String(LEDGER_PAGE_MAX + 1) },
     { limit: '1.5' },
+    { walletId: '7' },
   ])('refuses %o', (query) => {
     expect(takes(ledgerQuerySchema, query)).toBe(false);
   });

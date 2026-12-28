@@ -9,7 +9,7 @@ import {
   type WalletView,
 } from '@cod/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
-import { Ctx, type RequestContext } from '@vendure/core';
+import { Ctx, ForbiddenError, type RequestContext } from '@vendure/core';
 import { SetBalanceService } from '../../application/wallets/set-balance.service';
 import { WalletAdminService } from '../../application/wallets/wallet-admin.service';
 import { WalletViews } from '../../application/wallets/wallet-views.service';
@@ -35,17 +35,15 @@ export class WalletsController {
   @Get(R.wallets)
   @requireAnyPermission(...NAMES_A_WALLET)
   async list(@Ctx() ctx: RequestContext): Promise<WalletsView> {
-    await this.gate.requireAny(ctx, NAMES_A_WALLET);
-    const seesBalances = await this.gate.seesBalances(ctx);
+    const { seesBalances } = await this.gate.requireAny(ctx, NAMES_A_WALLET);
     return this.desk.run(ctx, ({ scope }) => this.views.all(scope, seesBalances));
   }
 
   @Post(R.wallets)
   @requirePermission(K.manageWallets)
   async create(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<WalletView> {
-    await this.gate.require(ctx, K.manageWallets);
+    const { seesBalances } = await this.gate.require(ctx, K.manageWallets);
     const { input, request } = keyedRequestOf(createWalletBodySchema, 'wallet', body);
-    const seesBalances = await this.gate.seesBalances(ctx);
     return this.desk.run(ctx, async (caller) => {
       const { id } = await this.wallets.create(caller, input, request);
       return this.views.one(caller.scope, id, seesBalances);
@@ -55,11 +53,10 @@ export class WalletsController {
   @Patch(R.wallet)
   @requirePermission(K.manageWallets)
   async update(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<WalletView> {
-    await this.gate.require(ctx, K.manageWallets);
+    const { seesBalances } = await this.gate.require(ctx, K.manageWallets);
     const walletId = walletIdOf(id);
     const { input, request } = keyedRequestOf(updateWalletBodySchema, `wallet:${walletId}`, body);
-    if (input.archived !== undefined) await this.gate.require(ctx, ...SEES_BALANCES);
-    const seesBalances = await this.gate.seesBalances(ctx);
+    if (input.archived !== undefined && !seesBalances) throw new ForbiddenError();
     return this.desk.run(ctx, async (caller) => {
       await this.wallets.change(caller, walletId, input, request);
       return this.views.one(caller.scope, walletId, seesBalances);

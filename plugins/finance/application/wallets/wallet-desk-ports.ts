@@ -28,5 +28,5 @@ export async function lockWallet(wallets: Wallets, tx: TenantScope, id: string, 
 }
 
 export async function balanceOf(ledger: Ledger, scope: TenantScope, walletId: string): Promise<bigint> {
-  return (await ledger.balances(scope, [walletId])).get(walletId) ?? NO_MONEY;
+  return (await ledger.balances(scope, [walletId])).get(walletId)?.balance ?? NO_MONEY;
 }

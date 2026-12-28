@@ -1,4 +1,6 @@
 import type { WalletCurrency } from '@cod/shared';
+import { NO_MONEY } from '../constants';
+import { LedgerWalletMissingError } from '../errors';
 import type { Wallet } from './wallet';
 
 export interface WalletFlow {
@@ -7,23 +9,60 @@ export interface WalletFlow {
   readonly out: bigint;
 }
 
+export interface WalletSums {
+  readonly walletId: string;
+  readonly balance: bigint;
+  readonly capital: bigint | null;
+}
+
 export interface CurrencyTotal {
   readonly currency: WalletCurrency;
   readonly in: bigint;
   readonly out: bigint;
 }
 
-export function totalsByCurrency(
-  flows: readonly WalletFlow[],
-  wallets: readonly Pick<Wallet, 'id' | 'currency'>[],
-): readonly CurrencyTotal[] {
-  const flowOf = new Map(flows.map((flow) => [flow.walletId, flow]));
-  const totals = new Map<WalletCurrency, CurrencyTotal>();
+export interface CurrencyCapital {
+  readonly currency: WalletCurrency;
+  readonly amount: bigint;
+}
+
+type WalletOfCurrency = Pick<Wallet, 'id' | 'currency'>;
+
+const added = (amounts: readonly bigint[]): bigint => amounts.reduce((sum, amount) => sum + amount, NO_MONEY);
+
+function byCurrency<T extends { readonly walletId: string }>(
+  sums: readonly T[],
+  wallets: readonly WalletOfCurrency[],
+): readonly (readonly [WalletCurrency, readonly T[]])[] {
+  const sumOf = new Map(sums.map((sum) => [sum.walletId, sum]));
+  const groups = new Map<WalletCurrency, T[]>();
   for (const { id, currency } of wallets) {
-    const flow = flowOf.get(id);
-    if (flow === undefined) continue;
-    const before = totals.get(currency) ?? { in: 0n, out: 0n };
-    totals.set(currency, { currency, in: before.in + flow.in, out: before.out + flow.out });
+    const sum = sumOf.get(id);
+    if (sum === undefined) continue;
+    groups.set(currency, [...(groups.get(currency) ?? []), sum]);
+    sumOf.delete(id);
   }
-  return [...totals.values()];
+  if (sumOf.size > 0) throw new LedgerWalletMissingError();
+  return [...groups];
+}
+
+export const totalsByCurrency = (
+  flows: readonly WalletFlow[],
+  wallets: readonly WalletOfCurrency[],
+): readonly CurrencyTotal[] =>
+  byCurrency(flows, wallets).map(([currency, ofCurrency]) => ({
+    currency,
+    in: added(ofCurrency.map((flow) => flow.in)),
+    out: added(ofCurrency.map((flow) => flow.out)),
+  }));
+
+export function capitalByCurrency(
+  sums: readonly WalletSums[],
+  wallets: readonly WalletOfCurrency[],
+): readonly CurrencyCapital[] {
+  const paidIn = sums.flatMap(({ walletId, capital }) => (capital === null ? [] : [{ walletId, capital }]));
+  return byCurrency(paidIn, wallets).map(([currency, ofCurrency]) => ({
+    currency,
+    amount: added(ofCurrency.map(({ capital }) => capital)),
+  }));
 }

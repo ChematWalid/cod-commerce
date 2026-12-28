@@ -20,17 +20,18 @@ export class LedgerListService {
 
   async page(scope: TenantScope, filter: LedgerFilter, { after, limit }: LedgerWindow): Promise<LedgerPage> {
     const { wallets, reads } = this.ports;
+    const found = await reads.newestFirst(scope, filter, { after, limit: limit + 1 });
+    const flows = await reads.flows(scope, filter);
     const known = await wallets.all(scope);
     const isKnown = (id: string): boolean => known.some((wallet) => wallet.id === id);
     if (filter.walletIds?.every(isKnown) === false) throw new WalletNotFoundError();
 
-    const found = await reads.newestFirst(scope, filter, { after, limit: limit + 1 });
     const rows = found.slice(0, limit);
     const last = rows.at(-1);
     return {
       rows: rows.map(rowView),
       next: found.length > limit && last !== undefined ? { occurredAt: last.occurredAt, id: last.id } : null,
-      totals: totalsByCurrency(await reads.flows(scope, filter), known).map(totalView),
+      totals: totalsByCurrency(flows, known).map(totalView),
     };
   }
 }

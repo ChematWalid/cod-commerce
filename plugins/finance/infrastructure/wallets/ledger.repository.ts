@@ -10,7 +10,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { WalletNotFoundError } from '../../domain/errors';
 import type { Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
-import type { LedgerEntry } from '../../domain/wallets/ledger-types';
+import { CAPITAL_TYPES, type LedgerEntry } from '../../domain/wallets/ledger-types';
+import type { WalletSums } from '../../domain/wallets/totals';
 import { postable } from '../../domain/wallets/wallet';
 import { FinanceSignals } from '../finance.signals';
 import { WalletTransactionEntity } from './wallet-transaction.entity';
@@ -38,13 +39,20 @@ export class LedgerRepository implements Ledger {
     return id;
   }
 
-  async balances(scope: TenantScope, walletIds?: readonly string[]): Promise<ReadonlyMap<string, bigint>> {
+  async balances(scope: TenantScope, walletIds?: readonly string[]): Promise<ReadonlyMap<string, WalletSums>> {
     const sums = tenantQuery(scope, this.entries, 'entry')
       .select('entry.walletId', 'walletId')
       .addSelect('SUM(entry.amount)', 'balance')
+      .addSelect('SUM(entry.amount) FILTER (WHERE entry.type = ANY(:capitalTypes))', 'capital')
+      .setParameter('capitalTypes', CAPITAL_TYPES)
       .groupBy('entry.walletId');
     if (walletIds !== undefined) sums.andWhere('entry.walletId = ANY(:walletIds)', { walletIds });
-    const rows = await sums.getRawMany<{ walletId: string; balance: string }>();
-    return new Map(rows.map(({ walletId, balance }) => [walletId, BigInt(balance)]));
+    const rows = await sums.getRawMany<{ walletId: string; balance: string; capital: string | null }>();
+    return new Map(
+      rows.map(({ walletId, balance, capital }) => [
+        walletId,
+        { walletId, balance: BigInt(balance), capital: capital === null ? null : BigInt(capital) },
+      ]),
+    );
   }
 }

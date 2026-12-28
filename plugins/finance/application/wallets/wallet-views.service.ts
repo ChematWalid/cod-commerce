@@ -1,31 +1,35 @@
 import type { TenantScope, WalletsView, WalletView } from '@cod/shared';
 import { NO_MONEY } from '../../domain/constants';
 import { WalletNotFoundError } from '../../domain/errors';
-import { totalsByCurrency } from '../../domain/wallets/totals';
+import { capitalByCurrency, type WalletSums } from '../../domain/wallets/totals';
 import type { Wallet } from '../../domain/wallets/wallet';
 import type { WalletDeskPorts } from './wallet-desk-ports';
 
 const nameOf = ({ id, name, currency, isDefault }: Wallet): WalletView => ({ id, name, currency, isDefault });
 
-const withBalance = (wallet: Wallet, balances: ReadonlyMap<string, bigint>): WalletView => ({
+const withBalance = (wallet: Wallet, balances: ReadonlyMap<string, WalletSums>): WalletView => ({
   ...nameOf(wallet),
   isArchived: wallet.archivedAt !== null,
-  balance: String(balances.get(wallet.id) ?? NO_MONEY),
+  balance: String(balances.get(wallet.id)?.balance ?? NO_MONEY),
 });
 
 export class WalletViews {
   constructor(private readonly ports: WalletDeskPorts) {}
 
   async all(tx: TenantScope, seesBalances: boolean): Promise<WalletsView> {
-    const { wallets, ledger, reads } = this.ports;
+    const { wallets, ledger } = this.ports;
     await wallets.ensureDefault(tx);
-    const all = await wallets.all(tx);
-    if (!seesBalances) return { wallets: all.filter(({ archivedAt }) => archivedAt === null).map(nameOf) };
+    if (!seesBalances) {
+      return { wallets: (await wallets.all(tx)).filter(({ archivedAt }) => archivedAt === null).map(nameOf) };
+    }
     const balances = await ledger.balances(tx);
-    const capital = totalsByCurrency(await reads.flows(tx, { types: ['capital-add', 'capital-reduce'] }), all);
+    const all = await wallets.all(tx);
     return {
       wallets: all.map((wallet) => withBalance(wallet, balances)),
-      capital: capital.map((total) => ({ currency: total.currency, amount: String(total.in - total.out) })),
+      capital: capitalByCurrency([...balances.values()], all).map(({ currency, amount }) => ({
+        currency,
+        amount: String(amount),
+      })),
     };
   }
 
