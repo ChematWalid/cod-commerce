@@ -1,20 +1,28 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { orderListQuerySchema } from '@cod/shared';
+import { RequestTenantScope, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { orderListQuerySchema, toBusinessId } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { RequestContextService } from '@vendure/core';
+import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CodOrderQueryService } from '../../application/cod-order-query.service';
 import { type CodOrderListPage, CodOrderStoreRefusedError } from '../../domain/cod-order-list';
 import type { CodOrderCaller } from '../../domain/cod-order-reach';
 import { asOperationContext, type OperationContext } from '../../domain/ports/operation-context.port';
+import { LIST_ALIAS, listFilterWhere } from '../../infrastructure/cod-order-list.filters';
+import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
+import { toRequestContext } from '../../infrastructure/request-context';
 import { TenancyStoreChannels } from '../../infrastructure/tenancy-store-channels.adapter';
 import {
   AGENT_X,
   CUSTOM_STATUS,
   type FilterSeed,
   filterSeedsOf,
+  holdsPackedGoods,
   listOrderOf,
   OFFER,
+  PACKED_PRODUCT,
+  PACKED_VARIANT,
+  packEveryLine,
   plantFilterSeed,
   PRODUCTS,
   VARIANTS,
@@ -80,6 +88,7 @@ describe('the filtered order list', () => {
     // B's rows repeat A's columns, so any filter leak would show.
     seedsB = filterSeedsOf(fixtures.b, 30_001, SEEDS_B);
     for (const seed of [...seedsA, ...seedsB]) await plantFilterSeed(server.app, seed);
+    await packEveryLine(server.app);
   }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -129,6 +138,8 @@ describe('the filtered order list', () => {
     ['wilayas, one unpadded', { wilayaCodes: '16,1' }, (s) => ['16', '01'].includes(s.wilayaCode)],
     ['a product, through its lines', { productId: PRODUCTS[1] }, (s) => s.productId === PRODUCTS[1]],
     ['a variant, through its lines', { variantId: VARIANTS[2] }, (s) => s.variantId === VARIANTS[2]],
+    ['a product, inside a pack', { productId: PACKED_PRODUCT }, holdsPackedGoods],
+    ['a variant, inside a pack', { variantId: PACKED_VARIANT }, holdsPackedGoods],
     ['the unassigned', { assignee: 'none' }, (s) => s.assigneeId === null],
     ['the caller as assignee', { assignee: 'me' }, (s) => s.assigneeId === AGENT_X],
     ['a delivery type', { deliveryType: 'stopdesk' }, (s) => s.deliveryType === 'stopdesk'],
@@ -149,6 +160,35 @@ describe('the filtered order list', () => {
     // Assert
     expect(ids.length).toBeGreaterThan(0);
     expect(ids).toEqual(expected(keep));
+  });
+
+  it.each([
+    ['product', { productId: PACKED_PRODUCT }, ['cod_order_item_product', 'cod_order_item_component_product']],
+    ['variant', { variantId: PACKED_VARIANT }, ['cod_order_item_variant', 'cod_order_item_component_variant']],
+  ])('finds the lines and the packs of a %s through their indexes', async (_name, filter, indexes) => {
+    // Arrange
+    const businessId = toBusinessId(fixtures.a.businessId);
+    const orders = server.app.get(TenantRepositoryFactory).for(CodOrderEntity);
+    const [sql, parameters] = tenantQuery(new RequestTenantScope(toRequestContext(ctx), businessId), orders, LIST_ALIAS)
+      .andWhere(listFilterWhere(filter, fixtures.a.businessId))
+      .getQueryAndParameters();
+    const runner = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+
+    // Act
+    await runner.query('ANALYZE cod_order, cod_order_item, cod_order_item_component');
+    await runner.startTransaction();
+    let plan: string;
+    try {
+      await runner.query('SET LOCAL enable_seqscan = off');
+      plan = JSON.stringify(await runner.query(`EXPLAIN ${sql}`, parameters));
+    } finally {
+      await runner.rollbackTransaction();
+      await runner.release();
+    }
+
+    // Assert
+    for (const index of indexes) expect(plan).toMatch(new RegExp(`\\b${index}\\b`));
+    expect(plan).not.toContain('Seq Scan');
   });
 
   it('ANDs fields and ORs the values of one field, through every page', async () => {

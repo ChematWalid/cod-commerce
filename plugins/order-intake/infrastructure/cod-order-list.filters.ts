@@ -70,13 +70,19 @@ const DUPLICATE_IDS_SQL = `SELECT own.id FROM cod_order own
   WHERE own."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND own.status = 'Pending'`;
 
 /**
- * The row has a line naming `:${parameter}` in `column`, read as the business's set of such orders (index-only on
- * `cod_order_item_product` / `_variant`) and hashed once: a correlated probe per row read the line index cold for
- * every order the newest-first walk passed (2.2 s p95 at 1 M orders, docs/evidence/P4.S2/explain).
+ * The row has a line, or a product packed in one, naming `:${parameter}` in `column`, read as the business's set of
+ * such orders (`cod_order_item_product` / `_variant` and their `_component` twins) and hashed once: a correlated probe
+ * per row read the line index cold for every order the newest-first walk passed (2.2 s p95 at 1 M orders,
+ * docs/evidence/P4.S2/explain).
  */
-const lineWith = (column: 'productId' | 'variantId', parameter: string): string => `${o}.id IN (
+const goodsWith = (column: 'productId' | 'variantId', parameter: string): string => `${o}.id IN (
   SELECT line."codOrderId" FROM cod_order_item line
-  WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter})`;
+  WHERE line."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND line."${column}" = :${parameter}
+  UNION ALL
+  SELECT pack."codOrderId" FROM cod_order_item_component packed
+  JOIN cod_order_item pack ON pack."businessId" = packed."businessId" AND pack."storeId" = packed."storeId"
+    AND pack.id = packed."itemId"
+  WHERE packed."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND packed."${column}" = :${parameter})`;
 
 /*
  * A clause applies only when the filter names its field. Parameter names never reuse the scope's (`assigneeId`,
@@ -132,11 +138,11 @@ function rowClauses(filter: CodOrderListFilter): Clause[] {
 function offerClauses(filter: CodOrderListFilter, businessId: string): Clause[] {
   const clauses: (Clause | false)[] = [
     filter.productId !== undefined && [
-      lineWith('productId', 'lineProductId'),
+      goodsWith('productId', 'lineProductId'),
       { lineProductId: filter.productId, [SET_BUSINESS_PARAMETER]: businessId },
     ],
     filter.variantId !== undefined && [
-      lineWith('variantId', 'lineVariantId'),
+      goodsWith('variantId', 'lineVariantId'),
       { lineVariantId: filter.variantId, [SET_BUSINESS_PARAMETER]: businessId },
     ],
     filter.isDuplicate === true && [`${o}.id IN (${DUPLICATE_IDS_SQL})`, { [SET_BUSINESS_PARAMETER]: businessId }],
