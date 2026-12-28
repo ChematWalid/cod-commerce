@@ -8,8 +8,8 @@ export interface MatrixPart {
 }
 
 /** The command of shard `shard` of a package that has its own matrix parts. */
-export const shardedCommand = (name: string, shard: number): string =>
-  `pnpm exec turbo run test:integration --filter=${name} -- --shard=${String(shard)}/2`;
+export const shardedCommand = (name: string, shard: number, shards = 2): string =>
+  `pnpm exec turbo run test:integration --filter=${name} -- --shard=${String(shard)}/${String(shards)}`;
 
 /** The command of a package that runs its whole integration suite in one part of its own. */
 export const unshardedCommand = (name: string): string => `pnpm exec turbo run test:integration --filter=${name}`;
@@ -163,8 +163,9 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
   { part: 'order-intake-1', command: shardedCommand(ORDER_INTAKE, 1) },
   { part: 'order-intake-2', command: shardedCommand(ORDER_INTAKE, 2) },
-  { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1) },
-  { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
+  { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1, 3) },
+  { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2, 3) },
+  { part: 'order-ops-3', command: shardedCommand(ORDER_OPS, 3, 3) },
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
@@ -200,14 +201,19 @@ const inFileSplitParts = (commands: readonly string[], name: string): boolean =>
   return [fileGroupCommand(name, files), restOfSuiteCommand(name, files)].every((part) => commands.includes(part));
 };
 
+const inEveryShard = (commands: readonly string[], name: string, shards: number): boolean =>
+  Array.from({ length: shards }, (_, index) => shardedCommand(name, index + 1, shards)).every((shard) =>
+    commands.includes(shard),
+  );
+
 /**
- * True when `commands` give `name` a part outside `others`: an unsharded one (alone or grouped), both shards, or both
+ * True when `commands` give `name` a part outside `others`: an unsharded one (alone or grouped), every shard, or both
  * halves of its file split.
  */
 export const hasOwnPart = (commands: readonly string[], name: string): boolean =>
   inUnshardedPart(commands, name) ||
   inFileSplitParts(commands, name) ||
-  [shardedCommand(name, 1), shardedCommand(name, 2)].every((shard) => commands.includes(shard));
+  [2, 3].some((shards) => inEveryShard(commands, name, shards));
 
 /** The name of every workspace package with an integration suite. */
 export function integrationPackages(repoRoot: string): string[] {

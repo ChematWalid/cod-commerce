@@ -59,15 +59,18 @@ const storefrontOptionGroupSchema = z.object({
   options: z.array(z.object({ code: z.string().min(1), name: z.string().min(1) })),
 });
 
-const storefrontVariantSchema = z.object({
-  id: storefrontIdSchema,
-  sku: z.string(),
-  price: moneySchema,
-  oldPrice: moneySchema.nullable(),
-  optionCodes: z.array(z.string().min(1)),
-  imagePath: z.string().min(1).nullable(),
-  soldOut: z.boolean(),
-});
+const storefrontVariantSchema = z
+  .object({
+    id: storefrontIdSchema,
+    sku: z.string(),
+    price: moneySchema,
+    oldPrice: moneySchema.nullable(),
+    optionCodes: z.array(z.string().min(1)),
+    imagePath: z.string().min(1).nullable(),
+    soldOut: z.boolean(),
+    orderable: z.boolean().optional(),
+  })
+  .transform((variant) => ({ ...variant, orderable: variant.orderable ?? !variant.soldOut }));
 
 /** A product page: only visible variants and the option values they use (#246). */
 export const storefrontProductSchema = z.object({

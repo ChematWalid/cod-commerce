@@ -7,7 +7,12 @@ import type {
   SlugLookup,
   VisibilityCriteria,
 } from '../../domain/ports/product-catalog.port';
-import type { ProductIdPage, ProductLookupPort, SkuCandidate } from '../../domain/ports/product-lookup.port';
+import type {
+  ProductIdPage,
+  ProductLookupPort,
+  SkuCandidate,
+  ProductWalk,
+} from '../../domain/ports/product-lookup.port';
 import type {
   OptionGroupRecord,
   ProductDraft,
@@ -24,6 +29,7 @@ import {
   type OptionGroupSpec,
 } from '../../domain/variant-matrix';
 import { merchantSlug, normalisedSlug } from '../../infrastructure/stored-slug';
+import type { StoreScope } from '../../domain/store-scope';
 import { T0 } from '../support/builders';
 
 /** The store a fake context stands for: tests build contexts with {@link storeContext}. */
@@ -52,6 +58,7 @@ export class InMemoryProductCatalog implements ProductCatalogPort, ProductLookup
   readonly collections = new Map<string, Set<string>>();
   /** Lock, read and write calls in order (`lock:<id>`, `findOne:<id>`, …), so a test sees what came first. */
   readonly calls: string[] = [];
+  isSoldOut: (scope: StoreScope, record: ProductRecord) => boolean = () => false;
   private nextId = 900_001;
 
   private newId(): CoreId {
@@ -146,16 +153,19 @@ export class InMemoryProductCatalog implements ProductCatalogPort, ProductLookup
     return Promise.resolve(this.live(ctx, id)?.record);
   }
 
+  private isAsked(record: ProductRecord, { soldOut }: Partial<ProductCriteria>): boolean {
+    return soldOut === undefined || this.isSoldOut(soldOut.scope, record) === soldOut.is;
+  }
+
   private matching(ctx: OperationContext, criteria: ProductCriteria): ProductRecord[] {
     const allowed = criteria.productIds === undefined ? undefined : new Set<string>(criteria.productIds);
-    const excluded = new Set<string>(criteria.excludedProductIds ?? []);
     const byIdAscending = (left: ProductRecord, right: ProductRecord) => Number(left.id) - Number(right.id);
     const newestFirst = (left: ProductRecord, right: ProductRecord) =>
       right.createdAt.getTime() - left.createdAt.getTime();
     return this.stored
       .filter((row) => row.storeId === storeOf(ctx) && !row.deleted)
       .map((row) => row.record)
-      .filter((record) => (allowed === undefined || allowed.has(record.id)) && !excluded.has(record.id))
+      .filter((record) => (allowed === undefined || allowed.has(record.id)) && this.isAsked(record, criteria))
       .filter((record) => criteria.status === undefined || record.status === criteria.status)
       .filter((record) => criteria.statuses === undefined || criteria.statuses.includes(record.status))
       .filter((record) => criteria.brandId === undefined || record.brandId === criteria.brandId)
@@ -174,14 +184,19 @@ export class InMemoryProductCatalog implements ProductCatalogPort, ProductLookup
     ids: readonly CoreId[],
   ): Promise<readonly CoreId[]> {
     this.calls.push('visibleIdsAmong');
-    const excluded = new Set<string>(criteria.excludedProductIds ?? []);
     const visible = new Set<string>(
       this.stored
-        .filter((row) => row.storeId === storeOf(ctx) && !row.deleted && !excluded.has(row.record.id))
+        .filter((row) => row.storeId === storeOf(ctx) && !row.deleted && this.isAsked(row.record, criteria))
         .filter((row) => criteria.statuses === undefined || criteria.statuses.includes(row.record.status))
         .map((row) => row.record.id),
     );
     return Promise.resolve(ids.filter((id) => visible.has(id)));
+  }
+
+  listIdsAfter(ctx: OperationContext, { after, take, ...criteria }: ProductWalk): Promise<readonly CoreId[]> {
+    const ids = this.matching(ctx, { ...criteria, skip: 0, take }).map(({ id }) => id);
+    const later = ids.filter((id) => after === undefined || Number(id) > Number(after));
+    return Promise.resolve(later.sort((left, right) => Number(left) - Number(right)).slice(0, take));
   }
 
   listIds(ctx: OperationContext, criteria: ProductCriteria): Promise<ProductIdPage> {

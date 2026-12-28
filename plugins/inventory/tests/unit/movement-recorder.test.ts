@@ -21,9 +21,10 @@ interface World {
   readonly inTransaction?: boolean;
   readonly hasItem?: boolean;
   readonly isCounted?: boolean;
+  readonly sellable?: number;
 }
 
-function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }: World = {}) {
+function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, sellable = 5 }: World = {}) {
   const writes: unknown[] = [];
   const recorder = new MovementRecorder({
     items: {
@@ -37,6 +38,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }
       variantOf: () => Promise.resolve({ productId: '8', isCounted }),
       change: (_scope, variantId, change) => {
         writes.push(['shelf', variantId, change]);
+        return Promise.resolve({ before: sellable, after: sellable + change });
+      },
+    },
+    storefront: {
+      changed: (_scope, storeId, productId) => {
+        writes.push(['told', storeId, productId]);
         return Promise.resolve();
       },
     },
@@ -78,6 +85,20 @@ describe('recording a stock movement', () => {
       ['event', movement],
       ['signal', movement],
     ]);
+  });
+
+  it.each([
+    ['the last units leave', 3, { direction: 'out', reason: 'theft_or_loss' }, 1],
+    ['units come to an empty shelf', 0, {}, 1],
+    ['some are left', 4, { direction: 'out', reason: 'theft_or_loss' }, 0],
+    ['open orders still hold them all', -3, {}, 0],
+  ] as const)('tells the storefront only when the answer changes: %s', async (_case, sellable, change, times) => {
+    const { recorder, writes } = recorderOver({ sellable });
+
+    await recorder.record(scope, { ...received, ...change });
+
+    const told = writes.filter((write) => (write as unknown[])[0] === 'told');
+    expect(told).toEqual(Array.from({ length: times }, () => ['told', '5', '8']));
   });
 
   it('changes the damaged units and not the shelf', async () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CartPage, type CartPageLabels } from '../../src/cart/cart-page';
 import { ErrorSummary } from '../../src/checkout/error-summary';
 import type { CheckoutErrorKey } from '../../src/checkout/form-state';
+import { lineProblemTextsOf } from '../../src/i18n/line-problem-texts';
 import { shownOf } from '../../src/checkout/turnstile-frame';
 
 const CART_LABELS: CartPageLabels = {
@@ -14,6 +15,7 @@ const CART_LABELS: CartPageLabels = {
   quantity: 'Quantity',
   increase: 'More',
   decrease: 'Less',
+  lineProblems: lineProblemTextsOf('en'),
 };
 
 describe('empty cart', () => {

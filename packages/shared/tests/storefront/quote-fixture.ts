@@ -40,6 +40,6 @@ export function quoteFixture(): Quote {
     expiresAt: '2026-11-27T10:15:00.000Z',
     available: true,
     orderPricingMode: 'quote',
-    unavailableVariantIds: [],
+    lineProblems: [],
   };
 }

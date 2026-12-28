@@ -44,6 +44,15 @@ describe('adding stock', () => {
     ]);
   });
 
+  it('tells the storefront of a start, whatever is left', async () => {
+    const variantId = world.variant('42');
+    world.heldByOrders.set(variantId, 9);
+
+    await world.add({ variantId, quantity: 5 });
+
+    expect(world.changedProducts).toEqual(['142']);
+  });
+
   it('starts counting at 0', async () => {
     await world.add({ variantId: world.variant('42'), quantity: 0 });
 

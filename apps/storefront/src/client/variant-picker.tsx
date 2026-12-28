@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { LineDisplay } from '../cart/line-display';
-import { COD_FORM_ID } from '../checkout/constants';
 import { addToCart, browserCartStorage } from './cart-store';
+import { goToOrderForm } from './order-form-focus';
 import { publishSelection } from './product-selection';
 import { Quantity, type QuantityLabels } from './quantity';
 import {
@@ -46,10 +46,12 @@ const PICKER_IMAGE_SIZE = 500;
 interface OptionGroupProps {
   readonly group: OptionGroupChoice;
   readonly selected: string | undefined;
+  readonly isSoldOut: (optionCode: string) => boolean;
+  readonly soldOutLabel: string;
   readonly onSelect: (optionCode: string) => void;
 }
 
-function OptionGroup({ group, selected, onSelect }: OptionGroupProps): ReactNode {
+function OptionGroup({ group, selected, isSoldOut, soldOutLabel, onSelect }: OptionGroupProps): ReactNode {
   return (
     <fieldset className="option-group">
       <legend>{group.label}</legend>
@@ -63,6 +65,7 @@ function OptionGroup({ group, selected, onSelect }: OptionGroupProps): ReactNode
           }}
         >
           {option.name}
+          {isSoldOut(option.code) ? <span className="option-sold-out"> {soldOutLabel}</span> : null}
         </button>
       ))}
     </fieldset>
@@ -93,12 +96,23 @@ function VariantPrice({ variant }: { variant: VariantChoice | undefined }): Reac
   );
 }
 
-/** Scrolls to the page's COD form and puts the cursor in its first field; a page without the form is left as is. */
-function goToOrderForm(): void {
-  const form = document.getElementById(COD_FORM_ID);
-  if (form === null) return;
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  form.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
+interface OrderButtonsProps {
+  readonly labels: VariantPickerLabels;
+  readonly isOrderable: boolean;
+  readonly onAdd: () => void;
+}
+
+function OrderButtons({ labels, isOrderable, onAdd }: OrderButtonsProps): ReactNode {
+  return (
+    <>
+      <button type="button" className="button" onClick={onAdd} disabled={!isOrderable}>
+        {labels.addToCart}
+      </button>
+      <button type="button" className="button buy-now" onClick={goToOrderForm} disabled={!isOrderable}>
+        {labels.buyNow}
+      </button>
+    </>
+  );
 }
 
 /**
@@ -130,6 +144,8 @@ export function VariantPicker(props: VariantPickerProps): ReactNode {
           key={group.code}
           group={group}
           selected={selection[group.code]}
+          isSoldOut={(code) => variantOf(variants, withOption(selection, group.code, code))?.soldOut === true}
+          soldOutLabel={labels.soldOut}
           onSelect={(code) => {
             setSelection(withOption(selection, group.code, code));
           }}
@@ -137,12 +153,7 @@ export function VariantPicker(props: VariantPickerProps): ReactNode {
       ))}
       {variant?.soldOut === true ? <p className="sold-out-badge">{labels.soldOut}</p> : null}
       <Quantity value={quantity} onChange={setQuantity} labels={labels} />
-      <button type="button" className="button" onClick={add} disabled={variant === undefined || variant.soldOut}>
-        {labels.addToCart}
-      </button>
-      <button type="button" className="button buy-now" onClick={goToOrderForm} disabled={variant === undefined}>
-        {labels.buyNow}
-      </button>
+      <OrderButtons labels={labels} isOrderable={variant?.orderable === true} onAdd={add} />
     </div>
   );
 }

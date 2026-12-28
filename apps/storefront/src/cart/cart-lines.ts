@@ -1,4 +1,4 @@
-import type { PublicQuote } from '@cod/shared';
+import type { LineProblemReason, PublicQuote } from '@cod/shared';
 import type { CartLine } from '../client/cart-store';
 import { isolated } from '../i18n/bidi';
 import { DISPLAY_NAME_SEPARATOR } from './constants';
@@ -13,6 +13,7 @@ export interface CartLineView {
   readonly image: string | null;
   /** The quote line's `totalPrice`; none before a quote or when the quote does not price this variant. */
   readonly totalPrice: number | null;
+  readonly problems: readonly LineProblemReason[];
 }
 
 type QuoteLine = PublicQuote['lines'][number];
@@ -23,6 +24,10 @@ function boughtLineOf(quote: PublicQuote | null, variantId: string): QuoteLine |
     (line) => line.variantId === variantId && line.giftOf === undefined && line.addonOf === undefined,
   );
 }
+
+const problemsOf = (quote: PublicQuote | null, variantId: string): LineProblemReason[] => [
+  ...new Set(quote?.lineProblems.filter((problem) => problem.variantId === variantId).map(({ reason }) => reason)),
+];
 
 /**
  * The cart lines with what the page shows for each. Every price is a quote field, read by variant id (ADR 0017); a
@@ -40,6 +45,7 @@ export function cartLineViews(
     variantLabel: display?.variantLabel ?? '',
     image: display?.image ?? null,
     totalPrice: boughtLineOf(quote, variantId)?.totalPrice ?? null,
+    problems: problemsOf(quote, variantId),
   }));
 }
 

@@ -5,7 +5,6 @@ import type { CoreId } from '../../domain/core-id';
 import type { OperationContext } from '../../domain/ports/operation-context';
 import type { ActiveStore } from '../../domain/ports/store-settings.port';
 import { CollectionMembershipRegistry } from '../../infrastructure/collection-membership-registry';
-import { SettingsFlagSoldOutSource } from '../../infrastructure/settings-flag-sold-out.source';
 import type { StoreScope } from '../../domain/store-scope';
 import { newId, T0 } from '../support/builders';
 import { InMemoryBrandRepository } from './in-memory-brand-repository';
@@ -18,6 +17,7 @@ import { InMemoryProductCatalog, storeContext } from './in-memory-product-catalo
 const storeOf = (ctx: OperationContext): string => (ctx as unknown as { storeId: string }).storeId;
 import { InMemoryProductCollectionRepository } from './in-memory-product-collection-repository';
 import { InMemoryProductSettingsRepository } from './in-memory-product-settings-repository';
+import { InMemorySaleStates } from './in-memory-sale-states';
 import { InMemoryTagRepository } from './in-memory-tag-repository';
 
 /** One `product.changed` event a use case published. */
@@ -34,6 +34,7 @@ export class ProductWorld {
   readonly tags = new InMemoryTagRepository();
   readonly highlights = new InMemoryHighlightRepository();
   readonly settings = new InMemoryProductSettingsRepository();
+  readonly saleStates = new InMemorySaleStates(this.products, this.settings);
   readonly soldPastStock: CoreId[] = [];
   readonly media = new InMemoryMediaRepository();
   readonly storage = new InMemoryMediaStorage();
@@ -118,7 +119,7 @@ export class ProductWorld {
       },
     },
     orderManagers: this.orderManagerChecks,
-    soldOut: new SettingsFlagSoldOutSource(this.settings),
+    saleStates: this.saleStates,
     stores: {
       activeStoreOf: (ctx) => Promise.resolve(this.activeStores.get(storeOf(ctx))),
       isChannelOf: (ctx, scope) => Promise.resolve(storeOf(ctx) === scope.storeId),

@@ -13,9 +13,11 @@ export interface NewParcelEnd {
   readonly stageBefore: TrackingStatus;
 }
 
+export type RecordedEnd = Pick<NewParcelEnd, 'source'> & { readonly id: string };
+
 export interface ParcelEnds {
   record(scope: TenantScope, end: NewParcelEnd): Promise<string>;
-  presentOf(scope: TenantScope, parcelId: string): Promise<Pick<NewParcelEnd, 'source'> | null>;
+  presentOf(scope: TenantScope, parcelId: string): Promise<RecordedEnd | null>;
 }
 
 export interface HeardOfParcel {

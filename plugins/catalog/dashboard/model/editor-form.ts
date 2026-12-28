@@ -17,6 +17,7 @@ export interface VariantDraft {
   readonly price: string;
   readonly isHidden: boolean;
   readonly featuredAssetId: string | null;
+  readonly soldOut: boolean;
 }
 
 /** The merchant-only settings as the settings card edits them (AC5). */
@@ -30,6 +31,11 @@ export interface SettingsDraft {
   readonly quantityMin: string;
   readonly quantityStep: string;
   readonly orderManagerIds: readonly string[];
+}
+
+export interface StockVerdict {
+  readonly isCounted: boolean;
+  readonly soldOut: boolean;
 }
 
 /** Everything the editor edits. Text and numbers are kept as typed (`''` is "none") and parsed on save. */
@@ -60,6 +66,7 @@ export interface EditorForm {
   readonly options: OptionsDraft;
   readonly variants: readonly VariantDraft[];
   readonly settings: SettingsDraft;
+  readonly stock: StockVerdict;
 }
 
 export type EditorField = keyof EditorForm;
@@ -114,6 +121,7 @@ export const emptyEditorForm = (): EditorForm => ({
   options: [],
   variants: [],
   settings: DEFAULT_SETTINGS,
+  stock: { isCounted: false, soldOut: false },
 });
 
 const variantDraftOf = (variant: CatalogVariantDto): VariantDraft => ({
@@ -123,6 +131,7 @@ const variantDraftOf = (variant: CatalogVariantDto): VariantDraft => ({
   price: String(variant.price),
   isHidden: variant.isHidden,
   featuredAssetId: variant.featuredAsset?.id ?? null,
+  soldOut: variant.soldOut,
 });
 
 const settingsDraftOf = ({ settings }: CatalogProductDto): SettingsDraft => ({
@@ -164,6 +173,7 @@ export const editorFormOf = (product: CatalogProductDto): EditorForm => ({
   options: product.optionGroups.map((group) => ({ name: group.name, values: group.values.map(({ name }) => name) })),
   variants: product.variants.map(variantDraftOf),
   settings: settingsDraftOf(product),
+  stock: { isCounted: product.countedFromStock, soldOut: product.soldOut },
 });
 
 /** Number fields of the product: money must be typed, sizes may be empty. */

@@ -1,4 +1,4 @@
-import { isGraphQlErrorResult, OrderService } from '@vendure/core';
+import { isGraphQlErrorResult, OrderService, TransactionalConnection } from '@vendure/core';
 import { expect, vi } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
@@ -24,7 +24,9 @@ export function byHandKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit
   }
 
   async function cancelOrder({ orderId }: ConfirmedOrder): Promise<void> {
-    const result = await suite.app.get(OrderService).cancelOrder(await adminContext(), { orderId });
+    const result = await suite.app
+      .get(TransactionalConnection)
+      .withTransaction(await adminContext(), (tx) => suite.app.get(OrderService).cancelOrder(tx, { orderId }));
     if (isGraphQlErrorResult(result)) throw new Error(JSON.stringify(result));
   }
 
