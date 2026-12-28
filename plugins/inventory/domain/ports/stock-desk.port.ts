@@ -55,6 +55,10 @@ export interface StockItemBook {
   ): Promise<void>;
 }
 
+export interface VariantPlaces {
+  forget(caller: StockCaller, variantId: string): Promise<void>;
+}
+
 export interface StockActivity {
   readonly action: ActivityAction;
   readonly variant: StockVariant;
@@ -92,6 +96,7 @@ export interface StockDeskPorts {
   readonly products: StockProducts;
   readonly shelf: CountedShelf;
   readonly items: StockItemBook & Pick<StockItems, 'counted'>;
+  readonly places: VariantPlaces;
   readonly activity: StockActivityLog;
   readonly shipments: OpenShipments;
   readonly visibleOrders: VisibleOrders;

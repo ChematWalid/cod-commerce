@@ -116,6 +116,16 @@ describe('adjusting stock', () => {
     expect(world.activities.at(-1)).toMatchObject({ action: A.STOCK_ADJUSTED, reason: 'stock_count' });
   });
 
+  it('forgets where the units of a stopped product were, under its stock lock, and of no other', async () => {
+    world.unitsElsewhere.set(variantId, 10).set('43', 4);
+    world.calls.length = 0;
+
+    await world.stop(itemId);
+
+    expect([...world.unitsElsewhere]).toEqual([['43', 4]]);
+    expect(world.calls).toEqual([`stock ${variantId}`, `forget places of ${variantId}`]);
+  });
+
   it('tells the storefront of a stop, which no movement does', async () => {
     world.changedProducts.length = 0;
 

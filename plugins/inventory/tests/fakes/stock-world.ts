@@ -32,6 +32,7 @@ export class StockWorld {
   readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
+  readonly unitsElsewhere = new Map<string, number>();
   readonly heldByOrders = new Map<string, number>();
   readonly requests = new Map<string, string>();
   readonly visibleOrderIds = new Set<string>();
@@ -161,6 +162,13 @@ export class StockWorld {
         },
         counted: (_scope, { variantId }, bucket) => {
           this.counted.push(`${variantId} ${bucket}`);
+          return Promise.resolve();
+        },
+      },
+      places: {
+        forget: (_caller, variantId) => {
+          this.calls.push(`forget places of ${variantId}`);
+          this.unitsElsewhere.delete(variantId);
           return Promise.resolve();
         },
       },

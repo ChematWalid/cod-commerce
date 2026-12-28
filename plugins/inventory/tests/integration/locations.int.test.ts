@@ -32,10 +32,15 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
     (await locationsOf(business)).filter(({ isDefault }) => isDefault).map(({ id }) => id);
   const put = (variantId: string, locationId: string, units: number): Promise<void> =>
     inTransaction(a(), (scope) => book().change({ scope, storeId: storeOf(a()).id }, variantId, locationId, units));
-  const aCountedProduct = async (title: string, quantity = 10): Promise<string> => {
+  const aCountedItem = async (title: string, quantity = 10) => {
     const { variantId } = await stock.productOf(title);
-    await stock.counted({ variantId, quantity });
-    return variantId;
+    const { id: itemId } = await stock.counted({ variantId, quantity });
+    return { variantId, itemId };
+  };
+  const aCountedProduct = async (title: string): Promise<string> => (await aCountedItem(title)).variantId;
+  const placesOf = async (variantId: string) => {
+    const scope = await kit.api().scopeOf(a());
+    return (await book().atPlace({ scope, storeId: storeOf(a()).id }, [variantId])).get(variantId);
   };
 
   const inTurn = async (requests: readonly (() => Promise<unknown>)[]): Promise<PromiseSettledResult<unknown>[]> => {
@@ -181,16 +186,26 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
       const [variantId, depot] = [await aCountedProduct('Split'), await stock.located()];
       await put(variantId, depot, 4);
       await put(variantId, depot, 2);
-      const scope = await kit.api().scopeOf(a());
 
-      const places = await book().atPlace({ scope, storeId: storeOf(a()).id }, [variantId]);
-
-      expect(places.get(variantId)).toEqual(
+      expect(await placesOf(variantId)).toEqual(
         new Map([
           [await restOf(a()), 4],
           [depot, 6],
         ]),
       );
+    });
+
+    it('are forgotten when counting stops, so a new count is all at the rest location', async () => {
+      const [{ variantId, itemId }, depot] = [await aCountedItem('Stopped'), await stock.located()];
+      const other = await aCountedProduct('Still counted');
+      await put(variantId, depot, 10);
+      await put(other, depot, 4);
+
+      expect((await stock.stop(itemId)).status).toBe(204);
+      await stock.counted({ variantId, quantity: 3 });
+
+      expect(await placesOf(variantId)).toEqual(new Map([[await restOf(a()), 3]]));
+      expect((await placesOf(other))?.get(depot)).toBe(4);
     });
 
     it.each(['the units', 'the close'] as const)('and a close take turns, %s first', async (first) => {

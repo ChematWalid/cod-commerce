@@ -8,10 +8,11 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { StoreScope, UnitsAt, UnitsElsewhere } from '../../domain/ports/locations.port';
+import type { VariantPlaces } from '../../domain/ports/stock-desk.port';
 import { InventoryElsewhereEntity } from './inventory-elsewhere.entity';
 
 @Injectable()
-export class UnitsElsewhereRepository implements UnitsElsewhere {
+export class UnitsElsewhereRepository implements UnitsElsewhere, VariantPlaces {
   private readonly rows: TenantRepository<InventoryElsewhereEntity>;
 
   constructor(
@@ -49,5 +50,9 @@ export class UnitsElsewhereRepository implements UnitsElsewhere {
     }
     const changed = await this.rows.update(scope, at, { quantity });
     if (changed === 0) await this.rows.insert(scope, { ...at, id: this.ids.next(), quantity });
+  }
+
+  async forget({ scope, storeId }: StoreScope, variantId: string): Promise<void> {
+    await this.rows.delete(scope, { storeId, variantId });
   }
 }
