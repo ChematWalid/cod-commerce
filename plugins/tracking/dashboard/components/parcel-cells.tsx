@@ -1,11 +1,11 @@
-import { CopyIcon, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { CopyIcon, LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { formatDzdAmount, type TrackingRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
 import { PAYOUT_LABEL_IDS } from '../model/statuses';
-import { StatusBadge, TapButton, When } from './atoms';
+import { StatusBadge, When } from './atoms';
 
 export interface CellProps {
   readonly row: TrackingRow;

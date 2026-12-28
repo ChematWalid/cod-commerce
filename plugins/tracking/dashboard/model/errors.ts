@@ -66,8 +66,12 @@ export const isNotFound = (error: unknown): boolean =>
 const isOverBudget = (error: unknown): boolean =>
   error instanceof TrackingApiError && error.status === TOO_MANY_STATUS && error.code === undefined;
 
-/** The sentence for a failed request: forbidden, over the hourly budget, its code's own, or a generic one. */
+export const isUnknownOutcome = (error: unknown): boolean => error instanceof Error && error.name === 'TimeoutError';
+
+export const mayHaveSaved = (error: unknown): boolean => error === null || isUnknownOutcome(error);
+
 export function errorMessageIdOf(error: unknown): string {
+  if (isUnknownOutcome(error)) return 'tracking.error-unknown-outcome';
   if (isForbidden(error)) return 'tracking.error-forbidden';
   if (isOverBudget(error)) return 'tracking.error-label-budget';
   return codeMessageIdOf(error instanceof TrackingApiError ? error.code : undefined);
