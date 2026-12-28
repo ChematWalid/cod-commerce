@@ -57,7 +57,7 @@ export const RESTORE_STATUS = 'pending';
 
 /** One change of an order's state a row asks for. */
 export type OrderActionJob =
-  | { readonly kind: 'confirm' }
+  | { readonly kind: 'confirm'; readonly hasSeenWarnings: boolean }
   | { readonly kind: 'cancel'; readonly cancelReasonId?: string; readonly note?: string }
   | { readonly kind: 'schedule'; readonly scheduleDate: string }
   | { readonly kind: 'merge' }

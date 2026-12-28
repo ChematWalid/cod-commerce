@@ -88,6 +88,7 @@ export const ORDER_OPS_ERROR_CODES = {
   CLIENT_HISTORY_REFUSED: 'order-ops.client-history-refused',
   /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */
   LIST_STORE_REFUSED: 'order-ops.list-store-refused',
+  LIST_STOCK_REFUSED: 'order-ops.list-stock-refused',
   /** The orders list was given an `after` or `before` it never issued (400). */
   LIST_CURSOR_INVALID: 'order-ops.list-cursor-invalid',
   /** The orders list was given a filter it cannot apply, such as `assignee=me` with no administrator (400). */

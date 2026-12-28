@@ -29,6 +29,7 @@ export const CUSTOM_FIELD_DEFINITIONS_QUERY_KEY = ['order-ops', 'custom-field-de
 export const RETURNABLE_QUERY_KEY = ['order-ops', 'returnable'] as const;
 export const EXCHANGE_PREFILL_QUERY_KEY = ['order-ops', 'exchange-prefill'] as const;
 export const EXCHANGE_RETURN_QUERY_KEY = ['order-ops', 'exchange-return'] as const;
+export const ORDER_STOCK_QUERY_KEY = ['order-ops', 'order-stock'] as const;
 /** Every read of one order: a write refetches them all. The exchange prefill is not one: it backs an open form. */
 export const ORDER_QUERY_KEYS = [
   ORDER_DETAIL_QUERY_KEY,
@@ -37,6 +38,7 @@ export const ORDER_QUERY_KEYS = [
   CLIENT_HISTORY_QUERY_KEY,
   ORDER_OFFER_OPTIONS_QUERY_KEY,
   RETURNABLE_QUERY_KEY,
+  ORDER_STOCK_QUERY_KEY,
 ] as const;
 
 /** The returns page (the returns plugin's), opened on one return with `?returnId=`. */
@@ -49,6 +51,7 @@ export const ORDER_DISPATCH_TEST_ID = 'order-ops-detail-dispatch';
 export const ORDER_CONFIRM_TEST_ID = 'order-detail-confirm';
 export const ORDER_MORE_ACTIONS_TEST_ID = 'order-detail-more-actions';
 export const ORDER_ITEMS_TEST_ID = 'order-detail-items-table';
+export const LINE_STOCK_TEST_ID = 'order-detail-line-stock';
 export const ORDER_TIMELINE_TEST_ID = 'order-detail-timeline-list';
 export const ORDER_COMMENT_INPUT_TEST_ID = 'order-detail-comment-input';
 export const ORDER_BUYER_TEST_ID = 'order-detail-buyer-card';

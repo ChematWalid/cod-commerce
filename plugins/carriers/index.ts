@@ -40,7 +40,6 @@ export {
   ParcelActionHandlers,
 } from './application/parcel-action-handlers';
 export type { ParcelActionEnd, ParcelActionOutcomes } from './domain/parcel-action';
-// The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
 export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
 export { DISPATCH_ORIGINS_REGISTRAR, type DispatchOriginsRegistrar } from './application/dispatch-origins.registry';
 export type {

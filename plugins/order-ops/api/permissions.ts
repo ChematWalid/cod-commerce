@@ -26,6 +26,8 @@ export const ORDER_OPS_PERMISSIONS = {
   membersView: 'team.members.view',
   /** The detail lists Dispatch; the carriers endpoints check it (P5.S1). */
   dispatch: 'orders.dispatch',
+  stockWarnings: 'orders.stock-warnings.view',
+  stockView: 'inventory.stock.view',
   /** The detail lists Exchange; the returns endpoints check it (P5.S3, D5308). */
   returnsCreate: 'orders.returns.create',
 } as const satisfies Record<string, PermissionKey>;

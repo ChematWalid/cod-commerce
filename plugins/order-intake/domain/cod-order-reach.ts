@@ -1,4 +1,4 @@
-import { type CodOrderListScope, CodOrderStoreRefusedError } from './cod-order-list';
+import { type CodOrderListScope, CodOrderStoreRefusedError, StockWarningsRefusedError } from './cod-order-list';
 
 /*
  * Which `cod_order` rows a merchant may list (D3419, D3446). Roles are granted per store set, so both the gate
@@ -21,8 +21,22 @@ export interface CodOrderCaller {
   readonly viewChannelIds: readonly string[];
   /** The channels on which the caller holds `orders.view-all`. */
   readonly viewAllChannelIds: readonly string[];
+  readonly stockWarningChannelIds?: readonly string[];
   /** The caller's Vendure administrator id, the identity `assignee_id` names (D3445); absent, no row is assigned. */
   readonly administratorId?: string;
+}
+
+/** The caller limited to the stores where they may see which orders are short on stock. @throws {@link StockWarningsRefusedError} without one, or for a named store without it. */
+export function seeingStockWarnings(
+  caller: CodOrderCaller,
+  stores: readonly CodOrderStoreChannel[],
+  storeIds: readonly string[] = [],
+): CodOrderCaller {
+  const viewChannelIds = caller.viewChannelIds.filter((id) => caller.stockWarningChannelIds?.includes(id) ?? false);
+  const isUnseen = ({ storeId, channelId }: CodOrderStoreChannel): boolean =>
+    storeIds.includes(storeId) && !viewChannelIds.includes(channelId);
+  if (viewChannelIds.length === 0 || stores.some(isUnseen)) throw new StockWarningsRefusedError();
+  return { ...caller, viewChannelIds };
 }
 
 /** How much of one store the caller sees: every row, only the rows assigned to them, or nothing. */

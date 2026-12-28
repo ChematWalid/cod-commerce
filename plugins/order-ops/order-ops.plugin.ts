@@ -57,6 +57,8 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { OrderStockController } from './api/stock/order-stock.controller';
+import { OrderStocks } from './api/stock/order-stocks';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
@@ -115,6 +117,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ClientHistoryController,
   UpsellController,
   OrderDetailController,
+  OrderStockController,
   OrderBulkController,
 ];
 
@@ -161,6 +164,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...CLIENT_HISTORY_PROVIDERS,
     ...DETAIL_PROVIDERS,
     OrderDetails,
+    OrderStocks,
     ...UPSELL_PROVIDERS,
     UpsellOptions,
     ClientHistories,

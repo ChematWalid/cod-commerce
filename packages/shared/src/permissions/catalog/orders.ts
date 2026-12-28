@@ -20,6 +20,10 @@ export const ORDERS_PERMISSIONS = [
   full('orders.returns.process', 'Process returns', 'معالجة المرتجعات'),
   sensitive('orders.returns.reverse', 'Undo a processed return', 'التراجع عن مرتجع تمت معالجته'),
   view('orders.returns.view', 'See returns', 'عرض المرتجعات'),
+  view('orders.stock-warnings.view', 'See which orders are short on stock', 'عرض الطلبات التي ينقصها المخزون', {
+    en: 'Says yes or no for each product. How many are left also needs the permission to see stock.',
+    ar: 'يجيب بنعم أو لا عن كل منتج. معرفة الكمية المتبقية تحتاج أيضًا إلى صلاحية عرض المخزون.',
+  }),
   full('orders.comment', 'Add notes to orders', 'إضافة ملاحظات على الطلبات'),
   sensitive('orders.comments.delete', 'Delete order notes', 'حذف ملاحظات الطلبات'),
   sensitive('orders.discount', 'Change order prices and discounts', 'تغيير أسعار الطلبات وخصوماتها'),

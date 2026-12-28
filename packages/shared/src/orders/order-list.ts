@@ -4,6 +4,7 @@ import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
 import { commaListOf } from '../text/comma-list';
 import { ORDER_DELIVERY_TYPES } from './duplicate-order';
+import { ORDER_STOCK_FILTERS } from './order-stock';
 import type { CodOrderState } from './status-map';
 
 /** The tabs of the orders list and the states each one lists; `null` lists every state (D4213). */
@@ -98,6 +99,7 @@ export const orderListQuerySchema = z
     assignee: z.union([z.enum(['me', 'none']), idSchema]).optional(),
     deliveryType: z.enum(ORDER_DELIVERY_TYPES).optional(),
     duplicates: z.enum(['only', 'hide']).optional(),
+    stock: z.enum(ORDER_STOCK_FILTERS).optional(),
     offerId: idSchema.optional(),
     // Compared case-normalised, like the offers' own codes (plugins/offers `normalizeCode`: trim, upper case).
     promoCode: text.transform((code) => code.toUpperCase()).optional(),

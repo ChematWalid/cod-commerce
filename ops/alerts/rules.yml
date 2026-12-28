@@ -373,14 +373,14 @@ groups:
         annotations:
           summary: More than 30 % of dashboard creates and duplicates are refused or fail
           description: Merchants cannot enter orders by hand. Check the api logs for order_ops.placement.refused and order_ops.placement.failed.
-      # A pre-confirm check that threw blocks the confirm (D4105): any such answer means a plugin's check is broken.
+      # A pre-confirm check that threw blocks the confirm (D4105) or, when it only warns, loses its warning (D6165).
       - alert: PreConfirmCheckFailing
         expr: sum(increase(order_ops_pre_confirm_total{result="failed"}[10m])) > 0
         labels:
           severity: notify
         annotations:
           summary: A pre-confirm check threw instead of answering
-          description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
+          description: While the stock check fails, confirms go through and members read that the stock was not checked; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
 
   # Spam protection (issue 507, plugins/spam). Every signal is platform-wide: no label names a business or store, so
   # an alert says "something is wrong with spam checks" and the runbook says how to find whose.
