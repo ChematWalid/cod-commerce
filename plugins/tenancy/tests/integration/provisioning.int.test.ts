@@ -252,6 +252,7 @@ describe('Business provisioning', () => {
       await countOf(StoreEntity),
       await connection.getRepository('Channel').count(),
       await connection.getRepository('Seller').count(),
+      await connection.getRepository('StockLocation').count(),
       await connection.getRepository('Role').count(),
       await connection.getRepository(User).count(),
       await connection.getRepository(BusinessOrderSequenceEntity).count(),

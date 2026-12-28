@@ -15,6 +15,7 @@ export interface Store {
   readonly storeId: StoreId;
   readonly channelId: number;
   readonly sellerId: number;
+  readonly stockLocationId: number | null;
   readonly name: string;
   readonly description: string;
   readonly logoAssetId: number | null;
@@ -60,13 +61,15 @@ export interface NewStore {
   readonly businessId: Snowflake;
   readonly channelId: number;
   readonly sellerId: number;
+  readonly stockLocationId: number;
   readonly subdomain: string;
   readonly input: CreateStoreInput;
   readonly now: Date;
 }
 
 /** A new active store with the platform defaults. `subdomain` is already normalised. */
-export function newStore({ id, businessId, channelId, sellerId, subdomain, input, now }: NewStore): Store {
+export function newStore(store: NewStore): Store {
+  const { id, businessId, channelId, sellerId, stockLocationId, subdomain, input, now } = store;
   return {
     id,
     businessId,
@@ -74,6 +77,7 @@ export function newStore({ id, businessId, channelId, sellerId, subdomain, input
     storeId: id,
     channelId,
     sellerId,
+    stockLocationId,
     name: input.name,
     description: input.description ?? '',
     logoAssetId: input.logoAssetId ?? null,

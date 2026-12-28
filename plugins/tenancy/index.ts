@@ -22,6 +22,10 @@ export {
 export type { TenantLifecycleRegistrar } from './application/tenant-lifecycle.registry';
 export type { StoreReferenceCheckRegistrar } from './application/store-reference.registry';
 export { CreateStoreService } from './application/create-store.service';
+export {
+  StockLocationConvergeService,
+  type StockLocationConvergeReport,
+} from './application/stock-location-converge.service';
 export { GetBusinessService } from './application/get-business.service';
 export { StoreNamesService } from './application/store-names.service';
 export { type CreateMemberAccountCommand, MemberAccountService } from './application/member-account.service';
@@ -39,6 +43,7 @@ export {
 } from './domain/ports/business-store-directory.port';
 export { StoreCarrierDefaults } from './domain/ports/store-carrier-defaults.port';
 export { StoreDeliveryDefaults } from './domain/ports/store-delivery-defaults.port';
+export { StoreStockLocations } from './domain/ports/store-stock-locations.port';
 export { type StoreSettings, StoreSettingsReader } from './domain/ports/store-settings-reader.port';
 export type {
   StoreReferenceCheck,

@@ -127,6 +127,7 @@ describe('migrate role', () => {
       teamConverged: { businesses: 0, created: 0, skipped: 0 },
       deliveryDefaults: { stores: 0, linked: 0 },
       orderChannels: { stores: 0, provisioned: 0 },
+      stockLocations: { stores: 0, located: 0, levels: 0 },
     });
     const after = await snapshot(url);
     expect(after).toEqual(before);

@@ -22,7 +22,6 @@ import { type CreateStoreInput, newStore, type Store } from '../domain/store';
 import { assertAssetInChannels, channelsOf } from './asset-rules';
 import type { TenancyPorts } from './tenancy-ports';
 
-/** Opens a store for a business: a channel of its seller, its Owner role on that channel, and the store row. */
 export class CreateStoreService {
   constructor(
     private readonly ports: TenancyPorts,
@@ -126,11 +125,13 @@ export class CreateStoreService {
     if (input.logoAssetId !== undefined) {
       await this.ports.assets.shareWithChannel(ctx, input.logoAssetId, channelId);
     }
+    const stockLocationId = await this.ports.channels.createStockLocation(ctx, channelId, input.name);
     const store = newStore({
       id: toStoreId(this.ports.ids.next()),
       businessId: business.id,
       channelId,
       sellerId,
+      stockLocationId,
       subdomain,
       input,
       now: this.ports.clock(),

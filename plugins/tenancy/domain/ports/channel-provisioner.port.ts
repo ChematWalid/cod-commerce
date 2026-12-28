@@ -26,6 +26,7 @@ export interface ChannelProvisionerPort {
   createOwnerRole(ctx: OperationContext, businessId: Snowflake): Promise<number>;
   /** @throws {UnsupportedStoreLanguageError} when the engine refuses the language. */
   createChannel(ctx: OperationContext, request: ChannelRequest): Promise<number>;
+  createStockLocation(ctx: OperationContext, channelId: number, name: string): Promise<number>;
   assignRoleToChannel(ctx: OperationContext, roleId: number, channelId: number): Promise<void>;
   /**
    * Makes `language` the channel's only language (D7).

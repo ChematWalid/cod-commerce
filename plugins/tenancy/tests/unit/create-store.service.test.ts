@@ -113,6 +113,14 @@ describe('CreateStoreService', () => {
     expect(platform.stores).toEqual([store]);
   });
 
+  it("makes one stock location on the new store's own channel and keeps its id on the store row (D6103)", async () => {
+    const store = await serviceWith(provisioner).create(ctx, BUSINESS_ID, INPUT);
+
+    expect(provisioner.stockLocations).toEqual([{ channelId: store.channelId, name: 'Atlas' }]);
+    expect(store.stockLocationId).toBe(301);
+    expect(platform.stores[0]?.stockLocationId).toBe(301);
+  });
+
   it("shares the chosen logo with the new store's channel, so the store's own channel holds it", async () => {
     // Arrange
     const shared: { assetId: number; channelId: number }[] = [];

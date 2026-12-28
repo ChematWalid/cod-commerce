@@ -32,6 +32,7 @@ const storeOf = (id: StoreId, channelId: number, subdomain: string): Store =>
     businessId: toSnowflake(BUSINESS_ID),
     channelId,
     sellerId: 7,
+    stockLocationId: 301,
     subdomain,
     input: { name: 'Atlas', subdomain, language: 'ar' },
     now: NOW,

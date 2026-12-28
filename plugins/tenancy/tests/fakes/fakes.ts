@@ -39,6 +39,7 @@ export class FakeChannelProvisioner implements ChannelProvisionerPort {
   readonly channels: ChannelRequest[] = [];
   readonly roleAssignments: { roleId: number; channelId: number }[] = [];
   readonly administrators: AdministratorRequest[] = [];
+  readonly stockLocations: { channelId: number; name: string }[] = [];
   calls = 0;
 
   constructor(private readonly languages: readonly string[] = ['ar', 'fr', 'en']) {}
@@ -72,6 +73,12 @@ export class FakeChannelProvisioner implements ChannelProvisionerPort {
   updateChannelLanguage(): Promise<void> {
     this.calls += 1;
     return Promise.resolve();
+  }
+
+  createStockLocation(_ctx: OperationContext, channelId: number, name: string): Promise<number> {
+    this.calls += 1;
+    this.stockLocations.push({ channelId, name });
+    return Promise.resolve(300 + this.stockLocations.length);
   }
 
   createAdministrator(_ctx: OperationContext, request: AdministratorRequest): Promise<number> {

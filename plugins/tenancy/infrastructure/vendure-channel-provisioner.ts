@@ -7,6 +7,7 @@ import {
   ChannelService,
   ConfigService,
   CurrencyCode,
+  EntityNotFoundError,
   GlobalSettingsService,
   Injector,
   isGraphQlErrorResult,
@@ -14,6 +15,7 @@ import {
   type RequestContext,
   RoleService,
   SellerService,
+  StockLocationService,
   TransactionalConnection,
   Zone,
 } from '@vendure/core';
@@ -41,7 +43,6 @@ const randomChannelValue = (): string => randomBytes(CHANNEL_SECRET_BYTES).toStr
 export class VendureChannelProvisioner implements ChannelProvisionerPort {
   private readonly injector: Injector;
 
-  // The adapter spans six Vendure services; resolving them here keeps the constructor to one dependency.
   constructor(moduleRef: ModuleRef) {
     this.injector = new Injector(moduleRef);
   }
@@ -89,6 +90,17 @@ export class VendureChannelProvisioner implements ChannelProvisionerPort {
       throw new UnsupportedStoreLanguageError(language);
     }
     return created.id as number;
+  }
+
+  async createStockLocation(ctx: OperationContext, channelId: number, name: string): Promise<number> {
+    const caller = toRequestContext(ctx);
+    const channel = await this.injector.get(ChannelService).findOne(caller, channelId);
+    if (channel === undefined) {
+      throw new EntityNotFoundError('Channel', channelId);
+    }
+    const onStoreChannel = caller.copy(channel);
+    const location = await this.injector.get(StockLocationService).create(onStoreChannel, { name });
+    return location.id as number;
   }
 
   async assignRoleToChannel(ctx: OperationContext, roleId: number, channelId: number): Promise<void> {

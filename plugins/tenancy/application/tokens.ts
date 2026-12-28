@@ -19,6 +19,8 @@ export const TENANCY_PORTS: unique symbol = Symbol('TenancyPorts');
 /** Injection token of the `TenantStoresPort` adapter. */
 export const TENANT_STORES: unique symbol = Symbol('TenancyTenantStores');
 
+export const STOCK_LEVEL_SEED: unique symbol = Symbol('TenancyStockLevelSeed');
+
 /** Injection token of the `StoreHostInvalidatorPort` adapter. */
 export const STORE_HOST_INVALIDATOR: unique symbol = Symbol('TenancyStoreHostInvalidator');
 
