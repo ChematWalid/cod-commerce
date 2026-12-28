@@ -2405,7 +2405,7 @@ msgstr "To collect"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-collected"
-msgstr "Collected on delivery"
+msgstr "Collected"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
