@@ -4,7 +4,8 @@ import { LocationBook } from '../../application/locations/location-book.service'
 import type { LocationActivity, LocationPorts } from '../../domain/ports/locations.port';
 import type { StockRequest } from '../../domain/ports/stock-desk.port';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
-import { CALLER, RequestKeys } from './stock-world';
+import { RequestKeys } from './request-keys';
+import { CALLER } from './stock-world';
 
 export const DEPOT: LocationDetails = {
   name: 'Depot',

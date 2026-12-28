@@ -1,7 +1,12 @@
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { MovementRecorder } from '../../application/movement-recorder.service';
-import { MovementNotAllowedError, StockItemNotFoundError, StockTransactionRequiredError } from '../../domain/errors';
+import {
+  MovementNotAllowedError,
+  MovementPlaceRequiredError,
+  StockItemNotFoundError,
+  StockTransactionRequiredError,
+} from '../../domain/errors';
 import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 
 const scope = { businessId: toBusinessId('7') };
@@ -13,7 +18,7 @@ const received: MovementDraft = {
   quantity: 3,
   reason: 'received',
   unitCost: 900,
-  links: {},
+  links: { locationId: '5' },
   actorId: 1,
 };
 
@@ -95,6 +100,7 @@ describe('recording a stock movement', () => {
     const movement: RecordedMovement = { ...received, id: '99', productId: '8', recordedAt: NOW };
     expect(writes).toEqual([
       ['shelf', '42', 3],
+      ['place', '42', '5', 3],
       ['journal', movement],
       ['event', movement],
       ['signal', movement],
@@ -174,6 +180,7 @@ describe('recording a stock movement', () => {
     ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
     ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
     ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
+    ['units that name no location', {}, { links: {} }, MovementPlaceRequiredError],
     ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
   ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
     const { recorder, writes } = recorderOver(world);

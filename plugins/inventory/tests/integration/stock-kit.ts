@@ -64,7 +64,7 @@ export function stockKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>
     quantity: 4,
     reason: 'received',
     unitCost: 900,
-    links: {},
+    links: { locationId: storeOf(business).id },
     actorId: 1,
     ...change,
   });

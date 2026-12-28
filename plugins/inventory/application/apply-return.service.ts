@@ -156,7 +156,9 @@ export class ApplyReturnService {
     { item, sent }: ReturnedVariant,
     { parts, ...effect }: PlacedEffect,
   ): Promise<void> {
-    const placed = movementsOfReturn(effect).flatMap((movement) => movementsAt(movement, parts));
+    const placed = movementsOfReturn(effect).flatMap((movement) =>
+      movementsAt(movement, movement.bucket === 'shelf' ? parts : []),
+    );
     for (const { movement, at } of placed) {
       await this.ports.movements.record(scope, {
         ...movement,

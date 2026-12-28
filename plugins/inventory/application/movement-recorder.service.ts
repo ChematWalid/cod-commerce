@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import { StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
+import { MovementPlaceRequiredError, StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
 import {
   assertMovementAllowed,
   countsTheShelf,
@@ -34,10 +34,9 @@ export class MovementRecorder {
     const damagedChange = damagedChangeOf(draft);
     if (shelfChange !== 0) {
       const { item, links } = draft;
+      if (links.locationId === undefined) throw new MovementPlaceRequiredError();
       const sellable = await this.ports.shelf.change(scope, item.variantId, shelfChange);
-      if (links.locationId !== undefined) {
-        await this.ports.places.change({ scope, storeId: item.storeId }, item.variantId, links.locationId, shelfChange);
-      }
+      await this.ports.places.change({ scope, storeId: item.storeId }, item.variantId, links.locationId, shelfChange);
       if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
     }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);

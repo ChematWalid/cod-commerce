@@ -64,8 +64,8 @@ export const RETURN_STOCK_PROVIDERS: Provider[] = [
   },
   {
     provide: ReverseReturnService,
-    useFactory: (...[orders, locks, goods, back, items, shelf, movements]: ReturnDependencies) =>
-      new ReverseReturnService({ orders, locks, goods, back, items, shelf, movements }),
+    useFactory: (...[orders, locks, goods, back, items, shelf, movements, , placer]: ReturnDependencies) =>
+      new ReverseReturnService({ orders, locks, goods, back, items, shelf, movements, placer }),
     inject: RETURN_DEPENDENCIES,
   },
   ReturnedStockRegistration,

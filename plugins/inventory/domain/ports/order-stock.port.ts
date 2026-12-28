@@ -1,5 +1,6 @@
 import type { GoodsPlace, TenantScope } from '@cod/shared';
 import type { DispatchedParcel, GoodsMove, GoodsOut } from '../goods-out';
+import type { UnitsAtPlace } from '../locations/placed-units';
 
 export interface StockedOrder {
   readonly codOrderId: string;
@@ -16,6 +17,12 @@ export interface OrderStockLocks {
   order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow>;
   dispatchedParcel(scope: TenantScope, order: StockedOrder): Promise<DispatchedParcel | null>;
   stock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
+
+/** Where the shelf units a loss took had been, per order and variant. */
+export interface LostPlaces {
+  of(scope: TenantScope, order: StockedOrder, variantId: string): Promise<readonly UnitsAtPlace[]>;
+  replace(scope: TenantScope, order: StockedOrder, variantId: string, places: readonly UnitsAtPlace[]): Promise<void>;
 }
 
 export interface GoodsBook {

@@ -4,7 +4,8 @@ import type { LocationActivity } from '../../domain/ports/locations.port';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { StockActivity, StockItem, StockRequest, StockVariant } from '../../domain/ports/stock-desk.port';
 import { LocationWorld } from './location-world';
-import { CALLER, RequestKeys } from './stock-world';
+import { RequestKeys } from './request-keys';
+import { CALLER } from './stock-world';
 
 export class TransferWorld {
   readonly caller = CALLER;

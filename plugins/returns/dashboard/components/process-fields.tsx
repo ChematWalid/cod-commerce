@@ -1,10 +1,11 @@
 import { ORDER_COMMENT_MAX_LENGTH, type ReturnRow } from '@cod/shared';
-import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Label, Textarea } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { arrivalOf, type Draft, type ExpectedProduct, setDamaged, setMissing, splitTotalsOf } from '../model/split';
 import { ProductName } from './atoms';
+import { LocationField } from './location-field';
 import { QuantityField } from './quantity-field';
 
 /** What staff have filled in of a return so far. */
@@ -27,14 +28,14 @@ const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
 };
 
 interface FieldsProps {
-  readonly locations: ReactNode;
+  readonly scope: StoreScope | null;
   readonly kind: ReturnRow['kind'];
   readonly products: readonly ExpectedProduct[];
   readonly draft: ProcessDraft;
   readonly onChange: (draft: ProcessDraft) => void;
 }
 
-type ProductFieldsProps = Omit<FieldsProps, 'products' | 'locations'> & { readonly product: ExpectedProduct };
+type ProductFieldsProps = Omit<FieldsProps, 'products' | 'scope'> & { readonly product: ExpectedProduct };
 
 function MissingField({ kind, product, draft, onChange }: ProductFieldsProps): ReactNode {
   const { i18n } = useLingui();
@@ -98,10 +99,31 @@ function LiveSplit({ products, draft }: Pick<FieldsProps, 'products' | 'draft'>)
   );
 }
 
-/** What arrived of each product, how much is damaged, and the team's notes. */
-export function ProcessFields({ kind, products, draft, onChange, locations }: FieldsProps): ReactNode {
+function NotesField({ draft, onChange }: Pick<FieldsProps, 'draft' | 'onChange'>): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  return (
+    <div className="grid gap-1">
+      <Label htmlFor={id}>{i18n._('returns.notes')}</Label>
+      <Textarea
+        id={id}
+        aria-describedby={`${id}-hint`}
+        maxLength={ORDER_COMMENT_MAX_LENGTH}
+        value={draft.notes}
+        onChange={(event) => {
+          onChange({ ...draft, notes: event.target.value });
+        }}
+      />
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+        {i18n._('returns.notes-hint')}
+      </p>
+    </div>
+  );
+}
+
+/** What arrived of each product, how much is damaged, and the team's notes. */
+export function ProcessFields({ kind, products, draft, onChange, scope }: FieldsProps): ReactNode {
+  const { i18n } = useLingui();
   return (
     <div className="grid gap-3">
       {products.map((product) => (
@@ -118,22 +140,14 @@ export function ProcessFields({ kind, products, draft, onChange, locations }: Fi
         {i18n._('returns.ask-missing')}
       </TapButton>
       <LiveSplit products={products} draft={draft} />
-      {locations}
-      <div className="grid gap-1">
-        <Label htmlFor={id}>{i18n._('returns.notes')}</Label>
-        <Textarea
-          id={id}
-          aria-describedby={`${id}-hint`}
-          maxLength={ORDER_COMMENT_MAX_LENGTH}
-          value={draft.notes}
-          onChange={(event) => {
-            onChange({ ...draft, notes: event.target.value });
-          }}
-        />
-        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
-          {i18n._('returns.notes-hint')}
-        </p>
-      </div>
+      <LocationField
+        scope={scope}
+        value={draft.locationId}
+        onChoose={(locationId) => {
+          onChange({ ...draft, locationId });
+        }}
+      />
+      <NotesField draft={draft} onChange={onChange} />
     </div>
   );
 }

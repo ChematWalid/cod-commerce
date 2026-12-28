@@ -26,6 +26,13 @@ export class StockItemNotFoundError extends DomainError {
   }
 }
 
+export class MovementPlaceRequiredError extends Error {
+  constructor() {
+    super('Units that change the shelf total name their location');
+    this.name = 'MovementPlaceRequiredError';
+  }
+}
+
 export class StockTransactionRequiredError extends DomainError {
   readonly code = 'inventory.transaction-required';
 

@@ -15,7 +15,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
-const { inTransaction } = stockKit(suite, dispatching);
+const { inTransaction, record, draftFor } = stockKit(suite, dispatching);
 const places = dispatchPlacesKit({ dispatching, kit, stock, inTransaction, bookOf: () => suite.app.get(LocationBook) });
 const { depotWith, placesOf, defaultId, asked, expectPlacesToAddUp } = places;
 
@@ -94,10 +94,11 @@ describe('stock moved between locations', { timeout: TEST_TIMEOUT_MS }, () => {
     });
 
     it('takes nothing out of a short location that holds the rest, and fills it from another', async () => {
-      const { variantId, itemId } = await kit.counted('Short rest');
+      const { variantId } = await kit.counted('Short rest');
       const [main, depot] = [await defaultId(), await depotWith(variantId, 4)];
-      const taken = await stock.adjust(itemId, { delta: -3, reason: 'theft_or_loss' });
-      expect(taken.status, taken.text).toBe(200);
+      const undone = draftFor(a(), { reason: 'return_restocked', direction: 'out', quantity: 3 });
+      await inTransaction(a(), (scope) => record(scope, { ...undone, item: { ...undone.item, variantId } }));
+      expect(await placesOf(variantId)).toEqual({ [main]: -2, [depot]: 4 });
 
       const out = await stock.transfer(moving(variantId, main, depot, 1));
       const into = await stock.transfer(moving(variantId, depot, main, 3));

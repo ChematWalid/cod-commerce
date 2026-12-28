@@ -157,4 +157,61 @@ describe("returned goods at the store's locations", { timeout: TEST_TIMEOUT_MS }
     expect(await kit.sql('SELECT 1 FROM inventory_elsewhere WHERE "variantId" = $1', [variantId])).toEqual([]);
     expect(await kit.sql('SELECT 1 FROM goods_back_place WHERE "variantId" = $1', [variantId])).toEqual([]);
   });
+
+  it('leave their location again when the return is undone', async () => {
+    const { variantId, depot, main, order } = await delivered('Undone');
+    const shop = await stock.located({ name: 'Shop' });
+    const returnId = await kit.cameBack(order, 2, { arrived: 2, locationId: shop });
+    await stock.transfer({ variantId, fromLocationId: shop, toLocationId: depot, quantity: 1 });
+
+    await kit.undoReturn(order, returnId);
+
+    expect(await placesOf(variantId)).toEqual({ [main]: 1, [depot]: 2 });
+    expect(
+      (await stepsOf(order)).slice(-2).map(({ reason, quantity, locationId }) => [reason, quantity, locationId]),
+    ).toEqual([
+      ['return_reversed', 1, shop],
+      ['return_reversed', 1, main],
+    ]);
+    await expectBooks(variantId);
+  });
+
+  it('of a lost parcel are lost at the location they left from, and found there', async () => {
+    const { variantId } = await kit.counted('Lost from a depot');
+    const [main, depot] = [await defaultId(), await depotWith(variantId, 3)];
+    const order = await kit.ordered(variantId);
+    const parcelId = await sent(order, depot);
+    await kit.markLost(parcelId);
+    await kit.consume(order);
+    await kit.correctEnd(order, 'on_the_way');
+    await kit.consume(order);
+
+    expect((await stepsOf(order)).map(({ reason, locationId }) => [reason, locationId])).toEqual([
+      ['order_dispatched', depot],
+      ['parcel_lost', depot],
+      ['parcel_lost_reversed', depot],
+    ]);
+    expect(await placesOf(variantId)).toEqual({ [main]: 2, [depot]: 1 });
+    await expectBooks(variantId);
+  });
+
+  it('put back too early by a cancellation leave their location when the parcel is lost, and return to it', async () => {
+    const { variantId } = await kit.counted('Cancelled, then lost');
+    const [main, depot] = [await defaultId(), await depotWith(variantId, 3)];
+    const order = await kit.ordered(variantId);
+    await places.accountOf();
+    const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
+    await kit.consume(order);
+    const putBack = await placesOf(variantId);
+    await kit.markLost(parcelId);
+    await kit.consume(order);
+    const whileLost = await placesOf(variantId);
+    await kit.correctEnd(order, 'on_the_way');
+    await kit.consume(order);
+
+    expect(putBack).toEqual({ [main]: 2, [depot]: 3 });
+    expect(whileLost).toEqual({ [main]: 0, [depot]: 3 });
+    expect(await placesOf(variantId)).toEqual(putBack);
+    await expectBooks(variantId);
+  });
 });

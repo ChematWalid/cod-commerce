@@ -1,4 +1,11 @@
-import { netPerPlace, type PlaceUnits, type Rerouted, reroutedIn, type UnitsAtPlace } from './locations/placed-units';
+import {
+  netPerPlace,
+  type PlaceUnits,
+  type Rerouted,
+  reroutedIn,
+  rowsOf,
+  type UnitsAtPlace,
+} from './locations/placed-units';
 
 export interface GoodsMove {
   readonly movementId: string;
@@ -72,6 +79,16 @@ export const unplacedUnitsToTell = (moves: readonly GoodsMove[]): number =>
 
 export const placedUnitsToTell = (moves: readonly GoodsMove[]): PlaceUnits =>
   netPerPlace(movesToTell(moves).flatMap(({ places }) => places));
+
+/** Where the units that are out left from. */
+export const leftFrom = (moves: readonly GoodsMove[]): readonly UnitsAtPlace[] =>
+  rowsOf(
+    netPerPlace(
+      settledOf(moves)
+        .filter(({ fulfilmentState }) => fulfilmentState !== 'Cancelled')
+        .flatMap(({ places }) => places),
+    ),
+  );
 
 export function reroutesToTell(moves: readonly GoodsMove[]): readonly Rerouted[] {
   const untoldIds = new Set(untoldOf(moves).map(({ fulfilmentId }) => fulfilmentId));

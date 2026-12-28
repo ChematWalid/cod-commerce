@@ -10,18 +10,20 @@ import {
   untoldOf,
 } from '../domain/goods-out';
 import { rowsOf } from '../domain/locations/placed-units';
-import { type Loss, lossOf, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
+import { type Loss, lossOf } from '../domain/lost-goods';
 import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
+import type { FollowedLoss, LossJournal } from './loss-journal';
 
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: GoodsBook;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly losses: Pick<LossJournal, 'tell'>;
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
 }
 
@@ -40,14 +42,6 @@ interface SentVariant {
   readonly sent: GoodsOut;
   readonly moves: readonly GoodsMove[];
   readonly back: readonly GoodsBack[];
-}
-
-interface FollowedGoods {
-  readonly item: ItemRef;
-  readonly before: GoodsOut | undefined;
-  readonly after: GoodsOut;
-  readonly loss: Loss;
-  readonly moves: readonly GoodsMove[];
 }
 
 const wasNeverOut = ({ outQty, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
@@ -97,7 +91,7 @@ export class OrderStockSync {
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const followed = { item, before, after, loss, moves: ofVariant };
       await this.tellMoves(scope, order, followed);
-      await this.journalLoss(scope, order, followed);
+      await this.ports.losses.tell(scope, order, followed);
     }
   }
 
@@ -111,7 +105,7 @@ export class OrderStockSync {
     return lossOf(sent, { moves, back, parcel, lostEndId, counts });
   }
 
-  private async tellMoves(scope: TenantScope, order: StockedOrder, goods: FollowedGoods): Promise<void> {
+  private async tellMoves(scope: TenantScope, order: StockedOrder, goods: FollowedLoss): Promise<void> {
     const { moves } = goods;
     const unplaced = unplacedUnitsToTell(moves);
     if (unplaced !== 0) await this.recordLeft(scope, order, goods, unplaced);
@@ -131,7 +125,7 @@ export class OrderStockSync {
   private async recordLeft(
     scope: TenantScope,
     { codOrderId }: StockedOrder,
-    { item, after }: FollowedGoods,
+    { item, after }: FollowedLoss,
     left: number,
     at: Pick<MovementLinks, 'locationId' | 'closedLocationId'> = {},
   ): Promise<void> {
@@ -146,17 +140,5 @@ export class OrderStockSync {
       links: { codOrderId, parcelId: after.parcelId, ...at },
       actorId: null,
     });
-  }
-
-  private async journalLoss(
-    scope: TenantScope,
-    { codOrderId }: StockedOrder,
-    { item, before, after, loss }: FollowedGoods,
-  ): Promise<void> {
-    const { unitCost, parcelId } = after;
-    const links = { codOrderId, parcelId, endId: after.lostEndId ?? before?.lostEndId ?? null };
-    for (const movement of movementsOfLoss(before ?? NOTHING_LOST, loss)) {
-      await this.ports.movements.record(scope, { ...movement, item, unitCost, links, actorId: null });
-    }
   }
 }

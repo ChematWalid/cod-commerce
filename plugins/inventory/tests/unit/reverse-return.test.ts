@@ -1,9 +1,12 @@
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
 import { ReverseReturnService } from '../../application/reverse-return.service';
 import { nothingOutOf } from '../../domain/goods-out';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { MAIN_LOCATION } from '../fakes/location-rows';
+import { DEPOT, LocationWorld } from '../fakes/location-world';
 
 const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
@@ -21,6 +24,8 @@ const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => (
 function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended = 0, moved = {} } = {}) {
   let rows = [rowOf('80', moved), rowOf('81', moved)];
   let mendedSinceCount = mended;
+  const locationWorld = new LocationWorld();
+  const main = locationWorld.opened();
   const calls: string[] = [];
   const journal: MovementDraft[] = [];
   const called = <T>(name: string, answer: T): Promise<T> => {
@@ -54,6 +59,11 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
       },
     },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
+    placer: new ShelfPlacer({
+      locations: locationWorld.stored,
+      book: locationWorld.book,
+      origins: { of: () => Promise.resolve(null) },
+    }),
     movements: {
       record: (_scope, draft) => {
         journal.push(draft);
@@ -66,7 +76,7 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
       scope,
       returnIds.map((returnId) => ({ codOrderId: '900', storeId: '5', returnId, endId: '600', at: AT })),
     );
-  return { undo, calls, journal, rowsNow: () => rows };
+  return { undo, calls, journal, locationWorld, main, rowsNow: () => rows };
 }
 
 describe('stock undoing a return that never happened', () => {
@@ -85,7 +95,7 @@ describe('stock undoing a return that never happened', () => {
       item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'SKU-42' },
       reason: 'return_reversed',
       unitCost: 900,
-      links: { codOrderId: '900', parcelId: '70', returnId: '80', endId: '600' },
+      links: { codOrderId: '900', parcelId: '70', returnId: '80', endId: '600', locationId: world.main },
     });
     expect(world.rowsNow().map(({ returnId }) => returnId)).toEqual(['81']);
   });
@@ -145,5 +155,49 @@ describe('stock undoing a return that never happened', () => {
     await undo('80');
 
     expect([journal, rowsNow().length]).toEqual([[], 1]);
+  });
+
+  describe('at the locations it used', () => {
+    const placed = ({ journal }: { readonly journal: readonly MovementDraft[] }) =>
+      journal
+        .filter(({ bucket }) => bucket === 'shelf')
+        .map(({ direction, quantity, links }) => [direction, quantity, links.locationId]);
+
+    it('takes the units from where they went, and what is gone from there from the rest', async () => {
+      const moved = { shelfPlaces: [{ locationId: '101', units: 2 }] };
+      const world = reversalWorld({ moved });
+      world.locationWorld.locations.set('101', { ...MAIN_LOCATION, id: '101', holdsRest: false, isDefault: false });
+      world.locationWorld.onHand.set('42', 9);
+      world.locationWorld.unitsAt('42', '101', 1);
+
+      await world.undo('80');
+
+      expect(placed(world)).toEqual([
+        ['out', 1, '101'],
+        ['out', 1, world.main],
+      ]);
+    });
+
+    it('gives units it had taken off the shelf back to where they were, or to the default once that closed', async () => {
+      const moved = { shelfMoved: -2, damagedMoved: 2, shelfPlaces: [{ locationId: '101', units: -2 }] };
+      for (const isOpen of [true, false]) {
+        const world = reversalWorld({ damaged: 2, moved });
+        const depot = { ...MAIN_LOCATION, ...DEPOT, id: '101', holdsRest: false, isDefault: false, isOpen };
+        world.locationWorld.locations.set('101', depot);
+
+        await world.undo('80');
+
+        expect(placed(world)).toEqual([['in', 2, isOpen ? '101' : world.main]]);
+        expect(world.journal[0]?.links.closedLocationId).toBe(isOpen ? undefined : '101');
+      }
+    });
+
+    it('takes the units of a return from before there were locations from the rest', async () => {
+      const world = reversalWorld();
+
+      await world.undo('80');
+
+      expect(placed(world)).toEqual([['out', 2, world.main]]);
+    });
   });
 });

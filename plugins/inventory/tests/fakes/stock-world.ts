@@ -9,17 +9,16 @@ import { damagedAfter, totalAfter } from '../../domain/movement';
 import type { OpenShipment } from '../../domain/open-shipment';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
-  ClaimedKey,
   SkuHolder,
   StockActivity,
   StockCaller,
   StockDeskPorts,
   StockItem,
   StockRequest,
-  StockRequests,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
+import { RequestKeys } from './request-keys';
 
 interface ShelfRow {
   onHand: number;
@@ -28,26 +27,6 @@ interface ShelfRow {
 }
 
 export const CALLER: StockCaller = { scope: { businessId: toBusinessId('7') }, storeId: '5', actorId: 1 };
-
-export class RequestKeys implements StockRequests {
-  private readonly claims = new Map<string, { readonly id: string; readonly sent: string }>();
-
-  constructor(private readonly idPrefix: string) {}
-
-  fresh(): StockRequest {
-    return { key: `key ${String(this.claims.size)}`, target: 'batch', body: {} };
-  }
-
-  claim(_caller: StockCaller, { key, target, body }: StockRequest): Promise<ClaimedKey> {
-    const [earlier, sent] = [this.claims.get(key), JSON.stringify([target, body])];
-    if (earlier !== undefined) {
-      return Promise.resolve({ id: earlier.id, claim: earlier.sent === sent ? 'repeated' : 'reused' });
-    }
-    const id = `${this.idPrefix}${String(this.claims.size + 1)}`;
-    this.claims.set(key, { id, sent });
-    return Promise.resolve({ id, claim: 'first' });
-  }
-}
 
 export class StockWorld {
   readonly calls: string[] = [];

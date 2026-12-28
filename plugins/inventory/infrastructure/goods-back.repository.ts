@@ -12,6 +12,15 @@ import type { GoodsBack, GoodsBackBook, GoodsBackOfOrder } from '../domain/ports
 import { GoodsBackEntity } from './goods-back.entity';
 import { GoodsBackPlaceEntity } from './locations/goods-back-place.entity';
 
+const movedBy = (row: GoodsBackEntity): Omit<GoodsBackOfOrder, 'shelfPlaces'> => {
+  const { returnId, codOrderId, variantId, restockedQty, damagedQty, missingQty, missingSince, writtenOffQty } = row;
+  const { shelfMoved, damagedMoved, shelfCounts, damagedCounts } = row;
+  return {
+    ...{ returnId, codOrderId, variantId, restockedQty, damagedQty, missingQty, missingSince, writtenOffQty },
+    ...{ shelfMoved, damagedMoved, shelfCounts, damagedCounts },
+  };
+};
+
 @Injectable()
 export class GoodsBackRepository implements GoodsBackBook {
   private readonly goods: TenantRepository<GoodsBackEntity>;
@@ -43,7 +52,7 @@ export class GoodsBackRepository implements GoodsBackBook {
     const returnIds = goods.map(({ returnId }) => returnId);
     const places = await this.places.find(scope, { where: { returnId: In(returnIds) }, order: { id: 'ASC' } });
     return goods.map((row) => ({
-      ...row,
+      ...movedBy(row),
       shelfPlaces: places
         .filter(({ returnId, variantId }) => returnId === row.returnId && variantId === row.variantId)
         .map(({ locationId, shelfMoved: units }) => ({ locationId, units })),

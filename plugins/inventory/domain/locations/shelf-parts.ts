@@ -11,6 +11,17 @@ export interface UnitsFor {
   readonly units: number;
 }
 
+export function firstOf(units: number, places: readonly UnitsAtPlace[]): readonly UnitsFor[] {
+  let left = units;
+  const firsts: UnitsFor[] = [];
+  for (const { locationId, units: there } of places) {
+    const part = Math.min(left, Math.max(0, there));
+    if (part > 0) firsts.push({ locationId, units: part });
+    left -= part;
+  }
+  return left > 0 ? [...firsts, { locationId: null, units: left }] : firsts;
+}
+
 export interface MovementAt {
   readonly movement: Movement;
   readonly at: Pick<ShelfPart, 'closedLocationId'> & { readonly locationId?: string };
@@ -40,7 +51,13 @@ export function takenFrom(units: number, from: PlaceUnits, { held, restId }: Hel
   return left > 0 ? [...parts, { locationId: restId, units: left }] : parts;
 }
 
-export function movementsAt(movement: Movement, parts: readonly ShelfPart[]): readonly MovementAt[] {
-  if (movement.bucket !== 'shelf' || movement.quantity === 0) return [{ movement, at: {} }];
-  return parts.map(({ units, ...at }) => ({ movement: { ...movement, quantity: units }, at }));
+type MovedUnits = UnitsFor & Pick<ShelfPart, 'closedLocationId'>;
+
+/** The movement split over the locations its units were at; as it is when none is known. */
+export function movementsAt(movement: Movement, parts: readonly MovedUnits[]): readonly MovementAt[] {
+  if (movement.quantity === 0 || parts.length === 0) return [{ movement, at: {} }];
+  return parts.map(({ units, locationId, ...closed }) => ({
+    movement: { ...movement, quantity: units },
+    at: locationId === null ? {} : { locationId, ...closed },
+  }));
 }
