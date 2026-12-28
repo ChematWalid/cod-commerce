@@ -17,6 +17,12 @@ export class ReturnItemComponent1799500000004 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    const packed: unknown = await queryRunner.query(
+      `SELECT 1 FROM "return_record_item" WHERE "componentId" IS NOT NULL LIMIT 1`,
+    );
+    if (Array.isArray(packed) && packed.length > 0) {
+      throw new Error('Cannot revert ReturnItemComponent1799500000004: returns of single products of a pack exist');
+    }
     await queryRunner.query(
       `CREATE UNIQUE INDEX "return_record_item_line" ON "return_record_item" ("businessId", "returnId", "itemId")`,
     );
