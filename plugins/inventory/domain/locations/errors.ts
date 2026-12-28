@@ -1,0 +1,49 @@
+import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
+
+export class LocationNotFoundError extends DomainError {
+  readonly code = C.LOCATION_NOT_FOUND;
+
+  constructor() {
+    super('The store has no such location');
+  }
+}
+
+export class LocationClosedError extends DomainError {
+  readonly code = C.LOCATION_CLOSED;
+
+  constructor() {
+    super('A closed location holds no units');
+  }
+}
+
+export class LocationCannotBeDefaultError extends DomainError {
+  readonly code = C.LOCATION_CANNOT_BE_DEFAULT;
+
+  constructor() {
+    super('The default location is open and parcels leave from it');
+  }
+}
+
+export class LocationIsDefaultError extends DomainError {
+  readonly code = C.LOCATION_IS_DEFAULT;
+
+  constructor() {
+    super('The default location stays open and shipping until another is the default');
+  }
+}
+
+export class LocationHoldsRestError extends DomainError {
+  readonly code = C.LOCATION_HOLDS_REST;
+
+  constructor() {
+    super('The location that holds the rest is never closed');
+  }
+}
+
+export class LocationHoldsStockError extends DomainError {
+  readonly code = C.LOCATION_HOLDS_STOCK;
+
+  constructor() {
+    super('A location with units cannot be closed');
+  }
+}

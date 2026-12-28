@@ -220,6 +220,10 @@ msgid "rbac.target-stock-item"
 msgstr "Stock item"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-location"
+msgstr "Stock location"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "Product study"
 
@@ -458,6 +462,26 @@ msgstr "Low-stock alert changed"
 #. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"
 msgstr "Purchase price changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.created"
+msgstr "Stock location added"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.updated"
+msgstr "Stock location edited"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.default-changed"
+msgstr "Default stock location changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.closed"
+msgstr "Stock location closed"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.reopened"
+msgstr "Stock location reopened"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"

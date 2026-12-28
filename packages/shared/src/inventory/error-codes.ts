@@ -9,5 +9,11 @@ export const INVENTORY_ERROR_CODES = {
   ORDER_BEING_SENT: 'inventory.order-being-sent',
   SHIPMENT_UNFINISHED: 'inventory.shipment-unfinished',
   TOTAL_TOO_LARGE: 'inventory.total-too-large',
+  LOCATION_NOT_FOUND: 'inventory.location-not-found',
+  LOCATION_CLOSED: 'inventory.location-closed',
+  LOCATION_CANNOT_BE_DEFAULT: 'inventory.location-cannot-be-default',
+  LOCATION_IS_DEFAULT: 'inventory.location-is-default',
+  LOCATION_HOLDS_REST: 'inventory.location-holds-rest',
+  LOCATION_HOLDS_STOCK: 'inventory.location-holds-stock',
   CONFLICT: 'inventory.conflict',
 } as const;

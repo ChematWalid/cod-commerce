@@ -1,21 +1,32 @@
 import { randomUUID } from 'node:crypto';
-import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ERROR_CODES as C, INVENTORY_ROUTES as R } from '@cod/shared';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  INVENTORY_ERROR_CODES as C,
+  INVENTORY_ROUTES as R,
+  LOCATION_ROUTES as L,
+} from '@cod/shared';
 import { type CarrierRows, type Refusal, type SweptCarrierRoute, UNKNOWN_ROWS } from './carriers-sweep';
 
 export interface InventoryRows extends CarrierRows {
   readonly itemId: string;
   readonly variantId: string;
+  readonly storeId: string;
+  readonly locationId: string;
 }
 
 export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   ...UNKNOWN_ROWS,
   itemId: '9007199254740901',
   variantId: '999999992',
+  storeId: '9007199254740903',
+  locationId: '9007199254740905',
 };
 
 type Route = SweptCarrierRoute<InventoryRows>;
 
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
+const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
+const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
 
 export const keyed = () => ({ headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() } });
 
@@ -36,6 +47,42 @@ const adding = ({ variantId }: InventoryRows) => ({
   ...keyed(),
 });
 
+const byLocation = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>> = {}): Route => {
+  const call = ({ locationId }: InventoryRows) => ({ path: route.replace(':id', locationId), body });
+  return {
+    method,
+    route,
+    call,
+    foreign: [{ label: 'their location', call: (_own, theirs) => call(theirs), refusal: NO_LOCATION }],
+    secondStoreMember: NO_LOCATION,
+  };
+};
+
+export const NEW_LOCATION = { name: 'Depot', kind: 'shop', wilayaCode: '16', address: null, shipsFromHere: true };
+
+const creatingIn = ({ storeId }: InventoryRows) => ({ path: L.all, body: { ...NEW_LOCATION, storeId } });
+
+const LOCATION_SWEEP: readonly Route[] = [
+  { method: 'GET', route: L.all, call: () => ({ path: L.all }), foreign: [], secondStoreMember: null },
+  {
+    method: 'POST',
+    route: L.all,
+    call: creatingIn,
+    foreign: [
+      {
+        label: 'their store named in the body',
+        call: (_own, theirs) => creatingIn(theirs),
+        refusal: NOT_A_FIELD,
+      },
+    ],
+    secondStoreMember: NOT_A_FIELD,
+  },
+  byLocation('PATCH', L.one, { name: 'Taken over' }),
+  byLocation('POST', L.makeDefault),
+  byLocation('POST', L.close),
+  byLocation('POST', L.reopen),
+];
+
 export const INVENTORY_SWEEP: readonly Route[] = [
   {
     method: 'POST',
@@ -48,4 +95,5 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   naming('POST', R.adjust, { delta: 1, reason: 'correction' }),
   naming('PATCH', R.one, { price: 7, lowQuantity: 7 }),
   naming('POST', R.stopCounting, {}),
+  ...LOCATION_SWEEP,
 ];

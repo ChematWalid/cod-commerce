@@ -4,6 +4,8 @@ import { GoodsOutEntity } from './goods-out.entity';
 import { InventoryEventKeyEntity } from './inventory-event-key.entity';
 import { InventoryItemEntity } from './inventory-item.entity';
 import { InventoryMovementEntity } from './inventory-movement.entity';
+import { InventoryElsewhereEntity } from './locations/inventory-elsewhere.entity';
+import { InventoryLocationEntity } from './locations/inventory-location.entity';
 
 export const INVENTORY_ENTITIES = [
   InventoryItemEntity,
@@ -12,4 +14,6 @@ export const INVENTORY_ENTITIES = [
   GoodsMoveEntity,
   InventoryEventKeyEntity,
   InventoryMovementEntity,
+  InventoryLocationEntity,
+  InventoryElsewhereEntity,
 ];

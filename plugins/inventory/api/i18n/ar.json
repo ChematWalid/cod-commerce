@@ -11,6 +11,12 @@
     "inventory-order-being-sent": "{order} قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتحوا الطلب.",
     "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
     "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
+    "inventory-location-not-found": "هذا الموقع ليس في هذا المتجر.",
+    "inventory-location-closed": "هذا الموقع مغلق. أعيدوا فتحه أولًا.",
+    "inventory-location-cannot-be-default": "لا يكون الموقع افتراضيًا إلا إذا كان مفتوحًا وتخرج منه الطلبات.",
+    "inventory-location-is-default": "هذا هو الموقع الافتراضي. اختاروا موقعًا افتراضيًا آخر أولًا.",
+    "inventory-location-holds-rest": "هذا هو الموقع الرئيسي للمتجر ولا يمكن إغلاقه.",
+    "inventory-location-holds-stock": "ما زال في هذا الموقع مخزون. انقلوه إلى موقع آخر أولًا.",
     "inventory-conflict": "يغيّر شخص آخر هذا المخزون الآن. أعيدوا المحاولة."
   }
 }

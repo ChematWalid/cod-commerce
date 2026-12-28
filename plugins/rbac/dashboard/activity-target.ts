@@ -17,6 +17,7 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.CUSTOMER_EXPORT]: 'rbac.target-customer-export',
   [ACTIVITY_ENTITY_TYPES.CARRIER_ACCOUNT]: 'rbac.target-carrier-account',
   [ACTIVITY_ENTITY_TYPES.STOCK_ITEM]: 'rbac.target-stock-item',
+  [ACTIVITY_ENTITY_TYPES.STOCK_LOCATION]: 'rbac.target-stock-location',
   [ACTIVITY_ENTITY_TYPES.PRODUCT_STUDY]: 'rbac.target-product-study',
   [ACTIVITY_ENTITY_TYPES.WALLET]: 'rbac.target-wallet',
   [ACTIVITY_ENTITY_TYPES.WALLET_ENTRY]: 'rbac.target-wallet-entry',

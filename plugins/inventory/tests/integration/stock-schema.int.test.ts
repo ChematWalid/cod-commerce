@@ -8,6 +8,8 @@ import { GoodsOutEntity } from '../../infrastructure/goods-out.entity';
 import { InventoryEventKeyEntity } from '../../infrastructure/inventory-event-key.entity';
 import { InventoryItemEntity } from '../../infrastructure/inventory-item.entity';
 import { InventoryMovementEntity } from '../../infrastructure/inventory-movement.entity';
+import { InventoryElsewhereEntity } from '../../infrastructure/locations/inventory-elsewhere.entity';
+import { InventoryLocationEntity } from '../../infrastructure/locations/inventory-location.entity';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { stockKit, stockSuite } from './stock-kit';
 
@@ -178,6 +180,14 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
         eventKey: `return:${newId()}`,
         receivedAt: new Date(),
       });
+      const locationId = newId();
+      await rowsOf(InventoryLocationEntity).insert(scope, {
+        ...{ id: locationId, storeId, name: 'Depot', kind: 'warehouse' },
+        ...{ holdsRest: false, isDefault: false, shipsFromHere: true, isOpen: true },
+      });
+      await rowsOf(InventoryElsewhereEntity).insert(scope, {
+        ...{ id: newId(), storeId, variantId: line.variantId, locationId, quantity: 1 },
+      });
       await inTransaction(a(), (tx) => record(tx, draftFor(a())));
     };
 
@@ -187,6 +197,8 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       ['goods_back', GoodsBackEntity],
       ['inventory_event_key', InventoryEventKeyEntity],
       ['inventory_movement', InventoryMovementEntity],
+      ['inventory_location', InventoryLocationEntity],
+      ['inventory_elsewhere', InventoryElsewhereEntity],
     ])("business B reads and changes nothing of A's %s", async (_table, entity) => {
       await seeded();
       const rows = rowsOf(entity);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ROUTES as R, type StockItemView } from '@cod/shared';
+import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ROUTES as R, LOCATION_ROUTES as L, type StockItemView } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { expect } from 'vitest';
 import { pathOf, type RestAnswer } from '../../../carriers/tests/integration/carriers-kit';
@@ -19,9 +19,9 @@ export interface JournalRow {
 
 export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const rest = (
-    method: 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH',
     path: string,
-    body: unknown = {},
+    body: unknown = method === 'GET' ? undefined : {},
     headers: Readonly<Record<string, string>> = {},
   ): Promise<RestAnswer> => kit.api().rest(method, path, body, headers);
   const once = (path: string, body: unknown, key: string = randomUUID()): Promise<RestAnswer> =>
@@ -33,6 +33,12 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
     stop: (id: string) => rest('POST', pathOf(R.stopCounting, id)),
+    locations: () => rest('GET', L.all),
+    addLocation: (body: object) => rest('POST', L.all, body),
+    editLocation: (id: string, body: object) => rest('PATCH', pathOf(L.one, id), body),
+    makeDefault: (id: string) => rest('POST', pathOf(L.makeDefault, id)),
+    closeLocation: (id: string) => rest('POST', pathOf(L.close, id)),
+    reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
   };
 
   const counted = async (row: Rows[number]): Promise<StockItemView> => {
@@ -41,6 +47,13 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     const [item] = answer.body['items'] as StockItemView[];
     if (item === undefined) throw new Error('the batch answered no item');
     return item;
+  };
+
+  const located = async (change: object = {}): Promise<string> => {
+    const depot = { name: 'Depot', kind: 'warehouse', wilayaCode: '16', address: null, shipsFromHere: true };
+    const answer = await calls.addLocation({ ...depot, ...change });
+    expect(answer.status, answer.text).toBe(201);
+    return String(answer.body['id']);
   };
 
   const productOf = async (title: string, more: object = {}): Promise<{ productId: string; variantId: string }> => {
@@ -78,6 +91,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
       journal: await of('inventory_movement', '"recordedAt", id'),
       activity: await of('activity_log', '"createdAt", id'),
       keys: await of('inventory_event_key', 'id'),
+      locations: await of('inventory_location', 'id'),
+      elsewhere: await of('inventory_elsewhere', 'id'),
       events: await kit
         .api()
         .sql('SELECT id, topic, payload FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
@@ -88,5 +103,5 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const asOwnerOf = (business: BusinessFixture, store: StoreFixture = business.stores[0]): Promise<void> =>
     kit.api().team.signIn(business.owner, store);
 
-  return { ...calls, counted, productOf, journalOf, eventsOf, activityOf, writtenIn, asOwnerOf };
+  return { ...calls, counted, located, productOf, journalOf, eventsOf, activityOf, writtenIn, asOwnerOf };
 }

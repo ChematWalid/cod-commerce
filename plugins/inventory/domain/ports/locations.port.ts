@@ -1,0 +1,45 @@
+import type { ActivityAction } from '@cod/shared';
+import type { NewLocation, StockLocation } from '../locations/stock-location';
+import type { CountedShelf, StockCaller } from './stock-desk.port';
+
+export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
+
+export type LocationLock = 'share' | 'update';
+
+export interface UnitsAt {
+  readonly variantId: string;
+  readonly locationId: string;
+  readonly quantity: number;
+}
+
+export interface StoreLocations {
+  ofStore(store: StoreScope): Promise<readonly StockLocation[]>;
+  lock(store: StoreScope, mode: LocationLock): Promise<readonly StockLocation[]>;
+  insert(store: StoreScope, location: NewLocation): Promise<string>;
+  change(store: StoreScope, locationId: string, change: Partial<NewLocation>): Promise<void>;
+}
+
+export interface UnitsElsewhere {
+  ofVariants(store: StoreScope, variantIds: readonly string[]): Promise<readonly UnitsAt[]>;
+  isAnyAt(store: StoreScope, locationId: string): Promise<boolean>;
+  lockedAt(store: StoreScope, variantId: string, locationId: string): Promise<number>;
+  set(store: StoreScope, units: UnitsAt): Promise<void>;
+}
+
+export interface LocationActivity {
+  readonly action: ActivityAction;
+  readonly locationId: string;
+  readonly name: string;
+  readonly changedFields?: readonly string[];
+}
+
+export interface LocationActivityLog {
+  recordLocation(caller: StockCaller, activity: LocationActivity): Promise<void>;
+}
+
+export interface LocationPorts {
+  readonly locations: StoreLocations;
+  readonly elsewhere: UnitsElsewhere;
+  readonly levels: Pick<CountedShelf, 'levelsOf'>;
+  readonly activity: LocationActivityLog;
+}

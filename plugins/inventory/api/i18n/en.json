@@ -11,6 +11,12 @@
     "inventory-order-being-sent": "{order} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order.",
     "inventory-shipment-unfinished": "{order} has an unfinished shipment. Contact support.",
     "inventory-total-too-large": "That is more units than can be counted.",
+    "inventory-location-not-found": "This location is not in this store.",
+    "inventory-location-closed": "This location is closed. Reopen it first.",
+    "inventory-location-cannot-be-default": "Only an open location that orders can leave from can be the default.",
+    "inventory-location-is-default": "This is the default location. Choose another default first.",
+    "inventory-location-holds-rest": "This is the store's main location. It cannot be closed.",
+    "inventory-location-holds-stock": "This location still holds stock. Move it to another location first.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

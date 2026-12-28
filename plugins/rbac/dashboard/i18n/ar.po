@@ -220,6 +220,10 @@ msgid "rbac.target-stock-item"
 msgstr "صنف في المخزون"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-location"
+msgstr "موقع مخزون"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-product-study"
 msgstr "دراسة منتج"
 
@@ -458,6 +462,26 @@ msgstr "تغيير تنبيه انخفاض المخزون"
 #. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"
 msgstr "تغيير سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.created"
+msgstr "إضافة موقع مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.updated"
+msgstr "تعديل موقع مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.default-changed"
+msgstr "تغيير موقع المخزون الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.closed"
+msgstr "إغلاق موقع مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.location.reopened"
+msgstr "إعادة فتح موقع مخزون"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"

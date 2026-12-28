@@ -1,0 +1,96 @@
+import { ACTIVITY_ACTIONS as A, type LocationChange, type LocationDetails } from '@cod/shared';
+import { LocationNotFoundError } from '../../domain/locations/errors';
+import {
+  addedLocation,
+  assertMayBeDefault,
+  assertMayClose,
+  assertMayStopShipping,
+  firstLocation,
+  type StockLocation,
+} from '../../domain/locations/stock-location';
+import type { LocationPorts, StoreScope } from '../../domain/ports/locations.port';
+import type { StockCaller } from '../../domain/ports/stock-desk.port';
+
+type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'activity'>;
+
+const fieldsChangedBy = (change: LocationChange, location: StockLocation): (keyof LocationChange)[] =>
+  (Object.keys(change) as (keyof LocationChange)[]).filter((field) => change[field] !== location[field]);
+
+export class LocationAdminService {
+  constructor(
+    private readonly ports: AdminPorts,
+    private readonly now: () => Date,
+  ) {}
+
+  ofStore(store: StoreScope): Promise<readonly StockLocation[]> {
+    return this.ports.locations.ofStore(store);
+  }
+
+  async openFirst(store: StoreScope, storeName: string): Promise<void> {
+    await this.ports.locations.insert(store, firstLocation(storeName));
+  }
+
+  async create(caller: StockCaller, details: LocationDetails): Promise<string> {
+    const locationId = await this.ports.locations.insert(caller, addedLocation(details));
+    await this.ports.activity.recordLocation(caller, { action: A.LOCATION_CREATED, locationId, name: details.name });
+    return locationId;
+  }
+
+  async change(caller: StockCaller, locationId: string, change: LocationChange): Promise<void> {
+    const { location } = await this.locked(caller, locationId);
+    const changedFields = fieldsChangedBy(change, location);
+    if (changedFields.length === 0) return;
+    if (change.shipsFromHere === false) assertMayStopShipping(location);
+    await this.ports.locations.change(caller, locationId, change);
+    await this.ports.activity.recordLocation(caller, {
+      action: A.LOCATION_UPDATED,
+      locationId,
+      name: change.name ?? location.name,
+      changedFields,
+    });
+  }
+
+  async makeDefault(caller: StockCaller, locationId: string): Promise<void> {
+    const { location, all } = await this.locked(caller, locationId);
+    if (location.isDefault) return;
+    assertMayBeDefault(location);
+    for (const { id } of all.filter(({ isDefault }) => isDefault)) {
+      await this.ports.locations.change(caller, id, { isDefault: false });
+    }
+    await this.ports.locations.change(caller, locationId, { isDefault: true });
+    await this.record(caller, A.LOCATION_DEFAULT_CHANGED, location);
+  }
+
+  async close(caller: StockCaller, locationId: string): Promise<void> {
+    const { location } = await this.locked(caller, locationId);
+    if (!location.isOpen) return;
+    assertMayClose(location, await this.ports.elsewhere.isAnyAt(caller, locationId));
+    await this.ports.locations.change(caller, locationId, { isOpen: false, closedAt: this.now() });
+    await this.record(caller, A.LOCATION_CLOSED, location);
+  }
+
+  async reopen(caller: StockCaller, locationId: string): Promise<void> {
+    const { location } = await this.locked(caller, locationId);
+    if (location.isOpen) return;
+    await this.ports.locations.change(caller, locationId, { isOpen: true, closedAt: null });
+    await this.record(caller, A.LOCATION_REOPENED, location);
+  }
+
+  private async locked(
+    caller: StockCaller,
+    locationId: string,
+  ): Promise<{ location: StockLocation; all: readonly StockLocation[] }> {
+    const all = await this.ports.locations.lock(caller, 'update');
+    const location = all.find(({ id }) => id === locationId);
+    if (location === undefined) throw new LocationNotFoundError();
+    return { location, all };
+  }
+
+  private record(
+    caller: StockCaller,
+    action: (typeof A)[keyof typeof A],
+    { id: locationId, name }: StockLocation,
+  ): Promise<void> {
+    return this.ports.activity.recordLocation(caller, { action, locationId, name });
+  }
+}

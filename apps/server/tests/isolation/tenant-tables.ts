@@ -188,6 +188,8 @@ export const INVENTORY_TABLE_COUNTS = {
   goods_move: BY_BUSINESS('goods_move'),
   inventory_event_key: BY_BUSINESS('inventory_event_key'),
   inventory_movement: BY_BUSINESS('inventory_movement'),
+  inventory_location: BY_BUSINESS('inventory_location'),
+  inventory_elsewhere: BY_BUSINESS('inventory_elsewhere'),
 } as const;
 
 export const SIMULATOR_TABLE_COUNTS = { cod_simulation: BY_BUSINESS('cod_simulation') } as const;

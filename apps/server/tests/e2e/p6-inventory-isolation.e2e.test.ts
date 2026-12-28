@@ -15,12 +15,16 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     'inventory.stock.stop-counting',
     'inventory.low-stock.edit',
     'inventory.buy-prices.edit',
+    'inventory.locations.view',
+    'inventory.locations.manage',
   ],
   unknownRows: { ...UNKNOWN_INVENTORY_ROWS, accountName: 'no such account' } as InventoryRows,
   statements: {
     items: of('inventory_item'),
     movements: of('inventory_movement'),
     keys: of('inventory_event_key'),
+    locations: of('inventory_location'),
+    elsewhere: of('inventory_elsewhere'),
     levels: `SELECT level.* FROM stock_level level JOIN inventory_item item ON item."variantId" = level."productVariantId"
       WHERE item."businessId" = ANY($1::bigint[]) ORDER BY level.id`,
   },

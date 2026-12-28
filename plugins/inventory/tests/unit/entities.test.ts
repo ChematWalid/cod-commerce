@@ -9,7 +9,7 @@ const registered = Reflect.getMetadata('entities', InventoryPlugin) as EntityCla
 const nameOf = (entity: unknown) => tables.find(({ target }) => target === entity)?.name;
 
 describe('the inventory tables', () => {
-  it('are the six the plugin registers', () => {
+  it('are the eight the plugin registers', () => {
     expect(registered.map(nameOf)).toEqual([
       'inventory_item',
       'goods_out',
@@ -17,6 +17,8 @@ describe('the inventory tables', () => {
       'goods_move',
       'inventory_event_key',
       'inventory_movement',
+      'inventory_location',
+      'inventory_elsewhere',
     ]);
   });
 
