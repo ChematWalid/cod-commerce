@@ -17,8 +17,8 @@ export const FINANCE_PERMISSIONS = [
   finance.full('finance.study.manage', 'Create and edit product studies', 'إنشاء دراسات المنتجات وتعديلها'),
   finance.sensitive('finance.study.delete', 'Delete product studies', 'حذف دراسات المنتجات'),
   finance.sensitive('finance.carrier-cash.view', 'See cash at delivery companies', 'عرض الأموال لدى شركات التوصيل', {
-    en: 'What each delivery company holds for you and charges you, what you collected, compensation for lost parcels, and which orders were paid out.',
-    ar: 'ما تحتفظ به كل شركة توصيل لك وما تحتسبه عليك، وما حصّلته، وتعويضات الطرود الضائعة، والطلبات التي دُفعت لك قيمتها.',
+    en: 'What each delivery company holds for you and charges you, what you collected, the money of parcels still on the road, compensation for lost parcels, and which orders were paid out.',
+    ar: 'ما تحتفظ به كل شركة توصيل لك وما تحتسبه عليك، وما حصّلته، وأموال الطرود التي ما زالت في الطريق، وتعويضات الطرود الضائعة، والطلبات التي دُفعت لك قيمتها.',
   }),
   finance.sensitive(
     'finance.collections.record',
@@ -30,8 +30,8 @@ export const FINANCE_PERMISSIONS = [
     },
   ),
   finance.sensitive('finance.collections.undo', 'Undo collections', 'التراجع عن التحصيل', {
-    en: 'Undo a recorded collection or a payment of charges: its orders count as not paid out again. Also needs “See cash at delivery companies”.',
-    ar: 'التراجع عن تحصيل مسجّل أو عن دفع رسوم: تعود طلباته غير مدفوعة لك. تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',
+    en: 'Undo a recorded collection or a payment of charges: its orders go back to not paid out. Also needs “See cash at delivery companies”.',
+    ar: 'التراجع عن تحصيل مسجّل أو عن دفع رسوم: تعود طلباته إلى حالة «لم تُدفع لك». تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',
   }),
   finance.sensitive(
     'finance.carrier-balance.correct',
@@ -43,8 +43,8 @@ export const FINANCE_PERMISSIONS = [
     },
   ),
   finance.sensitive('finance.wallets.view', 'See wallet balances and entries', 'عرض أرصدة المحافظ وحركاتها', {
-    en: 'Shows every entry behind a balance, refunds and delivery company payouts included, by amount and order number. Salaries show as one total: with one employee, that is this person’s pay. Also needs “See purchase prices”, since a balance reveals them.',
-    ar: 'تُظهر كل حركة وراء الرصيد، بما فيها المبالغ المستردة ومدفوعات شركات التوصيل، بالمبلغ ورقم الطلب. تظهر الرواتب كمجموع واحد: إن كان لديك موظف واحد فهو راتبه. تتطلب أيضًا صلاحية «الاطلاع على أسعار الشراء» لأن الرصيد يكشفها.',
+    en: 'Shows every entry behind a balance, refunds and delivery company payouts included, by amount and order number. Salaries show as one total: with one employee, that is this person’s pay. Also needs “See purchase prices”, since a balance reveals them. The forecast needs “See expenses” as well.',
+    ar: 'تُظهر كل حركة وراء الرصيد، بما فيها المبالغ المستردة ومدفوعات شركات التوصيل، بالمبلغ ورقم الطلب. تظهر الرواتب كمجموع واحد: إن كان لديك موظف واحد فهو راتبه. تتطلب أيضًا صلاحية «الاطلاع على أسعار الشراء» لأن الرصيد يكشفها. وتتطلب التوقعات المالية صلاحية «عرض المصاريف» كذلك.',
   }),
   finance.sensitive('finance.entries.record', 'Add and spend money', 'إضافة المال وصرفه', {
     en: 'Record money that comes into a wallet or is spent from it. Does not show balances.',

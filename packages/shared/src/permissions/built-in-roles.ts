@@ -93,8 +93,8 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'manager',
     label: { en: 'Manager', ar: 'المدير' },
     description: {
-      en: 'Can do everything except move money, delete records, remove members or change business settings.',
-      ar: 'يستطيع فعل كل شيء عدا نقل المال وحذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
+      en: 'Can do everything except move or correct money, delete records, remove members or change business settings.',
+      ar: 'يستطيع فعل كل شيء عدا تسجيل حركات الأموال وتصحيحها وحذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
     },
     permissions: sorted(ALL_KEYS.filter((key) => !MANAGER_EXCLUDED.has(key))),
   },

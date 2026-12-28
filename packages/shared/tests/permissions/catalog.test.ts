@@ -127,11 +127,32 @@ describe('permission catalog', () => {
     }
   });
 
-  it('says that who sees balances sees every entry behind them, and the pay of an only employee', () => {
-    const help = PERMISSION_CATALOG.find(({ key }) => key === 'finance.wallets.view')?.help?.en;
+  it.each([
+    [
+      'en',
+      [
+        'refunds and delivery company payouts included',
+        'by amount and order number',
+        'one employee',
+        '“See purchase prices”',
+        '“See expenses”',
+      ],
+    ],
+    [
+      'ar',
+      [
+        'المبالغ المستردة',
+        'مدفوعات شركات التوصيل',
+        'بالمبلغ ورقم الطلب',
+        'موظف واحد',
+        '«الاطلاع على أسعار الشراء»',
+        '«عرض المصاريف»',
+      ],
+    ],
+  ] as const)('says in %s all that a balance shows and what else it needs', (language, parts) => {
+    const help = PERMISSION_CATALOG.find(({ key }) => key === 'finance.wallets.view')?.help?.[language];
 
-    expect(help).toMatch(/refunds and delivery company payouts/);
-    expect(help).toMatch(/one employee/);
+    for (const part of parts) expect(help).toContain(part);
   });
 
   it('gives each key a distinct English label inside its area', () => {

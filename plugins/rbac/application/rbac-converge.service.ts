@@ -18,7 +18,7 @@ import type { TransactionPort } from '../domain/ports/transaction.port';
 /** What converging reads and writes through. */
 export interface RbacConvergePorts {
   readonly lock: RbacLockPort;
-  readonly roles: Pick<BusinessRoleRepositoryPort, 'insert' | 'all' | 'findBuiltIn' | 'updatePermissions'>;
+  readonly roles: Pick<BusinessRoleRepositoryPort, 'insert' | 'all' | 'findBuiltIn' | 'update'>;
   readonly bindings: Pick<RoleBindingRepositoryPort, 'insert' | 'allBindings'>;
   readonly assignments: Pick<MemberAssignmentRepositoryPort, 'insert' | 'isAssigned' | 'holdersOf'>;
   readonly engine: Pick<
@@ -33,13 +33,13 @@ export interface RbacConvergePorts {
   readonly templates: readonly BuiltInRoleDefinition[];
 }
 
-/** The outcome of one converge run; `changed` counts the businesses that had a difference. */
+/** The outcome of one converge run; `changed` counts the businesses whose access changed, not those that only got a new role text. */
 export interface ConvergeReport {
   readonly businesses: number;
   readonly changed: number;
 }
 
-/** One business inside its transaction: the business roles it changed so far. */
+/** One business inside its transaction: the business roles whose access it changed so far. */
 interface ConvergeRun {
   readonly ctx: OperationContext;
   readonly scope: TenantScope;
@@ -56,6 +56,9 @@ const sameMembers = (left: readonly string[], right: readonly string[]): boolean
   const members = new Set(left);
   return members.size === new Set(right).size && right.every((name) => members.has(name));
 };
+
+const hasSameText = (left: BusinessRole, right: BusinessRole): boolean =>
+  left.name === right.name && left.nameKey === right.nameKey && left.description === right.description;
 
 /** Brings every business to the shipped built-in roles (D57). Reads first and writes only on a difference. */
 export class RbacConvergeService {
@@ -95,7 +98,7 @@ export class RbacConvergeService {
     return changed;
   }
 
-  /** Converges one business and, after its commit, flushes the holders of what changed. Answers whether anything did. */
+  /** Converges one business and, after its commit, flushes the holders of what changed. Answers whether any access did. */
   async convergeBusiness(ctx: OperationContext, business: ConvergeTarget): Promise<boolean> {
     const { transaction, flusher } = this.ports;
     const { changed, holders } = await transaction.run(ctx, { businessId: business.id }, (transactional) =>
@@ -141,13 +144,12 @@ export class RbacConvergeService {
       run.changed.add(created.id);
       return created;
     }
-    if (!sameMembers(existing.permissions, template.permissions)) {
-      await roles.updatePermissions(run.ctx, run.scope, existing.id, {
-        permissions: template.permissions,
-        updatedAt: run.now,
-      });
-      run.changed.add(existing.id);
-    }
+    const shipped = newBuiltInRole(template, existing.id, run.now);
+    const hasSameAccess = sameMembers(existing.permissions, shipped.permissions);
+    if (hasSameAccess && hasSameText(existing, shipped)) return existing;
+    const { name, nameKey, description, permissions, updatedAt } = shipped;
+    await roles.update(run.ctx, run.scope, existing.id, { name, nameKey, description, permissions, updatedAt });
+    if (!hasSameAccess) run.changed.add(existing.id);
     return existing;
   }
 
