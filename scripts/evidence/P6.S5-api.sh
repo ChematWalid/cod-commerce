@@ -12,12 +12,16 @@ as_second() { ACTOR_SESSION=$second_owner ACTOR_CHANNEL=$second; }
 
 study_api() {
   local d="$out/api" id copy
+  local key=a1b2c3d4-0001-4000-8000-000000000001 copy_key=a1b2c3d4-0002-4000-8000-000000000002
   login "$CLERK"; clerk=$LAST_TOKEN
 
-  begin "$d/create.md" "POST /simulations" "Saves a study. The results are worked out on every read, never stored."
+  begin "$d/create.md" "POST /simulations" "Saves a study once per \`Idempotency-Key\` (a uuid). The results are worked out on every read, never stored."
   as_owner
-  step "$d/create.md" "Saved: 201 with the results" POST /simulations "$(study_body 'Linen shirt' 3000)" 201 'b.outputs.profitPerDay===1740'
+  step "$d/create.md" "Saved: 201 with the results" POST /simulations "$(study_body 'Linen shirt' 3000)" 201 'b.outputs.profitPerDay===1740' "$key"
   id=$(js 'b.id' "$work/b"); remember_id STUDY "$id"
+  step "$d/create.md" "The same key again: the first study, nothing new" POST /simulations "$(study_body 'Linen shirt' 3000)" 201 "b.id===\"$id\"" "$key"
+  step "$d/create.md" "The same key with other values: 422" POST /simulations "$(study_body 'Linen shirt' 3500)" 422 'b.code==="simulation.idempotency-key-reused"' "$key"
+  step "$d/create.md" "No key: 400" POST /simulations "$(study_body 'Linen shirt' 3000)" 400 'b.code==="simulation.idempotency-key-required"'
   step "$d/create.md" "Refused values name their fields: 400" POST /simulations "$(study_body ' ' -1)" 400 'b.fields.length===2'
   as_clerk
   step "$d/create.md" "A member without the permission: 403" POST /simulations "$(study_body 'Linen shirt' 3000)" 403
@@ -48,12 +52,13 @@ study_api() {
   as_owner
   step "$d/update.md" "A dearer sale price: 200" PUT "/simulations/$id" "$(study_body 'Linen shirt' 4000)" 200 'b.outputs.profitPerDay===5940'
 
-  begin "$d/duplicate.md" "POST /simulations/:id/duplicate" "A copy under the name the caller gives."
+  begin "$d/duplicate.md" "POST /simulations/:id/duplicate" "A copy under the name the caller gives, made once per \`Idempotency-Key\`."
   as_second
-  step "$d/duplicate.md" "Another business: 404" POST "/simulations/$id/duplicate" '{"name":"Copy"}' 404
+  step "$d/duplicate.md" "Another business: 404" POST "/simulations/$id/duplicate" '{"name":"Copy"}' 404 '' "$copy_key"
   as_owner
-  step "$d/duplicate.md" "Copied: 201" POST "/simulations/$id/duplicate" '{"name":"Copy of Linen shirt"}' 201 'b.outputs.profitPerDay===5940'
+  step "$d/duplicate.md" "Copied: 201" POST "/simulations/$id/duplicate" '{"name":"Copy of Linen shirt"}' 201 'b.outputs.profitPerDay===5940' "$copy_key"
   copy=$(js 'b.id' "$work/b"); remember_id STUDY_COPY "$copy"
+  step "$d/duplicate.md" "The same key again: the first copy, nothing new" POST "/simulations/$id/duplicate" '{"name":"Copy of Linen shirt"}' 201 "b.id===\"$copy\"" "$copy_key"
 
   begin "$d/delete.md" "DELETE /simulations/:id" "Deletes a study for good."
   as_clerk

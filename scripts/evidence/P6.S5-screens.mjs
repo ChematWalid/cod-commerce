@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { byTestId, chromium, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
 
 const [target, outDir, factsFile, tag] = process.argv.slice(2);
-if (!target || !outDir || !factsFile || !tag) throw new Error('usage: see the header of this file');
+if (!target || !outDir || !factsFile || !tag)
+  throw new Error('usage: P6.S5-screens.mjs <dashboard-url> <out-dir> <facts.json> <ar|en>-<desktop|mobile>');
 mkdirSync(outDir, { recursive: true });
 const base = target.replace(/\/$/, '');
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
@@ -72,7 +73,8 @@ async function editorStates(page) {
 
 async function unknownOutcomeThenSaved(page) {
   await page.route(STUDY_API, async (route) => {
-    if (route.request().method() !== 'POST') await route.continue();
+    if (route.request().method() === 'POST') await route.fetch();
+    else await route.continue();
   });
   await button(page, 'save').click();
   await text(page, 'error-unknown-outcome').waitFor({ timeout: UNKNOWN_OUTCOME_WAIT_MS });
@@ -83,6 +85,10 @@ async function unknownOutcomeThenSaved(page) {
   await text(page, 'saved').waitFor();
   await button(page, 'back').click();
   await rows(page).first().waitFor();
+  await open(page);
+  await rows(page).first().waitFor();
+  const saved = await rows(page).count();
+  if (saved !== 1) throw new Error(`the study was saved ${saved} times`);
 }
 
 async function savedStates(page) {
