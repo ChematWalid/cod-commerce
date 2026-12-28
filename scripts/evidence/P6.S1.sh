@@ -16,8 +16,9 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=23
+TRANSCRIPT_COUNT=27
 ev_stack_env
+export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
 trap on_exit EXIT
 build_image
@@ -61,15 +62,21 @@ sold_out_evidence
 
 parcel_ends_evidence
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+
+# shellcheck source=P6.S1-short-stock.sh
+. scripts/evidence/P6.S1-short-stock.sh
+
+short_stock_evidence
+((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
@@ -103,6 +110,17 @@ Lost parcels and corrected ends, \`screens/ends-<screen>-{ar,en}-{desktop,mobile
 | \`return-reversed\` | The page of an order whose processed return was reversed |
 | \`silence-days\` | Status customization, with the days a carrier must be silent |
 | \`member-ended\`, \`member-travelling\` | The same drawers for a member without the keys: no button to correct or to mark lost |
+
+Short on stock, \`screens/short-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
+
+| Screen | What it shows |
+| --- | --- |
+| \`list\` | The orders list filtered to the orders that are short on stock, with its chip |
+| \`order\` | A short order's page: not enough stock, and how many are left |
+| \`order-no-number\`, \`no-key\` | The same page for a member who may not see stock, then for one without the stock warnings |
+| \`confirm\` | The question before a short order is confirmed |
+| \`bulk\` | The same before several orders are confirmed |
+| \`dispatch\` | A dispatch refused because the stock is gone |
 
 After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 

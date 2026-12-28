@@ -1,8 +1,11 @@
 import { Allocation, type ID, type RequestContext, type TransactionalConnection } from '@vendure/core';
 
+export const HELD_UNITS_SQL = `COALESCE(sum(CASE type WHEN 'RELEASE' THEN -quantity ELSE quantity END)
+  FILTER (WHERE type IN ('ALLOCATION', 'RELEASE', 'SALE')), 0)::int`;
+export const SOLD_UNITS_SQL = `COALESCE(sum(-quantity) FILTER (WHERE type IN ('SALE', 'CANCELLATION')), 0)::int`;
+
 const heldBy = (column: 'orderLineId' | 'productVariantId'): string => `
-  SELECT "orderLineId"::text AS "lineId",
-    sum(CASE type WHEN 'RELEASE' THEN -quantity ELSE quantity END)::int AS held
+  SELECT "orderLineId"::text AS "lineId", ${HELD_UNITS_SQL} AS held
   FROM stock_movement
   WHERE "${column}" = ANY($1::int[]) AND type IN ('ALLOCATION', 'RELEASE', 'SALE') AND "orderLineId" IS NOT NULL
   GROUP BY "orderLineId"`;

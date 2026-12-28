@@ -4,12 +4,21 @@ import { useLingui } from '@lingui/react';
 import { Label, RadioGroup, RadioGroupItem } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
 import { BULK_DIALOG_TEST_ID, BULK_SUMMARY_TEST_ID } from '../constants';
+import { useBulkStock } from '../hooks/use-bulk-stock';
 import { useBulkStatus } from '../hooks/use-bulk-status';
 import { errorMessageIdOf } from '../model/api-error';
-import { BULK_BUILT_IN_TARGETS, BULK_CANCEL_STATUS, bulkSummaryOf } from '../model/bulk-status';
+import {
+  BULK_BUILT_IN_TARGETS,
+  BULK_CANCEL_STATUS,
+  BULK_CONFIRM_STATUS,
+  bulkSummaryOf,
+  type BulkWarned,
+} from '../model/bulk-status';
 import type { OrderRowView } from '../model/order-row-view';
 import { ActionDialog } from './action-dialog';
+import { BulkStockWarning } from './bulk-stock-warning';
 import { CancelReasonFields, useCancelForm } from './cancel-reason-fields';
+import { OrderLabel } from './order-label';
 import type { StatusChoice } from './row-actions';
 
 interface BulkStatusDialogProps {
@@ -54,6 +63,24 @@ function TargetChoice({ statuses, value, onChange }: TargetChoiceProps): ReactNo
   );
 }
 
+function OrdersUnder({ titleId, ids, rows }: BulkWarned & Pick<BulkStatusDialogProps, 'rows'>): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="grid gap-1 text-sm">
+      <p>{i18n._(titleId)}</p>
+      <ul className="list-disc ps-5">
+        {rows
+          .filter(({ id }) => ids.includes(id))
+          .map((row) => (
+            <li key={row.id}>
+              <OrderLabel row={row} />
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
 /** What the change did: "n changed, m refused", and each refused order with why. */
 function BulkSummary({
   results,
@@ -70,6 +97,9 @@ function BulkSummary({
       <p className="text-sm font-medium">
         {i18n._('order-ops.bulk-result', { changed: summary.changed, refused: summary.refused.length })}
       </p>
+      {summary.warned.map((warned) => (
+        <OrdersUnder key={warned.titleId} {...warned} rows={rows} />
+      ))}
       {summary.refused.length > 0 && (
         <ul className="grid gap-1 text-sm">
           {summary.refused.map(({ id, code }) => (
@@ -91,17 +121,20 @@ function useBulkChange(scope: StoreScope | null, rows: readonly OrderRowView[]) 
   const cancelForm = useCancelForm(scope);
   const [target, setTarget] = useState<string>();
   const cancelling = target === BULK_CANCEL_STATUS;
+  const ids = rows.map((row) => row.id);
+  const stock = useBulkStock(scope, ids, target === BULK_CONFIRM_STATUS && bulk.data === undefined);
   return {
     bulk,
     cancelForm,
     target,
     setTarget,
     cancelling,
-    incomplete: target === undefined || (cancelling && cancelForm.missing),
+    stock,
+    incomplete: target === undefined || stock.isChecking || (cancelling && cancelForm.missing),
     apply: (): void => {
       if (target === undefined) return;
       bulk.mutate({
-        ids: rows.map((row) => row.id),
+        ids,
         status: target,
         cancelReasonId: cancelling ? cancelForm.chosen?.id : undefined,
         note: cancelling ? cancelForm.noteToSend : undefined,
@@ -143,6 +176,7 @@ export function BulkStatusDialog({ scope, rows, statuses, onDone, onClose }: Bul
       {results === undefined ? (
         <>
           <TargetChoice statuses={statuses} value={change.target} onChange={change.setTarget} />
+          {change.target === BULK_CONFIRM_STATUS && <BulkStockWarning rows={rows} stock={change.stock} />}
           {change.cancelling && <CancelReasonFields form={change.cancelForm} />}
         </>
       ) : (

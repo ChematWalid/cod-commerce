@@ -243,14 +243,14 @@ describe('DuplicateOrderService (D4110)', () => {
 });
 
 describe('PreConfirmService (D4105)', () => {
-  it('answers the warnings and the block without the failure text, and moves nothing', async () => {
+  it('answers the warnings and the block, and moves nothing', async () => {
     // Arrange
     const orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001'));
     const warning = { checkId: 'stock', message: 'Low stock', lines: ['7'] };
     orders.preConfirmOutcome = {
       warnings: [warning],
-      blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED, failure: 'db down' },
+      blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED },
     };
     const service = new PreConfirmService({ orders, preConfirm: orders });
 

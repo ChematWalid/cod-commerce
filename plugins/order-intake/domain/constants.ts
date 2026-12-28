@@ -210,6 +210,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
+  STOCK_WARNINGS_REFUSED: 'order-intake.stock-warnings-refused',
   ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
   VISITOR_BODY_INVALID: 'visitor.invalid-body',
   /** A merchant's order cannot be placed as entered: a line unavailable or short of stock, the delivery unpriced, or a race. */

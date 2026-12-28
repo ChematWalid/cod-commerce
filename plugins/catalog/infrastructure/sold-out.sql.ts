@@ -4,7 +4,8 @@ interface SoldOutOf {
   readonly storeId: string;
 }
 
-const isCountedSql = (variant: string): string => `(${variant}."trackInventory" = 'TRUE'
+/** Whether a variant's stock is counted, for a statement of another plugin that joins `product_variant`. */
+export const isCountedSql = (variant: string): string => `(${variant}."trackInventory" = 'TRUE'
   OR (${variant}."trackInventory" = 'INHERIT' AND (SELECT bool_or(shop."trackInventory") FROM "global_settings" shop)))`;
 
 const unitsLeftSql = (variant: string): string => `CASE WHEN ${isCountedSql(variant)} THEN COALESCE((

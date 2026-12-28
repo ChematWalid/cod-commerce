@@ -26,6 +26,7 @@ ev_final_checks() {
     if command grep -rqaF -- "$id" "${written[@]}" "$out/README.md"; then fail "a raw business or store id appears in $out"; fi
   done
   if command grep -rqiE 'x-internal-sig: [^[]' "${written[@]}"; then fail "a signature appears in $out"; fi
+  if command grep -rqE 'X-Amz-(Signature|Credential)=[^[]' "${written[@]}"; then fail "a signed link appears in $out"; fi
   if command grep -rqE '"(quoteToken|turnstileToken|password)": "[^[]' "${written[@]}"; then fail "a token or password appears in $out"; fi
   node --input-type=module -e '
 import { readFileSync, readdirSync } from "node:fs";

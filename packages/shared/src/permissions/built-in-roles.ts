@@ -77,8 +77,12 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
  */
 const STORE_MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>(['store.stores.archive']);
 
-const orderViewKeys = (): PermissionKey[] =>
-  PERMISSION_CATALOG.filter((e) => e.area === 'orders' && e.level === 'view' && !e.sensitive).map((e) => e.key);
+const STOCK_WARNINGS_KEY: PermissionKey = 'orders.stock-warnings.view';
+
+const accountantOrderKeys = (): PermissionKey[] =>
+  PERMISSION_CATALOG.filter((e) => e.area === 'orders' && e.level === 'view' && !e.sensitive)
+    .map((e) => e.key)
+    .filter((key) => key !== STOCK_WARNINGS_KEY);
 
 const sorted = (keys: readonly PermissionKey[]): PermissionKey[] => [...new Set(keys)].sort();
 
@@ -129,7 +133,7 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     },
     permissions: sorted([
       ...keysIn('finance').filter((key) => !OWNER_ONLY_MONEY_KEYS.includes(key)),
-      ...orderViewKeys(),
+      ...accountantOrderKeys(),
       'orders.view-all',
       'inventory.buy-prices',
     ]),

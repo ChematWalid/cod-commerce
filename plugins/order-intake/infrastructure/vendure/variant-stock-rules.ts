@@ -16,8 +16,12 @@ export class VariantStockRules {
   }
 
   async takesOrdersWhenOut(ctx: RequestContext, variant: ThresholdFields): Promise<boolean> {
-    if (!variant.useGlobalOutOfStockThreshold) return variant.outOfStockThreshold < 0;
+    return (await this.outOfStockThresholdOf(ctx, variant)) < 0;
+  }
+
+  async outOfStockThresholdOf(ctx: RequestContext, variant: ThresholdFields): Promise<number> {
+    if (!variant.useGlobalOutOfStockThreshold) return variant.outOfStockThreshold;
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- Vendure 3.8.1 itself still decides by this setting
-    return (await this.settings.getSettings(ctx)).outOfStockThreshold < 0;
+    return (await this.settings.getSettings(ctx)).outOfStockThreshold;
   }
 }

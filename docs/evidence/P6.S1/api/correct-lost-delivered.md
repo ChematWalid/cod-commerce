@@ -17,8 +17,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"50e-WdrE6SLNXj01J4S6sfrc/2NskiY"
-date: Mon, 28 Dec 2026 12:45:03 GMT
+etag: W/"50e-8W/vnB0Tqp2JeB4QV/ClME5sk68"
+date: Mon, 28 Dec 2026 14:00:03 GMT
 
 {
   "id": "<ORDER_FOUND>",
@@ -44,8 +44,8 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
   "trackingNumber": "#00000007",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T12:45:03.215Z",
-  "dispatchedAt": "2026-12-28T12:43:34.899Z",
+  "trackingStatusSince": "2026-12-28T14:00:03.182Z",
+  "dispatchedAt": "2026-12-28T13:58:57.895Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -58,7 +58,7 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T12:45:03.215Z",
+      "occurredAt": "2026-12-28T14:00:03.182Z",
       "source": "staff",
       "seconds": null
     }
@@ -68,7 +68,7 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
     "id": "<END_OF_FOUND>",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T12:45:03.215Z",
+    "endedAt": "2026-12-28T14:00:03.182Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -118,8 +118,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"603-JlIC2ASeH2B89k6ALZGvaWRBbJc"
-date: Mon, 28 Dec 2026 12:45:03 GMT
+etag: W/"603-FAjJuwTtOVxZ//MAusYROKFHcQs"
+date: Mon, 28 Dec 2026 14:00:03 GMT
 
 {
   "id": "<ORDER_FOUND>",
@@ -145,8 +145,8 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
   "trackingNumber": "#00000007",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T12:45:03.569Z",
-  "dispatchedAt": "2026-12-28T12:43:34.899Z",
+  "trackingStatusSince": "2026-12-28T14:00:03.673Z",
+  "dispatchedAt": "2026-12-28T13:58:57.895Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -159,24 +159,24 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T12:45:03.215Z",
+      "occurredAt": "2026-12-28T14:00:03.182Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T12:45:03.569Z",
+      "occurredAt": "2026-12-28T14:00:03.673Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263286124196139009",
+    "id": "263304999155531776",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T12:45:03.569Z",
+    "endedAt": "2026-12-28T14:00:03.673Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -193,7 +193,7 @@ date: Mon, 28 Dec 2026 12:45:03 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2026-12-28T12:45:03.569Z"
+      "correctedAt": "2026-12-28T14:00:03.673Z"
     }
   ],
   "isEndRepeated": false,

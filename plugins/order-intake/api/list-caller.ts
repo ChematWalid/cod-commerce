@@ -2,7 +2,7 @@ import { tenantOf } from '@cod/plugin-tenancy';
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import type { Permission, RequestContext } from '@vendure/core';
 import type { CodOrderCaller } from '../domain/cod-order-reach';
-import { COD_ORDER_PERMISSIONS } from './permissions';
+import { COD_ORDER_PERMISSIONS, STOCK_WARNINGS_PERMISSION } from './permissions';
 
 /** The two keys of a list: its own rows, and everyone's. */
 export interface ListPermissions {
@@ -35,5 +35,6 @@ export function listCallerOf(ctx: RequestContext, keys: ListPermissions = COD_OR
     reachableStoreIds: storeIds,
     viewChannelIds: channelsHolding(ctx, permissionOf(keys.view)),
     viewAllChannelIds: channelsHolding(ctx, permissionOf(keys.viewAll)),
+    stockWarningChannelIds: channelsHolding(ctx, permissionOf(STOCK_WARNINGS_PERMISSION)),
   };
 }

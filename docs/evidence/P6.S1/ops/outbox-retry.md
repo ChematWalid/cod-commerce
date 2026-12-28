@@ -5,7 +5,7 @@ A dispatched order of one unit, whose `inventory-orders` deliveries fail for goo
 ### Before the order is dispatched: 5 counted
 
 ```console
-$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263283069933326336) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263283069933326336) AS history'
+$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263302655776915456) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263302655776915456) AS history'
 5|0|
 ```
 
@@ -20,38 +20,38 @@ CREATE TRIGGER evidence_refuse_row BEFORE INSERT ON goods_out: raises an excepti
 
 ```console
 $ docker compose logs worker
-worker-1  | error 12/28/26, 12:35 PM - [Inventory] {"event":"inventory.sync_failed","businessId":"<BUSINESS_DEMO>","codOrderId":"263283069933326336","outboxId":"263283072533790720","topic":"order.dispatched","failure":"QueryFailedError (unexpected)"} 
-worker-1  | error 12/28/26, 12:35 PM - [PlatformOutbox] Outbox delivery 263283072533790720:inventory-orders of business <BUSINESS_DEMO> failed (unexpected) 
+worker-1  | error 12/28/26, 1:52 PM - [Inventory] {"event":"inventory.sync_failed","businessId":"<BUSINESS_DEMO>","codOrderId":"263302655776915456","outboxId":"263302659082031104","topic":"order.dispatched","failure":"QueryFailedError (unexpected)"} 
+worker-1  | error 12/28/26, 1:52 PM - [PlatformOutbox] Outbox delivery 263302659082031104:inventory-orders of business <BUSINESS_DEMO> failed (unexpected) 
 ```
 
 ### The delivery ended failed
 
 ```console
-$ psql -At -c 'SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = 263283072533790720 AND consumer = 'inventory-orders''
+$ psql -At -c 'SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = 263302659082031104 AND consumer = 'inventory-orders''
 failed|8|QueryFailedError (unexpected)
 ```
 
 ### The figures are behind: the unit left the shelf, and the history does not say so
 
 ```console
-$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263283069933326336) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263283069933326336) AS history'
+$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263302655776915456) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263302655776915456) AS history'
 4|0|
 ```
 
 ### Another business's id: refused (exit 1)
 
 ```console
-$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263283072533790720 inventory-orders <BUSINESS_SECOND>
- Container cod-evidence-migrate-run-8004e7c28626 Creating 
- Container cod-evidence-migrate-run-8004e7c28626 Created 
-info 12/28/26, 12:35 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
-info 12/28/26, 12:35 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
-warn 12/28/26, 12:35 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
-warn 12/28/26, 12:35 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
-info 12/28/26, 12:35 PM - [Vendure Worker] Vendure Worker is ready 
-info 12/28/26, 12:35 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
-info 12/28/26, 12:35 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
-error 12/28/26, 12:35 PM - [outbox-retry] This business has no failed delivery of event 263283072533790720 to "inventory-orders" from the last 6 days 
+$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263302659082031104 inventory-orders <BUSINESS_SECOND>
+ Container cod-evidence-migrate-run-f4f8eea5b423 Creating 
+ Container cod-evidence-migrate-run-f4f8eea5b423 Created 
+info 12/28/26, 1:53 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
+info 12/28/26, 1:53 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
+warn 12/28/26, 1:53 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
+warn 12/28/26, 1:53 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
+info 12/28/26, 1:53 PM - [Vendure Worker] Vendure Worker is ready 
+info 12/28/26, 1:53 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
+info 12/28/26, 1:53 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
+error 12/28/26, 1:53 PM - [outbox-retry] This business has no failed delivery of event 263302659082031104 to "inventory-orders" from the last 6 days 
 ```
 
 ### The cause is removed
@@ -64,53 +64,53 @@ DROP TRIGGER evidence_refuse_row ON goods_out
 ### The runbook's command (exit 0)
 
 ```console
-$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263283072533790720 inventory-orders <BUSINESS_DEMO>
- Container cod-evidence-migrate-run-b09275839e91 Creating 
- Container cod-evidence-migrate-run-b09275839e91 Created 
-info 12/28/26, 12:35 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
-info 12/28/26, 12:35 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
-warn 12/28/26, 12:35 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
-warn 12/28/26, 12:35 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
-info 12/28/26, 12:35 PM - [Vendure Worker] Vendure Worker is ready 
-info 12/28/26, 12:35 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
-{"event":"outbox.retry.reopened","outboxId":"263283072533790720","consumer":"inventory-orders","businessId":"<BUSINESS_DEMO>"}
-info 12/28/26, 12:35 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
+$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263302659082031104 inventory-orders <BUSINESS_DEMO>
+ Container cod-evidence-migrate-run-0829858d0fd2 Creating 
+ Container cod-evidence-migrate-run-0829858d0fd2 Created 
+info 12/28/26, 1:53 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
+info 12/28/26, 1:53 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
+warn 12/28/26, 1:53 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
+warn 12/28/26, 1:53 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
+info 12/28/26, 1:53 PM - [Vendure Worker] Vendure Worker is ready 
+info 12/28/26, 1:53 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
+{"event":"outbox.retry.reopened","outboxId":"263302659082031104","consumer":"inventory-orders","businessId":"<BUSINESS_DEMO>"}
+info 12/28/26, 1:53 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
 ```
 
 ### The job-reconciler queued it, and it ended done
 
 ```console
-$ psql -At -c 'SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = 263283072533790720 AND consumer = 'inventory-orders''
+$ psql -At -c 'SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = 263302659082031104 AND consumer = 'inventory-orders''
 done|1|
 ```
 
 ### The figures are right: the history has the unit that left, once
 
 ```console
-$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263283069933326336) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263283069933326336) AS history'
+$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263302655776915456) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263302655776915456) AS history'
 4|0|order_dispatched shelf out 1
 ```
 
 ### The same command again: refused (exit 1)
 
 ```console
-$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263283072533790720 inventory-orders <BUSINESS_DEMO>
- Container cod-evidence-migrate-run-be06e68e8651 Creating 
- Container cod-evidence-migrate-run-be06e68e8651 Created 
-info 12/28/26, 12:40 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
-info 12/28/26, 12:40 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
-warn 12/28/26, 12:40 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
-warn 12/28/26, 12:40 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
-info 12/28/26, 12:40 PM - [Vendure Worker] Vendure Worker is ready 
-info 12/28/26, 12:40 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
-info 12/28/26, 12:40 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
-error 12/28/26, 12:40 PM - [outbox-retry] This business has no failed delivery of event 263283072533790720 to "inventory-orders" from the last 6 days 
+$ docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js 263302659082031104 inventory-orders <BUSINESS_DEMO>
+ Container cod-evidence-migrate-run-bae9019dbf60 Creating 
+ Container cod-evidence-migrate-run-bae9019dbf60 Created 
+info 12/28/26, 1:55 PM - [Vendure Worker] Bootstrapping Vendure Worker (pid: 1)... 
+info 12/28/26, 1:55 PM - [Vendure Worker] The plugin "MigrateNoSchedulerPlugin" does not specify a compatibility range, so it is not guaranteed to be compatible with this version of Vendure. 
+warn 12/28/26, 1:55 PM - [Vendure Worker] No scheduler strategy is configured! Scheduled tasks will not be executed. 
+warn 12/28/26, 1:55 PM - [Vendure Worker] Please use the `DefaultSchedulerPlugin` (or alternative) to enable scheduled tasks. 
+info 12/28/26, 1:55 PM - [Vendure Worker] Vendure Worker is ready 
+info 12/28/26, 1:55 PM - [Vendure Worker] Vendure Platform: start your free 30-day trial. No card needed. Run: vendure console link (https://vendure.io/pricing?utm_source=vendure-worker) 
+info 12/28/26, 1:55 PM - [PlatformHealthPlugin] Draining (shutdown): /readyz now answers 503 
+error 12/28/26, 1:55 PM - [outbox-retry] This business has no failed delivery of event 263302659082031104 to "inventory-orders" from the last 6 days 
 ```
 
 ### A return of the unit is processed: 1 arrived, none damaged
 
 ```http
-POST http://127.0.0.1:23100/orders/returns/process/263284878680788992
+POST http://127.0.0.1:23100/orders/returns/process/263303754382573568
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -127,11 +127,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"76-XhSz+7YBultGxKguEM9zDupgWps"
-date: Mon, 28 Dec 2026 12:40:06 GMT
+etag: W/"76-JrWVrA00x5ajpIym2Rpcp6hsQIk"
+date: Mon, 28 Dec 2026 13:55:07 GMT
 
 {
-  "id": "263284878680788992",
+  "id": "263303754382573568",
   "lines": [
     {
       "productId": "46",
@@ -147,7 +147,7 @@ date: Mon, 28 Dec 2026 12:40:06 GMT
 ### Its unit is on the shelf at once: a return moves its stock itself, with no delivery
 
 ```console
-$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263283069933326336) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263283069933326336) AS history'
+$ psql -At -c 'SELECT (SELECT "stockOnHand" FROM stock_level WHERE "productVariantId" = 74) AS on_shelf, (SELECT count(*) FROM goods_back WHERE "codOrderId" = 263302655776915456) AS return_rows, (SELECT string_agg(reason || ' ' || bucket || ' ' || direction || ' ' || quantity, ', ' ORDER BY "recordedAt", id) FROM inventory_movement WHERE "codOrderId" = 263302655776915456) AS history'
 5|1|order_dispatched shelf out 1, return_restocked shelf in 1
 ```
 
