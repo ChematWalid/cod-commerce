@@ -110,8 +110,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     const live = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
     if (live === null) return 'left';
     return withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
-      for (const { id } of live) await reopenAsShipped(this.connection, target.onStore, id);
-      await this.moveOrder(target, 'Shipped');
+      await this.shipConfirmed(target, live);
       return this.deliverHeld(target, held);
     });
   }
@@ -119,10 +118,12 @@ export class VendureOrderDispatch implements OrderDispatchPort {
   async takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult> {
     const target = await this.targetOf(scope, move);
     await this.lockOrder(target);
-    const { state } = await this.orderOf(target);
-    if (state === 'Returned') await this.closePaymentsAs(target, move, 'cancel');
-    if (state !== 'Shipped') return 'left';
+    const held = await this.orderOf(target);
+    if (held.state === 'Returned') await this.closePaymentsAs(target, move, 'cancel');
+    const unshipped = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
+    if (held.state !== 'Shipped' && unshipped === null) return 'left';
     await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
+      if (unshipped !== null) await this.shipConfirmed(target, unshipped);
       await this.moveOrder(target, 'Returned');
       await this.closePayments(target, 'cancel');
     });
@@ -149,6 +150,11 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       },
     });
     return result;
+  }
+
+  private async shipConfirmed(target: DispatchTarget, live: readonly Fulfillment[]): Promise<void> {
+    for (const { id } of live) await reopenAsShipped(this.connection, target.onStore, id);
+    await this.moveOrder(target, 'Shipped');
   }
 
   /**

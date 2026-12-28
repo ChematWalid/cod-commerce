@@ -5,8 +5,6 @@ export interface LiveParcels {
   hasLive(scope: TenantScope, codOrderId: string): Promise<boolean>;
 }
 
-/** What another plugin sees behind `LIVE_PARCEL_REGISTRAR`. */
 export interface LiveParcelRegistrar {
-  /** @throws Error when one is already registered. */
   register(parcels: LiveParcels): void;
 }

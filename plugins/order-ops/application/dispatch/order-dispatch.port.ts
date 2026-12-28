@@ -63,7 +63,7 @@ export interface OrderDispatchPort {
    * goes through Shipped to Delivered and its cash payment is settled (#636). `left` when they do not hold every unit.
    */
   closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
-  /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
+  /** The parcel of a Shipped order, or of a Confirmed one whose units all left, came back: Returned, its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**
    * The carrier gave the parcel up: the fulfilment is cancelled, so the order holds its units again, and a Shipped

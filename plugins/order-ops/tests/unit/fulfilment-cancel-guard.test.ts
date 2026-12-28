@@ -128,7 +128,7 @@ describe('cancelling a fulfilment', () => {
 
   it.each([
     [GOODS_ARRIVED, 'goods-arrived', [/return/], [/إرجاع/]],
-    [PARCEL_LIVE, 'parcel-live', [/[Uu]ndispatch/, /return/], [/إلغاء الإرسال/, /إرجاع/]],
+    [PARCEL_LIVE, 'parcel-live', [/[Ww]ait/, /[Uu]ndispatch/, /return/], [/انتظر/, /إلغاء الإرسال/, /إرجاع/]],
     [SHIPMENT_CHANGED, 'shipment-changed', [/[Rr]eload/], [/تحميل/]],
   ] as const)('is refused with %s in words that say what to do, in both languages', (code, key, english, arabic) => {
     expect(code).toBe(`order-ops.${key}`);

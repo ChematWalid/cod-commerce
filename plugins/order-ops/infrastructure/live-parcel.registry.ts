@@ -2,7 +2,6 @@ import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { LiveParcelRegistrar, LiveParcels } from '../domain/ports/live-parcels.port';
 
-/** The injection token carriers registers its {@link LiveParcels} through, without importing order-ops' internals. */
 export const LIVE_PARCEL_REGISTRAR = Symbol('LIVE_PARCEL_REGISTRAR');
 
 @Injectable()
