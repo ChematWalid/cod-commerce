@@ -3,6 +3,7 @@ import {
   DomainError,
   PRICING_ERROR_CODES,
   type Quote,
+  quoteLineOf,
   type QuoteRequestInput,
   type StorefrontCartQuoteBody,
 } from '@cod/shared';
@@ -32,7 +33,7 @@ function translated(error: unknown): unknown {
 export function pricingRequestOf(body: StorefrontCartQuoteBody): QuoteRequestInput {
   return {
     channel: 'storefront',
-    lines: body.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines: body.lines.map(quoteLineOf),
     ...(body.destination === undefined ? {} : { destination: body.destination }),
     ...(body.phone === undefined ? {} : { phone: body.phone }),
     ...(body.codes === undefined ? {} : { codes: [...body.codes] }),

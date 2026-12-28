@@ -4,6 +4,7 @@ import {
   type MergeDuplicatesResult,
   type OrderEditInput,
   type OrderEditPreview,
+  quoteLineOf,
   type TenantScope,
   toSnowflake,
   unitsPerVariant,
@@ -145,7 +146,7 @@ export class OrderMergeService {
   private async editKept(caller: ActionCaller, plan: MergePlan): Promise<OrderEditPreview> {
     const editCaller = { ...caller, discountStoreIds: [] };
     // A preview never compares the expected total; the edit then holds the previewed one under the locks (D4804).
-    const request: OrderEditInput = { lines: [...plan.lines], expectedTotal: 0 };
+    const request: OrderEditInput = { lines: plan.lines.map(quoteLineOf), expectedTotal: 0 };
     const preview = await this.ports.edits.preview(editCaller, plan.kept.id, request);
     return this.ports.edits.edit(editCaller, plan.kept.id, { ...request, expectedTotal: preview.after.total });
   }

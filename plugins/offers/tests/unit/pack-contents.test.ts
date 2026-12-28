@@ -1,0 +1,107 @@
+import { MAX_ORDER_UNITS, type PackedUnits } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { orderSizeProblemOf, orderUnitCountOf, packProblemOf } from '../../domain/pack-contents';
+import type { PackPosition } from '../../domain/ports/pack-options.port';
+
+const RED = '31';
+const BLUE = '32';
+const CAP = '41';
+
+const pinned = (variantId: string, productId = 'shirt', quantity = 1): PackPosition => ({
+  productId,
+  quantity,
+  isOpen: false,
+  choices: [{ variantId }],
+});
+const openShirt = (quantity = 1): PackPosition => ({
+  productId: 'shirt',
+  quantity,
+  isOpen: true,
+  choices: [{ variantId: RED }, { variantId: BLUE }],
+});
+const units = (...entries: readonly (readonly [string, number])[]): readonly PackedUnits[] =>
+  entries.map(([variantId, quantity]) => ({ variantId, quantity }));
+
+describe('packProblemOf', () => {
+  it.each([
+    ['one pinned and one open place', [openShirt(), pinned(CAP, 'cap', 2)], units([RED, 1], [CAP, 2])],
+    ['a pinned red shirt and red picked too', [pinned(RED), openShirt()], units([RED, 2])],
+    ['a pinned red shirt and blue picked', [pinned(RED), openShirt()], units([RED, 1], [BLUE, 1])],
+    ['the open place listed before the pinned one', [openShirt(), pinned(RED)], units([RED, 1], [BLUE, 1])],
+    ['only pinned places', [pinned(RED), pinned(CAP, 'cap')], units([RED, 1], [CAP, 1])],
+  ])('finds none when every place is filled exactly: %s', (_name, positions, contents) => {
+    expect(packProblemOf(positions, contents)).toBeNull();
+  });
+
+  it.each([
+    ['nothing is said and there is a choice', [openShirt(), pinned(CAP, 'cap')], null],
+    ['an open place is missing', [openShirt(), pinned(CAP, 'cap')], units([CAP, 1])],
+    ['a place of two shirts has one', [openShirt(2)], units([RED, 1])],
+    ['only the pinned one of two shirts is there', [pinned(RED), openShirt()], units([RED, 1])],
+  ])('asks for a choice when %s', (_name, positions, contents) => {
+    expect(packProblemOf(positions, contents)).toBe('choice-needed');
+  });
+
+  it.each([
+    ['nothing is said and nothing is open', [pinned(RED)], null],
+    ['a unit too many is packed', [openShirt()], units([RED, 2])],
+    ['a variant too many is packed', [openShirt()], units([RED, 1], [BLUE, 1])],
+    ['a product too many is packed', [openShirt()], units([RED, 1], [CAP, 1])],
+    ['a pinned unit is missing', [openShirt(), pinned(CAP, 'cap', 2)], units([RED, 1], [CAP, 1])],
+    ['the pinned variant is another one now', [pinned(BLUE), openShirt()], units([RED, 2])],
+    ['one product is short and another too many', [openShirt(2), pinned(CAP, 'cap')], units([RED, 1], [CAP, 2])],
+    ['three shirts fill a place of two', [openShirt(2)], units([RED, 2], [BLUE, 1])],
+    ['a variant nobody offers is packed', [openShirt()], units(['99', 1])],
+  ])('says the pack changed when %s', (_name, positions, contents) => {
+    expect(packProblemOf(positions, contents)).toBe('pack-changed');
+  });
+
+  it.each([
+    ['both red', units([RED, 2])],
+    ['both blue', units([BLUE, 2])],
+    ['one of each', units([RED, 1], [BLUE, 1])],
+  ])('lets the buyer fill a place of two shirts with any split of its choices: %s', (_name, contents) => {
+    expect(packProblemOf([openShirt(2)], contents)).toBeNull();
+  });
+
+  it('does not let the buyer split the shirts of a pack sold by size, whose size pins the variant', () => {
+    const twoInRed = [pinned(RED, 'shirt', 2)];
+
+    expect(packProblemOf(twoInRed, units([RED, 2]))).toBeNull();
+    expect(packProblemOf(twoInRed, units([RED, 1], [BLUE, 1]))).toBe('pack-changed');
+  });
+
+  it('is not available when the pack cannot be packed, whatever was picked', () => {
+    expect([packProblemOf([], null), packProblemOf([], units([RED, 1]))]).toEqual(['not-available', 'not-available']);
+  });
+
+  it('refuses contents on a product that is no pack, and none is right there', () => {
+    expect(packProblemOf(undefined, units([RED, 1]))).toBe('pack-changed');
+    expect(packProblemOf(undefined, null)).toBeNull();
+  });
+});
+
+describe('orderUnitCountOf', () => {
+  it('counts a pack and the products in it', () => {
+    const lines = [
+      { variantId: '90', quantity: 3, contents: units([RED, 2], [CAP, 1]) },
+      { variantId: '7', quantity: 5, contents: null },
+    ];
+
+    expect(orderUnitCountOf(lines)).toBe(3 * (1 + 3) + 5);
+  });
+});
+
+describe('orderSizeProblemOf', () => {
+  const plain = (variantId: string, quantity: number) => ({ variantId, quantity, contents: null });
+
+  it('lets an order of exactly the most units pass', () => {
+    expect(orderSizeProblemOf([plain('7', MAX_ORDER_UNITS - 2), plain('8', 2)])).toBeNull();
+  });
+
+  it('names the line that crosses the most units, a plain one too', () => {
+    const lines = [plain('7', MAX_ORDER_UNITS), plain('8', 1), plain('9', 1)];
+
+    expect(orderSizeProblemOf(lines)).toEqual({ variantId: '8', reason: 'too-many-units' });
+  });
+});

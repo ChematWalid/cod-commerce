@@ -43,6 +43,7 @@ export const ORDER_OPS_ERROR_CODES = {
   COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
   /** A merchant's order has a line that is unavailable or short of stock (D4110, 422). */
   ORDER_OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  PACK_REFUSED: 'order-ops.pack-refused',
   /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */

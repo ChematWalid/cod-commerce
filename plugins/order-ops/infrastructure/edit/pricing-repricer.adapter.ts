@@ -41,7 +41,10 @@ export class PricingRepricer implements OrderRepricer {
       storedTotal,
       orderUsage,
     });
-    if (!change.available) return { available: false, unavailableVariantIds: change.unavailableVariantIds };
+    if (!change.available) {
+      const { unavailableVariantIds, packProblems } = change;
+      return { available: false, unavailableVariantIds, packProblems };
+    }
     const { quoteDiscounts, appliedOffers: taken, buyerOrdersBefore: ordersBefore } = change.orderFields;
     return {
       available: true,

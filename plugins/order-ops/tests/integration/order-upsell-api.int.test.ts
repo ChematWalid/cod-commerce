@@ -71,7 +71,7 @@ async function engineAt(codOrderId: string, quantity: number): Promise<{ total: 
     const requestOf = (cart: EditCart) => quoteRequestOf(cart, order.buyer, order.channel, []);
     const change = await suite.app.get(PricingService).repriceOrderForScope(asOffersContext(ctx), scope(), {
       current: requestOf(storedCartOf(order.items)),
-      next: requestOf({ lines: [{ variantId: tiered, quantity }], addons: [] }),
+      next: requestOf({ lines: [{ variantId: tiered, quantity, contents: null }], addons: [] }),
       storedTotal: order.total,
       orderUsage: orderUsageOf(order.appliedOffers, order.buyerOrdersBefore),
     });

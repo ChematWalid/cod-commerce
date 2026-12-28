@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { orderClientSchema } from '../intake/order-draft';
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '../pricing/constants';
-import { pricingIdSchema } from '../pricing/quote-request';
+import { pricingIdSchema } from '../pricing/core-id';
+import { packContentsSchema } from '../pricing/pack-contents';
 
 /** How an order is delivered: to the door, or to the carrier's stop desk. */
 export const ORDER_DELIVERY_TYPES = ['home', 'stopdesk'] as const;
@@ -30,6 +31,7 @@ export const dashboardOrderLineSchema = z.strictObject({
   variantId: pricingIdSchema,
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
   productId: z.string().nullish(),
+  contents: packContentsSchema.optional(),
 });
 
 /** `POST /orders/:id/duplicate`: the buyer and the lines; the order is placed at today's calculated total (D4110). */
@@ -50,6 +52,7 @@ export type DuplicateOrderRequest = z.output<typeof duplicateOrderRequestSchema>
 export const ORDER_PLACEMENT_CODES = {
   INVALID_INPUT: 'order-ops.invalid-input',
   OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  PACK_REFUSED: 'order-ops.pack-refused',
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   ORDER_CHANGED: 'order-ops.order-changed',
   STORE_UNAVAILABLE: 'order-ops.store-unavailable',

@@ -23,6 +23,7 @@
     "order-ops-restore-offer-limit": "The order cannot be restored: one of its offers or codes has reached its usage limit.",
     "order-ops-cancel-fulfilment-first": "Cancel the order's shipment first.",
     "order-ops-order-out-of-stock": "The order cannot be placed: some products are unavailable or out of stock.",
+    "order-ops-pack-refused": "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable, or the order holds too many units.",
     "order-ops-delivery-unavailable": "The store does not deliver to this commune.",
     "order-ops-order-changed": "The buyer's orders or offers changed meanwhile. Check the totals and try again.",
     "order-ops-store-unavailable": "This store cannot take orders now: it is archived or its cash on delivery is not set up.",

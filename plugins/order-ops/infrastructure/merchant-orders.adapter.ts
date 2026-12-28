@@ -7,7 +7,7 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
-import { OrderPlacementRefusedError } from '../domain/errors';
+import { OrderPlacementRefusedError, PackRefusedError } from '../domain/errors';
 import type {
   MerchantOrder,
   OrderCopy,
@@ -21,6 +21,7 @@ import { OrderStoreChannels } from './order-store-channels';
 /** The order-ops code of each intake refusal: `api/` maps order-ops errors only. */
 export const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = {
   out_of_stock: C.ORDER_OUT_OF_STOCK,
+  pack_refused: C.PACK_REFUSED,
   delivery_unavailable: C.DELIVERY_UNAVAILABLE,
   race_lost: C.ORDER_CHANGED,
   store_unavailable: C.STORE_UNAVAILABLE,
@@ -52,6 +53,7 @@ export class MerchantOrders implements OrderCopyPort, OrderPlacerPort {
       shipping: quote.delivery.price,
       discounts: quote.discountTotal,
       unavailableVariantIds: quote.unavailableVariantIds,
+      packProblems: quote.packProblems,
       deliveryPriced: quote.delivery.resolved,
     };
   }
@@ -67,8 +69,8 @@ async function refused<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error: unknown) {
-    if (error instanceof DashboardOrderRefusedError)
-      throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
-    throw error;
+    if (!(error instanceof DashboardOrderRefusedError)) throw error;
+    if (error.reason === 'pack_refused') throw new PackRefusedError(error.packProblems);
+    throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
   }
 }

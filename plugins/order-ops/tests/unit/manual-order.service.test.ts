@@ -22,17 +22,19 @@ const CLIENT = {
   deliveryType: 'home' as const,
   note: null,
 };
+const PACK_LINE = { variantId: '90', quantity: 1, contents: [{ variantId: '31', quantity: 1 }] };
 const TOTALS: OrderTotals = {
   total: 6_100,
   shipping: 600,
   discounts: 0,
   unavailableVariantIds: [],
+  packProblems: [],
   deliveryPriced: true,
 };
 const REQUEST: CreateOrderRequest = {
   storeId: toSnowflake('1'),
   orderClient: CLIENT,
-  orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+  orderItems: [{ variantId: '7', quantity: 2, productId: '70' }, PACK_LINE],
   expectedTotal: TOTALS.total,
 };
 
@@ -81,7 +83,7 @@ describe('ManualOrderService (D4110, D4301)', () => {
     // Assert
     expect(totals).toEqual(TOTALS);
     expect(placer.quoted).toEqual([
-      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] } },
+      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2, contents: null }, PACK_LINE] } },
     ]);
   });
 
@@ -92,7 +94,7 @@ describe('ManualOrderService (D4110, D4301)', () => {
     // Assert
     expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
     expect(placer.placed).toEqual([
-      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] } },
+      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2, contents: null }, PACK_LINE] } },
     ]);
     expect(orders.activities).toEqual([
       expect.objectContaining({

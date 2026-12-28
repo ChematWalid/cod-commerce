@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { EditVariantUnavailableError, OrderTotalChangedError } from '../../domain/edit/errors';
-import { OrderNotFoundError } from '../../domain/errors';
+import { OrderNotFoundError, PackRefusedError } from '../../domain/errors';
 import { anEditableOrder, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
@@ -273,6 +273,19 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     // Assert
     expect(refused).toBeInstanceOf(EditVariantUnavailableError);
     expect((refused as EditVariantUnavailableError).variantIds).toEqual(['8']);
+  });
+
+  it('refuses a pack that does not fit with its own error, writing nothing', async () => {
+    // Arrange
+    ports.packProblems = [{ variantId: '7', reason: 'choice-needed' }];
+
+    // Act
+    const refused = await service.edit(caller, '1001', anEditInput(2, 5_100)).catch((error: unknown) => error);
+
+    // Assert
+    expect(refused).toBeInstanceOf(PackRefusedError);
+    expect(refused).toMatchObject({ code: C.PACK_REFUSED, packProblems: ports.packProblems });
+    expect(ports.writes).toEqual(['lock']);
   });
 
   it("answers not found for another business's order and locks nothing", async () => {

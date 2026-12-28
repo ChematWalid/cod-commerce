@@ -20,6 +20,7 @@ export class SpamApiError extends Error {
 const UNAVAILABLE_MESSAGE_IDS: Readonly<Record<HoldUnavailableReason, string>> = {
   store_unavailable: 'spam.error-store-unavailable',
   cart_unavailable: 'spam.error-cart-unavailable',
+  pack_changed: 'spam.error-pack-changed',
   delivery_unavailable: 'spam.error-delivery-unavailable',
   quote_changed: 'spam.error-quote-changed',
 };

@@ -11,7 +11,7 @@ import {
   type ManualAdjustment,
   quoteDiscountsWith,
 } from '../../domain/edit/manual-adjustment';
-import { OrderNotFoundError } from '../../domain/errors';
+import { OrderNotFoundError, PackRefusedError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
@@ -217,7 +217,12 @@ export class OrderEditService {
         buyerOrdersBefore: order.buyerOrdersBefore,
       }),
     );
-    if (!repriced.available) throw new EditVariantUnavailableError(repriced.unavailableVariantIds);
+    if (!repriced.available) {
+      const { unavailableVariantIds, packProblems } = repriced;
+      throw unavailableVariantIds.length > 0
+        ? new EditVariantUnavailableError(unavailableVariantIds)
+        : new PackRefusedError(packProblems);
+    }
     const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), stored);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
     const after: EditSnapshot = {

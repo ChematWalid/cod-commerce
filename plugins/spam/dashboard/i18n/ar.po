@@ -260,6 +260,10 @@ msgid "spam.error-cart-unavailable"
 msgstr "أحد منتجات هذا الطلب لم يعد متوفرًا، لذا يبقى موقوفًا."
 
 #. js-lingui-explicit-id
+msgid "spam.error-pack-changed"
+msgstr "باقة في هذا الطلب لم تعد تطابق ما اختاره الزبون، لذا يبقى الطلب موقوفًا. اتصل بالزبون ثم أنشئ الطلب بالاختيار الجديد."
+
+#. js-lingui-explicit-id
 msgid "spam.error-delivery-unavailable"
 msgstr "التوصيل إلى بلدية الزبون بلا سعر، لذا يبقى الطلب موقوفًا. حدّده في التوصيل."
 

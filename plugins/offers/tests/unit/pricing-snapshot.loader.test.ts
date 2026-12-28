@@ -18,6 +18,7 @@ import { A_BUYER, T0 } from '../support/builders';
 import { aCode, anActiveOffer, scopeA } from '../support/offer-records';
 import { SELLABLE } from '../support/pricing-service';
 import { FixedVariantGate } from '../fakes/fixed-variant-gate';
+import { FakeLiveVariants, FakePackOptions } from '../fakes/fake-pack-sources';
 import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
 import { RecordingPricingLogger } from '../fakes/recording-pricing-logger';
 
@@ -38,6 +39,8 @@ function setUpLoader() {
     codes: tables.codes,
     unitPrices: new UnitPriceRegistry(new FixedVariantGate(SELLABLE)),
     ...seams,
+    packs: new FakePackOptions(),
+    liveVariants: new FakeLiveVariants(),
     kinds: new OfferKindRegistry(BUILT_IN_OFFER_KINDS),
     logger,
     clock: { now: () => T0 },
@@ -51,6 +54,7 @@ const aSnapshotRequest = (overrides: Partial<SnapshotRequest> = {}): SnapshotReq
   buyer: null,
   codes: [],
   addons: [],
+  acceptedContents: [],
   ...overrides,
 });
 

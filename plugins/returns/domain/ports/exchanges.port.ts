@@ -1,4 +1,11 @@
-import type { DashboardOrderClient, ExchangeOrderBody, ExchangeQuoteBody, OrderStatus, TenantScope } from '@cod/shared';
+import type {
+  DashboardOrderClient,
+  ExchangeOrderBody,
+  ExchangeQuoteBody,
+  OrderStatus,
+  PackProblem,
+  TenantScope,
+} from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnCaller } from './returned-orders.port';
 
@@ -29,6 +36,7 @@ export interface NewOrderTotals {
   readonly shipping: number;
   readonly discounts: number;
   readonly unavailableVariantIds: readonly string[];
+  readonly packProblems: readonly PackProblem[];
   readonly deliveryPriced: boolean;
 }
 

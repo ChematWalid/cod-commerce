@@ -58,6 +58,11 @@ const NOT_FOUND: HoldReleaseResult = { kind: 'not_found' };
 const ALREADY_HANDLED: HoldReleaseResult = { kind: 'already_handled' };
 const unavailable = (reason: HoldUnavailableReason): { readonly reason: HoldUnavailableReason } => ({ reason });
 
+const refusalOf = ({ unavailableVariantIds, packProblems }: Quote): HoldUnavailableReason =>
+  unavailableVariantIds.length === 0 && packProblems.some(({ reason }) => reason !== 'not-available')
+    ? 'pack_changed'
+    : 'cart_unavailable';
+
 const storeScopeOf = (hold: IntakeHoldRow): IntakeScope => ({
   businessId: toBusinessId(hold.businessId),
   storeId: toStoreId(hold.storeId),
@@ -139,7 +144,7 @@ export class HoldReview {
     const request = intakeQuoteRequestOf(hold.draft);
     const quote = await this.quoteOrReason(ctx, store, request);
     if ('reason' in quote) return quote;
-    if (quote.quoteToken === null) return unavailable('cart_unavailable');
+    if (quote.quoteToken === null) return unavailable(refusalOf(quote));
     const verdict = await this.ports.pricing.verify(ctx, { scope: store, token: quote.quoteToken, request });
     if (!verdict.ok) return unavailable('cart_unavailable');
     if (!holdableToken(verdict.token)) return unavailable('delivery_unavailable');

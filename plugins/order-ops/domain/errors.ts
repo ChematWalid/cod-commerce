@@ -1,4 +1,4 @@
-import { type CodOrderState, DomainError } from '@cod/shared';
+import { type CodOrderState, DomainError, type PackProblem } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
 
 /** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
@@ -184,6 +184,14 @@ export class OrderMoveRefusedError extends DomainError {
 export class OrderPlacementRefusedError extends DomainError {
   constructor(readonly code: string) {
     super(`The order could not be placed: ${code}`);
+  }
+}
+
+/** A pack of a new or an edited order cannot be ordered as it is (D6701); nothing was written. */
+export class PackRefusedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PACK_REFUSED;
+  constructor(readonly packProblems: readonly PackProblem[]) {
+    super('A pack of the order cannot be ordered as it is');
   }
 }
 

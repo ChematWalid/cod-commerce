@@ -16,6 +16,7 @@ import { T0 } from '../support/builders';
 import { scopeA } from '../support/offer-records';
 import { SELLABLE } from '../support/pricing-service';
 import { FixedVariantGate } from '../fakes/fixed-variant-gate';
+import { FakeLiveVariants, FakePackOptions } from '../fakes/fake-pack-sources';
 import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
 import { RecordingPricingLogger } from '../fakes/recording-pricing-logger';
 
@@ -52,6 +53,8 @@ function setUpLoaderWithPackResolver() {
     shipping: newShippingQuoteRegistry(),
     buyers: newBuyerHistoryRegistry(),
     usage: newOfferUsageRegistry(),
+    packs: new FakePackOptions(),
+    liveVariants: new FakeLiveVariants(),
     kinds: new OfferKindRegistry(BUILT_IN_OFFER_KINDS),
     logger: new RecordingPricingLogger(),
     clock: { now: () => T0 },
@@ -71,6 +74,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       destination: null,
       buyer: null,
       codes: [],
+      acceptedContents: [],
       addons,
     });
 
@@ -96,6 +100,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       destination: null,
       buyer: null,
       codes: [],
+      acceptedContents: [],
       addons,
     });
 

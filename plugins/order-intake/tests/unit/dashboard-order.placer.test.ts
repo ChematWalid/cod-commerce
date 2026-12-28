@@ -21,7 +21,7 @@ const ORDER: DashboardOrder = {
     deliveryType: 'home',
     note: null,
   },
-  lines: [{ variantId: '7', quantity: 1 }],
+  lines: [{ variantId: '7', quantity: 1, contents: null }],
 };
 const OFFER_TOKEN = aVerifiedToken({ applied: [{ offerId: '401' }] });
 const PLACED: PlacementOutcome = { kind: 'placed', codOrderId: '9001', orderNumber: '1001' };
@@ -92,6 +92,19 @@ describe('DashboardOrderPlacer', () => {
 
     // Assert
     await expect(refused).rejects.toMatchObject({ reason });
+    expect(world.calls).toEqual(['quote']);
+  });
+
+  it('refuses a pack that does not fit with its own reason, naming it', async () => {
+    // Arrange
+    const packProblems = [{ variantId: '7', reason: 'choice-needed' as const }];
+    const world = worldOf(aQuote({ available: false, quoteToken: null, packProblems }));
+
+    // Act
+    const refused = world.placer.place(ctx, STORE, ORDER);
+
+    // Assert
+    await expect(refused).rejects.toMatchObject({ reason: 'pack_refused', packProblems });
     expect(world.calls).toEqual(['quote']);
   });
 

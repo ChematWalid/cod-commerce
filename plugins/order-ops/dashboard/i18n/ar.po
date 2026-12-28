@@ -1440,6 +1440,10 @@ msgid "order-ops.order-out-of-stock"
 msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
 
 #. js-lingui-explicit-id
+msgid "order-ops.pack-refused"
+msgstr "لا يمكن طلب باقة في هذا الطلب كما هي: لم تُختر منتجاتها، أو تغيّرت، أو لم تعد متوفرة، أو أن عدد القطع في الطلب كبير جدًا. اختر منتجاتها من جديد أو خفّض الكمية."
+
+#. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
 msgstr "هذا المتجر لا يوصل إلى هذا المكان."
 

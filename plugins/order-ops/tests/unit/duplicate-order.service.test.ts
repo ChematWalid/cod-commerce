@@ -41,7 +41,15 @@ const COPY: OrderCopy = {
 };
 
 const KEY = '0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f';
-const TOTALS = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantIds: [], deliveryPriced: true };
+const PACK_LINE = { variantId: '90', quantity: 1, contents: [{ variantId: '31', quantity: 1 }] };
+const TOTALS = {
+  total: 6_100,
+  shipping: 600,
+  discounts: 0,
+  unavailableVariantIds: [],
+  packProblems: [],
+  deliveryPriced: true,
+};
 
 /** A placer that prices every cart at today's totals and places each order under the next number, recording both. */
 class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
@@ -100,17 +108,17 @@ describe('DuplicateOrderService (D4110)', () => {
       calculated: TOTALS,
       copiedFrom: '#00000001',
     });
-    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: prefill.items }]);
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 3, contents: null }] }]);
   });
 
-  it("places the sent buyer and lines in the source order's store and records one activity row", async () => {
+  it("places the sent buyer and lines, with what is in a pack, in the source order's store and records one activity row", async () => {
     // Act
     const placed = await service.duplicate(
       caller,
       '1001',
       {
         orderClient: CLIENT,
-        orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+        orderItems: [{ variantId: '7', quantity: 2, productId: '70' }, PACK_LINE],
       },
       KEY,
     );
@@ -118,7 +126,14 @@ describe('DuplicateOrderService (D4110)', () => {
     // Assert
     expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
     expect(merchant.placed).toEqual([
-      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }], carrierAccountId: '88' } },
+      {
+        storeId: '1',
+        order: {
+          client: CLIENT,
+          lines: [{ variantId: '7', quantity: 2, contents: null }, PACK_LINE],
+          carrierAccountId: '88',
+        },
+      },
     ]);
     expect(orders.activities).toEqual([
       expect.objectContaining({
@@ -221,7 +236,7 @@ describe('DuplicateOrderService (D4110)', () => {
 
     // Assert
     expect(quoted).toEqual(TOTALS);
-    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] }]);
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 2, contents: null }] }]);
     expect(merchant.placed).toEqual([]);
   });
 

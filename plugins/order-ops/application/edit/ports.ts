@@ -1,4 +1,11 @@
-import type { CodOrderState, Quote, QuoteRequestInput, ShippingPriceSource, TenantScope } from '@cod/shared';
+import type {
+  CodOrderState,
+  PackProblem,
+  Quote,
+  QuoteRequestInput,
+  ShippingPriceSource,
+  TenantScope,
+} from '@cod/shared';
 import type { EditItem, TargetLine } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/edit-diff';
 import type { OrderKey } from '../../domain/ports/order-detail.port';
@@ -80,9 +87,14 @@ export interface PricedEdit {
   readonly buyerOrdersBefore: number | null;
 }
 
-/** The engine's answer: priced, or the variants it refused in either cart (D2425). */
+/** The engine's answer: priced, or the variants it refused in either cart (D2425) and the packs of the edited one. */
 export type RepricedEdit =
-  PricedEdit | { readonly available: false; readonly unavailableVariantIds: readonly string[] };
+  | PricedEdit
+  | {
+      readonly available: false;
+      readonly unavailableVariantIds: readonly string[];
+      readonly packProblems: readonly PackProblem[];
+    };
 
 /** The offers engine, on the order's store (ADR 0004). */
 export interface OrderRepricer {

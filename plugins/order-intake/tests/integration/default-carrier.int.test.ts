@@ -38,7 +38,7 @@ const buys = async (business: BusinessFixture, store: StoreFixture): Promise<str
 };
 
 const placedByStaff = async (business: BusinessFixture, store: StoreFixture, carrierAccountId?: string) => {
-  const order = { client: CLIENT, lines: [{ variantId: variantOf(store), quantity: 1 }] };
+  const order = { client: CLIENT, lines: [{ variantId: variantOf(store), quantity: 1, contents: null }] };
   const placed = await suite.app
     .get(DashboardOrderPlacer)
     .place(

@@ -1,4 +1,14 @@
-import { type QuoteLine, type QuoteRequestInput, unitsPerVariant } from '@cod/shared';
+import {
+  type CartLineFacts,
+  cartLineKeyOf,
+  cartLineOf,
+  type QuoteLine,
+  quoteLineOf,
+  type QuoteRequestInput,
+  type SentCartLine,
+  unitsPerVariant,
+  type VariantQuantity,
+} from '@cod/shared';
 import type { EditBuyer } from './edit-diff';
 
 /** One line of an order's read model as an edit rebuilds and rewrites it (#353): whole DZD, ids as decimal text. */
@@ -33,13 +43,19 @@ export type LineChange = LineIdentity & { readonly from: number; readonly to: nu
 
 /** An order's cart as the engine prices it: cart lines (gift units included, ADR 0004) and accepted add-ons. */
 export interface EditCart {
-  readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly lines: readonly CartLineFacts[];
   readonly addons: readonly { readonly offerId: string; readonly variantId: string; readonly quantity: number }[];
+}
+
+/** What a cart holds of each variant, whatever is in its packs. */
+export interface CartUnits {
+  readonly lines: readonly VariantQuantity[];
+  readonly addons: readonly VariantQuantity[];
 }
 
 /** The edit's cart lines and the add-ons it drops. */
 export interface CartInput {
-  readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly lines: readonly SentCartLine[];
   readonly removeAddonOfferIds?: readonly string[];
 }
 
@@ -50,11 +66,14 @@ export const lineKeyOf = ({ variantId, giftOfferId, addonOfferId, parentVariantI
   return `cart:${variantId}`;
 };
 
-/** Sums quantities by variant, in first-seen order: the engine splits gift units off a cart line itself. */
-export function mergedByVariant(lines: readonly { readonly variantId: string; readonly quantity: number }[]) {
-  const merged = new Map<string, number>();
-  for (const { variantId, quantity } of lines) merged.set(variantId, (merged.get(variantId) ?? 0) + quantity);
-  return [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));
+/** Sums the lines of one variant with one content, in first-seen order: the engine splits gift units off itself. */
+export function mergedByVariant(lines: readonly SentCartLine[]): CartLineFacts[] {
+  const merged = new Map<string, CartLineFacts>();
+  for (const line of lines.map(cartLineOf)) {
+    const key = cartLineKeyOf(line);
+    merged.set(key, { ...line, quantity: (merged.get(key)?.quantity ?? 0) + line.quantity });
+  }
+  return [...merged.values()];
 }
 
 /** The cart an order holds, rebuilt from its read-model lines: add-on rows become add-ons, never cart lines. */
@@ -77,9 +96,8 @@ export function editedCartOf(stored: EditCart, input: CartInput): EditCart {
 }
 
 /** Units per variant of a cart, add-ons included: what the audit diff compares. */
-export function quantitiesOf(cart: EditCart): ReadonlyMap<string, number> {
-  return new Map(mergedByVariant([...cart.lines, ...cart.addons]).map((line) => [line.variantId, line.quantity]));
-}
+export const quantitiesOf = ({ lines, addons }: CartUnits): ReadonlyMap<string, number> =>
+  unitsPerVariant([...lines, ...addons]);
 
 /**
  * The quote request of `cart` for `buyer` on the order's pricing `channel`, with the codes the order was placed with
@@ -92,7 +110,7 @@ export const quoteRequestOf = (
   codes: readonly string[],
 ): QuoteRequestInput => ({
   channel,
-  lines: cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  lines: cart.lines.map(quoteLineOf),
   destination: {
     provinceCode: buyer.wilayaCode,
     townOns: buyer.communeOns,

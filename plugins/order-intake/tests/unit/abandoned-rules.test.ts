@@ -4,6 +4,7 @@ import {
   abandonedCaptureOf,
   abandonedPurgeCutoff,
   abandonedQuoteRequestOf,
+  type RefusedItems,
   withSellableItems,
 } from '../../domain/abandoned-rules';
 
@@ -112,6 +113,30 @@ describe('abandoned items the signed store sells (#340)', () => {
       ],
     });
 
+  const refusing = (
+    unavailableVariantIds: string[],
+    packProblems: RefusedItems['packProblems'] = [],
+  ): RefusedItems => ({ unavailableVariantIds, packProblems });
+  const RED = [{ variantId: '31', quantity: 1 }];
+  const aPack = () => abandonedCaptureOf({ ...aBody(), orderItems: [{ variantId: '90', quantity: 1, contents: RED }] });
+
+  it('keeps what is in a pack, in the row and in the question to the store', () => {
+    // Act
+    const kept = withSellableItems(aPack(), refusing([]));
+
+    // Assert
+    expect(kept?.items).toEqual([{ variantId: '90', quantity: 1, contents: RED }]);
+    expect(abandonedQuoteRequestOf(aPack()).lines).toEqual(kept?.items);
+  });
+
+  it('keeps a pack the store refuses without its contents, which may name anything', () => {
+    // Act
+    const kept = withSellableItems(aPack(), refusing([], [{ variantId: '90', reason: 'pack-changed' }]));
+
+    // Assert
+    expect(kept?.items).toEqual([{ variantId: '90', quantity: 1 }]);
+  });
+
   it('asks the store for its cart lines alone: no destination, phone, code or add-on', () => {
     // Arrange
     const capture = twoLines();
@@ -134,7 +159,7 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, ['99']);
+    const kept = withSellableItems(capture, refusing(['99']));
 
     // Assert
     expect(kept?.items).toEqual([{ variantId: '12', quantity: 2 }]);
@@ -146,7 +171,7 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, ['12', '99']);
+    const kept = withSellableItems(capture, refusing(['12', '99']));
 
     // Assert
     expect(kept).toBeNull();

@@ -126,11 +126,12 @@ export interface HeldStoreCount {
 
 /**
  * Why a hold cannot be released now (D4507), for the UI to say: the store takes no orders, a line is gone or sold out,
- * the delivery to the buyer's commune is not priced, or the buyer ordered or an offer ran out meanwhile (try again).
+ * a pack no longer holds what the buyer picked, the delivery to the buyer's commune is not priced, or the buyer ordered or an offer ran out meanwhile (try again).
  */
 export const HOLD_UNAVAILABLE_REASONS = [
   'store_unavailable',
   'cart_unavailable',
+  'pack_changed',
   'delivery_unavailable',
   'quote_changed',
 ] as const;

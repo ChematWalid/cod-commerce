@@ -41,5 +41,6 @@ export function quoteFixture(): Quote {
     available: true,
     orderPricingMode: 'quote',
     unavailableVariantIds: [],
+    packProblems: [],
   };
 }

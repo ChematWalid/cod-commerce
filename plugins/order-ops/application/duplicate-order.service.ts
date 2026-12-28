@@ -1,4 +1,10 @@
-import { ACTIVITY_ACTIONS, type DashboardOrderClient, type DuplicateOrderRequest, toSnowflake } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  cartLineOf,
+  type DashboardOrderClient,
+  type DuplicateOrderRequest,
+  toSnowflake,
+} from '@cod/shared';
 import { type DuplicateItem, duplicateCartOf } from '../domain/duplicate';
 import { OrderNotFoundError } from '../domain/errors';
 import type { CreatorAssignmentPort } from '../domain/ports/creator-assignment.port';
@@ -55,7 +61,7 @@ export type DuplicatedOrder = NewOrder;
 
 const merchantOrderOf = ({ orderClient, orderItems }: DuplicateOrderRequest): MerchantOrder => ({
   client: orderClient,
-  lines: orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  lines: orderItems.map(cartLineOf),
 });
 
 /**
@@ -73,7 +79,7 @@ export class DuplicateOrderService {
     const items = duplicateCartOf(copy.lines);
     const calculated = await this.ports.placer.quote(caller.scope, order.storeId, {
       client: copy.client,
-      lines: items,
+      lines: items.map(cartLineOf),
     });
     return {
       client: copy.client,

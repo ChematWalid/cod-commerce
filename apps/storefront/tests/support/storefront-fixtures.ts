@@ -142,6 +142,7 @@ export function publicQuoteFixture(overrides: Partial<PublicQuote> = {}): Public
     available: true,
     orderPricingMode: 'quote',
     unavailableVariantIds: [],
+    packProblems: [],
     ...overrides,
   });
 }

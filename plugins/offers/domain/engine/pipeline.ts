@@ -96,6 +96,7 @@ export function priceCart(input: PriceCartInput): PricedQuote {
     available: true,
     orderPricingMode: QUOTE_PRICING_MODE,
     unavailableVariantIds: [],
+    packProblems: [],
     tokenLines: tokenLinesOf(quoteLines),
     tokenAddons: tokenAddonsOf(quoteLines),
     tokenDiscounts: tokenDiscountsOf(discounts),

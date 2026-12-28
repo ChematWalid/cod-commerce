@@ -4,7 +4,7 @@ import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
-import { OrderConfirmBlockedError } from '../domain/errors';
+import { OrderConfirmBlockedError, PackRefusedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
@@ -33,6 +33,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.RESTORE_OFFER_LIMIT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CANCEL_FULFILMENT_FIRST, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
@@ -65,10 +66,11 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
 const variablesOf = (error: DomainError): Record<string, string> =>
   error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
 
-/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants, refused packs. */
 const detailsOf = (error: DomainError): Record<string, unknown> => {
   if (error instanceof OrderTotalChangedError) return { preview: error.preview };
   if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
+  if (error instanceof PackRefusedError) return { packProblems: [...error.packProblems] };
   return {};
 };
 

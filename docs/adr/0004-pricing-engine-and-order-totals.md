@@ -157,3 +157,12 @@ Accepted (2026-11-21, standing user authorization for P2; confirmed by the user 
 - **`h` and add-ons.** `h` covers the accepted add-ons as a key `addons: [[offerId, variantId, quantity], …]` sorted by offer id then variant id, **present only when non-empty**, so every hash of a cart without add-ons is unchanged.
 - **Placement is internal.** Whether an add-on is offered on the order form or the thank-you page is an internal option of the trusted scoped core, `quoteForScope(ctx, scope, request, { addonPlacement })` (default `order_form`), never a field of the public request. The post-order add-on (`OrderAddonService`, P3.S4/P4.S1 wire it) quotes the order's cart with `thank_you` and gives the order's own uses back (`orderUsage`, D2542).
 - **Add-ons always combine (D2507, D2531).** An accepted add-on never competes with other offers and enters the subtotal before the order stage, so order minimums, order discounts and delivery thresholds see it.
+
+## Amendment (2026-12-28): what is in a pack is part of the cart (P6.S7 D6700, D6702)
+
+Accepted 2026-12-28, user.
+
+- **`h` covers the contents.** A cart line of a pack names its contents: the variants and units of one pack. `h` covers them as a key `packs`, sorted so the order of lines and of contents does not matter, **present only when a line has contents**, so every hash of a cart without packs is unchanged. A token of a red pack is refused for a blue one.
+- **The token stays the same size.** The payload, its fields and the total `t` do not change: the contents have no price of their own, and the engine still prices a pack per pack variant.
+- **Contents are checked, never trusted.** A pack whose contents it does not allow makes the quote unavailable, without a token, and is listed in `Quote.packProblems` with its reason.
+- **A pack changed inside the token's 15 minutes.** Intake prices the cart again at submit, so a pack whose contents changed since the quote answers 409 with a fresh quote that names the problem; the order is not placed.

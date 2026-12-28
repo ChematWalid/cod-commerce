@@ -46,6 +46,7 @@ const A_QUOTE: Quote = {
   available: true,
   orderPricingMode: 'quote',
   unavailableVariantIds: [],
+  packProblems: [],
 };
 
 /** Records every body the use case passes on, with the scope it names. */

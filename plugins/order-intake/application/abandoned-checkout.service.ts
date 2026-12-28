@@ -3,6 +3,7 @@ import {
   abandonedCaptureOf,
   abandonedPurgeCutoff,
   abandonedQuoteRequestOf,
+  type RefusedItems,
   withSellableItems,
 } from '../domain/abandoned-rules';
 import { decodeCodOrderCursor, encodeCodOrderCursor } from '../domain/cod-order-list';
@@ -114,7 +115,7 @@ export class AbandonedCheckoutService {
     capture: AbandonedCapture,
     at: Date,
   ): Promise<AbandonedSendOutcome> {
-    const refused = await this.refusedVariantIds(ctx, scope, capture);
+    const refused = await this.refusedItems(ctx, scope, capture);
     if (refused === null) return 'check_failed';
     const sellable = withSellableItems(capture, refused);
     if (sellable === null) return 'unsellable';
@@ -122,15 +123,14 @@ export class AbandonedCheckoutService {
     return 'stored';
   }
 
-  /** The capture's variants the store does not sell, or null when the check failed (logged); Postgres down rethrows. */
-  private async refusedVariantIds(
+  /** What the store refuses of the capture's cart, or null when the check failed (logged); Postgres down rethrows. */
+  private async refusedItems(
     ctx: OperationContext,
     scope: IntakeScope,
     capture: AbandonedCapture,
-  ): Promise<readonly string[] | null> {
+  ): Promise<RefusedItems | null> {
     try {
-      const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
-      return quote.unavailableVariantIds;
+      return await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
     } catch (error: unknown) {
       if (isConnectionFault(error)) throw error;
       const name = error instanceof Error ? error.name : typeof error;

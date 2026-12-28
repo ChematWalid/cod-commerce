@@ -50,7 +50,7 @@ describe('the edit cart (D4302, #353)', () => {
 
     // Assert
     expect(stored).toEqual({
-      lines: [{ variantId: '7', quantity: 3 }],
+      lines: [{ variantId: '7', quantity: 3, contents: null }],
       addons: [{ offerId: '502', variantId: '8', quantity: 1 }],
     });
     expect([...quantitiesOf(stored)]).toEqual([
@@ -62,7 +62,7 @@ describe('the edit cart (D4302, #353)', () => {
   it('takes the agent lines (a variant sent twice counted once) and drops only the add-ons asked', () => {
     // Arrange
     const stored = {
-      lines: [{ variantId: '7', quantity: 1 }],
+      lines: [{ variantId: '7', quantity: 1, contents: null }],
       addons: [
         { offerId: '502', variantId: '8', quantity: 1 },
         { offerId: '503', variantId: '9', quantity: 1 },
@@ -80,15 +80,36 @@ describe('the edit cart (D4302, #353)', () => {
 
     // Assert
     expect(edited).toEqual({
-      lines: [{ variantId: '7', quantity: 3 }],
+      lines: [{ variantId: '7', quantity: 3, contents: null }],
       addons: [{ offerId: '502', variantId: '8', quantity: 1 }],
     });
+  });
+
+  it('keeps two contents of one pack two lines, adds up the same one, and counts the packs together', () => {
+    // Arrange
+    const [red, blue] = ['31', '32'].map((variantId) => ({
+      variantId: '90',
+      quantity: 1,
+      contents: [{ variantId, quantity: 1 }],
+    }));
+    const lines = [red, blue, red].flatMap((sent) => sent ?? []);
+
+    // Act
+    const edited = editedCartOf({ lines: [], addons: [] }, { lines });
+
+    // Assert
+    expect(edited.lines).toEqual([{ ...red, quantity: 2 }, blue]);
+    expect([...quantitiesOf(edited)]).toEqual([['90', 3]]);
+    expect(quoteRequestOf(edited, BUYER, 'storefront', []).lines).toEqual(edited.lines);
   });
 
   it('builds the quote request from the cart, the buyer destination, the order channel and its codes', () => {
     // Act
     const request = quoteRequestOf(
-      { lines: [{ variantId: '7', quantity: 2 }], addons: [{ offerId: '502', variantId: '8', quantity: 1 }] },
+      {
+        lines: [{ variantId: '7', quantity: 2, contents: null }],
+        addons: [{ offerId: '502', variantId: '8', quantity: 1 }],
+      },
       { ...BUYER, deliveryType: 'stopdesk' },
       'storefront',
       ['SALE10'],

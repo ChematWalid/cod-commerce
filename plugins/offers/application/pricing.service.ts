@@ -15,15 +15,17 @@ import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain
 import { priceCart } from '../domain/engine/pipeline';
 import type { PricedQuote } from '../domain/engine/priced-quote';
 import { InvalidQuoteRequestError, NoActiveStoreError } from '../domain/errors';
+import type { AcceptedContents } from '../domain/pack-contents';
 import type { ActiveStorePort } from '../domain/ports/active-store.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
+import { cartProblemsOf, type ContentsCheck } from './cart-problems';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
-import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
+import { type EvaluatedCart, isOrderable, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
 import type { QuoteSigner, TokenCart } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
 
@@ -53,6 +55,8 @@ export interface ScopedQuoteOptions {
    * prices a phone as a buyer with no order and no use, so the answer is the same for every phone (D3317).
    */
   readonly buyerHistory?: BuyerHistoryMode;
+  /** Contents an order or a held order already has: not compared with the pack of today, only with what is still live. */
+  readonly acceptedContents?: readonly AcceptedContents[];
 }
 
 export type { BuyerHistoryMode } from '../domain/buyer-history-mode';
@@ -78,6 +82,7 @@ export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
 interface Evaluation {
   readonly options: ScopedQuoteOptions;
   readonly release: OrderRelease | null;
+  readonly contents: ContentsCheck['contents'];
 }
 
 /** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
@@ -200,12 +205,24 @@ export class PricingService {
     const before = await this.evaluate(ctx, scope, current, {
       options: CHECKOUT,
       release: { ...usage, ownBuyer: true },
+      contents: 'history',
     });
-    const after = await this.evaluate(ctx, scope, next, { options: CHECKOUT, release: { ...usage, ownBuyer } });
+    const { acceptedContents } = input;
+    const after = await this.evaluate(ctx, scope, next, {
+      options: { ...CHECKOUT, acceptedContents },
+      release: { ...usage, ownBuyer },
+      contents: 'checked',
+    });
     const [beforeQuote, afterQuote] = [unsignedQuoteOf(before), unsignedQuoteOf(after)];
-    const refused = [...before.unavailableVariantIds, ...after.unavailableVariantIds];
-    if (refused.length > 0) {
-      return { available: false, before: beforeQuote, after: afterQuote, unavailableVariantIds: [...new Set(refused)] };
+    if (!isOrderable(before) || !isOrderable(after)) {
+      const refused = [...before.unavailableVariantIds, ...after.unavailableVariantIds];
+      return {
+        available: false,
+        before: beforeQuote,
+        after: afterQuote,
+        unavailableVariantIds: [...new Set(refused)],
+        packProblems: after.packProblems,
+      };
     }
     return {
       available: true,
@@ -225,9 +242,13 @@ export class PricingService {
     options: ScopedQuoteOptions,
   ): Promise<PricedCart> {
     const request = parseRequest(raw);
-    const evaluated = await this.evaluate(ctx, scope, request, { options, release: releaseOf(options) });
+    const evaluated = await this.evaluate(ctx, scope, request, {
+      options,
+      release: releaseOf(options),
+      contents: 'checked',
+    });
     const { priced } = evaluated;
-    if (evaluated.unavailableVariantIds.length > 0) return { priced, quote: unsignedQuoteOf(evaluated) };
+    if (!isOrderable(evaluated)) return { priced, quote: unsignedQuoteOf(evaluated) };
     const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request), options.buyerHistory ?? 'read');
     const expiresAt = new Date(signed.expiresAt * MS_PER_SECOND).toISOString();
     return { priced, quote: { ...publicQuoteOf(priced), quoteToken: signed.token, expiresAt } };
@@ -238,7 +259,7 @@ export class PricingService {
     ctx: OperationContext,
     scope: StoreScope,
     request: QuoteRequest,
-    { options, release }: Evaluation,
+    { options, release, contents }: Evaluation,
   ): Promise<EvaluatedCart> {
     const destination = request.destination ?? null;
     const phone = request.phone ?? null;
@@ -248,7 +269,10 @@ export class PricingService {
     const { addons } = request;
     const lines = mergeLines(request.lines);
     const historyOf = newBuyer ? null : buyer;
-    const loaded = await this.deps.snapshots.load(ctx, scope, { lines, destination, buyer: historyOf, codes, addons });
+    const acceptedContents = options.acceptedContents ?? [];
+    const loaded = await this.deps.snapshots.load(ctx, scope, {
+      ...{ lines, destination, buyer: historyOf, codes, addons, acceptedContents },
+    });
     const cart: PricingCart = {
       ...{ channel: request.channel, lines: loaded.lines, destination, buyer, codes },
       ...{ addons: loaded.addons, addonPlacement: options.addonPlacement },
@@ -256,7 +280,9 @@ export class PricingService {
     const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
     const snapshot = release === null ? read : releaseOrderUsage(read, release);
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
-    return { priced, unavailableVariantIds: loaded.unavailableVariantIds, buyerOrdersBefore: snapshot.buyerOrderCount };
+    const { unavailableVariantIds } = loaded;
+    const packProblems = cartProblemsOf(request, loaded, { contents, accepted: acceptedContents });
+    return { priced, unavailableVariantIds, packProblems, buyerOrdersBefore: snapshot.buyerOrderCount };
   }
 
   private async activeStore(ctx: OperationContext): Promise<StoreScope> {

@@ -4,6 +4,7 @@ export * from './core-id';
 export * from './channels';
 export * from './reasons';
 export * from './error-codes';
+export * from './pack-contents';
 export * from './quote-request';
 export * from './quote';
 export * from './offer-model';

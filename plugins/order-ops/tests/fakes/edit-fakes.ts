@@ -1,4 +1,4 @@
-import type { DashboardOrderClient, OrderEditInput, Quote, QuoteLine, TenantScope } from '@cod/shared';
+import type { DashboardOrderClient, OrderEditInput, PackProblem, Quote, QuoteLine, TenantScope } from '@cod/shared';
 import type {
   EditableOrder,
   EditedOrderFields,
@@ -62,6 +62,7 @@ export function aQuote(lines: readonly QuoteLine[], shipping: number, discountTo
     available: true,
     orderPricingMode: 'quote',
     unavailableVariantIds: [],
+    packProblems: [],
   };
 }
 
@@ -159,6 +160,7 @@ export class InMemoryEditPorts
   manualDiscount = 0;
   shipping = 600;
   unavailable: string[] = [];
+  packProblems: PackProblem[] = [];
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
   readonly saved: { fields: EditedOrderFields; items: readonly EditItem[] | null }[] = [];
@@ -187,8 +189,9 @@ export class InMemoryEditPorts
 
   reprice(_scope: TenantScope, _storeId: string, request: RepriceRequest): Promise<RepricedEdit> {
     this.requests.push(request);
-    if (this.unavailable.length > 0)
-      return Promise.resolve({ available: false, unavailableVariantIds: this.unavailable });
+    const { unavailable: unavailableVariantIds, packProblems } = this;
+    if (unavailableVariantIds.length + packProblems.length > 0)
+      return Promise.resolve({ available: false, unavailableVariantIds, packProblems });
     return Promise.resolve({
       available: true,
       before: this.priced(request.current),
