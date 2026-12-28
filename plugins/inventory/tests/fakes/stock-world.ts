@@ -5,6 +5,7 @@ import { MovementRecorder } from '../../application/movement-recorder.service';
 import { StockItemViews } from '../../application/stock-item-views';
 import { StockItemWriter } from '../../application/stock-item-writer';
 import { damagedAfter, totalAfter } from '../../domain/movement';
+import type { OpenShipment } from '../../domain/open-shipment';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
   StockActivity,
@@ -29,6 +30,7 @@ export class StockWorld {
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
   readonly heldByOrders = new Map<string, number>();
+  readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
   private readonly ports: StockDeskPorts = this.portsOfDesk();
@@ -134,6 +136,9 @@ export class StockWorld {
           this.changeItem(id, change);
           return Promise.resolve();
         },
+      },
+      shipments: {
+        ofVariants: (_caller, ids) => Promise.resolve(ids.flatMap((id) => this.openShipments.get(id) ?? [])),
       },
       activity: {
         record: (_caller, activity) => {

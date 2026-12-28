@@ -2,6 +2,7 @@ import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
 import { assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
 import type { StockCaller, StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
+import { assertNoOpenShipment } from './no-open-shipment';
 import type { StockItemWriter } from './stock-item-writer';
 
 export class AdjustStockService {
@@ -25,6 +26,7 @@ export class AdjustStockService {
 
   async stopCounting(caller: StockCaller, itemId: string): Promise<void> {
     const { item, variant } = await lockCountedItem(this.ports, caller, itemId);
+    await assertNoOpenShipment(this.ports, caller, [variant.variantId]);
     await this.ports.shelf.stopCounting(caller.scope, variant.variantId);
     await this.ports.items.change(caller, item.id, { damagedQty: 0 });
     await this.ports.activity.record(caller, {

@@ -1,10 +1,13 @@
 {
+  "order": { "named": "الطلب {number}", "unnamed": "طلب لهذا المنتج" },
   "error": {
     "inventory-invalid-input": "بعض البيانات غير صحيحة.",
     "inventory-item-not-found": "هذا المنتج غير معدود في هذا المتجر.",
     "inventory-pack-not-counted": "ليس للباقة مخزون خاص بها. عدّوا المنتجات التي بداخلها.",
     "inventory-not-enough-on-shelf": "لا يوجد هذا العدد من الوحدات على الرف.",
     "inventory-not-enough-damaged": "لا يوجد هذا العدد من الوحدات التالفة.",
+    "inventory-order-being-sent": "{order} قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتحوا الطلب.",
+    "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
     "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
     "inventory-conflict": "يغيّر شخص آخر هذا المخزون الآن. أعيدوا المحاولة."
   }

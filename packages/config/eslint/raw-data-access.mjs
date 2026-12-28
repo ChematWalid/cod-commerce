@@ -146,6 +146,9 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
   // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
+  // One read, for variants locked for counting: their orders with a `Pending` fulfilment. The order's row is joined on the
+  // scope's business and store, its parcel on that order; ids, order numbers and a yes or no only (D6104).
+  '**/plugins/inventory/infrastructure/open-shipments.query.ts',
   // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
   // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
   '**/plugins/inventory/infrastructure/sale.recorder.ts',

@@ -3,6 +3,7 @@ import { FIRST_COUNT_NOTE } from '../domain/constants';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
+import { assertNoOpenShipment } from './no-open-shipment';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 
 const FIRST_COUNT = { startsAs: 'received', note: FIRST_COUNT_NOTE } as const;
@@ -22,7 +23,10 @@ export class CountStockService {
     const counted = await shelf.lock(caller.scope, variantIds);
     const known = new Map((await items.ofVariants(caller, variantIds)).map((item) => [item.variantId, item]));
     const starting = variantIds.filter((variantId) => !counted.has(variantId) || !known.has(variantId));
-    if (starting.length > 0) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
+    if (starting.length > 0) {
+      await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
+      await assertNoOpenShipment(this.ports, caller, starting);
+    }
 
     for (const { variantId, ...goods } of rows) {
       const variant = variantIn(variants, variantId);

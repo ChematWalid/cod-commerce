@@ -1,5 +1,6 @@
 import type { ActivityAction, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
+import type { OpenShipment } from '../open-shipment';
 import type { Shelf } from './movement-recorder.port';
 
 export interface StockCaller {
@@ -65,9 +66,14 @@ export interface StockActivityLog {
   record(caller: StockCaller, activity: StockActivity): Promise<void>;
 }
 
+export interface OpenShipments {
+  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly OpenShipment[]>;
+}
+
 export interface StockDeskPorts {
   readonly products: StockProducts;
   readonly shelf: CountedShelf;
   readonly items: StockItemBook;
   readonly activity: StockActivityLog;
+  readonly shipments: OpenShipments;
 }

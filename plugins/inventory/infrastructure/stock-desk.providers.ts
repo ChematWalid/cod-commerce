@@ -7,25 +7,34 @@ import { StockItemWriter } from '../application/stock-item-writer';
 import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { CatalogStockProducts } from './catalog-stock-products';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockActivityAdapter } from './stock-activity.adapter';
 import { VendureShelf } from './vendure-shelf';
 
 const STOCK_DESK_PORTS = Symbol('STOCK_DESK_PORTS');
 
-type PortDependencies = [CatalogStockProducts, VendureShelf, InventoryItemRepository, StockActivityAdapter];
+type PortDependencies = [
+  CatalogStockProducts,
+  VendureShelf,
+  InventoryItemRepository,
+  StockActivityAdapter,
+  OpenShipmentsQuery,
+];
 
 export const STOCK_DESK_PROVIDERS: Provider[] = [
   CatalogStockProducts,
   StockActivityAdapter,
+  OpenShipmentsQuery,
   {
     provide: STOCK_DESK_PORTS,
-    useFactory: (...[products, shelf, items, activity]: PortDependencies): StockDeskPorts => ({
+    useFactory: (...[products, shelf, items, activity, shipments]: PortDependencies): StockDeskPorts => ({
       products,
       shelf,
       items,
       activity,
+      shipments,
     }),
-    inject: [CatalogStockProducts, VendureShelf, InventoryItemRepository, StockActivityAdapter],
+    inject: [CatalogStockProducts, VendureShelf, InventoryItemRepository, StockActivityAdapter, OpenShipmentsQuery],
   },
   {
     provide: StockItemWriter,
