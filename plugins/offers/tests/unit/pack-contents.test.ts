@@ -1,7 +1,7 @@
 import { MAX_ORDER_UNITS, type PackedUnits } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { orderSizeProblemOf, orderUnitCountOf, packProblemOf } from '../../domain/pack-contents';
-import type { PackPosition } from '../../domain/ports/pack-options.port';
+import { orderSizeProblemOf, orderUnitCountOf, packProblemOf, packProblemsOf } from '../../domain/pack-contents';
+import type { PackPosition, PacksByVariant } from '../../domain/ports/pack-options.port';
 
 const RED = '31';
 const BLUE = '32';
@@ -96,6 +96,21 @@ describe('orderUnitCountOf', () => {
     ];
 
     expect(orderUnitCountOf(lines)).toBe(3 * (1 + 3) + 5);
+  });
+});
+
+describe('packProblemsOf', () => {
+  it('refuses an order too large before it reads what is in any pack', () => {
+    const packs = {
+      get: () => {
+        throw new Error('a pack was read');
+      },
+    } as unknown as PacksByVariant;
+    const lines = [{ variantId: '90', quantity: 51, contents: units([RED, 99]) }];
+
+    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set() })).toEqual([
+      { variantId: '90', reason: 'too-many-units' },
+    ]);
   });
 });
 

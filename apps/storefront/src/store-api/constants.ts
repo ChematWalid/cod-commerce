@@ -1,5 +1,5 @@
-/** Largest body the same-origin relay reads from a browser; past it the read stops and the call is refused (413). */
-export const RELAY_BODY_LIMIT_BYTES = 65_536;
+/** Largest body the same-origin relay reads on a route without order lines; past it the call is refused (413). */
+export const RELAY_BODY_LIMIT_BYTES = 32_768;
 
 /** How long each store's province list and wilaya detail stay in the shared cache (D3314). */
 export const PROVINCES_CACHE_SECONDS = 60;

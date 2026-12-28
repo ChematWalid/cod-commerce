@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { type MeterProvider, metrics } from '@opentelemetry/api';
+import { ORDER_BODY_LIMIT_BYTES } from '@cod/shared';
 import { signInternalRequest, type InternalRequest, type InternalSigningKey } from '@cod/shared/internal-auth';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
@@ -195,6 +196,17 @@ describe('internalOnlyMiddleware', () => {
     const body = 'x'.repeat(2000);
 
     await expectRejected(harness({ ...SIGNED, method: 'POST', body }, { maxBodyBytes: 1024 }), 'body-too-large', 413);
+  });
+
+  it('reads a body of order lines up to their own limit on the routes that take them', async () => {
+    const orders = (bytes: number) =>
+      harness({ ...SIGNED, method: 'POST', pathWithQuery: '/store/orders', body: 'x'.repeat(bytes) });
+    const fits = orders(ORDER_BODY_LIMIT_BYTES);
+
+    await fits.run();
+
+    expect(fits.next).toHaveBeenCalledTimes(1);
+    await expectRejected(orders(ORDER_BODY_LIMIT_BYTES + 1), 'body-too-large', 413);
   });
 
   it('answers 413 to a chunked body over the limit and reads the stream to its end, so the answer is not cut off', async () => {

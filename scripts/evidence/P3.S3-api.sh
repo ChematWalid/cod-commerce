@@ -282,10 +282,10 @@ site_call POST /api/store/cart-quote "$DEMO_HOST" "$(cart_body "$ar_variant" 1)"
 expect_status "text/plain" 415
 emit_site "$f" "Content-Type text/plain: 415, empty" POST /api/store/cart-quote
 big=$(node -e 'console.log(JSON.stringify({lines:[],pad:"x".repeat(40000)}))')
-site_call POST /api/store/cart-quote "$DEMO_HOST" "$big" "$ORIGIN" "$json"
+site_call POST /api/store/live/beacon "$DEMO_HOST" "$big" "$ORIGIN" "$json"
 expect_status "too large" 413
 SENT='{"lines":[],"pad":"x… (40,000 characters)"}'
-emit_site "$f" "A 40 KB body: 413, empty (the body is read as a stream and cut at 32 KiB)" POST /api/store/cart-quote
+emit_site "$f" "A 40 KB body on a route without order lines: 413, empty (the body is read as a stream and cut at 32 KiB)" POST /api/store/live/beacon
 cut_towns() { # The province bodies are long: the transcript keeps the first communes and says how many it cut.
   node -e '
 const fs = require("fs"); const b = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));

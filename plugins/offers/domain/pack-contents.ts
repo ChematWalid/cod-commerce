@@ -68,6 +68,8 @@ export interface PackCheck {
 }
 
 export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: PackCheck): PackProblem[] {
+  const oversized = orderSizeProblemOf(lines);
+  if (oversized !== null) return [oversized];
   const acceptedKeys = new Set(accepted.map(cartLineKeyOf));
   const reasonOf = (line: CartLineFacts): PackProblemReason | null => {
     if (line.contents === null || !acceptedKeys.has(cartLineKeyOf(line))) {
@@ -79,7 +81,5 @@ export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: Pack
     const reason = reasonOf(line);
     return reason === null ? [] : [{ variantId: line.variantId, reason }];
   });
-  const oversized = orderSizeProblemOf(lines);
-  const problems = oversized === null ? refused : [...refused, oversized];
-  return [...new Map(problems.map((problem) => [`${problem.variantId}:${problem.reason}`, problem])).values()];
+  return [...new Map(refused.map((problem) => [`${problem.variantId}:${problem.reason}`, problem])).values()];
 }
