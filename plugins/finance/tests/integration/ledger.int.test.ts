@@ -1,12 +1,37 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { type Meter, metrics } from '@opentelemetry/api';
+import { Logger } from '@vendure/core';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { FINANCE_METRICS } from '../../domain/constants';
+import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import { WalletTransactionEntity } from '../../infrastructure/wallets/wallet-transaction.entity';
 import { A, B, financeKit } from './finance-kit';
 
 const kit = financeKit(940);
-const { ledger, rowsOf, sql, scopeOf, inTransaction, makeWallet, post } = kit;
+const { newId, ledger, rowsOf, sql, scopeOf, inTransaction, makeWallet, post } = kit;
 const entriesOf = async (business: string, walletId: string) =>
   rowsOf(WalletTransactionEntity).find(await scopeOf(business), { where: { walletId } });
+
+const counted: unknown[] = [];
+const logged: string[] = [];
+
+beforeAll(() => {
+  const meterOf = metrics.getMeter.bind(metrics);
+  vi.spyOn(metrics, 'getMeter').mockImplementation((...named) => {
+    const meter = meterOf(...named);
+    const createCounter: Meter['createCounter'] = (name, options) =>
+      name === FINANCE_METRICS.ledgerEntries
+        ? { add: (_value, labels) => counted.push(labels) }
+        : meter.createCounter(name, options);
+    return Object.assign(Object.create(meter) as Meter, { createCounter });
+  });
+  vi.spyOn(Logger, 'info').mockImplementation((line) => {
+    logged.push(line);
+  });
+});
+afterAll(() => {
+  vi.restoreAllMocks();
+});
 
 describe('the ledger', () => {
   it('a balance is the sum of its entries', async () => {
@@ -59,17 +84,50 @@ describe('the ledger', () => {
     expect(await entriesOf(A, wallet)).toEqual(before);
   });
 
-  it('writes nothing when the caller rolls back', async () => {
+  it('writes, counts and logs nothing when the caller rolls back, and tells of a commit exactly once', async () => {
     const wallet = await makeWallet(A);
+    const entryOf = (type: LedgerEntry['type']): LedgerEntry => {
+      return { walletId: wallet, type, amount: 10, currency: 'DZD', occurredAt: new Date() };
+    };
 
     const rolledBack = inTransaction(A, async (tx) => {
-      const entry = { walletId: wallet, type: 'spend', amount: -10, currency: 'DZD', occurredAt: new Date() } as const;
-      await ledger().postToOpenWallet(tx, entry);
+      await ledger().postToOpenWallet(tx, entryOf('capital-reduce'));
       throw new Error('the caller failed');
     });
-
     await expect(rolledBack).rejects.toThrow('the caller failed');
     expect(await entriesOf(A, wallet)).toEqual([]);
+    const entryId = await inTransaction(A, (tx) => ledger().postToOpenWallet(tx, entryOf('capital-add')));
+
+    const toldOfWallet = () => logged.filter((line) => line.includes(`"walletId":"${wallet}"`));
+    await vi.waitFor(() => {
+      expect(toldOfWallet()).not.toEqual([]);
+    });
+    expect(toldOfWallet().map((line) => JSON.parse(line) as unknown)).toEqual([
+      expect.objectContaining({ event: 'finance.ledger_entry', entryId, type: 'capital-add' }),
+    ]);
+    const isOfCapital = (labels: unknown) => JSON.stringify(labels).includes('capital-');
+    expect(counted.filter(isOfCapital)).toEqual([{ type: 'capital-add' }]);
+  });
+
+  it("the database refuses an entry of an unknown wallet, another business's, or in another currency", async () => {
+    const [ofA, ofB] = [await makeWallet(A), await makeWallet(B)];
+    const insert = (walletId: string, currency: string) =>
+      sql(
+        `INSERT INTO wallet_transaction ("businessId", "recordedAt", id, "occurredAt", "walletId", type, amount, currency)
+         VALUES ($1, now(), $2, now(), $3, 'add-cash', 10, $4)`,
+        [A, newId(), walletId, currency],
+      );
+
+    for (const [walletId, currency] of [
+      [newId(), 'DZD'],
+      [ofB, 'DZD'],
+      [ofA, 'USD'],
+    ] as const) {
+      await expect(insert(walletId, currency)).rejects.toMatchObject({
+        driverError: { code: '23503', constraint: 'FK_wallet_transaction_wallet' },
+      });
+    }
+    await expect(insert(ofA, 'DZD')).resolves.toBeDefined();
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import { WALLET_TRANSACTION_WALLET_FK_SQL } from '@cod/plugin-finance';
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class FinanceWallets1799200000000 implements MigrationInterface {
@@ -34,17 +35,19 @@ export class FinanceWallets1799200000000 implements MigrationInterface {
   $$`);
     await queryRunner.query(`CREATE TRIGGER "wallet_transaction_append_only" BEFORE UPDATE OR DELETE ON "wallet_transaction"
     FOR EACH ROW EXECUTE FUNCTION wallet_transaction_append_only()`);
-    await queryRunner.query(`CREATE TABLE "wallet" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "name" text, "currency" text NOT NULL, "isDefault" boolean NOT NULL, "archivedAt" TIMESTAMP WITH TIME ZONE, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "CHK_wallet_default" CHECK (NOT "isDefault" OR ("currency" = 'DZD' AND "archivedAt" IS NULL)), CONSTRAINT "CHK_wallet_business_wide" CHECK ("storeId" IS NULL), CONSTRAINT "PK_bec464dd8d54c39c54fd32e2334" PRIMARY KEY ("id"))`);
+    await queryRunner.query(`CREATE TABLE "wallet" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "name" text, "currency" text NOT NULL, "isDefault" boolean NOT NULL, "archivedAt" TIMESTAMP WITH TIME ZONE, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "UQ_wallet_currency" UNIQUE ("businessId", "id", "currency"), CONSTRAINT "CHK_wallet_default" CHECK (NOT "isDefault" OR ("currency" = 'DZD' AND "archivedAt" IS NULL)), CONSTRAINT "CHK_wallet_business_wide" CHECK ("storeId" IS NULL), CONSTRAINT "PK_bec464dd8d54c39c54fd32e2334" PRIMARY KEY ("id"))`);
     await queryRunner.query(`CREATE INDEX "IDX_bae94f2d946083cf23e6b9278a" ON "wallet" ("businessId")`);
     await queryRunner.query(`CREATE UNIQUE INDEX "wallet_default" ON "wallet" ("businessId") WHERE "isDefault"`);
-    await queryRunner.query(`CREATE TABLE "finance_key" ("businessId" bigint NOT NULL, "storeId" bigint, "key" text NOT NULL, "claimId" bigint NOT NULL, "bodyHash" text, "resultId" bigint, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_caaca8ba580dfd3cd503cccef87" PRIMARY KEY ("businessId", "key"))`);
+    await queryRunner.query(`CREATE TABLE "finance_key" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "key" text NOT NULL, "bodyHash" text, "resultId" bigint, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_9e646d7a0d855ac00f8e65bb898" PRIMARY KEY ("id"))`);
     await queryRunner.query(`CREATE INDEX "IDX_0bd312bf6b766715d2e3382ac3" ON "finance_key" ("businessId")`);
+    await queryRunner.query(`CREATE UNIQUE INDEX "finance_key_once" ON "finance_key" ("businessId", "key")`);
+    await queryRunner.query(WALLET_TRANSACTION_WALLET_FK_SQL);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP TABLE "finance_key"`);
-    await queryRunner.query(`DROP TABLE "wallet"`);
     await queryRunner.query(`DROP TABLE "wallet_transaction"`);
+    await queryRunner.query(`DROP TABLE "wallet"`);
     await queryRunner.query(`DROP FUNCTION wallet_transaction_append_only()`);
   }
 }

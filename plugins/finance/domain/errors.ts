@@ -48,6 +48,14 @@ export class FinanceTransactionRequiredError extends DomainError {
   }
 }
 
+export class FinanceKeyMissingError extends DomainError {
+  readonly code = 'finance.key-missing';
+
+  constructor() {
+    super('A key that was just claimed cannot be read');
+  }
+}
+
 export class FinanceKeyNotOpenError extends DomainError {
   readonly code = 'finance.key-not-open';
 

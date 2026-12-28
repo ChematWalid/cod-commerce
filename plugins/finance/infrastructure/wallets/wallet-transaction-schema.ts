@@ -44,6 +44,11 @@ export const WALLET_TRANSACTION_SCHEMA: PartitionedTableSchema = {
     FOR EACH ROW EXECUTE FUNCTION wallet_transaction_append_only()`,
 };
 
+/** Ties each entry to a wallet of its own business and currency; run it once both tables exist. */
+export const WALLET_TRANSACTION_WALLET_FK_SQL = `ALTER TABLE "wallet_transaction"
+    ADD CONSTRAINT "FK_wallet_transaction_wallet" FOREIGN KEY ("businessId", "walletId", "currency")
+    REFERENCES "wallet" ("businessId", "id", "currency")`;
+
 export const walletTransactionPartitionPolicy: PartitionPolicy = {
   table: WALLET_TRANSACTION_TABLE,
   column: 'recordedAt',

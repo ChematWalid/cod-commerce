@@ -1,16 +1,14 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity('finance_key')
+@Index('finance_key_once', ['businessId', 'key'], { unique: true })
 export class FinanceKeyEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
-  override businessId!: string;
+  id!: string;
 
-  @PrimaryColumn({ type: 'text' })
+  @Column({ type: 'text' })
   key!: string;
-
-  @Column({ type: 'bigint' })
-  claimId!: string;
 
   @Column({ type: 'text', nullable: true })
   bodyHash!: string | null;

@@ -1,10 +1,11 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import type { WalletCurrency } from '@cod/shared';
-import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn, Unique } from 'typeorm';
 
 @Entity('wallet')
 @Check('CHK_wallet_business_wide', '"storeId" IS NULL')
 @Check('CHK_wallet_default', `NOT "isDefault" OR ("currency" = 'DZD' AND "archivedAt" IS NULL)`)
+@Unique('UQ_wallet_currency', ['businessId', 'id', 'currency'])
 @Index('wallet_default', ['businessId'], { unique: true, where: '"isDefault"' })
 export class WalletEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })

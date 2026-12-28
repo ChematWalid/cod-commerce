@@ -16,7 +16,7 @@ import { FINANCE_KEYS, type FinanceKeys } from '../../domain/ports/keys.port';
 import { LEDGER, type Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import type { LedgerEntry } from '../../domain/wallets/ledger-types';
-import { FinancePlugin, WALLET_TRANSACTION_SCHEMA } from '../../index';
+import { FinancePlugin, WALLET_TRANSACTION_SCHEMA, WALLET_TRANSACTION_WALLET_FK_SQL } from '../../index';
 import { WalletEntity } from '../../infrastructure/wallets/wallet.entity';
 
 const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
@@ -45,6 +45,7 @@ export function financeKit(snowflakeWorkerId: number) {
   });
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
+    await server.app.get(TransactionalConnection).rawConnection.query(WALLET_TRANSACTION_WALLET_FK_SQL);
   });
   afterAll(async () => {
     await server.destroy();
