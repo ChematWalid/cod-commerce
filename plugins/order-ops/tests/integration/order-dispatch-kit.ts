@@ -58,6 +58,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   const open = (business: BusinessFixture, order: DispatchOrder, ctx?: RequestContext): Promise<DispatchOpening> =>
     inTransaction(business, (scope) => port().open(scope, order), ctx);
 
+  const openPaused = (business: BusinessFixture, order: DispatchOrder, beforeCommit: () => Promise<void>) =>
+    inTransaction(business, async (scope) => {
+      const opening = await port().open(scope, order);
+      await beforeCommit();
+      return opening;
+    });
+
   /** Opens and answers the fulfilment id. @throws Error when the order is refused. */
   const opened = async (business: BusinessFixture, order: DispatchOrder, ctx?: RequestContext): Promise<string> => {
     const opening = await open(business, order, ctx);
@@ -141,6 +148,7 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     ownerContext,
     buyerFactsOf,
     open,
+    openPaused,
     opened,
     ship,
     release,

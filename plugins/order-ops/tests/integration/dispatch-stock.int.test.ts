@@ -1,6 +1,8 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
-import { describe, expect, it } from 'vitest';
+import { ItemsAlreadyFulfilledError, OrderService } from '@vendure/core';
+import { describe, expect, it, vi } from 'vitest';
+import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { aTrackedVariant, aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
@@ -26,24 +28,38 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     return order;
   };
 
-  /** One bought and one gifted unit of `variantId`: two order lines of the same variant. */
-  const twoLinesOf = async (variantId: string) => {
-    // Placement only records the id, so no offer is needed to get a second line of the variant.
-    const giftOfferId = '635';
-    const line = { variantId, quantity: 1, unitPrice: 900, originalPrice: 900, offerIds: [] };
+  type TokenLine = Parameters<typeof kit.placeToken>[1]['lines'][number];
+
+  const confirmedOrderOf = async (lines: readonly TokenLine[], phone: string) => {
     const token = {
-      total: 1_400,
+      total: lines.reduce((sum, { quantity, unitPrice }) => sum + quantity * unitPrice, 500),
       shipping: 500,
-      lines: [line, { ...line, unitPrice: 0, offerIds: [giftOfferId], giftOfferId }],
+      lines: [...lines],
       addons: [],
       discounts: [],
       applied: [],
       historyPriced: true,
       delivery: 'resolved' as const,
     };
-    const order = { ...(await kit.placeToken(store(), token, '0550000635')), storeId: store().id };
+    const order = { ...(await kit.placeToken(store(), token, phone)), storeId: store().id };
     await kit.move(store(), order.orderId, 'Confirmed');
     return order;
+  };
+  const lineOf = (variantId: string): TokenLine => ({
+    variantId,
+    quantity: 1,
+    unitPrice: 900,
+    originalPrice: 900,
+    offerIds: [],
+  });
+
+  const orderOfOneUnitOf = (variantIds: readonly string[], phone: string) =>
+    confirmedOrderOf(variantIds.map(lineOf), phone);
+
+  const boughtAndGiftedUnitOf = (variantId: string, phone: string) => {
+    const line = lineOf(variantId);
+    const giftLine = { ...line, unitPrice: 0, offerIds: ['635'], giftOfferId: '635' };
+    return confirmedOrderOf([line, giftLine], phone);
   };
 
   const recount = (variantId: string, onHand: number) =>
@@ -115,7 +131,7 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
       listPrice: 900,
       stockOnHand: 5,
     });
-    const order = await twoLinesOf(variantId);
+    const order = await boughtAndGiftedUnitOf(variantId, '0550000635');
     await recount(variantId, 1);
     const before = await kit.stockOf(variantId);
 
@@ -137,6 +153,98 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
 
     // Assert
     expect(opening).toMatchObject({ kind: 'opened' });
+  });
+
+  it("reopens the fulfilment of a parcel at the carrier without using another order's hold (#654)", async () => {
+    const { variantId, capped, rival } = await cappedBesideRival('Reopened shawl');
+
+    const opening = await dispatch.open(a(), { ...capped, trackingNumber: 'YAL-654' });
+
+    expect(opening).toMatchObject({ kind: 'opened' });
+    expect(await dispatch.allocatedUnits(rival.orderId)).toBe(1);
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 0, allocated: 1 });
+  });
+
+  it('opens two lines of one variant for a parcel at the carrier, the shelf going below zero (D6109)', async () => {
+    const stock = { listPrice: 900, stockOnHand: 5 };
+    const variantId = await aTrackedVariant(suite.app, store(), 'Twice at the carrier', stock);
+    const order = await boughtAndGiftedUnitOf(variantId, '0550000654');
+    await recount(variantId, 0);
+
+    const opening = await dispatch.open(a(), { ...order, trackingNumber: 'YAL-655' });
+
+    expect(opening).toMatchObject({ kind: 'opened' });
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: -2, allocated: 0 });
+  });
+
+  it('dispatches below zero only when every short product takes orders when out (D6109)', async () => {
+    const stock = { listPrice: 900, stockOnHand: 2 };
+    const taking = await aTrackedVariant(suite.app, store(), 'Taken when out', stock);
+    const strict = await aTrackedVariant(suite.app, store(), 'Refused when out', stock);
+    await kit
+      .http()
+      .sql(
+        'UPDATE product_variant SET "useGlobalOutOfStockThreshold" = false, "outOfStockThreshold" = $2 WHERE id = $1',
+        [taking, -1_000_000],
+      );
+    const alone = await confirmedOf(taking, 2);
+    const mixed = await orderOfOneUnitOf([taking, strict], '0550000655');
+    await recount(taking, 0);
+    await recount(strict, 0);
+    const before = { taking: await kit.stockOf(taking), strict: await kit.stockOf(strict) };
+
+    const refused = await dispatch.open(a(), mixed);
+    const after = { taking: await kit.stockOf(taking), strict: await kit.stockOf(strict) };
+    const opened = await dispatch.open(a(), alone);
+
+    expect(refused).toEqual(SHORT);
+    expect(after).toEqual(before);
+    expect(opened).toMatchObject({ kind: 'opened' });
+    expect(await dispatch.allocatedUnits(mixed.orderId)).toBe(2);
+    expect(await kit.stockOf(taking)).toEqual({ onHand: -2, allocated: 1 });
+  });
+
+  it('leaves no lent unit behind when Vendure refuses the sale', async () => {
+    const { variantId, capped } = await cappedBesideRival('Refused shawl');
+    const before = { stock: await kit.stockOf(variantId), moves: await dispatch.movementsOf(capped.orderId) };
+    const create = vi.spyOn(suite.app.get(OrderService), 'createFulfillment');
+    create.mockResolvedValueOnce(new ItemsAlreadyFulfilledError());
+
+    const opening = dispatch.open(a(), { ...capped, trackingNumber: 'YAL-656' });
+
+    await expect(opening).rejects.toThrow('ITEMS_ALREADY_FULFILLED_ERROR');
+    create.mockRestore();
+    expect({ stock: await kit.stockOf(variantId), moves: await dispatch.movementsOf(capped.orderId) }).toEqual(before);
+  });
+
+  it('never shows or gives a lent unit to another buyer (D6109)', async () => {
+    const stock = { listPrice: 900, stockOnHand: 3 };
+    const variantId = await aTrackedVariant(suite.app, store(), 'Lent shawl', stock);
+    const order = await confirmedOf(variantId, 3);
+    const fulfilmentId = await dispatch.opened(a(), order);
+    await dispatch.ship(a(), { ...order, fulfilmentId });
+    await recount(variantId, -2);
+    await dispatch.undispatch(a(), { ...order, fulfilmentId, actor: { actorKind: 'staff' } });
+    await recount(variantId, 2);
+    const before = await kit.stockOf(variantId);
+    let seenMeanwhile: unknown;
+    let buying: Promise<PromiseSettledResult<unknown>[]> = Promise.resolve([]);
+
+    const opening = await dispatch.openPaused(a(), { ...order, trackingNumber: 'YAL-657' }, async () => {
+      seenMeanwhile = await kit.stockOf(variantId);
+      buying = Promise.allSettled([orderProcessKit(suite).place(store(), variantId, 1)]);
+      await untilOneWaitsOnALock(suite.app, 'stock_level');
+    });
+    const [bought] = await buying;
+
+    expect(before).toEqual({ onHand: 2, allocated: 1 });
+    expect(opening).toMatchObject({ kind: 'opened' });
+    expect(seenMeanwhile).toEqual(before);
+    expect(bought).toMatchObject({
+      status: 'rejected',
+      reason: { message: expect.stringContaining('placement answered 409') as string },
+    });
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: -1, allocated: 0 });
   });
 
   it('never refuses a variant whose stock is not counted', async () => {

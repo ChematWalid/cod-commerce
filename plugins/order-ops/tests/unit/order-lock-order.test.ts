@@ -151,9 +151,10 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
     }),
   };
   const stock = new OrderStockHold(
-    { lockStockOf: take('stock'), isOnShelf: take('stock', true), isSaleable: take('stock', true) } as never,
+    { lockStockOf: take('stock'), shortagesOf: take('stock', []) } as never,
     { createAllocationsForOrderLines: take('stock') } as never,
     connection as never,
+    {} as never,
   );
   const dispatch = new VendureOrderDispatch(
     { findById: () => Promise.resolve({ orderId: '42' }) } as never,

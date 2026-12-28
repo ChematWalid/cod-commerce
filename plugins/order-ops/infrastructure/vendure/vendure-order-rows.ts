@@ -40,9 +40,6 @@ export async function lockOrderRow(
  * The units a line holds allocated: its allocations less its releases (placement may have short-allocated) and less
  * its sales, which are negative. Opening a fulfilment sells the units, and cancelling it allocates them a second time,
  * so without the sales a released line would count twice.
- *
- * shortcut: Vendure writes a sale's whole quantity once per stock location, so this undercounts a line split over
- * several; a store has one location today, upgrade when a store may have more.
  */
 export async function allocatedUnitsOf(
   connection: TransactionalConnection,

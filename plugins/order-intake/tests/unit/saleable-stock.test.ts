@@ -31,3 +31,100 @@ describe('SaleableStockCheck.isSaleable', () => {
     expect(stockLevels.lockStockLevelsForVariants).toHaveBeenCalledWith(ctx, [2]);
   });
 });
+
+describe('SaleableStockCheck.shortagesOf', () => {
+  interface Figures {
+    readonly onHand: number;
+    readonly allocated: number;
+    readonly free: number;
+  }
+
+  const checkOver = (levels: Readonly<Record<string, Figures>>) => {
+    const figuresOf = (id: number): Figures => levels[String(id)] ?? { onHand: 0, allocated: 0, free: 0 };
+    const read = (figure: (level: Figures) => number) => (_ctx: unknown, variant: { id: number }) =>
+      Promise.resolve(figure(figuresOf(variant.id)));
+    const variants = {
+      getFulfillableStockLevel: read(({ onHand }) => onHand),
+      getSaleableStockLevel: read(({ free }) => free),
+    };
+    return new SaleableStockCheck(
+      {
+        lockStockLevelsForVariants: vi.fn(),
+        getAvailableStock: (_ctx: unknown, id: number) => {
+          const { onHand, allocated } = figuresOf(id);
+          return Promise.resolve({ stockOnHand: onHand, stockAllocated: allocated });
+        },
+      } as unknown as StockLevelService,
+      variants as unknown as ProductVariantService,
+    );
+  };
+  const linesOf = (...units: (readonly [variantId: number, quantity: number])[]) =>
+    ({
+      lines: units.map(([id, quantity], index) => ({
+        id: index + 1,
+        productVariantId: id,
+        productVariant: { id },
+        quantity,
+      })),
+    }) as unknown as Order;
+  const NOTHING = linesOf();
+
+  it('sums the lines of one variant against the shelf', async () => {
+    const shortages = await checkOver({ '2': { onHand: 1, allocated: 2, free: -1 } }).shortagesOf(
+      ctx,
+      linesOf([2, 1], [2, 1]),
+      NOTHING,
+    );
+
+    expect(shortages).toEqual([{ variantId: 2, units: 1, takesOrdersWhenOut: false }]);
+  });
+
+  it('finds nothing short when the order holds its units and the shelf has them, however over-promised the rest is', async () => {
+    const shortages = await checkOver({ '2': { onHand: 2, allocated: 5, free: -3 } }).shortagesOf(
+      ctx,
+      linesOf([2, 2]),
+      NOTHING,
+    );
+
+    expect(shortages).toEqual([]);
+  });
+
+  it('counts the unheld units that another order holds, even with a full shelf', async () => {
+    const shortages = await checkOver({ '2': { onHand: 2, allocated: 2, free: 0 } }).shortagesOf(
+      ctx,
+      linesOf([2, 2]),
+      linesOf([2, 1]),
+    );
+
+    expect(shortages).toEqual([{ variantId: 2, units: 1, takesOrdersWhenOut: false }]);
+  });
+
+  it('covers what other orders hold besides the unheld units when the shelf is empty', async () => {
+    const shortages = await checkOver({ '2': { onHand: 0, allocated: 1, free: -1 } }).shortagesOf(
+      ctx,
+      linesOf([2, 2]),
+      linesOf([2, 2]),
+    );
+
+    expect(shortages).toEqual([{ variantId: 2, units: 3, takesOrdersWhenOut: false }]);
+  });
+
+  it('says which short variant takes orders when out', async () => {
+    const check = checkOver({
+      '1': { onHand: 0, allocated: 1, free: 999_999 },
+      '2': { onHand: 0, allocated: 1, free: -1 },
+    });
+
+    const shortages = await check.shortagesOf(ctx, linesOf([1, 1], [2, 1]), NOTHING);
+
+    expect(shortages.map(({ takesOrdersWhenOut }) => takesOrdersWhenOut)).toEqual([true, false]);
+  });
+
+  it('never finds an uncounted variant short', async () => {
+    const check = checkOver({ '2': { onHand: Number.MAX_SAFE_INTEGER, allocated: 0, free: Number.MAX_SAFE_INTEGER } });
+
+    const shortages = await check.shortagesOf(ctx, linesOf([2, 9]), linesOf([2, 9]));
+
+    expect(shortages).toEqual([]);
+  });
+});
