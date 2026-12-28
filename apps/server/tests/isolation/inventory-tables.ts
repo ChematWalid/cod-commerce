@@ -1,0 +1,12 @@
+import { BY_BUSINESS } from './by-business';
+
+export const INVENTORY_TABLE_COUNTS = {
+  inventory_item: BY_BUSINESS('inventory_item'),
+  goods_out: BY_BUSINESS('goods_out'),
+  goods_back: BY_BUSINESS('goods_back'),
+  goods_move: BY_BUSINESS('goods_move'),
+  inventory_event_key: BY_BUSINESS('inventory_event_key'),
+  inventory_movement: BY_BUSINESS('inventory_movement'),
+  inventory_location: BY_BUSINESS('inventory_location'),
+  inventory_elsewhere: BY_BUSINESS('inventory_elsewhere'),
+} as const;

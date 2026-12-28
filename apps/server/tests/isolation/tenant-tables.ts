@@ -1,5 +1,6 @@
 import { BY_BUSINESS } from './by-business';
 import { FINANCE_TABLE_COUNTS } from './finance-tables';
+import { INVENTORY_TABLE_COUNTS } from './inventory-tables';
 
 /**
  * Every P1 table that holds one business's data, with the SQL that counts a business's rows in it. The census proves
@@ -180,17 +181,6 @@ export const RETURNS_TABLE_COUNTS = {
   return_record: BY_BUSINESS('return_record'),
   return_record_item: BY_BUSINESS('return_record_item'),
   return_record_line: BY_BUSINESS('return_record_line'),
-} as const;
-
-export const INVENTORY_TABLE_COUNTS = {
-  inventory_item: BY_BUSINESS('inventory_item'),
-  goods_out: BY_BUSINESS('goods_out'),
-  goods_back: BY_BUSINESS('goods_back'),
-  goods_move: BY_BUSINESS('goods_move'),
-  inventory_event_key: BY_BUSINESS('inventory_event_key'),
-  inventory_movement: BY_BUSINESS('inventory_movement'),
-  inventory_location: BY_BUSINESS('inventory_location'),
-  inventory_elsewhere: BY_BUSINESS('inventory_elsewhere'),
 } as const;
 
 export const SIMULATOR_TABLE_COUNTS = { cod_simulation: BY_BUSINESS('cod_simulation') } as const;
