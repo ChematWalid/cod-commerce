@@ -47,6 +47,12 @@ const wordsFor = (error: DomainError, t: Translate): Record<string, string | num
 const messageOf = (error: DomainError, t: Translate | undefined): string =>
   t === undefined ? error.code : t(messageKeyOf(error.code), wordsFor(error, t));
 
+export function detailsOf(error: DomainError): object {
+  if (error instanceof PackNotCountedError) return { products: error.products };
+  if (error instanceof ShipmentOpenError) return { orderNumber: error.shipment.orderNumber };
+  return {};
+}
+
 @Catch()
 export class InventoryRestErrorFilter extends ServerFaultFilter {
   override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
@@ -60,7 +66,7 @@ export class InventoryRestErrorFilter extends ServerFaultFilter {
       statusCode: status,
       code,
       message: isInternal ? INTERNAL_MESSAGE : messageOf(error, (req as Partial<I18nRequest>).t),
-      ...(error instanceof PackNotCountedError ? { products: error.products } : {}),
+      ...detailsOf(error),
     });
     return undefined;
   }
