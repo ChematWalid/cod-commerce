@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { storeUserSettings } from './account-menu-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
+import { countStock, createProduct, stopOrdersWhenOut } from './inventory-fixtures';
 import {
   adminApi,
   archiveStore,
@@ -31,6 +32,7 @@ const PHONE = { width: 390, height: 844 } as const;
 /** One more than the server accepts, so the refusal comes from the server and not from this page. */
 const OVER_LONG_NAME = 'x'.repeat(256);
 const NAME_INVALID_ENGLISH = 'Enter a name of up to 255 characters.';
+const UPDATE_STORE = 'ShellUpdateStore';
 const ARABIC_BUSINESS_NAME_LABEL = 'اسم النشاط';
 
 /** A one-pixel PNG: the smallest image the logo upload accepts. */
@@ -172,7 +174,7 @@ describe('general settings', () => {
     }
   });
 
-  it('saves sold-out hide and keeps it after reload', async () => {
+  it('saves sold-out hide, keeps it after reload, and a product counted to 0 is sold out', async () => {
     const subdomain = uniqueSubdomain();
     const store = await createDisposableStore(page, { name: `Sold out ${runId}`, subdomain, language: 'ar' });
     disposable.push(store.id);
@@ -184,8 +186,9 @@ describe('general settings', () => {
     await expect.poll(() => byTestId(page, soldOutOptionTestId('keep')).getAttribute('aria-checked')).toBe('true');
 
     await hide.click();
+    const saving = page.waitForResponse((response) => response.request().postData()?.includes(UPDATE_STORE) ?? false);
     await byTestId(page, STORE_SAVE_TEST_ID).click();
-    await expect.poll(() => byTestId(page, STORE_SAVE_TEST_ID).isDisabled()).toBe(true);
+    const answer = (await (await saving).json()) as { errors?: unknown };
     await page.reload();
     await byTestId(page, STORE_NAME_TEST_ID).waitFor();
 
@@ -195,7 +198,20 @@ describe('general settings', () => {
       'query ($id: String!) { store(id: $id) { soldOutBehavior } }',
       { id: store.id },
     );
+    const { id, variants } = await createProduct(page, `Counted out ${runId}`);
+    await stopOrdersWhenOut(page, id);
+    await countStock(
+      page,
+      variants.map((variant) => ({ variantId: variant.id, quantity: 0 })),
+    );
+    const { catalogProduct } = await adminApi<{ catalogProduct: { soldOut: boolean } }>(
+      page,
+      'query ($id: ID!) { catalogProduct(id: $id) { soldOut } }',
+      { id },
+    );
+    expect(answer.errors).toBeUndefined();
     expect(saved.store.soldOutBehavior).toBe('hide');
+    expect(catalogProduct.soldOut).toBe(true);
   });
 
   it("shows the server's refusal by its catalogue sentence", async () => {
