@@ -87,7 +87,16 @@ describe('cod order dispatch reader', () => {
         deliveryType: 'desk',
         collect: 9_600,
         exchange: null,
-        items: [{ variantId, productId: '3', label: 'Blue scarf', quantity: 2, components: [] }],
+        items: [
+          {
+            id: expect.any(String) as string,
+            variantId,
+            productId: '3',
+            label: 'Blue scarf',
+            quantity: 2,
+            components: [],
+          },
+        ],
       },
     ]);
   });
@@ -111,6 +120,7 @@ describe('cod order dispatch reader', () => {
 
     expect(found?.items).toEqual([
       {
+        id: expect.any(String) as string,
         variantId: packVariant,
         productId: '3',
         label: 'Summer pack',
@@ -258,8 +268,16 @@ describe('cod order dispatch reader', () => {
 
     // Assert
     expect(found.flatMap((order) => order.items)).toEqual([
-      { variantId: foreignVariant, productId: null, label: null, quantity: 2, components: [] },
       {
+        id: expect.any(String) as string,
+        variantId: foreignVariant,
+        productId: null,
+        label: null,
+        quantity: 2,
+        components: [],
+      },
+      {
+        id: expect.any(String) as string,
         variantId: deletedVariant,
         productId: String(variant?.productId),
         label: 'Old kaftan',

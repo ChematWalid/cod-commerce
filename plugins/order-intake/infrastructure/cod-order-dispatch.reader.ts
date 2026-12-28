@@ -27,6 +27,7 @@ export interface CodOrderDispatchGoods {
 }
 
 export interface CodOrderDispatchItem extends CodOrderDispatchGoods {
+  readonly id: string;
   readonly components: readonly CodOrderDispatchGoods[];
 }
 
@@ -66,14 +67,14 @@ export interface CodOrderPlace {
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
 export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
-type StoredLine = StoredGoods & { readonly components: readonly StoredGoods[] };
+type StoredLine = StoredGoods & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredGoods[] };
 
 const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
   `${String(storeId)}:${variantId}`;
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
 
-function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchGoods {
+export function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchGoods {
   const variant = variants.get(variantKeyOf(goods));
   return {
     variantId: goods.variantId,
@@ -83,7 +84,8 @@ function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, VariantF
   };
 }
 
-export const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchItem => ({
+const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchItem => ({
+  id: line.id,
   ...namedGoodsOf(line, variants),
   components: line.components.map((packed) => namedGoodsOf(packed, variants)),
 });

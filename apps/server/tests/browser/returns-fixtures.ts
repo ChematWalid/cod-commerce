@@ -53,12 +53,12 @@ export async function returnIdOf(page: Page, { orderNumber }: PlacedOrder): Prom
 
 /** Staff say the goods of a delivered order are coming back. */
 export async function openAfterDelivery(page: Page, { id }: PlacedOrder): Promise<void> {
-  const { items } = await carriersApi<{ items: { itemId: string; left: number }[] }>(
+  const { items } = await carriersApi<{ items: { itemId: string; componentId: string | null; left: number }[] }>(
     page,
     `${ORIGIN}${RETURN_ROUTES.returnable.replace(':id', id)}`,
   );
   await post(page, RETURN_ROUTES.open.replace(':id', id), {
-    items: items.map(({ itemId, left }) => ({ itemId, quantity: left })),
+    items: items.map(({ itemId, componentId, left }) => ({ itemId, componentId, quantity: left })),
   });
 }
 

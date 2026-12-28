@@ -10,7 +10,7 @@ import {
   ORDER_PLACEMENT_CODES,
   type TenantScope,
 } from '@cod/shared';
-import { exchangeCreditOf } from '../domain/credit';
+import { exchangeCreditOf, unitPriceOf } from '../domain/credit';
 import { type EarlierExchange, exchangeRefusalOf } from '../domain/eligibility';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
@@ -25,7 +25,7 @@ import type {
 } from '../domain/ports/exchanges.port';
 import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
-import { chosenOf, unitsLeftOf } from '../domain/units';
+import { chosenOf, heldUnitsOf, unitsLeftOf } from '../domain/units';
 import type { OpenReturnService } from './open-return.service';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';
@@ -71,10 +71,11 @@ export class ExchangeService<Ctx> {
       if (reason !== null) return { eligible: false, reason };
       const left = unitsLeftOf(order.items, returns);
       const returnable = order.items
-        .map(({ id, productId, variantId, label, unitPrice }) => ({
-          ...{ itemId: id, productId, variantId, label, unitPrice },
-          quantity: left.get(id) ?? 0,
-        }))
+        .map((unit) => {
+          const { id, itemId, componentId, productId, variantId, label, pack } = unit;
+          const named = { itemId, componentId, productId, variantId, label, pack };
+          return { ...named, unitPrice: unitPriceOf(unit), quantity: left.get(id) ?? 0 };
+        })
         .filter(({ quantity }) => quantity > 0);
       return { ...(await this.ports.copies.prefill(caller, orderId)), eligible: true, returnable };
     });
@@ -192,7 +193,8 @@ function eligible(standing: Standing): EligibleStanding {
 
 /** What the chosen units are worth, all of them still left. @throws {ReturnRefusalError} `UNITS_EXCEEDED` */
 function creditOf({ order, returns }: Standing, { returned }: ExchangeQuoteBody): number {
-  return exchangeCreditOf(order, chosenOf(order.items, unitsLeftOf(order.items, returns), returned));
+  const chosen = chosenOf(order.items, unitsLeftOf(order.items, returns), returned);
+  return exchangeCreditOf(order, chosen, heldUnitsOf(returns));
 }
 
 /** @throws {ReturnRefusalError} `TOTAL_CHANGED`: staff see the new amounts before they place it (R13). */

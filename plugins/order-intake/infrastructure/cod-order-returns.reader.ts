@@ -1,22 +1,21 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { linesAndPackedGoodsOf, type TenantScope } from '@cod/shared';
+import { linesAndPackedGoodsOf, type PackOfUnits, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import {
-  type CodOrderDispatchItem,
-  CodOrderDispatchReader,
-  namedLineOf,
-  type StoredGoods,
-} from './cod-order-dispatch.reader';
+import { type OrderUnit, orderUnitsOf } from '../domain/order-units';
+import { CodOrderDispatchReader, namedGoodsOf, type StoredGoods, type VariantFacts } from './cod-order-dispatch.reader';
+import type { CodOrderItemComponentEntity } from './cod-order-item-component.entity';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { LIST_ALIAS } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
-/** One line of an order whose goods may come back. `id` is the line's own: a variant may be on several. */
-export interface ReturnableOrderItem extends CodOrderDispatchItem, Pick<CodOrderItemEntity, 'id' | 'unitPrice'> {}
+export interface ReturnableOrderItem extends OrderUnit {
+  readonly label: string | null;
+  readonly pack: PackOfUnits | null;
+}
 
 /** What a return or an exchange needs to know of an order. `id` is the public id, `orderId` Vendure's. */
 export interface ReturnableOrder extends Readonly<
@@ -54,6 +53,22 @@ const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): Re
   exchangeOfOrderId: row.exchangeOfOrderId,
   items,
 });
+
+type StoredLine = CodOrderItemEntity & { readonly components: readonly CodOrderItemComponentEntity[] };
+
+const returnableItemsOf = (
+  lines: readonly StoredLine[],
+  variants: ReadonlyMap<string, VariantFacts>,
+): readonly ReturnableOrderItem[] =>
+  lines.flatMap((line) => {
+    const { storeId } = line;
+    const { variantId, label } = namedGoodsOf(line, variants);
+    return orderUnitsOf([line]).map((unit) => ({
+      ...unit,
+      ...namedGoodsOf({ ...unit, storeId }, variants),
+      pack: unit.componentId === null ? null : { variantId, label },
+    }));
+  });
 
 /** Reads an order for the returns plugin (P5.S3). */
 @Injectable()
@@ -94,12 +109,7 @@ export class CodOrderReturnsReader {
       ? linesAndPackedGoodsOf<StoredGoods>(lines)
       : lines.filter(({ productId }) => productId === null);
     const variants = await this.dispatch.variantsOf(scope, looked);
-    const items = lines.map((line) => ({
-      ...namedLineOf(line, variants),
-      id: line.id,
-      unitPrice: line.unitPrice,
-    }));
-    return orderOf(row, items);
+    return orderOf(row, returnableItemsOf(lines, variants));
   }
 
   /** Whether the business's order `id` of `storeId` exchanges another one, read without its lines. */

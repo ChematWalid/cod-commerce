@@ -63,13 +63,19 @@ describe('returns entities', () => {
     ]);
   });
 
-  it('counts an order line once per return and a variant once per result (D5320)', () => {
+  it('counts an order line, and a product of a pack, once per return and a variant once per result (D5320)', () => {
     expect(indexesOf(ReturnRecordItemEntity)).toEqual([
       {
-        name: 'return_record_item_line',
+        name: 'return_record_item_packed',
+        columns: ['businessId', 'returnId', 'componentId'],
+        unique: true,
+        where: '"componentId" IS NOT NULL',
+      },
+      {
+        name: 'return_record_item_plain',
         columns: ['businessId', 'returnId', 'itemId'],
         unique: true,
-        where: undefined,
+        where: '"componentId" IS NULL',
       },
     ]);
     expect(indexesOf(ReturnRecordLineEntity)).toEqual([

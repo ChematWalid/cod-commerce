@@ -156,6 +156,10 @@ msgid "returns.item-unnamed"
 msgstr "Product without a name"
 
 #. js-lingui-explicit-id
+msgid "returns.from-pack"
+msgstr "{quantity} from the pack"
+
+#. js-lingui-explicit-id
 msgid "returns.no-parcel"
 msgstr "No parcel"
 
@@ -350,6 +354,10 @@ msgstr "This order already has a return in progress. Finish it first."
 #. js-lingui-explicit-id
 msgid "returns.code-units-exceeded"
 msgstr "Choose only units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "returns.code-pack-product-required"
+msgstr "Choose which products of the pack come back, not the pack as a whole."
 
 #. js-lingui-explicit-id
 msgid "returns.code-not-cancellable"

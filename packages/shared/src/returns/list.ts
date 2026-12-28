@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ORDER_LIST_TEXT_MAX_LENGTH } from '../orders/order-list';
 import type { ReturnKind, ReturnLine } from '../events/return-processed';
+import type { PackOfUnits } from './api';
 
 /** The tabs of the returns page; planned and void returns are in none. */
 export const RETURN_VIEWS = ['to-process', 'processed', 'all'] as const;
@@ -33,6 +34,11 @@ export const returnsListQuerySchema = z
 /** What a scanner typed: a tracking number or an order number. */
 export const returnScanQuerySchema = z.object({ code: z.string().trim().min(1).max(ORDER_LIST_TEXT_MAX_LENGTH) });
 
+/** Units a return expects back that were sold in a pack. */
+export interface PackedUnitsBack extends PackOfUnits {
+  readonly quantity: number;
+}
+
 /** The units of one variant a return expects back. */
 export interface ReturnRowItem {
   readonly productId: string | null;
@@ -40,6 +46,8 @@ export interface ReturnRowItem {
   /** A variant deleted since keeps its name; null when the catalogue has none. */
   readonly label: string | null;
   readonly quantity: number;
+  /** The packs that units of it came in, and how many in each; the rest were sold alone. */
+  readonly packs: readonly PackedUnitsBack[];
 }
 
 /** One return as the list, the drawer and a scan show it. */

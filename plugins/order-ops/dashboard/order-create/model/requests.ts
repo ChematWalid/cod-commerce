@@ -1,9 +1,10 @@
 import { MANUAL_SHIPPING_SOURCE } from '../constants';
 import { clientOf, itemsOf, type OrderForm, shippingOverrideOf } from './form';
 
-/** Units of one line of the exchanged order. */
+/** Units of one line, or of one product of a pack, of the exchanged order. */
 export interface ChosenUnits {
   readonly itemId: string;
+  readonly componentId?: string | null;
   readonly quantity: number;
 }
 

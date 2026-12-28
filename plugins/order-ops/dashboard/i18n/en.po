@@ -2548,6 +2548,10 @@ msgid "order-ops.pick-max"
 msgstr "Up to {max}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.pick-from-pack"
+msgstr "From the pack"
+
+#. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
 msgstr "Some of the details are not valid. Reload the page and try again."
 
@@ -2566,6 +2570,10 @@ msgstr "This order already has a return in progress. Finish it first."
 #. js-lingui-explicit-id
 msgid "order-ops.returns-units-exceeded"
 msgstr "Choose units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-pack-product-required"
+msgstr "Choose which products of the pack come back, not the pack as a whole."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-not-delivered"

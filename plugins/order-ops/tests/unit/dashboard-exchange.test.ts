@@ -23,6 +23,8 @@ const textOf = (po: string, id: string): string | undefined =>
 
 const RETURNABLE = {
   itemId: '1',
+  componentId: null,
+  pack: null,
   productId: '5',
   variantId: '11',
   label: 'Shoe',
@@ -64,15 +66,19 @@ describe('exchange reason texts', () => {
     expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
   });
 
-  it.each(['INVALID_INPUT', 'NOT_FOUND', 'NOT_DELIVERED', 'IN_PROGRESS', 'UNITS_EXCEEDED'] as const)(
-    'has its own sentence for %s',
-    (name) => {
-      const id = errorMessageIdOf({ status: 409, code: RETURN_ERROR_CODES[name] });
+  it.each([
+    'INVALID_INPUT',
+    'NOT_FOUND',
+    'NOT_DELIVERED',
+    'IN_PROGRESS',
+    'UNITS_EXCEEDED',
+    'PACK_PRODUCT_REQUIRED',
+  ] as const)('has its own sentence for %s', (name) => {
+    const id = errorMessageIdOf({ status: 409, code: RETURN_ERROR_CODES[name] });
 
-      expect(id).not.toBe('order-ops.error-generic');
-      expect(textOf(catalogue('ar'), id)).toBeDefined();
-    },
-  );
+    expect(id).not.toBe('order-ops.error-generic');
+    expect(textOf(catalogue('ar'), id)).toBeDefined();
+  });
 });
 
 describe('return refusal texts', () => {
@@ -123,7 +129,22 @@ describe('exchange form state', () => {
 
   it('sends only the chosen units, never more than can come back', () => {
     expect(chosenUnitsOf(lines, {})).toEqual([]);
-    expect(chosenUnitsOf(lines, { '1': 9, '2': 1 })).toEqual([{ itemId: '1', quantity: 2 }]);
+    expect(chosenUnitsOf(lines, { '1': 9, '2': 1 })).toEqual([{ itemId: '1', componentId: null, quantity: 2 }]);
+  });
+
+  it('offers each product of a pack apart, with the pack it is in, and sends the one that was chosen', () => {
+    const pack = { variantId: '90', label: 'Summer pack' };
+    const shirt = { ...RETURNABLE, itemId: '7', componentId: '71', pack, label: 'Shirt' };
+    const cap = { ...shirt, componentId: '72', label: 'Cap', suggested: 0 };
+
+    const packed = goodsBackLinesOf([shirt, cap]);
+
+    expect(packed).toMatchObject([
+      { id: '71', label: 'Shirt', pack },
+      { id: '72', label: 'Cap', pack },
+    ]);
+    expect(chosenUnitsOf(packed, { '72': 1 })).toEqual([{ itemId: '7', componentId: '72', quantity: 1 }]);
+    expect(suggestedPicksOf([shirt, cap])).toEqual({ '71': 1 });
   });
 
   it('fills in the goods a refused exchange was to bring back', () => {

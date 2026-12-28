@@ -2548,6 +2548,10 @@ msgid "order-ops.pick-max"
 msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.pick-from-pack"
+msgstr "من الحزمة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
 msgstr "بعض المعلومات غير صحيحة. أعيدوا تحميل الصفحة ثم حاولوا مرة أخرى."
 
@@ -2566,6 +2570,10 @@ msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهوه أو�
 #. js-lingui-explicit-id
 msgid "order-ops.returns-units-exceeded"
 msgstr "اختاروا وحدات ما زال يمكن إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-pack-product-required"
+msgstr "اختاروا المنتجات التي ترجع من الحزمة، لا الحزمة كلها."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-not-delivered"

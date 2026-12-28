@@ -45,7 +45,10 @@ describe('cod order returns reader and writer', () => {
          "dispatchedAt" = $2, "deliveredAt" = $3 WHERE id = $1`,
       [id, DISPATCHED_AT, DELIVERED_AT],
     );
-    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+    const [line] = await kit.sql<{ id: string; total: number }>(
+      'SELECT id, "totalPrice" AS total FROM cod_order_item WHERE "codOrderId" = $1',
+      [id],
+    );
 
     // Act
     const found = await reader().find(await kit.scopeOf(a), storesOf(a), id, { names: true });
@@ -67,39 +70,44 @@ describe('cod order returns reader and writer', () => {
       items: [
         {
           id: line?.id,
+          itemId: line?.id,
+          componentId: null,
           productId: '3',
           variantId,
           label: 'Blue scarf',
+          pack: null,
           quantity: 2,
-          unitPrice: 4_550,
-          components: [],
+          total: line?.total,
         },
       ],
     });
   });
 
-  it('answers the products packed in a line, named only when names are asked', async () => {
+  it('answers the products packed in a line in place of it, each with the pack it is in and its share', async () => {
     const { a } = fixtures;
     const [store] = a.stores;
     const { id } = await kit.seedOrder(a, store, { status: 'Delivered' });
+    const pack = await aVariant(server.app, store, 'Summer pack', 2_400);
     const shirt = await aVariant(server.app, store, 'Packed shirt', 2_000);
     const cap = await aVariant(server.app, store, 'Packed cap', 1_000);
+    await kit.sql('UPDATE cod_order_item SET "variantId" = $2 WHERE "codOrderId" = $1', [id, pack]);
     await kit.packInto(id, cap, 2);
     await kit.packInto(id, shirt, 4);
+    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
     const scope = await kit.scopeOf(a);
 
     const named = await reader().find(scope, storesOf(a), id, { names: true });
     const unnamed = await reader().find(scope, storesOf(a), id);
 
-    expect(named?.items.map(({ components }) => components)).toEqual([
-      [
-        { variantId: shirt, productId: '4', label: 'Packed shirt', quantity: 4 },
-        { variantId: cap, productId: '4', label: 'Packed cap', quantity: 2 },
-      ],
+    const packed = { itemId: line?.id, productId: '4', total: 100, pack: { variantId: pack, label: 'Summer pack' } };
+    expect(named?.items).toMatchObject([
+      { ...packed, variantId: shirt, label: 'Packed shirt', quantity: 4 },
+      { ...packed, variantId: cap, label: 'Packed cap', quantity: 2 },
     ]);
-    expect(unnamed?.items[0]?.components).toMatchObject([
-      { variantId: shirt, label: null, quantity: 4 },
-      { variantId: cap, label: null, quantity: 2 },
+    expect(named?.items.every((unit) => unit.id === unit.componentId)).toBe(true);
+    expect(unnamed?.items).toMatchObject([
+      { variantId: shirt, label: null, pack: { variantId: pack, label: null } },
+      { variantId: cap, label: null, pack: { variantId: pack, label: null } },
     ]);
   });
 

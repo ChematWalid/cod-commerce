@@ -4,6 +4,7 @@ import {
   type PermissionKey,
   RETURN_ERROR_CODES as C,
   type ReturnableOrderView,
+  returnedUnitIdOf,
   type TenantScope,
   goodsPlaceOf,
 } from '@cod/shared';
@@ -67,11 +68,8 @@ export class OpenReturnService<Ctx> {
       return {
         status: statusOf(order, returns, left),
         takesAll,
-        items: order.items.map(({ id, productId, variantId, label, quantity }) => ({
-          itemId: id,
-          productId,
-          variantId,
-          label,
+        items: order.items.map(({ id, itemId, componentId, productId, variantId, label, pack, quantity }) => ({
+          ...{ itemId, componentId, productId, variantId, label, pack },
           ordered: quantity,
           left: left.get(id) ?? 0,
           suggested: Math.min(left.get(id) ?? 0, takesAll ? quantity : (suggested.get(id) ?? 0)),
@@ -203,7 +201,7 @@ export class OpenReturnService<Ctx> {
     const failed = lastFailedExchangeOf(returns);
     const exchange = await this.settlement.exchangeOf(scope, failed);
     const wasRefused = exchange !== null && goodsPlaceOf(exchange) === 'back';
-    return new Map(wasRefused ? failed?.items.map(({ itemId, quantity }) => [itemId, quantity]) : []);
+    return new Map(wasRefused ? failed?.items.map((unit) => [returnedUnitIdOf(unit), unit.quantity]) : []);
   }
 
   private async openAsStaff(scope: TenantScope, order: ReturnedOrder, asked: AskedReturn): Promise<{ id: string }> {
