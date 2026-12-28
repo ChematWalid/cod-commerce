@@ -1,7 +1,8 @@
 import type { LedgerRowView } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { LedgerListService } from '../../application/wallets/ledger-list.service';
-import type { LedgerFilter, LedgerPosition } from '../../domain/ports/ledger-reads.port';
+import type { PagePosition } from '../../domain/page';
+import type { LedgerFilter } from '../../domain/ports/ledger-reads.port';
 import { WalletTransactionEntity } from '../../infrastructure/wallets/wallet-transaction.entity';
 import { A, B, financeKit } from './finance-kit';
 
@@ -12,14 +13,14 @@ const LATER = new Date('2026-12-11T12:00:00.000Z');
 
 let [cash, usd, ofB] = ['', '', ''];
 
-const page = async (filter: LedgerFilter = {}, after?: LedgerPosition, limit = 100, business = A) =>
+const page = async (filter: LedgerFilter = {}, after?: PagePosition, limit = 100, business = A) =>
   app()
     .get(LedgerListService)
     .page(await scopeOf(business), filter, { after, limit });
 
 async function everyRow(limit: number, business = A): Promise<LedgerRowView[]> {
   const rows: LedgerRowView[] = [];
-  let after: LedgerPosition | undefined;
+  let after: PagePosition | undefined;
   do {
     const { rows: found, next } = await page({}, after, limit, business);
     rows.push(...found);

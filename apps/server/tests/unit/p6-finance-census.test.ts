@@ -13,6 +13,7 @@ const NAMING_A_WALLET = [
   'finance.entries.record',
   'finance.transfers.record',
   'finance.collections.record',
+  'finance.carrier-charges.pay',
   'finance.refunds.record',
   'finance.compensations.record',
 ] as const;
@@ -25,6 +26,12 @@ const DECLARED_KEYS = {
   'POST /finance/movements': ['finance.entries.record', 'finance.wallets.correct'],
   'POST /finance/transfers': ['finance.transfers.record'],
   'GET /finance/transactions': ['finance.wallets.view'],
+  'GET /finance/carriers/:agentId/charges': ['finance.carrier-cash.view'],
+  'POST /finance/carriers/:agentId/charges/payments': ['finance.carrier-charges.pay'],
+  'POST /finance/carriers/:agentId/charges/:entryId/correction': ['finance.carrier-balance.correct'],
+  'POST /finance/carriers/:agentId/charges/:entryId/undo': ['finance.collections.undo'],
+  'GET /finance/settings': ['finance.carrier-cash.view'],
+  'PUT /finance/settings': ['finance.settings.edit'],
 } as const;
 
 describe('the finance isolation tables', () => {
@@ -38,10 +45,10 @@ describe('the finance isolation sweep', () => {
     expect(FINANCE_SWEEP.map(sweptKey).sort()).toEqual(declaredRoutesOf(FinancePlugin).sort());
   });
 
-  it('gives every route that writes or names a wallet a foreign probe', () => {
+  it('gives every route that writes or names a row a foreign probe', () => {
     const unprobed = FINANCE_SWEEP.filter(({ foreign }) => foreign.length === 0);
 
-    expect(unprobed.map(sweptKey)).toEqual(['GET /finance/wallets']);
+    expect(unprobed.map(sweptKey)).toEqual(['GET /finance/wallets', 'GET /finance/settings']);
   });
 });
 

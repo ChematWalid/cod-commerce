@@ -8,8 +8,9 @@ import { OrderCostsReader } from './order-costs.reader';
 import { OrderEventsConsumer } from './order-events.consumer';
 import { OrderStockLocksAdapter } from './order-stock-locks.adapter';
 import { StockEventSignals } from './stock-event.signals';
+import { StockItemLookup } from './stock-item.lookup';
 
-export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader];
+export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader, StockItemLookup];
 
 export const ORDER_STOCK_PROVIDERS: Provider[] = [
   SaleRecorder,

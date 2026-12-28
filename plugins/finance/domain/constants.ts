@@ -7,4 +7,7 @@ export const NO_MONEY = 0n;
 export const FINANCE_METER_NAME = 'cod-platform';
 export const FINANCE_METRICS = {
   ledgerEntries: 'finance_ledger_entries_total',
+  events: 'finance_events_total',
 } as const;
+
+export const FINANCE_FAILURE_MAX_LENGTH = 200;

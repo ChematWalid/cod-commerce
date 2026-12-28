@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { DeliveryType, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierAccountRepository } from './carrier-account.repository';
@@ -57,6 +57,13 @@ export class CarrierShipments {
   async takesExchanges(scope: TenantScope, accountId: string): Promise<boolean> {
     const account = await this.accounts.find(scope, accountId);
     return account !== null && this.adapters.find(account.system)?.capabilities.supportsExchange === true;
+  }
+
+  /** The fee of a parcel that comes back, a deleted account's included; null when the scope's account names none (D5106). */
+  async returnFeeOf(scope: TenantScope, accountId: string, deliveryType: DeliveryType): Promise<number | null> {
+    const account = await this.accounts.ofParcel(scope, accountId);
+    if (account === null) return null;
+    return deliveryType === 'home' ? account.returnFeeHome : account.returnFeeDesk;
   }
 
   /** A system without an adapter offers nothing. */

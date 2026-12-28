@@ -236,6 +236,14 @@ msgid "rbac.target-wallet-transfer"
 msgstr "Transfer between wallets"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-charge"
+msgstr "Delivery company charge"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-finance-settings"
+msgstr "Finance settings"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -506,6 +514,22 @@ msgstr "Owners' money put in"
 #. js-lingui-explicit-id
 msgid "finance.capital.reduced"
 msgstr "Owners' money taken out"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.paid"
+msgstr "Delivery company charges paid"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.corrected"
+msgstr "Billed return fee corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.payment-undone"
+msgstr "Payment of delivery company charges undone"
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee.changed"
+msgstr "Default return fee changed"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

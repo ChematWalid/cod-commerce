@@ -32,7 +32,7 @@ const keysIn = (...areas: PermissionArea[]): PermissionKey[] =>
   PERMISSION_CATALOG.filter((entry) => areas.includes(entry.area)).map((entry) => entry.key);
 
 const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
-  'finance.collections.record',
+  'finance.carrier-charges.pay',
   'finance.collections.undo',
   'finance.carrier-balance.correct',
   'finance.entries.record',
@@ -64,6 +64,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'store.stores.archive',
   'apps.disconnect',
   'settings.business.edit',
+  'finance.collections.record',
   ...OWNER_ONLY_MONEY_KEYS,
 ]);
 
@@ -120,8 +121,8 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'accountant',
     label: { en: 'Accountant', ar: 'المحاسب' },
     description: {
-      en: 'Can keep the books and read every order, without changing orders.',
-      ar: 'يمسك الدفاتر ويطّلع على كل الطلبات دون تعديلها.',
+      en: 'Can keep the books, read every order and record what delivery companies pay, without changing orders.',
+      ar: 'يمسك الدفاتر ويطّلع على كل الطلبات ويسجّل ما تدفعه شركات التوصيل، دون تعديل الطلبات.',
     },
     permissions: sorted([
       ...keysIn('finance').filter((key) => !OWNER_ONLY_MONEY_KEYS.includes(key)),

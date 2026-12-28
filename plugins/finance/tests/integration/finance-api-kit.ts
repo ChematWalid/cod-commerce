@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { FINANCE_ROUTES as R, type WalletsView, type WalletView } from '@cod/shared';
+import { type CarrierChargesView, FINANCE_ROUTES as R, type WalletsView, type WalletView } from '@cod/shared';
 import { type BusinessFixture, type StoreKit, type StoreRestAnswer, type TwoBusinesses } from '@cod/testing';
 import { beforeAll, expect } from 'vitest';
-import { financeKit, type RbacUnderTest } from './finance-kit';
+import { financeKit } from './finance-kit';
 
 type Body = Readonly<Record<string, unknown>>;
 
-export function financeApiKit(snowflakeWorkerId: number, rbac: RbacUnderTest) {
-  const kit = financeKit(snowflakeWorkerId, rbac);
+export function financeApiKit(snowflakeWorkerId: number) {
+  const kit = financeKit(snowflakeWorkerId);
   let businesses: TwoBusinesses;
   let store: StoreKit;
   beforeAll(async () => {
@@ -15,9 +15,11 @@ export function financeApiKit(snowflakeWorkerId: number, rbac: RbacUnderTest) {
     store = kit.storeKit();
   });
 
-  const once = (method: 'POST' | 'PATCH', path: string, body: Body): Promise<StoreRestAnswer> =>
+  const once = (method: 'POST' | 'PATCH' | 'PUT', path: string, body: Body): Promise<StoreRestAnswer> =>
     store.rest(method, path, { idempotencyKey: randomUUID(), ...body });
   const of = (route: string, walletId: string): string => route.replace(':id', walletId);
+  const ofCarrier = (route: string, carrierId: string, entryId = ''): string =>
+    route.replace(':agentId', carrierId).replace(':entryId', entryId);
   const calls = {
     wallets: () => store.rest('GET', R.wallets),
     create: (body: Body) => once('POST', R.wallets, body),
@@ -27,8 +29,22 @@ export function financeApiKit(snowflakeWorkerId: number, rbac: RbacUnderTest) {
     move: (body: Body) => once('POST', R.transfers, body),
     ledger: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.transactions}?${new URLSearchParams(query).toString()}`),
+    charges: (carrierId: string, query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${ofCarrier(R.charges, carrierId)}?${new URLSearchParams(query).toString()}`),
+    payCharges: (carrierId: string, body: Body) => once('POST', ofCarrier(R.chargePayments, carrierId), body),
+    correctFee: (carrierId: string, entryId: string, body: Body) =>
+      once('POST', ofCarrier(R.chargeCorrection, carrierId, entryId), body),
+    undoPayment: (carrierId: string, entryId: string, body: Body) =>
+      once('POST', ofCarrier(R.chargeUndo, carrierId, entryId), body),
+    settings: () => store.rest('GET', R.settings),
+    changeSettings: (body: Body) => once('PUT', R.settings, body),
   };
 
+  const chargesOf = async (carrierId: string): Promise<CarrierChargesView> => {
+    const answer = await calls.charges(carrierId);
+    expect(answer.status, answer.text).toBe(200);
+    return answer.body as CarrierChargesView;
+  };
   const made = async (body: Body = {}): Promise<string> => {
     const answer = await calls.create({ name: 'Safe', currency: 'DZD', ...body });
     expect(answer.status, answer.text).toBe(201);
@@ -55,6 +71,8 @@ export function financeApiKit(snowflakeWorkerId: number, rbac: RbacUnderTest) {
       wallets: await all('wallet', 'id'),
       entries: await all('wallet_transaction', '"recordedAt", id'),
       keys: await all('finance_key', 'id'),
+      charges: await all('carrier_charge_entry', 'id'),
+      settings: await all('finance_settings', 'id'),
       activity: await all('activity_log', 'id'),
     };
   };
@@ -62,6 +80,7 @@ export function financeApiKit(snowflakeWorkerId: number, rbac: RbacUnderTest) {
   return {
     ...kit,
     ...calls,
+    chargesOf,
     made,
     holding,
     listed,
