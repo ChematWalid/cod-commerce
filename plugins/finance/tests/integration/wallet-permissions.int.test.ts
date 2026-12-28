@@ -14,6 +14,7 @@ const EVERY_KEY = PERMISSION_CATALOG.map(({ key }) => key).filter(
 );
 const NAMING_A_WALLET: readonly PermissionKey[] = [
   'finance.collections.record',
+  'finance.carrier-charges.pay',
   'finance.entries.record',
   'finance.transfers.record',
   'finance.wallets.view',

@@ -12,7 +12,7 @@ const AREA_COUNTS: Record<string, number> = {
   catalog: 8,
   offers: 4,
   inventory: 7,
-  finance: 25,
+  finance: 26,
   analytics: 2,
   team: 12,
   delivery: 8,
@@ -25,6 +25,7 @@ const MONEY_KEYS = [
   'finance.carrier-cash.view',
   'finance.collections.record',
   'finance.collections.undo',
+  'finance.carrier-charges.pay',
   'finance.carrier-balance.correct',
   'finance.wallets.view',
   'finance.entries.record',
@@ -76,11 +77,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 118 unique keys', () => {
+  it('holds exactly 119 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(118);
-    expect(new Set(keys).size).toBe(118);
+    expect(keys).toHaveLength(119);
+    expect(new Set(keys).size).toBe(119);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -96,7 +97,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 44 documented keys as sensitive', () => {
+  it('marks exactly the 45 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -158,7 +159,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(118);
+    expect(seen.size).toBe(119);
   });
 });
 
@@ -167,7 +168,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(118);
+    expect(new Set(names).size).toBe(119);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

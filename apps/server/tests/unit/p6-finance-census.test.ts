@@ -13,6 +13,7 @@ const NAMING_A_WALLET = [
   'finance.entries.record',
   'finance.transfers.record',
   'finance.collections.record',
+  'finance.carrier-charges.pay',
   'finance.refunds.record',
   'finance.compensations.record',
 ] as const;

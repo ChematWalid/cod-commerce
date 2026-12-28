@@ -32,6 +32,7 @@ const keysIn = (...areas: PermissionArea[]): PermissionKey[] =>
   PERMISSION_CATALOG.filter((entry) => areas.includes(entry.area)).map((entry) => entry.key);
 
 const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
+  'finance.carrier-charges.pay',
   'finance.collections.undo',
   'finance.carrier-balance.correct',
   'finance.entries.record',

@@ -14,6 +14,7 @@ const role = (key: string) => {
   return found;
 };
 const OWNER_ONLY_MONEY_KEYS = [
+  'finance.carrier-charges.pay',
   'finance.collections.undo',
   'finance.carrier-balance.correct',
   'finance.entries.record',
@@ -65,7 +66,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([118, 89, 22, 15, 21, 3, 23]);
+    expect(sizes).toEqual([119, 89, 22, 15, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -76,7 +77,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 29 excluded keys', () => {
+  it('gives the manager everything except the 30 excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());

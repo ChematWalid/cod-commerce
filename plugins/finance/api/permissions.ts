@@ -7,6 +7,7 @@ export const FINANCE_KEYS_OF = {
   recordEntries: 'finance.entries.record',
   recordTransfers: 'finance.transfers.record',
   recordCollections: 'finance.collections.record',
+  payCharges: 'finance.carrier-charges.pay',
   recordRefunds: 'finance.refunds.record',
   recordCompensations: 'finance.compensations.record',
   viewBuyPrices: 'inventory.buy-prices',
@@ -23,6 +24,7 @@ export const NAMES_A_WALLET = [
   K.recordEntries,
   K.recordTransfers,
   K.recordCollections,
+  K.payCharges,
   K.recordRefunds,
   K.recordCompensations,
 ] as const;
