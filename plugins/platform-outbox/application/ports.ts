@@ -54,6 +54,11 @@ export interface OutboxStorePort {
     },
     at: Date,
   ): Promise<boolean>;
+  reopenFailed(
+    scope: TenantScope,
+    delivery: Omit<OutboxDeliveryKey, 'createdAt'>,
+    times: { readonly since: Date; readonly at: Date },
+  ): Promise<boolean>;
 }
 
 /** Runs work for one business, with or without a transaction. The scope carries whichever it opened. */

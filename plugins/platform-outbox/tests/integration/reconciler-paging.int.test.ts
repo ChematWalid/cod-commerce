@@ -1,6 +1,7 @@
 import { PLUGIN_TEST_INITIAL_DATA, createTwoBusinesses, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OutboxReconcileSource } from '../../application/outbox-reconcile-source';
+import { OutboxRetry } from '../../application/outbox-retry.service';
 import type { OutboxDueScanPort } from '../../application/ports';
 import { OUTBOX_DUE_SCAN } from '../../application/tokens';
 import { OtelOutboxDeliveryMeter } from '../../infrastructure/outbox-delivery.meter';
@@ -94,5 +95,34 @@ describe('outbox delivery due scan paging', () => {
 
     expect(counted.mock.calls).toEqual([[BULK_CONSUMER, 'failed']]);
     counted.mockRestore();
+  });
+
+  it.each(['done', 'parked', 'enqueued'])('refuses to put back a delivery that is %s', async (status) => {
+    const { id } = await seed(BULK_CONSUMER);
+    await kit.sql(`UPDATE "outbox_delivery" SET "status" = $2 WHERE "outboxId" = $1`, [id, status]);
+    const before = await kit.sql(`SELECT * FROM "outbox_delivery"`);
+
+    const retrying = server.app
+      .get(OutboxRetry)
+      .retry(businesses.a.businessId, { outboxId: id, consumer: BULK_CONSUMER });
+
+    await expect(retrying).rejects.toMatchObject({ code: 'outbox.delivery-not-failed' });
+    expect(await kit.sql(`SELECT * FROM "outbox_delivery"`)).toEqual(before);
+  });
+
+  it('puts one failed delivery back for the reconciler, for its own business only', async () => {
+    const { id, jobId } = await seed(BULK_CONSUMER);
+    await seed(CRITICAL_CONSUMER, id);
+    await kit.sql(`UPDATE "outbox_delivery" SET "status" = 'failed', "attempts" = 8`);
+    const retry = server.app.get(OutboxRetry);
+    const failed = { outboxId: id, consumer: BULK_CONSUMER };
+
+    await expect(retry.retry(businesses.b.businessId, failed)).rejects.toMatchObject({
+      code: 'outbox.delivery-not-failed',
+    });
+    await retry.retry(businesses.a.businessId, failed);
+
+    const due = await server.app.get(OutboxReconcileSource).findDue(new Date(Date.now() + 2 * MINUTE_MS), 10);
+    expect(due.map(({ data, attempts }) => [data.jobId, attempts])).toEqual([[jobId, 0]]);
   });
 });

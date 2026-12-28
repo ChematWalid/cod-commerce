@@ -331,7 +331,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
 | `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
 | `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
-| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` needs the reconciler or a repair by hand. |
+| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` has to be [put back](#put-a-failed-delivery-back). |
 | `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
 | `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
 | `ProjectionLagHigh` (notify) | More than 10 % of product changes took over 1 min to reach the storefront's projection, for 10 min. | Depth and age of the `catalog-effects` queue; a bulk import or rebuild usually ends by itself. |
@@ -465,7 +465,22 @@ follows orders and returns through the outbox consumers `inventory-orders` and `
 
 | Alert | What it means | Do |
 |---|---|---|
-| `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind; for `inventory-returns`, the returned units are not back on the shelf either. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause. For `inventory-orders`, any later event of the same order brings it up to date, since the figures are worked out from the order. For `inventory-returns` nothing comes again by itself: correct the shelf and the damaged units by hand with an adjustment, and note the return in the incident log. |
+| `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind; for `inventory-returns`, the returned units are not back on the shelf either. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause. For `inventory-orders`, any later event of the same order brings it up to date, since the figures are worked out from the order. For `inventory-returns` nothing comes again by itself: [put the delivery back](#put-a-failed-delivery-back). Never adjust the shelf by hand instead: the units would stay "at the carrier" and the order's cost would show nothing returned. |
+
+## Put a failed delivery back
+
+For a delivery that ended `failed`, once its cause is fixed. The consumer's database effects still happen once. A
+`parked` delivery is refused: it cannot succeed. So is one older than 6 days, whose event is about to be deleted.
+
+1. Take the three ids from the worker's log line `Outbox delivery <outbox id>:<consumer> of business <business id> failed`.
+   `inventory.sync_failed` names the outbox and business ids too.
+2. `docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js <outbox id> <consumer> <business id>`
+   (from a checkout: `pnpm --filter @cod/server outbox:retry <outbox id> <consumer> <business id>`). It prints
+   `outbox.retry.reopened`, or says why it refused.
+3. The `job-reconciler` task queues it within minutes. Check that it ended `done`:
+   `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, then
+   `SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = <outbox id> AND consumer = '<consumer>';`
+4. `failed` again: the cause is still there. For a return, `done` and the units on the order's history end the repair.
 
 ## Order operations
 

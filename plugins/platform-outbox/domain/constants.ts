@@ -59,6 +59,8 @@ const RETENTION_DAYS = 7;
 /** The sweeper and the reconciler look no further back than the retention window (D107). */
 export const OUTBOX_SWEEP_WINDOW_MS = RETENTION_DAYS * DAY_MS;
 
+export const OUTBOX_RETRY_WINDOW_MS = OUTBOX_SWEEP_WINDOW_MS - DAY_MS;
+
 /** Rows the sweeper takes per transaction. */
 export const OUTBOX_SWEEP_BATCH_SIZE = 500;
 
