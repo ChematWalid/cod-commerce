@@ -3,7 +3,6 @@ import { toBusinessId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApplyReturnService, ProcessedReturn } from '../../application/apply-return.service';
 import { ReturnProcessedConsumer } from '../../infrastructure/return-processed.consumer';
-import type { StockEventSignals } from '../../infrastructure/stock-event.signals';
 
 const scope = { businessId: toBusinessId('7') };
 const AT = '2026-12-28T10:00:00.000Z';
@@ -22,7 +21,7 @@ function consumerOver(apply: ApplyReturnService['apply'] = () => Promise.resolve
   const consumer = new ReturnProcessedConsumer(
     { register } as unknown as OutboxConsumerRegistry,
     { apply } as unknown as ApplyReturnService,
-    { failed } as unknown as StockEventSignals,
+    { failed },
   );
   return { consumer, register, failed };
 }

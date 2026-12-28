@@ -20,7 +20,7 @@ export const DISTRIBUTION_TEST_KITS_RULE: IForbiddenRuleType = {
       '^plugins/(order-intake|order-ops|team)/tests/integration/',
       // Tracking's and returns' tests need a dispatched parcel (P5.S2, P5.S3), an adapter's the kit's fakes (P5.S6); a
       // plugin's own files match `$1`.
-      '^plugins/(carriers|tracking)/tests/(integration|fixtures)/',
+      '^plugins/(carriers|tracking|returns)/tests/(integration|fixtures)/',
     ],
   },
 };
