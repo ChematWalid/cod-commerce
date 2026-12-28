@@ -13,22 +13,21 @@ const pageOf = (window: Omit<PageWindow<number>, 'limit'>) =>
 
 describe('a page of rows that go forward and back', () => {
   it.each([
-    ['the first', {}, [5, 4], false, true],
-    ['the middle', { after: 4 }, [3, 2], true, true],
-    ['the last', { after: 2 }, [1], true, false],
-    ['the middle, coming back', { before: 1 }, [3, 2], true, true],
-    ['the first, coming back', { before: 3 }, [5, 4], false, true],
-    ['nothing past the end', { after: 1 }, [], true, false],
-    ['nothing before the start', { before: 5 }, [], false, true],
-  ])('is %s', async (_case, window, rows, hasPreviousPage, hasNextPage) => {
+    ['the first', {}, [5, 4], { hasPreviousPage: false, hasNextPage: true }],
+    ['the middle', { after: 4 }, [3, 2], { hasPreviousPage: true, hasNextPage: true }],
+    ['the last', { after: 2 }, [1], { hasPreviousPage: true, hasNextPage: false }],
+    ['the middle, coming back', { before: 1 }, [3, 2], { hasPreviousPage: true, hasNextPage: true }],
+    ['the first, coming back', { before: 3 }, [5, 4], { hasPreviousPage: false, hasNextPage: true }],
+    ['nothing past the end', { after: 1 }, [], { hasPreviousPage: true, hasNextPage: false }],
+    ['nothing before the start', { before: 5 }, [], { hasPreviousPage: false, hasNextPage: true }],
+  ])('is %s', async (_case, window, rows, sides) => {
     const page = await pageOf(window);
 
     expect(page.rows).toEqual(rows);
     expect(page.pageInfo).toEqual({
       startCursor: rows[0] === undefined ? null : String(rows[0]),
       endCursor: rows.length === 0 ? null : String(rows.at(-1)),
-      hasNextPage,
-      hasPreviousPage,
+      ...sides,
     });
   });
 });

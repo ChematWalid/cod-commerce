@@ -12,7 +12,6 @@ const stockHistoryCursorSchema = z
   .transform((text): unknown => text.split(CURSOR_SEPARATOR))
   .pipe(z.tuple([z.iso.datetime({ precision: 3 }), idSchema]))
   .transform(([recordedAt, id]) => ({ recordedAt: new Date(recordedAt), id }));
-export type StockHistoryPosition = z.output<typeof stockHistoryCursorSchema>;
 
 export const stockHistoryCursorOf = ({ recordedAt, id }: { readonly recordedAt: Date; readonly id: string }): string =>
   `${recordedAt.toISOString()}${CURSOR_SEPARATOR}${id}`;

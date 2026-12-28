@@ -1,8 +1,14 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { StockHistoryPosition, TenantScope } from '@cod/shared';
+import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
-import type { HistoryEntry, HistoryFilter, PageWindow, StockHistory } from '../domain/ports/stock-reads.port';
+import type {
+  EntryPosition,
+  HistoryEntry,
+  HistoryFilter,
+  PageWindow,
+  StockHistory,
+} from '../domain/ports/stock-reads.port';
 import { InventoryMovementEntity } from './inventory-movement.entity';
 
 type StoredIds = Record<'variantId' | 'productId', number>;
@@ -10,7 +16,7 @@ type RawEntry = Omit<HistoryEntry, keyof StoredIds> & StoredIds;
 type Movements = SelectQueryBuilder<InventoryMovementEntity>;
 type StoreFilter = Omit<HistoryFilter, 'storeIds'> & { readonly storeId: string };
 
-type HistoryWindow = PageWindow<StockHistoryPosition>;
+type HistoryWindow = PageWindow<EntryPosition>;
 
 const COLUMNS = [
   'id',

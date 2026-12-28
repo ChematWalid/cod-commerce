@@ -3,12 +3,12 @@ import {
   type StockEntryView,
   stockHistoryCursorOf,
   type StockHistoryPage,
-  type StockHistoryPosition,
   type TenantScope,
 } from '@cod/shared';
 import { entryKindOf } from '../domain/entry-kind';
 import type { VisibleOrders } from '../domain/ports/stock-desk.port';
 import type {
+  EntryPosition,
   HistoryEntry,
   HistoryFilter,
   MemberNames,
@@ -41,9 +41,9 @@ export class StockHistoryService {
     scope: TenantScope,
     { storeIds, pricedStoreIds }: StockReach,
     filter: Omit<HistoryFilter, 'storeIds'>,
-    window: PageWindow<StockHistoryPosition>,
+    window: PageWindow<EntryPosition>,
   ): Promise<StockHistoryPage> {
-    const { rows: entries, pageInfo } = await pageWithin(window, {
+    const { rows: entries, pageInfo } = await pageWithin<HistoryEntry, EntryPosition>(window, {
       read: (asked) => this.ports.history.newestFirst(scope, { ...filter, storeIds }, asked),
       positionOf: (entry) => entry,
       cursorOf: stockHistoryCursorOf,

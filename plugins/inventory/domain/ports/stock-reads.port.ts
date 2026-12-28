@@ -1,4 +1,4 @@
-import type { StockHistoryPosition, StockReason, StockStatus, TenantScope } from '@cod/shared';
+import type { StockReason, StockStatus, TenantScope } from '@cod/shared';
 import type { InventoryTotals } from '../inventory-totals';
 import type { Movement } from '../movement-types';
 import type { StockItem, StockLevels } from './stock-desk.port';
@@ -79,11 +79,13 @@ export interface HistoryEntry extends Movement {
   readonly returnId: string | null;
 }
 
+export type EntryPosition = Pick<HistoryEntry, 'id' | 'recordedAt'>;
+
 export interface StockHistory {
   newestFirst(
     scope: TenantScope,
     filter: HistoryFilter,
-    window: PageWindow<StockHistoryPosition>,
+    window: PageWindow<EntryPosition>,
   ): Promise<readonly HistoryEntry[]>;
 }
 
