@@ -75,6 +75,7 @@ describe('a bulk status change', () => {
         { id: 'b', code: 'order-ops.illegal-transition' },
         { id: 'c', code: undefined },
       ],
+      warned: [],
     });
   });
 

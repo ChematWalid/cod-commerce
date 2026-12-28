@@ -1,8 +1,10 @@
+import { OrderStockReader } from '@cod/plugin-order-intake';
 import type { Provider } from '@nestjs/common';
 import { ACTION_REACH } from '../application/action-caller';
 import { ORDER_DISPATCH } from '../application/dispatch/order-dispatch.port';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
+import { OrderStockService } from '../application/order-stock.service';
 import { OrderTimelineService } from '../application/order-timeline.service';
 import { ORDER_TIMELINE_WRITER, timelineWriterOf } from '../application/order-timeline-writer';
 import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
@@ -18,6 +20,7 @@ import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { StockPreConfirmCheck } from './stock-pre-confirm.check';
 import { OrderCash } from './vendure/order-cash';
 import { OrderStockHold } from './vendure/order-stock-hold';
 import { VendureOrderDispatch } from './vendure/order-dispatch.adapter';
@@ -62,6 +65,12 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   DeviceTrustOutbox,
   PreConfirmChecks,
   { provide: PRE_CONFIRM_CHECKS, useExisting: PreConfirmChecks },
+  StockPreConfirmCheck,
+  {
+    provide: OrderStockService,
+    useFactory: (orders: CodOrderRows, stock: OrderStockReader) => new OrderStockService({ orders, stock }),
+    inject: [CodOrderRows, OrderStockReader],
+  },
   {
     provide: ORDER_TIMELINE_WRITER,
     useFactory: (events: TypeOrmOrderEventStore) => timelineWriterOf(events),

@@ -1,7 +1,9 @@
 import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
+import { STATES_WITH_GOODS_TO_SEND } from '../domain/order-line-stock';
 import type { CodOrderSearch } from '../domain/cod-order-search';
 import { type Clause, trackingClauses } from './cod-order-tracking.filters';
+import { shortOrderIdsSql } from './order-stock.sql';
 
 /** The alias of `cod_order` in the list's select. */
 export const LIST_ALIAS = 'o';
@@ -77,6 +79,26 @@ const goodsWith = (column: 'productId' | 'variantId', parameter: string): string
   JOIN cod_order_item pack ON pack."businessId" = packed."businessId" AND pack."storeId" = packed."storeId"
     AND pack.id = packed."itemId"
   WHERE packed."businessId" = CAST(:${SET_BUSINESS_PARAMETER} AS bigint) AND packed."${column}" = :${parameter})`;
+
+const SHORT_STORES_PARAMETER = 'shortInStores';
+const SHORT_IDS_PARAMETER = 'shortAmongIds';
+const IN_THE_STORES = `own."storeId" IN (:...${SHORT_STORES_PARAMETER})`;
+const AMONG_THE_IDS = `${IN_THE_STORES} AND own.id IN (:...${SHORT_IDS_PARAMETER})`;
+
+function stockClauses({ shortInStores, ids }: CodOrderListFilter, businessId: string): Clause[] {
+  if (shortInStores === undefined) return [];
+  if (shortInStores.length === 0 || ids?.length === 0) return [['FALSE']];
+  const shortIds = shortOrderIdsSql({
+    businessId: `CAST(:${SET_BUSINESS_PARAMETER} AS bigint)`,
+    among: ids === undefined ? IN_THE_STORES : AMONG_THE_IDS,
+  });
+  const parameters = {
+    [SET_BUSINESS_PARAMETER]: businessId,
+    [SHORT_STORES_PARAMETER]: [...shortInStores],
+    ...(ids === undefined ? {} : { [SHORT_IDS_PARAMETER]: [...ids] }),
+  };
+  return [within('status', 'statesToSend', STATES_WITH_GOODS_TO_SEND), [`${o}.id IN (${shortIds})`, parameters]];
+}
 
 /*
  * A clause applies only when the filter names its field. Parameter names never reuse the scope's (`assigneeId`,
@@ -190,6 +212,7 @@ export const listFilterWhere = (filter: CodOrderListFilter, businessId: string):
       ...dateClauses(filter),
       ...rowClauses(filter),
       ...offerClauses(filter, businessId),
+      ...stockClauses(filter, businessId),
       ...(filter.tracking === undefined ? [] : trackingClauses(o, filter.tracking)),
       ...textClauses(filter),
     ]) {

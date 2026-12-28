@@ -52,6 +52,7 @@
     "order-ops-edit-permission-required": "Your role does not allow all of these changes: an order's products and its other details each need their own permission.",
     "order-ops-client-history-refused": "The buyer history of this order cannot be shown.",
     "order-ops-list-store-refused": "You cannot see the orders of this store.",
+    "order-ops-list-stock-refused": "You cannot see which orders are short on stock. Remove that filter to see the orders.",
     "order-ops-list-cursor-invalid": "This page link is no longer valid. Go back to the first page.",
     "order-ops-list-filter-invalid": "One of the filters cannot be applied.",
     "order-ops-export-too-many-rows": "This export finds more than 20,000 orders. Narrow the filters and try again.",

@@ -12,6 +12,7 @@ export const SCHEDULE_KEY: PermissionKey = 'orders.schedule';
 export const EDIT_KEY: PermissionKey = 'orders.edit';
 export const ITEMS_EDIT_KEY: PermissionKey = 'orders.items.edit';
 export const DISPATCH_KEY: PermissionKey = 'orders.dispatch';
+export const STOCK_WARNINGS_KEY: PermissionKey = 'orders.stock-warnings.view';
 /** Exporting needs every order of the store, not only the caller's own (D4203, D4209). */
 export const VIEW_ALL_KEY: PermissionKey = 'orders.view-all';
 
@@ -72,6 +73,8 @@ export const ASSIGN_SUMMARY_TEST_ID = 'order-ops-assign-summary';
 export const ASSIGN_MEMBER_LIST_TEST_ID = 'order-ops-assign-members';
 export const BULK_DISPATCH_TEST_ID = 'order-ops-bulk-dispatch';
 export const BULK_DIALOG_TEST_ID = 'order-ops-bulk-dialog';
+export const BULK_STOCK_WARNING_TEST_ID = 'order-ops-bulk-stock-warning';
+export const CONFIRM_WARNING_DIALOG_TEST_ID = 'order-ops-confirm-warning';
 export const BULK_SUMMARY_TEST_ID = 'order-ops-bulk-summary';
 export const EXPORT_BUTTON_TEST_ID = 'order-ops-export';
 export const EXPORT_DIALOG_TEST_ID = 'order-ops-export-dialog';

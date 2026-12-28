@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 26,
+  orders: 27,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -80,11 +80,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 123 unique keys', () => {
+  it('holds exactly 124 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(123);
-    expect(new Set(keys).size).toBe(123);
+    expect(keys).toHaveLength(124);
+    expect(new Set(keys).size).toBe(124);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -106,10 +106,10 @@ describe('permission catalog', () => {
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
   });
 
-  it('has 26 view-level keys and none is sensitive', () => {
+  it('has 27 view-level keys and none is sensitive', () => {
     const views = PERMISSION_CATALOG.filter((entry) => entry.level === 'view');
 
-    expect(views).toHaveLength(26);
+    expect(views).toHaveLength(27);
     expect(views.some((entry) => entry.sensitive)).toBe(false);
   });
 
@@ -124,7 +124,7 @@ describe('permission catalog', () => {
   it('explains the keys that open only part of a job, or show more than their name says, in both languages', () => {
     const explained = PERMISSION_CATALOG.flatMap(({ key, help }) => (help === undefined ? [] : [{ key, help }]));
 
-    expect(explained.map(({ key }) => key)).toEqual(MONEY_KEYS);
+    expect(explained.map(({ key }) => key)).toEqual(['orders.stock-warnings.view', ...MONEY_KEYS]);
     for (const { key, help } of explained) {
       expect(help.en.trim(), key).not.toBe('');
       expect(help.ar, key).toMatch(ARABIC_SCRIPT);
@@ -162,7 +162,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(123);
+    expect(seen.size).toBe(124);
   });
 });
 
@@ -183,7 +183,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(123);
+    expect(new Set(names).size).toBe(124);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

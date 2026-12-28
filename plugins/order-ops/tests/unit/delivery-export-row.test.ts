@@ -77,9 +77,15 @@ describe('the deliveries export rows', () => {
     expect(rows[0]?.[header.indexOf('order-ops.export.collect')]).toBe(900);
   });
 
+  it('asks for the stock warnings to export the orders that are short on stock', () => {
+    expect(exportPermissionsOf({ template: 'everything', query: { stock: 'short' } })).toContain(
+      'orders.stock-warnings.view',
+    );
+  });
+
   it('asks for every parcel of the store on top of every order of it', () => {
-    expect(exportPermissionsOf('everything')).toEqual(['orders.view', 'orders.view-all']);
-    expect(exportPermissionsOf('follow-up')).toContain('tracking.view-all');
+    expect(exportPermissionsOf({ template: 'everything', query: {} })).toEqual(['orders.view', 'orders.view-all']);
+    expect(exportPermissionsOf({ template: 'follow-up', query: {} })).toContain('tracking.view-all');
     expect(headerIdsOf(templateColumnsOf('follow-up'))).not.toContain('carrier');
   });
 });

@@ -2132,6 +2132,10 @@ msgid "order-ops.export-too-many-rows"
 msgstr "Too many orders to export at once. Narrow the filters and try again."
 
 #. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "You cannot see which orders are short on stock. Remove that filter to see the orders."
+
+#. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "You cannot export the orders of this store."
 
@@ -2626,3 +2630,83 @@ msgstr "Enter a whole number of days within the limits, or leave it empty."
 #. js-lingui-explicit-id
 msgid "order-ops.silence-days-save"
 msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-stock"
+msgstr "Stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-short"
+msgstr "Short on stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-checking"
+msgstr "Checking the stock…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-check-failed"
+msgstr "We couldn't check the stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough"
+msgstr "In stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough-count"
+msgstr "In stock · {count} available"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short"
+msgstr "Not enough stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short-count"
+msgstr "Not enough stock · {count} left after other orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-title"
+msgstr "Check before you confirm"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-confirm-anyway"
+msgstr "Confirm anyway"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short"
+msgstr "Open orders need more of these products than you have in stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short-then"
+msgstr "If you confirm, the orders you send first get the stock. The others wait until you add more."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-sells-on-then"
+msgstr "You can still confirm and send this order. The stock then goes below zero."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short"
+msgstr "{count, plural, one {# of these orders is short on stock:} other {# of these orders are short on stock:}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short-then"
+msgstr "You can still confirm them. The orders you send first get the stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-failed"
+msgstr "We couldn't check the stock. You can still confirm these orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "We couldn't check the stock of this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "Order {order} is not confirmed yet: there may not be enough stock. Open it to decide."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "Confirmed, but short on stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "Confirmed, but we couldn't check their stock:"

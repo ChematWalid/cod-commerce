@@ -174,8 +174,7 @@ export const createOrder = async (
   input: object,
   idempotencyKey: string,
 ): Promise<PlacedOrderDto> =>
-  ((await mutate(scope, CREATE_MUTATION, { input, idempotencyKey })) as { createCodOrder: PlacedOrderDto })
-    .createCodOrder;
+  (await mutate<{ createCodOrder: PlacedOrderDto }>(scope, CREATE_MUTATION, { input, idempotencyKey })).createCodOrder;
 
 /** Places a copy of order `id` once per `idempotencyKey`. */
 export const duplicateOrder = async (
@@ -184,7 +183,7 @@ export const duplicateOrder = async (
   input: object,
   idempotencyKey: string,
 ): Promise<PlacedOrderDto> =>
-  ((await mutate(scope, DUPLICATE_MUTATION, { id, input, idempotencyKey })) as { duplicateCodOrder: PlacedOrderDto })
+  (await mutate<{ duplicateCodOrder: PlacedOrderDto }>(scope, DUPLICATE_MUTATION, { id, input, idempotencyKey }))
     .duplicateCodOrder;
 
 /** Saves an edit when the re-price still equals the input's `expectedTotal`. */

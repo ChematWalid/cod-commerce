@@ -57,13 +57,13 @@ type CellProps = MembersTableProps & { readonly member: TeamMemberDto };
 function EmployeeCell(props: CellProps): ReactNode {
   const { member } = props;
   return (
-    <span className="grid max-w-48 gap-0.5 sm:max-w-64 lg:max-w-none">
+    <span className="grid max-w-48 gap-0.5 [overflow-wrap:anywhere] sm:max-w-64 lg:max-w-none">
       {member.name === null ? (
         <span title={member.email} style={LTR_BLOCK} className="truncate font-medium rtl:text-end">
           {member.email}
         </span>
       ) : (
-        <span className="font-medium [overflow-wrap:anywhere]">{displayNameOf(member)}</span>
+        <span className="font-medium">{displayNameOf(member)}</span>
       )}
       {member.name !== null && (
         <span title={member.email} style={LTR_BLOCK} className="text-muted-foreground truncate text-xs rtl:text-end">

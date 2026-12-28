@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3aa-w+xilnDP64p6Oa21nDlaE7Tr7YQ"
-date: Mon, 28 Dec 2026 12:40:07 GMT
+etag: W/"3aa-vgKbf+TszbD37dSo9mM/+kOqXyU"
+date: Mon, 28 Dec 2026 13:55:07 GMT
 
 {
   "id": "47",
@@ -35,8 +35,8 @@ date: Mon, 28 Dec 2026 12:40:07 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-28T12:40:07.126Z",
-  "updatedAt": "2026-12-28T12:40:07.126Z",
+  "createdAt": "2026-12-28T13:55:07.574Z",
+  "updatedAt": "2026-12-28T13:55:07.574Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
@@ -82,7 +82,7 @@ POST http://127.0.0.1:23100/orders
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: bf756909-89d8-4e20-bf87-f87e18503bdd
+Idempotency-Key: cbef5470-b582-46ed-bfa5-5bf9f1d160f3
 
 {
   "storeId": "<STORE_DEMO>",
@@ -105,11 +105,11 @@ Idempotency-Key: bf756909-89d8-4e20-bf87-f87e18503bdd
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"48-DoYj6cHi80h6aB5fkj0gOYVyGt4"
-date: Mon, 28 Dec 2026 12:40:07 GMT
+etag: W/"48-dyx9CT0rZdYV8rUb1T3mgAHL8Iw"
+date: Mon, 28 Dec 2026 13:55:08 GMT
 
 {
-  "id": "263284883604901888",
+  "id": "263303760460120064",
   "orderNumber": "#00000002",
   "status": "pending"
 }
@@ -124,8 +124,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3a8-4hlFSCCMqiSRtwNrbgtVlfwvP9Y"
-date: Mon, 28 Dec 2026 12:40:07 GMT
+etag: W/"3a8-Rbi30PJ+yR0a/sSpXud7+dwAspU"
+date: Mon, 28 Dec 2026 13:55:08 GMT
 
 {
   "id": "47",
@@ -148,8 +148,8 @@ date: Mon, 28 Dec 2026 12:40:07 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-28T12:40:07.126Z",
-  "updatedAt": "2026-12-28T12:40:07.126Z",
+  "createdAt": "2026-12-28T13:55:07.574Z",
+  "updatedAt": "2026-12-28T13:55:07.574Z",
   "soldOut": true,
   "countedFromStock": true,
   "tagIds": [],
@@ -191,7 +191,7 @@ date: Mon, 28 Dec 2026 12:40:07 GMT
 ### The order is cancelled
 
 ```http
-POST http://127.0.0.1:23100/orders/cancel/263284883604901888
+POST http://127.0.0.1:23100/orders/cancel/263303760460120064
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -200,16 +200,16 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"fe-mwoKGo4fkVuYVBabB3tF/9hdRJM"
-date: Mon, 28 Dec 2026 12:40:08 GMT
+etag: W/"fe-VPCX4FTeAFj99tEWLeBRBXa+bsA"
+date: Mon, 28 Dec 2026 13:55:08 GMT
 
 {
-  "id": "263284883604901888",
+  "id": "263303760460120064",
   "orderNumber": "#00000002",
   "storeId": "<STORE_DEMO>",
   "status": "canceled",
   "customStatus": null,
-  "statusSince": "2026-12-28T12:40:08.069Z",
+  "statusSince": "2026-12-28T13:55:08.810Z",
   "scheduledAt": null,
   "confirmedAt": null,
   "cancelReasonId": null,
@@ -227,8 +227,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3aa-w+xilnDP64p6Oa21nDlaE7Tr7YQ"
-date: Mon, 28 Dec 2026 12:40:08 GMT
+etag: W/"3aa-vgKbf+TszbD37dSo9mM/+kOqXyU"
+date: Mon, 28 Dec 2026 13:55:08 GMT
 
 {
   "id": "47",
@@ -251,8 +251,8 @@ date: Mon, 28 Dec 2026 12:40:08 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-28T12:40:07.126Z",
-  "updatedAt": "2026-12-28T12:40:07.126Z",
+  "createdAt": "2026-12-28T13:55:07.574Z",
+  "updatedAt": "2026-12-28T13:55:07.574Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
@@ -301,7 +301,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"72-RgNfyOSG3p2YWxhcfd/DyChqdvg"
-date: Mon, 28 Dec 2026 12:40:08 GMT
+date: Mon, 28 Dec 2026 13:55:09 GMT
 
 {
   "statusCode": 404,

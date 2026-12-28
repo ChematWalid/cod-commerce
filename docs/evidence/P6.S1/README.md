@@ -1,7 +1,7 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock, lost parcels, corrected ends)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock, lost parcels, corrected ends, short on stock)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh` and
-`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
@@ -14,7 +14,7 @@ Set by SQL, because a run can't wait for it:
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-11941d08`, last image-relevant commit `11941d0848b1e966c01441a405a13ca9baaa65bf`.
+- Image tagged `cod-platform:evidence-14b9171d`, last image-relevant commit `14b9171d70740c37dacae211544c07b078f7a598`.
 
 ## Screens
 
@@ -36,6 +36,17 @@ Lost parcels and corrected ends, `screens/ends-<screen>-{ar,en}-{desktop,mobile}
 | `silence-days` | Status customization, with the days a carrier must be silent |
 | `member-ended`, `member-travelling` | The same drawers for a member without the keys: no button to correct or to mark lost |
 
+Short on stock, `screens/short-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
+
+| Screen | What it shows |
+| --- | --- |
+| `list` | The orders list filtered to the orders that are short on stock, with its chip |
+| `order` | A short order's page: not enough stock, and how many are left |
+| `order-no-number`, `no-key` | The same page for a member who may not see stock, then for one without the stock warnings |
+| `confirm` | The question before a short order is confirmed |
+| `bulk` | The same before several orders are confirmed |
+| `dispatch` | A dispatch refused because the stock is gone |
+
 After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 
 ## API transcripts
@@ -45,13 +56,17 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/add.md`](api/add.md) | POST /inventory/add/:id |
 | [`api/adjust.md`](api/adjust.md) | POST /inventory/adjust/:id |
 | [`api/batch.md`](api/batch.md) | POST /inventory/batch |
+| [`api/confirm-short.md`](api/confirm-short.md) | POST /orders/confirm/:id, short on stock |
 | [`api/correct-counted-since.md`](api/correct-counted-since.md) | POST /orders/tracking/:id/correct-end, stock counted since |
 | [`api/correct-delivered-on-the-way.md`](api/correct-delivered-on-the-way.md) | POST /orders/tracking/:id/correct-end, delivered to on the way |
 | [`api/correct-delivered-returned.md`](api/correct-delivered-returned.md) | POST /orders/tracking/:id/correct-end, delivered to returned |
 | [`api/correct-lost-delivered.md`](api/correct-lost-delivered.md) | POST /orders/tracking/:id/correct-end, lost to delivered |
 | [`api/correct-refused.md`](api/correct-refused.md) | POST /orders/tracking/:id/correct-end, refused |
 | [`api/correct-returned-delivered.md`](api/correct-returned-delivered.md) | POST /orders/tracking/:id/correct-end, returned to delivered |
+| [`api/dispatch-short.md`](api/dispatch-short.md) | POST /orders/dispatch/preflight and /orders/dispatch, short on stock |
 | [`api/edit.md`](api/edit.md) | PATCH /inventory/:id |
+| [`api/order-list-short.md`](api/order-list-short.md) | GET /orders?stock=short |
+| [`api/order-stock.md`](api/order-stock.md) | GET /orders/:id/stock |
 | [`api/parcel-lost.md`](api/parcel-lost.md) | POST /orders/tracking/:id/lost |
 | [`api/sold-out.md`](api/sold-out.md) | GET /catalog/products/:id, sold out follows stock |
 | [`api/stop-orders.md`](api/stop-orders.md) | POST /catalog/sold-out-products/stop-orders and /resume-orders |

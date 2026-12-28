@@ -10,6 +10,7 @@ export { PackOptionsReader } from './infrastructure/pack-options.reader';
 export { type HoldingPack, PacksHoldingReader } from './infrastructure/packs-holding.reader';
 export type { PackChoice, PackPosition } from './domain/pack-positions';
 export { CatalogOrderability, type OrderedUnits } from './infrastructure/catalog-orderability';
+export { isCountedSql } from './infrastructure/sold-out.sql';
 export { CatalogProductNews } from './infrastructure/catalog-product-news';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';

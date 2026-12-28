@@ -26,8 +26,12 @@ const UPDATE_SETTINGS = `mutation OrderOpsUpdateSettings($input: OrderSettingsIn
   updateOrderSettings(input: $input) { ${SETTINGS_FIELDS} } }`;
 
 /** A write sent only while requests go to `scope`'s store. */
-export const mutate = async (scope: StoreScope | null, document: string, variables: object = {}): Promise<unknown> =>
-  sendForStore(scope?.channelToken ?? null, readRequestToken, () => api.mutate(document, variables));
+export const mutate = async <T = unknown>(
+  scope: StoreScope | null,
+  document: string,
+  variables: object = {},
+): Promise<T> =>
+  sendForStore(scope?.channelToken ?? null, readRequestToken, () => api.mutate(document, variables) as Promise<T>);
 
 /** The business's custom statuses, both kinds. */
 export function useCustomStatuses(scope: StoreScope | null) {

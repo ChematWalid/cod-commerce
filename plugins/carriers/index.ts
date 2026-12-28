@@ -40,7 +40,6 @@ export {
   ParcelActionHandlers,
 } from './application/parcel-action-handlers';
 export type { ParcelActionEnd, ParcelActionOutcomes } from './domain/parcel-action';
-// The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
 export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
 export { ownStep, OwnStepError } from './application/own-step';
 // The kit a networked adapter is built from (P5.S6): the paced client, the signals, the places, the create gate and the

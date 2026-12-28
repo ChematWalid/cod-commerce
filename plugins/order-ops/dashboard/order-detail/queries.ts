@@ -1,12 +1,16 @@
-import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, storeQuery, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import type { OrderStockView } from '@cod/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
+import { ordersRequest } from '../api';
+import { STOCK_WARNINGS_KEY } from '../constants';
 import {
   CLIENT_HISTORY_QUERY_KEY,
   CUSTOM_FIELD_DEFINITIONS_QUERY_KEY,
   ORDER_COMMENTS_QUERY_KEY,
   ORDER_DETAIL_QUERY_KEY,
   ORDER_OFFER_OPTIONS_QUERY_KEY,
+  ORDER_STOCK_QUERY_KEY,
   ORDER_TIMELINE_QUERY_KEY,
 } from './constants';
 import type {
@@ -76,6 +80,20 @@ export function useOrderTimeline(scope: StoreScope | null, orderId: string) {
       { orderId },
     ),
   );
+}
+
+/** Whether the products the order still has to send are in stock; read only for a member who may see it. */
+export function useOrderStock(scope: StoreScope | null, orderId: string) {
+  const held = useHeldPermissions(scope);
+  const query = storeQuery(
+    ORDER_STOCK_QUERY_KEY,
+    scope,
+    () => ordersRequest<OrderStockView>(`/orders/${orderId}/stock`),
+    {
+      orderId,
+    },
+  );
+  return useQuery({ ...query, enabled: scope !== null && held.has(STOCK_WARNINGS_KEY) });
 }
 
 /** The order's live comments. */

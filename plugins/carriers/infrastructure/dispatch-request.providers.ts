@@ -1,4 +1,4 @@
-import { CodOrderDispatchReader } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, OrderStockReader } from '@cod/plugin-order-intake';
 import { ActionStores, administratorIdOf, SettingsActivityAdapter } from '@cod/plugin-order-ops';
 import { ACTIVITY_ACTIONS, type PermissionKey, toSnowflake } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
@@ -132,7 +132,16 @@ export const DISPATCH_REQUEST_PROVIDERS: Provider[] = [
   GeoPlaces,
   {
     provide: STOCK_AVAILABILITY,
-    useValue: { shortOrdersOf: () => Promise.resolve(new Set()) } satisfies StockAvailability,
+    useFactory: (stock: OrderStockReader): StockAvailability => ({
+      shortOrdersOf: async (scope, orders) => {
+        const lines = await stock.of(
+          scope,
+          orders.map(({ id }) => id),
+        );
+        return new Set(lines.filter(({ canLeave }) => !canLeave).map(({ codOrderId }) => codOrderId));
+      },
+    }),
+    inject: [OrderStockReader],
   },
   PLANNER,
   STARTER,
