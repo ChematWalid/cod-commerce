@@ -1,16 +1,16 @@
-import { FEATURE_KEYS, requireFeature, STOCK_BATCH_MAX } from '@cod/shared';
+import { FEATURE_KEYS, requireFeature, type SeenStockKey, seenStockKeyOf } from '@cod/shared';
 import type { ShipmentOpenError } from '../../domain/errors';
 import type { StockCaller, StockDeskPorts, StockItem } from '../../domain/ports/stock-desk.port';
 import { assertMayMake, type SheetChange, type SheetRights, verdictOf } from '../../domain/sheet-verdict';
 import type { CountStockService } from '../count-stock.service';
 import { openShipmentsOf } from '../open-shipments';
 import type { StockItemWriter } from '../stock-item-writer';
-import { heldUp, type NamedRow, refusedRow, type SheetOutcome } from './sheet-outcome';
+import { heldUp, type NamedRow, refusedByVerdict, refusedRow, type SheetOutcome } from './sheet-outcome';
 import { type StandingStock, standingOf, versionOf } from './stock-now';
 
 export interface SeenStock {
   readonly rights: SheetRights;
-  readonly versions: Readonly<Record<string, string>>;
+  readonly versions: Readonly<Record<SeenStockKey, string>>;
 }
 
 interface LockedStock {
@@ -19,11 +19,6 @@ interface LockedStock {
 }
 
 const COUNTED = 'stock_count';
-
-export const batchesOf = <Row>(rows: readonly Row[]): Row[][] =>
-  Array.from({ length: Math.ceil(rows.length / STOCK_BATCH_MAX) }, (_, index) =>
-    rows.slice(index * STOCK_BATCH_MAX, (index + 1) * STOCK_BATCH_MAX),
-  );
 
 export class ApplySheetService {
   constructor(
@@ -67,10 +62,12 @@ export class ApplySheetService {
     if (stock === undefined) return refusedRow(row, variant, 'not-found');
     const verdict = verdictOf(row, stock.now);
     if (verdict.kind === 'unchanged') return verdict;
-    if (versionOf(stock.now, rights.seesPrices) !== versions[variant.variantId]) {
+    if (versionOf(stock.now, rights.seesPrices) !== versions[seenStockKeyOf(variant)]) {
       return refusedRow(row, variant, 'stock-moved');
     }
-    if (verdict.kind === 'refused') return refusedRow(row, variant, verdict.problem);
+    if (verdict.kind === 'refused') {
+      return { kind: 'refused', problem: refusedByVerdict(named, verdict) };
+    }
     assertMayMake(verdict.change, rights);
     const shipment = open.get(variant.variantId);
     if (shipment !== undefined) return heldUp(named, shipment);

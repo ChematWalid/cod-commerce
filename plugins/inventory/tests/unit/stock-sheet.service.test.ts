@@ -1,4 +1,10 @@
-import { INVENTORY_ERROR_CODES as C, STOCK_QUANTITY_MAX } from '@cod/shared';
+import {
+  INVENTORY_ERROR_CODES as C,
+  STOCK_QUANTITY_MAX,
+  STOCK_SHEET_MAX_ROWS,
+  STOCK_SHEET_PART_MAX,
+  type StockSheetResult,
+} from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EVERY_RIGHT, SheetWorld } from '../fakes/sheet-world';
 
@@ -27,7 +33,7 @@ describe('a stock sheet', () => {
     world.variant('43');
     await world.add({ variantId: '43', quantity: 1 });
 
-    const { changes, problems, unchangedCount } = await world.review([HEADER, '41,,3,,950', '43,,1,,']);
+    const { changes, problems, unchangedRows } = await world.review([HEADER, '41,,3,,950', '43,,1,,']);
 
     expect(changes.map(({ view }) => view)).toEqual([
       expect.objectContaining({
@@ -37,7 +43,7 @@ describe('a stock sheet', () => {
         next: { quantity: 3, lowQuantity: 2, price: 950 },
       }),
     ]);
-    expect([problems, unchangedCount]).toEqual([[], 1]);
+    expect([problems, unchangedRows]).toEqual([[], [3]]);
   });
 
   it('sets a count as a stock count by the difference', async () => {
@@ -72,7 +78,7 @@ describe('a stock sheet', () => {
     expect([appliedCount, problems]).toEqual([
       1,
       [
-        [3, 'quantity'],
+        [3, 'not-a-whole-number'],
         [4, 'not-found'],
         [5, 'not-found'],
       ],
@@ -87,7 +93,66 @@ describe('a stock sheet', () => {
     expect(await problemsOf(`41,,${past},,`)).toEqual([[2, 'quantity']]);
     expect(await problemsOf('41,,,,')).toEqual([[2, 'quantity']]);
     expect(await problemsOf('41,,5,-1,')).toEqual([[2, 'low-quantity']]);
-    expect(await problemsOf('41,,5,,1.5')).toEqual([[2, 'price']]);
+    expect(await problemsOf('41,,5,,1.5')).toEqual([[2, 'not-a-whole-number']]);
+  });
+
+  it.each([
+    ['1.000,,', 'quantity'],
+    ['5,2.000,', 'low_quantity'],
+    ['5,,#REF!', 'price'],
+  ])('names the cell of %s that is no whole number', async (figures, column) => {
+    const { problems } = await world.review([HEADER, `41,,${figures}`]);
+
+    expect(problems).toEqual([expect.objectContaining({ problem: 'not-a-whole-number', column })]);
+  });
+
+  it('keeps a low level whose cell is empty, and says how many', async () => {
+    const sheet = [HEADER, '41,,3,,', '42,,1,,'];
+    const seen = await world.review(sheet);
+    await world.confirm(sheet, seen);
+
+    expect(seen.keptLowQuantityCount).toBe(1);
+    expect((await world.review(['variant_id,quantity', '41,1'])).keptLowQuantityCount).toBe(0);
+    expect(world.itemOf('41').lowQuantity).toBe(2);
+  });
+
+  it('applies a thousand rows over several requests, goes on after a failure, and tells every row left out', async () => {
+    const ids = Array.from({ length: STOCK_SHEET_MAX_ROWS }, (_, index) => world.variant(String(1_000 + index)));
+    const bad = [1, 501, 1_000];
+    const sheet = [HEADER, ...ids.map((id, index) => `${id},,${bad.includes(index + 1) ? 'x' : '7'},,`)];
+    const seen = Object.fromEntries(
+      (await world.review(sheet)).changes.map(({ view }) => [view.variantId, view.version]),
+    );
+    const results = [];
+    let after: number | null = 0;
+    while (after !== null) {
+      if (results.length === 4) {
+        world.onProductLock = () => {
+          throw new Error('the database went away');
+        };
+        await expect(world.confirmPart(sheet, seen, after)).rejects.toThrow('went away');
+        world.onProductLock = () => undefined;
+      }
+      const result: StockSheetResult = await world.confirmPart(sheet, seen, after);
+      results.push(result);
+      after = result.nextAfter;
+    }
+
+    expect(Math.max(...results.map(({ appliedCount }) => appliedCount))).toBe(STOCK_SHEET_PART_MAX);
+    expect(results.map(({ leftCount }) => leftCount)).toEqual([897, 797, 697, 597, 497, 397, 297, 197, 97, 0]);
+    expect(results.flatMap(({ problems }) => problems.map(({ row }) => row))).toEqual(bad.map((row) => row + 1));
+    expect(world.movements).toHaveLength(STOCK_SHEET_MAX_ROWS - bad.length);
+  });
+
+  it('leaves out a product deleted while it is applied and goes on with the others', async () => {
+    const sheet = [HEADER, '41,,3,,', '42,,4,,'];
+    const seen = await world.review(sheet);
+    world.onProductLock = () => {
+      world.remove('41');
+    };
+
+    expect(await world.confirm(sheet, seen)).toEqual({ appliedCount: 1, problems: [[2, 'not-found']] });
+    expect(onHand('42')).toBe(4);
   });
 
   it('finds a variant by its SKU, and refuses a SKU two variants share', async () => {

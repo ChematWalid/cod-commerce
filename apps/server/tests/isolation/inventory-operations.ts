@@ -24,7 +24,7 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
 
 type Route = SweptCarrierRoute<InventoryRows>;
 
-const NOT_THEIR_STORE: Refusal = { status: 403, code: 'FORBIDDEN' };
+const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
 const NOTHING: Refusal = { status: 200, empty: true };
 const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };

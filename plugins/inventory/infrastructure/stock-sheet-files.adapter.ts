@@ -93,7 +93,7 @@ export class StockSheetFiles implements SheetFiles {
   private async linesOf(format: ImportFormat, bytes: Uint8Array): Promise<SheetLines> {
     if (sniffSpreadsheet(bytes) !== format) throw new SheetUnreadableError();
     const deadlineAt = Date.now() + IMPORT_PARSE_DEADLINE_MS;
-    const limits = { maxRows: READ_ROWS, deadlineAt, now: () => Date.now() };
+    const limits = { maxRows: READ_ROWS, deadlineAt, now: () => Date.now(), unreadFormulaText: '=' };
     const { rows: lines, truncated: isCut } = await this.formats.get(format).reader.read(bytes, limits);
     return { lines, isCut };
   }

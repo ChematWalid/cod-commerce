@@ -36,6 +36,7 @@ export class StockWorld {
   readonly heldByOrders = new Map<string, number>();
   readonly requests = new Map<string, string>();
   readonly visibleOrderIds = new Set<string>();
+  onProductLock: (productId: string) => void = () => undefined;
   readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
@@ -49,6 +50,10 @@ export class StockWorld {
     this.variants.set(variantId, { variantId, productId, isPack: false, name: `V${variantId}`, sku });
     this.shelf.set(variantId, { onHand: 0, allocated: 0, isCounted: false });
     return variantId;
+  }
+
+  remove(variantId: string): void {
+    this.variants.delete(variantId);
   }
 
   pack(variantId: string, productIds: readonly string[]): string {
@@ -128,8 +133,9 @@ export class StockWorld {
           ),
         productsInPack: (_caller, packId) =>
           Promise.resolve((this.packs.get(packId) ?? []).map((productId) => ({ productId, name: `P${productId}` }))),
-        lockToCount: (_caller, productId) => {
+        lockIfThere: (_caller, productId) => {
           this.calls.push(`product ${productId}`);
+          this.onProductLock(productId);
           return Promise.resolve();
         },
       },

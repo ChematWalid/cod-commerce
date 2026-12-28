@@ -39,7 +39,7 @@ export interface StockProducts {
   variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>>;
   ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>>;
   productsInPack(caller: StockCaller, packProductId: string): Promise<readonly PackedProduct[]>;
-  lockToCount(caller: StockCaller, productId: string): Promise<void>;
+  lockIfThere(caller: StockCaller, productId: string): Promise<void>;
 }
 
 export interface CountedShelf extends Shelf {

@@ -78,7 +78,7 @@ export class CountStockService {
   async lockProducts(caller: StockCaller, variants: ReadonlyMap<string, StockVariant>): Promise<void> {
     const productIds = new Set([...variants.values()].map(({ productId }) => productId));
     for (const productId of [...productIds].sort(compareLockIds)) {
-      await this.ports.products.lockToCount(caller, productId);
+      await this.ports.products.lockIfThere(caller, productId);
     }
   }
 }

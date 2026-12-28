@@ -8,7 +8,7 @@ import {
 import { PackContentsReader } from '@cod/plugin-catalog-packs';
 import { CATALOG_ERROR_CODES, DomainError, type StoreId, type TenantScope, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { type PackedProduct, StockItemNotFoundError } from '../domain/errors';
+import type { PackedProduct } from '../domain/errors';
 import type { SkuHolder, StockCaller, StockProducts, StockVariant } from '../domain/ports/stock-desk.port';
 import { contextOf } from './scope-context';
 
@@ -56,12 +56,12 @@ export class CatalogStockProducts implements StockProducts {
     return products.map(({ productId, title }) => ({ productId, name: title }));
   }
 
-  async lockToCount(caller: StockCaller, productId: string): Promise<void> {
+  async lockIfThere(caller: StockCaller, productId: string): Promise<void> {
     try {
       await this.selling.apply(contextOf(caller.scope), storeScopeOf(caller), productId);
     } catch (error: unknown) {
       const isGone = error instanceof DomainError && error.code === CATALOG_ERROR_CODES.PRODUCT_NOT_FOUND;
-      throw isGone ? new StockItemNotFoundError() : error;
+      if (!isGone) throw error;
     }
   }
 }

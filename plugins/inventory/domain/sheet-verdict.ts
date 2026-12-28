@@ -1,4 +1,4 @@
-import { MONEY_MAX_DZD, STOCK_QUANTITY_MAX, type StockRowProblem } from '@cod/shared';
+import { MONEY_MAX_DZD, STOCK_QUANTITY_MAX, type StockRowProblem, type StockSheetColumn } from '@cod/shared';
 import { SheetLowLevelForbiddenError, SheetPriceForbiddenError } from './errors';
 import type { SheetFigure, SheetRow } from './sheet-rows';
 
@@ -25,9 +25,15 @@ export interface SheetRights {
 export type SheetVerdict =
   | { readonly kind: 'unchanged' }
   | { readonly kind: 'changed'; readonly change: SheetChange }
-  | { readonly kind: 'refused'; readonly problem: StockRowProblem };
+  | { readonly kind: 'refused'; readonly problem: StockRowProblem; readonly column?: StockSheetColumn };
 
 type Figures = Pick<SheetRow, 'quantity' | 'lowQuantity' | 'price'>;
+
+const COLUMN_OF_FIGURE = [
+  ['quantity', 'quantity'],
+  ['lowQuantity', 'low_quantity'],
+  ['price', 'price'],
+] as const satisfies readonly (readonly [keyof Figures, StockSheetColumn])[];
 
 const refused = (problem: StockRowProblem): SheetVerdict => ({ kind: 'refused', problem });
 
@@ -44,11 +50,12 @@ const changeOf = ({ quantity, lowQuantity, price }: Figures, now: StockNow): She
 });
 
 export function verdictOf(row: Figures, now: StockNow): SheetVerdict {
+  const unreadable = COLUMN_OF_FIGURE.find(([figure]) => row[figure] === 'invalid');
+  if (unreadable !== undefined) return { kind: 'refused', problem: 'not-a-whole-number', column: unreadable[1] };
   const change = changeOf(row, now);
   if (typeof row.quantity !== 'number' || !isWithin(change.quantity, STOCK_QUANTITY_MAX)) return refused('quantity');
-  if (row.lowQuantity === 'invalid' || !isWithin(change.lowQuantity, STOCK_QUANTITY_MAX))
-    return refused('low-quantity');
-  if (row.price === 'invalid' || !isWithin(change.price, MONEY_MAX_DZD)) return refused('price');
+  if (!isWithin(change.lowQuantity, STOCK_QUANTITY_MAX)) return refused('low-quantity');
+  if (!isWithin(change.price, MONEY_MAX_DZD)) return refused('price');
   const isChanged = Object.values(change).some((figure) => figure !== undefined);
   return isChanged ? { kind: 'changed', change } : { kind: 'unchanged' };
 }

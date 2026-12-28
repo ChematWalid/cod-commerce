@@ -36,7 +36,7 @@ describe('RATE_LIMIT_POLICIES', () => {
       'customers-export-ip': [10, 60],
       'customers-block-ip': [30, 60],
       'inventory-export-ip': [10, 60],
-      'inventory-import-ip': [30, 60],
+      'inventory-import-ip': [60, 60],
       'catalog-import-actor': [30, 3600],
       'catalog-import-business': [200, 3600],
       'catalog-export-business': [120, 3600],

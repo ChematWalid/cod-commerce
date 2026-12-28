@@ -12,7 +12,7 @@ export interface SheetLines {
   readonly isCut: boolean;
 }
 
-export type SheetFigure = number | 'blank' | 'invalid';
+export type SheetFigure = number | 'absent' | 'blank' | 'invalid';
 
 export interface SheetRow {
   readonly row: number;
@@ -27,11 +27,12 @@ export interface SheetRow {
 type Cells = readonly string[];
 type ColumnPlaces = ReadonlyMap<StockSheetColumn, number>;
 
-const WHOLE_NUMBER = /^-?\d{1,10}(?:\.0+)?$/u;
+const WHOLE_NUMBER = /^-?\d{1,10}(?:\.0{1,2})?$/u;
 
 const textOf = (cell: string | undefined): string => unguardCell((cell ?? '').trim()).trim();
 
-function figureOf(text: string): SheetFigure {
+function figureOf(text: string | undefined): SheetFigure {
+  if (text === undefined) return 'absent';
   if (text === '') return 'blank';
   return WHOLE_NUMBER.test(text) ? Number.parseInt(text, 10) : 'invalid';
 }
@@ -56,15 +57,15 @@ export function sheetRowsOf({ lines, isCut }: SheetLines, seesPrices: boolean): 
 }
 
 function rowOf(row: number, cells: Cells, places: ColumnPlaces): SheetRow {
-  const text = (column: StockSheetColumn): string => {
+  const text = (column: StockSheetColumn): string | undefined => {
     const place = places.get(column);
-    return place === undefined ? '' : textOf(cells[place]);
+    return place === undefined ? undefined : textOf(cells[place]);
   };
   return {
     row,
-    variantId: text('variant_id'),
-    sku: text('sku'),
-    name: text('name'),
+    variantId: text('variant_id') ?? '',
+    sku: text('sku') ?? '',
+    name: text('name') ?? '',
     quantity: figureOf(text('quantity')),
     lowQuantity: figureOf(text('low_quantity')),
     price: figureOf(text('price')),

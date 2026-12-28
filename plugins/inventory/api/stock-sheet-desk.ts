@@ -3,39 +3,39 @@ import {
   ACTIVITY_ACTIONS,
   type ConfirmStockSheetBody,
   type StockSheetPreview,
-  type StockSheetProblem,
   type StockSheetResult,
   type StockSheetUpload,
   type UploadCommand,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
-import { ApplySheetService, batchesOf } from '../application/sheet/apply-sheet.service';
-import { ReviewSheetService, type SheetReview } from '../application/sheet/review-sheet.service';
-import type { SheetOutcome } from '../application/sheet/sheet-outcome';
+import { ApplySheetService, type SeenStock } from '../application/sheet/apply-sheet.service';
+import { ReviewSheetService } from '../application/sheet/review-sheet.service';
+import type { NamedRow, SheetOutcome } from '../application/sheet/sheet-outcome';
+import { appliedIn, partOf, resultOf } from '../application/sheet/sheet-part';
+import type { StockCaller } from '../domain/ports/stock-desk.port';
 import {
+  type OpenedSheet,
   SHEET_ACTIVITY_LOG,
   SHEET_FILES,
   type SheetActivityLog,
   type SheetFiles,
   type SheetOwner,
 } from '../domain/ports/stock-sheet.port';
-import { sheetRowsOf } from '../domain/sheet-rows';
+import { type SheetRow, sheetRowsOf } from '../domain/sheet-rows';
+import type { SheetRights } from '../domain/sheet-verdict';
 import { StockDesk } from './stock-desk';
 
-interface ReviewedSheet extends SheetReview {
-  readonly etag: string;
+interface OpenSheet {
+  readonly sheet: OpenedSheet;
+  readonly rows: readonly SheetRow[];
+  readonly rights: SheetRights;
 }
 
 const ownerOf = (ctx: RequestContext): SheetOwner => {
   const { businessId, activeStoreId: storeId } = tenantOf(ctx);
   return { scope: new RequestTenantScope(ctx, businessId), storeId };
 };
-
-const problemsIn = (outcomes: readonly SheetOutcome[]): StockSheetProblem[] =>
-  outcomes.flatMap((outcome) => (outcome.kind === 'refused' ? [outcome.problem] : []));
-const countOf = (outcomes: readonly SheetOutcome[], kind: SheetOutcome['kind']): number =>
-  outcomes.filter((outcome) => outcome.kind === kind).length;
 
 @Injectable()
 export class StockSheetDesk {
@@ -53,46 +53,57 @@ export class StockSheetDesk {
   }
 
   async preview(ctx: RequestContext, importId: string): Promise<StockSheetPreview> {
-    const { etag, unchangedCount, changes, problems } = await this.review(ctx, importId);
-    return { importId, etag, unchangedCount, changes: changes.map(({ view }) => view), problems };
+    const { sheet, rows, rights } = await this.open(ctx, importId);
+    const review = await this.desk.run(ctx, (caller) => this.reviews.review(caller, rows, rights));
+    const { changes, problems, unchangedRows, keptLowQuantityCount } = review;
+    return {
+      importId,
+      etag: sheet.etag,
+      unchangedCount: unchangedRows.length,
+      keptLowQuantityCount,
+      changes: changes.map(({ view }) => view),
+      problems,
+    };
   }
 
   async confirm(
     ctx: RequestContext,
     importId: string,
-    { etag, seen: versions }: ConfirmStockSheetBody,
+    { etag, seen: versions, after }: ConfirmStockSheetBody,
   ): Promise<StockSheetResult> {
-    const { changes, problems, unchangedCount } = await this.review(ctx, importId, etag);
-    const rights = this.desk.sheetRightsOf(ctx);
-    const outcomes: SheetOutcome[] = [];
-    for (const rows of batchesOf(changes)) {
-      outcomes.push(...(await this.desk.run(ctx, (caller) => this.sheets.apply(caller, rows, { rights, versions }))));
-    }
-    const appliedCount = countOf(outcomes, 'applied');
-    await this.close(ctx, importId, appliedCount);
-    return {
-      appliedCount,
-      unchangedCount: unchangedCount + countOf(outcomes, 'unchanged'),
-      problems: [...problems, ...problemsIn(outcomes)].sort((one, other) => one.row - other.row),
-    };
+    const { rows, rights } = await this.open(ctx, importId, etag);
+    const review = await this.desk.run(ctx, (caller) => this.reviews.compare(caller, rows, rights));
+    const part = partOf(review, after);
+    const seen = { rights, versions };
+    const outcomes =
+      part.changes.length === 0
+        ? []
+        : await this.desk.run(ctx, (caller) => this.apply(caller, importId, part.changes, seen));
+    if (part.nextAfter === null) await this.files.discard(ownerOf(ctx), importId);
+    return resultOf(part, outcomes);
   }
 
-  private async review(ctx: RequestContext, importId: string, etag?: string): Promise<ReviewedSheet> {
+  private async apply(
+    caller: StockCaller,
+    sheetId: string,
+    changes: readonly NamedRow[],
+    seen: SeenStock,
+  ): Promise<readonly SheetOutcome[]> {
+    const outcomes = await this.sheets.apply(caller, changes, seen);
+    const rowCount = appliedIn(outcomes);
+    if (rowCount === 0) return outcomes;
+    await this.activity.recordSheet(caller, {
+      action: ACTIVITY_ACTIONS.STOCK_IMPORTED,
+      sheetId,
+      summary: `Stock sheet applied: ${String(rowCount)} rows`,
+      rowCount,
+    });
+    return outcomes;
+  }
+
+  private async open(ctx: RequestContext, importId: string, etag?: string): Promise<OpenSheet> {
     const rights = this.desk.sheetRightsOf(ctx);
     const sheet = await this.files.open(ownerOf(ctx), importId, etag);
-    const rows = sheetRowsOf(sheet, rights.seesPrices);
-    return { etag: sheet.etag, ...(await this.desk.run(ctx, (caller) => this.reviews.review(caller, rows, rights))) };
-  }
-
-  private async close(ctx: RequestContext, sheetId: string, rowCount: number): Promise<void> {
-    await this.desk.run(ctx, (caller) =>
-      this.activity.recordSheet(caller, {
-        action: ACTIVITY_ACTIONS.STOCK_IMPORTED,
-        sheetId,
-        summary: `Stock sheet applied: ${String(rowCount)} rows`,
-        rowCount,
-      }),
-    );
-    await this.files.discard(ownerOf(ctx), sheetId);
+    return { sheet, rows: sheetRowsOf(sheet, rights.seesPrices), rights };
   }
 }

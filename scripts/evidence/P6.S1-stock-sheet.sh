@@ -45,12 +45,12 @@ stock_import_api() {
   reset_limits
   begin "$out/api/import-upload.md" "POST /inventory/imports" "Where to PUT a stock sheet: a signed link into the private bucket. Every step needs \`inventory.stock.import\` and \`inventory.stock.view\`."
   begin "$out/api/import-preview.md" "POST /inventory/imports/:id/preview" "What a sheet would change, and the rows it leaves out. Writes nothing."
-  begin "$out/api/import-confirm.md" "POST /inventory/imports/:id/confirm" "Sets the counts, prices and low-stock levels the member saw in the preview. A row whose stock moved since is left alone."
+  begin "$out/api/import-confirm.md" "POST /inventory/imports/:id/confirm" "Sets the counts, prices and low-stock levels the member saw in the preview. A row whose stock moved since is left alone. One request applies up to 100 changes; while \`nextAfter\` is a number, the next one sends it as \`after\`."
   SHEET_TITLE='A sheet with one good row and one formula'
   send_sheet "$cap,,7,2,800" "$shirt,,=1+1,,"
   preview_sheet "One change, one row left out" \
-    'b.changes.length===1&&b.changes[0].next.quantity===7&&b.problems[0].problem==="quantity"'
-  confirm_sheet "Applied" 200 'b.appliedCount===1&&b.problems.length===1'
+    'b.changes.length===1&&b.changes[0].next.quantity===7&&b.problems[0].problem==="not-a-whole-number"'
+  confirm_sheet "Applied" 200 'b.appliedCount===1&&b.problems.length===1&&b.nextAfter===null'
   confirm_sheet "Confirmed again: the file is gone, 404" 404 'b.code==="inventory.sheet-not-found"'
   SHEET_TITLE='A sheet whose stock moves before it is confirmed'
   send_sheet "$cap,,20,,"

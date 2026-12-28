@@ -1,8 +1,9 @@
-import { INVENTORY_ERROR_CODES as C, IMPORT_MAX_BYTES } from '@cod/shared';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { INVENTORY_ERROR_CODES as C, IMPORT_MAX_BYTES, STOCK_SHEET_PART_MAX, type StockSheetResult } from '@cod/shared';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { SHEET_ACTIVITY_LOG, type SheetActivityLog } from '../../domain/ports/stock-sheet.port';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 import { seenIn, stockSheetKit } from './stock-sheet-kit';
@@ -15,6 +16,7 @@ const stock = stockApiKit(dispatching);
 const sheets = stockSheetKit(suite, dispatching);
 
 const HEADER = 'variant_id,sku,quantity,low_quantity,price';
+const LOCK_STOCK_SQL = 'SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE';
 const BOTH_KEYS = ['inventory.stock.view', 'inventory.stock.import', 'inventory.stock.export'] as const;
 
 describe('the stock sheet', { timeout: TEST_TIMEOUT_MS }, () => {
@@ -59,7 +61,7 @@ describe('the stock sheet', { timeout: TEST_TIMEOUT_MS }, () => {
     const result = await sheets.confirmed(importId, preview);
 
     expect(unwritten).toEqual(before);
-    expect(result).toEqual({ appliedCount: 2, unchangedCount: 0, problems: [] });
+    expect(result).toEqual({ appliedCount: 2, unchangedCount: 0, problems: [], requests: 1 });
     expect(await kit.levelOf(counted.variantId)).toMatchObject({ onHand: 3 });
     expect((await stock.journalOf(counted.variantId)).at(-1)).toMatchObject({
       ...{ reason: 'stock_count', direction: 'out', quantity: 2, unitCost: 950, previousUnitCost: 900 },
@@ -133,21 +135,78 @@ describe('the stock sheet', { timeout: TEST_TIMEOUT_MS }, () => {
     expect([appliedCount, problems.map(({ row, problem }) => [row, problem])]).toEqual([
       1,
       [
-        [3, 'quantity'],
+        [3, 'not-a-whole-number'],
         [4, 'quantity'],
         [5, 'not-found'],
       ],
     ]);
   });
 
-  it('counts more rows than one transaction holds', async () => {
-    const rows: string[] = [];
-    for (let index = 0; index < 101; index += 1) {
-      rows.push(`${(await stock.productOf(`Many ${String(index)}`)).variantId},,1,,`);
+  it('is applied a part at a time, and goes on after a part that failed as a whole', async () => {
+    const ids: string[] = [];
+    for (let index = 0; index <= STOCK_SHEET_PART_MAX; index += 1) {
+      ids.push((await stock.productOf(`Many ${String(index)}`)).variantId);
     }
-    const { importId } = await sheets.uploaded(HEADER, ...rows);
+    const last = ids.at(-1) ?? '';
+    const { importId, key } = await sheets.uploaded(HEADER, ...ids.map((id) => `${id},,1,,`));
+    const body = seenIn(await sheets.previewed(importId));
+    const log = vi.spyOn(suite.app.get<SheetActivityLog>(SHEET_ACTIVITY_LOG), 'recordSheet');
 
-    expect(await sheets.confirmed(importId, await sheets.previewed(importId))).toMatchObject({ appliedCount: 101 });
+    const first = (await sheets.askToConfirm(importId, body)).body as unknown as StockSheetResult;
+    log.mockRejectedValueOnce(new Error('the database went away'));
+    const failed = await sheets.askToConfirm(importId, { ...body, after: first.nextAfter });
+    const [afterFailure, kept] = [await stock.journalOf(last), await sheets.storage().head(key)];
+    const second = (await sheets.askToConfirm(importId, { ...body, after: first.nextAfter })).body;
+    log.mockRestore();
+
+    expect(first).toMatchObject({ appliedCount: STOCK_SHEET_PART_MAX, leftCount: 1, nextAfter: ids.length });
+    expect([failed.status, afterFailure, kept === null]).toEqual([500, [], false]);
+    expect(second).toMatchObject({ appliedCount: 1, leftCount: 0, nextAfter: null });
+    expect(await sheets.storage().head(key)).toBeNull();
+    expect((await stock.journalOf(last)).map(({ quantity }) => quantity)).toEqual([1]);
+  });
+
+  it('changes nothing for a member who sends no versions, or made-up ones', async () => {
+    const { variantId } = await countedNow('Forged');
+    const { importId, key } = await sheets.uploaded(HEADER, `${variantId},,8,,`);
+    const { etag } = await sheets.previewed(importId);
+
+    const omitted = await sheets.askToConfirm(importId, { etag });
+    const forged = await sheets.askToConfirm(importId, { etag, seen: { [variantId]: 'made-up' } });
+    await sheets.storage().write(key, new TextEncoder().encode(`${HEADER}\n${variantId},,8,,`), 'text/csv');
+    const again = (await sheets.previewed(importId)).etag;
+    const none = await sheets.askToConfirm(importId, { etag: again, seen: {} });
+
+    expect([omitted.status, omitted.body['code']]).toEqual([422, C.INVALID_INPUT]);
+    for (const { body } of [forged, none]) {
+      expect(body).toMatchObject({ appliedCount: 0, problems: [{ problem: 'stock-moved' }] });
+    }
+    expect(await kit.levelOf(variantId)).toMatchObject({ onHand: 5 });
+  });
+
+  it.each([
+    ['the dispatch', ['dispatch', 'sheet'], 3],
+    ['the sheet', ['sheet', 'dispatch'], 7],
+  ] as const)('and a dispatch of the same variant wait for each other, %s first', async (_case, turns, left) => {
+    const { variantId } = await kit.counted(`Sheet and dispatch, ${turns[0]} first`);
+    const order = await kit.ordered(variantId);
+    const { importId } = await sheets.uploaded(HEADER, `${variantId},,9,,`);
+    const body = seenIn(await sheets.previewed(importId));
+    const sides = {
+      dispatch: (): Promise<unknown> => kit.handed(order),
+      sheet: (): Promise<unknown> => sheets.askToConfirm(importId, body),
+    };
+
+    const finished = await kit.whileHeld(
+      LOCK_STOCK_SQL,
+      variantId,
+      turns.map((turn) => sides[turn]),
+    );
+    await kit.consume(order);
+
+    expect(finished.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: left, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
   });
 
   it('refuses a file that is too large, is no spreadsheet, or was never sent', async () => {

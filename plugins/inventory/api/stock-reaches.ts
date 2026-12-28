@@ -1,7 +1,8 @@
 import { asOperationContext, PlatformStoreLookup, storeActorOf, tenantOf } from '@cod/plugin-tenancy';
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
+import type { Permission, RequestContext } from '@vendure/core';
+import { EveryStoreNeededError, StoreStockForbiddenError } from '../domain/errors';
 import type { StockReach } from '../domain/ports/stock-reads.port';
 import { INVENTORY_KEYS as K } from './permissions';
 
@@ -19,7 +20,7 @@ export class StockReaches {
 
   async counting(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
     const reach = await this.reachOf(ctx);
-    if (named === undefined && !reach.isEveryStore) throw new ForbiddenError();
+    if (named === undefined && !reach.isEveryStore) throw new EveryStoreNeededError();
     return within(reach, named);
   }
 
@@ -37,6 +38,6 @@ export class StockReaches {
 }
 
 function within({ storeIds, pricedStoreIds }: MemberReach, named: readonly string[] | undefined): StockReach {
-  if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new ForbiddenError();
+  if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new StoreStockForbiddenError();
   return { storeIds: named === undefined ? storeIds : [...new Set(named)], pricedStoreIds };
 }

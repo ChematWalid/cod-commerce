@@ -13,7 +13,8 @@ stock_list_api() {
   step "$f" "Search by a part of the title" GET '/inventory?q=SHIRT' - 200 \
     "b.items.some((p)=>p.variants.some((v)=>v.variantId==='$shirt'))"
   step "$f" "A status it does not know: 422" GET '/inventory?status=plenty' - 422 'b.code==="inventory.invalid-input"'
-  step "$f" "A store of another business: 403, as for one that does not exist" GET "/inventory?storeIds=$second_store" - 403
+  step "$f" "A store of another business: 403, as for one that does not exist" GET "/inventory?storeIds=$second_store" - 403 \
+    'b.code==="inventory.store-stock-forbidden"'
   as_other_business
   step "$f" "Another business sees its own stock only" GET /inventory - 200 'b.items.length===0'
 }

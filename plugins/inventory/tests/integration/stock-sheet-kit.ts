@@ -10,7 +10,9 @@ import {
   IMPORT_CONTENT_TYPE_OF_FORMAT,
   type ImportFormat,
   INVENTORY_ROUTES as R,
+  seenStockKeyOf,
   type StockSheetPreview,
+  type StockSheetProblem,
   type StockSheetResult,
   type StockSheetUpload,
 } from '@cod/shared';
@@ -23,7 +25,7 @@ const READ_LIMITS = { maxRows: 5_000, deadlineAt: Number.MAX_SAFE_INTEGER, now: 
 
 export const seenIn = ({ etag, changes }: StockSheetPreview) => ({
   etag,
-  seen: Object.fromEntries(changes.map(({ variantId, version }) => [variantId, version])),
+  seen: Object.fromEntries(changes.map(({ variantId, version }) => [seenStockKeyOf({ variantId }), version])),
 });
 
 export function stockSheetKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {
@@ -55,8 +57,20 @@ export function stockSheetKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
   const askToPreview = (importId: string) => post(pathOf(R.previewImport, importId));
   const askToConfirm = (importId: string, body: unknown) => post(pathOf(R.confirmImport, importId), body);
   const previewed = async (importId: string) => answered(await askToPreview(importId)) as StockSheetPreview;
-  const confirmed = async (importId: string, preview: StockSheetPreview) =>
-    answered(await askToConfirm(importId, seenIn(preview))) as StockSheetResult;
+  const confirmed = async (importId: string, preview: StockSheetPreview) => {
+    const total = { appliedCount: 0, unchangedCount: 0, problems: [] as StockSheetProblem[], requests: 0 };
+    let after: number | null = 0;
+    while (after !== null) {
+      const body = { ...seenIn(preview), after };
+      const part = answered(await askToConfirm(importId, body)) as StockSheetResult;
+      total.appliedCount += part.appliedCount;
+      total.unchangedCount += part.unchangedCount;
+      total.problems.push(...part.problems);
+      total.requests += 1;
+      after = part.nextAfter;
+    }
+    return total;
+  };
 
   const askToExport = (query = ''): Promise<Response> => {
     const { port } = (suite.app.getHttpServer() as Server).address() as AddressInfo;

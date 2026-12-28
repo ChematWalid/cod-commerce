@@ -52,4 +52,4 @@ async function variantIdsOf(
 }
 
 const refusedPack = async (products: StockProducts, caller: StockCaller, { row, variant }: NamedRow) =>
-  refusedRow(row, variant, 'pack', await products.productsInPack(caller, variant.productId));
+  refusedRow(row, variant, 'pack', { products: await products.productsInPack(caller, variant.productId) });

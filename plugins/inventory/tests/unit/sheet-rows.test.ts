@@ -18,12 +18,21 @@ describe('the rows of a stock sheet', () => {
     const rows = sheetRowsOf(linesOf('Stock of December', 'Quantity, SKU ', '5,S-1'), true);
 
     expect(rows).toEqual([
-      { row: 3, variantId: '', sku: 'S-1', name: '', quantity: 5, lowQuantity: 'blank', price: 'blank' },
+      { row: 3, variantId: '', sku: 'S-1', name: '', quantity: 5, lowQuantity: 'absent', price: 'absent' },
     ]);
   });
 
   it.each([
     ['5.0', 5],
+    ['5.00', 5],
+    ['1000', 1_000],
+    ['1.000', 'invalid'],
+    ['2.000', 'invalid'],
+    ['2.500', 'invalid'],
+    ['1 000', 'invalid'],
+    ['1\u00a0000', 'invalid'],
+    ['٥', 'invalid'],
+    ['#REF!', 'invalid'],
     ['-3', -3],
     ['', 'blank'],
     ['=1+1', 'invalid'],
@@ -35,6 +44,12 @@ describe('the rows of a stock sheet', () => {
     ['five', 'invalid'],
   ])('read the quantity %j as %j', (text, quantity) => {
     expect(sheetRowsOf(linesOf(HEADER, `41,,,${text},,`), true)[0]?.quantity).toBe(quantity);
+  });
+
+  it('read 1,000 in one cell as no number, never as 1', () => {
+    const lines = [HEADER.split(','), ['41', '', '', '1,000', '', '']].map((cells, number) => ({ number, cells }));
+
+    expect(sheetRowsOf({ lines, isCut: false }, true)[0]?.quantity).toBe('invalid');
   });
 
   it('read a SKU our own export guarded as the SKU it was', () => {

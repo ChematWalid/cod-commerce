@@ -91,6 +91,22 @@ export class ShipmentOpenError extends DomainError {
   }
 }
 
+export class StoreStockForbiddenError extends DomainError {
+  readonly code = C.STORE_STOCK_FORBIDDEN;
+
+  constructor() {
+    super('A named store is none whose stock the member may see');
+  }
+}
+
+export class EveryStoreNeededError extends DomainError {
+  readonly code = C.EVERY_STORE_NEEDED;
+
+  constructor() {
+    super('Totals of the whole business need the stock of every store');
+  }
+}
+
 export class SheetNotFoundError extends DomainError {
   readonly code = C.SHEET_NOT_FOUND;
 

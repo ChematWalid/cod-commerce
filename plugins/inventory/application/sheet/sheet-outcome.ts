@@ -5,9 +5,10 @@ import {
   type StockSheetProblem,
   type StockSheetRow,
 } from '@cod/shared';
-import type { PackedProduct, ShipmentOpenError } from '../../domain/errors';
+import type { ShipmentOpenError } from '../../domain/errors';
 import type { StockVariant } from '../../domain/ports/stock-desk.port';
 import type { SheetRow } from '../../domain/sheet-rows';
+import type { SheetVerdict } from '../../domain/sheet-verdict';
 
 export interface NamedRow {
   readonly row: SheetRow;
@@ -32,11 +33,16 @@ export const refusedRow = (
   row: SheetRow,
   variant: StockVariant | undefined,
   problem: StockRowProblem,
-  products?: readonly PackedProduct[],
+  more: Pick<StockSheetProblem, 'column' | 'products'> = {},
 ): RefusedRow => ({
   kind: 'refused',
-  problem: { ...namedRowOf(row, variant), problem, ...(products === undefined ? {} : { products }) },
+  problem: { ...namedRowOf(row, variant), problem, ...more },
 });
+
+export const refusedByVerdict = (
+  { row, variant }: NamedRow,
+  { problem, column }: SheetVerdict & { readonly kind: 'refused' },
+): StockSheetProblem => refusedRow(row, variant, problem, column === undefined ? {} : { column }).problem;
 
 export function heldUp({ row, variant }: NamedRow, { code, shipment }: ShipmentOpenError): RefusedRow {
   const problem = code === INVENTORY_ERROR_CODES.ORDER_BEING_SENT ? 'order-being-sent' : 'shipment-unfinished';

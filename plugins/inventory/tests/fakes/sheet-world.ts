@@ -1,6 +1,7 @@
-import type { StockSheetProblem } from '@cod/shared';
-import { ApplySheetService, batchesOf } from '../../application/sheet/apply-sheet.service';
+import { seenStockKeyOf, type StockSheetProblem, type StockSheetResult } from '@cod/shared';
+import { ApplySheetService } from '../../application/sheet/apply-sheet.service';
 import { ReviewSheetService, type SheetReview } from '../../application/sheet/review-sheet.service';
+import { partOf, resultOf } from '../../application/sheet/sheet-part';
 import { sheetRowsOf } from '../../domain/sheet-rows';
 import type { SheetRights } from '../../domain/sheet-verdict';
 import { CALLER, StockWorld } from './stock-world';
@@ -20,16 +21,22 @@ export class SheetWorld extends StockWorld {
     return this.reviews.review(CALLER, sheetRowsOf(linesOf(...rows), rights.seesPrices), rights);
   }
 
-  async confirm(rows: readonly string[], seen: SheetReview, rights = EVERY_RIGHT) {
-    const versions = Object.fromEntries(seen.changes.map(({ view }) => [view.variantId, view.version]));
-    const review = await this.review(rows, rights);
-    const problems: StockSheetProblem[] = [...review.problems];
+  async confirmPart(rows: readonly string[], versions: Readonly<Record<string, string>>, after = 0) {
+    const compared = await this.reviews.compare(CALLER, sheetRowsOf(linesOf(...rows), true), EVERY_RIGHT);
+    const part = partOf(compared, after);
+    return resultOf(part, await this.sheets.apply(CALLER, part.changes, { rights: EVERY_RIGHT, versions }));
+  }
+
+  async confirm(rows: readonly string[], { changes }: SheetReview) {
+    const versions = Object.fromEntries(changes.map(({ view }) => [seenStockKeyOf(view), view.version]));
+    const problems: StockSheetProblem[] = [];
     let appliedCount = 0;
-    for (const batch of batchesOf(review.changes)) {
-      for (const outcome of await this.sheets.apply(CALLER, batch, { rights, versions })) {
-        if (outcome.kind === 'applied') appliedCount += 1;
-        if (outcome.kind === 'refused') problems.push(outcome.problem);
-      }
+    let after: number | null = 0;
+    while (after !== null) {
+      const result: StockSheetResult = await this.confirmPart(rows, versions, after);
+      appliedCount += result.appliedCount;
+      problems.push(...result.problems);
+      after = result.nextAfter;
     }
     return { appliedCount, problems: problems.map(({ row, problem }) => [row, problem]) };
   }
