@@ -1,4 +1,4 @@
-import { netPerPlace, type PlaceUnits, reroutedIn, type UnitsAtPlace } from './locations/placed-units';
+import { netPerPlace, type PlaceUnits, type Rerouted, reroutedIn, type UnitsAtPlace } from './locations/placed-units';
 
 export interface GoodsMove {
   readonly variantId: string;
@@ -55,15 +55,12 @@ const settledOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
 export const placesAfter = (moves: readonly GoodsMove[]): PlaceUnits =>
   netPerPlace(settledOf(moves).flatMap(({ places }) => places));
 
-/** By the location that got units back, the closed one they had left from. */
-export function closedOriginsOf(moves: readonly GoodsMove[]): ReadonlyMap<string, string> {
-  const cancelled = moves.filter(({ fulfilmentState }) => fulfilmentState === 'Cancelled');
-  const fulfilmentIds = [...new Set(cancelled.map(({ fulfilmentId }) => fulfilmentId))];
-  const rerouted = fulfilmentIds.flatMap((id) => {
-    const ofFulfilment = cancelled.filter(({ fulfilmentId }) => fulfilmentId === id);
-    return reroutedIn(netPerPlace(ofFulfilment.flatMap(({ places }) => places))) ?? [];
-  });
-  return new Map(rerouted.map(({ closedId, locationId }) => [locationId, closedId]));
+export function lastRerouted(movesOldestFirst: readonly GoodsMove[]): Rerouted | null {
+  const lastBack = settledOf(movesOldestFirst)
+    .filter(({ units }) => units < 0)
+    .at(-1);
+  const ofFulfilment = movesOldestFirst.filter(({ fulfilmentId }) => fulfilmentId === lastBack?.fulfilmentId);
+  return reroutedIn(netPerPlace(ofFulfilment.flatMap(({ places }) => places)));
 }
 
 export function goodsOutAfter(

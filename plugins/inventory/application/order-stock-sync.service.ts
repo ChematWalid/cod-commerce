@@ -1,13 +1,13 @@
 import { inOrderLockOrder, type TenantScope } from '@cod/shared';
 import {
-  closedOriginsOf,
   type DispatchedParcel,
   type GoodsMove,
   type GoodsOut,
   goodsOutAfter,
+  lastRerouted,
   placesAfter,
 } from '../domain/goods-out';
-import { changesBetween, type PlaceUnits } from '../domain/locations/placed-units';
+import { changesBetween, type PlaceUnits, type Rerouted } from '../domain/locations/placed-units';
 import { type Loss, lossOf, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
 import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
 import type {
@@ -57,7 +57,7 @@ interface FollowedGoods {
 interface PlacedGoods {
   readonly told: PlaceUnits;
   readonly now: PlaceUnits;
-  readonly closedOrigins: ReadonlyMap<string, string>;
+  readonly rerouted: Rerouted | null;
 }
 
 const wasNeverOut = ({ outQty, journalledNet, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
@@ -106,7 +106,7 @@ export class OrderStockSync {
       const placed = {
         told: told.get(variantId) ?? new Map<string, number>(),
         now: placesAfter(ofVariant),
-        closedOrigins: closedOriginsOf(ofVariant),
+        rerouted: lastRerouted(ofVariant),
       };
       if (before === undefined && wasNeverOut(after) && placed.now.size === 0) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
@@ -136,11 +136,11 @@ export class OrderStockSync {
     scope: TenantScope,
     order: StockedOrder,
     goods: FollowedGoods,
-    { told, now, closedOrigins }: PlacedGoods,
+    { told, now, rerouted }: PlacedGoods,
   ): Promise<void> {
     for (const { locationId, units: left } of changesBetween(told, now)) {
-      const closedLocationId = left < 0 ? closedOrigins.get(locationId) : undefined;
-      const at = { locationId, ...(closedLocationId === undefined ? {} : { closedLocationId }) };
+      const isRerouted = left < 0 && rerouted?.locationId === locationId;
+      const at = { locationId, ...(isRerouted ? { closedLocationId: rerouted.closedId } : {}) };
       await this.recordLeft(scope, order, goods, left, at);
       await this.ports.places.save(scope, order, goods.item.variantId, {
         locationId,

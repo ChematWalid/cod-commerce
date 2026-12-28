@@ -33,6 +33,30 @@ describe('stock following an order from its locations', () => {
     ]);
   });
 
+  it('names the closed location of the units that come back now, not of an earlier trip', async () => {
+    const world = new OrderWorld();
+    const [first, second] = [{ fulfilmentId: '31' }, { fulfilmentId: '32' }];
+    const firstTrip = [left({ ...first, fulfilmentState: 'Cancelled', ...at('8', 2) }), taken('5', first)];
+    const steps = [
+      [left({ ...first, ...at('8', 2) })],
+      firstTrip,
+      [...firstTrip, left({ ...second, ...at('5', 2) })],
+      [...firstTrip, left({ ...second, fulfilmentState: 'Cancelled', ...at('5', 2) }), taken('5', second)],
+    ];
+
+    for (const moves of steps) {
+      world.moves = moves;
+      await world.hear();
+    }
+
+    expect(told(world)).toEqual([
+      ['order_dispatched', 2, '8', undefined],
+      ['dispatch_cancelled', 2, '5', '8'],
+      ['order_dispatched', 2, '5', undefined],
+      ['dispatch_cancelled', 2, '5', undefined],
+    ]);
+  });
+
   it('tells both places when the units are taken back and sent from elsewhere before anybody heard', async () => {
     const world = new OrderWorld();
     world.moves = [left(at('8', 2))];
