@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addedUnitsOf,
   editedCartOf,
   itemsOf,
   lineChangesOf,
@@ -9,8 +10,8 @@ import {
   stockChangeOf,
   storedCartOf,
   targetLinesOf,
+  touchedVariantsOf,
 } from '../../domain/edit/cart';
-import { addedUnitsOf, touchedVariantsOf } from '../../infrastructure/edit/edit-stock-units';
 import { anItem, aQuoteLine, BUYER } from '../fakes/edit-fakes';
 
 const cart = (variantId: string, quantity: number) => ({

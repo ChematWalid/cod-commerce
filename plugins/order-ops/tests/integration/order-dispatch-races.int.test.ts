@@ -4,7 +4,12 @@ import type { StoreFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { untilOneWaitsOnALock, whileCountingStarts } from '../../../order-intake/tests/integration/deadlock-kit';
+import {
+  COUNTING_QUEUE,
+  ORDER_QUEUE,
+  untilOneWaitsOnALock,
+  whileCountingStarts,
+} from '../../../order-intake/tests/integration/deadlock-kit';
 import { aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
@@ -139,68 +144,69 @@ describe('orders of an uncounted variant (D6102)', () => {
     return order;
   };
 
-  const lockWithoutWaiting = async (
-    variantId: string,
-    strength: 'SHARE' | 'UPDATE',
-  ): Promise<'granted' | 'refused'> => {
-    const LOCK_NOT_AVAILABLE = '55P03';
-    const asking = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-    await asking.connect();
-    await asking.startTransaction();
-    try {
-      await asking.query(`SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR ${strength} NOWAIT`, [
-        variantId,
-      ]);
-      return 'granted';
-    } catch (error: unknown) {
-      if ((error as { code?: string }).code !== LOCK_NOT_AVAILABLE) throw error;
-      return 'refused';
-    } finally {
-      await asking.rollbackTransaction();
-      await asking.release();
-    }
+  const startCounting = async (variantId: string, onStart: () => void): Promise<void> => {
+    const caller = await dispatch.ownerContext(a());
+    await suite.app.get(TransactionalConnection).withTransaction(caller, async (ctx) => {
+      await suite.app.get(StockRowLocks).lockForCounting(ctx, [variantId]);
+      onStart();
+    });
   };
 
-  it('go out side by side while the start of counting has to wait for them', async () => {
+  it('go out side by side while the start of counting waits for them', async () => {
     const variantId = await anUncountedVariant('Hot and uncounted');
     const first = await confirmedOrderOf(variantId, 1);
     const second = await confirmedOrderOf(variantId, 1);
-    const meanwhile: unknown[] = [];
+    const steps: string[] = [];
+    let counting: Promise<void> = Promise.resolve();
 
-    const opening = await dispatch.openPaused(a(), first, async () => {
-      meanwhile.push(await lockWithoutWaiting(variantId, 'SHARE'));
-      meanwhile.push(await lockWithoutWaiting(variantId, 'UPDATE'));
-      if (meanwhile[0] === 'granted') meanwhile.push((await dispatch.open(a(), second)).kind);
+    await dispatch.openPaused(a(), first, async () => {
+      steps.push(`second ${(await dispatch.open(a(), second)).kind}`);
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('first commits');
     });
+    await counting;
 
-    expect(opening.kind).toBe('opened');
-    expect(meanwhile).toEqual(['granted', 'refused', 'opened']);
+    expect(steps).toEqual(['second opened', 'first commits', 'counting']);
   });
 
   it('keep the start of counting waiting even when the variant had no stock row', async () => {
     const variantId = await anUncountedVariant('Without a stock row');
     const order = await confirmedOrderOf(variantId, 1);
     await kit.http().sql('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
-    const caller = await dispatch.ownerContext(a());
-    let countingStarted = false;
-    let startedBeforeCommit = true;
+    const steps: string[] = [];
     let counting: Promise<void> = Promise.resolve();
 
-    const opening = await dispatch.openPaused(a(), order, async () => {
-      counting = suite.app.get(TransactionalConnection).withTransaction(caller, async (ctx) => {
-        await suite.app.get(StockRowLocks).lockForCounting(ctx, [variantId]);
-        countingStarted = true;
-      });
-      await untilOneWaitsOnALock(suite.app, STOCK_ROW);
-      startedBeforeCommit = countingStarted;
+    await dispatch.openPaused(a(), order, async () => {
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('order commits');
     });
     await counting;
 
-    expect(opening.kind).toBe('opened');
-    expect([startedBeforeCommit, countingStarted]).toEqual([false, true]);
+    expect(steps).toEqual(['order commits', 'counting']);
     expect(await kit.http().sql('SELECT 1 FROM stock_level WHERE "productVariantId" = $1', [variantId])).toHaveLength(
       1,
     );
+  });
+
+  it('that arrive after a waiting count are served after it', async () => {
+    const variantId = await anUncountedVariant('Hot and soon counted');
+    const early = await confirmedOrderOf(variantId, 1);
+    const late = await confirmedOrderOf(variantId, 1);
+    const served: string[] = [];
+    let waiting: Promise<unknown> = Promise.resolve();
+
+    await dispatch.openPaused(a(), early, async () => {
+      const counting = startCounting(variantId, () => served.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      const ordering = dispatch.open(a(), late).then(() => served.push('late order'));
+      await untilOneWaitsOnALock(suite.app, ORDER_QUEUE);
+      waiting = Promise.all([counting, ordering]);
+    });
+    await waiting;
+
+    expect(served).toEqual(['counting', 'late order']);
   });
 
   it('are checked against the count they waited for', async () => {

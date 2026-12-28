@@ -161,3 +161,13 @@ const identityOf = ({ variantId, giftOfferId, addonOfferId, parentVariantId }: L
  */
 export const stockChangeOf = (change: LineChange, allocated: number): LineChange =>
   change.to >= change.from ? change : { ...change, from: change.to + Math.min(change.from - change.to, allocated) };
+
+export const touchedVariantsOf = (changes: readonly LineChange[]): string[] => [
+  ...new Set(changes.map(({ variantId }) => variantId)),
+];
+
+export function addedUnitsOf(changes: readonly LineChange[]): ReadonlyMap<string, number> {
+  const net = new Map<string, number>();
+  for (const { variantId, from, to } of changes) net.set(variantId, (net.get(variantId) ?? 0) + to - from);
+  return new Map([...net].filter(([, units]) => units > 0));
+}

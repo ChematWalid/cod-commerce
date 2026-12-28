@@ -15,18 +15,19 @@ import {
 } from '@vendure/core';
 import type { LockedOrder, OrderEditor, OrderLinesEdit } from '../../application/edit/ports';
 import {
+  addedUnitsOf,
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
   lineKeyOf,
   stockChangeOf,
   type TargetLine,
+  touchedVariantsOf,
 } from '../../domain/edit/cart';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
-import { addedUnitsOf, touchedVariantsOf } from './edit-stock-units';
 import { allocatedUnitsOf, lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
 
 /** Payment states that hold no money claim: the order's one COD payment is any other. */

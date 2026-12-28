@@ -139,9 +139,11 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
   '**/plugins/order-intake/infrastructure/tenant-intake-transaction.adapter.ts',
-  // Vendure's `stock_level` rows of one order's variants, locked `FOR SHARE` and added at zero when missing, which
-  // Vendure has no call for, and those variants read again under the locks (D6102); all in the caller's transaction.
+  // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
+  // start of counting finds none (D6102); all in the caller's transaction.
   '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
+  // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
+  '**/plugins/inventory/infrastructure/vendure-shelf.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',

@@ -2,7 +2,11 @@ import type { INestApplication } from '@nestjs/common';
 import { StockLevel, StockLevelService, TransactionalConnection } from '@vendure/core';
 import type { QueryRunner } from 'typeorm';
 import { vi } from 'vitest';
+import { JOIN_AS_COUNTING_SQL } from '../../infrastructure/vendure/stock-row-locks';
 import { sql } from './order-intake-http-kit';
+
+export const ORDER_QUEUE = 'pg_advisory_xact_lock_shared(6102';
+export const COUNTING_QUEUE = 'pg_advisory_xact_lock(6102';
 
 /** How long a test waits for a request to block on a row lock, in {@link LOCK_WAIT_STEP_MS} steps: 10 s. */
 const LOCK_WAIT_STEPS = 200;
@@ -38,9 +42,9 @@ export async function whileCountingStarts<T>(
   await counting.connect();
   await counting.startTransaction();
   try {
-    await counting.query('SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE', [variantId]);
+    await counting.query(JOIN_AS_COUNTING_SQL, [variantId]);
     const answering = request();
-    await untilSessionsWaitOnALock(app, 'stock_level', waitingSessions);
+    await untilSessionsWaitOnALock(app, ORDER_QUEUE, waitingSessions);
     await counting.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
     await counting.query('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [
       variantId,

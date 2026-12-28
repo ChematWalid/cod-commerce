@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Logger, ProductVariantService, RequestContextService, TransactionalConnection } from '@vendure/core';
+import { Logger } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { quoteHashOf } from '../../domain/intake-request';
-import { StockRowLocks } from '../../infrastructure/vendure/stock-row-locks';
 import { ValkeyReplayGuard } from '../../infrastructure/valkey-replay-guard';
 import {
   accepted,
@@ -226,7 +225,8 @@ describe('a checkout that meets the start of counting (D6102)', () => {
     expect(await levelOf(variantId)).toEqual([{ onHand: 0, allocated: 0 }]);
   });
 
-  it('places both of two checkouts that waited for the same count, each holding its unit', async () => {
+  it('places both of two checkouts that waited for the same count, with no deadlock', async () => {
+    const warn = vi.spyOn(Logger, 'warn');
     const variantId = await anUncountedVariant('Counted to five');
     const checkouts = [await checkoutOf(variantId, '0555999332'), await checkoutOf(variantId, '0555999333')];
 
@@ -236,37 +236,7 @@ describe('a checkout that meets the start of counting (D6102)', () => {
 
     expect(answers.map(({ status }) => status)).toEqual([201, 201]);
     expect(await levelOf(variantId)).toEqual([{ onHand: 5, allocated: 2 }]);
-  });
-
-  it('never deadlocks two orders that both share the row when counting has started', async () => {
-    const variantId = await anUncountedVariant('Shared by two');
-    const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
-    const variants = suite.app.get(ProductVariantService);
-    const saleableOf = variants.getSaleableStockLevel.bind(variants);
-    let sharing = 0;
-    let bothShare = (): void => undefined;
-    const untilBothShare = new Promise<void>((resolve) => (bothShare = resolve));
-    const spy = vi.spyOn(variants, 'getSaleableStockLevel').mockImplementation(async (...asked) => {
-      const tracking: string = asked[1].trackInventory;
-      if (tracking === 'TRUE') {
-        sharing += 1;
-        if (sharing === 2) bothShare();
-        await untilBothShare;
-      }
-      return saleableOf(...asked);
-    });
-    const lockAsOrder = () =>
-      suite.app
-        .get(TransactionalConnection)
-        .withTransaction(ctx, (tx) => suite.app.get(StockRowLocks).lockForOrder(tx, [variantId]));
-
-    const locked = await whileCountingStarts(suite.app, { variantId, onHand: 5, waitingSessions: 2 }, () =>
-      Promise.allSettled([lockAsOrder(), lockAsOrder()]),
-    ).finally(() => {
-      spy.mockRestore();
-    });
-
-    expect(sharing).toBe(2);
-    expect(locked.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(conflictLinesOf(warn)).toEqual([]);
+    warn.mockRestore();
   });
 });

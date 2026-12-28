@@ -4,6 +4,7 @@ import {
   type ID,
   type Order,
   type OrderLine,
+  type ProductVariant,
   type RequestContext,
   StockLevelService,
   StockMovementService,
@@ -28,7 +29,7 @@ export class OrderStockHold {
     private readonly stockLevels: StockLevelService,
   ) {}
 
-  lock(ctx: RequestContext, order: Order): Promise<void> {
+  lock(ctx: RequestContext, order: Order): Promise<ReadonlyMap<string, ProductVariant>> {
     return this.saleable.lockStockOf(ctx, order);
   }
 
@@ -38,9 +39,9 @@ export class OrderStockHold {
     isAtCarrier: boolean,
     sell: () => Promise<T>,
   ): Promise<T | 'stockShort'> {
-    await this.lock(ctx, order);
+    const variants = await this.lock(ctx, order);
     const unheld = await this.unheldLinesOf(ctx, order);
-    const shortages = await this.saleable.shortagesOf(ctx, order, { lines: unheld });
+    const shortages = await this.saleable.shortagesOf(ctx, { order, unheld: { lines: unheld }, variants });
     const mayOversell = isAtCarrier || shortages.every(({ takesOrdersWhenOut }) => takesOrdersWhenOut);
     if (!mayOversell) return 'stockShort';
     const loans = await this.loansFor(ctx, shortages);

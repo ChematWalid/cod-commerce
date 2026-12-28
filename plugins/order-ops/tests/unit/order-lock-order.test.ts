@@ -1,5 +1,5 @@
 import { Allocation, ProductVariant } from '@vendure/core';
-import { SaleableStockCheck, StockRowLocks } from '@cod/plugin-order-intake';
+import { SaleableStockCheck, StockRowLocks, VariantStockRules } from '@cod/plugin-order-intake';
 import { ORDER_LOCK_ORDER, type OrderEditPreview, type OrderLock, toBusinessId } from '@cod/shared';
 import type { OrderState, RequestContext } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
@@ -101,15 +101,14 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
     select: () => query,
     setLock: () => query,
     where: () => query,
-    orderBy: () => query,
     getOne: take('orderRows'),
-    getMany: take('stock'),
   };
   const connection = {
     getRepository: (_ctx: unknown, entity: unknown) => ({
       createQueryBuilder: () => query,
       query: take('stock'),
-      find: () => Promise.resolve(entity === ProductVariant ? [{ id: 3 }, { id: 20 }] : []),
+      findOne: ({ where }: { where: { id: string } }) =>
+        Promise.resolve(entity === ProductVariant ? { id: Number(where.id), trackInventory: 'TRUE' } : null),
       sum: () => allocated(entity),
     }),
   };
@@ -120,12 +119,13 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
     },
   };
   const variants = { getSaleableStockLevel: () => Promise.resolve(100) };
+  const rules = new VariantStockRules({} as never);
   const transitions = new OrderOpsTransitions(
     { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
     new SaleableStockCheck(
-      new StockRowLocks(connection as never, stockLevels as never, variants as never),
-      stockLevels as never,
+      new StockRowLocks(connection as never, stockLevels as never, rules),
       variants as never,
+      rules,
     ),
     { getOrderFulfillments: () => Promise.resolve([]) } as never,
     {
@@ -237,7 +237,7 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
       const { stockIds } = await moveRun(from, to);
 
       // Assert
-      expect([...new Set(stockIds.flat())]).toEqual(['3', '20']);
+      expect(stockIds).toEqual([['3'], ['20']]);
     },
   );
 });

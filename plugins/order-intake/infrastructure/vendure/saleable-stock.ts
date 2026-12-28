@@ -1,15 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import {
-  type ID,
-  type ProductVariant,
-  ProductVariantService,
-  type RequestContext,
-  StockLevelService,
-} from '@vendure/core';
+import { type ID, type ProductVariant, ProductVariantService, type RequestContext } from '@vendure/core';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
 import { type OrderUnits, stockUnitsOf } from '../../domain/stock-units';
 import { StockRowLocks } from './stock-row-locks';
+import { VariantStockRules } from './variant-stock-rules';
 
 export interface StockShortage {
   readonly variantId: ID;
@@ -17,9 +12,23 @@ export interface StockShortage {
   readonly takesOrdersWhenOut: boolean;
 }
 
+interface SaleToCheck {
+  readonly order: OrderUnits;
+  readonly unheld: OrderUnits;
+  readonly variants: ReadonlyMap<string, ProductVariant>;
+}
+
 interface VariantDemand {
   readonly variant: ProductVariant;
   readonly quantity: number;
+}
+
+function demandOf(order: OrderUnits, variants: ReadonlyMap<string, ProductVariant>): VariantDemand[] {
+  return [...stockUnitsOf(order)].map(([variantId, quantity]) => {
+    const variant = variants.get(variantId);
+    if (variant === undefined) throw new Error(`variant ${variantId} of the order is gone`);
+    return { variant, quantity };
+  });
 }
 
 /** Checks an order's units against the stock, whose rows it locks until the caller's transaction ends. */
@@ -27,8 +36,8 @@ interface VariantDemand {
 export class SaleableStockCheck {
   constructor(
     private readonly rows: StockRowLocks,
-    private readonly stockLevels: StockLevelService,
     private readonly variants: ProductVariantService,
+    private readonly rules: VariantStockRules,
   ) {}
 
   async assertStillSaleable(ctx: RequestContext, order: OrderUnits): Promise<void> {
@@ -40,32 +49,25 @@ export class SaleableStockCheck {
     return (await this.firstShortfall(ctx, order)) === null;
   }
 
-  async shortagesOf(ctx: RequestContext, order: OrderUnits, unheld: OrderUnits): Promise<StockShortage[]> {
-    const demand = await this.lockedDemandOf(ctx, order);
+  async shortagesOf(ctx: RequestContext, { order, unheld, variants }: SaleToCheck): Promise<StockShortage[]> {
     const unheldUnits = stockUnitsOf(unheld);
     const shortages: StockShortage[] = [];
-    for (const { variant, quantity } of demand) {
+    for (const { variant, quantity } of demandOf(order, variants)) {
       const missingFromShelf = quantity - (await this.variants.getFulfillableStockLevel(ctx, variant));
       const missingFromFree = await this.missingFromFree(ctx, variant, unheldUnits.get(String(variant.id)) ?? 0);
       const units = Math.max(missingFromShelf, missingFromFree);
       if (units <= 0) continue;
-      shortages.push({ variantId: variant.id, units, takesOrdersWhenOut: await this.takesOrdersWhenOut(ctx, variant) });
+      shortages.push({
+        variantId: variant.id,
+        units,
+        takesOrdersWhenOut: await this.rules.takesOrdersWhenOut(ctx, variant),
+      });
     }
     return shortages;
   }
 
-  async lockStockOf(ctx: RequestContext, order: OrderUnits): Promise<void> {
-    await this.rows.lockForOrder(ctx, stockUnitsOf(order).keys());
-  }
-
-  private async lockedDemandOf(ctx: RequestContext, order: OrderUnits): Promise<VariantDemand[]> {
-    const units = stockUnitsOf(order);
-    const variants = await this.rows.lockForOrder(ctx, units.keys());
-    return [...units].map(([variantId, quantity]) => {
-      const variant = variants.get(variantId);
-      if (variant === undefined) throw new Error(`variant ${variantId} of the order is gone`);
-      return { variant, quantity };
-    });
+  lockStockOf(ctx: RequestContext, order: OrderUnits): Promise<ReadonlyMap<string, ProductVariant>> {
+    return this.rows.lockForOrder(ctx, stockUnitsOf(order).keys());
   }
 
   private async missingFromFree(ctx: RequestContext, variant: ProductVariant, unheldUnits: number): Promise<number> {
@@ -73,15 +75,8 @@ export class SaleableStockCheck {
     return unheldUnits - (await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true }));
   }
 
-  private async takesOrdersWhenOut(ctx: RequestContext, variant: ProductVariant): Promise<boolean> {
-    const { stockOnHand, stockAllocated } = await this.stockLevels.getAvailableStock(ctx, variant.id);
-    const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
-    return saleable > stockOnHand - stockAllocated;
-  }
-
   private async firstShortfall(ctx: RequestContext, order: OrderUnits): Promise<string | null> {
-    const demand = await this.lockedDemandOf(ctx, order);
-    for (const { variant, quantity } of demand) {
+    for (const { variant, quantity } of demandOf(order, await this.lockStockOf(ctx, order))) {
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (quantity > saleable) return `variant ${String(variant.id)} has ${String(saleable)} left`;
     }

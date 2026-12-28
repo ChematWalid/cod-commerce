@@ -1,9 +1,10 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
-import { ItemsAlreadyFulfilledError, OrderService } from '@vendure/core';
+import { ItemsAlreadyFulfilledError, OrderService, ProductVariantService } from '@vendure/core';
+import gql from 'graphql-tag';
 import { describe, expect, it, vi } from 'vitest';
 import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
-import { aTrackedVariant, aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, aVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit } from './order-edit-kit';
@@ -204,6 +205,33 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     expect(await kit.stockOf(taking)).toEqual({ onHand: -2, allocated: 1 });
   });
 
+  const shownToOthers = async (variantId: string) => {
+    const { adminClient } = suite.environment;
+    await adminClient.asSuperAdmin();
+    const { productVariants } = await adminClient.query<{ productVariants: { items: unknown[] } }>(
+      gql`
+        query ListedStock($id: String!) {
+          productVariants(options: { filter: { id: { eq: $id } } }) {
+            items {
+              stockOnHand
+              stockAllocated
+            }
+          }
+        }
+      `,
+      { id: variantId },
+    );
+    const shopper = await storeContext(suite.app, store());
+    const variants = suite.app.get(ProductVariantService);
+    const variant = await variants.findOne(shopper, variantId);
+    if (variant === undefined) throw new Error(`variant ${variantId} is not on sale`);
+    return {
+      level: await kit.stockOf(variantId),
+      list: productVariants.items,
+      storefront: await variants.getDisplayStockLevel(shopper, variant),
+    };
+  };
+
   it('leaves no lent unit behind when Vendure refuses the sale', async () => {
     const { variantId, capped } = await cappedBesideRival('Refused shawl');
     const before = { stock: await kit.stockOf(variantId), moves: await dispatch.movementsOf(capped.orderId) };
@@ -226,20 +254,25 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     await recount(variantId, -2);
     await dispatch.undispatch(a(), { ...order, fulfilmentId, actor: { actorKind: 'staff' } });
     await recount(variantId, 2);
-    const before = await kit.stockOf(variantId);
-    let seenMeanwhile: unknown;
+    const shownBefore = await shownToOthers(variantId);
+    let shownMeanwhile: unknown;
     let buying: Promise<PromiseSettledResult<unknown>[]> = Promise.resolve([]);
-
-    const opening = await dispatch.openPaused(a(), { ...order, trackingNumber: 'YAL-657' }, async () => {
-      seenMeanwhile = await kit.stockOf(variantId);
+    const orders = suite.app.get(OrderService);
+    const create = orders.createFulfillment.bind(orders);
+    const selling = vi.spyOn(orders, 'createFulfillment').mockImplementationOnce(async (...sale) => {
+      shownMeanwhile = await shownToOthers(variantId);
       buying = Promise.allSettled([orderProcessKit(suite).place(store(), variantId, 1)]);
       await untilOneWaitsOnALock(suite.app, 'stock_level');
+      return create(...sale);
     });
-    const [bought] = await buying;
 
-    expect(before).toEqual({ onHand: 2, allocated: 1 });
+    const opening = await dispatch.open(a(), { ...order, trackingNumber: 'YAL-657' });
+    const [bought] = await buying;
+    selling.mockRestore();
+
+    expect(shownBefore).toMatchObject({ level: { onHand: 2, allocated: 1 }, list: [{ stockOnHand: 2 }] });
     expect(opening).toMatchObject({ kind: 'opened' });
-    expect(seenMeanwhile).toEqual(before);
+    expect(shownMeanwhile).toEqual(shownBefore);
     expect(bought).toMatchObject({
       status: 'rejected',
       reason: { message: expect.stringContaining('placement answered 409') as string },
@@ -247,14 +280,16 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     expect(await kit.stockOf(variantId)).toEqual({ onHand: -1, allocated: 0 });
   });
 
-  it('never refuses a variant whose stock is not counted', async () => {
-    // Arrange
-    const order = await confirmedOf(await aVariant(suite.app, store(), 'Made to order', 900), 2);
+  it('never refuses a variant whose stock is not counted, nor changes its level', async () => {
+    const variantId = await aVariant(suite.app, store(), 'Made to order', 900);
+    const order = await confirmedOf(variantId, 2);
+    const levelsOf = () => kit.http().sql('SELECT * FROM stock_level WHERE "productVariantId" = $1', [variantId]);
+    const before = await levelsOf();
 
-    // Act
     const opening = await dispatch.open(a(), order);
 
-    // Assert
     expect(opening).toMatchObject({ kind: 'opened' });
+    expect(before).toHaveLength(1);
+    expect(await levelsOf()).toEqual(before);
   });
 });
