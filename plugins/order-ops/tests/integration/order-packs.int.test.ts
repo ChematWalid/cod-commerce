@@ -95,13 +95,13 @@ describe('packs in an order made or edited in the dashboard', () => {
     const forged = await kit.edit(order.codOrderId, await kit.bodyOf(order.codOrderId, linesOf(other), accepted));
 
     // Assert
-    for (const answer of refused) {
-      expect(answer.status).toBe(422);
-      expect(fieldsOf(answer)).toMatchObject({
+    expect(refused.map(({ status }) => status)).toEqual([422, 422]);
+    expect(refused.map(fieldsOf)).toMatchObject(
+      [1, 0].map((line) => ({
         code: C.PACK_REFUSED,
-        lineProblems: [{ variantId: pack, reason: 'pack-changed', line: 0 }],
-      });
-    }
+        lineProblems: [{ variantId: pack, reason: 'pack-changed', line }],
+      })),
+    );
     expect(forged.status).toBe(400);
     expect(await kit.rowOf(order.codOrderId)).toEqual(before);
   });

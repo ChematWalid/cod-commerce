@@ -7,7 +7,7 @@ import type {
   TenantScope,
 } from '@cod/shared';
 import type { EditItem, NewEditItem, RecordedPack, SoldLine } from '../../domain/edit/cart';
-import type { EditBuyer } from '../../domain/edit/edit-diff';
+import type { EditBuyer } from '../../domain/edit/buyer';
 import type { OrderKey } from '../../domain/ports/order-detail.port';
 
 /** One offer an order holds, with the code that activated it (D2445): the source of its usage on every re-price. */

@@ -13,7 +13,7 @@ import {
   type VariantQuantity,
   withContentsOf,
 } from '@cod/shared';
-import type { EditBuyer } from './edit-diff';
+import type { EditBuyer } from './buyer';
 
 /** One line of an order's read model as an edit rebuilds and rewrites it (#353): whole DZD, ids as decimal text. */
 export interface EditItem {
@@ -108,7 +108,7 @@ export function problemsAsSentOf(
 ): LineProblem[] {
   const sentKeys = sent.map((line) => cartLineKeyOf(cartLineOf(line)));
   return problems.map(({ line, ...problem }) => {
-    const refused = line === undefined ? undefined : priced[line];
+    const refused = typeof line === 'number' ? priced[line] : undefined;
     const sentLine = refused === undefined ? -1 : sentKeys.indexOf(cartLineKeyOf(refused));
     return sentLine === -1 ? problem : { ...problem, line: sentLine };
   });

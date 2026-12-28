@@ -16,6 +16,6 @@ describe('the problems of an edited cart', () => {
 
   it('name no line when the edit sent none, or when the problem is about none', () => {
     expect(problemsAsSentOf([{ ...problem, line: 0 }], edited, undefined)).toEqual([problem]);
-    expect(problemsAsSentOf([problem], edited, sent)).toEqual([problem]);
+    expect(problemsAsSentOf([problem, { ...problem, line: null }], edited, sent)).toEqual([problem, problem]);
   });
 });

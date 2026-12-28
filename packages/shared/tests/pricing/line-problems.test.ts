@@ -22,6 +22,7 @@ describe('the line problems of a public quote', () => {
     const problems = [
       { variantId: '90', reason: 'choice-needed', line: 0 },
       { variantId: '90', reason: 'pack-changed', line: 2 },
+      { variantId: '7', reason: 'not-available', line: null },
     ];
     expect(read(problems)).toEqual(problems);
   });

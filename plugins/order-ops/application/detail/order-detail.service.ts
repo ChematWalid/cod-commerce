@@ -12,7 +12,7 @@ import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '..
 import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
 import type { EditItem } from '../../domain/edit/cart';
-import type { EditBuyer } from '../../domain/edit/edit-diff';
+import type { EditBuyer } from '../../domain/edit/buyer';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { CustomFieldStore, OrderCustomValuesPort } from '../../domain/ports/custom-field-store.port';

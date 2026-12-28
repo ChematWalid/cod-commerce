@@ -23,7 +23,7 @@ export const LINE_PROBLEM_LIMITS: Readonly<Partial<Record<LineProblemReason, num
 export interface LineProblem {
   variantId: string;
   reason: LineProblemReason;
-  line?: number;
+  line?: number | null;
 }
 
 export const lineProblemsSchema = z
@@ -31,7 +31,7 @@ export const lineProblemsSchema = z
     z.object({
       variantId: z.string(),
       reason: z.enum(LINE_PROBLEM_REASONS).catch('not-available'),
-      line: z.int().nonnegative().optional(),
+      line: z.int().nonnegative().nullish(),
     }),
   )
   .default([]);

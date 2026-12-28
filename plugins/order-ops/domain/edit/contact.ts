@@ -1,6 +1,6 @@
 import { type DashboardOrderClient, type OrderContactInput, type OrderEditInput, quoteLineOf } from '@cod/shared';
+import type { EditBuyer } from './buyer';
 import { type CartInput, type EditItem, storedCartOf } from './cart';
-import type { EditBuyer } from './edit-diff';
 
 /** An order as a contact edit reads it, under the edit's lock: its lines, buyer and stored total. */
 export interface ContactSource {

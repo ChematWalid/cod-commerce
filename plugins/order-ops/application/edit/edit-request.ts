@@ -1,7 +1,8 @@
 import type { OrderEditInput } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { buyerOf } from '../../domain/edit/buyer';
 import { type EditCart, editedCartOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
-import { buyerOf, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
+import { changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import type { ManualAdjustment } from '../../domain/edit/manual-adjustment';

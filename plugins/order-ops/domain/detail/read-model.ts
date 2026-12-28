@@ -13,7 +13,7 @@ import {
 } from '@cod/shared';
 import { z } from 'zod';
 import type { EditItem } from '../edit/cart';
-import type { EditBuyer } from '../edit/edit-diff';
+import type { EditBuyer } from '../edit/buyer';
 import { engineDiscountsOf } from '../edit/manual-adjustment';
 import type { ManualDiscountRow, VariantName } from '../ports/order-detail.port';
 
