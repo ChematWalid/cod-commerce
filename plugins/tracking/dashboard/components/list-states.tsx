@@ -8,12 +8,10 @@ import { EmptyState } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { errorMessageIdOf, isForbidden } from '../model/errors';
 
-/** The shell's placeholder rows with this page's words. */
 export function LoadingRows(): ReactNode {
   return <ShellLoadingRows labelId="tracking.loading" />;
 }
 
-/** The shell's failed read with this page's words; no retry where one cannot help. */
 export function LoadError({ error, onRetry }: { readonly error: unknown; readonly onRetry: () => void }): ReactNode {
   const onOffer = isForbidden(error) ? undefined : onRetry;
   return <ShellLoadError messageId={errorMessageIdOf(error)} retryId="tracking.retry" onRetry={onOffer} />;

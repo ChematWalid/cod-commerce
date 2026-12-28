@@ -19,7 +19,6 @@ export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProp
   const { i18n } = useLingui();
   const statuses = useLabelStatuses(scope);
   const write = useTrackingWrite(scope);
-  // A write without an answer closes too: its toast says so and the parcels are read again, so nothing is resent blind.
   const closeOnceSent = (_data: unknown, error: unknown) => {
     if (mayHaveSaved(error)) onClose();
   };

@@ -6,19 +6,13 @@ interface ModalProps {
   readonly title: string;
   readonly description: ReactNode;
   readonly closeLabel: string;
-  /** Without it the dialog only reports, and closing is its one button. */
   readonly submit?: {
     readonly label: string;
     readonly destructive?: boolean;
     readonly pending?: boolean;
-    /** The pending work is a job the server runs by itself, such as a file being made: it may be left. */
     readonly background?: boolean;
     readonly onSubmit: () => void;
   };
-  /**
-   * For a page a barcode scanner types into: focus starts on the dialog itself, never on a field or a button, and
-   * there is no corner button, so a scanner still typing changes no quantity and presses nothing.
-   */
   readonly scannerSafe?: boolean;
   readonly testId?: string;
   readonly onClose: () => void;
@@ -47,10 +41,7 @@ function ModalButtons({ closeLabel, submit, onClose }: Pick<ModalProps, 'closeLa
   );
 }
 
-/**
- * A dialog with a title, what it is about, its fields and its buttons. While its write is in flight it cannot be closed:
- * the outcome is told by callbacks that a closed dialog would never hear.
- */
+/** A dialog that stays open while its save runs; `scannerSafe` for pages a scanner types into. */
 export function Modal(props: ModalProps): ReactNode {
   const { title, description, closeLabel, submit, scannerSafe = false, testId, onClose, children } = props;
   const popup = useRef<HTMLDivElement>(null);

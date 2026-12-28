@@ -66,16 +66,10 @@ export const isNotFound = (error: unknown): boolean =>
 const isOverBudget = (error: unknown): boolean =>
   error instanceof TrackingApiError && error.status === TOO_MANY_STATUS && error.code === undefined;
 
-/**
- * No answer to a write (`TimeoutError` is what an expired `AbortSignal.timeout` throws): the server may still have
- * saved it, so the screen must not offer to send it again.
- */
 export const isUnknownOutcome = (error: unknown): boolean => error instanceof Error && error.name === 'TimeoutError';
 
-/** True once a dialog's write is done with: saved, or possibly saved. A refusal keeps the dialog and what was typed. */
 export const mayHaveSaved = (error: unknown): boolean => error === null || isUnknownOutcome(error);
 
-/** The sentence for a failed request: unknown outcome, forbidden, over the hourly budget, its code's own, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {
   if (isUnknownOutcome(error)) return 'tracking.error-unknown-outcome';
   if (isForbidden(error)) return 'tracking.error-forbidden';

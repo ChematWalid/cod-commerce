@@ -6,12 +6,11 @@ interface SelectFieldProps {
   readonly label: string;
   readonly value: string;
   readonly choices: readonly Choice[];
-  /** True while `choices` load: a select whose options change while it is open closes itself (issue 687). */
   readonly disabled?: boolean;
   readonly onChange: (value: string) => void;
 }
 
-/** A labelled select. */
+/** A labelled select; disable it while its choices load (issue 687). */
 export function SelectField({ label, value, choices, disabled = false, onChange }: SelectFieldProps): ReactNode {
   const id = useId();
   return (
@@ -42,7 +41,6 @@ export function SelectField({ label, value, choices, disabled = false, onChange 
 interface DateFieldProps {
   readonly label: string;
   readonly value: string | undefined;
-  /** The other end of the range, so the picker cannot reverse it. */
   readonly min?: string | undefined;
   readonly max?: string | undefined;
   readonly onChange: (value: string | undefined) => void;

@@ -21,7 +21,6 @@ const BY_HAND = TRACKING_STATUSES.filter((status) => status !== 'delivered' && s
 export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
-  // A write without an answer closes too: its toast says so and the parcels are read again, so nothing is resent blind.
   const closeOnceSent = (_data: unknown, error: unknown) => {
     if (mayHaveSaved(error)) onClose();
   };
@@ -96,7 +95,6 @@ export function FinalMoveDialog({
 }: MoveDialogProps & { readonly move: keyof typeof FINAL }): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
-  // A write without an answer closes too: its toast says so and the parcels are read again, so nothing is resent blind.
   const closeOnceSent = (_data: unknown, error: unknown) => {
     if (mayHaveSaved(error)) onClose();
   };

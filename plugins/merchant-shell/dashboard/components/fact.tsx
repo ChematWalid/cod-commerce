@@ -1,7 +1,7 @@
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 
-/** A named fact of a `<dl>`: its name above its value. */
+/** A name above its value, inside a `<dl>`. */
 export function Fact({ labelId, children }: { readonly labelId: string; readonly children: ReactNode }): ReactNode {
   const { i18n } = useLingui();
   return (

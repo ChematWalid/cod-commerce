@@ -5,7 +5,7 @@ import { TapButton } from './tap-button';
 
 const SKELETON_ROWS = [0, 1, 2, 3];
 
-/** Placeholder rows, announced once to screen readers with the calling plugin's own words. */
+/** Placeholder rows, announced once to screen readers. */
 export function LoadingRows({ labelId }: { readonly labelId: string }): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -21,11 +21,10 @@ export function LoadingRows({ labelId }: { readonly labelId: string }): ReactNod
 interface LoadErrorProps {
   readonly messageId: string;
   readonly retryId: string;
-  /** Left out where a retry cannot help, such as a refusal for missing permission. */
   readonly onRetry?: (() => void) | undefined;
 }
 
-/** A read that failed: what happened, and a retry. */
+/** A failed read; leave `onRetry` out where retrying cannot help. */
 export function LoadError({ messageId, retryId, onRetry }: LoadErrorProps): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -48,7 +47,6 @@ interface PagerProps {
     readonly hasNextPage: boolean;
   };
   readonly busy: boolean;
-  /** The calling plugin's catalogue ids for the landmark's name and the two buttons. */
   readonly labelId: string;
   readonly previousId: string;
   readonly nextId: string;
@@ -56,7 +54,7 @@ interface PagerProps {
   readonly onNext: (cursor: string) => void;
 }
 
-/** Previous and Next over a keyset list; hidden when everything fits on one page. */
+/** Previous and Next over a keyset list; hidden when one page holds it all. */
 export function Pager({ pageInfo, busy, labelId, previousId, nextId, onPrevious, onNext }: PagerProps): ReactNode {
   const { i18n } = useLingui();
   const { startCursor, endCursor, hasPreviousPage, hasNextPage } = pageInfo;
