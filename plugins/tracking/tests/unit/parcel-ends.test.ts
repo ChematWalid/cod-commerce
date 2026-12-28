@@ -33,7 +33,7 @@ const HEARD: ParcelEventInput = {
 };
 
 interface Known {
-  readonly present?: { source: ParcelEventSource };
+  readonly present?: { id: string; source: ParcelEventSource };
   readonly history?: readonly ParcelHistoryRow[];
 }
 
@@ -137,7 +137,7 @@ describe("the carrier's word against a recorded end", () => {
     ['staff', [[SCOPE, PARCEL.id, { disputedAt: AT }]]],
     ['carrier', []],
   ] as const)('disputes an end recorded by %s only when staff said it', async (source, disputes) => {
-    const { service, record, update } = world(ended('delivered'), { present: { source } });
+    const { service, record, update } = world(ended('delivered'), { present: { id: END_ID, source } });
 
     const outcome = await service.apply(SCOPE, { ...HEARD, status: contradicting });
 

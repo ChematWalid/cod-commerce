@@ -34,10 +34,10 @@ export interface FreshQuote {
 }
 
 /**
- * Why an order was not placed: the form or the server refused it, the total moved, the token was already spent on an
- * order (a new quote is shown to confirm again), too many tries, or a call failed.
+ * Why an order was not placed: the form or the server refused it, a line can't be ordered now, the total moved, the
+ * token was already spent on an order (a new quote is shown to confirm again), too many tries, or a call failed.
  */
-export type SubmitFailure = 'invalid' | 'total_changed' | 'quote_used' | 'throttled' | 'failed';
+export type SubmitFailure = 'invalid' | 'unavailable' | 'total_changed' | 'quote_used' | 'throttled' | 'failed';
 
 export type SubmitResult =
   | { readonly ok: true; readonly order: LastOrder }
@@ -83,6 +83,12 @@ function mismatchQuote(deps: SubmitDeps, answer: MismatchAnswer, body: FreshQuot
   return { body, quote: answer.quote, serverDate: answer.serverDate ?? new Date(deps.now()).toUTCString() };
 }
 
+const changedQuote = (fresh: FreshQuote): SubmitResult => ({
+  ok: false,
+  reason: fresh.quote.available ? 'total_changed' : 'unavailable',
+  fresh,
+});
+
 /** The result of the server's answer to a draft built from `fresh`. */
 async function resultOf(deps: SubmitDeps, answer: OrderPostAnswer, fresh: FreshQuote): Promise<SubmitResult> {
   switch (answer.kind) {
@@ -93,7 +99,7 @@ async function resultOf(deps: SubmitDeps, answer: OrderPostAnswer, fresh: FreshQ
     case 'spooled':
       return { ok: true, order: { status: 'received' } };
     case 'mismatch':
-      return { ok: false, reason: 'total_changed', fresh: mismatchQuote(deps, answer, fresh.body) };
+      return changedQuote(mismatchQuote(deps, answer, fresh.body));
     case 'quote_used':
       return await renewedQuote(deps, fresh);
     case 'throttled':
@@ -119,9 +125,8 @@ export async function submitOrder(deps: SubmitDeps, input: SubmitInput): Promise
   const current = await quoteToPost(deps, body, held);
   if (current === null) return { ok: false, reason: 'failed' };
   const { fresh } = current;
-  if (current.requoted && fresh.quote.total !== input.shownTotal) {
-    return { ok: false, reason: 'total_changed', fresh };
-  }
+  if (!fresh.quote.available || (current.requoted && fresh.quote.total !== input.shownTotal))
+    return changedQuote(fresh);
   if (fresh.quote.quoteToken === null) return { ok: false, reason: 'invalid', fresh };
   const turnstileToken = await deps.turnstileToken();
   const meta = turnstileToken === undefined ? input.meta : { ...input.meta, turnstileToken };

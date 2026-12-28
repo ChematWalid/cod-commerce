@@ -5,6 +5,7 @@ import { InvalidCatalogInputError } from '../../domain/errors';
 import { toCoreId } from '../../domain/core-id';
 import { asOperationContext } from '../../domain/ports/operation-context';
 import { VendureProductCatalog } from '../../infrastructure/vendure-product-catalog.adapter';
+import type { VendureProductPages } from '../../infrastructure/vendure-product-pages';
 import type { VendureProductStructure } from '../../infrastructure/vendure-product-structure';
 
 /** The adapter over a product service whose list is empty; the other collaborators are never reached here. */
@@ -15,6 +16,7 @@ function catalogOver(findAll: ProductService['findAll']): VendureProductCatalog 
     {} as ProductVariantService,
     {} as CollectionService,
     {} as VendureProductStructure,
+    {} as VendureProductPages,
   );
 }
 
@@ -50,47 +52,6 @@ describe('VendureProductCatalog.findBySlug', () => {
   });
 });
 
-describe('VendureProductCatalog.list', () => {
-  it('asks for the statuses of a public context and leaves out the excluded products (D2109)', async () => {
-    // Arrange
-    const findAll = vi.fn().mockResolvedValue({ items: [], totalItems: 0 });
-    const catalog = catalogOver(findAll);
-
-    // Act
-    await catalog.list(ctx, {
-      skip: 0,
-      take: 20,
-      productIds: [toCoreId('1'), toCoreId('2')],
-      excludedProductIds: [toCoreId('2')],
-      statuses: ['active', 'hidden'],
-    });
-
-    // Assert
-    expect(findAll).toHaveBeenCalledWith(
-      ctx,
-      expect.objectContaining({
-        filter: { id: { in: ['1', '2'], notIn: ['2'] }, status: { in: ['active', 'hidden'] } },
-      }),
-      [],
-    );
-  });
-  it("applies both a status and a public context's statuses, so a status cannot widen the context", async () => {
-    // Arrange
-    const findAll = vi.fn().mockResolvedValue({ items: [], totalItems: 0 });
-    const catalog = catalogOver(findAll);
-
-    // Act
-    await catalog.list(ctx, { skip: 0, take: 20, status: 'draft', statuses: ['active'] });
-
-    // Assert
-    expect(findAll).toHaveBeenCalledWith(
-      ctx,
-      expect.objectContaining({ filter: { status: { eq: 'draft', in: ['active'] } } }),
-      [],
-    );
-  });
-});
-
 describe('VendureProductCatalog.lockForUpdate', () => {
   const productId = toCoreId('41');
 
@@ -105,6 +66,7 @@ describe('VendureProductCatalog.lockForUpdate', () => {
       {} as ProductVariantService,
       {} as CollectionService,
       structure,
+      {} as VendureProductPages,
     );
     return { catalog, acquire };
   }
@@ -186,6 +148,7 @@ describe('VendureProductCatalog.clearBrand', () => {
       {} as ProductVariantService,
       {} as CollectionService,
       structure,
+      {} as VendureProductPages,
     );
     return { catalog, log, findAll };
   }

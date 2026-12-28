@@ -68,6 +68,7 @@ import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 import type { VariantGate } from '../domain/ports/variant-gate.port';
 import type { SourceHolder } from '../application/single-source.registry';
+import { CatalogLineStock } from './catalog-line-stock.adapter';
 import { CryptoCodeSource } from './crypto-code-source';
 import { OutboxOfferEvents } from './offer-applied.outbox';
 import { OtelPricingSignals } from './pricing.signals';
@@ -194,6 +195,7 @@ const PRICING_PORT_TOKENS = {
   snapshots: PRICING_SNAPSHOT_SOURCE,
   signer: QuoteSigner,
   kinds: OFFER_KIND_REGISTRY,
+  stock: CatalogLineStock,
   signals: OtelPricingSignals,
 } as const satisfies Record<keyof PricingServiceDeps, symbol | Type>;
 
@@ -263,6 +265,7 @@ const USE_CASE_PROVIDERS: Provider[] = [
     useFactory: (ring: QuoteKeyRing, clock: Clock) => new QuoteSigner({ ring, clock, nonce: randomQuoteNonce }),
     inject: [QUOTE_KEY_RING, CLOCK],
   },
+  CatalogLineStock,
   fromPorts(PricingService, PRICING_PORT_TOKENS),
   OtelPricingSignals,
   fromPorts(OfferAdminService, OFFER_ADMIN_PORT_TOKENS),

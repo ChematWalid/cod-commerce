@@ -30,6 +30,7 @@ export class AdjustStockService {
     await assertNoOpenShipment(this.ports, caller, [variant.variantId]);
     await this.ports.shelf.stopCounting(caller.scope, variant.variantId);
     await this.ports.items.change(caller, item.id, { damagedQty: 0 });
+    await this.ports.storefront.changed(caller.scope, caller.storeId, variant.productId);
     await this.ports.activity.record(caller, {
       action: ACTIVITY_ACTIONS.STOCK_COUNTING_STOPPED,
       variant,

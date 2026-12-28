@@ -2,8 +2,9 @@ import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-c
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
-import { RecordedEnds } from '../application/recorded-ends';
 import { CarrierEventsService } from '../application/carrier-events.service';
+import { ParcelEndIds } from '../application/parcel-end-ids.service';
+import { RecordedEnds } from '../application/recorded-ends';
 import type { ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import { ParcelEndRepository } from './parcel-end.repository';
 import { OutboxParcelEvents } from './parcel-events.outbox';
@@ -31,6 +32,12 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
     useFactory: (ends: ParcelEndRepository, history: ParcelHistoryRepository, orders: TrackedOrdersAdapter) =>
       new RecordedEnds({ ends, history, orders, signals: trackingSignals }),
     inject: [ParcelEndRepository, ParcelHistoryRepository, TrackedOrdersAdapter],
+  },
+  {
+    provide: ParcelEndIds,
+    useFactory: (parcels: ParcelRepository, orders: TrackedOrdersAdapter, ends: RecordedEnds) =>
+      new ParcelEndIds({ parcels, orders, ends }),
+    inject: [ParcelRepository, TrackedOrdersAdapter, RecordedEnds],
   },
   {
     provide: ApplyParcelEventService,

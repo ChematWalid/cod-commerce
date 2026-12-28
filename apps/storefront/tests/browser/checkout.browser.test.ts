@@ -1,9 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { STOREFRONT_RELAY_PATHS } from '@cod/shared';
+import { formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page, type Response } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ADD_TO_CART, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
+import { ADD_TO_CART, BUYER, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
 
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
@@ -37,6 +37,26 @@ function recordQuotes(page: Page): QuoteSeen[] {
   });
   return seen;
 }
+
+const soldOutQuoteOf = (quote: object, variantId: string) => ({
+  ...quote,
+  available: false,
+  quoteToken: null,
+  expiresAt: null,
+  lineProblems: [{ variantId, reason: 'sold-out' }],
+});
+
+async function refuseVariant(page: Page, variantId: string): Promise<void> {
+  await page.route(`**${STOREFRONT_RELAY_PATHS.cartQuote}`, async (route) => {
+    const response = await route.fetch();
+    const quote = (await response.json()) as object;
+    const isAsked = (route.request().postData() ?? '').includes(`"variantId":"${variantId}"`);
+    await route.fulfill({ response, json: isAsked ? soldOutQuoteOf(quote, variantId) : quote });
+  });
+}
+
+const hasFocus = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((target) => document.activeElement === document.querySelector(target), selector);
 
 /** Waits two frames, so a screenshot is never taken before the first paint. */
 async function painted(page: Page): Promise<void> {
@@ -100,6 +120,95 @@ describe('the cash-on-delivery checkout in a browser', () => {
       // The server renders the generic message; the order number appears once the page hydrates and reads the tab.
       await page.getByTestId('order-number').waitFor({ timeout: QUOTE_SETTLE_MS });
       await expect(page.getByTestId('order-number').isVisible()).resolves.toBe(true);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it.each([
+    { host: ARABIC_HOST, locale: 'ar' },
+    { host: ENGLISH_HOST, locale: 'en' },
+  ] as const)(
+    'says a size is sold out and keeps what was typed for another size: $locale',
+    async ({ host, locale }) => {
+      const page = await browser.newPage();
+      try {
+        const otherSize = '.variant-picker .option-group button[aria-pressed="false"]';
+        await openOrderableProduct(page, host, otherSize);
+        await fillForm(page, locale);
+        const soldOut = await page.locator('.variant-picker').getAttribute('data-variant-id');
+        await refuseVariant(page, soldOut ?? '');
+
+        await page.locator('.variant-picker .quantity button').last().click();
+        const notice = page.locator('#cod-form[role="alert"]');
+        await notice.waitFor({ timeout: QUOTE_SETTLE_MS });
+        const told = await notice.textContent();
+        const tookFocus = await hasFocus(page, '#cod-form');
+        await page.locator('.variant-picker .buy-now').click();
+        await expect.poll(() => hasFocus(page, '#cod-form')).toBe(true);
+        const fieldsWhileRefused = await page.locator('#cod-form input').count();
+        await page.locator(otherSize).first().click();
+        await page.locator('#cod-form input[name="name"]').waitFor({ timeout: QUOTE_SETTLE_MS });
+
+        expect(told).toContain(formatMessage(locale, 'checkout.lineProblem.sold-out'));
+        expect(tookFocus).toBe(false);
+        expect(fieldsWhileRefused).toBe(0);
+        expect(await page.inputValue('#cod-form input[name="name"]')).toBe(BUYER.name);
+        expect(await page.inputValue('#cod-form input[name="phone"]')).toBe(BUYER.phone);
+        expect(await page.inputValue('#cod-form select[name="wilaya"]')).toBe(ALGIERS);
+      } finally {
+        await page.close();
+      }
+    },
+  );
+
+  it('moves focus to the notice that replaces the form in use, and leaves it alone for a later sold-out size', async () => {
+    const page = await browser.newPage();
+    try {
+      const sizes = page.locator('.variant-picker .option-group').first().locator('button');
+      await openOrderableProduct(page, ENGLISH_HOST, '.variant-picker .option-group button[aria-pressed="false"]');
+      await fillForm(page, 'en');
+      const pressed = await sizes.evaluateAll((all) => all.findIndex((size) => size.ariaPressed === 'true'));
+      await refuseVariant(page, (await page.locator('.variant-picker').getAttribute('data-variant-id')) ?? '');
+      const notice = page.locator('#cod-form[role="alert"]');
+
+      await page.fill('#cod-form input[name="phone"]', '0555123457');
+      await notice.waitFor({ timeout: QUOTE_SETTLE_MS });
+      await expect.poll(() => hasFocus(page, '#cod-form')).toBe(true);
+      await sizes.nth(pressed === 0 ? 1 : 0).click();
+      await page.locator('#cod-form input[name="name"]').waitFor({ timeout: QUOTE_SETTLE_MS });
+      await sizes.nth(pressed).click();
+      await notice.waitFor({ timeout: QUOTE_SETTLE_MS });
+      await painted(page);
+
+      expect(await hasFocus(page, '#cod-form')).toBe(false);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('moves focus to the notice when the order itself is refused', async () => {
+    const page = await browser.newPage();
+    try {
+      await openOrderableProduct(page, ENGLISH_HOST);
+      const signed = page.waitForResponse(
+        async (response) =>
+          response.url().endsWith(STOREFRONT_RELAY_PATHS.cartQuote) &&
+          (response.request().postData() ?? '').includes('townOns') &&
+          ((await response.json()) as { quoteToken: string | null }).quoteToken !== null,
+      );
+      await fillForm(page, 'en');
+      const quote = (await (await signed).json()) as object;
+      const variantId = await page.locator('.variant-picker').getAttribute('data-variant-id');
+      await page.route(`**${STOREFRONT_RELAY_PATHS.orders}`, (route) =>
+        route.fulfill({ status: 409, json: { code: 'QUOTE_MISMATCH', quote: soldOutQuoteOf(quote, variantId ?? '') } }),
+      );
+      await page.getByTestId('summary-total').waitFor({ timeout: QUOTE_SETTLE_MS });
+
+      await page.locator('#cod-form button[type="submit"]').click();
+      await page.locator('#cod-form[role="alert"]').waitFor({ timeout: QUOTE_SETTLE_MS });
+
+      await expect.poll(() => hasFocus(page, '#cod-form')).toBe(true);
     } finally {
       await page.close();
     }

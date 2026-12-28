@@ -8,6 +8,7 @@ import { COUNTING_QUEUE, untilSessionsWaitOnALock } from '../../../order-intake/
 import { orderDispatchKit } from '../../../order-ops/tests/integration/order-dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
+import { refusedQuote } from './refused-quote';
 import { stockApiKit } from './stock-api-kit';
 import { stockSuite } from './stock-kit';
 
@@ -85,7 +86,7 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     const item = await stock.counted({ variantId, quantity: 5 });
 
     expect(item.sellable).toBe(0);
-    await expect(buyers.place(store(), variantId, 1)).rejects.toThrow(/placement answered 4/);
+    expect(await buyers.buyerQuote(store(), variantId)).toMatchObject(refusedQuote(variantId));
     await dispatches.opened(business(), older);
     expect(await orders.stockOf(variantId)).toEqual({ onHand: 0, allocated: 0 });
   });
@@ -166,7 +167,7 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     };
 
     await allow(false);
-    await expect(buyers.place(store(), variantId, 1)).rejects.toThrow(/placement answered 4/);
+    expect(await buyers.buyerQuote(store(), variantId)).toMatchObject(refusedQuote(variantId));
     await allow(true);
     await expect(buyers.place(store(), variantId, 1)).resolves.toBeDefined();
   });

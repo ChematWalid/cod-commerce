@@ -9,6 +9,10 @@ export interface ProductIdPage {
   readonly totalItems: number;
 }
 
+export interface ProductWalk extends Pick<ProductCriteria, 'soldOut' | 'take'> {
+  readonly after: CoreId | undefined;
+}
+
 /**
  * A live variant or product of the store whose SKU may equal a looked-up one: the answer of a loose pre-filter, which
  * the use case compares exactly (D2201).
@@ -29,6 +33,8 @@ export interface SkuCandidate {
 export interface ProductLookupPort {
   /** The ids of one page of the store's products matching `criteria`. */
   listIds(ctx: OperationContext, criteria: ProductCriteria): Promise<ProductIdPage>;
+
+  listIdsAfter(ctx: OperationContext, walk: ProductWalk): Promise<readonly CoreId[]>;
 
   /**
    * The live variants and products of the store whose SKU contains one of `skus`, ignoring case: a superset of the

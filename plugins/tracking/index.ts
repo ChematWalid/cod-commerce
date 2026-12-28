@@ -3,6 +3,8 @@ export { TrackingPlugin } from './tracking.plugin';
 export { ApplyParcelEventService } from './application/apply-parcel-event.service';
 // A carrier plugin hands what its webhook reports to `CarrierEventsService` (P5.S4).
 export { CarrierEventsService } from './application/carrier-events.service';
+export { ParcelEndIds } from './application/parcel-end-ids.service';
+export { UnknownParcelEndError } from './domain/errors';
 export type { ParcelEventInput } from './domain/ports/apply-parcel-event.port';
 export { PARCEL_EVENT_SCHEMA } from './infrastructure/parcel-event-schema';
 export { PAGE_TEST_ID as TRACKING_PAGE_TEST_ID } from './dashboard/constants';

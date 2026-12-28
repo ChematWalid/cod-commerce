@@ -1,3 +1,4 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { describe, expect, it } from 'vitest';
 import { InvalidQuoteRequestError } from '../../domain/errors';
 import { aCode, anActiveOffer, scopeA } from '../support/offer-records';
@@ -110,7 +111,9 @@ describe('PricingService.repriceOrder', () => {
 
     // Assert
     if (!result.available) throw new Error('expected a priced order change');
-    const payload = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(2))).quoteToken ?? '');
+    const payload = payloadOf(
+      (await service.quoteForScope(ctx, scopeA, aRequest(2), STAFF_QUOTE_OPTIONS)).quoteToken ?? '',
+    );
     expect(payload.d).toHaveLength(1);
     expect(JSON.parse(result.orderFields.quoteDiscounts)).toEqual(payload.d);
     expect(result.orderFields.lines).toEqual([

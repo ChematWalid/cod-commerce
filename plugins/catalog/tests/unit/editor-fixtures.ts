@@ -10,6 +10,7 @@ const variant = (id: string, optionValues: readonly string[], index: number): Ca
   isHidden: false,
   optionValues,
   featuredAsset: null,
+  soldOut: false,
 });
 
 /** A saved product with Color (Red, Blue) × Size (S, M): four variants, `RUN-1` to `RUN-4`. */
@@ -70,4 +71,6 @@ export const savedRunner: CatalogProductDto = {
     quantityRules: { enabled: false, min: 1, step: 1 },
     orderManagerIds: [],
   },
+  soldOut: false,
+  countedFromStock: false,
 };

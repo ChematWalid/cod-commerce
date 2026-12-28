@@ -12,8 +12,8 @@ export interface CatalogProductRowDto {
   readonly featuredAsset: { readonly id: string } | null;
   readonly collectionIds: readonly string[];
   readonly createdAt: string;
-  /** Whether it is sold out and still takes orders, for the row's marks (D2108). */
-  readonly settings: { readonly soldOut: boolean; readonly allowOutOfStockOrders: boolean };
+  readonly soldOut: boolean;
+  readonly settings: { readonly allowOutOfStockOrders: boolean };
 }
 
 export interface CatalogProductPageDto {
@@ -54,6 +54,7 @@ export interface CatalogVariantDto {
   readonly isHidden: boolean;
   readonly optionValues: readonly string[];
   readonly featuredAsset: CatalogMediaRefDto | null;
+  readonly soldOut: boolean;
 }
 
 export interface CatalogProductSettingsDto {
@@ -94,6 +95,8 @@ export interface CatalogProductDto {
   readonly optionGroups: readonly CatalogOptionGroupDto[];
   readonly variants: readonly CatalogVariantDto[];
   readonly settings: CatalogProductSettingsDto;
+  readonly soldOut: boolean;
+  readonly countedFromStock: boolean;
 }
 
 /** What a create or an update answers: the saved product and the warnings that did not block it (AC3). */

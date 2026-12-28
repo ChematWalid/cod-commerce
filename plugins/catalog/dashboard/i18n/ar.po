@@ -228,6 +228,10 @@ msgid "catalog.taxonomy-limit"
 msgstr "بلغ هذا المتجر الحد الأقصى من العلامات التجارية أو الوسوم أو المزايا (500 من كل نوع)."
 
 #. js-lingui-explicit-id
+msgid "catalog.sold-out-from-stock"
+msgstr "مخزون هذا المنتج محسوب، لذا يحدد المخزون متى تنفد كميته."
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-new-heading"
 msgstr "منتج جديد"
 
@@ -522,6 +526,10 @@ msgstr "يمكن للمشتري فتح الطرد"
 #. js-lingui-explicit-id
 msgid "catalog.editor-sold-out"
 msgstr "تعيين كنفد من المخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-counted-from-stock"
+msgstr "محسوب من المخزون. غيّر المخزون لتغيير هذا."
 
 #. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"

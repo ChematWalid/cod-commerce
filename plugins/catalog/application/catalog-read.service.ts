@@ -6,7 +6,6 @@ import type { OperationContext } from '../domain/ports/operation-context';
 import type { VisibilityCriteria } from '../domain/ports/product-catalog.port';
 import type { ActiveStore } from '../domain/ports/store-settings.port';
 import type { ProductRecord } from '../domain/product';
-import { isOrderable } from '../domain/sold-out';
 import {
   hidesSoldOutIn,
   isPublicListContext,
@@ -17,7 +16,7 @@ import {
   statusesShownIn,
 } from '../domain/visibility';
 import type { ProductPorts } from './catalog-ports';
-import { viewOf } from './product-view';
+import { viewsOf } from './product-view';
 import { imageIdsOf, type ImagePreviews, type VisibleProduct, visibleProductOf } from './visible-product';
 
 export type { VisibleImage, VisibleProduct, VisibleProductSettings, VisibleVariant } from './visible-product';
@@ -83,7 +82,7 @@ export class CatalogReadService {
     const page = await this.ports.products.list(ctx, {
       skip,
       take,
-      ...(await this.criteriaOf(ctx, store, context)),
+      ...this.criteriaOf(store, context),
       ...(productIds === undefined ? {} : { productIds: parsedIdsOf(productIds) }),
     });
     return { items: await this.visibleOf(ctx, store, page.items), totalItems: page.totalItems };
@@ -108,9 +107,7 @@ export class CatalogReadService {
     const store = await this.activeStore(ctx);
     const ids = parsedIdsOf(productIds);
     const visible =
-      ids.length === 0
-        ? []
-        : await this.ports.products.visibleIdsAmong(ctx, await this.criteriaOf(ctx, store, context), ids);
+      ids.length === 0 ? [] : await this.ports.products.visibleIdsAmong(ctx, this.criteriaOf(store, context), ids);
     const pageIds = visible.slice(options.skip, options.skip + options.take);
     const records = await Promise.all(pageIds.map((id) => this.ports.products.findOne(ctx, id)));
     const items = await this.visibleOf(
@@ -142,18 +139,11 @@ export class CatalogReadService {
   }
 
   /** The statuses `context` shows and the sold-out products it hides in `store` (D2109). */
-  private async criteriaOf(
-    ctx: OperationContext,
-    { scope, soldOutBehavior }: ActiveStore,
-    context: PublicListContext,
-  ): Promise<VisibilityCriteria> {
-    const hidden = hidesSoldOutIn(context, soldOutBehavior)
-      ? await this.ports.soldOut.allSoldOutIds(ctx, scope, scope.storeId)
-      : [];
+  private criteriaOf({ scope, soldOutBehavior }: ActiveStore, context: PublicListContext): VisibilityCriteria {
     const statuses = statusesShownIn(context);
     return {
       ...(statuses === undefined ? {} : { statuses }),
-      ...(hidden.length === 0 ? {} : { excludedProductIds: hidden }),
+      ...(hidesSoldOutIn(context, soldOutBehavior) ? { soldOut: { scope, is: false } } : {}),
     };
   }
 
@@ -181,14 +171,9 @@ export class CatalogReadService {
     records: readonly ProductRecord[],
   ): Promise<VisibleProduct[]> {
     if (records.length === 0) return [];
-    const ids = records.map((record) => record.id);
-    const soldOut = await this.ports.soldOut.soldOutIds(ctx, scope, scope.storeId, ids);
-    const views = await Promise.all(records.map((record) => viewOf(this.ports, ctx, scope, record)));
+    const views = await viewsOf(this.ports, ctx, scope, records);
     const previews = await this.previewsOf(ctx, views.flatMap(imageIdsOf));
-    return views.map((view) => {
-      const state = { soldOut: soldOut.has(view.id), allowOutOfStockOrders: view.settings.allowOutOfStockOrders };
-      return visibleProductOf(view, { soldOut: state.soldOut, orderable: isOrderable(state) }, previews);
-    });
+    return views.map((view) => visibleProductOf(view, previews));
   }
 
   /** One storage read for every image of a page; a page without images reads nothing. */

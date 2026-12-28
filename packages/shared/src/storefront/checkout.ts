@@ -3,6 +3,7 @@ import { MONEY_MAX_DZD } from '../catalog/money';
 import { ORDER_PRICING_MODES } from '../pricing/channels';
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES, MAX_QUOTE_TOKEN_LENGTH, TOWN_ONS_MAX_LENGTH } from '../pricing/constants';
 import { invalidQuoteRequest } from '../pricing/error-codes';
+import { lineProblemsSchema } from '../pricing/line-problems';
 import { pricingIdSchema, quoteRequestSchema } from '../pricing/quote-request';
 import { ADDON_REJECT_REASONS, type CodeRejectReason, type SkipReason } from '../pricing/reasons';
 import { CURRENCY_CODE_PATTERN, PROVINCE_CODE_MAX_LENGTH, TOWN_ONS_PATTERN } from './checkout-constants';
@@ -167,7 +168,7 @@ export const publicQuoteSchema = z.object({
   expiresAt: z.iso.datetime().nullable(),
   available: z.boolean(),
   orderPricingMode: z.enum(ORDER_PRICING_MODES),
-  unavailableVariantIds: z.array(z.string()),
+  lineProblems: lineProblemsSchema,
 });
 
 /** A public cart quote; see {@link publicQuoteSchema}. */

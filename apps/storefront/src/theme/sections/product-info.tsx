@@ -16,6 +16,7 @@ export function variantChoicesOf(product: StorefrontProduct, locale: StorefrontL
     oldPrice: variant.oldPrice === null ? null : formatDzd(locale, variant.oldPrice),
     imageSrc: variant.imagePath === null ? null : assetSource(variant.imagePath),
     soldOut: variant.soldOut,
+    orderable: variant.orderable,
   }));
 }
 

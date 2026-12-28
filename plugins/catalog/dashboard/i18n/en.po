@@ -228,6 +228,10 @@ msgid "catalog.taxonomy-limit"
 msgstr "This store has reached the most brands, tags or highlights it can keep (500 of each)."
 
 #. js-lingui-explicit-id
+msgid "catalog.sold-out-from-stock"
+msgstr "This product's stock is counted, so its stock decides when it is sold out."
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-new-heading"
 msgstr "New product"
 
@@ -522,6 +526,10 @@ msgstr "Buyer may open the parcel"
 #. js-lingui-explicit-id
 msgid "catalog.editor-sold-out"
 msgstr "Mark as sold out"
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-counted-from-stock"
+msgstr "Counted from stock. Change the stock to change this."
 
 #. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"

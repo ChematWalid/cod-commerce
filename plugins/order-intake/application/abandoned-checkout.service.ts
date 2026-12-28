@@ -130,7 +130,7 @@ export class AbandonedCheckoutService {
   ): Promise<readonly string[] | null> {
     try {
       const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
-      return quote.unavailableVariantIds;
+      return quote.lineProblems.filter(({ reason }) => reason === 'not-available').map(({ variantId }) => variantId);
     } catch (error: unknown) {
       if (isConnectionFault(error)) throw error;
       const name = error instanceof Error ? error.name : typeof error;

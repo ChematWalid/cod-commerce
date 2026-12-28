@@ -1,16 +1,33 @@
-/** What decides whether a buyer may order a product (D2107, D2108). */
+import type { LineProblemReason } from '@cod/shared';
+
+export interface ProductSaleState {
+  readonly countedFromStock: boolean;
+  readonly soldOut: boolean;
+  readonly unitsLeft: ReadonlyMap<string, number>;
+}
+
 export interface SoldOutState {
   readonly soldOut: boolean;
-  /** Orders stay open while the product is sold out; "stop orders" turns it off. */
   readonly allowOutOfStockOrders: boolean;
 }
 
-/** Whether a buyer may order the product: it is not sold out, or the merchant keeps taking orders for it. */
 export const isOrderable = ({ soldOut, allowOutOfStockOrders }: SoldOutState): boolean =>
   !soldOut || allowOutOfStockOrders;
 
-/** What "Stop orders" and "Resume orders" do to the sold-out products they name (D2108). */
+export function isVariantSoldOut(product: ProductSaleState, variantId: string): boolean {
+  const isSwitchedOff = product.soldOut && !product.countedFromStock;
+  const left = product.unitsLeft.get(variantId);
+  return isSwitchedOff || (left !== undefined && left <= 0);
+}
+
+export type StockProblem = Extract<LineProblemReason, 'sold-out' | 'too-few-left'>;
+
+export function stockProblemOf(product: ProductSaleState, variantId: string, quantity: number): StockProblem | null {
+  if (isVariantSoldOut(product, variantId)) return 'sold-out';
+  const left = product.unitsLeft.get(variantId);
+  return left !== undefined && left < quantity ? 'too-few-left' : null;
+}
+
 export type SoldOutOrdersAction = 'stop' | 'resume';
 
-/** The `allowOutOfStockOrders` a product holds after `action`. */
 export const allowsOrdersAfter = (action: SoldOutOrdersAction): boolean => action === 'resume';

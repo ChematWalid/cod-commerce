@@ -28,6 +28,7 @@ export class StockWorld {
   readonly calls: string[] = [];
   readonly movements: RecordedMovement[] = [];
   readonly activities: StockActivity[] = [];
+  readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
   readonly heldByOrders = new Map<string, number>();
@@ -134,10 +135,12 @@ export class StockWorld {
           return Promise.resolve();
         },
         levelsOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, this.rowOf(id)]))),
-        variantOf: (_scope, id) => Promise.resolve({ productId: '1', isCounted: this.rowOf(id).isCounted }),
+        variantOf: (_scope, id) => Promise.resolve({ productId: `1${id}`, isCounted: this.rowOf(id).isCounted }),
         change: (_scope, id, change) => {
-          this.rowOf(id).onHand = totalAfter(this.rowOf(id).onHand, change);
-          return Promise.resolve();
+          const row = this.rowOf(id);
+          const before = row.onHand - row.allocated;
+          row.onHand = totalAfter(row.onHand, change);
+          return Promise.resolve({ before, after: before + change });
         },
       },
       items: {
@@ -153,6 +156,12 @@ export class StockWorld {
         },
         change: (_caller, id, change) => {
           this.changeItem(id, change);
+          return Promise.resolve();
+        },
+      },
+      storefront: {
+        changed: (_scope, _storeId, productId) => {
+          this.changedProducts.push(productId);
           return Promise.resolve();
         },
       },
@@ -199,6 +208,7 @@ export class StockWorld {
         },
       },
       events: silent,
+      storefront: this.ports.storefront,
       signals: silent,
       nextId: () => String(this.movements.length + 1),
       now: () => new Date(0),

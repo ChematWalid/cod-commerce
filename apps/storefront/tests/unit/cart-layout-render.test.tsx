@@ -2,9 +2,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CartLineRow, type CartLineRowLabels } from '../../src/cart/cart-line-row';
 import type { CartLineView } from '../../src/cart/cart-lines';
+import { lineProblemTextsOf } from '../../src/i18n/line-problem-texts';
 import { DiscountCode, type DiscountCodeLabels } from '../../src/checkout/discount-code';
 
-const ROW_LABELS: CartLineRowLabels = { remove: 'Remove', quantity: 'Quantity', increase: 'More', decrease: 'Less' };
+const ROW_LABELS: CartLineRowLabels = {
+  remove: 'Remove',
+  quantity: 'Quantity',
+  increase: 'More',
+  decrease: 'Less',
+  lineProblems: lineProblemTextsOf('en'),
+};
 const CODE_LABELS: DiscountCodeLabels = { code: 'Discount code', codeApply: 'Apply', codeRemove: 'Remove' };
 const noop = (): void => undefined;
 
@@ -16,6 +23,7 @@ function rowHtml(line: Partial<CartLineView> = {}): string {
     variantLabel: 'Red',
     image: null,
     totalPrice: 5000,
+    problems: [],
     ...line,
   };
   return renderToStaticMarkup(
