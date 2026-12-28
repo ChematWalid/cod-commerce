@@ -45,7 +45,7 @@ export class ReturnRepository implements ReturnsStore {
     for (const item of items) {
       await this.items.insert(scope, { ...item, id: this.ids.next(), storeId: record.storeId, returnId: id });
     }
-    return { ...record, items, id, conflictAt: null };
+    return { ...record, items, id, processedAt: null, conflictAt: null };
   }
 
   async change(
@@ -92,6 +92,7 @@ export class ReturnRepository implements ReturnsStore {
       exchangeOrderId: row.exchangeOrderId,
       openedAt: row.openedAt,
       openedById: row.openedById,
+      processedAt: row.processedAt,
       conflictAt: row.conflictAt,
       items: items
         .filter(({ returnId }) => returnId === row.id)

@@ -42,6 +42,7 @@ export const aReturn = (kind: ReturnKind, state: ReturnState, facts: Partial<Ret
   exchangeOrderId: kind === 'exchange' ? '6' : null,
   openedAt: state === 'open' || state === 'processed' ? NOW : null,
   openedById: null,
+  processedAt: state === 'processed' || state === 'reversed' ? NOW : null,
   conflictAt: null,
   items: [ITEM],
   ...facts,
@@ -62,11 +63,18 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         if (options?.lock === true) locked.push(id);
         return Promise.resolve(orders.find((order) => order.id === id) ?? null);
       },
+      isExchange: (_tx: unknown, _storeId: string, id: string) =>
+        Promise.resolve(orders.some((order) => order.id === id && order.exchangeOfOrderId !== null)),
     },
     returns: {
       ofOrder: (_tx: unknown, id: string) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
       insert: (_tx: unknown, draft: object) => {
-        const placed = { ...draft, id: String(records.length + 1), conflictAt: null } as ReturnRecord;
+        const placed = {
+          ...draft,
+          id: String(records.length + 1),
+          processedAt: null,
+          conflictAt: null,
+        } as ReturnRecord;
         records.push(placed);
         return Promise.resolve(placed);
       },

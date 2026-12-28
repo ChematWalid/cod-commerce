@@ -13,12 +13,13 @@ export interface ReturnRecord {
   readonly exchangeOrderId: string | null;
   readonly openedAt: Date | null;
   readonly openedById: number | null;
+  readonly processedAt: Date | null;
   readonly conflictAt: Date | null;
   readonly items: readonly ReturnedUnits[];
 }
 
 /** A return to add. */
-export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt' | 'items'> & {
+export type NewReturn = Omit<ReturnRecord, 'id' | 'processedAt' | 'conflictAt' | 'items'> & {
   readonly items: readonly ExpectedUnits[];
 };
 

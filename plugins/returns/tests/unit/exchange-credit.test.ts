@@ -72,6 +72,34 @@ describe('the credit of an exchange (D5307, D6331)', () => {
     expect(await creditOver({ lines: { '1': [wentTo('v1', 1)] } }).of(TX, order, [earlier], [units('1', 1)])).toBe(33);
   });
 
+  describe('after an earlier exchange whose old goods were kept (D6331)', () => {
+    const earlier = (credit: number) => [
+      anOrder('6', { status: 'Delivered', returnedAt: NOW, exchangeOfOrderId: '5', exchangeCredit: credit }),
+    ];
+
+    it('gives the units left all that its credit left', async () => {
+      const order = anOrder('5', { ...DELIVERED, total: 600, shippingPrice: 500, items: [line('1', 3, 100)] });
+      const kept = aReturn('exchange', 'processed', { items: [units('1', 1)] });
+      const lines = { '1': [wentTo('v1', 0, 1)] };
+
+      expect(await creditOver({ orders: earlier(33), lines }).of(TX, order, [kept], [units('1', 2)])).toBe(67);
+    });
+
+    it('gives nothing once its credit is all that was paid', async () => {
+      const order = anOrder('5', { ...DELIVERED, total: 2_000, acceptedTotal: 1_000, shippingPrice: 0, items: TWO });
+      const kept = aReturn('exchange', 'processed', { items: [units('1', 1)] });
+
+      expect(await creditOver({ orders: earlier(1_000) }).of(TX, order, [kept], [units('2', 1)])).toBe(0);
+    });
+
+    it('counts nothing of one whose goods never came', async () => {
+      const order = anOrder('5', { ...DELIVERED, total: 600, shippingPrice: 500, items: [line('1', 3, 100)] });
+      const failed = aReturn('exchange', 'void', { items: [units('1', 1)] });
+
+      expect(await creditOver({ orders: earlier(33) }).of(TX, order, [failed], [units('1', 1)])).toBe(33);
+    });
+  });
+
   describe('of goods that were an exchange themselves (D5318)', () => {
     const original = anOrder('4', DELIVERED);
     const exchange = (facts: Partial<ReturnedOrder> = {}) =>
