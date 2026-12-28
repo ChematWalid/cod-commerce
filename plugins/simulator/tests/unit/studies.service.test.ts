@@ -98,7 +98,7 @@ describe('saved studies', () => {
     const { service, recorded, changes, faults } = studiesWorld();
 
     const { id } = await service.create(SCOPE, BODY, randomUUID());
-    await service.update(SCOPE, id, BODY);
+    await service.update(SCOPE, id, { ...BODY, name: 'Lamp' });
     const copy = await service.duplicate(SCOPE, id, 'Copy', randomUUID());
     await service.remove(SCOPE, copy.id);
     await expect(service.remove(SCOPE, copy.id)).rejects.toThrow(StudyNotFoundError);
@@ -111,6 +111,20 @@ describe('saved studies', () => {
     ]);
     expect(changes.map(({ change, studyId }) => [change, studyId])).toEqual(recorded);
     expect(faults).toEqual([]);
+  });
+
+  it('writes and records nothing for an update that changes nothing', async () => {
+    const { service, studies, recorded, changes } = studiesWorld();
+    const saved = await service.create(SCOPE, BODY, randomUUID());
+    const update = vi.spyOn(studies, 'update');
+    const sameValues = { name: BODY.name, inputs: Object.fromEntries(Object.entries(INPUTS).toReversed()) };
+
+    const answer = await service.update(SCOPE, saved.id, sameValues as typeof BODY);
+
+    expect(answer).toEqual(saved);
+    expect(update).not.toHaveBeenCalled();
+    expect(recorded).toEqual([['create', saved.id]]);
+    expect(changes).toHaveLength(1);
   });
 
   it('answers a repeated create with the first study, as it stands now, and records it once', async () => {

@@ -7,6 +7,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { MAX_STUDIES } from '../domain/constants';
 import { StudiesFullError, StudyKeyReusedError, StudyNotFoundError } from '../domain/errors';
 import type { SimulatorSignals } from './ports/simulator-signals.port';
@@ -65,11 +66,16 @@ export class StudiesService {
   }
 
   update(scope: TenantScope, id: string, body: StudyBody): Promise<StudyView> {
-    return this.recorded(scope, 'update', async (tx) => {
-      const updated = await this.ports.studies.update(tx, id, body);
-      if (updated === null) throw new StudyNotFoundError();
-      return viewWithResults(updated);
-    });
+    return this.recorded(
+      scope,
+      'update',
+      async (tx) => {
+        const updated = await this.ports.studies.update(tx, id, body);
+        if (updated === null) throw new StudyNotFoundError();
+        return viewWithResults(updated);
+      },
+      (tx) => this.unchanged(tx, id, body),
+    );
   }
 
   async remove(scope: TenantScope, id: string): Promise<void> {
@@ -98,6 +104,12 @@ export class StudiesService {
     if (earlier === null) return null;
     if (earlier.bodyHash !== request.bodyHash) throw new StudyKeyReusedError();
     return viewWithResults(earlier);
+  }
+
+  private async unchanged(lockedTx: TenantScope, id: string, body: StudyBody): Promise<StudyView | null> {
+    const current = await this.study(lockedTx, id);
+    const same = isDeepStrictEqual({ name: current.name, inputs: current.inputs }, body);
+    return same ? viewWithResults(current) : null;
   }
 
   private async recorded<T extends { readonly id: string }>(

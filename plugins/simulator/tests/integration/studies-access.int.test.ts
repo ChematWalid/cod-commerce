@@ -96,7 +96,8 @@ describe('the activity log of the studies', () => {
     await kit.asOwner(b);
 
     const { id } = (await rest('POST', R.list, LAMP)).body as StudyView;
-    await rest('PUT', pathOf(R.one, id), LAMP);
+    await rest('PUT', pathOf(R.one, id), { ...LAMP, name: 'Floor lamp' });
+    await rest('PUT', pathOf(R.one, id), { ...LAMP, name: 'Floor lamp' });
     const copy = (await rest('POST', pathOf(R.duplicate, id), { name: 'Copy' })).body as StudyView;
     await rest('DELETE', pathOf(R.one, copy.id));
     await rest('DELETE', pathOf(R.one, copy.id));
