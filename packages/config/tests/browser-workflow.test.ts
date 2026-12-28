@@ -103,6 +103,7 @@ const stepsRun = (job: Job): string[] =>
 
 describe('browser.yml', () => {
   const job = jobOf(browser, 'browser');
+  const build = jobOf(browser, 'build');
   const runs = stepsRun(job);
   const index = (needle: string): number => (job.steps ?? []).findIndex((step) => step.run?.includes(needle));
 
@@ -113,10 +114,10 @@ describe('browser.yml', () => {
     expect(read('.github/workflows/browser.yml')).not.toMatch(/pull_request/);
   });
 
-  it('has the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
+  it('has the build job, the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['browser', 'evidence']);
+    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
@@ -152,10 +153,36 @@ describe('browser.yml', () => {
   });
 
   it('signs the probe with the built adapter, so it covers the server signer (D2279)', () => {
-    expect(index('node scripts/check-presigned-put.mjs')).toBeGreaterThan(index('pnpm build'));
+    expect(index('node scripts/check-presigned-put.mjs')).toBeGreaterThan(index('tar -xf'));
     expect(read('scripts/check-presigned-put.mjs')).toContain(
       'plugins/catalog-import/dist/infrastructure/garage-object-storage.js',
     );
+  });
+
+  it('builds the server, the dashboard and the storefront once, in the job every part waits for', () => {
+    const commands = stepsRun(build);
+    const server = commands.indexOf('pnpm build');
+    const dashboard = commands.findIndex((run) => run.includes('build:dashboard'));
+
+    expect(server).toBeGreaterThanOrEqual(0);
+    expect(dashboard).toBeGreaterThan(server);
+    expect(commands.findIndex((run) => run.includes('tar '))).toBeGreaterThan(dashboard);
+    expect(runs.join('\n')).not.toMatch(/pnpm build|build:dashboard/);
+    expect(job.needs).toEqual(['build']);
+    expect(build.if).toBe(job.if);
+    expect(build.env).toEqual(job.env);
+  });
+
+  it('hands the parts every built file the repository ignores, without dependencies or secrets files', () => {
+    const pack = stepsRun(build).find((run) => run.includes('tar ')) ?? '';
+    const upload = (build.steps ?? []).find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+    const fetch = (job.steps ?? []).find((step) => step.run?.includes('gh run download'));
+
+    expect(pack).toContain('git ls-files --others --ignored --exclude-standard --directory');
+    expect(pack).toContain('(node_modules|\\.turbo)/$');
+    expect(pack).toContain('\\.env$');
+    expect(upload?.with?.['name']).toBe('browser-build');
+    expect(fetch?.run).toContain('--name browser-build');
   });
 
   it('runs an evidence script only when dispatched with one, instead of the browser parts, never in the shell line', () => {
@@ -167,6 +194,7 @@ describe('browser.yml', () => {
   });
 
   it('stays inside the ADR 0001 time budget', () => {
+    expect(build['timeout-minutes']).toBeLessThanOrEqual(10);
     expect(job['timeout-minutes']).toBeLessThanOrEqual(10);
   });
 
@@ -199,13 +227,12 @@ describe('browser.yml', () => {
     expect(read('Dockerfile')).toContain('/out/server/tests');
   });
 
-  it('sets up, installs the browser, builds, migrates, starts the api and the storefront, waits, tests, in that order', () => {
+  it('sets up, installs the browser, unpacks the build, migrates, starts the api and the storefront, waits, tests, in that order', () => {
     const steps = job.steps ?? [];
     const order = [
       steps.findIndex((step) => step.uses === './.github/actions/setup'),
       index('playwright-core install chromium-headless-shell'),
-      index('pnpm build'),
-      index('build:dashboard'),
+      index('tar -xf'),
       index('apps/server/dist/main-migrate.js'),
       index('setsid'),
       index('wait_http 200 http://localhost:3100/readyz'),
@@ -262,7 +289,7 @@ describe('browser.yml', () => {
     expect(env['APP_ENV']).toBe('development');
     expect(env['NEXT_DEPLOYMENT_ID']).toBe('ci-${{ github.sha }}');
     expect(env['NEXT_DEPLOYMENT_ID']).toBe(
-      (job.steps ?? []).find((candidate) => candidate.run === 'pnpm build')?.env?.['NEXT_DEPLOYMENT_ID'],
+      (build.steps ?? []).find((candidate) => candidate.run === 'pnpm build')?.env?.['NEXT_DEPLOYMENT_ID'],
     );
   });
 
