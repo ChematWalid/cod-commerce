@@ -49,11 +49,17 @@ export type CountedBucket = Exclude<StockBucket, 'carrier'>;
 
 export type BucketCounts = Readonly<Record<CountedBucket, number>>;
 
+export interface DamagedGoods {
+  readonly damagedQty: number;
+  readonly mendedSinceCount: number;
+}
+
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
   countsOf(scope: TenantScope, item: ItemRef): Promise<BucketCounts | null>;
   counted(scope: TenantScope, item: ItemRef, bucket: CountedBucket): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
+  mended(scope: TenantScope, item: ItemRef, quantity: number): Promise<void>;
 }
 
 export interface MovementJournal {

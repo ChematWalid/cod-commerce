@@ -226,13 +226,11 @@ describe('after a correction', () => {
     expect(writtenBy(given)).toEqual([]);
   });
 
-  it.each([
-    ['another word', { isCurrent: true, status: 'returned', rawStatus: 'Retourné' }],
-    ['the same word for something that happened since', {}],
-  ] as const)('%s ends it again', async (_case, said) => {
+  it('another final word ends it again', async () => {
     const { service, wrote } = world(corrected);
+    const returned = { ...word, isCurrent: true, status: 'returned', rawStatus: 'Retourné' } as const;
 
-    expect(await service.apply(SCOPE, { ...word, ...said })).toBe('applied');
+    expect(await service.apply(SCOPE, returned)).toBe('applied');
 
     expect(wrote.record).toHaveBeenCalledOnce();
   });

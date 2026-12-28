@@ -10,7 +10,6 @@
     "delivery-failed": 7200,
     "returning": 14400
   },
-  "ended": { "everySeconds": 172800, "forDays": 14 },
   "backoff": { "firstSeconds": 600, "maxSeconds": 21600 },
   "unknown": { "answers": 4, "everySeconds": 21600 },
   "claimSeconds": 600,

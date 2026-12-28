@@ -42,6 +42,9 @@ export function assertMovementAllowed(movement: Movement): void {
 
 export const countsTheShelf = ({ bucket, reason }: Movement): boolean => bucket === 'shelf' && isCountReason(reason);
 
+export const isMended = ({ bucket, direction, reason }: Movement): boolean =>
+  reason === 'damaged' && bucket === 'damaged' && direction === 'out';
+
 const signedQuantity = ({ direction, quantity }: Movement): number => {
   if (direction === 'none') return 0;
   return direction === 'in' ? quantity : -quantity;

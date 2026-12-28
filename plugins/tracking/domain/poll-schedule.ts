@@ -1,4 +1,10 @@
-import { isParcelEnd, TERMINAL_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import {
+  ENDED_PARCEL_CHECKS,
+  isParcelEnd,
+  TERMINAL_TRACKING_STATUSES,
+  TRACKING_STATUSES,
+  type TrackingStatus,
+} from '@cod/shared';
 import { z } from 'zod';
 import scheduleData from '../data/poll-schedule.json';
 
@@ -21,7 +27,6 @@ const moving = TRACKING_STATUSES.filter((status) => !TERMINAL_TRACKING_STATUSES.
 const schedule = z
   .strictObject({
     checkEverySeconds: z.record(z.enum(moving), positive),
-    ended: z.strictObject({ everySeconds: positive, forDays: positive }),
     backoff: z.strictObject({ firstSeconds: positive, maxSeconds: positive }),
     unknown: z.strictObject({ answers: positive.min(UNKNOWN_ANSWERS_MIN), everySeconds: positive }),
     claimSeconds: positive,
@@ -49,11 +54,11 @@ const after = (now: Date, seconds: number, random: number): Date =>
 
 export function nextCheckOf(status: TrackingStatus | null, now: Date, random: number): Date {
   const stage = status ?? 'to-desk';
-  const seconds = isParcelEnd(stage) ? schedule.ended.everySeconds : schedule.checkEverySeconds[stage];
+  const seconds = isParcelEnd(stage) ? ENDED_PARCEL_CHECKS.everySeconds : schedule.checkEverySeconds[stage];
   return after(now, seconds, random);
 }
 
-export const checksEndBefore = (now: Date): Date => new Date(now.getTime() - schedule.ended.forDays * MS_PER_DAY);
+export const checksEndBefore = (now: Date): Date => new Date(now.getTime() - ENDED_PARCEL_CHECKS.forDays * MS_PER_DAY);
 
 /** When a parcel whose last `failedChecks` checks gave nothing is checked again: twice as late each time. */
 export function backoffOf(failedChecks: number, now: Date, random: number): Date {

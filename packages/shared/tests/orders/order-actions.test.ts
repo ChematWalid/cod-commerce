@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CANCEL_NOTE_MAX_LENGTH,
   CARRIER_SILENCE_DAYS,
+  ENDED_PARCEL_CHECKS,
   ORDER_BULK_MAX,
   ORDER_COMMENT_MAX_LENGTH,
   SCHEDULE_MAX_DAYS_AHEAD,
@@ -120,6 +121,14 @@ describe('custom status and cancel reason settings', () => {
     });
     expect(cancelReasonPatchSchema.safeParse({}).success).toBe(false);
     expect(cancelReasonPatchSchema.safeParse({ archived: true }).success).toBe(false);
+  });
+
+  it('never lets a business choose fewer silent days than an ended parcel is asked about in', () => {
+    const askedEveryDays = ENDED_PARCEL_CHECKS.everySeconds / 86_400;
+
+    expect(askedEveryDays).toBe(2);
+    expect(CARRIER_SILENCE_DAYS.min).toBe(3);
+    expect(CARRIER_SILENCE_DAYS.min).toBeGreaterThan(askedEveryDays);
   });
 
   it('takes the order settings, nothing else, and silent days within their limits', () => {

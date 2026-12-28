@@ -8,7 +8,7 @@ import type { PlaceName } from '../hooks/use-place-names';
 import { durationOf, stepOf, STEPS } from '../model/parcel-view';
 import { DELIVERY_TYPE_LABEL_IDS } from '../model/statuses';
 import { StatusBadge, When } from './atoms';
-import { CorrectionList, EndNotice, GoneNotice } from './end-story';
+import { CorrectionList, EndNotice, GoneNotice, RepeatedEndNotice } from './end-story';
 import { ProductsCell, ShipmentCell, StatusCell, TotalCell } from './parcel-cells';
 
 const DURATION_IDS = {
@@ -152,6 +152,7 @@ export function DrawerBody({
       <ParcelCheckNoticeSlot check={detail.check} />
       <Stepper detail={detail} />
       <EndNotice detail={detail} />
+      <RepeatedEndNotice detail={detail} />
       <GoneNotice detail={detail} />
       <Link
         to={COD_ORDER_ROUTES.detail.replace('$id', detail.id)}

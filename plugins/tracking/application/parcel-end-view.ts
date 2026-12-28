@@ -1,4 +1,4 @@
-import type { ParcelEndCorrectionView, ParcelEndView } from '@cod/shared';
+import { isParcelEnd, type ParcelEndCorrectionView, type ParcelEndView, type TrackingRow } from '@cod/shared';
 import { correctionRuleOf } from '../domain/end-correction';
 import type { TrackedEnds, TrackedOrder, TrackingGrants } from '../domain/ports/tracking-reads.port';
 
@@ -22,6 +22,12 @@ export function endViewOf(
     countedSince,
   };
 }
+
+export const endRepeated = ({
+  row: { trackingStatus },
+  parcel,
+}: Pick<TrackedOrder, 'parcel'> & { readonly row: Pick<TrackingRow, 'trackingStatus'> }): boolean =>
+  trackingStatus !== null && !isParcelEnd(trackingStatus) && (parcel?.disputedAt ?? null) !== null;
 
 export const correctionViewsOf = ({ corrections }: TrackedEnds): ParcelEndCorrectionView[] =>
   corrections.map(({ from, to, correctedAt, source, by, note, countedSince }) => ({

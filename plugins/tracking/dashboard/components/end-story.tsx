@@ -31,6 +31,20 @@ export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail
   );
 }
 
+export function RepeatedEndNotice({
+  detail: { isEndRepeated },
+}: {
+  readonly detail: Pick<TrackingDetail, 'isEndRepeated'>;
+}): ReactNode {
+  const { i18n } = useLingui();
+  if (!isEndRepeated) return null;
+  return (
+    <Alert variant="destructive" data-testid="tracking-end-repeated">
+      <AlertDescription>{i18n._('tracking.end-repeated-hint')}</AlertDescription>
+    </Alert>
+  );
+}
+
 export function GoneNotice({ detail }: { readonly detail: TrackingDetail }): ReactNode {
   const { i18n } = useLingui();
   if (goneSince(detail) === null) return null;

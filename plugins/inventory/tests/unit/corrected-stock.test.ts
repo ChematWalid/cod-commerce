@@ -31,7 +31,10 @@ function correcting(counts: BucketCounts, { back = [returned], lost = {}, isCoun
       outOf: () => Promise.resolve(new Map([['42', { ...nothingOutOf([], PARCEL), ...lost }]])),
     },
     back: { ofOrder: () => Promise.resolve(back) },
-    items: { countsOf: () => Promise.resolve(counts), damagedOf: () => Promise.resolve(1) },
+    items: {
+      countsOf: () => Promise.resolve(counts),
+      damagedOf: () => Promise.resolve({ damagedQty: 1, mendedSinceCount: 0 }),
+    },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
     journal: { leftAsCounted: () => Promise.resolve(left) },
   });

@@ -9,6 +9,7 @@ export type ReturnMoves = Pick<
 
 export interface StockNow {
   readonly damagedQty: number;
+  readonly mendedSinceCount: number;
   readonly counts: BucketCounts;
 }
 
@@ -21,16 +22,24 @@ const offShelf = (units: number): Movement => ({
   quantity: Math.abs(units),
 });
 
-export function movementsOfReversal(moved: ReturnMoves, { damagedQty, counts }: StockNow): readonly Movement[] {
+export function movementsOfReversal(
+  moved: ReturnMoves,
+  { damagedQty, mendedSinceCount, counts }: StockNow,
+): readonly Movement[] {
   const isDamagedCounted = moved.damagedCounts !== counts.damaged;
   const offDamaged = isDamagedCounted ? 0 : Math.min(moved.damagedMoved, damagedQty);
-  const sinceOnShelf = isDamagedCounted ? 0 : moved.damagedMoved - offDamaged;
-  const shelf = offShelf(moved.shelfMoved + sinceOnShelf);
+  const mended = isDamagedCounted ? 0 : moved.damagedMoved - offDamaged;
+  const mendedUncounted = Math.min(mended, mendedSinceCount);
+  const isShelfCounted = moved.shelfCounts !== counts.shelf;
+  const shelf = offShelf((isShelfCounted ? 0 : moved.shelfMoved) + mendedUncounted);
+  const isShelfLeftAlone = (isShelfCounted && moved.shelfMoved !== 0) || mendedUncounted < mended;
   const damaged: Movement = { reason: REASON, bucket: 'damaged', direction: 'out', quantity: offDamaged };
   const missing: Movement = { reason: REASON, bucket: 'carrier', direction: 'none', quantity: moved.missingQty };
+  const isMoved = ({ quantity }: Movement): boolean => quantity > 0;
   return [
-    ...(shelf.quantity === 0 ? [] : [moved.shelfCounts === counts.shelf ? shelf : leftAlone(REASON, 'shelf')]),
+    ...[shelf].filter(isMoved),
+    ...(isShelfLeftAlone ? [leftAlone(REASON, 'shelf')] : []),
     ...(isDamagedCounted && moved.damagedMoved > 0 ? [leftAlone(REASON, 'damaged')] : []),
-    ...[damaged, missing].filter(({ quantity }) => quantity > 0),
+    ...[damaged, missing].filter(isMoved),
   ];
 }

@@ -9,8 +9,14 @@ import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { StockItemNotFoundError } from '../domain/errors';
-import { damagedAfter } from '../domain/movement';
-import type { BucketCounts, CountedBucket, ItemRef, StockItems } from '../domain/ports/movement-recorder.port';
+import { damagedAfter, totalAfter } from '../domain/movement';
+import type {
+  BucketCounts,
+  CountedBucket,
+  DamagedGoods,
+  ItemRef,
+  StockItems,
+} from '../domain/ports/movement-recorder.port';
 import type { StockCaller, StockItem, StockItemBook, StockVariant } from '../domain/ports/stock-desk.port';
 import { InventoryItemEntity } from './inventory-item.entity';
 
@@ -36,12 +42,19 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
 
   async counted(scope: TenantScope, { storeId, variantId }: ItemRef, bucket: CountedBucket): Promise<void> {
     const { id, shelfCounts, damagedCounts } = await this.lockedItem(scope, { storeId, variantId });
-    const change = bucket === 'shelf' ? { shelfCounts: shelfCounts + 1 } : { damagedCounts: damagedCounts + 1 };
+    const change =
+      bucket === 'shelf' ? { shelfCounts: shelfCounts + 1, mendedSinceCount: 0 } : { damagedCounts: damagedCounts + 1 };
     await this.items.update(scope, { id }, change);
   }
 
-  async damagedOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<number> {
-    return (await this.items.findOne(scope, { storeId, variantId }))?.damagedQty ?? 0;
+  async damagedOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<DamagedGoods> {
+    const item = await this.items.findOne(scope, { storeId, variantId });
+    return { damagedQty: item?.damagedQty ?? 0, mendedSinceCount: item?.mendedSinceCount ?? 0 };
+  }
+
+  async mended(scope: TenantScope, item: ItemRef, quantity: number): Promise<void> {
+    const { id, mendedSinceCount } = await this.lockedItem(scope, item);
+    await this.items.update(scope, { id }, { mendedSinceCount: totalAfter(mendedSinceCount, quantity) });
   }
 
   async changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void> {

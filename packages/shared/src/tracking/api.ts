@@ -198,6 +198,7 @@ export interface TrackingDetail extends TrackingRow {
   readonly canMarkLost: boolean;
   readonly end: ParcelEndView | null;
   readonly corrections: readonly ParcelEndCorrectionView[];
+  readonly isEndRepeated: boolean;
   /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
   readonly unheard: UnheardReason | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */

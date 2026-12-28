@@ -46,7 +46,7 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0 } = {}) 
     },
     items: {
       countsOf: () => Promise.resolve({ shelf: shelfCounts, damaged: 0 }),
-      damagedOf: () => Promise.resolve(damaged),
+      damagedOf: () => Promise.resolve({ damagedQty: damaged, mendedSinceCount: 0 }),
     },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
     movements: {

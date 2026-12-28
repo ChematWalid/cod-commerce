@@ -71,6 +71,30 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('takes back units moved from damaged to a shelf that was counted before, and leaves them once it is again', async () => {
+    const mended = await returned('Mended after the count');
+    const recounted = await returned('Counted after the mending');
+    for (const { itemId } of [mended, recounted]) {
+      await stock.adjust(itemId, { delta: 0, reason: 'stock_count' });
+      await stock.adjust(itemId, { delta: 1, reason: 'damaged' });
+    }
+    await stock.adjust(recounted.itemId, { delta: 0, reason: 'stock_count' });
+    const levelsOf = async () => [
+      (await kit.levelOf(mended.variantId)).onHand,
+      (await kit.levelOf(recounted.variantId)).onHand,
+    ];
+    const [ofMended = 0, ofRecounted = 0] = await levelsOf();
+
+    for (const { order, returnId } of [mended, recounted]) {
+      await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
+      await kit.hearReversals(order);
+    }
+
+    expect(await levelsOf()).toEqual([ofMended - 1, ofRecounted]);
+    await kit.expectBooksToAgree(mended.variantId);
+    await kit.expectBooksToAgree(recounted.variantId);
+  });
+
   it('leaves damaged units alone after counting stopped and started again', async () => {
     const { variantId, itemId, order, returnId } = await returned('Stopped and started');
     await stock.stop(itemId);

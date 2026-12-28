@@ -14,7 +14,7 @@ import type { Held, ParcelMover } from './parcel-mover';
 export interface EndCorrectionPorts {
   readonly parcels: Pick<TrackedParcels, 'update'>;
   readonly history: Pick<HeardOfParcel, 'inOrderHeard'>;
-  readonly ends: Pick<ParcelEnds, 'correct'>;
+  readonly ends: Pick<ParcelEnds, 'correct' | 'memberOverruledCarrier'>;
   readonly orders: ReopenedOrders;
   readonly events: Pick<ParcelEvents, 'endCorrected'>;
   readonly returns: Pick<CorrectedReturns, 'settle'>;
@@ -70,7 +70,7 @@ export class EndCorrection {
   private async putBack({ tx, parcel }: Held, end: RecordedEnd, now: Date) {
     const since = sinceBefore(end, await this.ports.history.inOrderHeard(tx, parcel.id), parcel.dispatchedAt);
     const trackingStatus = end.stageBefore;
-    const reopenedAt = end.source === 'carrier' ? now : null;
+    const reopenedAt = (await this.ports.ends.memberOverruledCarrier(tx, parcel.id)) ? now : null;
     const back = {
       ...{ trackingStatus, lastEventAt: since, disputedAt: null, checksStoppedAt: null },
       reopenedAt,

@@ -4,6 +4,7 @@ import {
   assertMovementAllowed,
   countsTheShelf,
   damagedChangeOf,
+  isMended,
   leavesCountsAlone,
   shelfChangeOf,
 } from '../domain/movement';
@@ -36,6 +37,7 @@ export class MovementRecorder {
       if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
     }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
+    if (isMended(draft)) await this.ports.items.mended(scope, draft.item, draft.quantity);
     if (countsTheShelf(draft)) await this.ports.items.counted(scope, draft.item, 'shelf');
   }
 }

@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE, dayOf, TRACKING_ERROR_CODES as C } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, CARRIER_SILENCE_DAYS, dayOf, TRACKING_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
@@ -20,21 +20,24 @@ describe('an end whose carrier went silent', { timeout: TEST_TIMEOUT_MS }, () =>
         .api()
         .rest('PUT', '/order-settings', { requireCancelReason: false, useLabelStatuses: false, carrierSilenceDays });
     const made = await kit.ended('carrier', 'delivered');
-    await silentFor(made, 3);
+    await silentFor(made, CARRIER_SILENCE_DAYS.min);
     await kit.api().asOwner(b);
-    await choose(1);
+    await choose(CARRIER_SILENCE_DAYS.min);
     await kit.api().asOwner(a);
     const [waiting, refused] = [
       await kit.detailOf(made),
       await kit.correct(made, 'on_the_way', { reason: 'Never came' }),
     ];
 
-    await choose(3);
+    await choose(CARRIER_SILENCE_DAYS.min);
     const seen = await kit.detailOf(made);
     const allowed = await kit.correct(made, 'on_the_way', { reason: 'Never came' });
     await choose(null);
 
-    const possible = dayOf(new Date(Date.now() + 11 * 86_400_000), BUSINESS_TIME_ZONE);
+    const possible = dayOf(
+      new Date(Date.now() + (CARRIER_SILENCE_DAYS.default - CARRIER_SILENCE_DAYS.min) * 86_400_000),
+      BUSINESS_TIME_ZONE,
+    );
     expect(waiting['end']).toMatchObject({ correction: null, correctableFrom: possible });
     expect(codeOf(refused)).toEqual([409, C.END_IS_THE_CARRIERS]);
     expect(seen['end']).toMatchObject({ correction: 'with-reason', correctableFrom: null });

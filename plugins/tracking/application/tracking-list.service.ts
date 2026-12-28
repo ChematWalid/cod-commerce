@@ -17,7 +17,7 @@ import { orderLeftOpen, stageAllows } from '../domain/parcel-action-rules';
 import { movesByHand, unheardOf } from '../domain/hand-moves';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
-import { correctionViewsOf, endViewOf } from './parcel-end-view';
+import { correctionViewsOf, endRepeated, endViewOf } from './parcel-end-view';
 
 const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSearch => ({
   orders,
@@ -97,6 +97,7 @@ export class TrackingListService<Ctx> {
       notes: notesOf(history),
       end: endViewOf(found, ends, grants),
       corrections: correctionViewsOf(ends),
+      isEndRepeated: endRepeated(found),
       ...offers(found, grants),
     };
   }

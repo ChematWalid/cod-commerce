@@ -148,12 +148,7 @@ describe("the carrier's word against a recorded end", () => {
   });
 
   it.each([
-    [
-      'a word dated before its present one',
-      { occurredAt: new Date('2026-12-28T08:00:00Z') },
-      1,
-      ['unknownChecks', 'lastReportedAt'],
-    ],
+    ['a word dated before its present one', { occurredAt: new Date('2026-12-28T08:00:00Z') }, 1, ['unknownChecks']],
     ['its present word again', { status: 'delivered', rawStatus: 'Livré', occurredAt: earlier }, 0, ['unknownChecks']],
     [
       'its present word as what it is now',

@@ -194,6 +194,30 @@ describe("the carrier's word after an end", { timeout: TEST_TIMEOUT_MS }, () => 
     expect(heard).toEqual(['unchanged', 'unchanged', 'applied']);
     expect(await kit.endsOf(made.parcelId)).toMatchObject([{ end: 'delivered' }, { end: 'returned' }]);
   });
+
+  it('raises a doubt when it repeats that word with a newer date, and a member may adopt it', async () => {
+    const made = await kit.ended('carrier', 'delivered');
+    await kit.silentFor(made, 14);
+    await kit.correct(made, 'on_the_way', { reason: 'Never handed over' });
+    const repeated = {
+      status: 'delivered',
+      rawStatus: 'raw-delivered',
+      occurredAt: new Date(),
+      eventKey: 'again',
+    } as const;
+
+    const heard = await kit.hear(made.parcelId, repeated);
+    const doubted = await kit.detailOf(made);
+    const standing = await kit.standingOf(made);
+    const adopted = await kit.api().rest('POST', pathOf(R.deliver, made.order.codOrderId), {});
+
+    expect(heard).toBe('unchanged');
+    expect(doubted).toMatchObject({ isEndRepeated: true, canDeliver: true, end: null });
+    expect(standing).toMatchObject({ status: 'Shipped' });
+    expect(adopted.status).toBe(201);
+    expect(await kit.detailOf(made)).toMatchObject({ isEndRepeated: false, trackingStatus: 'delivered' });
+    expect(await kit.endsOf(made.parcelId)).toMatchObject([{ source: 'carrier' }, { source: 'staff' }]);
+  });
 });
 
 describe('who may correct an end', { timeout: TEST_TIMEOUT_MS }, () => {

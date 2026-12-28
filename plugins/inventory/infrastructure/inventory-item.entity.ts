@@ -26,6 +26,9 @@ export class InventoryItemEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   damagedCounts!: number;
 
+  @Column({ type: 'integer', default: 0 })
+  mendedSinceCount!: number;
+
   @Column({ type: 'integer', nullable: true })
   lowQuantity!: number | null;
 

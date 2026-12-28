@@ -2,7 +2,7 @@ import type { TenantScope } from '@cod/shared';
 import type { DispatchedParcel, GoodsOut } from '../domain/goods-out';
 import { lossOf } from '../domain/lost-goods';
 import { isLeftAlone, type StockBucket } from '../domain/movement-types';
-import type { CountedBucket, ItemRef } from '../domain/ports/movement-recorder.port';
+import type { CountedBucket, DamagedGoods, ItemRef } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { movementsOfReversal } from '../domain/return-reversal';
@@ -22,7 +22,7 @@ export interface CorrectedStockPorts extends CountedPorts {
   readonly orders: OrderInSight;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
-  readonly items: CountedPorts['items'] & { damagedOf(scope: TenantScope, item: ItemRef): Promise<number> };
+  readonly items: CountedPorts['items'] & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
   readonly journal: {
     leftAsCounted(
       scope: TenantScope,
@@ -60,8 +60,8 @@ export class CorrectedStockService {
   private async ofReturn(scope: TenantScope, item: ItemRef, row: GoodsBack) {
     const counts = await countsNow(this.ports, scope, item);
     if (counts === null) return [];
-    const damagedQty = await this.ports.items.damagedOf(scope, item);
-    return movementsOfReversal(row, { damagedQty, counts })
+    const damaged = await this.ports.items.damagedOf(scope, item);
+    return movementsOfReversal(row, { ...damaged, counts })
       .filter(isLeftAlone)
       .flatMap(({ bucket }) => (isCounted(bucket) ? [{ returnId: row.returnId, name: item.name, bucket }] : []));
   }

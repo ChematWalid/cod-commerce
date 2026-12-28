@@ -72,6 +72,7 @@ const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParce
   stageBefore: parcel.trackingStatus ?? STAGE_AT_DISPATCH,
 });
 
+export const NO_LONGER_REOPENED = { reopenedAt: null, disputedAt: null } as const;
 export const rawOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawStatus });
 export const rawCopyOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
 
@@ -87,7 +88,7 @@ export class ParcelMover {
 
   async move(held: Held, { status, at }: Pick<ParcelEventJudgement, 'status' | 'at'>): Promise<void> {
     const { tx, parcel, input } = held;
-    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, reopenedAt: null } as const;
+    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, ...NO_LONGER_REOPENED };
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const endId = isParcelEnd(status) ? await this.ports.ends.record(tx, endOf(held, status, at)) : null;

@@ -5,6 +5,7 @@ const REASONS_BEFORE = `'received', 'correction', 'stock_count', 'damaged', 'the
 const COUNTERS = [
   ['inventory_item', 'shelfCounts'],
   ['inventory_item', 'damagedCounts'],
+  ['inventory_item', 'mendedSinceCount'],
   ['goods_back', 'shelfCounts'],
   ['goods_back', 'damagedCounts'],
   ['goods_move', 'shelfCounts'],

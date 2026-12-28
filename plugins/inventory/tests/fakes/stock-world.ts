@@ -200,6 +200,7 @@ export class StockWorld {
         counted: this.ports.items.counted,
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
+        mended: () => Promise.resolve(),
         changeDamaged: (_scope, { variantId }, change) => {
           const { id, damagedQty } = this.itemOf(variantId);
           this.changeItem(id, { damagedQty: damagedAfter(damagedQty, change) });

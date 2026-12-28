@@ -304,6 +304,10 @@ msgid "tracking.gone"
 msgstr "No longer at the delivery company"
 
 #. js-lingui-explicit-id
+msgid "tracking.end-repeated-hint"
+msgstr "The delivery company says again that this parcel ended the way your team corrected. Check with them, then record how it ended if they are right."
+
+#. js-lingui-explicit-id
 msgid "tracking.gone-hint"
 msgstr "The delivery company says it no longer has this parcel, so its status is not checked any more. Ask the company. If the parcel does exist, use “Refresh status” to follow it again. If it was delivered or came back to you, mark that yourself. If it never left, use “Undispatch” where it is offered and send the order again."
 

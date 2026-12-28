@@ -35,6 +35,26 @@ describe('when a carrier last said something new of a parcel', () => {
 
     expect(given.parcelNow().lastReportedAt).toBeNull();
   });
+
+  it('does not change on a word, or a note, from before the last thing it said', async () => {
+    const said = heardRow({
+      status: 'in-transit',
+      rawStatus: 'Au bureau',
+      occurredAt: new Date('2026-12-28T10:00:00Z'),
+    });
+    const given = eventWorld({ parcel: { rawStatus: 'Au bureau' }, history: [said] });
+    const late = {
+      ...word,
+      status: 'to-desk',
+      rawStatus: 'Ramassé',
+      occurredAt: new Date('2026-12-28T09:00:00Z'),
+    } as const;
+
+    await given.service.apply(SCOPE, late);
+    await given.service.apply(SCOPE, { ...late, eventKey: 'note', note: 'Nobody answered' });
+
+    expect(given.parcelNow().lastReportedAt).toBeNull();
+  });
 });
 
 describe("a member's right to correct an end the carrier told", () => {
