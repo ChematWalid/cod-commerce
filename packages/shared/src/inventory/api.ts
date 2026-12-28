@@ -47,7 +47,6 @@ export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
 export const editStockItemBodySchema = z
   .strictObject({ price: moneySchema.optional(), lowQuantity: unitsSchema.nullable().optional() })
   .refine(({ price, lowQuantity }) => price !== undefined || lowQuantity !== undefined);
-export type EditStockItemBody = z.output<typeof editStockItemBodySchema>;
 
 /** A counted item as its caller may see it: levels need `inventory.stock.view`, `price` needs `inventory.buy-prices`. */
 export interface StockItemView {
