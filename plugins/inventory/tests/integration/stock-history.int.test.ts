@@ -62,6 +62,12 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(reasonsOf(await reads.history({ variantId, ...query }))).toEqual(reasons);
   });
 
+  it('merges the entries of several reasons, newest first', async () => {
+    const { items } = await reads.history({ reasons: 'received,correction,price_change' });
+
+    expect(items.map(({ reason }) => reason)).toEqual(['received', 'price_change', 'correction', 'received']);
+  });
+
   it('walks its pages without repeating or missing an entry', async () => {
     const first = await reads.history({ limit: '3' });
     const second = await reads.history({ limit: '3', cursor: first.nextCursor ?? '' });
@@ -99,17 +105,41 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(answers.map(({ items }) => items)).toEqual([[], []]);
   });
 
+  it("reads no other business's entries through its cursor", async () => {
+    const { nextCursor } = await reads.history({ limit: '1' });
+    await stock.asOwnerOf(kit.b());
+
+    const { items } = await reads.history({ cursor: nextCursor ?? '' });
+    await stock.asOwnerOf(kit.a());
+
+    expect([nextCursor === null, items]).toEqual([false, []]);
+  });
+
   it('reads a page and not the whole journal', async () => {
     const [store] = kit.a().stores;
     await kit.sql(`
       INSERT INTO inventory_movement SELECT (jsonb_populate_record(m, jsonb_build_object('id', 900000000000 + n,
         'recordedAt', m."recordedAt" - n * interval '1 millisecond'))).*
-        FROM (SELECT * FROM inventory_movement WHERE "storeId" = ${store.id} ORDER BY "recordedAt" LIMIT 1) m,
-          generate_series(1, ${String(OLDER_ENTRIES)}) n;
+        FROM inventory_movement m, generate_series(1, ${String(OLDER_ENTRIES)}) n
+        WHERE m.id = (SELECT id FROM inventory_movement WHERE "storeId" = ${store.id} ORDER BY "recordedAt" LIMIT 1);
       ANALYZE inventory_movement;`);
     const select = suite.app
       .get(StockHistoryQuery)
       .ofStoreSelect(await dispatching.api().scopeOf(kit.a()), { storeId: store.id }, { limit: 51 });
+
+    const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
+
+    expect(rowsRead(plan, 'inventory_movement')).toBeLessThan(200);
+  });
+
+  it.each(['theft_or_loss', 'correction'] as const)('reads only the entries of the rare reason %s', async (reason) => {
+    const select = suite.app
+      .get(StockHistoryQuery)
+      .ofStoreSelect(
+        await dispatching.api().scopeOf(kit.a()),
+        { storeId: kit.a().stores[0].id, reasons: [reason] },
+        { limit: 51 },
+      );
 
     const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
 

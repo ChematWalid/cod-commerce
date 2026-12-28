@@ -39,6 +39,11 @@ const COLUMNS = [
 const byNewest = (one: HistoryEntry, other: HistoryEntry): number =>
   other.recordedAt.getTime() - one.recordedAt.getTime() || (BigInt(other.id) > BigInt(one.id) ? 1 : -1);
 
+const indexedApart = (filter: StoreFilter): readonly StoreFilter[] =>
+  filter.reasons === undefined || filter.variantId !== undefined
+    ? [filter]
+    : [...new Set(filter.reasons)].map((reason) => ({ ...filter, reasons: [reason] }));
+
 @Injectable()
 export class StockHistoryQuery implements StockHistory {
   private readonly movements: TenantRepository<InventoryMovementEntity>;
@@ -53,8 +58,8 @@ export class StockHistoryQuery implements StockHistory {
     window: HistoryWindow,
   ): Promise<readonly HistoryEntry[]> {
     const entries: HistoryEntry[] = [];
-    for (const storeId of storeIds) {
-      const rows = await this.ofStoreSelect(scope, { ...filter, storeId }, window).getRawMany<RawEntry>();
+    for (const each of storeIds.flatMap((storeId) => indexedApart({ ...filter, storeId }))) {
+      const rows = await this.ofStoreSelect(scope, each, window).getRawMany<RawEntry>();
       entries.push(
         ...rows.map((row) => ({ ...row, productId: String(row.productId), variantId: String(row.variantId) })),
       );
@@ -91,7 +96,8 @@ export class StockHistoryQuery implements StockHistory {
     });
     if (productId !== undefined) matching.andWhere('movement.productId = :productId', { productId });
     if (variantId !== undefined) matching.andWhere('movement.variantId = :variantId', { variantId });
-    if (reasons !== undefined) matching.andWhere('movement.reason = ANY(:reasons)', { reasons: [...reasons] });
+    if (reasons?.length === 1) matching.andWhere('movement.reason = :reason', { reason: reasons[0] });
+    else if (reasons !== undefined) matching.andWhere('movement.reason = ANY(:reasons)', { reasons: [...reasons] });
     if (direction !== undefined) matching.andWhere('movement.direction = :direction', { direction });
     if (from !== undefined) matching.andWhere('movement.recordedAt >= :from', { from });
     if (before !== undefined) matching.andWhere('movement.recordedAt < :before', { before });
