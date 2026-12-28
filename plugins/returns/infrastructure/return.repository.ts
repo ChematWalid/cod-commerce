@@ -38,13 +38,14 @@ export class ReturnRepository implements ReturnsStore {
   }
 
   async insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord> {
-    const { items, ...record } = draft;
+    const { items: expected, ...record } = draft;
+    const items = expected.map((units) => ({ ...units, refusedQuantity: 0 }));
     const id = this.ids.next();
     await this.records.insert(scope, { ...record, id, createdAt: new Date() });
     for (const item of items) {
       await this.items.insert(scope, { ...item, id: this.ids.next(), storeId: record.storeId, returnId: id });
     }
-    return { ...draft, id, conflictAt: null };
+    return { ...record, items, id, processedAt: null, conflictAt: null };
   }
 
   async change(
@@ -91,10 +92,13 @@ export class ReturnRepository implements ReturnsStore {
       exchangeOrderId: row.exchangeOrderId,
       openedAt: row.openedAt,
       openedById: row.openedById,
+      processedAt: row.processedAt,
       conflictAt: row.conflictAt,
       items: items
         .filter(({ returnId }) => returnId === row.id)
-        .map(({ itemId, productId, variantId, quantity }) => ({ itemId, productId, variantId, quantity })),
+        .map(({ itemId, productId, variantId, quantity, refusedQuantity }) => ({
+          ...{ itemId, productId, variantId, quantity, refusedQuantity },
+        })),
     }));
   }
 }

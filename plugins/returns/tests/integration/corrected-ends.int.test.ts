@@ -23,6 +23,7 @@ const correct = async (order: ConfirmedOrder, to: string, body: object = {}) =>
     ...{ endId: await endIdOf(order), to },
     ...body,
   });
+const aLoss = () => ({ reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) });
 const stateOf = async ({ codOrderId }: ConfirmedOrder) =>
   (await kit.returnsOf(codOrderId)).map(({ kind, state }) => [kind, state]);
 const reversedEventsOf = ({ codOrderId }: ConfirmedOrder) =>
@@ -80,9 +81,8 @@ describe('the returns of a parcel whose end is corrected', { timeout: TEST_TIMEO
     const parcelId = await kit.dispatched(order);
     await kit.hear(parcelId, 'returned', { source: 'staff', actorId: 1 });
     await kit.api().asOwner(suite.fixtures.a);
-    const loss = { reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
 
-    const answer = await correct(order, to, to === 'lost' ? loss : {});
+    const answer = await correct(order, to, to === 'lost' ? aLoss() : {});
     await kit.consume(order.codOrderId);
 
     expect(answer.status).toBe(201);
@@ -224,6 +224,28 @@ describe('the exchange whose parcel is corrected', { timeout: TEST_TIMEOUT_MS },
 
     expect([before, answer.status]).toEqual([[['exchange', 'open']], 201]);
     expect(await stateOf(original)).toEqual([['exchange', state]]);
+  });
+
+  it('its return is void when it was marked Delivered by hand, came back, and was lost after all', async () => {
+    const original = await kit.aDelivered(2);
+    const itemId = await kit.lineOf(original.codOrderId);
+    const exchange = await kit.exchanged(original, [{ itemId, quantity: 2 }]);
+    const parcelId = await kit.dispatched(exchange);
+    await kit.moveFulfilment(exchange, 'Delivered');
+    await kit.consume(exchange.codOrderId);
+    const marked = await stateOf(original);
+
+    await kit.hear(parcelId, 'returned', { source: 'staff', actorId: 1 });
+    await kit.consume(exchange.codOrderId);
+    const cameBackAfterAll = await stateOf(original);
+    await kit.api().asOwner(suite.fixtures.a);
+    const answer = await correct(exchange, 'lost', aLoss());
+    await kit.consume(exchange.codOrderId);
+
+    expect([marked, cameBackAfterAll]).toEqual([[['exchange', 'open']], [['exchange', 'void']]]);
+    expect(answer.status).toBe(201);
+    expect(await stateOf(original)).toEqual([['exchange', 'void']]);
+    await kit.opened(original.codOrderId, { itemId, quantity: 2 });
   });
 
   it('its processed return is reversed, and planned again for when it is delivered', async () => {

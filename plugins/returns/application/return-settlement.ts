@@ -5,6 +5,7 @@ import type {
   ReturnedOrder,
   ReturnedOrders,
   ReturnJournal,
+  StaffMove,
 } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { isInProgress, PLANNED_BECOMES } from '../domain/return-state';
@@ -18,6 +19,8 @@ export interface OpenReturnPorts<C> {
   readonly signals: OpenReturnSignals;
   readonly now: () => Date;
 }
+
+type ReturnMove = Parameters<ReturnsStore['change']>[3] & Pick<ReturnRecord, 'state'>;
 
 /**
  * Brings an order's returns in line with what became of its parcel and its exchanges. `order` is always locked by the
@@ -112,6 +115,34 @@ export class ReturnSettlement {
     await this.changed(scope, record, { parcelId, conflictAt: this.ports.now() });
     await this.ports.journal.conflicted(scope, record);
     await this.ports.signals.conflicted(scope, record);
+  }
+
+  async leaveOpen(
+    scope: TenantScope,
+    original: ReturnedOrder,
+    record: ReturnRecord,
+    staff: StaffMove | null = null,
+  ): Promise<boolean> {
+    const exchange = await this.exchangeOf(scope, record);
+    if (record.state !== 'open' || exchange === null) return false;
+    const state = PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
+    if (state === 'open') return false;
+    await this.move(scope, record, { state, openedAt: null, conflictAt: null }, staff);
+    if (state === 'void') await this.openWaiting(scope, original);
+    return true;
+  }
+
+  async move(
+    scope: TenantScope,
+    record: ReturnRecord,
+    patch: ReturnMove,
+    staff: StaffMove | null,
+  ): Promise<ReturnRecord> {
+    await this.changed(scope, record, patch);
+    const moved = { ...record, ...patch };
+    await this.ports.journal.moved(scope, moved, staff ?? undefined);
+    if (staff !== null && moved.state !== 'planned') await this.ports.journal.asked(scope, moved);
+    return moved;
   }
 
   /** Opens the return of an order that came back undelivered, with every unit left. */

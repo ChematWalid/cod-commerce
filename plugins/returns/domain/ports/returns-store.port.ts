@@ -1,5 +1,5 @@
 import type { ReturnKind, ReturnLine, ReturnState, TenantScope } from '@cod/shared';
-import type { ExpectedUnits } from '../units';
+import type { ExpectedUnits, ReturnedUnits } from '../units';
 
 /** One return and the units it expects. */
 export interface ReturnRecord {
@@ -13,12 +13,15 @@ export interface ReturnRecord {
   readonly exchangeOrderId: string | null;
   readonly openedAt: Date | null;
   readonly openedById: number | null;
+  readonly processedAt: Date | null;
   readonly conflictAt: Date | null;
-  readonly items: readonly ExpectedUnits[];
+  readonly items: readonly ReturnedUnits[];
 }
 
 /** A return to add. */
-export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt'>;
+export type NewReturn = Omit<ReturnRecord, 'id' | 'processedAt' | 'conflictAt' | 'items'> & {
+  readonly items: readonly ExpectedUnits[];
+};
 
 /** Who processed a return, when, and the parcel that brought it. */
 export interface ProcessClaim {

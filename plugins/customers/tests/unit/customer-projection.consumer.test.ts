@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CustomerProjection, ProjectionOutcome } from '../../application/customer-projection.service';
 import { CUSTOMERS_METRICS, CUSTOMERS_SPANS } from '../../domain/constants';
 import { CustomerProjectionConsumer } from '../../infrastructure/customer-projection.consumer';
+import { projectionWorld } from '../fakes/projection-world';
 import { countsOf, recordingSignals } from '../fakes/recording-signals';
 
 const SCOPE: TenantScope = { businessId: toBusinessId('9601') };
@@ -87,11 +88,11 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:902', 'order:903']);
   });
 
-  it('recounts the order of a delivered parcel, whose own state may not move (P5.S3, case 12)', async () => {
+  it.each(['delivered', 'returned', 'lost'])('recounts the order of a parcel that is %s', async (to) => {
     // Arrange
     const { consumer, calls } = consumerWith();
     const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };
-    const moved = { ...facts, parcelId: '77', from: 'in-transit', to: 'delivered', source: 'carrier' };
+    const moved = { ...facts, parcelId: '77', from: 'in-transit', to, source: 'carrier' };
 
     // Act
     await consumer.handle(delivery('parcel.status_changed', moved, '904'), SCOPE);
@@ -111,7 +112,37 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:905']);
   });
 
-  it.each(['in-transit', 'returned', 'lost'])('recounts nothing for a parcel that is %s', async (to) => {
+  it('refreshes the stored "spent" of a cancelled order once delivered, and takes it back once that was wrong', async () => {
+    // Arrange
+    const world = projectionWorld();
+    const codOrderId = world.place(SCOPE, PHONE, 'Cancelled', 3_500);
+    const consumer = new CustomerProjectionConsumer(
+      { register: () => undefined } as never,
+      world.projection,
+      recordingSignals().signals,
+    );
+    const ids = { orderId: '12', codOrderId, storeId: '3', parcelId: '77' };
+    const delivered = { ...ids, at: STATUS.at, from: 'in-transit', to: 'delivered', source: 'carrier' };
+    const corrected = {
+      ...{ ...ids, carrierAccountId: '8', endId: '6', from: 'delivered', to: 'on_the_way', source: 'staff' },
+      ...{ endedAt: STATUS.at, recordedAt: STATUS.at },
+    };
+    const spentAfter = async (topic: OutboxTopic, payload: OutboxPayload) => {
+      await world.inTransaction(SCOPE, (tx) => consumer.handle(delivery(topic, payload, codOrderId), tx));
+      return world.rowOf(SCOPE, PHONE)?.['spent'];
+    };
+
+    // Act
+    world.endParcel(codOrderId, { deliveredAt: new Date(STATUS.at) });
+    const once = await spentAfter('parcel.status_changed', delivered);
+    world.takeBackParcelEnd(codOrderId);
+    const taken = await spentAfter('parcel.end_corrected', corrected);
+
+    // Assert
+    expect([once, taken]).toEqual([3_500, 0]);
+  });
+
+  it.each(['in-transit', 'returning'])('recounts nothing for a parcel that is %s', async (to) => {
     // Arrange
     const { consumer, calls, events } = consumerWith();
     const facts = { orderId: '12', codOrderId: '904', storeId: '3', at: STATUS.at };

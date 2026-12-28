@@ -117,8 +117,26 @@ describe('order intake entities', () => {
     ]);
     for (const entity of ORDER_INTAKE_ENTITIES) {
       expect(entity.prototype).toBeInstanceOf(TenantEntity);
-      expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);
+      expect(checksOf(entity)).toContain('"storeId" IS NOT NULL');
     }
+  });
+
+  it('keeps what a buyer accepted or paid within the order, null for nothing special (D6339)', () => {
+    // Act
+    const names = ['acceptedTotal', 'returnedCash', 'acceptedQuantity'];
+    const columns = getMetadataArgsStorage()
+      .columns.filter(({ target }) => target === CodOrderEntity || target === CodOrderItemEntity)
+      .filter(({ propertyName }) => names.includes(propertyName));
+
+    // Assert
+    expect(columns.map(({ options }) => options.nullable)).toEqual([true, true, true]);
+    expect(checksOf(CodOrderEntity)).toEqual(
+      expect.arrayContaining([
+        '"acceptedTotal" BETWEEN 0 AND "total"',
+        '"returnedCash" > 0 AND "returnedCash" <= "total"',
+      ]),
+    );
+    expect(checksOf(CodOrderItemEntity)).toContain('"acceptedQuantity" BETWEEN 0 AND "quantity"');
   });
 
   it('keeps one visitor session per business, store and device (D3417)', () => {

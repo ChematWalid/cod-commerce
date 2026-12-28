@@ -11,6 +11,7 @@ import { DuplicateOrderService } from '@cod/plugin-order-ops';
 import { isParcelEnd } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
+import { ExchangeCredit } from '../application/exchange-credit';
 import { ExchangeReturnService } from '../application/exchange-return.service';
 import { ExchangeService } from '../application/exchange.service';
 import { OpenReturnService } from '../application/open-return.service';
@@ -33,6 +34,7 @@ type ExchangeDeps = [
   ReturnsSignals,
   ReturnSettlement,
   OpenReturnService<RequestContext>,
+  ReturnRepository,
 ];
 
 /** What processing by the exchange is built over, in `inject` order. */
@@ -76,8 +78,9 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
   ExchangeReturnedGoods,
   {
     provide: ExchangeService,
-    useFactory: (...[orders, parcels, shipments, duplicates, links, signals, settlement, opening]: ExchangeDeps) => {
-      const kept = { orders, journal: orders, links, signals };
+    useFactory: (...deps: ExchangeDeps) => {
+      const [orders, parcels, shipments, duplicates, links, signals, settlement, opening, returns] = deps;
+      const kept = { orders, journal: orders, links, signals, credit: new ExchangeCredit(orders, returns) };
       const ports = { ...kept, parcels: exchangeParcelsOf(parcels, shipments), copies: copiesOf(duplicates) };
       return new ExchangeService<RequestContext>(ports, settlement, opening);
     },
@@ -90,6 +93,7 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
       ReturnsSignals,
       ReturnSettlement,
       OpenReturnService,
+      ReturnRepository,
     ],
   },
   {

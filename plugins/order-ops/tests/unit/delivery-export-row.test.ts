@@ -38,8 +38,11 @@ describe('the deliveries export rows', () => {
     expect(cellsFor('follow-up').slice(-5)).toEqual(['Noest', 'TRK-1', 'in-transit', 3, 'yes']);
   });
 
-  it('reads a delivered order as awaiting payment, with no buyer in cash reconciliation', () => {
-    const delivered = { trackingStatus: 'delivered', deliveredAt: new Date('2026-12-24T12:00:00Z'), lateSince: null };
+  it('writes the payment an order awaits, with no buyer in cash reconciliation', () => {
+    const delivered = {
+      ...{ trackingStatus: 'delivered', deliveredAt: new Date('2026-12-24T12:00:00Z'), lateSince: null },
+      payoutState: 'awaiting',
+    };
 
     expect(cellsFor('cash-reconciliation', delivered)).toEqual([
       '#00000001',
@@ -59,10 +62,15 @@ describe('the deliveries export rows', () => {
     expect(cellsFor('follow-up', { trackingStatus })).not.toContain(3);
   });
 
-  it('awaits no payment for an exchange whose courier collected nothing', () => {
-    const exchange = { ...sourceOf(1), collect: 0, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
+  it('leaves the payment empty for an order that awaits none', () => {
+    expect(cellsFor('cash-reconciliation', { trackingStatus: 'delivered', payoutState: null }).at(-1)).toBe('');
+  });
 
-    expect(deliveryExportRowOf(exchange, 'Noest', NOW).payoutState).toBe('');
+  it('shows the cash of a returned order whose buyer paid the delivery, and that it awaits its payout', () => {
+    const tracking = { ...PARCEL, trackingStatus: 'returned', payoutState: 'awaiting' };
+    const returned = { ...sourceOf(1), collect: 500, tracking };
+
+    expect(deliveryExportRowOf(returned, 'Noest', NOW)).toMatchObject({ collect: 500, payoutState: 'awaiting' });
   });
 
   it('reconciles an exchange by what its courier collected', () => {
