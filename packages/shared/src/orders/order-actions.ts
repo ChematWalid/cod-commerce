@@ -79,11 +79,18 @@ export const bulkStatusBodySchema = z
   })
   .refine((body) => body.status === CANCELED || (body.cancelReasonId === undefined && body.note === undefined));
 
+export interface PreConfirmWarning {
+  readonly checkId: string;
+  readonly message: string;
+  readonly lines: readonly string[];
+}
+
 /** One order's outcome in a bulk answer, in request order: `code` is the refusal's when `ok` is false. */
 export interface BulkStatusResult {
   readonly id: string;
   readonly ok: boolean;
   readonly code?: string;
+  readonly warnings?: readonly PreConfirmWarning[];
 }
 
 /** `POST /orders/:id/comments`. */

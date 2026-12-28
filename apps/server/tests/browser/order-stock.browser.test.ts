@@ -19,6 +19,7 @@ describe('an order that is short on stock', () => {
   let browser: Browser;
   let page: Page;
   let variantId = '';
+  let waiting: PlacedOrder | undefined;
   const orders: Partial<Record<'en' | 'ar', PlacedOrder>> = {};
 
   beforeAll(async () => {
@@ -34,6 +35,7 @@ describe('an order that is short on stock', () => {
         confirm: false,
       });
     }
+    waiting = await placeOrder(setup, ORIGIN, { ...store, name: `Waiting ${runId}`, confirm: false });
     await setup.context().close();
   }, 180_000);
 
@@ -89,6 +91,54 @@ describe('an order that is short on stock', () => {
       await setDisplayLanguage(page, 'en');
     },
   );
+
+  const heldBack = async (url: string, answer: object, status = 200) => {
+    let release = (): void => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(url, async (route) => {
+      await released;
+      await route.fulfill({ status, json: answer });
+    });
+    return release;
+  };
+
+  it('keeps Apply waiting for the stock check of several orders, and lets it go when the check fails', async () => {
+    const number = waiting?.orderNumber ?? '';
+    const release = await heldBack('**/orders?*stock=short*', {}, 500);
+    await setDisplayLanguage(page, 'en');
+    await page.goto(`${DASHBOARD_URL}/cod-orders?tab=all`, { waitUntil: 'domcontentloaded' });
+    const row = page.getByTestId('order-ops-order-row').filter({ hasText: number, visible: true }).first();
+    await row.getByTestId('order-ops-order-select').click();
+    await page.getByTestId('order-ops-bulk-status').click();
+    const dialog = page.getByTestId('order-ops-bulk-dialog');
+    const apply = dialog.getByRole('button', { name: 'Apply', exact: true });
+
+    await dialog.getByRole('radio', { name: 'Confirmed' }).click();
+    await dialog.getByText('Checking the stock').waitFor();
+    const whileChecking = await apply.isEnabled();
+    release();
+    await dialog.getByRole('alert').getByText("couldn't check the stock").waitFor();
+
+    expect(whileChecking).toBe(false);
+    expect(await apply.isEnabled()).toBe(true);
+  });
+
+  it('says that the order is not confirmed when its check warns after the page was left', async () => {
+    const id = waiting?.id ?? '';
+    const release = await heldBack(`**/orders/${id}/pre-confirm`, WARNS);
+    await setDisplayLanguage(page, 'en');
+    await page.goto(`${DASHBOARD_URL}/cod-orders/${id}`, { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('order-detail-confirm').click();
+    await page.getByRole('status').getByText('Checking the stock').first().waitFor();
+
+    await page.locator('a[href$="/cod-orders"]').filter({ visible: true }).first().click();
+    await page.getByTestId('order-ops-orders-list').first().waitFor();
+    release();
+
+    await page.getByText('is not confirmed yet').first().waitFor();
+  });
 
   it('says the stock could not be read, and reads it again when asked', async () => {
     const id = orders.en?.id ?? '';

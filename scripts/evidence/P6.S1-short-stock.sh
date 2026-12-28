@@ -72,15 +72,15 @@ short_filter_api() {
 }
 
 short_confirm_api() {
-  local f="$out/api/confirm-short.md" key
+  local f="$out/api/confirm-short.md" warned='warnings[0].checkId==="stock"'
   begin "$f" "POST /orders/confirm/:id, short on stock" "The look-ahead and the confirm both warn, and the confirm goes through."
   as_owner
   step "$f" "The look-ahead names the product" GET "/orders/${IDS[first]}/pre-confirm" - 200 \
     'b.warnings.length===1&&b.warnings[0].message==="stock.short"&&b.blocked===undefined'
-  for key in first second; do
-    step "$f" "The $key order is confirmed, with the warning" POST "/orders/confirm/${IDS[$key]}" '{}' 200 \
-      'b.status==="confirmed"&&b.warnings[0].checkId==="stock"'
-  done
+  step "$f" "The first order is confirmed, with the warning" POST "/orders/confirm/${IDS[first]}" '{}' 200 \
+    "b.status==='confirmed'&&b.$warned"
+  step "$f" "The second is confirmed with the bulk action, which says it is short too" POST /orders/bulk \
+    "{\"ids\":[\"${IDS[second]}\"],\"status\":\"confirmed\"}" 200 "b[0].ok===true&&b[0].$warned"
 }
 
 short_dispatch_api() {

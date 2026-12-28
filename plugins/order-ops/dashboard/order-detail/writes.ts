@@ -1,9 +1,11 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import type { OrderActionResultDto, PreConfirmWarningDto } from '../dto';
 import { mutate } from '../queries';
 
 const ACTION_FIELDS = 'id status';
 
-const CONFIRM = `mutation OrderOpsConfirm($id: String!) { confirmCodOrder(id: $id) { ${ACTION_FIELDS} } }`;
+const CONFIRM = `mutation OrderOpsConfirm($id: String!) {
+  confirmCodOrder(id: $id) { ${ACTION_FIELDS} warnings { checkId message lines } } }`;
 const CANCEL = `mutation OrderOpsCancel($id: String!, $input: CancelCodOrderInput) {
   cancelCodOrder(id: $id, input: $input) { ${ACTION_FIELDS} } }`;
 const SET_STATUS = `mutation OrderOpsSetStatus($id: String!, $status: String!) {
@@ -30,7 +32,9 @@ const EDIT_ORDER = `mutation OrderOpsEditOrder($id: String!, $input: CodOrderEdi
 
 type Write = Promise<unknown>;
 
-export const confirmOrder = (scope: StoreScope | null, id: string): Write => mutate(scope, CONFIRM, { id });
+export const confirmOrder = async (scope: StoreScope | null, id: string): Promise<readonly PreConfirmWarningDto[]> =>
+  (await mutate<{ readonly confirmCodOrder: Pick<OrderActionResultDto, 'warnings'> }>(scope, CONFIRM, { id }))
+    .confirmCodOrder.warnings;
 
 export const cancelOrder = (
   scope: StoreScope | null,

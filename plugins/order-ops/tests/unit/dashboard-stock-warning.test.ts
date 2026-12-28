@@ -1,5 +1,6 @@
 import { STOCK_WARNINGS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { bulkSummaryOf } from '../../dashboard/model/bulk-status';
 import { valueNamerOf } from '../../dashboard/model/filter-value-names';
 import { filterChipsOf } from '../../dashboard/model/order-filters';
 import { warningsToAskAbout, warningTextOf } from '../../dashboard/model/pre-confirm';
@@ -21,11 +22,39 @@ describe('the stock warning before a confirm', () => {
     expect(warningTextOf({ ...warning, message: 'Old price' }, text)).toEqual({ what: 'Old price', ifConfirmed: null });
   });
 
+  it('does not ask only because the stock could not be checked, and says so without a consequence', () => {
+    const unchecked = { checkId: 'stock', message: STOCK_WARNINGS.NOT_CHECKED, lines: [] };
+
+    expect(warningsToAskAbout({ warnings: [unchecked] })).toEqual([]);
+    expect(warningTextOf(unchecked, text)).toEqual({
+      what: 'T(order-ops.warn-stock-not-checked)',
+      ifConfirmed: null,
+    });
+  });
+
   it('asks nothing when the confirm would be refused anyway', () => {
     const blocked = { checkId: 'other', reason: 'no' };
 
     expect(warningsToAskAbout({ warnings: [warning] })).toEqual([warning]);
     expect(warningsToAskAbout({ warnings: [warning], blocked })).toEqual([]);
+  });
+});
+
+describe('what a bulk confirm says of the stock', () => {
+  it('names the confirmed orders that are short and those nobody could check', () => {
+    const stock = (message: string) => [{ checkId: 'stock', message, lines: [] }];
+
+    const { warned } = bulkSummaryOf([
+      { id: '1', ok: true },
+      { id: '2', ok: true, warnings: stock(STOCK_WARNINGS.SHORT) },
+      { id: '3', ok: true, warnings: stock(STOCK_WARNINGS.NOT_CHECKED) },
+      { id: '4', ok: true, warnings: stock(STOCK_WARNINGS.SHORT_BUT_SELLS_ON) },
+    ]);
+
+    expect(warned).toEqual([
+      { titleId: 'order-ops.bulk-confirmed-short', ids: ['2', '4'] },
+      { titleId: 'order-ops.bulk-confirmed-unchecked', ids: ['3'] },
+    ]);
   });
 });
 

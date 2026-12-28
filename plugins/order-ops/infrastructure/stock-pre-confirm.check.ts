@@ -19,7 +19,7 @@ const STOCK_WARNINGS_KEY: PermissionKey = 'orders.stock-warnings.view';
 @Injectable()
 export class StockPreConfirmCheck implements OrderPreConfirmCheck, OnModuleInit {
   readonly id = STOCK_CHECK_ID;
-  readonly isAdvisory = true;
+  readonly warningIfItFails = STOCK_WARNINGS.NOT_CHECKED;
 
   constructor(
     private readonly checks: PreConfirmChecks,

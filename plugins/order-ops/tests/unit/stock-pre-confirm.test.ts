@@ -44,7 +44,9 @@ describe('the stock check before a confirm', () => {
 
     check.onModuleInit();
 
-    expect(register).toHaveBeenCalledWith(expect.objectContaining({ id: 'stock', isAdvisory: true }));
+    expect(register).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'stock', warningIfItFails: 'stock.not-checked' }),
+    );
   });
 
   it('names the products that are short and gives no number of units', async () => {

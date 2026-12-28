@@ -2650,3 +2650,19 @@ msgstr "You can still confirm them. The orders you send first get the stock."
 #. js-lingui-explicit-id
 msgid "order-ops.bulk-stock-failed"
 msgstr "We couldn't check the stock. You can still confirm these orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "We couldn't check the stock of this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "Order {order} is not confirmed yet: there may not be enough stock. Open it to decide."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "Confirmed, but short on stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "Confirmed, but we couldn't check their stock:"

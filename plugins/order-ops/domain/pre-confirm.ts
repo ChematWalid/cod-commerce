@@ -1,14 +1,17 @@
+import type { PreConfirmWarning } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
+
+export type { PreConfirmWarning } from '@cod/shared';
 
 export type PreConfirmResult =
   | { readonly kind: 'ok' }
   | { readonly kind: 'warn'; readonly message: string; readonly lines: readonly string[] }
   | { readonly kind: 'block'; readonly reason: string };
 
-/** A check another plugin runs before an order is confirmed (D4105); when an advisory one fails, the confirm goes on. */
+/** A check another plugin runs before an order is confirmed (D4105); with `warningIfItFails` its failure warns, else it blocks. */
 export interface PreConfirmCheck<Ctx, Scope, Order> {
   readonly id: string;
-  readonly isAdvisory?: true;
+  readonly warningIfItFails?: string;
   check(ctx: Ctx, scope: Scope, order: Order): Promise<PreConfirmResult>;
 }
 
@@ -16,12 +19,6 @@ export interface PreConfirmInput<Ctx, Scope, Order> {
   readonly ctx: Ctx;
   readonly scope: Scope;
   readonly order: Order;
-}
-
-export interface PreConfirmWarning {
-  readonly checkId: string;
-  readonly message: string;
-  readonly lines: readonly string[];
 }
 
 export interface PreConfirmBlock {
@@ -54,7 +51,7 @@ export async function runPreConfirmChecks<Ctx, Scope, Order>(
   const warnings: PreConfirmWarning[] = [];
   let blocked: PreConfirmBlock | undefined;
   for (const check of checks) {
-    const { id: checkId } = check;
+    const { id: checkId, warningIfItFails } = check;
     try {
       const answer = await check.check(ctx, scope, order);
       observe({ checkId, result: answer.kind });
@@ -62,7 +59,9 @@ export async function runPreConfirmChecks<Ctx, Scope, Order>(
       if (answer.kind === 'block') blocked ??= { checkId, reason: answer.reason };
     } catch (error: unknown) {
       observe({ checkId, result: 'failed', failure: errorNameAndCodeOf(error) });
-      if (check.isAdvisory !== true) blocked ??= { checkId, reason: ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED };
+      if (warningIfItFails === undefined) {
+        blocked ??= { checkId, reason: ORDER_OPS_ERROR_CODES.PRE_CONFIRM_CHECK_FAILED };
+      } else warnings.push({ checkId, message: warningIfItFails, lines: [] });
     }
   }
   return blocked === undefined ? { warnings } : { warnings, blocked };

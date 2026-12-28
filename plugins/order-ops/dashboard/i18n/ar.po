@@ -2650,3 +2650,19 @@ msgstr "يمكنك تأكيدها على أي حال. الطلبات التي ت
 #. js-lingui-explicit-id
 msgid "order-ops.bulk-stock-failed"
 msgstr "تعذّر التحقق من المخزون. يمكنك تأكيد هذه الطلبات على أي حال."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "تعذّر التحقق من مخزون هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "لم يُؤكَّد الطلب {order} بعد: قد لا يكفي المخزون. افتحه لتقرّر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "تم تأكيدها، لكن مخزونها غير كافٍ:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "تم تأكيدها، لكن تعذّر التحقق من مخزونها:"

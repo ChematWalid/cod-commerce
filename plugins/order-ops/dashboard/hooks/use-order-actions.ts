@@ -5,10 +5,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
 import { OrdersApiError, ordersSend } from '../api';
 import { ORDER_COUNTS_QUERY_KEY, ORDER_LIST_QUERY_KEY } from '../constants';
-import type { OrderActionResultDto, OrderListPageDto, PreConfirmWarningDto } from '../dto';
+import type { OrderActionResultDto, OrderListPageDto } from '../dto';
 import { CONFIRM_BLOCKED_CODE } from '../model/api-error';
 import type { OrderRowView } from '../model/order-row-view';
-import { warningTextOf } from '../model/pre-confirm';
 import {
   doneMessageIdOf,
   isMergeResult,
@@ -17,6 +16,7 @@ import {
   pageWithResult,
   requestOf,
 } from '../model/row-actions';
+import { toastWarnings } from './toast-warnings';
 import { useStoreTokenOf } from './use-store-token-of';
 import { failureMessageIdOf } from './use-settings-write';
 
@@ -36,12 +36,6 @@ export interface OrderActions {
 /** The refusal that explains itself: a pre-confirm check's reason is the server's own sentence. */
 const failureDetailOf = (error: unknown): string | undefined =>
   error instanceof OrdersApiError && error.code === CONFIRM_BLOCKED_CODE ? error.detail : undefined;
-
-function toastWarnings(warnings: readonly PreConfirmWarningDto[], text: (id: string) => string): void {
-  for (const warning of warnings) {
-    toast.warning(warningTextOf(warning, text).what, { description: warning.lines.join(', ') });
-  }
-}
 
 /**
  * Confirm, cancel, schedule, set-status and merge on an order through the P4.S1 and P4.S5b routes, as the order's own

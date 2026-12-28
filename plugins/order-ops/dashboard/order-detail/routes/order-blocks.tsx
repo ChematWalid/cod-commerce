@@ -2,6 +2,7 @@ import { OrderParcelNoticeSlot, ShipmentCardSlot, type StoreScope } from '@cod/p
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import type { ConfirmCheck } from '../../hooks/use-confirm-check';
 import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
@@ -27,7 +28,7 @@ export interface OrderBlocksInput {
   readonly showFields: boolean;
   readonly busy: boolean;
   readonly confirmPending: boolean;
-  readonly onConfirm: () => void;
+  readonly confirmCheck: ConfirmCheck;
   readonly onSelect: (action: string) => void;
   readonly onEditContact: () => void;
   readonly onBan: () => void;
@@ -53,7 +54,7 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         ready={storeState === 'ready'}
         busy={input.busy}
         confirmPending={input.confirmPending}
-        onConfirm={input.onConfirm}
+        confirmCheck={input.confirmCheck}
         onSelect={input.onSelect}
         onDispatch={input.onDispatch}
         notice={input.canDispatch ? <OrderParcelNoticeSlot scope={input.scope} orderId={order.id} /> : null}

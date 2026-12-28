@@ -70,6 +70,22 @@ describe('the stock warning of an order', () => {
     expect(openings).toMatchObject([{ kind: 'opened' }, { kind: 'refused', reason: 'stockShort' }]);
   });
 
+  it('says in the bulk answer which confirmed orders are short, over REST and GraphQL', async () => {
+    const { orders } = await twoOrdersOfFiveOnAShelfOfFive('Bulk confirmed');
+    await kit.http().asOwner(a());
+    const warnings = [warningOf('Bulk confirmed')];
+
+    const rest = await kit.rest('POST', '/orders/bulk', { ids: [orders[0].codOrderId], status: 'confirmed' });
+    const graphql = await kit.gql(
+      `mutation ($ids: [String!]!) { bulkSetCodOrderStatus(input: { ids: $ids, status: "confirmed" }) {
+        id ok warnings { checkId message lines } } }`,
+      { ids: [orders[1].codOrderId] },
+    );
+
+    expect(rest.body).toEqual([{ id: orders[0].codOrderId, ok: true, warnings }]);
+    expect(graphql.data?.['bulkSetCodOrderStatus']).toEqual([{ id: orders[1].codOrderId, ok: true, warnings }]);
+  });
+
   it('takes no row lock: it answers while another transaction holds the stock row', async () => {
     const { variantId, orders } = await twoOrdersOfFiveOnAShelfOfFive('Held row');
     await kit.http().asOwner(a());
@@ -90,7 +106,7 @@ describe('the stock warning of an order', () => {
     }
   });
 
-  it('confirms without a warning when the check itself fails in the database', async () => {
+  it('confirms and says the stock was not checked when the check fails in the database', async () => {
     const { orders } = await twoOrdersOfFiveOnAShelfOfFive('Failing check');
     await kit.http().asOwner(a());
     const reader = suite.app.get(OrderStockReader);
@@ -100,7 +116,10 @@ describe('the stock warning of an order', () => {
 
     const confirmed = await confirm(orders[0]);
 
-    expect([confirmed.status, fieldsOf(confirmed)]).toMatchObject([200, { status: 'confirmed', warnings: [] }]);
+    expect([confirmed.status, fieldsOf(confirmed)]).toMatchObject([
+      200,
+      { status: 'confirmed', warnings: [{ checkId: 'stock', message: 'stock.not-checked', lines: [] }] },
+    ]);
     expect(await kit.rowOf(orders[0].codOrderId)).toMatchObject({ status: 'Confirmed' });
   });
 

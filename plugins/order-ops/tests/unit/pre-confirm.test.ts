@@ -106,16 +106,21 @@ describe('runPreConfirmChecks', () => {
     });
   });
 
-  it('confirms when an advisory check fails, keeps the other warnings and says that it failed', async () => {
+  it('warns that it could not check, instead of blocking, when a check that only warns fails', async () => {
     const heard: PreConfirmAnswer[] = [];
     const checks: Check[] = [
-      { id: 'stock', isAdvisory: true, check: () => Promise.reject(new TypeError('boom')) },
+      { id: 'stock', warningIfItFails: 'stock.not-checked', check: () => Promise.reject(new TypeError('boom')) },
       answering('price', { kind: 'warn', message: 'Old price', lines: [] }),
     ];
 
     const outcome = await runPreConfirmChecks(checks, input, (answer) => heard.push(answer));
 
-    expect(outcome).toEqual({ warnings: [{ checkId: 'price', message: 'Old price', lines: [] }] });
+    expect(outcome).toEqual({
+      warnings: [
+        { checkId: 'stock', message: 'stock.not-checked', lines: [] },
+        { checkId: 'price', message: 'Old price', lines: [] },
+      ],
+    });
     expect(heard[0]).toEqual({ checkId: 'stock', result: 'failed', failure: 'TypeError' });
   });
 

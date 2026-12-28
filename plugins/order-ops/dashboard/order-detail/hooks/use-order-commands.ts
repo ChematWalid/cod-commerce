@@ -1,7 +1,10 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
+import { useLingui } from '@lingui/react';
 import { useNavigate } from '@tanstack/react-router';
 import { DUPLICATE_SEARCH_KEY, EXCHANGE_SEARCH_KEY } from '../../order-create/constants';
+import { toastWarnings } from '../../hooks/toast-warnings';
+import type { OrderDetailDto } from '../dto';
 import { type ConfirmCheck, useConfirmCheck } from '../../hooks/use-confirm-check';
 import { dialogOfAction, type OrderDialog } from '../model/menu';
 import { confirmOrder, setOrderStatus } from '../writes';
@@ -26,17 +29,22 @@ interface OrderCommands {
 /** What the header's buttons and menu do. Whether each is allowed is the server's answer, rendered, not decided here. */
 export function useOrderCommands(
   scope: StoreScope | null,
-  orderId: string,
+  { id: orderId, orderNumber }: Pick<OrderDetailDto, 'id' | 'orderNumber'>,
   openDialog: (dialog: OrderDialog) => void,
 ): OrderCommands {
+  const { i18n } = useLingui();
   const navigate = useNavigate();
   const confirm = useOrderWrite({ write: () => confirmOrder(scope, orderId), doneId: 'order-ops.detail-confirmed' });
   const confirmCheck = useConfirmCheck({
     scope,
     orderId,
-    confirm: () =>
+    orderNumber,
+    confirm: (hasSeenWarnings) =>
       confirm.mutateAsync().then(
-        () => true,
+        (warnings) => {
+          if (!hasSeenWarnings) toastWarnings(warnings, (id) => i18n._(id));
+          return true;
+        },
         () => false,
       ),
   });
@@ -52,7 +60,7 @@ export function useOrderCommands(
     } else if (action === 'restore' || action === 'unschedule') toPending.mutate();
   };
   return {
-    confirmPending: confirm.isPending || confirmCheck.checking,
+    confirmPending: confirm.isPending,
     confirmCheck,
     select,
     busy: confirm.isPending || toPending.isPending,

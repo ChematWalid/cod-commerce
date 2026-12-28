@@ -137,7 +137,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const { i18n } = useLingui();
   const [dialog, setDialog] = useState<OrderDialog | null>(null);
   const { state, scope } = useOrderStore(order.storeId);
-  const commands = useOrderCommands(scope, order.id, setDialog);
+  const commands = useOrderCommands(scope, order, setDialog);
   const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
   const dispatch = useDispatchDialog(scope, order);
@@ -148,7 +148,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
     showFields: definitions.data === undefined || definitions.data.some((field) => field.active),
     busy: commands.busy,
     confirmPending: commands.confirmPending,
-    onConfirm: commands.confirmCheck.start,
+    confirmCheck: commands.confirmCheck,
     onSelect: commands.select,
     onEditContact: () => {
       setDialog('contact');

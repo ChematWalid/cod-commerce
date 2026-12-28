@@ -380,7 +380,7 @@ groups:
           severity: notify
         annotations:
           summary: A pre-confirm check threw instead of answering
-          description: While the stock check fails, confirms go through without its warning; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
+          description: While the stock check fails, confirms go through and members read that the stock was not checked; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
 
   # Spam protection (issue 507, plugins/spam). Every signal is platform-wide: no label names a business or store, so
   # an alert says "something is wrong with spam checks" and the runbook says how to find whose.

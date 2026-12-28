@@ -1,4 +1,4 @@
-import type { OrderStatus, SettlementState } from '@cod/shared';
+import type { OrderStatus, PreConfirmWarning, SettlementState } from '@cod/shared';
 
 /** A custom status as `customStatuses` returns it; `kind` and `color` are the shared names, as strings. */
 export interface CustomStatusDto {
@@ -94,12 +94,7 @@ export interface ProductOptionDto {
   readonly title: string;
 }
 
-/** A pre-confirm check's warning: what to look at, and the lines it concerns. */
-export interface PreConfirmWarningDto {
-  readonly checkId: string;
-  readonly message: string;
-  readonly lines: readonly string[];
-}
+export type PreConfirmWarningDto = PreConfirmWarning;
 
 export interface PreConfirmDto {
   readonly warnings: readonly PreConfirmWarningDto[];
