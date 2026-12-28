@@ -1,6 +1,7 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { PostStockPurchaseService } from '../../application/wallets/post-stock-purchase.service';
+import type { StockItems } from '../../domain/ports/stock-items.port';
 import type { Stores } from '../../domain/ports/stores.port';
 import { purchaseOf } from '../../domain/wallets/stock-purchase';
 import { MOVEMENT } from '../fakes/stock-movement';
@@ -32,10 +33,18 @@ describe('what counts as a purchase', () => {
   });
 });
 
-function booking(ownStores: readonly string[] = [MOVEMENT.storeId]) {
+interface Owned {
+  readonly ownStores: readonly string[];
+  readonly ownItems: readonly string[];
+}
+
+function booking({ ownStores = [MOVEMENT.storeId], ownItems = [MOVEMENT.itemId] }: Partial<Owned> = {}) {
   const world = walletWorld();
   const stores: Stores = { has: (_scope, storeId) => Promise.resolve(ownStores.includes(storeId)) };
-  return { world, service: new PostStockPurchaseService({ ...world.ports, stores }) };
+  const stockItems: StockItems = {
+    has: (_scope, storeId, { itemId }) => Promise.resolve(ownStores.includes(storeId) && ownItems.includes(itemId)),
+  };
+  return { world, service: new PostStockPurchaseService({ ...world.ports, stores, stockItems }) };
 }
 
 describe('posting a purchase', () => {
@@ -71,9 +80,17 @@ describe('posting a purchase', () => {
   });
 
   it("is refused for a store the business doesn't have", async () => {
-    const { world, service } = booking(['6']);
+    const { world, service } = booking({ ownStores: ['6'] });
 
     await expect(service.post(scope, purchased())).rejects.toMatchObject({ code: 'finance.store-not-found' });
+
+    expect(world.entries).toEqual([]);
+  });
+
+  it("is refused for an item the business doesn't have in that store", async () => {
+    const { world, service } = booking({ ownItems: ['43'] });
+
+    await expect(service.post(scope, purchased())).rejects.toMatchObject({ code: 'finance.item-not-found' });
 
     expect(world.entries).toEqual([]);
   });

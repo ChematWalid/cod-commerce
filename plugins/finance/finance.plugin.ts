@@ -1,4 +1,5 @@
 import { CarriersPlugin } from '@cod/plugin-carriers';
+import { InventoryPlugin } from '@cod/plugin-inventory';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -40,6 +41,7 @@ const CONTROLLERS = [WalletsController, TransactionsController, ChargesControlle
     PlatformPartitionsPlugin,
     PlatformOutboxPlugin,
     CarriersPlugin,
+    InventoryPlugin,
   ],
   entities: [WalletEntity, WalletTransactionEntity, FinanceKeyEntity, CarrierChargeEntryEntity, FinanceSettingsEntity],
   providers: [

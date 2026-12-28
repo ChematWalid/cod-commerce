@@ -1,3 +1,6 @@
+import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
+import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin } from '@cod/plugin-inventory';
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import {
   MemberContexts,
   type MemberRef,
@@ -50,8 +53,8 @@ export interface HeldTransaction<T> {
 
 export function financeKit(snowflakeWorkerId: number) {
   const { server, adminClient } = carriersTestEnvironment(snowflakeWorkerId, {
-    after: [FinancePlugin],
-    partitionedSchemas: [WALLET_TRANSACTION_SCHEMA],
+    after: [ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
+    partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
   });
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });

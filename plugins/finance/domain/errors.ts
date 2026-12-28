@@ -184,6 +184,14 @@ export class StoreNotFoundError extends DomainError {
   }
 }
 
+export class StockItemNotFoundError extends DomainError {
+  readonly code = 'finance.item-not-found';
+
+  constructor() {
+    super('The business has no such item in this store');
+  }
+}
+
 export class FinanceSettingsMissingError extends DomainError {
   readonly code = 'finance.settings-missing';
 

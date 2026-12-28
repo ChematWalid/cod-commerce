@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@cod/plugin-carriers": "workspace:*",
+    "@cod/plugin-inventory": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",
     "@cod/plugin-platform-partitions": "workspace:*",
     "@cod/plugin-rate-limit": "workspace:*",
@@ -31,6 +32,8 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
+    "@cod/plugin-catalog-packs": "workspace:*",
+    "@cod/plugin-returns": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "typescript": "5.9.3",

@@ -25,7 +25,7 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     this.items = repositories.for(InventoryItemEntity);
   }
 
-  async has(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<boolean> {
+  async has(scope: TenantScope, { storeId, variantId }: Pick<ItemRef, 'storeId' | 'variantId'>): Promise<boolean> {
     return (await this.items.findOne(scope, { storeId, variantId })) !== null;
   }
 
