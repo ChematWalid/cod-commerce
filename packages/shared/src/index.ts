@@ -70,3 +70,4 @@ export * from './inventory';
 export * from './returns';
 export * from './carriers';
 export * from './simulator';
+export * from './finance';

@@ -43,6 +43,7 @@
     "@cod/plugin-customers": "workspace:*",
     "@cod/plugin-delivery-pricing": "workspace:*",
     "@cod/plugin-distribution": "workspace:*",
+    "@cod/plugin-finance": "workspace:*",
     "@cod/plugin-geo": "workspace:*",
     "@cod/plugin-inventory": "workspace:*",
     "@cod/plugin-merchant-shell": "workspace:*",
