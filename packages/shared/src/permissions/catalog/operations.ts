@@ -30,8 +30,8 @@ export const FINANCE_PERMISSIONS = [
     },
   ),
   finance.sensitive('finance.collections.undo', 'Undo collections', 'التراجع عن التحصيل', {
-    en: 'Undo a recorded collection or a payment of charges: its orders go back to not paid out. Also needs “See cash at delivery companies”.',
-    ar: 'التراجع عن تحصيل مسجّل أو عن دفع رسوم: تعود طلباته إلى حالة «لم تُدفع لك». تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',
+    en: 'Undoing a collection puts its orders back to not paid out. Undoing a payment of charges puts the money back in the wallet, and you owe the charges again. Also needs “See cash at delivery companies”.',
+    ar: 'عند التراجع عن تحصيل، تعود طلباته إلى حالة «لم تُدفع لك». وعند التراجع عن دفع رسوم، يعود المال إلى المحفظة وتصبح الرسوم مستحقة عليك من جديد. تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',
   }),
   finance.sensitive('finance.carrier-charges.pay', 'Pay delivery company charges', 'دفع رسوم شركات التوصيل', {
     en: 'Pay from a wallet what a delivery company charges you. Also needs “See cash at delivery companies”.',
