@@ -66,8 +66,12 @@ describe('the deliveries export rows', () => {
     expect(cellsFor('cash-reconciliation', { trackingStatus: 'delivered', payoutState: null }).at(-1)).toBe('');
   });
 
+  it.each(['paid', 'withdrawn'])('says that the payment of an order was %s', (payoutState) => {
+    expect(cellsFor('cash-reconciliation', { trackingStatus: 'delivered', payoutState }).at(-1)).toBe(payoutState);
+  });
+
   it('shows the cash of a returned order whose buyer paid the delivery, and that it awaits its payout', () => {
-    const tracking = { ...PARCEL, trackingStatus: 'returned', payoutState: 'awaiting' };
+    const tracking = { ...PARCEL, trackingStatus: 'returned', payoutState: 'awaiting' as const };
     const returned = { ...sourceOf(1), collect: 500, tracking };
 
     expect(deliveryExportRowOf(returned, 'Noest', NOW)).toMatchObject({ collect: 500, payoutState: 'awaiting' });

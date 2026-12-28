@@ -6,6 +6,7 @@ import {
   DELIVERY_EXPORT_TEMPLATES,
   type DeliveryExportColumnKey,
   type DeliveryExportTemplateId,
+  type PayoutFilter,
   type PermissionKey,
   trackingListQuerySchema,
   BUYER_PHONE_FORMAT,
@@ -99,7 +100,7 @@ export interface DeliveryFacts {
   readonly dispatchedAt?: Date | null;
   readonly deliveredAt?: Date | null;
   readonly lateSince?: Date | null;
-  readonly payoutState?: string | null;
+  readonly payoutState?: PayoutFilter | null;
 }
 
 /** One spreadsheet cell, as the format writers take it; the writers guard text against formulas themselves. */

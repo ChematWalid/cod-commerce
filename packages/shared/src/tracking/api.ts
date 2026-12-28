@@ -31,8 +31,11 @@ export const TRACKING_ROUTES = {
 } as const;
 
 export const PAYOUT_AWAITING = 'awaiting';
+/** What a recorded payout leaves on an order: `withdrawn` when the money went into a wallet, else `paid`. */
+export const PAYOUT_STATES = ['paid', 'withdrawn'] as const;
+export type PayoutState = (typeof PAYOUT_STATES)[number];
 /** What the payment filter offers: only an order whose parcel ended with cash has a payment to follow (D5209). */
-export const PAYOUT_FILTERS = [PAYOUT_AWAITING, 'paid', 'withdrawn'] as const;
+export const PAYOUT_FILTERS = [PAYOUT_AWAITING, ...PAYOUT_STATES] as const;
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
 
 /** Most values one filter takes. */
@@ -164,8 +167,8 @@ export interface TrackingRow {
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
-  /** One of {@link PAYOUT_FILTERS}; null while the carrier holds no cash of the order. */
-  readonly payoutState: string | null;
+  /** Null while the carrier holds no cash of the order. */
+  readonly payoutState: PayoutFilter | null;
   readonly hasCourierNotes: boolean;
   /** Since when the carrier no longer has the parcel, ISO 8601; null while it does. */
   readonly carrierDeletedAt: string | null;
