@@ -9,6 +9,11 @@ export interface StockSight {
 export class StockItemViews {
   constructor(private readonly ports: Pick<StockDeskPorts, 'items' | 'shelf'>) {}
 
+  async ofItem(caller: StockCaller, itemId: string, sight: StockSight): Promise<StockItemView | undefined> {
+    const item = await this.ports.items.findById(caller, itemId);
+    return item === null ? undefined : (await this.of(caller, [item.variantId], sight))[0];
+  }
+
   async of(caller: StockCaller, variantIds: readonly string[], sight: StockSight): Promise<StockItemView[]> {
     const items = await this.ports.items.ofVariants(caller, variantIds);
     const levels = await this.ports.shelf.levelsOf(caller.scope, variantIds);

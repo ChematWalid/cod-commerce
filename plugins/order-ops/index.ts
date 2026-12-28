@@ -50,6 +50,9 @@ export { ExportCarrierNames } from './infrastructure/export-carrier-names';
 export { nationalPhoneOf } from './domain/order-export';
 // Returns places an exchange as a duplicate of the order it exchanges, and tells the detail page of an exchange whose
 // return could not reopen (P5.S3).
+export { bodyHashOf } from './application/idempotent-placement';
 export { DuplicateOrderService } from './application/duplicate-order.service';
 export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';
+export { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
+export type { LiveParcelRegistrar, LiveParcels } from './domain/ports/live-parcels.port';

@@ -4,20 +4,21 @@ import {
   addStockBodySchema,
   adjustStockBodySchema,
   editStockItemBodySchema,
+  IDEMPOTENCY_KEY_HEADER,
   idSchema,
   INVENTORY_ROUTES as R,
   type StockItemView,
 } from '@cod/shared';
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { z } from 'zod';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
 import { InventoryInputInvalidError, StockItemNotFoundError } from '../domain/errors';
-import type { StockCaller } from '../domain/ports/stock-desk.port';
 import { InventoryRestErrorFilter } from './error-mapping';
 import { INVENTORY_KEYS as K } from './permissions';
 import { StockDesk } from './stock-desk';
+import { stockRequestOf } from './stock-request';
 
 @Controller()
 @RequireJson()
@@ -32,33 +33,50 @@ export class InventoryController {
   @Post(R.batch)
   @HttpCode(HttpStatus.OK)
   @requirePermission(K.add)
-  async addAll(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<{ items: readonly StockItemView[] }> {
+  async addAll(
+    @Ctx() ctx: RequestContext,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+    @Body() body: unknown,
+  ): Promise<{ items: readonly StockItemView[] }> {
     const { inventories } = parsed(addStockBatchBodySchema, body);
     this.desk.assertMaySet(ctx, inventories);
-    const items = await this.desk.changed(ctx, async (caller) => {
-      await this.counting.addAll(caller, inventories);
-      return inventories.map(({ variantId }) => variantId);
-    });
+    const request = stockRequestOf(ctx, key, 'batch', inventories);
+    const variantIds = inventories.map(({ variantId }) => variantId);
+    const items = await this.desk.changedAll(ctx, variantIds, (caller) =>
+      this.counting.addAll(caller, inventories, request),
+    );
     return { items };
   }
 
   @Post(R.add)
   @HttpCode(HttpStatus.OK)
   @requirePermission(K.add)
-  add(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<StockItemView> {
+  add(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+    @Body() body: unknown,
+  ): Promise<StockItemView> {
     const itemId = itemIdOf(id);
     const goods = parsed(addStockBodySchema, body);
     this.desk.assertMaySet(ctx, [goods]);
-    return this.one(ctx, (caller) => this.counting.addTo(caller, itemId, goods));
+    const request = stockRequestOf(ctx, key, `add:${itemId}`, goods);
+    return this.desk.changed(ctx, itemId, (caller) => this.counting.addTo(caller, itemId, goods, request));
   }
 
   @Post(R.adjust)
   @HttpCode(HttpStatus.OK)
   @requirePermission(K.adjust)
-  adjust(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<StockItemView> {
+  adjust(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+    @Body() body: unknown,
+  ): Promise<StockItemView> {
     const itemId = itemIdOf(id);
     const adjustment = parsed(adjustStockBodySchema, body);
-    return this.one(ctx, (caller) => this.adjusting.adjust(caller, itemId, adjustment));
+    const request = stockRequestOf(ctx, key, `adjust:${itemId}`, adjustment);
+    return this.desk.changed(ctx, itemId, (caller) => this.adjusting.adjust(caller, itemId, adjustment, request));
   }
 
   @Patch(R.one)
@@ -67,7 +85,7 @@ export class InventoryController {
     const itemId = itemIdOf(id);
     const change = parsed(editStockItemBodySchema, body);
     this.desk.assertMaySet(ctx, [change]);
-    return this.one(ctx, (caller) => this.counting.addTo(caller, itemId, { ...change, quantity: 0 }));
+    return this.desk.changed(ctx, itemId, (caller) => this.counting.edit(caller, itemId, { ...change, quantity: 0 }));
   }
 
   @Post(R.stopCounting)
@@ -76,12 +94,6 @@ export class InventoryController {
   stopCounting(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<void> {
     const itemId = itemIdOf(id);
     return this.desk.run(ctx, (caller) => this.adjusting.stopCounting(caller, itemId));
-  }
-
-  private async one(ctx: RequestContext, work: (caller: StockCaller) => Promise<string>): Promise<StockItemView> {
-    const [item] = await this.desk.changed(ctx, async (caller) => [await work(caller)]);
-    if (item === undefined) throw new StockItemNotFoundError();
-    return item;
   }
 }
 

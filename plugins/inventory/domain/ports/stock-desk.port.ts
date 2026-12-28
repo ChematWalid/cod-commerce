@@ -66,6 +66,19 @@ export interface StockActivityLog {
   record(caller: StockCaller, activity: StockActivity): Promise<void>;
 }
 
+export interface StockRequest {
+  readonly key: string;
+  readonly bodyHash: string;
+}
+
+/** The key's first claim in the business, or what an earlier one was for; a claim under way is waited for. */
+export interface StockRequests {
+  claim(
+    caller: StockCaller,
+    request: StockRequest,
+  ): Promise<{ readonly isFirst: boolean; readonly bodyHash: string | null }>;
+}
+
 export interface OpenShipments {
   ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly OpenShipment[]>;
 }
@@ -76,4 +89,5 @@ export interface StockDeskPorts {
   readonly items: StockItemBook;
   readonly activity: StockActivityLog;
   readonly shipments: OpenShipments;
+  readonly requests: StockRequests;
 }

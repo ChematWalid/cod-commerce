@@ -50,12 +50,12 @@ describe('adding stock', () => {
     expect(world.told()).toEqual([['received', 'shelf', 'none', 0]]);
   });
 
-  it('locks every product by id, then the stock', async () => {
+  it('claims the key, locks every product by id, then the stock', async () => {
     const [first, second] = [world.variant('42', '30'), world.variant('41', '9')];
 
     await world.add({ variantId: first, quantity: 1 }, { variantId: second, quantity: 1 });
 
-    expect(world.calls).toEqual(['product 9', 'product 30', 'stock 42,41']);
+    expect(world.calls).toEqual(['key key 0', 'product 9', 'product 30', 'stock 42,41']);
   });
 
   it('asks the plan once when counting starts, and not when all are counted', async () => {

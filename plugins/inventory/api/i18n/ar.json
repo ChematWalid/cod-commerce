@@ -6,6 +6,8 @@
     "inventory-pack-not-counted": "ليس للباقة مخزون خاص بها. عدّوا المنتجات التي بداخلها.",
     "inventory-not-enough-on-shelf": "لا يوجد هذا العدد من الوحدات على الرف.",
     "inventory-not-enough-damaged": "لا يوجد هذا العدد من الوحدات التالفة.",
+    "inventory-idempotency-key-required": "انتهت صلاحية هذا النموذج. أعيدوا تحميل الصفحة وحاولوا من جديد.",
+    "inventory-idempotency-key-reused": "استُعمل هذا النموذج من قبل لتغيير آخر. أعيدوا تحميل الصفحة وحاولوا من جديد.",
     "inventory-order-being-sent": "{order} قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتحوا الطلب.",
     "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
     "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",

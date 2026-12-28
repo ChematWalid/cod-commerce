@@ -20,6 +20,7 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
   statements: {
     items: of('inventory_item'),
     movements: of('inventory_movement'),
+    keys: of('inventory_event_key'),
     levels: `SELECT level.* FROM stock_level level JOIN inventory_item item ON item."variantId" = level."productVariantId"
       WHERE item."businessId" = ANY($1::bigint[]) ORDER BY level.id`,
   },

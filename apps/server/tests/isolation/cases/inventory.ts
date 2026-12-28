@@ -2,7 +2,7 @@ import { INVENTORY_ROUTES, type StockItemView } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
 import { asOwner, seedCarriers } from '../carriers-world';
 import { aVariant } from '../intake-world';
-import type { InventoryRows } from '../inventory-operations';
+import { type InventoryRows, keyed } from '../inventory-operations';
 import type { BusinessWorld } from '../world';
 import type { TrackingSeed } from './tracking';
 
@@ -14,6 +14,7 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
   const answer = await asOwner(seed.http, business, 'POST', {
     path: INVENTORY_ROUTES.batch,
     body: { inventories: [{ variantId, quantity: 5, price: 900 }] },
+    ...keyed(),
   });
   const [item] = answer['items'] as StockItemView[];
   if (item === undefined) throw new Error('the count answered no item');

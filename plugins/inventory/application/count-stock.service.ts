@@ -1,9 +1,10 @@
 import { type AddStockRow, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
 import { FIRST_COUNT_NOTE } from '../domain/constants';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
-import type { StockCaller, StockDeskPorts, StockVariant } from '../domain/ports/stock-desk.port';
+import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
 import { assertNoOpenShipment } from './no-open-shipment';
+import { isRepeated } from './repeated-request';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 
 const FIRST_COUNT = { startsAs: 'received', note: FIRST_COUNT_NOTE } as const;
@@ -15,7 +16,8 @@ export class CountStockService {
     private readonly writer: StockItemWriter,
   ) {}
 
-  async addAll(caller: StockCaller, rows: readonly AddStockRow[]): Promise<void> {
+  async addAll(caller: StockCaller, rows: readonly AddStockRow[], request: StockRequest): Promise<void> {
+    if (await isRepeated(this.ports, caller, request)) return;
     const { shelf, items } = this.ports;
     const variantIds = rows.map(({ variantId }) => variantId);
     await this.lockProducts(caller, await this.countableVariants(caller, variantIds));
@@ -36,10 +38,13 @@ export class CountStockService {
     }
   }
 
-  async addTo(caller: StockCaller, itemId: string, goods: GoodsReceived): Promise<string> {
-    const counted = await lockCountedItem(this.ports, caller, itemId);
-    await this.writer.write(caller, counted, goods);
-    return counted.item.variantId;
+  async addTo(caller: StockCaller, itemId: string, goods: GoodsReceived, request: StockRequest): Promise<void> {
+    if (await isRepeated(this.ports, caller, request)) return;
+    await this.edit(caller, itemId, goods);
+  }
+
+  async edit(caller: StockCaller, itemId: string, goods: GoodsReceived): Promise<void> {
+    await this.writer.write(caller, await lockCountedItem(this.ports, caller, itemId), goods);
   }
 
   private async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {

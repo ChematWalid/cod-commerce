@@ -1,8 +1,9 @@
 import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
 import { assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
-import type { StockCaller, StockDeskPorts } from '../domain/ports/stock-desk.port';
+import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
 import { assertNoOpenShipment } from './no-open-shipment';
+import { isRepeated } from './repeated-request';
 import type { StockItemWriter } from './stock-item-writer';
 
 export class AdjustStockService {
@@ -11,7 +12,8 @@ export class AdjustStockService {
     private readonly writer: StockItemWriter,
   ) {}
 
-  async adjust(caller: StockCaller, itemId: string, adjustment: AdjustStockBody): Promise<string> {
+  async adjust(caller: StockCaller, itemId: string, adjustment: AdjustStockBody, request: StockRequest): Promise<void> {
+    if (await isRepeated(this.ports, caller, request)) return;
     const counted = await lockCountedItem(this.ports, caller, itemId);
     const { variant } = counted;
     const levels = await this.ports.shelf.levelsOf(caller.scope, [variant.variantId]);
@@ -21,7 +23,6 @@ export class AdjustStockService {
       await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null });
     }
     await this.writer.adjusted(caller, variant, adjustment.reason);
-    return variant.variantId;
   }
 
   async stopCounting(caller: StockCaller, itemId: string): Promise<void> {

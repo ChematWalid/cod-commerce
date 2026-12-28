@@ -66,6 +66,22 @@ export class StockTotalTooLargeError extends DomainError {
   }
 }
 
+export class IdempotencyKeyRequiredError extends DomainError {
+  readonly code = C.IDEMPOTENCY_KEY_REQUIRED;
+
+  constructor() {
+    super('The request names no idempotency key');
+  }
+}
+
+export class IdempotencyKeyReusedError extends DomainError {
+  readonly code = C.IDEMPOTENCY_KEY_REUSED;
+
+  constructor() {
+    super('The idempotency key belongs to another request');
+  }
+}
+
 export class ShipmentOpenError extends DomainError {
   readonly code: string;
 

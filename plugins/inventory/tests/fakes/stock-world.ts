@@ -12,6 +12,7 @@ import type {
   StockCaller,
   StockDeskPorts,
   StockItem,
+  StockRequest,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
 
@@ -30,6 +31,7 @@ export class StockWorld {
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
   readonly heldByOrders = new Map<string, number>();
+  readonly requests = new Map<string, string>();
   readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
@@ -53,15 +55,31 @@ export class StockWorld {
   }
 
   add(...rows: readonly AddStockRow[]): Promise<void> {
-    return this.counting.addAll(CALLER, rows);
+    return this.addOnce(this.freshRequest(), ...rows);
   }
 
-  addTo(itemId: string, goods: Parameters<CountStockService['addTo']>[2]): Promise<string> {
-    return this.counting.addTo(CALLER, itemId, goods);
+  addOnce(request: StockRequest, ...rows: readonly AddStockRow[]): Promise<void> {
+    return this.counting.addAll(CALLER, rows, request);
   }
 
-  adjust(itemId: string, body: Parameters<AdjustStockService['adjust']>[2]): Promise<string> {
-    return this.adjusting.adjust(CALLER, itemId, body);
+  addTo(
+    itemId: string,
+    goods: Parameters<CountStockService['addTo']>[2],
+    request = this.freshRequest(),
+  ): Promise<void> {
+    return this.counting.addTo(CALLER, itemId, goods, request);
+  }
+
+  adjust(
+    itemId: string,
+    body: Parameters<AdjustStockService['adjust']>[2],
+    request = this.freshRequest(),
+  ): Promise<void> {
+    return this.adjusting.adjust(CALLER, itemId, body, request);
+  }
+
+  private freshRequest(): StockRequest {
+    return { key: `key ${String(this.requests.size)}`, bodyHash: 'body' };
   }
 
   stop(itemId: string): Promise<void> {
@@ -135,6 +153,14 @@ export class StockWorld {
         change: (_caller, id, change) => {
           this.changeItem(id, change);
           return Promise.resolve();
+        },
+      },
+      requests: {
+        claim: (_caller, { key, bodyHash }) => {
+          this.calls.push(`key ${key}`);
+          const earlier = this.requests.get(key);
+          this.requests.set(key, earlier ?? bodyHash);
+          return Promise.resolve({ isFirst: earlier === undefined, bodyHash: earlier ?? bodyHash });
         },
       },
       shipments: {
