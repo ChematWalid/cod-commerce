@@ -15,7 +15,7 @@ import {
 } from './order-intake-http-kit';
 import { conflictLinesOf, deadlockedOnce } from './deadlock-kit';
 import { drainBucket, holdsOf, placedEventsOf, refillBucket } from './intake-holds-kit';
-import { aStockLocation, aTrackedVariant, aVariant } from './order-mechanics-kit';
+import { aTrackedVariant, aVariant } from './order-mechanics-kit';
 
 // CI only (one local integration file per task, ADR 0018): the D3405 races on a real Postgres.
 const suite = intakeSuite(975, 'test-order-intake-concurrency');
@@ -161,7 +161,6 @@ describe('a checkout Postgres aborts on a deadlock (#607, D5118)', () => {
   it('places exactly one order, with one number and one order.placed event', async () => {
     // Arrange
     const [business, store] = [suite.fixtures.a, suite.fixtures.a.stores[1]];
-    await aStockLocation(suite.app, store);
     const stock = { listPrice: LIST_PRICE, stockOnHand: 10 };
     const variantId = await aTrackedVariant(suite.app, store, 'Contested caftan', stock);
     await aFirstOrderOffer(suite.app, business, store, variantId);

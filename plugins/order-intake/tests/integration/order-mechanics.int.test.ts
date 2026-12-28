@@ -10,7 +10,6 @@ import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
 import { isIntakeContext } from '../../infrastructure/vendure/intake-context';
 import { OrderChannelConvergeService } from '../../infrastructure/vendure/order-channel-converge.service';
 import {
-  aStockLocation,
   aTrackedVariant,
   aVariant,
   BUYER,
@@ -120,7 +119,6 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
   it('places only one of two orders racing for the last unit', async () => {
     // Arrange
     const store = fixtures.a.stores[0];
-    await aStockLocation(server.app, store);
     const lastUnit = await aTrackedVariant(server.app, store, 'Last unit', { listPrice: 3_000, stockOnHand: 1 });
     const orderFor = (phoneE164: string) => ({
       recipient: { ...BUYER, phoneE164 },
