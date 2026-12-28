@@ -50,7 +50,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([97, 80, 22, 12, 12, 3, 23]);
+    expect(sizes).toEqual([100, 83, 22, 15, 12, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -79,6 +79,15 @@ describe('built-in roles', () => {
 
     expect(missing).toEqual(['store.stores.archive']);
     expect(role('store-manager').permissions).toHaveLength(inAreas.length - missing.length);
+  });
+
+  it('gives stock and its prices to the owner, the manager and the inventory manager only', () => {
+    const inventoryKeys = PERMISSION_CATALOG.filter((entry) => entry.area === 'inventory').map((entry) => entry.key);
+
+    for (const key of inventoryKeys) {
+      const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
+      expect(holders, key).toEqual(['owner', 'manager', 'inventory-manager']);
+    }
   });
 
   it('gives the accountant finance, order views and view-all', () => {

@@ -1,5 +1,7 @@
 import { TenantGuard } from '@cod/plugin-tenancy';
+import { vendurePermissionName } from '@cod/shared';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { PERMISSIONS_METADATA_KEY } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { requirePermission } from '../../api/require-permission.decorator';
 
@@ -84,5 +86,21 @@ describe('requirePermission tenant scope', () => {
 
     // Assert
     expect(guardsOf(Handlers)).toEqual([TenantGuard]);
+  });
+});
+
+describe('requirePermission with several permissions', () => {
+  it('lets a caller in who holds any of them', () => {
+    class Handlers {
+      @requirePermission('orders.view', 'orders.create')
+      either(): boolean {
+        return true;
+      }
+    }
+
+    const handler = Object.getOwnPropertyDescriptor(Handlers.prototype, 'either')?.value as object;
+    const allowed: unknown = Reflect.getMetadata(PERMISSIONS_METADATA_KEY, handler);
+
+    expect(allowed).toEqual(['orders.view', 'orders.create'].map((key) => vendurePermissionName(key as 'orders.view')));
   });
 });
