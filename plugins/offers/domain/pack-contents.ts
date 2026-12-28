@@ -7,6 +7,7 @@ import {
   type PackedUnits,
   type PackProblem,
   type PackProblemReason,
+  type SentCartLine,
   unitsPerVariant,
 } from '@cod/shared';
 import type { PackPosition, PacksByVariant } from './ports/pack-options.port';
@@ -72,6 +73,10 @@ export interface AcceptedContents {
   readonly variantId: string;
   readonly contents: readonly PackedUnits[];
 }
+
+/** The contents the packs of an order already placed or sent hold, as trusted server code passes them on. */
+export const contentsHeldBy = (lines: readonly SentCartLine[]): AcceptedContents[] =>
+  lines.flatMap(({ variantId, contents }) => (contents ? [{ variantId, contents }] : []));
 
 export interface PackCheck {
   readonly lines: readonly CartLineFacts[];

@@ -44,7 +44,29 @@ describe('OrderAddonService.addAddonToOrder', () => {
 
     // Assert
     expect(line.unitPrice).toBe(1_500);
-    expect(world.quoteOptions).toEqual([{ addonPlacement: 'thank_you', orderUsage: anAddonOrder().orderUsage }]);
+    expect(world.quoteOptions).toEqual([
+      { addonPlacement: 'thank_you', orderUsage: anAddonOrder().orderUsage, acceptedContents: [] },
+    ]);
+  });
+
+  it('keeps what is in the packs of the order, whatever they hold today (D6716)', async () => {
+    // Arrange
+    const world = setUpOrderAddons();
+    const offer = aThankYouAddon();
+    const contents = [{ variantId: '31', quantity: 1 }];
+    const order = anAddonOrder();
+    const [line] = order.cart.lines;
+    if (line === undefined) throw new Error('the order has no line');
+    world.seed(scopeA, offer);
+    world.target.add(scopeA, { ...order, cart: { ...order.cart, lines: [{ ...line, contents }] } });
+
+    // Act
+    await world.addons
+      .addAddonToOrder(world.stores.contextOf(scopeA), scopeA, anAddonInput(offer.id))
+      .catch(() => null);
+
+    // Assert
+    expect(world.quoteOptions[0]?.acceptedContents).toEqual([{ variantId: line.variantId, contents }]);
   });
 
   it('appends to an unconfirmed order', async () => {

@@ -5,6 +5,7 @@ import type { ActiveStorePort } from '../domain/ports/active-store.port';
 import type { OfferEventsPort } from '../domain/ports/offer-events.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { AddonOrder, OrderAddonTarget, PricedAddonLine } from '../domain/ports/order-addon-target.port';
+import { contentsHeldBy } from '../domain/pack-contents';
 import type { StoreScope } from '../domain/store-scope';
 import type { PricingService, ScopedQuoteOptions } from './pricing.service';
 import type { SourceHolder } from './single-source.registry';
@@ -34,11 +35,13 @@ type QuoteAddon = QuoteRequest['addons'][number];
 
 /**
  * The thank-you page's quote options for `order`: only its add-ons are priced, the order form's are refused (D2506),
- * and the order's own uses are given back, so it does not count against itself (D2542).
+ * the order's own uses are given back, so it does not count against itself (D2542), and what is in its packs stays as
+ * the buyer ordered it (D6716).
  */
 const thankYouOptionsOf = (order: AddonOrder): ScopedQuoteOptions => ({
   addonPlacement: 'thank_you',
   orderUsage: order.orderUsage,
+  acceptedContents: contentsHeldBy(order.cart.lines),
 });
 
 /** The pieces of the add-on of `offerId` on `variantId` the order already holds. */

@@ -89,3 +89,39 @@ describe('the verified token as intake reads it (#353)', () => {
     ]);
   });
 });
+
+describe('what a fresh quote asks of the engine', () => {
+  const contents = [{ variantId: '31', quantity: 1 }];
+  const request = {
+    lines: [
+      { variantId: '90', quantity: 1, contents },
+      { variantId: '7', quantity: 1 },
+    ],
+  } as never;
+
+  it.each([
+    ['release_hold', [{ variantId: '90', contents }]],
+    ['read', undefined],
+    ['assume_new_buyer', undefined],
+  ] as const)(
+    '%s takes over what is in a pack only for an order its buyer already sent (D6716)',
+    async (mode, kept) => {
+      // Arrange
+      const quoteForScope = vi.fn().mockResolvedValue({});
+      const pricing = { quoteForScope } as unknown as PricingService;
+
+      // Act
+      await new OffersIntakePricing(pricing, new OtelIntakeFlowMeter()).quote(
+        asOperationContext({}),
+        SCOPE,
+        request,
+        mode,
+      );
+
+      // Assert
+      const options = quoteForScope.mock.calls[0]?.[3] as { acceptedContents?: unknown; buyerHistory?: string };
+      expect(options.acceptedContents).toEqual(kept);
+      expect(options.buyerHistory === 'read').toBe(mode !== 'assume_new_buyer');
+    },
+  );
+});
