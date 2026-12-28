@@ -47,8 +47,12 @@ describe('the body that adjusts stock', () => {
     expect(takes(adjustStockBodySchema, { delta: 2, reason })).toBe(true);
   });
 
+  it.each(['correction', 'stock_count'])('takes a "%s" that agrees with the figure', (reason) => {
+    expect(takes(adjustStockBodySchema, { delta: 0, reason })).toBe(true);
+  });
+
   it.each([
-    ['nothing to change', { delta: 0, reason: 'correction' }],
+    ['nothing to change', { delta: 0, reason: 'damaged' }],
     ['the reason of an event', { delta: -1, reason: 'order_dispatched' }],
     ['receiving less than nothing', { delta: -1, reason: 'received' }],
     ['a note too long', { delta: 1, reason: 'correction', note: 'x'.repeat(STOCK_NOTE_MAX + 1) }],

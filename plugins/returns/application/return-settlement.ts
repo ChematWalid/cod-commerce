@@ -1,4 +1,4 @@
-import { exchangeOutcomeOf, type TenantScope } from '@cod/shared';
+import { exchangeOutcomeOf, goodsPlaceOf, type TenantScope } from '@cod/shared';
 import { canTakeAgain, newReturnOf, skipReasonOf } from '../domain/opening';
 import type {
   OpenReturnSignals,
@@ -7,7 +7,7 @@ import type {
   ReturnJournal,
 } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { PLANNED_BECOMES } from '../domain/return-state';
+import { isInProgress, PLANNED_BECOMES } from '../domain/return-state';
 import { allLeftOf, unitsLeftOf } from '../domain/units';
 
 /** What opening returns works with. */
@@ -82,6 +82,19 @@ export class ReturnSettlement {
       await this.insertUndelivered(scope, order, returns, { parcelId: null, openedAt: this.ports.now() });
     } else return returns;
     return this.ports.returns.ofOrder(scope, order.id);
+  }
+
+  /** The exchange was placed on a delivery that is true again, so nobody has to agree with the buyer any more. */
+  async forgetConflicts(scope: TenantScope, order: ReturnedOrder): Promise<void> {
+    if (goodsPlaceOf(order) !== 'delivered') return;
+    for (const record of await this.conflictedInProgress(scope, order.id)) {
+      await this.changed(scope, record, { conflictAt: null });
+    }
+  }
+
+  async conflictedInProgress(scope: TenantScope, codOrderId: string): Promise<readonly ReturnRecord[]> {
+    const returns = await this.ports.returns.ofOrder(scope, codOrderId);
+    return returns.filter((record) => record.conflictAt !== null && isInProgress(record));
   }
 
   /** Reopens the void `record` of an exchange that was delivered after all, or tells staff once that it cannot (R19). */

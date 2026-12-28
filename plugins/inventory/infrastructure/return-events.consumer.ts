@@ -29,8 +29,8 @@ function processedReturnOf({ topic, payload }: OutboxDelivery): ProcessedReturn 
 function reversedReturnOf({ topic, payload }: OutboxDelivery): ReversedReturn {
   const { data } = returnReversedPayloadSchema.safeParse(payload);
   if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
-  const { returnId, codOrderId, storeId, recordedAt } = data;
-  return { returnId, codOrderId, storeId, at: new Date(recordedAt) };
+  const { returnId, codOrderId, storeId, endId, recordedAt } = data;
+  return { returnId, codOrderId, storeId, endId, at: new Date(recordedAt) };
 }
 
 @Injectable()

@@ -5,6 +5,11 @@ export { ApplyParcelEventService } from './application/apply-parcel-event.servic
 export { CarrierEventsService } from './application/carrier-events.service';
 export { ParcelEndIds } from './application/parcel-end-ids.service';
 export { CORRECTED_RETURNS_REGISTRAR, type CorrectedReturnsRegistrar } from './domain/ports/corrected-returns.port';
+export {
+  CORRECTED_STOCK_REGISTRAR,
+  type CorrectedStock,
+  type CorrectedStockRegistrar,
+} from './domain/ports/corrected-stock.port';
 export { UnknownParcelEndError } from './domain/errors';
 export type { ParcelEventInput } from './domain/ports/apply-parcel-event.port';
 export { PARCEL_EVENT_SCHEMA } from './infrastructure/parcel-event-schema';

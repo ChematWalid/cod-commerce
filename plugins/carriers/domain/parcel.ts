@@ -47,6 +47,8 @@ export interface ParcelRecord {
   readonly carrierDeletedAt: Date | null;
   /** When we stopped asking about a parcel that ended long enough ago. */
   readonly checksStoppedAt: Date | null;
+  /** When a member took back an end the carrier had told; null once the parcel is told to be at a stage again. */
+  readonly reopenedAt: Date | null;
   /** When the carrier last contradicted the recorded end; null once it agrees (D5126, D6133). */
   readonly disputedAt: Date | null;
 }

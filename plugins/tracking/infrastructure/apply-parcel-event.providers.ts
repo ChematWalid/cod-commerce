@@ -11,7 +11,9 @@ import { RecordedEnds } from '../application/recorded-ends';
 import { WordAfterEnd } from '../application/word-after-end';
 import type { OpenParcelActions, ScopedTransactions } from '../domain/ports/apply-parcel-event.port';
 import { CORRECTED_RETURNS_REGISTRAR } from '../domain/ports/corrected-returns.port';
+import { CORRECTED_STOCK_REGISTRAR } from '../domain/ports/corrected-stock.port';
 import { RegisteredCorrectedReturns } from './corrected-returns.registry';
+import { RegisteredCorrectedStock } from './corrected-stock.registry';
 import { ParcelEndActivityAdapter } from './parcel-end-activity.adapter';
 import { ParcelEndRepository } from './parcel-end.repository';
 import { OutboxParcelEvents } from './parcel-events.outbox';
@@ -64,6 +66,7 @@ type CorrectDeps = [
   RecordedEnds,
   RegisteredCorrectedReturns,
   EndCorrection,
+  RegisteredCorrectedStock,
 ];
 
 const signals = trackingSignals;
@@ -93,6 +96,8 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   },
   RegisteredCorrectedReturns,
   { provide: CORRECTED_RETURNS_REGISTRAR, useExisting: RegisteredCorrectedReturns },
+  RegisteredCorrectedStock,
+  { provide: CORRECTED_STOCK_REGISTRAR, useExisting: RegisteredCorrectedStock },
   ParcelEndActivityAdapter,
   {
     provide: ParcelMover,
@@ -158,10 +163,12 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   },
   {
     provide: CorrectParcelEndService,
-    useFactory: (...[transactions, parcels, orders, accounts, recordedEnds, returns, corrections]: CorrectDeps) =>
+    useFactory: (
+      ...[transactions, parcels, orders, accounts, recordedEnds, returns, corrections, stock]: CorrectDeps
+    ) =>
       new CorrectParcelEndService({
         transactions: scopedTransactions(transactions),
-        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, now },
+        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, stock, now },
       }),
     inject: [
       TenantTransaction,
@@ -171,6 +178,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RecordedEnds,
       RegisteredCorrectedReturns,
       EndCorrection,
+      RegisteredCorrectedStock,
     ],
   },
   {

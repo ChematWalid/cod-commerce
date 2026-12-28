@@ -16,13 +16,7 @@ import { TrackingRefusalError } from '../domain/errors';
 import { orderLeftOpen, stageAllows } from '../domain/parcel-action-rules';
 import { movesByHand, unheardOf } from '../domain/hand-moves';
 import { historyOf, notesOf } from '../domain/history';
-import type {
-  TrackedEnds,
-  TrackedOrder,
-  TrackedSearch,
-  TrackingGrants,
-  TrackingReads,
-} from '../domain/ports/tracking-reads.port';
+import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
 import { correctionViewsOf, endViewOf } from './parcel-end-view';
 
 const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSearch => ({
@@ -40,21 +34,22 @@ function asksOf({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   };
 }
 
-/** What a member may say of the parcel itself: what its carrier leaves to them, and any end it wrongly repeats. */
-function movesOf({ row, capabilities, parcel }: TrackedOrder, { repeatsCorrectedEnd }: TrackedEnds) {
+/** What a member may say of the parcel itself: what its carrier leaves to them, and any end once they took back its own. */
+function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   const { trackingStatus } = row;
   if (trackingStatus === null || isParcelEnd(trackingStatus))
     return { mayMove: () => false, isOpen: false, unheard: null };
   const carrierDeletedAt = parcel?.carrierDeletedAt ?? null;
+  const isReopened = (parcel?.reopenedAt ?? null) !== null;
   const mayMove = (to: TrackingStatus): boolean =>
-    movesByHand(capabilities, carrierDeletedAt, to) || (repeatsCorrectedEnd && isParcelEnd(to));
+    movesByHand(capabilities, carrierDeletedAt, to) || (isReopened && isParcelEnd(to));
   return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
 }
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
-function offers(order: TrackedOrder, ends: TrackedEnds, grants: TrackingGrants) {
+function offers(order: TrackedOrder, grants: TrackingGrants) {
   const { row } = order;
-  const { mayMove, isOpen, unheard } = movesOf(order, ends);
+  const { mayMove, isOpen, unheard } = movesOf(order);
   return {
     canUpdateStatus: mayMove('in-transit') && grants.update,
     canDeliver: mayMove('delivered') && grants.deliver,
@@ -103,7 +98,7 @@ export class TrackingListService<Ctx> {
       notes: notesOf(history),
       end: endViewOf(found, ends, grants),
       corrections: correctionViewsOf(ends),
-      ...offers(found, ends, grants),
+      ...offers(found, grants),
     };
   }
 }

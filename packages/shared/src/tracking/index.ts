@@ -4,6 +4,7 @@ import views from './views.json';
 
 export * from './parcel-event';
 export * from './api';
+export * from './parcel-end-api';
 export * from './events';
 export * from './delivery-export';
 export * from './filter';

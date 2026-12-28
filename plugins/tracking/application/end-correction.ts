@@ -53,7 +53,7 @@ export class EndCorrection {
       ...{ endId: end.id, parcelId, storeId, to, note, correctedAt: recordedAt },
       ...by,
     });
-    const before = await this.putBack(held, end);
+    const before = await this.putBack(held, end, recordedAt);
     await this.ports.orders.reopen(tx, parcel, by);
     await this.ports.events.endCorrected(tx, {
       ...{ endId: end.id, parcelId, codOrderId, storeId, orderId: parcel.orderId },
@@ -71,10 +71,14 @@ export class EndCorrection {
     this.ports.signals.endCorrected({ businessId: tx.businessId, parcelId, source: by.source, from: end.end, to });
   }
 
-  private async putBack({ tx, parcel }: Held, end: RecordedEnd) {
+  private async putBack({ tx, parcel }: Held, end: RecordedEnd, now: Date) {
     const since = sinceBefore(end, await this.ports.history.inOrderHeard(tx, parcel.id), parcel.dispatchedAt);
     const trackingStatus = end.stageBefore;
-    const back = { trackingStatus, lastEventAt: since, disputedAt: null, checksStoppedAt: null } as const;
+    const reopenedAt = end.source === 'carrier' ? now : null;
+    const back = {
+      ...{ trackingStatus, lastEventAt: since, disputedAt: null, checksStoppedAt: null },
+      reopenedAt,
+    } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...back, nextCheckAt: null });
     await this.ports.orders.takeBackEnd(tx, parcel.codOrderId, { trackingStatus, trackingStatusSince: since });
     return { parcel: { ...parcel, ...back }, since };

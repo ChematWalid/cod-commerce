@@ -4,11 +4,13 @@ import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.p
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { movementsOfReversal } from '../domain/return-reversal';
-import { type CountedPorts, isCountedNow } from './is-counted-now';
+import { type CountedPorts, countsNow } from './counts-now';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ReversedReturn extends HeardOrder {
   readonly returnId: string;
+  /** The corrected end that undid it; null when no end was corrected. */
+  readonly endId: string | null;
 }
 
 export interface ReverseReturnPorts extends CountedPorts {
@@ -56,16 +58,18 @@ export class ReverseReturnService {
 
   private async moveStock(
     scope: TenantScope,
-    { codOrderId, returnId }: ReversedReturn,
+    { codOrderId, returnId, endId }: ReversedReturn,
     { item, row, sent }: { readonly item: ItemRef; readonly row: GoodsBack; readonly sent: GoodsOut | undefined },
   ): Promise<void> {
-    if (!(await isCountedNow(this.ports, scope, item))) return;
-    for (const movement of movementsOfReversal(row, await this.ports.items.damagedOf(scope, item))) {
+    const counts = await countsNow(this.ports, scope, item);
+    if (counts === null) return;
+    const damagedQty = await this.ports.items.damagedOf(scope, item);
+    for (const movement of movementsOfReversal(row, { damagedQty, counts })) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,
         unitCost: sent?.unitCost ?? null,
-        links: { codOrderId, parcelId: sent?.parcelId ?? null, returnId },
+        links: { codOrderId, parcelId: sent?.parcelId ?? null, returnId, endId },
         actorId: null,
       });
     }

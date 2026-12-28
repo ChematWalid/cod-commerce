@@ -88,7 +88,7 @@ export class ParcelMover {
   async move(held: Held, { status, at }: Pick<ParcelEventJudgement, 'status' | 'at'>): Promise<void> {
     const { tx, parcel, input } = held;
     // A parcel that moves is at the carrier, whatever was heard before, so it is polled again.
-    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null } as const;
+    const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, reopenedAt: null } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const endId = isParcelEnd(status) ? await this.ports.ends.record(tx, endOf(held, status, at)) : null;

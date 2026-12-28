@@ -38,6 +38,9 @@ export class GoodsOutEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   journalledLostFromShelf!: number;
 
+  @Column({ type: 'bigint', nullable: true })
+  lostEndId!: string | null;
+
   @Column({ type: 'boolean' })
   isCounted!: boolean;
 

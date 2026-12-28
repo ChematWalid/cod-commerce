@@ -167,6 +167,9 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   checksStoppedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  reopenedAt!: Date | null;
+
   /** When the carrier last contradicted the recorded end; null once it agrees (D5126, D6133). */
   @Column({ type: 'timestamptz', nullable: true })
   disputedAt!: Date | null;

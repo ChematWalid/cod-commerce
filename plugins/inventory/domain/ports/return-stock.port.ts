@@ -11,6 +11,9 @@ export interface GoodsBack {
   readonly writtenOffQty: number;
   readonly shelfMoved: number;
   readonly damagedMoved: number;
+  /** How often each bucket had been counted when the return moved it. */
+  readonly shelfCounts: number;
+  readonly damagedCounts: number;
 }
 
 export interface GoodsBackBook {

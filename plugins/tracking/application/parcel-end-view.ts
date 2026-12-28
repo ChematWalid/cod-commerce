@@ -4,7 +4,7 @@ import type { TrackedEnds, TrackedOrder, TrackingGrants } from '../domain/ports/
 
 export function endViewOf(
   { parcel, capabilities }: TrackedOrder,
-  { end }: TrackedEnds,
+  { end, countedSince }: TrackedEnds,
   { correctEnd, markLost }: TrackingGrants,
 ): ParcelEndView | null {
   if (end === null || parcel === null) return null;
@@ -17,11 +17,12 @@ export function endViewOf(
     isDisputed: parcel.disputedAt !== null,
     correction: correctEnd ? correctionRightOf(end, parcel, capabilities) : null,
     mayBeLost: markLost,
+    countedSince,
   };
 }
 
 export const correctionViewsOf = ({ corrections }: TrackedEnds): ParcelEndCorrectionView[] =>
-  corrections.map(({ from, to, correctedAt, source, by, note }) => ({
-    ...{ from, to, source, by, note },
+  corrections.map(({ from, to, correctedAt, source, by, note, countedSince }) => ({
+    ...{ from, to, source, by, note, countedSince },
     correctedAt: correctedAt.toISOString(),
   }));

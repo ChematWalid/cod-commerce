@@ -1,6 +1,12 @@
 import type { TenantScope } from '@cod/shared';
 import { StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
-import { assertMovementAllowed, damagedChangeOf, leavesCountsAlone, shelfChangeOf } from '../domain/movement';
+import {
+  assertMovementAllowed,
+  countsTheShelf,
+  damagedChangeOf,
+  leavesCountsAlone,
+  shelfChangeOf,
+} from '../domain/movement';
 import { flipsSoldOut } from '../domain/sellable';
 import type { MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
 
@@ -30,5 +36,6 @@ export class MovementRecorder {
       if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
     }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
+    if (countsTheShelf(draft)) await this.ports.items.counted(scope, draft.item, 'shelf');
   }
 }

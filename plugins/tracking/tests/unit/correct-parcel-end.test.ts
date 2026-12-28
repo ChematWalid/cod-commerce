@@ -165,14 +165,19 @@ describe('correcting how a parcel ended', () => {
 
   it('names the processed returns it contradicts, and goes on only when the member named exactly those', async () => {
     const contradicted = [{ id: '1', kind: 'undelivered', restock: 3, damaged: 1, missing: 0 }] as const;
-    const given = world(ended({ contradicted }));
+    const kaftan = { name: 'Kaftan', bucket: 'shelf' } as const;
+    const countedSince = [
+      { ...kaftan, returnId: '1' },
+      { ...kaftan, returnId: '2' },
+    ];
+    const given = world(ended({ contradicted, countedSince }));
 
     for (const reverseReturnIds of [[], ['2'], ['1', '2']]) {
       const refused: unknown = await given.correcting
         .correct(SCOPE, asked({ reverseReturnIds }))
         .catch((e: unknown) => e);
       expect(refused).toBeInstanceOf(ReturnsContradictedError);
-      expect(refused).toMatchObject({ returns: contradicted });
+      expect(refused).toMatchObject({ returns: [{ ...contradicted[0], countedSince: [kaftan] }] });
     }
     expect(writtenBy(given)).toEqual([]);
     await given.correcting.correct(SCOPE, asked({ reverseReturnIds: ['1'] }));
@@ -194,10 +199,11 @@ describe('after a correction', () => {
   };
 
   it.each([
-    ['as what it is now', { isCurrent: true }],
-    ['dated no later than the end that was wrong', { occurredAt: ENDED_AT }],
-  ] as const)('the word of the wrong end, said %s, changes nothing', async (_case, said) => {
-    const given = world(corrected);
+    ['as what it is now', { isCurrent: true }, 'Livré'],
+    ['dated no later than the end that was wrong', { occurredAt: ENDED_AT }, 'Livré'],
+    ['late, dated before that end, once another word replaced it', { occurredAt: OUT_AT }, 'En transit'],
+  ] as const)('the word of the wrong end, said %s, changes nothing', async (_case, said, rawStatus) => {
+    const given = world({ ...corrected, parcel: { rawStatus } });
 
     expect(await given.service.apply(SCOPE, { ...word, ...said })).toBe('unchanged');
 
@@ -221,12 +227,33 @@ describe('after a correction', () => {
     expect(await service.apply(SCOPE, { ...word, isCurrent: true })).toBe('applied');
   });
 
-  it('a member may end it while the carrier only repeats that word, and not once it says another', async () => {
-    const byHand = { ...word, source: 'staff', rawStatus: null, actorId: 11 } satisfies ParcelEventInput;
+  const byHand = { ...word, source: 'staff', rawStatus: null, actorId: 11 } satisfies ParcelEventInput;
+  const reopened = async (heard: Partial<ParcelEventInput> | null) => {
+    const given = world(byCarrier({ parcel: { rawStatus: 'Livré', disputedAt: NOW } }));
+    await given.correcting.correct(SCOPE, asked());
+    if (heard !== null) await given.service.apply(SCOPE, { ...word, ...heard });
+    return given.service.apply(SCOPE, byHand);
+  };
 
-    expect(await world(corrected).service.apply(SCOPE, byHand)).toBe('applied');
-    expect(await world({ ...corrected, parcel: { rawStatus: 'En route' } }).service.apply(SCOPE, byHand)).toBe(
-      'not-manual',
-    );
+  it.each<[string, Partial<ParcelEventInput> | null]>([
+    ['nothing more was heard', null],
+    ['the carrier repeats the word of the wrong end', { isCurrent: true }],
+    ['the carrier says a word that is no stage', { status: null, rawStatus: 'Colis en litige' }],
+  ])("a member may end the parcel whose carrier's end they took back while %s", async (_case, heard) => {
+    expect(await reopened(heard)).toBe('applied');
+  });
+
+  it.each<[string, Partial<ParcelEventInput>]>([
+    ['another stage', { status: 'returning', rawStatus: 'Retour vers agence' }],
+    ['the stage it is at', { status: 'in-transit', rawStatus: 'En transit' }],
+  ])('a member may not end it by hand once its carrier tells %s', async (_case, heard) => {
+    expect(await reopened(heard)).toBe('not-manual');
+  });
+
+  it("gives nobody the carrier's word after an end staff had said", async () => {
+    const { correcting, service } = world(ended());
+    await correcting.correct(SCOPE, asked());
+
+    expect(await service.apply(SCOPE, byHand)).toBe('not-manual');
   });
 });

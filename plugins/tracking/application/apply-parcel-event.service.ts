@@ -95,13 +95,14 @@ export class ApplyParcelEventService {
     });
   }
 
-  /** The carrier still says the word of an end that was corrected: no news until it says another (D6133). */
+  /** The word of an end that was corrected, dated no later than it or still the carrier's present one (D6133). */
   private async repeatsCorrectedEnd({ tx, parcel, input }: Held): Promise<boolean> {
     const { status, rawStatus, isCurrent, occurredAt, source } = input;
     if (source !== 'carrier' || status === null || !isParcelEnd(status) || hasEnded(parcel)) return false;
-    if (rawStatus === null || rawStatus !== parcel.rawStatus) return false;
+    if (rawStatus === null) return false;
     const corrected = await this.ports.ends.correctedWithWord(tx, parcel.id, rawStatus);
-    return corrected !== null && (isCurrent === true || occurredAt <= corrected.endedAt);
+    if (corrected === null) return false;
+    return occurredAt <= corrected.endedAt || (isCurrent === true && rawStatus === parcel.rawStatus);
   }
 
   /** Records the event's key; false when the parcel had it already. */
@@ -137,13 +138,12 @@ export class ApplyParcelEventService {
 
   private async notByHand(
     tx: TenantScope,
-    { id, carrierAccountId, carrierDeletedAt, rawStatus }: TrackedParcel,
+    { carrierAccountId, carrierDeletedAt, reopenedAt }: TrackedParcel,
     status: TrackingStatus,
   ): Promise<ParcelEventOutcome | null> {
     const carrier = await this.ports.accounts.of(tx, carrierAccountId);
     if (movesByHand(carrier, carrierDeletedAt, status)) return null;
-    const isStuck = rawStatus !== null && (await this.ports.ends.correctedWithWord(tx, id, rawStatus)) !== null;
-    return isStuck && isParcelEnd(status) ? null : 'not-manual';
+    return reopenedAt !== null && isParcelEnd(status) ? null : 'not-manual';
   }
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {
@@ -177,7 +177,7 @@ export class ApplyParcelEventService {
     const { outcome, at } = verdict;
     if (outcome === 'applied') await this.ports.mover.move(held, verdict);
     if (outcome === 'unchanged') {
-      await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...rawOf(input) });
+      await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, reopenedAt: null, ...rawOf(input) });
       if (input.rawStatus !== null) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
     }
     if (outcome === 'after-terminal') return this.ports.afterEnd.hear(held, at);

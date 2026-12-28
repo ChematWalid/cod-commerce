@@ -223,4 +223,15 @@ describe('the exchange whose parcel is corrected', { timeout: TEST_TIMEOUT_MS },
       { state: 'open', exchangeOrderId: exchange.codOrderId, conflictAt: expect.any(Date) as Date },
     ]);
   });
+
+  it('is no longer told to staff once the order it exchanges is delivered again', async () => {
+    const { original } = await exchangeDelivered();
+    await kit.api().sql('UPDATE parcel_end SET source = $2 WHERE "parcelId" = $1', [original.parcelId, 'staff']);
+    await correct(original, 'on_the_way');
+
+    await kit.hear(original.parcelId, 'delivered', { rawStatus: 'Livré', eventKey: 'delivered after all' });
+    await kit.consume(original.codOrderId);
+
+    expect(await kit.returnsOf(original.codOrderId)).toMatchObject([{ state: 'open', conflictAt: null }]);
+  });
 });

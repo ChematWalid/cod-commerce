@@ -2,6 +2,14 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 const REASONS_BEFORE = `'received', 'correction', 'stock_count', 'damaged', 'theft_or_loss', 'promotion_or_gift', 'order_dispatched', 'dispatch_cancelled', 'return_restocked', 'return_damaged', 'return_missing', 'price_change', 'parcel_lost', 'parcel_lost_reversed', 'missing_found', 'missing_damaged', 'missing_written_off'`;
 
+const COUNTERS = [
+  ['inventory_item', 'shelfCounts'],
+  ['inventory_item', 'damagedCounts'],
+  ['goods_back', 'shelfCounts'],
+  ['goods_back', 'damagedCounts'],
+  ['goods_move', 'shelfCounts'],
+] as const;
+
 export class LostGoods1799400000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "goods_out" ADD "journalledLostFromShelf" integer NOT NULL DEFAULT 0`);
@@ -9,13 +17,23 @@ export class LostGoods1799400000000 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "goods_out" ADD CONSTRAINT "CHK_goods_out_lost" CHECK ("journalledLost" >= 0 AND "journalledLostFromShelf" >= 0)`,
     );
+    await queryRunner.query(`ALTER TABLE "goods_out" ADD "lostEndId" bigint`);
     await queryRunner.query(`ALTER TABLE "goods_back" ADD "reversedAt" TIMESTAMP WITH TIME ZONE`);
+    for (const [table, column] of COUNTERS) {
+      await queryRunner.query(`ALTER TABLE "${table}" ADD "${column}" integer NOT NULL DEFAULT 0`);
+    }
+    await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "endId" bigint`);
     await this.allow(queryRunner, `${REASONS_BEFORE}, 'return_reversed'`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await this.allow(queryRunner, REASONS_BEFORE);
+    await queryRunner.query(`ALTER TABLE "inventory_movement" DROP COLUMN "endId"`);
+    for (const [table, column] of COUNTERS) {
+      await queryRunner.query(`ALTER TABLE "${table}" DROP COLUMN "${column}"`);
+    }
     await queryRunner.query(`ALTER TABLE "goods_back" DROP COLUMN "reversedAt"`);
+    await queryRunner.query(`ALTER TABLE "goods_out" DROP COLUMN "lostEndId"`);
     await queryRunner.query(`ALTER TABLE "goods_out" DROP CONSTRAINT "CHK_goods_out_lost"`);
     await queryRunner.query(
       `ALTER TABLE "goods_out" ADD CONSTRAINT "CHK_goods_out_lost" CHECK ("journalledLost" >= 0)`,

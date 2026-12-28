@@ -13,6 +13,7 @@ const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   unitCost: 900,
   fulfilmentState: 'Shipped',
   soldAt: AT,
+  shelfCounts: 0,
   ...change,
 });
 const undone = (change: Partial<GoodsMove> = {}): GoodsMove[] => [
@@ -28,6 +29,7 @@ const OUT: GoodsOut = {
   dispatchedAt: AT,
   journalledLost: 0,
   journalledLostFromShelf: 0,
+  lostEndId: null,
 };
 const after = (before: GoodsOut | undefined, moves: readonly GoodsMove[], parcel: typeof PARCEL | null = PARCEL) =>
   goodsOutAfter(before, moves, parcel);
@@ -100,6 +102,7 @@ describe('goods of which nothing is out', () => {
       dispatchedAt: AT,
       journalledLost: 0,
       journalledLostFromShelf: 0,
+      lostEndId: null,
     });
   });
 
@@ -113,6 +116,7 @@ describe('goods of which nothing is out', () => {
       dispatchedAt: AT,
       journalledLost: 0,
       journalledLostFromShelf: 0,
+      lostEndId: null,
     });
   });
 });

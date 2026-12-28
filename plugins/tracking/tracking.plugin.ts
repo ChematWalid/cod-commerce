@@ -21,6 +21,7 @@ import { ApplyParcelEventService } from './application/apply-parcel-event.servic
 import { CarrierEventsService } from './application/carrier-events.service';
 import { ParcelEndIds } from './application/parcel-end-ids.service';
 import { CORRECTED_RETURNS_REGISTRAR } from './domain/ports/corrected-returns.port';
+import { CORRECTED_STOCK_REGISTRAR } from './domain/ports/corrected-stock.port';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
 import { ExportCarrierNamesRegistration } from './infrastructure/export-carrier-names.registration';
 import { lateParcelTask } from './infrastructure/late-parcel.task';
@@ -75,7 +76,13 @@ export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVen
     ExportCarrierNamesRegistration,
   ],
   controllers: CONTROLLERS,
-  exports: [ApplyParcelEventService, CarrierEventsService, ParcelEndIds, CORRECTED_RETURNS_REGISTRAR],
+  exports: [
+    ApplyParcelEventService,
+    CarrierEventsService,
+    ParcelEndIds,
+    CORRECTED_RETURNS_REGISTRAR,
+    CORRECTED_STOCK_REGISTRAR,
+  ],
   configuration: configureTrackingTasks,
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',

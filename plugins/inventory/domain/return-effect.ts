@@ -18,9 +18,16 @@ export interface ReturnEffect {
 
 export const NOTHING_MOVED: ReturnEffect = { shelfDelta: 0, damagedDelta: 0, missing: 0 };
 
-export function sentGoodsOf(outQty: number, backQty: number, movesOldestFirst: readonly GoodsMove[]): SentUnits {
+/** Units Vendure put back count as on the shelf only until the shelf is counted: a count says they were not there. */
+export function sentGoodsOf(
+  outQty: number,
+  backQty: number,
+  movesOldestFirst: readonly GoodsMove[],
+  shelfCounts: number,
+): SentUnits {
   const lastCancellation = movesOldestFirst.filter(({ units }) => units < 0).at(-1);
-  return { outQty, backQty, isBackOnShelf: lastCancellation?.isCounted ?? false };
+  const isBackOnShelf = lastCancellation?.isCounted === true && lastCancellation.shelfCounts === shelfCounts;
+  return { outQty, backQty, isBackOnShelf };
 }
 
 export function returnEffectOf(

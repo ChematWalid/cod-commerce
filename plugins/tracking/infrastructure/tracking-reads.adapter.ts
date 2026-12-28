@@ -14,6 +14,7 @@ import {
 import { ActionStores, LabelStatuses } from '@cod/plugin-order-ops';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
+  type CountedSince,
   idSchema,
   type PermissionKey,
   type TenantScope,
@@ -26,6 +27,7 @@ import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
 import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
 import { ActionReachAdapter } from './action-reach.adapter';
+import { RegisteredCorrectedStock } from './corrected-stock.registry';
 import { ParcelEndRepository } from './parcel-end.repository';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { trackedRowOf } from './tracked-row';
@@ -57,6 +59,9 @@ async function translated<T>(work: Promise<T>): Promise<T> {
   }
 }
 
+const stockOf = (counted: readonly CountedSince[]): CountedSince[] =>
+  counted.map(({ name, bucket }) => ({ name, bucket }));
+
 const textOf = (order: CodOrderForDispatch | undefined): TrackedOrder['text'] => ({
   address: order?.recipient.address ?? null,
   buyerNote: order?.buyerNote ?? null,
@@ -86,6 +91,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly labels: LabelStatuses,
     private readonly reach: ActionReachAdapter,
     private readonly ended: ParcelEndRepository,
+    private readonly stock: RegisteredCorrectedStock,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -132,14 +138,21 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
   async ends(ctx: RequestContext, codOrderId: string): Promise<TrackedEnds> {
     const scope = scopeOf(ctx);
     const live = await this.liveOf(scope, codOrderId);
-    if (live === undefined) return { end: null, corrections: [], repeatsCorrectedEnd: false };
-    const { id, rawStatus } = live;
+    if (live === undefined) return { end: null, corrections: [], countedSince: [] };
+    const { id, storeId } = live;
+    const order = { codOrderId, storeId };
     const made = await this.ended.correctionsOf(scope, id);
+    const left = made.length === 0 ? [] : await this.stock.leftAsCounted(scope, order);
     const corrections = await Promise.all(
-      made.map(async (correction) => ({ ...correction, by: await this.nameOf(ctx, correction.actorId) })),
+      made.map(async (correction) => ({
+        ...correction,
+        by: await this.nameOf(ctx, correction.actorId),
+        countedSince: stockOf(left.filter(({ endId }) => endId === correction.endId)),
+      })),
     );
-    const repeated = rawStatus === null ? null : await this.ended.correctedWithWord(scope, id, rawStatus);
-    return { end: await this.ended.presentOf(scope, id), corrections, repeatsCorrectedEnd: repeated !== null };
+    const end = await this.ended.presentOf(scope, id);
+    const now = end?.end === 'lost' ? await this.stock.countedSince(scope, order) : [];
+    return { end, corrections, countedSince: stockOf(now.filter(({ returnId }) => returnId === null)) };
   }
 
   private async nameOf(ctx: RequestContext, actorId: number | null): Promise<string | null> {

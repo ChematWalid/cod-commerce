@@ -73,7 +73,7 @@ describe('hearing that a return was processed', () => {
 
     await consumer.handle(delivery, scope);
 
-    expect(reversed).toEqual([{ returnId: '80', codOrderId: '900', storeId: '5', at: new Date(AT) }]);
+    expect(reversed).toEqual([{ returnId: '80', codOrderId: '900', storeId: '5', endId: '6', at: new Date(AT) }]);
     await expect(consumer.handle({ ...delivery, payload: {} }, scope)).rejects.toMatchObject({
       name: 'OutboxParkError',
     });

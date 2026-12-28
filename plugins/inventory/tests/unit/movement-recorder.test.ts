@@ -33,6 +33,10 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
         writes.push(['damaged', variantId, change]);
         return Promise.resolve();
       },
+      counted: (_scope, { variantId }, bucket) => {
+        writes.push(['counted', variantId, bucket]);
+        return Promise.resolve();
+      },
     },
     shelf: {
       variantOf: () => Promise.resolve({ productId: '8', isCounted }),
@@ -99,6 +103,23 @@ describe('recording a stock movement', () => {
 
     const told = writes.filter((write) => (write as unknown[])[0] === 'told');
     expect(told).toEqual(Array.from({ length: times }, () => ['told', '5', '8']));
+  });
+
+  it.each([
+    ['stock_count', { quantity: 0, direction: 'none' }, true],
+    ['stock_count', {}, true],
+    ['correction', {}, true],
+    ['received', {}, false],
+    ['theft_or_loss', {}, false],
+    ['return_restocked', {}, false],
+  ] as const)('remembers that "%s" says what is on the shelf: %j, %s', async (reason, change, isCount) => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason, ...change });
+
+    expect(writes.filter((write) => (write as unknown[])[0] === 'counted')).toEqual(
+      isCount ? [['counted', '42', 'shelf']] : [],
+    );
   });
 
   it('changes the damaged units and not the shelf', async () => {

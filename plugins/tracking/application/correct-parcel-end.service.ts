@@ -1,4 +1,10 @@
-import { isParcelEnd, type TenantScope, TRACKING_ERROR_CODES as C } from '@cod/shared';
+import {
+  type ContradictedReturn,
+  isParcelEnd,
+  type TenantScope,
+  TRACKING_ERROR_CODES as C,
+  type UndoneReturn,
+} from '@cod/shared';
 import { type AskedCorrection, correctionRightOf } from '../domain/end-correction';
 import { ReturnsContradictedError, TrackingRefusalError } from '../domain/errors';
 import type {
@@ -9,6 +15,7 @@ import type {
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
 import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
+import type { CorrectedStock, OrderOfStock } from '../domain/ports/corrected-stock.port';
 import type { RecordedEnd } from '../domain/ports/parcel-ends.port';
 import type { EndCorrection } from './end-correction';
 import type { RecordedEnds } from './recorded-ends';
@@ -23,6 +30,7 @@ export interface CorrectParcelEndPorts {
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
   readonly corrections: Pick<EndCorrection, 'correct'>;
+  readonly stock: Pick<CorrectedStock, 'countedSince'>;
   readonly now: () => Date;
 }
 
@@ -50,7 +58,9 @@ export class CorrectParcelEndService {
       const { to, reason, lostAt, reverseReturnIds, actorId } = asked;
       const contradicted = await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to });
       const ids = contradicted.map(({ id }) => id);
-      if (!areSame(ids, reverseReturnIds)) throw new ReturnsContradictedError(contradicted);
+      if (!areSame(ids, reverseReturnIds)) {
+        throw new ReturnsContradictedError(await this.withCounts(tx, parcel, contradicted));
+      }
       const status = null;
       const said = {
         parcelId: parcel.id,
@@ -63,6 +73,20 @@ export class CorrectParcelEndService {
       const input = { ...said, reason: to === 'lost' ? reason : null, occurredAt: lostAt ?? this.ports.now() };
       await this.ports.corrections.correct({ tx, parcel, input }, end, { to, note: reason, reverseReturnIds });
     });
+  }
+
+  private async withCounts(
+    tx: TenantScope,
+    { codOrderId, storeId }: OrderOfStock,
+    returns: readonly UndoneReturn[],
+  ): Promise<readonly ContradictedReturn[]> {
+    const counted = await this.ports.stock.countedSince(tx, { codOrderId, storeId });
+    return returns.map((undone) => ({
+      ...undone,
+      countedSince: counted
+        .filter(({ returnId }) => returnId === undone.id)
+        .map(({ name, bucket }) => ({ name, bucket })),
+    }));
   }
 
   private async locked(tx: TenantScope, { codOrderId, endId, to }: AskedCorrection) {

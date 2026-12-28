@@ -1,9 +1,9 @@
 import {
   type CodOrderState,
-  type ContradictedReturn,
   type ParcelEventSource,
   type TenantScope,
   toBusinessId,
+  type UndoneReturn,
 } from '@cod/shared';
 import { vi } from 'vitest';
 import { ApplyParcelEventService } from '../../application/apply-parcel-event.service';
@@ -15,6 +15,7 @@ import { WordAfterEnd } from '../../application/word-after-end';
 import type { HandMoves } from '../../domain/hand-moves';
 import type { ParcelHistoryRow, TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
 import type { EndCorrection as AboutReturns, SettledCorrection } from '../../domain/ports/corrected-returns.port';
+import type { CorrectedStock } from '../../domain/ports/corrected-stock.port';
 import type { NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
 
 export const SCOPE = { businessId: toBusinessId('9') };
@@ -35,6 +36,7 @@ export const PARCEL: TrackedParcel = {
   carrierDeletedAt: null,
   disputedAt: null,
   checksStoppedAt: null,
+  reopenedAt: null,
 };
 
 const REPORTING: HandMoves = { manualStatus: false, loginRefused: false, accountDeleted: false };
@@ -73,7 +75,8 @@ export interface Known {
   readonly ends?: readonly RecordedEnd[];
   readonly corrected?: readonly string[];
   readonly history?: readonly ParcelHistoryRow[];
-  readonly contradicted?: readonly ContradictedReturn[];
+  readonly contradicted?: readonly UndoneReturn[];
+  readonly countedSince?: Awaited<ReturnType<CorrectedStock['countedSince']>>;
 }
 
 type Written = Record<string, unknown>;
@@ -169,8 +172,9 @@ export function eventWorld(known: Known = {}) {
     actions: { hasOpenChange: () => Promise.resolve(known.isAsked ?? false) },
     signals: { applying: (_ref, work) => work() },
   });
+  const stock = { countedSince: () => Promise.resolve(known.countedSince ?? []) };
   const correcting = new CorrectParcelEndService({
-    ...{ transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
+    ...{ stock, transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
   });
   return { service, correcting, wrote, contradictedBy, signals, locks, parcelNow: () => parcel, history };
 }

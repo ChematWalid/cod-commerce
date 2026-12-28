@@ -8,7 +8,8 @@ export interface StockedOrder {
 
 export interface LockedOrderRow {
   readonly names: ReadonlyMap<string, string | null>;
-  readonly isLost: boolean;
+  /** The end that says the order's parcel is lost; null while it does not. */
+  readonly lostEndId: string | null;
 }
 
 export interface OrderStockLocks {

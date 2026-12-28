@@ -87,12 +87,13 @@ export class ParcelStatusConsumer implements OnModuleInit {
       () => kind,
       () => this.returns.openExchange(scope, parcel, isExchange),
     );
-    if (end !== 'returned') return;
+    if (end === 'lost') return;
     await this.counted(
       scope,
       parcel,
-      () => 'undelivered',
-      () => this.returns.openUndelivered(scope, parcel),
+      () => (end === 'returned' ? 'undelivered' : 'exchange'),
+      () =>
+        end === 'returned' ? this.returns.openUndelivered(scope, parcel) : this.returns.deliveredAgain(scope, parcel),
     );
   }
 

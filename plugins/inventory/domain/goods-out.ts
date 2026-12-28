@@ -6,6 +6,8 @@ export interface GoodsMove {
   readonly unitCost: number | null;
   readonly fulfilmentState: string;
   readonly soldAt: Date;
+  /** How often the shelf had been counted when the units moved. */
+  readonly shelfCounts: number;
 }
 
 export interface GoodsOut {
@@ -18,6 +20,8 @@ export interface GoodsOut {
   readonly journalledLost: number;
   /** Units lost with the parcel that Vendure had put back on the shelf. */
   readonly journalledLostFromShelf: number;
+  /** The end whose loss was journalled last; null once it was corrected. */
+  readonly lostEndId: string | null;
 }
 
 export interface DispatchedParcel {
@@ -38,6 +42,7 @@ export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: Dis
     dispatchedAt: parcel?.dispatchedAt ?? null,
     journalledLost: 0,
     journalledLostFromShelf: 0,
+    lostEndId: null,
   };
 }
 

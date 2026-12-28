@@ -13,6 +13,7 @@ const move = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   unitCost: 900,
   fulfilmentState: 'Cancelled',
   soldAt: AT,
+  shelfCounts: 0,
   ...change,
 });
 
@@ -62,8 +63,12 @@ describe('what a variant had out when its return is heard', () => {
     const undispatched = move({ units: -2 });
     const cancelledUncounted = move({ units: -2, isCounted: false, unitCost: null });
 
-    expect(sentGoodsOf(0, 0, [move(), undispatched])).toEqual(sent(0, 0, true));
-    expect(sentGoodsOf(0, 1, [move(), undispatched, move(), cancelledUncounted])).toEqual(sent(0, 1, false));
-    expect(sentGoodsOf(2, 0, [move({ fulfilmentState: 'Shipped' })])).toEqual(sent(2, 0, false));
+    expect(sentGoodsOf(0, 0, [move(), undispatched], 0)).toEqual(sent(0, 0, true));
+    expect(sentGoodsOf(0, 1, [move(), undispatched, move(), cancelledUncounted], 0)).toEqual(sent(0, 1, false));
+    expect(sentGoodsOf(2, 0, [move({ fulfilmentState: 'Shipped' })], 0)).toEqual(sent(2, 0, false));
+  });
+
+  it('gives units back to a shelf that was counted after Vendure had put them there', () => {
+    expect(sentGoodsOf(0, 0, [move(), move({ units: -2 })], 1)).toEqual(sent(0, 0, false));
   });
 });

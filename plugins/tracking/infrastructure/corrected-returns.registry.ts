@@ -1,4 +1,4 @@
-import type { ContradictedReturn, TenantScope } from '@cod/shared';
+import type { TenantScope, UndoneReturn } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type {
   CorrectedReturns,
@@ -16,7 +16,7 @@ export class RegisteredCorrectedReturns implements CorrectedReturns, CorrectedRe
     this.returns = returns;
   }
 
-  async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly ContradictedReturn[]> {
+  async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {
     return (await this.returns?.contradictedBy(tx, correction)) ?? [];
   }
 

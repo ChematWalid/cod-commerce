@@ -1,6 +1,6 @@
 import { DOMAIN_EVENT_NAMES, type ReturnLine, type TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
-import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
+import type { BucketCounts, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
@@ -10,7 +10,7 @@ import {
   returnEffectOf,
   sentGoodsOf,
 } from '../domain/return-effect';
-import { type CountedPorts, isCountedNow } from './is-counted-now';
+import { type CountedPorts, countsNow } from './counts-now';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ProcessedReturn extends HeardOrder {
@@ -56,8 +56,9 @@ export class ApplyReturnService {
     const eventKey = `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${processed.returnId}`;
     if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
     for (const variant of await this.returnedVariants(scope, processed)) {
-      const effect = await this.effectOf(scope, variant);
-      await this.keepFigures(scope, processed, variant.line, effect);
+      const counts = await countsNow(this.ports, scope, variant.item);
+      const effect = this.effectOf(variant, counts);
+      await this.keepFigures(scope, processed, variant.line, { ...effect, counts });
       await this.moveStock(scope, processed, variant, effect);
     }
   }
@@ -89,19 +90,16 @@ export class ApplyReturnService {
     return variants;
   }
 
-  private async effectOf(
-    scope: TenantScope,
-    { item, line, moves, sent, earlier }: ReturnedVariant,
-  ): Promise<ReturnEffect> {
-    if (!(await isCountedNow(this.ports, scope, item))) return NOTHING_MOVED;
-    return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves), line);
+  private effectOf({ line, moves, sent, earlier }: ReturnedVariant, counts: BucketCounts | null): ReturnEffect {
+    if (counts === null) return NOTHING_MOVED;
+    return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves, counts.shelf), line);
   }
 
   private keepFigures(
     scope: TenantScope,
     processed: ProcessedReturn,
     { variantId, restockQty: restockedQty, damagedQty, missingQty }: ReturnLine,
-    { shelfDelta: shelfMoved, damagedDelta: damagedMoved }: ReturnEffect,
+    { shelfDelta: shelfMoved, damagedDelta: damagedMoved, counts }: ReturnEffect & { counts: BucketCounts | null },
   ): Promise<void> {
     return this.ports.back.add(scope, processed, {
       returnId: processed.returnId,
@@ -113,6 +111,8 @@ export class ApplyReturnService {
       writtenOffQty: 0,
       shelfMoved,
       damagedMoved,
+      shelfCounts: counts?.shelf ?? 0,
+      damagedCounts: counts?.damaged ?? 0,
     });
   }
 

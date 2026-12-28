@@ -10,10 +10,10 @@ const AT = new Date('2026-12-28T10:00:00Z');
 const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 const rowOf = (returnId: string): GoodsBack => ({
   ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
-  ...{ writtenOffQty: 0, shelfMoved: 2, damagedMoved: 1 },
+  ...{ writtenOffQty: 0, shelfMoved: 2, damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
 });
 
-function reversalWorld({ isCounted = true, damaged = 1 } = {}) {
+function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0 } = {}) {
   let rows = [rowOf('80'), rowOf('81')];
   const calls: string[] = [];
   const keys = new Set<string>();
@@ -32,7 +32,7 @@ function reversalWorld({ isCounted = true, damaged = 1 } = {}) {
       },
     },
     locks: {
-      order: () => called('order', { names: new Map([['42', 'Kaftan']]), isLost: false }),
+      order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null }),
       dispatchedParcel: () => called('parcel', PARCEL),
       stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -44,7 +44,10 @@ function reversalWorld({ isCounted = true, damaged = 1 } = {}) {
         return called(`reverse ${returnId}`, undefined);
       },
     },
-    items: { has: () => Promise.resolve(true), damagedOf: () => Promise.resolve(damaged) },
+    items: {
+      countsOf: () => Promise.resolve({ shelf: shelfCounts, damaged: 0 }),
+      damagedOf: () => Promise.resolve(damaged),
+    },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
     movements: {
       record: (_scope, draft) => {
@@ -53,7 +56,8 @@ function reversalWorld({ isCounted = true, damaged = 1 } = {}) {
       },
     },
   });
-  const hear = (returnId: string) => service.apply(scope, { codOrderId: '900', storeId: '5', returnId, at: AT });
+  const hear = (returnId: string) =>
+    service.apply(scope, { codOrderId: '900', storeId: '5', returnId, endId: '600', at: AT });
   return { hear, calls, keys, journal, rowsNow: () => rows };
 }
 
@@ -73,7 +77,7 @@ describe('stock undoing a return that never happened', () => {
       item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'SKU-42' },
       reason: 'return_reversed',
       unitCost: 900,
-      links: { codOrderId: '900', parcelId: '70', returnId: '80' },
+      links: { codOrderId: '900', parcelId: '70', returnId: '80', endId: '600' },
     });
     expect(world.rowsNow().map(({ returnId }) => returnId)).toEqual(['81']);
   });
@@ -96,6 +100,18 @@ describe('stock undoing a return that never happened', () => {
 
     expect(journal).toEqual([]);
     expect([...keys]).toEqual(['return.reversed:99', 'return.processed:99']);
+  });
+
+  it('leaves a shelf alone that was counted since, and notes it under the end that was corrected', async () => {
+    const world = reversalWorld({ shelfCounts: 1 });
+
+    await world.hear('80');
+
+    expect(world.journal[0]).toMatchObject({
+      ...{ reason: 'return_reversed', bucket: 'shelf', direction: 'none', quantity: 0 },
+      links: { endId: '600' },
+    });
+    expect(world.journal[1]).toMatchObject({ bucket: 'damaged', direction: 'out', quantity: 1 });
   });
 
   it('moves no stock of a variant that is no longer counted', async () => {

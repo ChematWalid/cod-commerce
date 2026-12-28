@@ -53,6 +53,12 @@ export class GoodsBackEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   damagedMoved!: number;
 
+  @Column({ type: 'integer', default: 0 })
+  shelfCounts!: number;
+
+  @Column({ type: 'integer', default: 0 })
+  damagedCounts!: number;
+
   @Column({ type: 'timestamptz', nullable: true })
   reversedAt!: Date | null;
 

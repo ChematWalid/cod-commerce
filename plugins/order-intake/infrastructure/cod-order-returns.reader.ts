@@ -25,6 +25,7 @@ export interface ReturnableOrder extends Readonly<
     | 'deliveredAt'
     | 'returnedAt'
     | 'lostAt'
+    | 'endId'
     | 'exchangeOfOrderId'
   >
 > {
@@ -43,6 +44,7 @@ const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): Re
   deliveredAt: row.deliveredAt,
   returnedAt: row.returnedAt,
   lostAt: row.lostAt,
+  endId: row.endId,
   exchangeOfOrderId: row.exchangeOfOrderId,
   items,
 });

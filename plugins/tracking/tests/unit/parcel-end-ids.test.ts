@@ -20,6 +20,7 @@ const CARRIED: TrackedParcel = {
   carrierDeletedAt: null,
   disputedAt: null,
   checksStoppedAt: null,
+  reopenedAt: null,
 };
 
 function world(parcels: readonly TrackedParcel[], endId: string | null = '700') {

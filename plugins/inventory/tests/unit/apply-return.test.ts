@@ -16,6 +16,7 @@ const OUT: GoodsOut = {
   dispatchedAt: AT,
   journalledLost: 0,
   journalledLostFromShelf: 0,
+  lostEndId: null,
 };
 const lineOf = (change: Partial<ReturnLine> = {}): ReturnLine => ({
   productId: '1',
@@ -35,6 +36,8 @@ const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBack => (
   missingSince: AT,
   shelfMoved: 2,
   damagedMoved: 1,
+  shelfCounts: 3,
+  damagedCounts: 1,
   ...change,
 });
 
@@ -63,7 +66,7 @@ class ReturnWorld {
       },
     },
     locks: {
-      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), isLost: false }),
+      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null }),
       dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT, fulfilmentId: '31' }),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -82,7 +85,9 @@ class ReturnWorld {
         return Promise.resolve();
       },
     },
-    items: { has: (_scope, { variantId }) => Promise.resolve(this.items.has(variantId)) },
+    items: {
+      countsOf: (_scope, { variantId }) => Promise.resolve(this.items.has(variantId) ? { shelf: 3, damaged: 1 } : null),
+    },
     shelf: {
       variantOf: (_scope, variantId) => Promise.resolve({ productId: '1', isCounted: this.counted.has(variantId) }),
     },
@@ -167,13 +172,16 @@ describe('stock taking back a processed return', () => {
 
     await world.hear('80', lineOf());
 
-    expect([world.journal, world.back]).toEqual([[], [back('80', { shelfMoved: 0, damagedMoved: 0 })]]);
+    expect([world.journal, world.back]).toEqual([
+      [],
+      [back('80', { shelfMoved: 0, damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 })],
+    ]);
   });
 
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
     const goods = { variantId: '42', fulfilmentId: '31', units: 2, isCounted: true, unitCost: 900 };
-    const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT };
+    const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT, shelfCounts: 3 };
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();
 

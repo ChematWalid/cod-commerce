@@ -18,6 +18,7 @@ const RETURN_CHECKS = {
 export class ParcelEndCorrections1799350000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "parcel" ADD "checksStoppedAt" TIMESTAMP WITH TIME ZONE`);
+    await queryRunner.query(`ALTER TABLE "parcel" ADD "reopenedAt" TIMESTAMP WITH TIME ZONE`);
     await queryRunner.query(
       `CREATE TABLE "parcel_end_correction" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "parcelId" bigint NOT NULL, "endId" bigint NOT NULL, "to" text NOT NULL, "source" text NOT NULL, "actorId" integer, "note" text, "correctedAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "CHK_parcel_end_correction_source" CHECK ("source" IN ('carrier', 'staff')), CONSTRAINT "CHK_parcel_end_correction_to" CHECK ("to" IN ('on_the_way', 'delivered', 'returned', 'lost')), CONSTRAINT "CHK_parcel_end_correction_store" CHECK ("storeId" IS NOT NULL), CONSTRAINT "PK_6779c341a0d7ccbae10bdd41a3d" PRIMARY KEY ("id"))`,
     );
@@ -59,6 +60,7 @@ export class ParcelEndCorrections1799350000000 implements MigrationInterface {
     await queryRunner.query(`DROP INDEX "parcel_end_first"`);
     await queryRunner.query(`CREATE UNIQUE INDEX "parcel_end_parcel" ON "parcel_end" ("businessId", "parcelId")`);
     await queryRunner.query(`ALTER TABLE "parcel_end" DROP COLUMN "afterCorrectionId"`);
+    await queryRunner.query(`ALTER TABLE "parcel" DROP COLUMN "reopenedAt"`);
     await queryRunner.query(`ALTER TABLE "parcel" DROP COLUMN "checksStoppedAt"`);
   }
 

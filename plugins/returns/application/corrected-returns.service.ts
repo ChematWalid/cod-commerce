@@ -1,4 +1,4 @@
-import { type ContradictedReturn, exchangeOutcomeOf, type ReturnState, type TenantScope } from '@cod/shared';
+import { exchangeOutcomeOf, type ReturnState, type TenantScope, type UndoneReturn } from '@cod/shared';
 import { isContradicted } from '../domain/contradiction';
 import { canTakeAgain } from '../domain/opening';
 import type { EndCorrection, SettledCorrection } from '../domain/ports/corrected-ends.port';
@@ -34,14 +34,14 @@ type Patch = Parameters<ReturnsStore['change']>[3];
 export class CorrectedReturnsService {
   constructor(
     private readonly ports: CorrectedReturnsPorts,
-    private readonly settlement: Pick<ReturnSettlement, 'openWaiting' | 'exchangeOf'>,
+    private readonly settlement: Pick<ReturnSettlement, 'openWaiting' | 'exchangeOf' | 'forgetConflicts'>,
   ) {}
 
-  async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly ContradictedReturn[]> {
+  async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {
     const { order, original } = await this.locked(tx, correction);
     const returns = await this.ports.returns.ofOrder(tx, order.id);
     const ofOriginal = original === null ? [] : await this.ports.returns.ofOrder(tx, original.id);
-    const contradicted: ContradictedReturn[] = [];
+    const contradicted: UndoneReturn[] = [];
     for (const record of [...returns, ...ofOriginal]) {
       if (record.state !== 'processed' || !isContradicted(record, correction)) continue;
       const totals = totalsOf(await this.ports.returns.linesOf(tx, record.id));
@@ -76,6 +76,7 @@ export class CorrectedReturnsService {
         if (exchange !== null) await this.flag(tx, await this.replace(tx, order, record, exchange));
       }
     }
+    await this.settlement.forgetConflicts(tx, order);
     if (isFreed) await this.settlement.openWaiting(tx, order);
   }
 

@@ -1,4 +1,4 @@
-import type { ContradictedReturn, CorrectedParcelEnd, TenantScope } from '@cod/shared';
+import type { CorrectedParcelEnd, TenantScope, UndoneReturn } from '@cod/shared';
 
 export interface EndCorrection {
   readonly codOrderId: string;
@@ -16,7 +16,7 @@ export interface SettledCorrection extends EndCorrection {
 /** The returns of an order whose parcel's end is corrected, in that transaction; the order and parcel rows are held. */
 export interface CorrectedReturns {
   /** Locks the orders returns lock, then names the processed returns that never happened if the correction is right. */
-  contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly ContradictedReturn[]>;
+  contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]>;
   /** Called once the order stands as corrected: undoes what the correction contradicts. */
   settle(tx: TenantScope, correction: SettledCorrection): Promise<void>;
 }

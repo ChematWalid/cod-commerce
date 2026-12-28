@@ -57,6 +57,8 @@ export interface TrackedParcel {
   readonly disputedAt: Date | null;
   /** When we stopped asking about it, long after it ended. */
   readonly checksStoppedAt: Date | null;
+  /** When a member took back an end the carrier had told; null once the parcel is told to be at a stage again. */
+  readonly reopenedAt: Date | null;
 }
 
 export interface TrackedParcels {
@@ -74,6 +76,7 @@ export interface TrackedParcels {
       unknownChecks?: 0;
       disputedAt?: Date | null;
       checksStoppedAt?: null;
+      reopenedAt?: Date | null;
       nextCheckAt?: null;
     },
   ): Promise<void>;

@@ -16,13 +16,15 @@ const left = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   unitCost: 900,
   fulfilmentState: 'Shipped',
   soldAt: AT,
+  shelfCounts: 0,
   ...change,
 });
 
 class OrderWorld {
   moves: GoodsMove[] = [];
   parcel: DispatchedParcel | null = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
-  isLost = false;
+  lostEndId: string | null = null;
+  shelfCounts = 0;
   back: GoodsBack[] = [];
   isCounted = true;
   name: string | null = 'Kaftan';
@@ -31,7 +33,7 @@ class OrderWorld {
   readonly journal: MovementDraft[] = [];
   private readonly service = new OrderStockSync({
     locks: {
-      order: () => this.called('order', { names: new Map([['42', this.name]]), isLost: this.isLost }),
+      order: () => this.called('order', { names: new Map([['42', this.name]]), lostEndId: this.lostEndId }),
       dispatchedParcel: () => this.called('parcel', this.parcel),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -42,7 +44,7 @@ class OrderWorld {
       change: (_scope, _order, variantId, goods) => this.save(variantId, goods),
     },
     back: { ofOrder: () => Promise.resolve(this.back) },
-    items: { has: () => Promise.resolve(true) },
+    items: { countsOf: () => Promise.resolve({ shelf: this.shelfCounts, damaged: 0 }) },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted: this.isCounted }) },
     movements: {
       record: (_scope, draft) => {
@@ -176,7 +178,7 @@ describe('stock following a lost parcel', () => {
   const lostWorld = (): OrderWorld => {
     const world = new OrderWorld();
     world.moves = [left()];
-    world.isLost = true;
+    world.lostEndId = '600';
     return world;
   };
 
@@ -193,10 +195,10 @@ describe('stock following a lost parcel', () => {
   it('follows the order, whichever of a loss and its correction is heard last', async () => {
     const world = lostWorld();
     await world.hear();
-    world.isLost = false;
+    world.lostEndId = null;
     await world.hear();
     await world.hear();
-    world.isLost = true;
+    world.lostEndId = '601';
     await world.hear();
 
     expect(told(world)).toEqual([SENT, LOST, FOUND, LOST]);
@@ -204,7 +206,7 @@ describe('stock following a lost parcel', () => {
 
   it('tells nothing of a loss that was corrected before anybody heard of it', async () => {
     const world = lostWorld();
-    world.isLost = false;
+    world.lostEndId = null;
 
     await world.hear();
 
@@ -227,14 +229,58 @@ describe('stock following a lost parcel', () => {
     expect(world.journal.at(-1)?.unitCost).toBe(900);
   });
 
-  it('moves no stock of a variant that is no longer counted, and does not try again', async () => {
+  const putBackThenLost = async (): Promise<OrderWorld> => {
     const world = lostWorld();
-    world.isCounted = false;
+    world.moves = [left({ fulfilmentState: 'Cancelled' }), left({ units: -2, fulfilmentState: 'Cancelled' })];
+    await world.hear();
+    return world;
+  };
+  const shelfOf = (world: OrderWorld) => told(world).filter(([, bucket]) => bucket === 'shelf');
 
+  it.each([
+    ['stops before the loss and starts before its correction', [false, true]],
+    ['stops before the loss for good', [false, false]],
+    ['stops after the loss', [true, false]],
+  ])('pairs a loss at the carrier with its correction when counting %s', async (_case, [atLoss, atCorrection]) => {
+    const world = lostWorld();
+    world.isCounted = atLoss === true;
+    await world.hear();
+    world.isCounted = atCorrection === true;
+    world.lostEndId = null;
+
+    await world.hear();
+    await world.hear();
+
+    expect(told(world)).toEqual([SENT, LOST, FOUND]);
+  });
+
+  it('takes nothing off a shelf that is not counted, and gives nothing back to it later', async () => {
+    const world = lostWorld();
+    world.moves = [left({ fulfilmentState: 'Cancelled' }), left({ units: -2, fulfilmentState: 'Cancelled' })];
+    world.isCounted = false;
     await world.hear();
     world.isCounted = true;
+    world.shelfCounts = 1;
+    world.lostEndId = null;
+
     await world.hear();
 
-    expect(told(world)).toEqual([SENT]);
+    expect(shelfOf(world)).toEqual([]);
+  });
+
+  it('leaves a shelf alone that was counted after the loss took units off it, and notes it once', async () => {
+    const world = await putBackThenLost();
+    world.shelfCounts = 1;
+    await world.hear();
+    world.lostEndId = null;
+
+    await world.hear();
+    await world.hear();
+
+    expect(shelfOf(world)).toEqual([
+      ['parcel_lost', 'shelf', 'out', 2],
+      ['parcel_lost_reversed', 'shelf', 'none', 0],
+    ]);
+    expect(world.journal.at(-1)?.links).toEqual({ codOrderId: '900', parcelId: '70', endId: '600' });
   });
 });
