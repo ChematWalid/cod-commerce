@@ -131,7 +131,7 @@ describe('sold out follows stock', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it('refuses an order when the last unit goes while it is being placed', async () => {
     const { productId, variantId, itemId } = await countedProduct('Last unit gone', 1);
-    await sale.ordersOf(productId, 'stop');
+    await sale.save(productId, { settings: { allowOutOfStockOrders: false } });
 
     const seen: unknown[] = [];
 
