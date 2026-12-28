@@ -2,11 +2,12 @@ import { CarrierNoAnswerError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { losing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { labelledItemsOf } from '../../../tracking/tests/integration/label-reads-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { packStockKit } from './pack-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 
@@ -17,43 +18,11 @@ const books = orderStockKit(suite, dispatching, orders);
 const kit = { ...books, ...returnStockKit(suite, dispatching, books) };
 const stock = stockApiKit(dispatching);
 const goods = packGoodsKit(suite);
+const { ordered, packOf, twoPacksAndAShirt, outOf, journalOf } = packStockKit(suite, orders, books);
 
 const named = (text: string): string => expect.stringContaining(text) as string;
 
 describe('the stock of packs that leave', { timeout: TEST_TIMEOUT_MS }, () => {
-  const ordered = async (items: Parameters<typeof goods.place>[1]): Promise<ConfirmedOrder> => {
-    const store = kit.storeOf(kit.a());
-    const codOrderId = await goods.place(store, items);
-    const orderId = String((await orders.rowOf(codOrderId))['orderId']);
-    await orders.move(store, orderId, 'Confirmed');
-    return { codOrderId, orderId, storeId: store.id };
-  };
-  const packOf = (name: string, ...variantIds: string[]): Promise<string> =>
-    goods.packOf(
-      kit.storeOf(kit.a()),
-      name,
-      variantIds.map((variantId) => ({ variantIds: [variantId], quantity: 1 })),
-    );
-  const twoPacksAndAShirt = async (name: string) => {
-    const { variantId: shirt } = await kit.counted(`${name} shirt`);
-    const { variantId: cap } = await kit.counted(`${name} cap`, { price: 400 });
-    const pack = await packOf(name, shirt, cap);
-    const order = await ordered([packLine(pack, [shirt, cap], 2), { variantId: shirt, quantity: 1 }]);
-    return { shirt, cap, pack, order };
-  };
-  const outOf = ({ codOrderId }: ConfirmedOrder) =>
-    kit.sql(
-      `SELECT "variantId"::text AS "variantId", "outQty", "isCounted", "unitCost" FROM goods_out
-       WHERE "codOrderId" = $1 ORDER BY goods_out."variantId"`,
-      [codOrderId],
-    );
-  const journalOf = ({ codOrderId }: ConfirmedOrder) =>
-    kit.sql<Record<string, unknown>>(
-      `SELECT "variantId"::text AS "variantId", "itemName", reason, quantity, "unitCost" FROM inventory_movement
-       WHERE "codOrderId" = $1 ORDER BY "recordedAt", id`,
-      [codOrderId],
-    );
-
   it('a dispatched pack lowers each product once and journals each, and an undispatch brings all back', async () => {
     const { shirt, cap, order } = await twoPacksAndAShirt('Sent');
     const before = await kit.totalsOf();
