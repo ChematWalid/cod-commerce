@@ -1,43 +1,30 @@
-import { EveryStorePermissions, type PlatformStoreLookup } from '@cod/plugin-tenancy';
-import { vendurePermissionName } from '@cod/shared';
+import type { EveryStorePermissions } from '@cod/plugin-tenancy';
+import type { PermissionKey } from '@cod/shared';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { StudyScopes } from '../../api/study-scopes';
 
-vi.mock('../../../tenancy/api/tenant-of', () => ({ tenantOf: () => ({ businessId: '9101' }) }));
+vi.mock('@cod/plugin-tenancy', async (original) => ({
+  ...(await original<typeof import('@cod/plugin-tenancy')>()),
+  tenantOf: () => ({ businessId: '9101' }),
+}));
 
-const KEY = 'finance.study.view';
+const scopeOfHolder = (...held: PermissionKey[]) =>
+  new StudyScopes({
+    heldOf: (_ctx: RequestContext, keys: readonly PermissionKey[]) =>
+      Promise.resolve(new Set(keys.filter((key) => held.includes(key)))),
+  } as unknown as EveryStorePermissions).ofHolderOnEveryStore(
+    {} as RequestContext,
+    'finance.study.view',
+    'finance.study.manage',
+  );
 
-const holderOn = (...channelIds: number[]): RequestContext => {
-  const channelPermissions = channelIds.map((id) => ({ id, permissions: [vendurePermissionName(KEY)] }));
-  return { session: { user: { channelPermissions } } } as unknown as RequestContext;
-};
-
-const scopeOver = (ctx: RequestContext, ...stores: { channelId: number; status: string }[]) => {
-  const lookup = { findStoreAccess: () => Promise.resolve(stores) } as unknown as PlatformStoreLookup;
-  return new StudyScopes(new EveryStorePermissions(lookup)).ofHolderOnEveryStore(ctx, KEY);
-};
-
-describe('the stores a study caller must hold the key on', () => {
-  it('leave out an archived store', async () => {
-    const scope = await scopeOver(
-      holderOn(1),
-      { channelId: 1, status: 'active' },
-      { channelId: 2, status: 'archived' },
-    );
-
-    expect(scope.businessId).toBe('9101');
+describe('the scope of a study caller', () => {
+  it('is their business when they hold every key', async () => {
+    expect((await scopeOfHolder('finance.study.view', 'finance.study.manage')).businessId).toBe('9101');
   });
 
-  it('are every active store', async () => {
-    const attempt = scopeOver(holderOn(1), { channelId: 1, status: 'active' }, { channelId: 2, status: 'active' });
-
-    await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
-  });
-
-  it('refuse a business whose stores are all archived', async () => {
-    const attempt = scopeOver(holderOn(1), { channelId: 1, status: 'archived' });
-
-    await expect(attempt).rejects.toBeInstanceOf(ForbiddenError);
+  it('is refused when one of two keys is missing', async () => {
+    await expect(scopeOfHolder('finance.study.view')).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
