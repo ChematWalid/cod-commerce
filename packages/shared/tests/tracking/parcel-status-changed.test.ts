@@ -24,6 +24,11 @@ describe('parcel.status_changed', () => {
     expect(parcelStatusChangedPayloadSchema.parse(moved).endId).toBeNull();
   });
 
+  it('takes a lost parcel, but no stage we do not know', () => {
+    expect(parcelStatusChangedPayloadSchema.parse({ ...moved, to: 'lost' }).to).toBe('lost');
+    expect(parcelStatusChangedPayloadSchema.safeParse({ ...moved, to: 'gone' }).success).toBe(false);
+  });
+
   it.each([12, '', 'end-1'])('refuses %j as the id of an end', (value) => {
     expect(parcelStatusChangedPayloadSchema.safeParse({ ...moved, endId: value }).success).toBe(false);
   });

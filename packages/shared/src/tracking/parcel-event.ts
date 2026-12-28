@@ -9,7 +9,8 @@ export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = PARCEL_ENDS
 export const isParcelEnd = (status: TrackingStatus): status is ParcelEnd => TERMINAL_TRACKING_STATUSES.includes(status);
 
 /** Who reported a parcel change. */
-export type ParcelEventSource = 'carrier' | 'staff' | 'system';
+export const PARCEL_EVENT_SOURCES = ['carrier', 'staff'] as const;
+export type ParcelEventSource = (typeof PARCEL_EVENT_SOURCES)[number];
 
 /** What applying one parcel event did. */
 export type ParcelEventOutcome =

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 
 /** The payload of an `order.dispatched` outbox event: ids, the system and the tracking number, no buyer value. */
-export const orderDispatchedPayloadSchema = z.strictObject({
+export const orderDispatchedPayloadSchema = z.object({
   codOrderId: idSchema,
   orderId: coreIdSchema,
   storeId: idSchema,
