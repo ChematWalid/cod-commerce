@@ -1,0 +1,42 @@
+import { asOperationContext, PlatformStoreLookup, storeActorOf, tenantOf } from '@cod/plugin-tenancy';
+import { type PermissionKey, vendurePermissionName } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
+import type { StockReach } from '../domain/ports/stock-reads.port';
+import { INVENTORY_KEYS as K } from './permissions';
+
+interface MemberReach extends StockReach {
+  readonly isEveryStore: boolean;
+}
+
+@Injectable()
+export class StockReaches {
+  constructor(private readonly lookup: PlatformStoreLookup) {}
+
+  async listing(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
+    return within(await this.reachOf(ctx), named);
+  }
+
+  async counting(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
+    const reach = await this.reachOf(ctx);
+    if (named === undefined && !reach.isEveryStore) throw new ForbiddenError();
+    return within(reach, named);
+  }
+
+  private async reachOf(ctx: RequestContext): Promise<MemberReach> {
+    const stores = await this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId);
+    const live = stores.filter(({ status }) => status !== 'archived');
+    const holding = (key: PermissionKey): string[] => {
+      const { channelIds } = storeActorOf(ctx, vendurePermissionName(key) as unknown as Permission);
+      const channels = new Set(channelIds.map(String));
+      return live.filter(({ channelId }) => channels.has(String(channelId))).map(({ id }) => id);
+    };
+    const storeIds = holding(K.view);
+    return { storeIds, pricedStoreIds: new Set(holding(K.viewPrices)), isEveryStore: storeIds.length === live.length };
+  }
+}
+
+function within({ storeIds, pricedStoreIds }: MemberReach, named: readonly string[] | undefined): StockReach {
+  if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new ForbiddenError();
+  return { storeIds: named === undefined ? storeIds : [...new Set(named)], pricedStoreIds };
+}

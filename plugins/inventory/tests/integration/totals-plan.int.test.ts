@@ -4,26 +4,13 @@ import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { INVENTORY_TOTALS_SQL } from '../../infrastructure/inventory-totals.reader';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { planOf, rowsRead } from './plan-kit';
 
 const suite = orderStockSuite(1009);
 const orders = orderEditKit(suite);
 const kit = orderStockKit(suite, dispatchKit(suite, orders), orders);
 
 const DELIVERED = 5_000;
-
-interface PlanNode {
-  readonly 'Relation Name'?: string;
-  readonly 'Actual Rows': number;
-  readonly 'Actual Loops': number;
-  readonly 'Rows Removed by Filter'?: number;
-  readonly Plans?: readonly PlanNode[];
-}
-
-const rowsRead = (node: PlanNode, table: string): number => {
-  const { 'Actual Rows': rows, 'Actual Loops': loops, 'Rows Removed by Filter': removed = 0 } = node;
-  const own = node['Relation Name'] === table ? (rows + removed) * loops : 0;
-  return (node.Plans ?? []).reduce((sum, child) => sum + rowsRead(child, table), own);
-};
 
 describe('the stock totals of a business with many delivered orders', { timeout: TEST_TIMEOUT_MS }, () => {
   it('read only the orders whose goods may be at a carrier, and are the same as before', async () => {
@@ -43,14 +30,9 @@ describe('the stock totals of a business with many delivered orders', { timeout:
       ANALYZE cod_order;
       ANALYZE goods_move;`);
 
-    const [explained] = await kit.sql<{ 'QUERY PLAN': readonly { Plan: PlanNode }[] }>(
-      `EXPLAIN (ANALYZE, FORMAT JSON) ${INVENTORY_TOTALS_SQL}`,
-      [kit.a().businessId, null],
-    );
-    const plan = explained?.['QUERY PLAN'][0]?.Plan;
+    const plan = await planOf(kit.sql, [INVENTORY_TOTALS_SQL, [kit.a().businessId, null]]);
 
     expect(await kit.totalsOf()).toEqual(before);
-    if (plan === undefined) throw new Error('no plan');
     expect(rowsRead(plan, 'cod_order')).toBeLessThan(100);
     expect(rowsRead(plan, 'goods_move')).toBeLessThan(100);
   });

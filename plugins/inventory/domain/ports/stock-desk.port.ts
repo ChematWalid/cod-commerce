@@ -85,7 +85,7 @@ export interface OpenShipments {
 
 /** Which of the orders the caller may see in the order list. */
 export interface VisibleOrders {
-  among(caller: StockCaller, codOrderIds: readonly string[]): Promise<ReadonlySet<string>>;
+  among(caller: Pick<StockCaller, 'scope'>, codOrderIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 export interface StockDeskPorts {

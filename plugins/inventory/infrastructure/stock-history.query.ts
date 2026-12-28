@@ -1,0 +1,100 @@
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import type { StockHistoryPosition, TenantScope } from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import type { SelectQueryBuilder } from 'typeorm';
+import type { HistoryEntry, HistoryFilter, StockHistory } from '../domain/ports/stock-reads.port';
+import { InventoryMovementEntity } from './inventory-movement.entity';
+
+type StoredIds = Record<'variantId' | 'productId', number>;
+type RawEntry = Omit<HistoryEntry, keyof StoredIds> & StoredIds;
+type Movements = SelectQueryBuilder<InventoryMovementEntity>;
+type StoreFilter = Omit<HistoryFilter, 'storeIds'> & { readonly storeId: string };
+
+interface HistoryWindow {
+  readonly after?: StockHistoryPosition;
+  readonly limit: number;
+}
+
+const COLUMNS = [
+  'id',
+  'recordedAt',
+  'storeId',
+  'productId',
+  'variantId',
+  'itemName',
+  'itemSku',
+  'bucket',
+  'direction',
+  'quantity',
+  'reason',
+  'unitCost',
+  'previousUnitCost',
+  'note',
+  'actorId',
+  'codOrderId',
+  'parcelId',
+  'returnId',
+] as const satisfies readonly (keyof InventoryMovementEntity)[];
+
+const byNewest = (one: HistoryEntry, other: HistoryEntry): number =>
+  other.recordedAt.getTime() - one.recordedAt.getTime() || (BigInt(other.id) > BigInt(one.id) ? 1 : -1);
+
+@Injectable()
+export class StockHistoryQuery implements StockHistory {
+  private readonly movements: TenantRepository<InventoryMovementEntity>;
+
+  constructor(repositories: TenantRepositoryFactory) {
+    this.movements = repositories.for(InventoryMovementEntity);
+  }
+
+  async newestFirst(
+    scope: TenantScope,
+    { storeIds, ...filter }: HistoryFilter,
+    window: HistoryWindow,
+  ): Promise<readonly HistoryEntry[]> {
+    const entries: HistoryEntry[] = [];
+    for (const storeId of storeIds) {
+      const rows = await this.ofStoreSelect(scope, { ...filter, storeId }, window).getRawMany<RawEntry>();
+      entries.push(
+        ...rows.map((row) => ({ ...row, productId: String(row.productId), variantId: String(row.variantId) })),
+      );
+    }
+    return entries.sort(byNewest).slice(0, window.limit);
+  }
+
+  ofStoreSelect(scope: TenantScope, filter: StoreFilter, { after, limit }: HistoryWindow): Movements {
+    const matching = this.matching(scope, filter)
+      .leftJoin(
+        'cod_order',
+        'ordered',
+        `ordered.id = movement."codOrderId" AND ordered."businessId" = movement."businessId"
+         AND ordered."storeId" = movement."storeId"`,
+      )
+      .select('ordered.orderNumber', 'orderNumber')
+      .orderBy('movement.recordedAt', 'DESC')
+      .addOrderBy('movement.id', 'DESC')
+      .limit(limit);
+    for (const column of COLUMNS) matching.addSelect(`movement.${column}`, column);
+    if (after === undefined) return matching;
+    return matching.andWhere(
+      '(movement.recordedAt, movement.id) < (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))',
+      { afterAt: after.recordedAt, afterId: after.id },
+    );
+  }
+
+  private matching(
+    scope: TenantScope,
+    { storeId, productId, variantId, reasons, direction, from, before }: StoreFilter,
+  ): Movements {
+    const matching = tenantQuery(scope, this.movements, 'movement').andWhere('movement.storeId = :storeId', {
+      storeId,
+    });
+    if (productId !== undefined) matching.andWhere('movement.productId = :productId', { productId });
+    if (variantId !== undefined) matching.andWhere('movement.variantId = :variantId', { variantId });
+    if (reasons !== undefined) matching.andWhere('movement.reason = ANY(:reasons)', { reasons: [...reasons] });
+    if (direction !== undefined) matching.andWhere('movement.direction = :direction', { direction });
+    if (from !== undefined) matching.andWhere('movement.recordedAt >= :from', { from });
+    if (before !== undefined) matching.andWhere('movement.recordedAt < :before', { before });
+    return matching;
+  }
+}

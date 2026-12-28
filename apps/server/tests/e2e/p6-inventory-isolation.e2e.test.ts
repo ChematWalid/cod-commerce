@@ -10,6 +10,8 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
   port: E2E_PORTS.p6InventoryIsolation,
   sweep: INVENTORY_SWEEP,
   grants: [
+    'inventory.stock.view',
+    'inventory.buy-prices',
     'inventory.stock.add',
     'inventory.stock.adjust',
     'inventory.stock.stop-counting',

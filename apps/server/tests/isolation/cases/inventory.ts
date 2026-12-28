@@ -8,7 +8,7 @@ import type { TrackingSeed } from './tracking';
 
 export async function seedInventory(seed: TrackingSeed, business: BusinessWorld): Promise<InventoryRows> {
   const carriers = await seedCarriers(seed.app, seed.ports, seed.http, business);
-  const { channelToken } = business.stores[0];
+  const { channelToken, id: storeId } = business.stores[0];
   const ctx = await seed.app.get(RequestContextService).create({ apiType: 'admin', channelOrToken: channelToken });
   const variantId = await aVariant(seed.app, Number(ctx.channelId), `Counted${business.label}`, 3000);
   const answer = await asOwner(seed.http, business, 'POST', {
@@ -18,5 +18,5 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
   });
   const [item] = answer['items'] as StockItemView[];
   if (item === undefined) throw new Error('the count answered no item');
-  return { ...carriers, itemId: item.id, variantId };
+  return { ...carriers, itemId: item.id, variantId, storeId };
 }

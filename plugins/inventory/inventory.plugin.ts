@@ -15,6 +15,8 @@ import { InventoryController } from './api/inventory.controller';
 import { InventoryTranslations } from './api/inventory-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
+import { StockReaches } from './api/stock-reaches';
+import { StockReadsController } from './api/stock-reads.controller';
 import { CORRECTED_STOCK_PROVIDERS } from './infrastructure/corrected-stock.providers';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
@@ -23,6 +25,7 @@ import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order
 import { RETURN_STOCK_PROVIDERS } from './infrastructure/return-stock.providers';
 import { SoldOutWatcher } from './infrastructure/sold-out.watcher';
 import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
+import { STOCK_READS_PROVIDERS } from './infrastructure/stock-reads.providers';
 
 @VendurePlugin({
   imports: [
@@ -44,19 +47,21 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     InventoryMovementPartitions,
     InventoryTranslations,
     StockDesk,
+    StockReaches,
     ...MOVEMENT_RECORDER_PROVIDERS,
     ...STOCK_DESK_PROVIDERS,
+    ...STOCK_READS_PROVIDERS,
     ...ORDER_STOCK_PROVIDERS,
     ...RETURN_STOCK_PROVIDERS,
     ...CORRECTED_STOCK_PROVIDERS,
     SoldOutWatcher,
   ],
   exports: INVENTORY_READERS,
-  controllers: [InventoryController],
+  controllers: [InventoryController, StockReadsController],
   compatibility: '^3.8.0',
 })
 export class InventoryPlugin implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RestI18nMiddleware).forRoutes(InventoryController);
+    consumer.apply(RestI18nMiddleware).forRoutes(InventoryController, StockReadsController);
   }
 }
