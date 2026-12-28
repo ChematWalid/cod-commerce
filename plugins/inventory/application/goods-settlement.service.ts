@@ -10,7 +10,6 @@ export interface GoodsSettlementPorts {
   readonly now: () => Date;
 }
 
-/** Keeps on the order whether anything of it is still out (D6156). The caller holds the order's lock. */
 export class GoodsSettlement {
   constructor(private readonly ports: GoodsSettlementPorts) {}
 

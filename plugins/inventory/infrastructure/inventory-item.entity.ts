@@ -20,7 +20,6 @@ export class InventoryItemEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   damagedQty!: number;
 
-  /** How often somebody said what is on the shelf; a movement of before the last time is not undone there. */
   @Column({ type: 'integer', default: 0 })
   shelfCounts!: number;
 

@@ -21,10 +21,6 @@ const offShelf = (units: number): Movement => ({
   quantity: Math.abs(units),
 });
 
-/**
- * The opposite of what a return moved, but for a bucket that was counted since. Damaged units leave their bucket by
- * hand only for the shelf, so those no longer there come off the shelf.
- */
 export function movementsOfReversal(moved: ReturnMoves, { damagedQty, counts }: StockNow): readonly Movement[] {
   const isDamagedCounted = moved.damagedCounts !== counts.damaged;
   const offDamaged = isDamagedCounted ? 0 : Math.min(moved.damagedMoved, damagedQty);

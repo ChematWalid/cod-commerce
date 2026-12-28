@@ -47,12 +47,10 @@ const refuseUnannouncedLoss = (status: TrackingStatus | null): void => {
 
 const hasEnded = ({ trackingStatus }: TrackedParcel): boolean => trackingStatus !== null && isParcelEnd(trackingStatus);
 
-/** Whether the parcel already stands as the carrier says. A word mapped only since it was stored still moves one on its way. */
 const isKnown = (parcel: TrackedParcel, { rawStatus, status }: HeardEvent): boolean =>
   rawStatus === parcel.rawStatus &&
   (status === null || status === parcel.trackingStatus || (rawStatus !== null && hasEnded(parcel)));
 
-/** Whether the carrier says something new: a note, another word, or without a word another stage. */
 const isNews = (parcel: TrackedParcel, { note, rawStatus, status }: HeardEvent): boolean => {
   if (note !== undefined) return true;
   return rawStatus === null ? status !== null && status !== parcel.trackingStatus : rawStatus !== parcel.rawStatus;
@@ -101,7 +99,6 @@ export class ApplyParcelEventService {
     });
   }
 
-  /** The word of an end that was corrected, dated no later than it or still the carrier's present one (D6133). */
   private async repeatsCorrectedEnd({ tx, parcel, input }: Held): Promise<boolean> {
     const { status, rawStatus, isCurrent, occurredAt, source } = input;
     if (source !== 'carrier' || status === null || !isParcelEnd(status) || hasEnded(parcel)) return false;

@@ -8,6 +8,7 @@ import {
 } from '@cod/plugin-carriers';
 import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
 import { DuplicateOrderService } from '@cod/plugin-order-ops';
+import { isParcelEnd } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ExchangeReturnService } from '../application/exchange-return.service';
@@ -44,7 +45,7 @@ type ExchangeReturnDeps = [
 ];
 
 const neverReachedBuyer = ({ trackingStatus }: Pick<ParcelRecord, 'trackingStatus'>): boolean =>
-  trackingStatus === 'returned' || trackingStatus === 'lost';
+  trackingStatus !== null && trackingStatus !== 'delivered' && isParcelEnd(trackingStatus);
 
 const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipments): ExchangeParcels => ({
   deliveredOf: async (scope, codOrderId) => {

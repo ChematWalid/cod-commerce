@@ -9,7 +9,6 @@ import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ReversedReturn extends HeardOrder {
   readonly returnId: string;
-  /** The corrected end that undid it; null when no end was corrected. */
   readonly endId: string | null;
 }
 
@@ -25,7 +24,6 @@ export interface ReverseReturnPorts extends CountedPorts {
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
-/** Undoes what a return moved, once, when it never happened (D6137). */
 export class ReverseReturnService {
   constructor(private readonly ports: ReverseReturnPorts) {}
 
@@ -51,7 +49,6 @@ export class ReverseReturnService {
     await orders.sync(scope, reversed, variantIds);
   }
 
-  /** A return told only after its reversal counts for nothing. */
   private async ignoreTheReturn(scope: TenantScope, { returnId, storeId }: ReversedReturn): Promise<void> {
     await this.ports.keys.claim(scope, storeId, `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${returnId}`);
   }

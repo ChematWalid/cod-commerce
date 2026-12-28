@@ -47,7 +47,6 @@ class ReturnOpenedEvent extends VendureEvent {
   }
 }
 
-/** Published in the transaction that reversed a return, delivered after its commit like the conflict. */
 class ReturnReversedEvent extends VendureEvent {
   constructor(
     readonly ctx: RequestContext,

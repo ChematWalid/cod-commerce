@@ -42,7 +42,6 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
-  /** The live parcel; null for one no longer at a carrier. */
   readonly parcel: Pick<TrackedParcel, 'carrierDeletedAt' | 'lastReportedAt' | 'disputedAt' | 'reopenedAt'> | null;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
@@ -52,11 +51,9 @@ export interface NamedCorrection extends RecordedCorrection {
   readonly countedSince: readonly CountedSince[];
 }
 
-/** How the order's live parcel ended, and what was wrong about it before. */
 export interface TrackedEnds {
   readonly end: RecordedEnd | null;
   readonly corrections: readonly NamedCorrection[];
-  /** What correcting the loss would leave as counted. */
   readonly countedSince: readonly CountedSince[];
   readonly silence: Silence;
 }
@@ -90,7 +87,6 @@ export interface StaffParcels<Ctx> {
   /** Applies the stage to the order's live parcel as the caller's event. */
   set(ctx: Ctx, codOrderId: string, status: CarrierTrackingStatus): Promise<ParcelEventOutcome>;
   markLost(ctx: Ctx, codOrderId: string, loss: ParcelLoss): Promise<ParcelEventOutcome>;
-  /** @throws {TrackingRefusalError} as `CorrectParcelEndService.correct` does. */
   correctEnd(ctx: Ctx, asked: Omit<AskedCorrection, 'actorId'>): Promise<void>;
   /**
    * Brings an order left open to Delivered as the caller, its parcel being delivered.

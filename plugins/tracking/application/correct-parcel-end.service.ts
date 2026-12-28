@@ -42,15 +42,9 @@ const refuse = (code: ConstructorParameters<typeof TrackingRefusalError>[0]): ne
 const areSame = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((id) => right.includes(id));
 
-/** A member says how a parcel really ended (D6130): decided and written under the locks of its order and itself. */
 export class CorrectParcelEndService {
   constructor(private readonly ports: CorrectParcelEndPorts) {}
 
-  /**
-   * @throws {TrackingRefusalError} `end-changed` when the parcel no longer has the end the member saw or has the one
-   * they say, `end-is-the-carriers`, `correction-reason-required` or `lost-date-invalid`.
-   * @throws {ReturnsContradictedError} when the processed returns it says never happened are not those the member named.
-   */
   correct(scope: TenantScope, asked: AskedCorrection): Promise<void> {
     return this.ports.transactions.run(scope, async (tx) => {
       const { parcel, end } = await this.locked(tx, asked);

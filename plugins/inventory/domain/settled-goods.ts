@@ -12,7 +12,6 @@ const unitsBack = (back: readonly GoodsBack[], variantId: string): number =>
     .filter((goods) => goods.variantId === variantId)
     .reduce((sum, goods) => sum + goods.restockedQty + goods.damagedQty + goods.writtenOffQty, 0);
 
-/** Whether every counted unit of a returned or lost order is accounted for; a missing one is not (D6156). */
 export function isNothingOut(place: GoodsPlace, moves: readonly GoodsMove[], back: readonly GoodsBack[]): boolean {
   if (place === 'lost') return true;
   if (place !== 'back' || back.some(({ missingQty }) => missingQty > 0)) return false;

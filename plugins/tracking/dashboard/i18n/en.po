@@ -272,6 +272,18 @@ msgid "tracking.undo-return"
 msgstr "{restock} off the shelf, {damaged} off damaged, {missing} no longer missing"
 
 #. js-lingui-explicit-id
+msgid "tracking.counted-since"
+msgstr "Counted since, not changed:"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-shelf"
+msgstr "{name}, on the shelf"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-damaged"
+msgstr "{name}, damaged"
+
+#. js-lingui-explicit-id
 msgid "tracking.disputed-hint"
 msgstr "The delivery company now says something else about this parcel. Check with them, then correct how it ended if they are right."
 
@@ -757,7 +769,7 @@ msgstr "Choose a day between the dispatch and today."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-changed"
-msgstr "How this parcel ended has changed meanwhile. Reload it and look again."
+msgstr "How this parcel ended has changed meanwhile. It is shown as it is now: look again before you change it."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-is-the-carriers"

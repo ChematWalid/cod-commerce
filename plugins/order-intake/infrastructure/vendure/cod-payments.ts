@@ -4,7 +4,6 @@ import { COD_PAYMENT_METHOD_CODE } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
 import { markIntakeContext } from './intake-context';
 
-/** Authorises a new cash payment on an order that is on its way again, in the caller's transaction. */
 @Injectable()
 export class CodPayments {
   constructor(private readonly payments: PaymentService) {}

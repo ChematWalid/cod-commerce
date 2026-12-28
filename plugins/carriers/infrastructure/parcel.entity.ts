@@ -5,7 +5,6 @@ import { LIVE_PARCEL_STATES } from '../domain/constants';
 import { oneOf } from './checks';
 
 const LIVE = oneOf('state', LIVE_PARCEL_STATES);
-/** At a carrier that knows it, ended or not: it may still say otherwise. */
 const STILL_ASKED = `"state" = 'dispatched' AND "carrierDeletedAt" IS NULL AND "checksStoppedAt" IS NULL`;
 /** Failed, though the carrier may have it (issue 662). */
 const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL`;
@@ -166,14 +165,12 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   lastReportedAt!: Date | null;
 
-  /** When we stopped asking about a parcel that ended long enough ago. */
   @Column({ type: 'timestamptz', nullable: true })
   checksStoppedAt!: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   reopenedAt!: Date | null;
 
-  /** When the carrier last contradicted the recorded end; null once it agrees (D5126, D6133). */
   @Column({ type: 'timestamptz', nullable: true })
   disputedAt!: Date | null;
 }

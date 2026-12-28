@@ -13,7 +13,6 @@ export interface MovementLinks {
   readonly codOrderId?: string;
   readonly parcelId?: string | null;
   readonly returnId?: string;
-  /** The corrected parcel end the movement follows. */
   readonly endId?: string | null;
 }
 
@@ -48,14 +47,11 @@ export interface StorefrontNews {
 
 export type CountedBucket = Exclude<StockBucket, 'carrier'>;
 
-/** How often each bucket of an item was counted; it grows under the stock lock. */
 export type BucketCounts = Readonly<Record<CountedBucket, number>>;
 
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
-  /** Null for a variant that was never counted. */
   countsOf(scope: TenantScope, item: ItemRef): Promise<BucketCounts | null>;
-  /** Somebody said how many units the bucket holds. The caller holds the stock lock. */
   counted(scope: TenantScope, item: ItemRef, bucket: CountedBucket): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
 }

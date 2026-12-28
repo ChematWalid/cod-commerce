@@ -18,7 +18,6 @@ export interface ReturnEffect {
 
 export const NOTHING_MOVED: ReturnEffect = { shelfDelta: 0, damagedDelta: 0, missing: 0 };
 
-/** Units Vendure put back count as on the shelf only until the shelf is counted: a count says they were not there. */
 export function sentGoodsOf(
   outQty: number,
   backQty: number,

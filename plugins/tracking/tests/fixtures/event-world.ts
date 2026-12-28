@@ -83,7 +83,6 @@ export interface Known {
 
 type Written = Record<string, unknown>;
 
-/** The whole event path over one parcel in memory; what it wrote is in `wrote`, in the order of its calls. */
 export function eventWorld(known: Known = {}) {
   let parcel: TrackedParcel = { ...PARCEL, ...known.parcel };
   const ends = [...(known.ends ?? [])];
@@ -123,7 +122,7 @@ export function eventWorld(known: Known = {}) {
     corrected: done(),
   };
   const contradictedBy = vi.fn((_tx: TenantScope, _about: AboutReturns) => Promise.resolve(known.contradicted ?? []));
-  const signals = { endFromHistory: vi.fn(), endCorrected: vi.fn() };
+  const signals = { endFromHistory: vi.fn(), endCorrected: vi.fn(), markedLost: vi.fn() };
   const locks: string[] = [];
   const now = () => NOW;
   const transactions = { run: <T>(scope: TenantScope, work: (tx: TenantScope) => Promise<T>) => work(scope) };
@@ -169,9 +168,9 @@ export function eventWorld(known: Known = {}) {
   const activity = { markedLost: wrote.markedLost, corrected: wrote.corrected };
   const returns = { contradictedBy, settle };
   const recordedEnds = new RecordedEnds({ ends: recorded, history: heard, orders, signals });
-  const written = { parcels, orders, history: heard, ends: recorded, events, activity };
+  const written = { parcels, orders, history: heard, ends: recorded, events, activity, signals };
   const mover = new ParcelMover(written);
-  const corrections = new EndCorrection({ ...written, returns, signals, now }, mover);
+  const corrections = new EndCorrection({ ...written, returns, now }, mover);
   const afterEnd = new WordAfterEnd(
     { parcels, orders, history: heard, recordedEnds, ends: recorded, returns },
     corrections,

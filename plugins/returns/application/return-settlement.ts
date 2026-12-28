@@ -84,7 +84,6 @@ export class ReturnSettlement {
     return this.ports.returns.ofOrder(scope, order.id);
   }
 
-  /** The exchange was placed on a delivery that is true again, so nobody has to agree with the buyer any more. */
   async forgetConflicts(scope: TenantScope, order: ReturnedOrder): Promise<void> {
     if (goodsPlaceOf(order) !== 'delivered') return;
     for (const record of await this.conflictedInProgress(scope, order.id)) {
@@ -133,7 +132,6 @@ export class ReturnSettlement {
     await this.ports.returns.change(scope, record.id, 'open', { parcelId });
   }
 
-  /** False, with the mark gone, when the exchange did not happen after all: nothing waits for its goods. */
   private async reopen(scope: TenantScope, record: ReturnRecord): Promise<boolean> {
     const exchange = await this.exchangeOf(scope, record);
     const state = exchange === null ? 'open' : PLANNED_BECOMES[exchangeOutcomeOf(exchange)];

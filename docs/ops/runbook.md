@@ -37,7 +37,7 @@ Rules that hold for every procedure:
 | `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
 | `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | `ParcelTakeoverFaulted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
-| `ParcelLabelsFailing` | [Tracking](#tracking) |
+| `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
@@ -443,6 +443,7 @@ delete, tried again the next day. Carrier labels under `documents/` are never to
 | `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
 | `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? A run fails when any business fails: search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 | `ParcelLabelsFailing` (notify) | More than 2 label requests or job runs failed on our side in 30 min (`parcel_labels_total{outcome="failed"}`; one job has 3 tries). Refusals do not count (`parcel.labels.refused` has the code). | `parcel.labels.failed` names the error class. Check object storage, `parcel.labels.pdf_unusable` and the `documents` queue. |
+| `ParcelOrderNotReopened` (notify) | Staff or the carrier corrected how a parcel ended, but its order could not go back to Shipped: its fulfilments, moved by hand in the admin, no longer hold every unit (`parcel_orders_not_reopened_total`). The parcel, its end and the stock are right; the order's status and its cash payment are not. | `codOrderId` is in `tracking.order-not-reopened`. Compare the order's fulfilments in the admin with its lines and tell the business which units no parcel holds. Do not edit rows. Until it is settled, the order's status is not to be relied on: read the parcel in the tracking page. |
 
 ## Returns and exchanges
 

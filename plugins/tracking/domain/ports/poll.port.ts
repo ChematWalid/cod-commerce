@@ -45,13 +45,11 @@ export interface DueChecks {
 
 /** The parcels of the accounts, in the caller's scope. */
 export interface PolledParcels<Parcel extends PolledParcel> {
-  /** Never one that ended before `endedSince`. In the caller's transaction. */
   claimDue(
     scope: TenantScope,
     accountId: string,
     due: DueChecks & { readonly until: Date },
   ): Promise<readonly Parcel[]>;
-  /** Those due that ended before `endedSince`, locked. In the caller's transaction. */
   endedBefore(scope: TenantScope, accountId: string, due: DueChecks): Promise<readonly Pick<Parcel, 'id'>[]>;
   byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly Parcel[]>;
   update(scope: TenantScope, id: string, mark: PollMark): Promise<void>;

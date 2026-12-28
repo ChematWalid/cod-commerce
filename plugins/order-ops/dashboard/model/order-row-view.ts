@@ -72,7 +72,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     commune: context.communeNames.get(row.communeOns) ?? null,
     itemCount: row.itemCount,
     delivery: row.deliveryType,
-    status: statusPillOf(row.status, row.customStatusId, context.customStatuses),
+    status: statusPillOf(row, context.customStatuses),
     callbackAt: row.status === SCHEDULED_STATE ? row.scheduledAt : null,
     assigned: row.assigneeId !== null,
     total: row.total,

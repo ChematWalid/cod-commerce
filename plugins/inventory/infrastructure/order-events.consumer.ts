@@ -38,7 +38,6 @@ function lossOf(topic: OutboxDelivery['topic'], payload: OutboxDelivery['payload
   return data?.from === 'lost' || data === undefined ? data : null;
 }
 
-/** Null for what moves no stock: a parcel that is not lost, and was not. */
 function heardOrderOf(delivery: OutboxDelivery): StockedOrder | null {
   const facts = factsOf(delivery);
   if (facts === null) return null;

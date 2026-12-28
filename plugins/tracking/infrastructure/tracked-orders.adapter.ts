@@ -12,6 +12,7 @@ import type {
 } from '../domain/ports/apply-parcel-event.port';
 import type { DeliveredOrders } from '../domain/ports/delivered-orders.port';
 import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
+import { trackingSignals } from './tracking.signals';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
@@ -52,7 +53,7 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     if (fulfilmentId === null) return;
     const move = { codOrderId, storeId, fulfilmentId, actor: { actorKind: source, actorId } };
     if ((await this.orders.reopenEnded(scope, move)) === 'left') {
-      Logger.warn(JSON.stringify({ event: 'tracking.order-not-reopened', codOrderId }), 'Tracking');
+      trackingSignals.orderNotReopened({ businessId: scope.businessId, codOrderId });
     }
   }
 

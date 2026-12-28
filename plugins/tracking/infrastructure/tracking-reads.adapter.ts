@@ -11,10 +11,9 @@ import {
   CodOrderStoreRefusedError,
   listCallerOf,
 } from '@cod/plugin-order-intake';
-import { ActionStores, CarrierSilence, LabelStatuses } from '@cod/plugin-order-ops';
+import { ActionStores, LabelStatuses } from '@cod/plugin-order-ops';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
-  type CountedSince,
   idSchema,
   type PermissionKey,
   type TenantScope,
@@ -27,9 +26,8 @@ import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
 import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
 import { ActionReachAdapter } from './action-reach.adapter';
-import { RegisteredCorrectedStock } from './corrected-stock.registry';
-import { ParcelEndRepository } from './parcel-end.repository';
 import { ParcelHistoryRepository } from './parcel-history.repository';
+import { ShownEnds } from './shown-ends';
 import { trackedRowOf } from './tracked-row';
 
 const PERMISSIONS = { view: 'tracking.view', viewAll: 'tracking.view-all' } as const;
@@ -59,9 +57,6 @@ async function translated<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-const stockOf = (counted: readonly CountedSince[]): CountedSince[] =>
-  counted.map(({ name, bucket }) => ({ name, bucket }));
-
 const textOf = (order: CodOrderForDispatch | undefined): TrackedOrder['text'] => ({
   address: order?.recipient.address ?? null,
   buyerNote: order?.buyerNote ?? null,
@@ -90,9 +85,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly administrators: AdministratorService,
     private readonly labels: LabelStatuses,
     private readonly reach: ActionReachAdapter,
-    private readonly ended: ParcelEndRepository,
-    private readonly stock: RegisteredCorrectedStock,
-    private readonly silence: CarrierSilence,
+    private readonly ended: ShownEnds,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -137,30 +130,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
   }
 
   async ends(ctx: RequestContext, codOrderId: string): Promise<TrackedEnds> {
-    const scope = scopeOf(ctx);
-    const live = await this.liveOf(scope, codOrderId);
-    const silence = { days: await this.silence.daysOf(scope), now: new Date() };
-    if (live === undefined) return { end: null, corrections: [], countedSince: [], silence };
-    const { id, storeId } = live;
-    const order = { codOrderId, storeId };
-    const made = await this.ended.correctionsOf(scope, id);
-    const left = made.length === 0 ? [] : await this.stock.leftAsCounted(scope, order);
-    const corrections = await Promise.all(
-      made.map(async (correction) => ({
-        ...correction,
-        by: await this.nameOf(ctx, correction.actorId),
-        countedSince: stockOf(left.filter(({ endId }) => endId === correction.endId)),
-      })),
-    );
-    const end = await this.ended.presentOf(scope, id);
-    const now = end?.end === 'lost' ? await this.stock.countedSince(scope, order) : [];
-    const countedSince = stockOf(now.filter(({ returnId }) => returnId === null));
-    return { end, corrections, countedSince, silence };
-  }
-
-  private async nameOf(ctx: RequestContext, actorId: number | null): Promise<string | null> {
-    const found = actorId === null ? undefined : await this.administrators.findOne(ctx, actorId);
-    return found === undefined ? null : `${found.firstName} ${found.lastName}`.trim();
+    return this.ended.of(ctx, await this.liveOf(scopeOf(ctx), codOrderId));
   }
 
   async grants(ctx: RequestContext, { id, storeId }: Parameters<TrackingReads<never>['grants']>[1]) {

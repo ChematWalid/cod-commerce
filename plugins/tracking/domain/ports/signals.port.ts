@@ -20,6 +20,14 @@ export interface EndCorrectionSignals {
   endCorrected(parcel: AppliedEventRef & { readonly from: ParcelEnd; readonly to: CorrectedParcelEnd }): void;
 }
 
+export interface LossSignals {
+  markedLost(): void;
+}
+
+export interface ReopenSignals {
+  orderNotReopened(order: { readonly businessId: string; readonly codOrderId: string }): void;
+}
+
 export interface UndispatchSignals {
   undispatching(ref: { businessId: string; parcelId: string }, work: () => Promise<ActionEnd>): Promise<ActionEnd>;
 }

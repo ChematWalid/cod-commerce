@@ -10,7 +10,7 @@ describe('marking a parcel lost', () => {
   it.each(['Shipped', 'Cancelled'] as const)(
     'records one end with its reason for a %s order, whatever its carrier reports',
     async (status) => {
-      const { service, wrote } = world({ status });
+      const { service, wrote, signals } = world({ status });
 
       expect(await service.markLost(SCOPE, LOSS)).toBe('applied');
 
@@ -39,6 +39,7 @@ describe('marking a parcel lost', () => {
         expect.objectContaining({ from: 'in-transit', to: 'lost', endId: '700' }),
       );
       expect(wrote.markedLost).toHaveBeenCalledExactlyOnceWith(SCOPE, PARCEL);
+      expect(signals.markedLost).toHaveBeenCalledOnce();
     },
   );
 

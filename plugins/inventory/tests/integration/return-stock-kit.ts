@@ -105,7 +105,6 @@ export function returnStockKit(
     );
     for (const { payload } of told) await tell(payload, business, 'return.reversed');
   };
-  /** Says how the order's parcel really ended, as the owner of A. */
   const correctEnd = async (order: ConfirmedOrder, to: CorrectedParcelEnd, body: object = {}): Promise<void> => {
     await dispatching.api().asOwner(kit.a());
     const { endId } = await dispatching.orderRowOf(order);

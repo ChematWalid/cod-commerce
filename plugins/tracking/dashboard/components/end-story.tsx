@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import { goneSince } from '../model/parcel-view';
 import { STATUS_STYLES } from '../model/statuses';
 import { Day, When } from './atoms';
+import { CountedSinceList } from './counted-since-list';
 
-/** What the member should know of the parcel's end: that the carrier says otherwise, why it is lost, or when it may be corrected. */
 export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail }): ReactNode {
   const { i18n } = useLingui();
   if (end === null) return null;
@@ -44,7 +44,6 @@ export function GoneNotice({ detail }: { readonly detail: TrackingDetail }): Rea
 const labelIdOf = (to: CorrectedParcelEnd): string =>
   to === 'on_the_way' ? 'tracking.correct-on-the-way' : STATUS_STYLES[to].labelId;
 
-/** Every end that was wrong, what it was corrected to, and who said so. */
 export function CorrectionList({ corrections }: Pick<TrackingDetail, 'corrections'>): ReactNode {
   const { i18n } = useLingui();
   if (corrections.length === 0) return null;
@@ -52,7 +51,7 @@ export function CorrectionList({ corrections }: Pick<TrackingDetail, 'correction
     <section aria-label={i18n._('tracking.corrections')} className="grid gap-2 border-b pb-3">
       <h3 className="text-sm font-medium">{i18n._('tracking.corrections')}</h3>
       <ul className="grid gap-3">
-        {corrections.map(({ from, to, correctedAt, source, by, note }) => (
+        {corrections.map(({ from, to, correctedAt, source, by, note, countedSince }) => (
           <li key={correctedAt} className="grid gap-1 text-sm">
             <span>
               {i18n._('tracking.corrected-from-to', {
@@ -61,6 +60,7 @@ export function CorrectionList({ corrections }: Pick<TrackingDetail, 'correction
               })}
             </span>
             {note !== null && <bdi className="[overflow-wrap:anywhere]">{note}</bdi>}
+            <CountedSinceList counted={countedSince} />
             <span className="text-muted-foreground flex flex-wrap gap-2 text-xs">
               <When iso={correctedAt} />
               <bdi>{by ?? i18n._(source === 'carrier' ? 'tracking.source-carrier' : 'tracking.source-staff')}</bdi>

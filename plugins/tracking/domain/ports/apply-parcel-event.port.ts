@@ -53,13 +53,9 @@ export interface TrackedParcel {
   readonly rawStatus: string | null;
   /** When the carrier said it no longer has the parcel. */
   readonly carrierDeletedAt: Date | null;
-  /** When the carrier last contradicted the recorded end. */
   readonly disputedAt: Date | null;
-  /** When the carrier last said something new of the parcel, by our clock. */
   readonly lastReportedAt: Date | null;
-  /** When we stopped asking about it, long after it ended. */
   readonly checksStoppedAt: Date | null;
-  /** When a member took back an end the carrier had told; null once the parcel is told to be at a stage again. */
   readonly reopenedAt: Date | null;
 }
 
@@ -137,13 +133,11 @@ export interface EndedBy {
 
 /** The order of a parcel whose recorded end was wrong. */
 export interface ReopenedOrders {
-  /** Takes the copies of the end back; the parcel is at `trackingStatus` again. */
   takeBackEnd(
     scope: TenantScope,
     codOrderId: string,
     before: { readonly trackingStatus: TrackingStatus; readonly trackingStatusSince: Date },
   ): Promise<void>;
-  /** A Delivered or Returned order is Shipped again; any other is left alone. */
   reopen(scope: TenantScope, parcel: TrackedParcel, by: EndedBy): Promise<void>;
 }
 
@@ -152,7 +146,6 @@ export interface TrackedOrders {
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void>;
   statusOf(scope: TenantScope, parcel: TrackedParcel): Promise<CodOrderState | null>;
-  /** Moves the order to Delivered or, once its parcel came back or is lost, to Returned; one no longer Shipped is left alone. */
   finish(scope: TenantScope, parcel: TrackedParcel, to: ParcelEnd, by: EndedBy): Promise<void>;
 }
 

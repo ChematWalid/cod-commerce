@@ -27,7 +27,6 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
     await ends.hear(parcelId, { status: end, source, eventKey: `${source}-${end}`, ...said });
     return made;
   };
-  /** A parcel seen on its way, then ended. */
   const ended = async (source: 'staff' | 'carrier', end: ParcelEnd) => {
     const made = await ends.dispatched(source === 'staff' ? 'neither' : 'finds');
     await ends.hear(made.parcelId, { status: 'in-transit', eventKey: 'moving' });
@@ -48,7 +47,6 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
   const silentFor = ({ parcelId }: EndedParcel, days: number) =>
     sql(`UPDATE parcel SET "lastReportedAt" = now() - $2 * interval '1 day' WHERE id = $1`, [parcelId, days]);
 
-  /** What anyone reads of how the order stands, without times and ids. */
   const standingOf = async (made: EndedParcel) => {
     const row = await kit.orderRowOf(made.order);
     const [order] = await sql('SELECT state FROM "order" WHERE id = $1', [made.order.orderId]);

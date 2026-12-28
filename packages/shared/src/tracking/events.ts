@@ -18,10 +18,7 @@ export const parcelStatusChangedPayloadSchema = z.object({
   endId: idSchema.nullable().default(null),
 });
 
-/**
- * The payload of `parcel.end_corrected`: the end `endId` is void. When `to` is an end, that one follows as its own
- * `parcel.status_changed`; events may arrive in any order, so dedupe on `endId` per topic.
- */
+/** `parcel.end_corrected`: the end `endId` is void, and the one that replaces it has its own `parcel.status_changed`; they arrive in any order. */
 export const parcelEndCorrectedPayloadSchema = z.object({
   endId: idSchema,
   parcelId: idSchema,

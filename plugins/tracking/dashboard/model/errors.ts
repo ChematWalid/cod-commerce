@@ -82,6 +82,11 @@ export const contradictionIn = (error: unknown): Contradiction | null =>
 
 export const mayHaveSaved = (error: unknown): boolean => error === null || isUnknownOutcome(error);
 
+const CHANGED_MEANWHILE: ReadonlySet<string | undefined> = new Set([E.END_CHANGED, E.PARCEL_FINISHED]);
+
+export const closesEndDialog = (error: unknown): boolean =>
+  mayHaveSaved(error) || (error instanceof TrackingApiError && CHANGED_MEANWHILE.has(error.code));
+
 export function errorMessageIdOf(error: unknown): string {
   if (isUnknownOutcome(error)) return 'tracking.error-unknown-outcome';
   if (isForbidden(error)) return 'tracking.error-forbidden';

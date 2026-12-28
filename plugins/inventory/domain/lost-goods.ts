@@ -7,7 +7,6 @@ export type LostGoods = Pick<GoodsOut, 'journalledLost' | 'journalledLostFromShe
 
 export const NOTHING_LOST: LostGoods = { journalledLost: 0, journalledLostFromShelf: 0, lostEndId: null };
 
-/** What is known of the variant when its order is followed; `counts` is null while it is not counted. */
 export interface FoundGoods {
   readonly moves: readonly GoodsMove[];
   readonly back: readonly GoodsBack[];
@@ -24,7 +23,6 @@ export interface Loss {
 const broughtBack = (rows: readonly GoodsBack[]): number =>
   rows.reduce((sum, { restockedQty, damagedQty, writtenOffQty }) => sum + restockedQty + damagedQty + writtenOffQty, 0);
 
-/** The moves by which Vendure put units of the parcel's own fulfilment back while the parcel travelled. */
 const putBackTooEarly = ({ moves, parcel }: FoundGoods): readonly GoodsMove[] =>
   moves.filter(({ fulfilmentId, units, isCounted }) => fulfilmentId === parcel?.fulfilmentId && units < 0 && isCounted);
 
@@ -39,7 +37,6 @@ function dueOf(
   return { carrier: Math.max(0, outQty - returned), shelf: Math.max(0, putBack - returnedBeyondOut) };
 }
 
-/** What of a variant is gone with a lost parcel (D6128); a shelf counted since its units moved stays as counted. */
 export function lossOf(sent: GoodsOut, found: FoundGoods): Loss {
   const { carrier: journalledLost, shelf } = dueOf(sent, found);
   const { lostEndId, counts } = found;

@@ -29,7 +29,6 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
   unique: true,
   where: oneOf('state', RETURNS_IN_PROGRESS),
 })
-// An order's parcel comes back undelivered once, however often its event is heard (D5311); a void or reversed one never did (R18).
 @Index('return_record_live_undelivered', ['businessId', 'codOrderId'], {
   unique: true,
   where: `"kind" = 'undelivered' AND NOT ${oneOf('state', RETURNS_WITHOUT_UNITS)}`,
@@ -78,7 +77,6 @@ export class ReturnRecordEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   processedById!: number | null;
 
-  /** When the exchange and what came back of its original stopped fitting: staff must check (R19, D6134). */
   @Column({ type: 'timestamptz', nullable: true })
   conflictAt!: Date | null;
 

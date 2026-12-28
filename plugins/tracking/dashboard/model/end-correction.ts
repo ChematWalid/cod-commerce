@@ -9,7 +9,6 @@ import {
   TRACKING_ERROR_CODES,
 } from '@cod/shared';
 
-/** The processed returns a correction would undo, and whether this member may agree to it. */
 export interface Contradiction {
   readonly returns: readonly ContradictedReturn[];
   readonly mayReverse: boolean;
@@ -35,7 +34,6 @@ export const correctionsOffered = ({ end, mayBeLost }: Correctable): CorrectedPa
 export const needsReason = ({ correction }: Correctable, to: CorrectedParcelEnd): boolean =>
   correction === 'with-reason' || to === 'lost';
 
-/** The request, or null while something it needs is missing. */
 export function correctionBodyOf(
   end: Correctable,
   { to, reason, lostAt }: CorrectionDraft,

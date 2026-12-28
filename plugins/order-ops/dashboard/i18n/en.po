@@ -1092,6 +1092,10 @@ msgid "order-ops.status-returned"
 msgstr "Returned"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "Returned, lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "Scheduled"
 

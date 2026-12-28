@@ -1092,6 +1092,10 @@ msgid "order-ops.status-returned"
 msgstr "مرتجعة"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "مرتجعة، مفقودة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "مجدولة"
 

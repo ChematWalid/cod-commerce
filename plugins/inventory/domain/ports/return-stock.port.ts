@@ -11,13 +11,11 @@ export interface GoodsBack {
   readonly writtenOffQty: number;
   readonly shelfMoved: number;
   readonly damagedMoved: number;
-  /** How often each bucket had been counted when the return moved it. */
   readonly shelfCounts: number;
   readonly damagedCounts: number;
 }
 
 export interface GoodsBackBook {
-  /** What returns brought back, those that were reversed left out. */
   ofOrder(scope: TenantScope, order: StockedOrder): Promise<readonly GoodsBack[]>;
   reverse(scope: TenantScope, order: StockedOrder, returnId: string, at: Date): Promise<void>;
   add(scope: TenantScope, order: StockedOrder, goods: GoodsBack): Promise<void>;

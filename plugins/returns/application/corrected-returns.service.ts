@@ -25,7 +25,6 @@ export interface CorrectedReturnsPorts {
 
 interface CorrectedOrders {
   readonly order: ReturnedOrder;
-  /** The order it exchanges. */
   readonly original: ReturnedOrder | null;
 }
 
@@ -108,7 +107,6 @@ export class CorrectedReturnsService {
     await this.ports.journal.moved(tx, { ...own, state });
   }
 
-  /** Whether `record` stood for goods that never came back, and is now undone. */
   private async undone(tx: TenantScope, record: ReturnRecord, correction: SettledCorrection): Promise<boolean> {
     if (record.state === 'open') {
       await this.put(tx, record, { state: 'void' }, correction);
@@ -122,7 +120,6 @@ export class CorrectedReturnsService {
     return true;
   }
 
-  /** What stands for the exchange's return once the processed one is reversed: it may be delivered again. */
   private async replace(
     tx: TenantScope,
     original: ReturnedOrder,

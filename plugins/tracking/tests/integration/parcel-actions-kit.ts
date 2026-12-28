@@ -92,7 +92,6 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
       ...event,
     });
 
-  /** Says that the parcel is lost, as the owner of A, who stays signed in. */
   const markLost = async (parcelId: string): Promise<void> => {
     await kit.api().asOwner(suite.fixtures.a);
     const { codOrderId } = await kit.rowOf(parcelId);

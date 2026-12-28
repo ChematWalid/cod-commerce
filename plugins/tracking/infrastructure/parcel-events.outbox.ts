@@ -10,7 +10,6 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { ParcelEvents } from '../domain/ports/apply-parcel-event.port';
 
-/** What becomes of parcels, in the transaction that writes it (ADR 0016 §1). */
 @Injectable()
 export class OutboxParcelEvents implements ParcelEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}

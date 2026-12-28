@@ -19,7 +19,6 @@ export class OrderCash {
     private readonly cod: CodPayments,
   ) {}
 
-  /** The cash on delivery is collected, or never will be (ADR 0009 §4). */
   async close(ctx: RequestContext, orderId: string, how: 'settle' | 'cancel'): Promise<void> {
     for (const payment of await this.orders.getOrderPayments(ctx, orderId)) {
       if (payment.state === 'Authorized') await this.move(ctx, orderId, payment, how);

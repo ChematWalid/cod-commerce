@@ -33,7 +33,6 @@ export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
     const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
     const live = await this.liveOf(scope, codOrderId);
     if (live === undefined) return 'inactive';
-    // Keyed on the stage it moves from and the last correction, so the same request twice at once is one event.
     const corrected = (await this.ends.correctionsOf(scope, live.id)).at(-1)?.id ?? '0';
     const key = `staff:${status}:${String(live.lastEventAt?.getTime() ?? 0)}:${corrected}`;
     return this.events.apply(scope, {

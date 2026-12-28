@@ -25,7 +25,6 @@ export const isInProgress = ({ state }: { readonly state: ReturnState }): boolea
 export const holdsUnits = ({ state }: { readonly state: ReturnState }): boolean =>
   !RETURNS_WITHOUT_UNITS.includes(state);
 
-/** The return the exchange `exchangeOrderId` brings goods back in; one reversed has another in its place. */
 export const returnOfExchange = <T extends { readonly state: ReturnState; readonly exchangeOrderId: string | null }>(
   returns: readonly T[],
   exchangeOrderId: string,

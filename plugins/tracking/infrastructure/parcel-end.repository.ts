@@ -10,7 +10,6 @@ import type { NewEndCorrection, NewParcelEnd, ParcelEnds, RecordedCorrection } f
 import { ParcelEndCorrectionEntity } from './parcel-end-correction.entity';
 import { ParcelEndEntity } from './parcel-end.entity';
 
-/** A parcel's ends and what corrected them: rows are only ever added, under the parcel's lock. */
 @Injectable()
 export class ParcelEndRepository implements ParcelEnds {
   private readonly ends: TenantRepository<ParcelEndEntity>;

@@ -34,10 +34,6 @@ interface Corrector {
   readonly actorId: number | null;
 }
 
-/**
- * Corrects the recorded end of a parcel held under its locks (D6130): it is back at the stage before, then ends as it
- * really did through the ordinary path. The caller asked first which returns it contradicts.
- */
 export class EndCorrection {
   constructor(
     private readonly ports: EndCorrectionPorts,

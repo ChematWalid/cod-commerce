@@ -23,7 +23,6 @@ export interface ProcessedReturn {
   readonly at: Date;
 }
 
-/** What `return.reversed` tells; `endId` is the corrected end of the parcel. */
 export interface ReversedReturn {
   readonly record: ReturnRecord;
   readonly endId: string;

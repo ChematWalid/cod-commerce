@@ -41,7 +41,6 @@ interface LostDayFieldProps {
   readonly onChange: (value: string | undefined) => void;
 }
 
-/** The day the parcel was lost: from its dispatch to today. */
 export function LostDayField({ dispatchedAt, value, onChange }: LostDayFieldProps): ReactNode {
   const { i18n } = useLingui();
   return (

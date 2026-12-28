@@ -3,7 +3,6 @@ import { ACTIVITY_ACTIONS, type TenantScope, toSnowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { ParcelEndActivity, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
 
-/** What members say of a parcel's end, in the business's activity log: never their reason, which may name a buyer. */
 @Injectable()
 export class ParcelEndActivityAdapter implements ParcelEndActivity {
   constructor(private readonly activity: SettingsActivityAdapter) {}

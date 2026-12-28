@@ -77,7 +77,6 @@ export class PollAccountService<Parcel extends PolledParcel> {
     }
   }
 
-  /** Takes up to `limit` parcels; those that ended long ago are not asked about again, now or later. */
   private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
     const now = this.ports.now();
     const { parcels } = this.ports;

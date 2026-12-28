@@ -2,7 +2,7 @@ import { Modal, SelectField, type StoreScope } from '@cod/plugin-merchant-shell/
 import { type CorrectedParcelEnd, isolateLtr, TRACKING_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import {
   businessDayOf,
   type Contradiction,
@@ -11,19 +11,25 @@ import {
   correctionsOffered,
   needsReason,
 } from '../model/end-correction';
-import { contradictionIn, mayHaveSaved } from '../model/errors';
+import { closesEndDialog, contradictionIn } from '../model/errors';
 import { useTrackingWrite } from '../queries';
+import { CountedSinceList } from './counted-since-list';
 import { LostDayField, ReasonField } from './loss-fields';
 import { numberOf } from './parcel-cells';
 
 interface EndDialogProps {
   readonly scope: StoreScope | null;
   readonly detail: TrackingDetail;
+  readonly heading: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
 }
 
-/** Says what a loss does, then marks the parcel lost. */
-function MarkLostDialog({ scope, detail, onClose }: EndDialogProps): ReactNode {
+type ChosenEndProps = Pick<EndDialogProps, 'scope' | 'detail' | 'onClose'> & {
+  readonly finalFocus: () => HTMLElement | true;
+  readonly onEnded: () => void;
+};
+
+function MarkLostDialog({ scope, detail, finalFocus, onEnded, onClose }: ChosenEndProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
   const [reason, setReason] = useState('');
@@ -38,7 +44,7 @@ function MarkLostDialog({ scope, detail, onClose }: EndDialogProps): ReactNode {
       { path: TRACKING_ROUTES.lost.replace(':id', detail.id), method: 'POST', body },
       {
         onSettled: (_data, error) => {
-          if (mayHaveSaved(error)) onClose();
+          if (closesEndDialog(error)) onEnded();
         },
       },
     );
@@ -46,6 +52,7 @@ function MarkLostDialog({ scope, detail, onClose }: EndDialogProps): ReactNode {
   return (
     <Modal
       testId="tracking-mark-lost"
+      finalFocus={finalFocus}
       title={i18n._('tracking.lost-title')}
       description={i18n._('tracking.lost-body', { number: isolateLtr(numberOf(detail)) })}
       closeLabel={i18n._('tracking.go-back')}
@@ -75,7 +82,6 @@ const WHAT_HAPPENED: Readonly<Record<CorrectedParcelEnd, string>> = {
   lost: 'tracking.correct-lost',
 };
 
-/** The processed returns that would be undone, unit by unit. */
 function Undone({ contradiction }: { readonly contradiction: Contradiction }): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -83,8 +89,11 @@ function Undone({ contradiction }: { readonly contradiction: Contradiction }): R
       <AlertDescription className="grid gap-2">
         <p>{i18n._(contradiction.mayReverse ? 'tracking.undo-returns' : 'tracking.undo-returns-refused')}</p>
         <ul className="list-disc ps-4">
-          {contradiction.returns.map(({ id, restock, damaged, missing }) => (
-            <li key={id}>{i18n._('tracking.undo-return', { restock, damaged, missing })}</li>
+          {contradiction.returns.map(({ id, restock, damaged, missing, countedSince }) => (
+            <li key={id}>
+              {i18n._('tracking.undo-return', { restock, damaged, missing })}
+              <CountedSinceList counted={countedSince} />
+            </li>
           ))}
         </ul>
       </AlertDescription>
@@ -92,7 +101,6 @@ function Undone({ contradiction }: { readonly contradiction: Contradiction }): R
   );
 }
 
-/** The carrier's present word, which the member decides against or adopts. */
 function CarrierWord({ word }: { readonly word: string | null }): ReactNode {
   const { i18n } = useLingui();
   if (word === null) return null;
@@ -103,7 +111,7 @@ function CarrierWord({ word }: { readonly word: string | null }): ReactNode {
   );
 }
 
-function useCorrection({ scope, detail, onClose }: EndDialogProps, end: NonNullable<TrackingDetail['end']>) {
+function useCorrection({ scope, detail, onEnded }: ChosenEndProps, end: NonNullable<TrackingDetail['end']>) {
   const write = useTrackingWrite(scope);
   const offered = correctionsOffered(end);
   const [draft, setDraft] = useState<CorrectionDraft>({
@@ -127,7 +135,7 @@ function useCorrection({ scope, detail, onClose }: EndDialogProps, end: NonNulla
         { path: TRACKING_ROUTES.correctEnd.replace(':id', detail.id), method: 'POST', body },
         {
           onSettled: (_data, error) => {
-            if (mayHaveSaved(error)) onClose();
+            if (closesEndDialog(error)) onEnded();
           },
         },
       );
@@ -135,13 +143,13 @@ function useCorrection({ scope, detail, onClose }: EndDialogProps, end: NonNulla
   };
 }
 
-type Ended = EndDialogProps & { readonly end: NonNullable<TrackingDetail['end']> };
+type Ended = ChosenEndProps & { readonly end: NonNullable<TrackingDetail['end']> };
 
 function CorrectionFields({
   detail,
   end,
   correction,
-}: Omit<Ended, 'scope' | 'onClose'> & { readonly correction: ReturnType<typeof useCorrection> }): ReactNode {
+}: Pick<Ended, 'detail' | 'end'> & { readonly correction: ReturnType<typeof useCorrection> }): ReactNode {
   const { i18n } = useLingui();
   const { offered, draft, isPending, change } = correction;
   return (
@@ -177,9 +185,8 @@ function CorrectionFields({
   );
 }
 
-/** Asks what really happened to a parcel whose end is wrong, and names the returns that would be undone. */
 function CorrectEndDialog(props: Ended): ReactNode {
-  const { detail, end, onClose } = props;
+  const { detail, end, finalFocus, onClose } = props;
   const { i18n } = useLingui();
   const correction = useCorrection(props, end);
   const { contradiction, isPending, isIncomplete, send } = correction;
@@ -189,6 +196,7 @@ function CorrectEndDialog(props: Ended): ReactNode {
   return (
     <Modal
       testId="tracking-correct-end"
+      finalFocus={finalFocus}
       title={i18n._('tracking.correct-title')}
       description={i18n._('tracking.correct-body', { number: isolateLtr(numberOf(detail)) })}
       closeLabel={i18n._('tracking.go-back')}
@@ -197,14 +205,23 @@ function CorrectEndDialog(props: Ended): ReactNode {
     >
       <CarrierWord word={detail.rawTrackingStatus} />
       <CorrectionFields detail={detail} end={end} correction={correction} />
+      <CountedSinceList counted={end.countedSince} />
       {contradiction !== null && <Undone contradiction={contradiction} />}
       <Missing isShown={isIncomplete} />
     </Modal>
   );
 }
 
-/** The parcel's end: marked lost while it has none, corrected once it has one. */
-export function EndDialog(props: EndDialogProps): ReactNode {
+export function EndDialog({ heading, ...props }: EndDialogProps): ReactNode {
   const { end } = props.detail;
-  return end === null ? <MarkLostDialog {...props} /> : <CorrectEndDialog {...props} end={end} />;
+  const hasEnded = useRef(false);
+  const chosen = {
+    ...props,
+    finalFocus: () => (hasEnded.current ? (heading.current ?? true) : true),
+    onEnded: () => {
+      hasEnded.current = true;
+      props.onClose();
+    },
+  };
+  return end === null ? <MarkLostDialog {...chosen} /> : <CorrectEndDialog {...chosen} end={end} />;
 }

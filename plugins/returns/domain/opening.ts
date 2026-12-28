@@ -15,7 +15,6 @@ export interface AskedReturn {
 export const undeliveredOf = (returns: readonly ReturnRecord[]): ReturnRecord | undefined =>
   returns.find((record) => record.kind === 'undelivered' && holdsUnits(record));
 
-/** Whether nothing of the order is in progress and every one of `items` is still left. */
 export const canTakeAgain = (
   order: ReturnedOrder,
   returns: readonly ReturnRecord[],

@@ -175,7 +175,6 @@ export class OpenReturnService<Ctx> {
     } else await this.settlement.nameParcel(scope, own, parcelId);
   }
 
-  /** Its parcel was delivered: a warning on an exchange of it, given while it was not, is over. */
   async deliveredAgain(scope: TenantScope, { codOrderId, storeId }: Omit<EndedParcel, 'parcelId' | 'at'>) {
     if ((await this.settlement.conflictedInProgress(scope, codOrderId)).length === 0) return;
     const order = await this.ports.orders.find(scope, [storeId], codOrderId, { lock: true });

@@ -30,7 +30,6 @@ const STEP_OF_STATUS: Readonly<Record<TrackingStatus, number>> = {
   lost: 3,
 };
 
-/** Since when the carrier has no such parcel, while that still matters: one that ended needs nobody to look. */
 export const goneSince = ({
   trackingStatus,
   carrierDeletedAt,

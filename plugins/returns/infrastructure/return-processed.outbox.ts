@@ -9,7 +9,6 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { ProcessedReturn, ReturnEvents, ReversedReturn } from '../domain/ports/return-processing.port';
 
-/** {@link ReturnEvents} as outbox events (D5303, D6137), checked against the shared contract. */
 @Injectable()
 export class ReturnProcessedOutbox implements ReturnEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}

@@ -58,7 +58,6 @@ export class ParcelStatusService<Ctx> {
     refuseUnmoved(await this.parcels.markLost(ctx, codOrderId, { reason, lostAt: this.lostOn(day) }));
   }
 
-  /** @throws {TrackingRefusalError} as `CorrectParcelEndService.correct` does; nothing is written then. */
   async correctEnd(ctx: Ctx, codOrderId: string, body: CorrectParcelEndBody): Promise<void> {
     const { row } = await this.permitted(ctx, codOrderId, 'correctEnd');
     if (body.to === 'lost') await this.permitted(ctx, codOrderId, 'markLost');

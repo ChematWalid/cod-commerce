@@ -13,7 +13,6 @@ export interface CountedStock {
   readonly bucket: CountedBucket;
 }
 
-/** An order and its parcel, read without a lock. */
 export interface OrderInSight {
   namesOf(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, string | null>>;
   parcelOf(scope: TenantScope, order: StockedOrder): Promise<DispatchedParcel | null>;
@@ -34,7 +33,6 @@ export interface CorrectedStockPorts extends CountedPorts {
 
 const isCounted = (bucket: StockBucket): bucket is CountedBucket => bucket !== 'carrier';
 
-/** What correcting a parcel's end leaves as it was counted (D6154): before anybody confirms, and afterwards. */
 export class CorrectedStockService {
   constructor(private readonly ports: CorrectedStockPorts) {}
 

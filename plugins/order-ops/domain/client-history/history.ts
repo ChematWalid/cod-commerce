@@ -38,7 +38,6 @@ export function assertHistoryReadable(subject: HistorySubject): void {
   if (subject.isMasked) throw new ClientHistoryRefusedError();
 }
 
-/** The counts of `byStatus` as the API reads them. */
 export function clientHistoryOf(
   byStatus: readonly StatusCount[],
   latest: readonly ClientHistoryOrder[],

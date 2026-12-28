@@ -47,14 +47,12 @@ export const POLL_CLAIM_MS = schedule.claimSeconds * MS_PER_SECOND;
 const after = (now: Date, seconds: number, random: number): Date =>
   new Date(now.getTime() + Math.round(seconds * MS_PER_SECOND * (1 + JITTER * random)));
 
-/** When a parcel now at `status` is checked again; an ended one too, for its carrier may still say otherwise. */
 export function nextCheckOf(status: TrackingStatus | null, now: Date, random: number): Date {
   const stage = status ?? 'to-desk';
   const seconds = isParcelEnd(stage) ? schedule.ended.everySeconds : schedule.checkEverySeconds[stage];
   return after(now, seconds, random);
 }
 
-/** A parcel that ended before this is not asked about any more. */
 export const checksEndBefore = (now: Date): Date => new Date(now.getTime() - schedule.ended.forDays * MS_PER_DAY);
 
 /** When a parcel whose last `failedChecks` checks gave nothing is checked again: twice as late each time. */

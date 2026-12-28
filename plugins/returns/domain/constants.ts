@@ -3,7 +3,6 @@ import type { ReturnState, ReturnView } from '@cod/shared';
 /** The states that hold an order's goods for a return not finished yet: one such return per order (D5301). */
 export const RETURNS_IN_PROGRESS: readonly ReturnState[] = ['planned', 'open'];
 
-/** The states of a return that holds no unit of its order. */
 export const RETURNS_WITHOUT_UNITS: readonly ReturnState[] = ['void', 'reversed'];
 
 /** The code of both timeline rows of an exchange delivered while its return could not reopen (R19). */

@@ -4,7 +4,6 @@ import { Injectable } from '@nestjs/common';
 import { IsNull, Not } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
 
-/** Inventory's one write on an order: since when nothing of it is out of stock any more. */
 @Injectable()
 export class CodOrderGoodsWriter {
   private readonly orders: TenantRepository<CodOrderEntity>;

@@ -10,7 +10,6 @@ export interface Movement {
   readonly quantity: number;
 }
 
-/** What stands for units that did not move: the bucket was counted since, and the count wins. */
 export const leftAlone = (reason: StockReason, bucket: StockBucket): Movement => ({
   reason,
   bucket,

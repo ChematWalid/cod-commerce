@@ -119,7 +119,6 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return row === null ? null : recordOf(row);
   }
 
-  /** How many of the account's parcels are at the carrier, neither ended nor deleted there. */
   parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
     return this.knownAt(scope, carrierAccountId)
       .andWhere('parcel.trackingStatus NOT IN (:...ends)', { ends: [...TERMINAL_TRACKING_STATUSES] })
@@ -143,7 +142,6 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return rows.map(recordOf);
   }
 
-  /** The due parcels that {@link claimDue} leaves out because they ended before `endedSince`, locked in the same way. */
   async endedBefore(
     scope: TenantScope,
     carrierAccountId: string,
@@ -201,7 +199,6 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       .setOnLocked('skip_locked');
   }
 
-  /** Written as the partial index `parcel_next_check` is, which serves it. */
   private knownAt(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
     return tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })

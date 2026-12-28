@@ -86,7 +86,6 @@ const FINAL = {
 
 export type FinalMove = keyof typeof FINAL;
 
-/** Confirms how the parcel ended. */
 export function FinalMoveDialog({
   scope,
   id,

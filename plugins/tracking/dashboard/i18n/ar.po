@@ -272,6 +272,18 @@ msgid "tracking.undo-return"
 msgstr "{restock} من الرف، {damaged} من التالف، {missing} لم تعد ناقصة"
 
 #. js-lingui-explicit-id
+msgid "tracking.counted-since"
+msgstr "جُرد بعد ذلك، لم يتغيّر:"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-shelf"
+msgstr "{name}، على الرف"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-damaged"
+msgstr "{name}، التالف"
+
+#. js-lingui-explicit-id
 msgid "tracking.disputed-hint"
 msgstr "تقول شركة التوصيل الآن شيئًا آخر عن هذا الطرد. تأكد منها ثم صحّح نهايته إن كانت محقة."
 
@@ -757,7 +769,7 @@ msgstr "اختر يومًا بين تاريخ الإرسال واليوم."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-changed"
-msgstr "تغيّرت نهاية هذا الطرد في هذه الأثناء. أعد تحميله وانظر مجددا."
+msgstr "تغيّرت نهاية هذا الطرد في هذه الأثناء. يظهر الآن كما هو: انظر إليه مجددًا قبل تغييره."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-is-the-carriers"

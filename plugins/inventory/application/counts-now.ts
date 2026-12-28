@@ -6,7 +6,6 @@ export interface CountedPorts {
   readonly shelf: Pick<Shelf, 'variantOf'>;
 }
 
-/** Null for a variant that is not counted now. */
 export async function countsNow(
   { items, shelf }: CountedPorts,
   scope: TenantScope,

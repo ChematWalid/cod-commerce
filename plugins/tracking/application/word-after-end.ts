@@ -24,7 +24,6 @@ const saysSomething = ({ source, status, rawStatus }: Held['input']): boolean =>
 const repeatsItsWord = ({ parcel, input }: Held): boolean =>
   input.rawStatus !== null && input.rawStatus === parcel.rawStatus;
 
-/** What the carrier says of a parcel that has ended (D6133): kept and shown, and true against what a member said. */
 export class WordAfterEnd {
   constructor(
     private readonly ports: WordAfterEndPorts,
@@ -54,7 +53,6 @@ export class WordAfterEnd {
     return true;
   }
 
-  /** A person has to look once a member overruled this carrier, or processed a return that says otherwise too. */
   private async isWrong({ tx, parcel }: Held, { source }: RecordedEnd, to: ParcelEnd): Promise<boolean> {
     if (source !== 'staff' || (await this.ports.ends.memberOverruledCarrier(tx, parcel.id))) return false;
     const { codOrderId, storeId } = parcel;

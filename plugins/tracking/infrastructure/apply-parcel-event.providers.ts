@@ -79,7 +79,6 @@ const openChangesOf = (actions: ParcelActions): OpenParcelActions => ({
     (await actions.openFor(scope, [parcelId])).some(({ kind }) => kind !== 'refresh'),
 });
 
-/** The use cases, wired to their adapters. */
 export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   ParcelHistoryRepository,
   ParcelEndRepository,
@@ -105,7 +104,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   {
     provide: ParcelMover,
     useFactory: (...[parcels, orders, history, ends, events, activity]: MoverDeps) =>
-      new ParcelMover({ parcels, orders, history, ends, events, activity }),
+      new ParcelMover({ parcels, orders, history, ends, events, activity, signals }),
     inject: [
       ParcelRepository,
       TrackedOrdersAdapter,

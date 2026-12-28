@@ -2,7 +2,7 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import type { TrackingDetail, UnheardReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { OrderNumbers, ParcelActions } from '../hooks/use-parcel-actions';
 import type { TrackingSearch } from '../model/tracking-search';
 import { EndDialog } from './end-dialogs';
@@ -32,6 +32,7 @@ export interface PageDialogsProps {
   readonly search: TrackingSearch;
   readonly dialog: PageDialog | null;
   readonly actions: ParcelActions;
+  readonly heading: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
 }
 
@@ -67,6 +68,7 @@ function ChosenDialog({
   search,
   dialog,
   actions,
+  heading,
   onClose,
 }: PageDialogsProps & { readonly dialog: PageDialog }): ReactNode {
   switch (dialog.type) {
@@ -81,7 +83,7 @@ function ChosenDialog({
         <FinalMoveDialog move={moveOf(dialog)} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />
       );
     case 'end':
-      return <EndDialog scope={scope} detail={dialog.detail} onClose={onClose} />;
+      return <EndDialog scope={scope} detail={dialog.detail} heading={heading} onClose={onClose} />;
     case 'labels':
       return <LabelsDialog scope={scope} ids={dialog.ids} onClose={onClose} />;
     case 'label-status':

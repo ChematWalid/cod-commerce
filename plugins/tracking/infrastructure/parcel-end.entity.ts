@@ -44,7 +44,6 @@ export class ParcelEndEntity extends TenantEntity {
   @Column({ type: 'text' })
   stageBefore!: TrackingStatus;
 
-  /** The correction that put the parcel back on its way: with it, a parcel has one end nobody corrected at most. */
   @Column({ type: 'bigint', nullable: true })
   afterCorrectionId!: string | null;
 

@@ -16,7 +16,6 @@ export function StatusBadge({ status }: { readonly status: TrackingStatus }): Re
   );
 }
 
-/** A day (`YYYY-MM-DD`) in the dashboard's language. */
 export function Day({ day }: { readonly day: string }): ReactNode {
   const { formatDate } = useLocalFormat();
   return <time dateTime={day}>{formatDate(`${day}T00:00:00Z`, { dateStyle: 'long', timeZone: 'UTC' })}</time>;

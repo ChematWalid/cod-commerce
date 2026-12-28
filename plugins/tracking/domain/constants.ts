@@ -56,6 +56,8 @@ export const TRACKING_METRICS = {
   flaggedLate: 'parcels_flagged_late_total',
   endsFromHistory: 'parcel_ends_from_history_total',
   endsCorrected: 'parcel_ends_corrected_total',
+  lost: 'parcels_lost_total',
+  ordersNotReopened: 'parcel_orders_not_reopened_total',
   /** Carriers counts the worker's runs under this name; tracking adds those settled in the request. */
   parcelActions: 'parcel_actions_total',
   /** Questions to carriers and the parcels they were about (P5.S5). */

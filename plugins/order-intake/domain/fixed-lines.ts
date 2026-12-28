@@ -7,6 +7,5 @@ export type FixedLinesFacts = Pick<CodOrderRow, 'status'> & {
   readonly lostAt: Date | null;
 };
 
-/** Whether the order's lines are fixed for good: it ended, or its parcel did while the order stayed `Confirmed`. */
 export const hasFixedLines = ({ status, deliveredAt, returnedAt, lostAt }: FixedLinesFacts): boolean =>
   status === 'Delivered' || status === 'Returned' || [deliveredAt, returnedAt, lostAt].some((at) => at !== null);

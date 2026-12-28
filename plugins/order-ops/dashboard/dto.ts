@@ -21,11 +21,9 @@ export interface CancelReasonDto {
   readonly orderCount: number | null;
 }
 
-/** The business's order settings. */
 export interface OrderSettingsDto {
   readonly requireCancelReason: boolean;
   readonly useLabelStatuses: boolean;
-  /** Null for the default. */
   readonly carrierSilenceDays: number | null;
 }
 
@@ -44,6 +42,7 @@ export interface OrderListRowDto {
   readonly status: string;
   readonly customStatusId: string | null;
   readonly isDuplicate: boolean;
+  readonly isLost: boolean;
   readonly buyerOrdersBefore: number;
   readonly assigneeId: string | null;
   readonly wilayaCode: string;

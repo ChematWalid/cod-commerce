@@ -6,7 +6,6 @@ export interface GoodsMove {
   readonly unitCost: number | null;
   readonly fulfilmentState: string;
   readonly soldAt: Date;
-  /** How often the shelf had been counted when the units moved. */
   readonly shelfCounts: number;
 }
 
@@ -18,9 +17,7 @@ export interface GoodsOut {
   readonly parcelId: string | null;
   readonly dispatchedAt: Date | null;
   readonly journalledLost: number;
-  /** Units lost with the parcel that Vendure had put back on the shelf. */
   readonly journalledLostFromShelf: number;
-  /** The end whose loss was journalled last; null once it was corrected. */
   readonly lostEndId: string | null;
 }
 

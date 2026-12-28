@@ -1625,7 +1625,7 @@
     {
       "id": 30,
       "type": "timeseries",
-      "title": "Wrong parcel ends corrected and returns reversed, per hour",
+      "title": "Parcels lost, wrong ends corrected and returns reversed, per hour",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1682,9 +1682,29 @@
           "expr": "sum(increase(returns_reversed_total[1h]))",
           "legendFormat": "returns reversed",
           "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(parcels_lost_total[1h]))",
+          "legendFormat": "marked lost",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(parcel_orders_not_reopened_total[1h]))",
+          "legendFormat": "order not reopened",
+          "range": true
         }
       ],
-      "description": "Many corrections by staff mean that ends are recorded too early or by mistake."
+      "description": "Many corrections by staff mean that ends are recorded too early or by mistake. An order that was not reopened needs a person: see the runbook."
     }
   ]
 }

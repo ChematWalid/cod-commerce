@@ -21,10 +21,6 @@ import { CUSTOMER_PROJECTION_CONSUMER, CUSTOMERS_LOG_EVENTS, CUSTOMERS_SPANS } f
 const PROJECTION_QUEUE: QueueName = 'order-effects';
 const LOG_CONTEXT = 'CustomerProjectionConsumer';
 
-/**
- * The events whose payload names the order to recount: every state change (D4104), every edit of a total or of the
- * buyer's contact (D4310), and a parcel that did not end as recorded, which may move no state (D6134). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
- */
 const ORDER_PAYLOADS = {
   'order.status_changed': orderStatusChangedPayloadSchema,
   'order.edited': orderEditedPayloadSchema,

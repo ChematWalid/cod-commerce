@@ -34,7 +34,6 @@ function asksOf({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   };
 }
 
-/** What a member may say of the parcel itself: what its carrier leaves to them, and any end once they took back its own. */
 function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   const { trackingStatus } = row;
   if (trackingStatus === null || isParcelEnd(trackingStatus))

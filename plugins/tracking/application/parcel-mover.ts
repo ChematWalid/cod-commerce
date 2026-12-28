@@ -18,6 +18,7 @@ import type {
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
 import type { NewParcelEnd, ParcelEnds } from '../domain/ports/parcel-ends.port';
+import type { LossSignals } from '../domain/ports/signals.port';
 
 export interface ParcelMoverPorts {
   readonly parcels: Pick<TrackedParcels, 'update'>;
@@ -26,6 +27,7 @@ export interface ParcelMoverPorts {
   readonly ends: Pick<ParcelEnds, 'record'>;
   readonly events: Pick<ParcelEvents, 'statusChanged'>;
   readonly activity: Pick<ParcelEndActivity, 'markedLost'>;
+  readonly signals: LossSignals;
 }
 
 export type HeardEvent = Omit<ParcelEventInput, 'status'> & {
@@ -33,7 +35,6 @@ export type HeardEvent = Omit<ParcelEventInput, 'status'> & {
   readonly reason?: string | null;
 };
 
-/** One event on a parcel held under its locks. */
 export interface Held {
   readonly tx: TenantScope;
   readonly parcel: TrackedParcel;
@@ -81,13 +82,11 @@ const endCopyOf = (end: ParcelEnd, at: Date, endId: string): TrackedOrderCopy =>
     lost: { lostAt: at, endId },
   })[end];
 
-/** Writes that a parcel changed stage: the parcel, its history, its end, the order's copy and move, and the event. */
 export class ParcelMover {
   constructor(private readonly ports: ParcelMoverPorts) {}
 
   async move(held: Held, { status, at }: Pick<ParcelEventJudgement, 'status' | 'at'>): Promise<void> {
     const { tx, parcel, input } = held;
-    // A parcel that moves is at the carrier, whatever was heard before, so it is polled again.
     const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, reopenedAt: null } as const;
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
@@ -109,6 +108,8 @@ export class ParcelMover {
       source: input.source,
       endId,
     });
-    if (status === 'lost') await this.ports.activity.markedLost(tx, parcel);
+    if (status !== 'lost') return;
+    await this.ports.activity.markedLost(tx, parcel);
+    this.ports.signals.markedLost();
   }
 }
