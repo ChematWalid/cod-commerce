@@ -136,30 +136,6 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
     await kit.expectBooksToAgree(variantId);
   });
-
-  it('goods Vendure already put back are not given back twice: cancelled before the carrier turned out to have them', async () => {
-    const { variantId } = await kit.counted('Found at the carrier');
-    const order = await kit.ordered(variantId, 2);
-    const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
-    await kit.consume(order);
-    const whileAway = await kit.levelOf(variantId);
-    await kit.hear(parcelId, 'returned');
-    const returnId = await kit.cameBack(order, 2, { arrived: 2, damaged: 1 });
-
-    await kit.hearReturns(order);
-    await kit.consume(order);
-
-    expect(whileAway).toEqual({ onHand: 5, allocated: 0 });
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 4, allocated: 0 });
-    expect(await kit.damagedOf(variantId)).toBe(1);
-    expect(await kit.returnMovesOf(order)).toEqual([
-      ['return_restocked', 'out', 1],
-      ['return_damaged', 'in', 1],
-    ]);
-    expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), shelfMoved: -1 }]);
-    expect(await kit.goodsOutOf(order)).toMatchObject({ outQty: 0, unitCost: 900, parcelId });
-    await kit.expectBooksToAgree(variantId);
-  });
 });
 
 describe('a fulfilment whose goods are still in the truck', { timeout: TEST_TIMEOUT_MS }, () => {

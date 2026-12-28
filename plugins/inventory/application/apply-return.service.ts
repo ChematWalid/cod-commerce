@@ -6,10 +6,10 @@ import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return
 import {
   movementsOfReturn,
   NOTHING_MOVED,
+  nothingOutOf,
   type ReturnEffect,
   returnEffectOf,
   sentGoodsOf,
-  takenBackUnheard,
 } from '../domain/return-effect';
 import type { HeardOrder } from './order-stock-sync.service';
 
@@ -34,7 +34,7 @@ interface ReturnedVariant {
   readonly item: ItemRef;
   readonly line: ReturnLine;
   readonly moves: readonly GoodsMove[];
-  readonly sent: GoodsOut | undefined;
+  readonly sent: GoodsOut;
   readonly earlier: readonly GoodsBack[];
 }
 
@@ -55,7 +55,7 @@ export class ApplyReturnService {
     if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
     for (const variant of await this.returnedVariants(scope, processed)) {
       const effect = await this.effectOf(scope, variant);
-      if (variant.sent !== undefined) await this.keepFigures(scope, processed, variant.line, effect);
+      await this.keepFigures(scope, processed, variant.line, effect);
       await this.moveStock(scope, processed, variant, effect);
     }
   }
@@ -77,13 +77,13 @@ export class ApplyReturnService {
       const { variantId } = line;
       const sku = skus.get(variantId) ?? '';
       const ofVariant = moves.filter((move) => move.variantId === variantId);
-      const unheard = known.has(variantId) ? undefined : takenBackUnheard(ofVariant, parcel);
-      if (unheard !== undefined) await goods.start(scope, processed, variantId, unheard);
+      const sent = known.get(variantId) ?? nothingOutOf(ofVariant, parcel);
+      if (!known.has(variantId)) await goods.start(scope, processed, variantId, sent);
       variants.push({
         item: { storeId, variantId, name: names.get(variantId) ?? sku, sku },
         line,
         moves: ofVariant,
-        sent: known.get(variantId) ?? unheard,
+        sent,
         earlier: earlier.filter((row) => row.variantId === variantId),
       });
     }
@@ -101,7 +101,7 @@ export class ApplyReturnService {
     { item, line, moves, sent, earlier }: ReturnedVariant,
   ): Promise<ReturnEffect> {
     if (!(await this.isCounted(scope, item))) return NOTHING_MOVED;
-    return returnEffectOf(sentGoodsOf(sent?.outQty ?? 0, unitsOf(earlier), moves), line);
+    return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves), line);
   }
 
   private keepFigures(
@@ -133,7 +133,7 @@ export class ApplyReturnService {
       await this.ports.movements.record(scope, {
         ...movement,
         item,
-        unitCost: sent?.unitCost ?? null,
+        unitCost: sent.unitCost,
         links: { codOrderId, parcelId, returnId },
         actorId: null,
       });

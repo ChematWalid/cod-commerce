@@ -47,13 +47,9 @@ export function movementsOfReturn({ shelfDelta, damagedDelta, missing }: ReturnE
   return movements.filter(({ quantity }) => quantity > 0);
 }
 
-export function takenBackUnheard(
-  movesOldestFirst: readonly GoodsMove[],
-  parcel: DispatchedParcel | null,
-): GoodsOut | undefined {
+export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: DispatchedParcel | null): GoodsOut {
   const lastSale = movesOldestFirst.filter(({ units }) => units > 0).at(-1);
-  if (lastSale === undefined) return undefined;
-  const { isCounted, unitCost } = lastSale;
+  const { isCounted, unitCost } = lastSale ?? { isCounted: false, unitCost: null };
   return {
     outQty: 0,
     journalledNet: 0,

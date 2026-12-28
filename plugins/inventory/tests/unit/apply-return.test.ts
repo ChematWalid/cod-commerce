@@ -186,13 +186,17 @@ describe('stock taking back a processed return', () => {
     expect(world.back).toEqual([back('80', { ...figures, shelfMoved: -1, damagedMoved: 1 })]);
   });
 
-  it('takes units of goods nobody saw leave to the shelf, without a price and without goods back', async () => {
+  it('takes units of goods nobody saw leave to the shelf without a price, and keeps what each return moved', async () => {
     const world = new ReturnWorld();
     world.out.clear();
 
-    await world.hear('80', lineOf({ damagedQty: 0, missingQty: 0 }));
+    await world.hear('80', lineOf({ damagedQty: 0, missingQty: 1 }));
 
-    expect(world.journal).toMatchObject([{ reason: 'return_restocked', quantity: 2, unitCost: null }]);
-    expect(world.back).toEqual([]);
+    expect(world.journal).toMatchObject([
+      { reason: 'return_restocked', quantity: 2, unitCost: null },
+      { reason: 'return_missing', quantity: 1, unitCost: null },
+    ]);
+    expect(world.out.get('42')).toMatchObject({ outQty: 0, isCounted: false, unitCost: null });
+    expect(world.back).toEqual([back('80', { damagedQty: 0, damagedMoved: 0 })]);
   });
 });
