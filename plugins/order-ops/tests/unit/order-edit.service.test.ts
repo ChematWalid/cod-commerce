@@ -2,8 +2,8 @@ import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { EditVariantUnavailableError, OrderTotalChangedError } from '../../domain/edit/errors';
-import { OrderNotFoundError, PackRefusedError } from '../../domain/errors';
+import { EditedCartRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
+import { OrderNotFoundError } from '../../domain/errors';
 import { anEditableOrder, anEditCaller, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
@@ -259,7 +259,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
 
   it('refuses a cart with a variant the store cannot sell, naming it', async () => {
     // Arrange
-    ports.unavailable = ['8'];
+    ports.lineProblems = [{ variantId: '8', reason: 'not-available' }];
 
     // Act
     const refused = await service
@@ -267,20 +267,19 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
       .catch((error: unknown) => error);
 
     // Assert
-    expect(refused).toBeInstanceOf(EditVariantUnavailableError);
-    expect((refused as EditVariantUnavailableError).variantIds).toEqual(['8']);
+    expect(refused).toBeInstanceOf(EditedCartRefusedError);
+    expect(refused).toMatchObject({ code: C.EDIT_VARIANT_UNAVAILABLE, lineProblems: ports.lineProblems });
   });
 
   it('refuses a pack that does not fit with its own error, writing nothing', async () => {
     // Arrange
-    ports.packProblems = [{ variantId: '7', reason: 'choice-needed' }];
+    ports.lineProblems = [{ variantId: '7', reason: 'choice-needed' }];
 
     // Act
     const refused = await service.edit(caller, '1001', anEditInput(2, 5_100)).catch((error: unknown) => error);
 
     // Assert
-    expect(refused).toBeInstanceOf(PackRefusedError);
-    expect(refused).toMatchObject({ code: C.PACK_REFUSED, packProblems: ports.packProblems });
+    expect(refused).toMatchObject({ code: C.PACK_REFUSED, lineProblems: ports.lineProblems });
     expect(ports.writes).toEqual(['lock']);
   });
 

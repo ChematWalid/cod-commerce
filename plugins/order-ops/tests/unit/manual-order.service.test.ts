@@ -27,8 +27,7 @@ const TOTALS: OrderTotals = {
   total: 6_100,
   shipping: 600,
   discounts: 0,
-  unavailableVariantIds: [],
-  packProblems: [],
+  lineProblems: [],
   deliveryPriced: true,
 };
 const REQUEST: CreateOrderRequest = {

@@ -1,4 +1,5 @@
 import { lineKeyOf } from '../../dashboard/order-create/model/form';
+import type { LineProblem } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { GENERIC_ERROR_MESSAGE_ID } from '../../dashboard/model/api-error';
 import {
@@ -13,12 +14,14 @@ import {
 } from '../../dashboard/order-create/model/pricing';
 import { refusalOutcomeOf, TOTAL_CHANGED_MESSAGE_ID } from '../../dashboard/order-create/model/refusal';
 
+const NOT_SOLD: LineProblem = { variantId: '99', reason: 'not-available' };
+
 describe('submit block', () => {
   const ready = pricingOfQuote({
     total: 8100,
     shipping: 400,
     discounts: 0,
-    unavailableVariantIds: [],
+    lineProblems: [],
     deliveryPriced: true,
   });
   const input = { hasStore: true, errors: new Set<never>(), pricing: ready, changed: true };
@@ -43,11 +46,19 @@ describe('submit block', () => {
       total: 8100,
       shipping: 400,
       discounts: 0,
-      unavailableVariantIds: ['99'],
+      lineProblems: [NOT_SOLD],
       deliveryPriced: true,
     });
 
     expect(submitBlockOf({ ...input, pricing })).toBe('order-ops.form-block-unavailable');
+  });
+
+  it('does not call a pack that is still to be chosen unavailable', () => {
+    const lineProblems: LineProblem[] = [{ variantId: '90', reason: 'choice-needed', line: 0 }];
+
+    const pricing = pricingOfQuote({ total: 0, shipping: 400, discounts: 0, lineProblems, deliveryPriced: true });
+
+    expect(pricing.unavailableVariantIds).toEqual([]);
   });
 
   it('stays closed until delivery is priced', () => {
@@ -55,7 +66,7 @@ describe('submit block', () => {
       total: 8100,
       shipping: 0,
       discounts: 0,
-      unavailableVariantIds: [],
+      lineProblems: [],
       deliveryPriced: false,
     });
 
@@ -67,7 +78,12 @@ describe('submit block', () => {
   });
 
   it('is closed for a server refusal of the cart, naming the products it listed', () => {
-    const error = { extensions: { code: 'order-ops.edit-variant-unavailable', unavailableVariantIds: ['11'] } };
+    const error = {
+      extensions: {
+        code: 'order-ops.edit-variant-unavailable',
+        lineProblems: [{ variantId: '11', reason: 'not-available' }],
+      },
+    };
     const pricing = pricingOfError(error, 'order-ops.edit-variant-unavailable');
 
     expect(unavailableIdsOf(error)).toEqual(['11']);
@@ -119,12 +135,12 @@ describe('duplicate prefill flags', () => {
       total: 1,
       shipping: 0,
       discounts: 0,
-      unavailableVariantIds: [],
+      lineProblems: [],
       deliveryPriced: true,
     });
 
-    expect(withPrefillFlags(pending, ['99']).unavailableVariantIds).toEqual(['99']);
-    expect(withPrefillFlags(ready, ['99']).unavailableVariantIds).toEqual([]);
+    expect(withPrefillFlags(pending, [NOT_SOLD]).unavailableVariantIds).toEqual(['99']);
+    expect(withPrefillFlags(ready, [NOT_SOLD]).unavailableVariantIds).toEqual([]);
   });
 });
 

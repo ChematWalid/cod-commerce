@@ -164,5 +164,5 @@ Accepted 2026-12-28, user.
 
 - **`h` covers the contents.** A cart line of a pack names its contents: the variants and units of one pack. `h` covers them as a key `packs`, sorted so the order of lines and of contents does not matter, **present only when a line has contents**, so every hash of a cart without packs is unchanged. A token of a red pack is refused for a blue one.
 - **The token stays the same size.** The payload, its fields and the total `t` do not change: the contents have no price of their own, and the engine still prices a pack per pack variant.
-- **Contents are checked, never trusted.** A pack whose contents it does not allow makes the quote unavailable, without a token, and is listed in `Quote.packProblems` with its reason.
+- **Contents are checked, never trusted.** A pack whose contents it does not allow makes the quote unavailable, without a token, and is listed in `Quote.lineProblems` with its reason.
 - **A pack changed inside the token's 15 minutes.** Intake prices the cart again at submit, so a pack whose contents changed since the quote answers 409 with a fresh quote that names the problem; the order is not placed.

@@ -1,10 +1,10 @@
+import type { LineProblem, LineProblemReason } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
 import {
   abandonedCaptureOf,
   abandonedPurgeCutoff,
   abandonedQuoteRequestOf,
-  type RefusedItems,
   withSellableItems,
 } from '../../domain/abandoned-rules';
 
@@ -113,19 +113,14 @@ describe('abandoned items the signed store sells (#340)', () => {
       ],
     });
 
-  const refusing = (
-    unavailableVariantIds: string[],
-    packProblems: RefusedItems['packProblems'] = [],
-  ): RefusedItems => ({
-    lineProblems: unavailableVariantIds.map((variantId) => ({ variantId, reason: 'not-available' })),
-    packProblems,
-  });
+  const refusing = (variantId: string, ...reasons: LineProblemReason[]): LineProblem[] =>
+    reasons.map((reason) => ({ variantId, reason }));
   const RED = [{ variantId: '31', quantity: 1 }];
   const aPack = () => abandonedCaptureOf({ ...aBody(), orderItems: [{ variantId: '90', quantity: 1, contents: RED }] });
 
   it('keeps what is in a pack, in the row and in the question to the store', () => {
     // Act
-    const kept = withSellableItems(aPack(), refusing([]));
+    const kept = withSellableItems(aPack(), []);
 
     // Assert
     expect(kept?.items).toEqual([{ variantId: '90', quantity: 1, contents: RED }]);
@@ -134,11 +129,22 @@ describe('abandoned items the signed store sells (#340)', () => {
 
   it('keeps a pack the store refuses without its contents, which may name anything', () => {
     // Act
-    const kept = withSellableItems(aPack(), refusing([], [{ variantId: '90', reason: 'pack-changed' }]));
+    const kept = withSellableItems(aPack(), refusing('90', 'pack-changed'));
 
     // Assert
     expect(kept?.items).toEqual([{ variantId: '90', quantity: 1 }]);
   });
+
+  it('keeps a sold-out pack with what is in it: the store sells it', () => {
+    expect(withSellableItems(aPack(), refusing('90', 'sold-out', 'too-few-left'))?.items).toEqual(aPack().items);
+  });
+
+  it.each(['too-many-units', 'too-many-products'] as const)(
+    'keeps no contents at all once the cart is refused for %s, since no pack in it was checked',
+    (reason) => {
+      expect(withSellableItems(aPack(), refusing('12', reason))?.items).toEqual([{ variantId: '90', quantity: 1 }]);
+    },
+  );
 
   it('asks the store for its cart lines alone: no destination, phone, code or add-on', () => {
     // Arrange
@@ -162,7 +168,7 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, refusing(['99']));
+    const kept = withSellableItems(capture, refusing('99', 'not-available'));
 
     // Assert
     expect(kept?.items).toEqual([{ variantId: '12', quantity: 2 }]);
@@ -174,7 +180,7 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, refusing(['12', '99']));
+    const kept = withSellableItems(capture, [...refusing('12', 'not-available'), ...refusing('99', 'not-available')]);
 
     // Assert
     expect(kept).toBeNull();

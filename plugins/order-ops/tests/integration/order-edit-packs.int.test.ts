@@ -235,8 +235,8 @@ describe('editing an order whose packs were sold before their contents were kept
     ];
 
     expect(answer.status).toBe(200);
-    expect(asked.map((refused) => [refused.status, fieldsOf(refused)['packProblems']])).toEqual(
-      asked.map(() => [422, [{ variantId: line.variantId, reason: 'choice-needed' }]]),
+    expect(asked.map((refused) => [refused.status, fieldsOf(refused)['lineProblems']])).toEqual(
+      asked.map(() => [422, [{ variantId: line.variantId, reason: 'choice-needed', line: 0 }]]),
     );
   });
 

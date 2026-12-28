@@ -63,7 +63,7 @@ function ExchangeForm(props: ExchangeFormProps): ReactNode {
     <OrderFormView
       binding={binding}
       scope={scope}
-      pricing={withPrefillFlags(pricing, prefill.calculated.unavailableVariantIds)}
+      pricing={withPrefillFlags(pricing, prefill.calculated.lineProblems)}
       submit={submit}
       blockId={blockId}
       locks={NO_LOCKS}

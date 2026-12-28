@@ -101,28 +101,32 @@ describe('DashboardOrderPlacer', () => {
   it.each([
     ['too-many-units', 'too_many_units'],
     ['too-many-products', 'too_many_products'],
-  ] as const)('refuses an order with %s as too large, not as a pack that does not fit', async (problem, reason) => {
-    // Arrange
-    const packProblems = [{ variantId: '7', reason: problem }];
-    const world = worldOf(aQuote({ available: false, quoteToken: null, packProblems }));
+    ['not-available', 'out_of_stock'],
+  ] as const)(
+    'refuses an order with %s by its own reason, not as a pack that does not fit, naming the line',
+    async (problem, reason) => {
+      // Arrange
+      const lineProblems = [{ variantId: '7', reason: problem }];
+      const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
 
-    // Act
-    const refused = world.placer.place(ctx, STORE, ORDER);
+      // Act
+      const refused = world.placer.place(ctx, STORE, ORDER);
 
-    // Assert
-    await expect(refused).rejects.toMatchObject({ reason });
-  });
+      // Assert
+      await expect(refused).rejects.toMatchObject({ reason, lineProblems });
+    },
+  );
 
   it('refuses a pack that does not fit with its own reason, naming it', async () => {
     // Arrange
-    const packProblems = [{ variantId: '7', reason: 'choice-needed' as const }];
-    const world = worldOf(aQuote({ available: false, quoteToken: null, packProblems }));
+    const lineProblems = [{ variantId: '7', reason: 'choice-needed' as const, line: 0 }];
+    const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
 
     // Act
     const refused = world.placer.place(ctx, STORE, ORDER);
 
     // Assert
-    await expect(refused).rejects.toMatchObject({ reason: 'pack_refused', packProblems });
+    await expect(refused).rejects.toMatchObject({ reason: 'pack_refused', lineProblems });
     expect(world.calls).toEqual(['quote']);
   });
 

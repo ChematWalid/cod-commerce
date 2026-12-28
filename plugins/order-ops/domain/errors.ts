@@ -1,10 +1,4 @@
-import {
-  type CodOrderState,
-  DomainError,
-  type OrderSizeReason,
-  orderSizeReasonOf,
-  type PackProblem,
-} from '@cod/shared';
+import { type CodOrderState, DomainError, type LineProblem } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
 
 /** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
@@ -188,28 +182,12 @@ export class OrderMoveRefusedError extends DomainError {
  * create placed at another total than the agent saw, `ORDER_TOTAL_CHANGED` (D4301).
  */
 export class OrderPlacementRefusedError extends DomainError {
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    readonly lineProblems: readonly LineProblem[] = [],
+  ) {
     super(`The order could not be placed: ${code}`);
   }
-}
-
-export class PackRefusedError extends DomainError {
-  readonly code = ORDER_OPS_ERROR_CODES.PACK_REFUSED;
-  constructor(readonly packProblems: readonly PackProblem[]) {
-    super('A pack of the order cannot be ordered as it is');
-  }
-}
-
-const CODE_OF_SIZE: Readonly<Record<OrderSizeReason, string>> = {
-  'too-many-units': ORDER_OPS_ERROR_CODES.TOO_MANY_UNITS,
-  'too-many-products': ORDER_OPS_ERROR_CODES.TOO_MANY_PRODUCTS,
-};
-
-export function packRefusalOf(packProblems: readonly PackProblem[]): DomainError {
-  const tooLarge = orderSizeReasonOf(packProblems);
-  return tooLarge === null
-    ? new PackRefusedError(packProblems)
-    : new OrderPlacementRefusedError(CODE_OF_SIZE[tooLarge]);
 }
 
 /** A dashboard create or duplicate came without a valid idempotency key (D4300); nothing was placed. */

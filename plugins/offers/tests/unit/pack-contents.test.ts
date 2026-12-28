@@ -95,10 +95,20 @@ describe('packProblemsOf', () => {
         throw new Error('a pack was read');
       },
     } as unknown as PacksByVariant;
-    const lines = [{ variantId: '90', quantity: 51, contents: units([RED, 99]) }];
+    const lines = [{ variantId: '90', quantity: 51, contents: units([RED, 99]), line: 0 }];
 
     expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set() })).toEqual([
-      { variantId: '90', reason: 'too-many-units' },
+      { variantId: '90', reason: 'too-many-units', line: 0 },
+    ]);
+  });
+
+  it('names a pack once per line that is wrong', () => {
+    const packs: PacksByVariant = new Map([['90', []]]);
+    const lines = [0, 1].map((line) => ({ variantId: '90', quantity: 1, contents: null, line }));
+
+    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set() })).toEqual([
+      { variantId: '90', reason: 'not-available', line: 0 },
+      { variantId: '90', reason: 'not-available', line: 1 },
     ]);
   });
 });

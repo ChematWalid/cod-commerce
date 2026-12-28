@@ -8,7 +8,6 @@ import {
   MAX_ORDER_UNITS,
   ORDER_PLACEMENT_CODES,
   orderSizeLimitOf,
-  orderSizeReasonOf,
   PACK_MAX_COMPONENTS,
   PACK_MAX_QUANTITY,
   packContentsSchema,
@@ -175,20 +174,6 @@ describe('withContentsOf', () => {
 
   it('refuses priced units the cart does not hold', () => {
     expect(() => withContentsOf([{ variantId: PACK, quantity: 2, unitPrice: 1 }], [inCart(RED)])).toThrow(PACK);
-  });
-});
-
-describe('orderSizeReasonOf', () => {
-  const tooMany = { variantId: '7', reason: 'too-many-units' } as const;
-  const tooVaried = { variantId: PACK, reason: 'too-many-products' } as const;
-
-  it.each([
-    ['it holds too many units', [tooMany], 'too-many-units'],
-    ['its packs hold too many products', [tooVaried], 'too-many-products'],
-    ['a pack is wrong too', [tooMany, { variantId: PACK, reason: 'pack-changed' } as const], null],
-    ['nothing is wrong', [], null],
-  ])('tells an order too large from a pack that does not fit: %s', (_name, problems, reason) => {
-    expect(orderSizeReasonOf(problems)).toBe(reason);
   });
 });
 

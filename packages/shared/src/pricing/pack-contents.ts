@@ -45,29 +45,6 @@ export const packContentsSchema = z
   .refine(namesEachVariantOnce, invalidQuoteRequest)
   .transform(inVariantOrder);
 
-/** Why the whole order is too large, whatever is in one pack. */
-export const ORDER_SIZE_REASONS = ['too-many-units', 'too-many-products'] as const;
-/** One of {@link ORDER_SIZE_REASONS}. */
-export type OrderSizeReason = (typeof ORDER_SIZE_REASONS)[number];
-
-/** Why the contents of a cart line cannot be sold. */
-export const PACK_PROBLEM_REASONS = ['choice-needed', 'pack-changed', 'not-available', ...ORDER_SIZE_REASONS] as const;
-/** One of {@link PACK_PROBLEM_REASONS}. */
-export type PackProblemReason = (typeof PACK_PROBLEM_REASONS)[number];
-
-/** A line a quote refuses for its contents, by the variant the client sent. */
-export interface PackProblem {
-  readonly variantId: string;
-  readonly reason: PackProblemReason;
-}
-
-/** The size a quote refuses the order for, or null when a pack in it is wrong or nothing is. */
-export const orderSizeReasonOf = (problems: readonly PackProblem[]): OrderSizeReason | null =>
-  ORDER_SIZE_REASONS.find((size) => problems.length > 0 && problems.every(({ reason }) => reason === size)) ?? null;
-
-/** A {@link PackProblem} on the wire. */
-export const packProblemSchema = z.object({ variantId: z.string(), reason: z.enum(PACK_PROBLEM_REASONS) });
-
 /** A cart line inside the server: `contents` is null for a product that is not a pack. */
 export interface CartLineFacts {
   readonly variantId: string;

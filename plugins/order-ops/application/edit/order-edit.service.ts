@@ -1,16 +1,23 @@
 import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { itemsOf, type NewEditItem, quantitiesOf, quoteRequestOf, type RecordedPack } from '../../domain/edit/cart';
+import {
+  itemsOf,
+  type NewEditItem,
+  problemsAsSentOf,
+  quantitiesOf,
+  quoteRequestOf,
+  type RecordedPack,
+} from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
-import { EditVariantUnavailableError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
+import { EditedCartRefusedError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
   assertDiscountWithinGoods,
   engineStoredTotalOf,
   quoteDiscountsWith,
 } from '../../domain/edit/manual-adjustment';
-import { OrderNotFoundError, packRefusalOf } from '../../domain/errors';
+import { OrderNotFoundError } from '../../domain/errors';
 import type { ActingAdministratorPort } from '../../domain/ports/order-comment-store.port';
 import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import type { ActionOrderReader } from '../../domain/ports/order-actions.port';
@@ -181,10 +188,7 @@ export class OrderEditService {
       }),
     );
     if (!repriced.available) {
-      const { unavailableVariantIds, packProblems } = repriced;
-      throw unavailableVariantIds.length > 0
-        ? new EditVariantUnavailableError(unavailableVariantIds)
-        : packRefusalOf(packProblems);
+      throw new EditedCartRefusedError(problemsAsSentOf(repriced.lineProblems, edited, draft.input.lines));
     }
     const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), storedAdjustment);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);

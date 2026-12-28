@@ -40,7 +40,7 @@ describe('packs in an order made or edited in the dashboard', () => {
     await kit.http().asOwner(a());
     const unpicked = orderOf(pack);
     const picked = { ...unpicked, orderItems: packLines(pack, red) };
-    const packProblems = [{ variantId: pack, reason: 'choice-needed' }];
+    const lineProblems = [{ variantId: pack, reason: 'choice-needed', line: 0 }];
 
     // Act
     const quoted = fieldsOf(await kit.http().rest('POST', '/orders/quote', unpicked));
@@ -49,9 +49,9 @@ describe('packs in an order made or edited in the dashboard', () => {
     const placed = await create({ ...picked, expectedTotal: total });
 
     // Assert
-    expect(quoted).toMatchObject({ packProblems, unavailableVariantIds: [] });
+    expect(quoted).toMatchObject({ lineProblems });
     expect(answerOf(refused)).toEqual([422, 'order-ops.pack-refused']);
-    expect(fieldsOf(refused)['packProblems']).toEqual(packProblems);
+    expect(fieldsOf(refused)['lineProblems']).toEqual(lineProblems);
     expect(placed.status).toBe(201);
     const id = String(fieldsOf(placed)['id']);
     expect((await goods.itemsOf(id)).map(({ components }) => components)).toMatchObject([
@@ -99,7 +99,7 @@ describe('packs in an order made or edited in the dashboard', () => {
       expect(answer.status).toBe(422);
       expect(fieldsOf(answer)).toMatchObject({
         code: C.PACK_REFUSED,
-        packProblems: [{ variantId: pack, reason: 'pack-changed' }],
+        lineProblems: [{ variantId: pack, reason: 'pack-changed', line: 0 }],
       });
     }
     expect(forged.status).toBe(400);

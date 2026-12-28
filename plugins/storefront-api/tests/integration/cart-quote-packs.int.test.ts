@@ -56,7 +56,7 @@ describe('POST /store/cart-quote for packs', () => {
     expect(quote).toMatchObject({
       available: false,
       quoteToken: null,
-      packProblems: [{ variantId: packs.pack, reason: 'choice-needed' }],
+      lineProblems: [{ variantId: packs.pack, reason: 'choice-needed', line: 0 }],
     });
   });
 
@@ -70,7 +70,7 @@ describe('POST /store/cart-quote for packs', () => {
     // Assert
     expect(quote).toMatchObject({
       quoteToken: null,
-      packProblems: [{ variantId: packs.pack, reason: 'pack-changed' }],
+      lineProblems: [{ variantId: packs.pack, reason: 'pack-changed', line: place === 'first' ? 1 : 0 }],
     });
   });
 
@@ -97,7 +97,7 @@ describe('POST /store/cart-quote for packs', () => {
     const answer = await quoteA(aCartBody(packs.pack, 1, { lines: [packLine(packs.foreign)] }));
 
     // Assert
-    expect(parsed(answer).packProblems).toEqual([{ variantId: packs.pack, reason: 'pack-changed' }]);
+    expect(parsed(answer).lineProblems).toEqual([{ variantId: packs.pack, reason: 'pack-changed', line: 0 }]);
     expect(answer.text).not.toContain(`"${packs.foreign}"`);
   });
 
@@ -109,6 +109,6 @@ describe('POST /store/cart-quote for packs', () => {
     const quote = await quoteLines([{ ...packLine(packs.gone), acceptedContents }], { acceptedContents });
 
     // Assert
-    expect(quote.packProblems).toEqual([{ variantId: packs.pack, reason: 'pack-changed' }]);
+    expect(quote.lineProblems).toEqual([{ variantId: packs.pack, reason: 'pack-changed', line: 0 }]);
   });
 });

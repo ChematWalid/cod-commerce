@@ -54,7 +54,9 @@ const variablesOf = ({ code }: DomainError): Record<string, string> => {
 };
 
 const detailsOf = (error: DomainError): Record<string, unknown> =>
-  error.code === PLACEMENT.PACK_REFUSED && 'packProblems' in error ? { packProblems: error.packProblems } : {};
+  'lineProblems' in error && Array.isArray(error.lineProblems) && error.lineProblems.length > 0
+    ? { lineProblems: error.lineProblems }
+    : {};
 
 /** Returns' one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()

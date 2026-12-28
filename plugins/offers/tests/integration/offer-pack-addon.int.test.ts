@@ -124,7 +124,7 @@ describe('a pack as an add-on over REST and GraphQL (D6718)', () => {
     // Assert
     expect(quote).toMatchObject({
       available: true,
-      packProblems: [],
+      lineProblems: [],
       rejectedAddons: [{ offerId, variantId: pack, reason: 'pack_unsupported' }],
     });
     expect(quote.quoteToken).not.toBeNull();

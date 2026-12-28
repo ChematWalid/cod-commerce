@@ -17,11 +17,10 @@ import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import { cartProblemsOf, type ContentsCheck } from './cart-problems';
-import { lineProblemsOf, notAvailable } from './line-problems';
+import { type ContentsCheck, eachProblemOnce, lineProblemsOf, refusedLinesOf } from './line-problems';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
-import { type EvaluatedCart, isOrderable, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
+import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
 import { parseRequest, tokenCartOf } from './quoted-request';
 import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
@@ -95,8 +94,7 @@ interface PricedCart {
   readonly quote: Quote;
 }
 
-const quoteOfChange = ({ priced, unavailableVariantIds, packProblems }: EvaluatedCart): Quote =>
-  unsignedQuoteOf(priced, unavailableVariantIds.map(notAvailable), packProblems);
+const quoteOfChange = ({ priced, refusedLines }: EvaluatedCart): Quote => unsignedQuoteOf(priced, refusedLines);
 
 /**
  * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). Each
@@ -199,16 +197,8 @@ export class PricingService {
       contents: 'checked',
     });
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
-    if (!isOrderable(before) || !isOrderable(after)) {
-      const refused = [...before.unavailableVariantIds, ...after.unavailableVariantIds];
-      return {
-        available: false,
-        before: beforeQuote,
-        after: afterQuote,
-        unavailableVariantIds: [...new Set(refused)],
-        packProblems: after.packProblems,
-      };
-    }
+    const lineProblems = eachProblemOnce([...before.refusedLines, ...after.refusedLines]);
+    if (lineProblems.length > 0) return { available: false, before: beforeQuote, after: afterQuote, lineProblems };
     return {
       available: true,
       before: beforeQuote,
@@ -237,10 +227,7 @@ export class PricingService {
       stock: this.deps.stock,
       orderedBy: options.orderedBy,
     });
-    const { packProblems } = evaluated;
-    if (problems.length + packProblems.length > 0) {
-      return { priced, quote: unsignedQuoteOf(priced, problems, packProblems) };
-    }
+    if (problems.length > 0) return { priced, quote: unsignedQuoteOf(priced, problems) };
     const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request), options.buyerHistory ?? 'read');
     const expiresAt = new Date(signed.expiresAt * MS_PER_SECOND).toISOString();
     return { priced, quote: { ...publicQuoteOf(priced), quoteToken: signed.token, expiresAt } };
@@ -272,9 +259,8 @@ export class PricingService {
     const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
     const snapshot = release === null ? read : releaseOrderUsage(read, release);
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
-    const { unavailableVariantIds } = loaded;
-    const packProblems = cartProblemsOf(request, loaded, { contents, accepted: acceptedContents });
-    return { priced, unavailableVariantIds, packProblems, buyerOrdersBefore: snapshot.buyerOrderCount };
+    const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents });
+    return { priced, refusedLines, buyerOrdersBefore: snapshot.buyerOrderCount };
   }
 
   private async activeStore(ctx: OperationContext): Promise<StoreScope> {

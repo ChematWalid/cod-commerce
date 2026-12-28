@@ -3,7 +3,8 @@ import { type ConfigService, I18nError, I18nService } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { withOrderOpsErrors } from '../../api/error-mapping';
 import { OrderOpsTranslations } from '../../api/order-ops-translations';
-import { OrderConfirmBlockedError, packRefusalOf } from '../../domain/errors';
+import { EditedCartRefusedError } from '../../domain/edit/errors';
+import { OrderConfirmBlockedError } from '../../domain/errors';
 
 type Handled = Parameters<ReturnType<I18nService['handle']>>;
 
@@ -32,7 +33,10 @@ describe('the API messages of order-ops, as Vendure formats them', () => {
     ['en', /^An order can hold at most (\d+) units, /],
     ['ar', /^لا يمكن أن يتجاوز الطلب الواحد (\d+) قطعة/],
   ])('name the unit limit in %s', async (language, text) => {
-    const message = await messageIn(language, packRefusalOf([{ variantId: '7', reason: 'too-many-units' }]));
+    const message = await messageIn(
+      language,
+      new EditedCartRefusedError([{ variantId: '7', reason: 'too-many-units' }]),
+    );
 
     expect(text.exec(message)?.[1]).toBe(String(MAX_ORDER_UNITS));
   });
@@ -41,7 +45,10 @@ describe('the API messages of order-ops, as Vendure formats them', () => {
     ['en', /^The packs in this order hold too many different products \(at most (\d+)\)\. /],
     ['ar', /^تحتوي حزم هذا الطلب على عدد كبير جدًا من المنتجات المختلفة \((\d+) كحد أقصى\)\. /],
   ])('name the limit of products in packs in %s', async (language, text) => {
-    const message = await messageIn(language, packRefusalOf([{ variantId: '7', reason: 'too-many-products' }]));
+    const message = await messageIn(
+      language,
+      new EditedCartRefusedError([{ variantId: '7', reason: 'too-many-products' }]),
+    );
 
     expect(text.exec(message)?.[1]).toBe(String(MAX_ORDER_PACKED_PRODUCTS));
   });

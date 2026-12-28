@@ -1,4 +1,4 @@
-import { DomainError, type PackProblem } from '@cod/shared';
+import { DomainError, type LineProblem } from '@cod/shared';
 import { ORDER_INTAKE_ERROR_CODES, STOCK_REFUSAL_STEP } from './constants';
 import type { IntakeScreening } from './intake';
 
@@ -187,7 +187,7 @@ export class DashboardOrderRefusedError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.DASHBOARD_ORDER_REFUSED;
   constructor(
     readonly reason: DashboardOrderRefusal,
-    readonly packProblems: readonly PackProblem[] = [],
+    readonly lineProblems: readonly LineProblem[] = [],
   ) {
     super(`The order cannot be placed: ${reason}`);
   }

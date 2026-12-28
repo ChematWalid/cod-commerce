@@ -1,5 +1,5 @@
 /** The answers for the create, duplicate, exchange and edit pages; an unset GraphQL field arrives as `null`. */
-import type { ExchangeableItem, ExchangeAmounts, ExchangeReason, PackedUnits } from '@cod/shared';
+import type { ExchangeableItem, ExchangeAmounts, ExchangeReason, LineProblem, PackedUnits } from '@cod/shared';
 
 /** The buyer as the server returns and accepts one (`CodOrderClient`). */
 export interface ClientDto {
@@ -12,12 +12,12 @@ export interface ClientDto {
   readonly note: string | null;
 }
 
-/** Today's price of a cart: final only when `unavailableVariantIds` is empty and `deliveryPriced` is true. */
+/** Today's price of a cart: final only when `lineProblems` is empty and `deliveryPriced` is true. */
 export interface QuoteDto {
   readonly total: number;
   readonly shipping: number;
   readonly discounts: number;
-  readonly unavailableVariantIds: readonly string[];
+  readonly lineProblems: readonly LineProblem[];
   readonly deliveryPriced: boolean;
 }
 

@@ -56,7 +56,6 @@ function aQuote(overrides: Partial<Quote> = {}): Quote {
     available: true,
     orderPricingMode: 'quote',
     lineProblems: [],
-    packProblems: [],
     ...overrides,
   };
 }

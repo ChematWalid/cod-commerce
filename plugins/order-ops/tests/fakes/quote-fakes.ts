@@ -42,6 +42,5 @@ export function aQuote(lines: readonly QuoteLine[], shipping: number, discountTo
     available: true,
     orderPricingMode: 'quote',
     lineProblems: [],
-    packProblems: [],
   };
 }

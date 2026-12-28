@@ -140,7 +140,7 @@ export class HoldReview {
     const request = intakeQuoteRequestOf(hold.draft);
     const quote = await this.quoteOrReason(ctx, store, request);
     if ('reason' in quote) return quote;
-    if (quote.quoteToken === null) return unavailable(holdRefusalOf(quote));
+    if (quote.quoteToken === null) return unavailable(holdRefusalOf(quote.lineProblems));
     const verdict = await this.ports.pricing.verify(ctx, { scope: store, token: quote.quoteToken, request });
     if (!verdict.ok) return unavailable('cart_unavailable');
     if (!holdableToken(verdict.token)) return unavailable('delivery_unavailable');

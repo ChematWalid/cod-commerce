@@ -28,7 +28,7 @@ import type {
 } from './dto';
 
 const CLIENT_FIELDS = 'name phone wilayaCode communeOns address deliveryType note';
-const QUOTE_FIELDS = 'total shipping discounts unavailableVariantIds deliveryPriced';
+const QUOTE_FIELDS = 'total shipping discounts lineProblems { variantId reason line } deliveryPriced';
 const PLACED_FIELDS = 'id orderNumber status';
 const PREVIEW_FIELDS = `before { goods shipping discounts total } after { goods shipping discounts total }
   delta drift lines { variantId quantity unitPrice lineTotal contents { variantId quantity } }`;

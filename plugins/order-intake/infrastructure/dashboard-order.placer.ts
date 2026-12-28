@@ -1,17 +1,17 @@
-import { type Quote, toBusinessId, toStoreId } from '@cod/shared';
+import { type CartRefusal, cartRefusalOf, type Quote, toBusinessId, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { IntakeTransaction, type PlacementOutcome, snapshotOfferIds } from '../application/intake-transaction';
 import { DASHBOARD_INTAKE_CHANNEL, STORE_SETUP_REFUSAL_STEPS } from '../domain/constants';
 import { type DashboardOrder, dashboardDraftOf, dashboardQuoteRequestOf } from '../domain/dashboard-order';
 import {
+  type DashboardOrderRefusal,
   DashboardOrderRefusedError,
   IntakeDraftInvalidError,
   IntakeStoreUnavailableError,
   OrderBuildRefusedError,
 } from '../domain/errors';
 import type { IntakeScope, VerifiedQuoteToken } from '../domain/intake';
-import { orderSizeRefusalOf } from '../domain/order-size-refusal';
 import { asOperationContext, type OperationContext } from '../domain/ports/operation-context.port';
 import type { ReadModelScope } from '../domain/rows';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
@@ -30,13 +30,17 @@ const intakeScopeOf = ({ businessId, storeId }: ReadModelScope): IntakeScope => 
   storeId: toStoreId(storeId),
 });
 
+const REFUSAL_OF_CART: Readonly<Record<CartRefusal, DashboardOrderRefusal>> = {
+  unavailable: 'out_of_stock',
+  pack: 'pack_refused',
+  'too-many-units': 'too_many_units',
+  'too-many-products': 'too_many_products',
+};
+
 /** Whether a fresh quote can be ordered: every line available, a token issued, and the delivery priced. */
 function orderableToken(quote: Quote): string {
-  if (quote.lineProblems.length === 0 && quote.packProblems.length > 0) {
-    throw new DashboardOrderRefusedError(orderSizeRefusalOf(quote.packProblems) ?? 'pack_refused', quote.packProblems);
-  }
   if (!quote.available || quote.quoteToken === null) {
-    throw new DashboardOrderRefusedError('out_of_stock');
+    throw new DashboardOrderRefusedError(REFUSAL_OF_CART[cartRefusalOf(quote.lineProblems)], quote.lineProblems);
   }
   if (!quote.delivery.resolved) throw new DashboardOrderRefusedError('delivery_unavailable');
   return quote.quoteToken;

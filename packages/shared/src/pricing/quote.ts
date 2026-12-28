@@ -1,7 +1,6 @@
 import type { PLATFORM_CURRENCY_CODE } from '../platform/platform-defaults';
 import type { OrderPricingMode } from './channels';
 import type { LineProblem } from './line-problems';
-import type { PackProblem } from './pack-contents';
 import type { AddonRejectReason, CodeRejectReason, SkipReason } from './reasons';
 
 /** A discount on one line, in whole DZD for the whole line. */
@@ -128,5 +127,4 @@ export interface Quote {
   available: boolean;
   orderPricingMode: OrderPricingMode;
   lineProblems: LineProblem[];
-  packProblems: PackProblem[];
 }

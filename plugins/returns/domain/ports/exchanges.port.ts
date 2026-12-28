@@ -2,8 +2,8 @@ import type {
   DashboardOrderClient,
   ExchangeOrderBody,
   ExchangeQuoteBody,
+  LineProblem,
   OrderStatus,
-  PackProblem,
   TenantScope,
 } from '@cod/shared';
 import type { Failure } from '../errors';
@@ -35,8 +35,7 @@ export interface NewOrderTotals {
   readonly total: number;
   readonly shipping: number;
   readonly discounts: number;
-  readonly unavailableVariantIds: readonly string[];
-  readonly packProblems: readonly PackProblem[];
+  readonly lineProblems: readonly LineProblem[];
   readonly deliveryPriced: boolean;
 }
 

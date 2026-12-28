@@ -53,7 +53,7 @@ export async function spikeEdit(
       storedTotal: order.totalWithTax,
       orderUsage: { offerIds: [], codes: [] },
     });
-    if (!change.available) throw new Error(`unavailable: ${change.unavailableVariantIds.join(',')}`);
+    if (!change.available) throw new Error(`refused: ${JSON.stringify(change.lineProblems)}`);
     const { quotedShipping, quoteDiscounts } = change.orderFields;
     const lines = itemsOf(
       change.after.lines,

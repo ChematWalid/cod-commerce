@@ -1,6 +1,6 @@
 import type {
   CodOrderState,
-  PackProblem,
+  LineProblem,
   Quote,
   QuoteRequestInput,
   ShippingPriceSource,
@@ -91,13 +91,12 @@ export interface PricedEdit {
   readonly buyerOrdersBefore: number | null;
 }
 
-/** The engine's answer: priced, or the variants it refused in either cart (D2425) and the packs of the edited one. */
+/** The engine's answer: priced, or what it refused of either cart (D2425), by the lines of the edited one. */
 export type RepricedEdit =
   | PricedEdit
   | {
       readonly available: false;
-      readonly unavailableVariantIds: readonly string[];
-      readonly packProblems: readonly PackProblem[];
+      readonly lineProblems: readonly LineProblem[];
     };
 
 /** The offers engine, on the order's store (ADR 0004). */

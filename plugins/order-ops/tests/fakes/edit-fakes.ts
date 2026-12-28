@@ -1,7 +1,7 @@
 import {
   type DashboardOrderClient,
+  type LineProblem,
   type OrderEditInput,
-  type PackProblem,
   type Quote,
   type TenantScope,
   toBusinessId,
@@ -140,8 +140,7 @@ export class InMemoryEditPorts
   };
   manualDiscount = 0;
   shipping = 600;
-  unavailable: string[] = [];
-  packProblems: PackProblem[] = [];
+  lineProblems: LineProblem[] = [];
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
   readonly saved: { fields: EditedOrderFields; items: readonly NewEditItem[] | null }[] = [];
@@ -179,9 +178,8 @@ export class InMemoryEditPorts
 
   reprice(_scope: TenantScope, _storeId: string, request: RepriceRequest): Promise<RepricedEdit> {
     this.requests.push(request);
-    const { unavailable: unavailableVariantIds, packProblems } = this;
-    if (unavailableVariantIds.length + packProblems.length > 0)
-      return Promise.resolve({ available: false, unavailableVariantIds, packProblems });
+    const { lineProblems } = this;
+    if (lineProblems.length > 0) return Promise.resolve({ available: false, lineProblems });
     return Promise.resolve({
       available: true,
       before: this.priced(request.current),

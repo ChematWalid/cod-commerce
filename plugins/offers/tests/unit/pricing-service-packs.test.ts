@@ -1,6 +1,6 @@
 import type { PackedUnits, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
+import { PUBLIC_QUOTE_OPTIONS, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import type { PackPosition } from '../../domain/ports/pack-options.port';
 import { anAddonConfig } from '../support/addon';
 import { anActiveOffer, scopeA } from '../support/offer-records';
@@ -31,7 +31,7 @@ describe('PricingService: packs', () => {
 
     const answer = await quote(cartOf(packLine(RED)));
 
-    expect(answer).toMatchObject({ available: true, packProblems: [], total: 2_400 });
+    expect(answer).toMatchObject({ available: true, lineProblems: [], total: 2_400 });
     expect(answer.quoteToken).not.toBeNull();
   });
 
@@ -48,28 +48,33 @@ describe('PricingService: packs', () => {
       available: false,
       quoteToken: null,
       expiresAt: null,
-      lineProblems: [],
-      packProblems: [{ variantId: line.variantId, reason }],
+      lineProblems: [{ variantId: line.variantId, reason, line: 1 }],
     });
   });
 
   it.each([
-    ['first', [packLine(RED), packLine(GONE)]],
-    ['last', [packLine(GONE), packLine(RED)]],
-  ])('checks every line as it was sent: the allowed pack comes %s', async (_place, lines) => {
+    ['first', [packLine(RED), packLine(GONE)], 1],
+    ['last', [packLine(GONE), packLine(RED)], 0],
+  ])('checks every line as it was sent: the allowed pack comes %s', async (_place, lines, line) => {
     const { quote } = setUpPacks();
 
     const answer = await quote(cartOf(...lines));
 
-    expect(answer).toMatchObject({ quoteToken: null, packProblems: [{ variantId: PACK, reason: 'pack-changed' }] });
+    expect(answer).toMatchObject({
+      quoteToken: null,
+      lineProblems: [{ variantId: PACK, reason: 'pack-changed', line }],
+    });
   });
 
-  it('names a pack once when two of its lines have the same problem', async () => {
+  it('names each line of a pack that has the problem', async () => {
     const { quote } = setUpPacks();
 
     const answer = await quote(cartOf(packLine(), packLine()));
 
-    expect(answer.packProblems).toEqual([{ variantId: PACK, reason: 'choice-needed' }]);
+    expect(answer.lineProblems).toEqual([
+      { variantId: PACK, reason: 'choice-needed', line: 0 },
+      { variantId: PACK, reason: 'choice-needed', line: 1 },
+    ]);
   });
 
   it('refuses an order of too many units, the products in the packs counted', async () => {
@@ -79,8 +84,24 @@ describe('PricingService: packs', () => {
 
     const [fits, tooMany] = [await quote(cartOf(packLine(full, 50))), await quote(cartOf(packLine(full, 51)))];
 
-    expect(fits.packProblems).toEqual([]);
-    expect(tooMany).toMatchObject({ quoteToken: null, packProblems: [{ variantId: PACK, reason: 'too-many-units' }] });
+    expect(fits.lineProblems).toEqual([]);
+    expect(tooMany).toMatchObject({
+      quoteToken: null,
+      lineProblems: [{ variantId: PACK, reason: 'too-many-units', line: 0 }],
+    });
+  });
+
+  it('tells a buyer what is sold out beside the pack that does not fit, and staff only the pack', async () => {
+    const { service, ctx, stockProblems } = setUpPacks();
+    stockProblems.push({ variantId: '12', reason: 'sold-out' });
+    const cart = cartOf({ variantId: '12', quantity: 1 }, packLine(GONE));
+    const misfit = { variantId: PACK, reason: 'pack-changed', line: 1 };
+
+    const buyers = await service.quoteForScope(ctx, scopeA, cart, PUBLIC_QUOTE_OPTIONS);
+    const staffs = await service.quoteForScope(ctx, scopeA, cart, STAFF_QUOTE_OPTIONS);
+
+    expect(buyers.lineProblems).toEqual([misfit, { variantId: '12', reason: 'sold-out' }]);
+    expect(staffs.lineProblems).toEqual([misfit]);
   });
 
   it('says nothing of the contents of a pack the store does not sell', async () => {
@@ -88,10 +109,7 @@ describe('PricingService: packs', () => {
 
     const answer = await quote(cartOf({ variantId: '99', quantity: 1, contents: RED }));
 
-    expect(answer).toMatchObject({
-      lineProblems: [{ variantId: '99', reason: 'not-available' }],
-      packProblems: [],
-    });
+    expect(answer.lineProblems).toEqual([{ variantId: '99', reason: 'not-available' }]);
   });
 
   it('counts both colours of a pack towards one quantity tier', async () => {
@@ -143,7 +161,7 @@ describe('PricingService: contents an order already has', () => {
       acceptedContents,
     });
 
-    expect(answer).toMatchObject({ available: true, packProblems: [] });
+    expect(answer).toMatchObject({ available: true, lineProblems: [] });
     expect(liveVariants.asked).toEqual([['33']]);
   });
 
@@ -156,7 +174,10 @@ describe('PricingService: contents an order already has', () => {
       acceptedContents,
     });
 
-    expect(answer).toMatchObject({ quoteToken: null, packProblems: [{ variantId: PACK, reason: 'not-available' }] });
+    expect(answer).toMatchObject({
+      quoteToken: null,
+      lineProblems: [{ variantId: PACK, reason: 'not-available', line: 0 }],
+    });
   });
 
   it('let no other contents pass', async () => {
@@ -167,7 +188,7 @@ describe('PricingService: contents an order already has', () => {
       acceptedContents,
     });
 
-    expect(answer.packProblems).toEqual([{ variantId: PACK, reason: 'pack-changed' }]);
+    expect(answer.lineProblems).toEqual([{ variantId: PACK, reason: 'pack-changed', line: 0 }]);
   });
 
   it('cannot be named by a request', async () => {
@@ -176,7 +197,7 @@ describe('PricingService: contents an order already has', () => {
 
     const answer = await quote(forged);
 
-    expect(answer.packProblems).toEqual([{ variantId: PACK, reason: 'pack-changed' }]);
+    expect(answer.lineProblems).toEqual([{ variantId: PACK, reason: 'pack-changed', line: 0 }]);
   });
 });
 
@@ -203,10 +224,18 @@ describe('PricingService.repriceOrder: packs', () => {
 
     expect(result).toMatchObject({
       available: false,
-      unavailableVariantIds: [],
-      packProblems: [{ variantId: PACK, reason: 'pack-changed' }],
-      after: { available: false, quoteToken: null },
+      lineProblems: [{ variantId: PACK, reason: 'pack-changed', line: 1 }],
+      after: { available: false, quoteToken: null, lineProblems: [{ reason: 'pack-changed' }] },
     });
+  });
+
+  it('names a variant gone from both carts once', async () => {
+    const { service, ctx } = setUpPacks();
+    const gone = cartOf({ variantId: '99', quantity: 1 });
+
+    const result = await service.repriceOrder(ctx, { ...change(gone), current: gone });
+
+    expect(result).toMatchObject({ available: false, lineProblems: [{ variantId: '99', reason: 'not-available' }] });
   });
 
   it('lets the changed cart keep the contents the order has', async () => {
@@ -237,7 +266,7 @@ describe('PricingService: a pack an offer still names as add-on', () => {
     // Assert
     expect(answer).toMatchObject({
       available: true,
-      packProblems: [],
+      lineProblems: [],
       rejectedAddons: [{ offerId: offer.id, variantId: PACK, reason: 'pack_unsupported' }],
     });
     expect(answer.lines.map(({ variantId }) => variantId)).toEqual(['11', '12']);

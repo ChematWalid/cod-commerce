@@ -1,4 +1,10 @@
-import { abandonedCheckoutBodySchema, type Quote, quoteLineOf, type QuoteRequestInput } from '@cod/shared';
+import {
+  abandonedCheckoutBodySchema,
+  type LineProblem,
+  type LineProblemReason,
+  quoteLineOf,
+  type QuoteRequestInput,
+} from '@cod/shared';
 import { AbandonedBodyInvalidError, type AbandonedCapture } from './abandoned-checkout';
 import { ABANDONED_RETENTION_DAYS } from './constants';
 import type { HeldDraft } from './rows';
@@ -59,23 +65,25 @@ export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequest
   return { channel: 'storefront', lines: capture.items.map(quoteLineOf) };
 }
 
-export type RefusedItems = Pick<Quote, 'lineProblems' | 'packProblems'>;
-
 /**
  * The capture without the items whose variant the signed store does not sell (unknown, another store's, disabled,
  * hidden or unpriced), or null when none is left (#340), and without the contents of a refused pack. A forged body can
  * then never store another store's variant id, which a later re-price or name lookup could resolve outside the row's
  * own store.
  */
-export function withSellableItems(capture: AbandonedCapture, refused: RefusedItems): AbandonedCapture | null {
-  const unsold = new Set(
-    refused.lineProblems.filter(({ reason }) => reason === 'not-available').map(({ variantId }) => variantId),
-  );
-  const misfits = new Set(refused.packProblems.map(({ variantId }) => variantId));
+export function withSellableItems(
+  capture: AbandonedCapture,
+  lineProblems: readonly LineProblem[],
+): AbandonedCapture | null {
+  const refusedFor = (...reasons: readonly LineProblemReason[]) =>
+    new Set(lineProblems.filter(({ reason }) => reasons.includes(reason)).map(({ variantId }) => variantId));
+  const unsold = refusedFor('not-available');
+  const misfits = refusedFor('choice-needed', 'pack-changed');
+  const isUnchecked = refusedFor('too-many-units', 'too-many-products').size > 0;
   const items = capture.items
     .filter(({ variantId }) => !unsold.has(variantId))
     .map(({ variantId, quantity, contents }) =>
-      quoteLineOf({ variantId, quantity, contents: misfits.has(variantId) ? null : contents }),
+      quoteLineOf({ variantId, quantity, contents: isUnchecked || misfits.has(variantId) ? null : contents }),
     );
   return items.length === 0 ? null : { ...capture, items };
 }

@@ -1,4 +1,4 @@
-import type { CartLineFacts, DashboardOrderClient, PackProblem, TenantScope } from '@cod/shared';
+import type { CartLineFacts, DashboardOrderClient, LineProblem, TenantScope } from '@cod/shared';
 import type { CopiedLine } from '../duplicate';
 
 /** What a duplicate copies of an order (D4110): its number, the total it was placed at, its buyer and its lines. */
@@ -20,15 +20,13 @@ export interface MerchantOrder {
 
 /**
  * A merchant order priced at today's prices: whole DZD. The totals price the available lines only, so a form shows them
- * as final only when `unavailableVariantIds` and `packProblems` are empty and `deliveryPriced` is true; otherwise placing it is refused.
+ * as final only when `lineProblems` is empty and `deliveryPriced` is true; otherwise placing it is refused.
  */
 export interface OrderTotals {
   readonly total: number;
   readonly shipping: number;
   readonly discounts: number;
-  /** The cart's variants that cannot be ordered today (gone, disabled, out of stock, another store's). */
-  readonly unavailableVariantIds: readonly string[];
-  readonly packProblems: readonly PackProblem[];
+  readonly lineProblems: readonly LineProblem[];
   /** Whether the store's delivery fees price the buyer's commune and delivery type. */
   readonly deliveryPriced: boolean;
 }

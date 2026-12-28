@@ -1,4 +1,4 @@
-import type { ExchangeAmounts } from '@cod/shared';
+import type { ExchangeAmounts, LineProblem } from '@cod/shared';
 import { codeOf } from '../../model/api-error';
 import type { OrderDetailDto } from '../../order-detail/dto';
 import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
@@ -37,6 +37,9 @@ export const IDLE_PRICING: PricingView = {
   errorId: null,
 };
 
+const unavailableIn = (problems: readonly LineProblem[]): readonly string[] =>
+  problems.filter(({ reason }) => reason === 'not-available').map(({ variantId }) => variantId);
+
 /** A quote of a create or duplicate cart. */
 export const pricingOfQuote = (quote: QuoteDto): PricingView => ({
   ...IDLE_PRICING,
@@ -44,7 +47,7 @@ export const pricingOfQuote = (quote: QuoteDto): PricingView => ({
   total: quote.total,
   shipping: quote.shipping,
   discounts: quote.discounts,
-  unavailableVariantIds: quote.unavailableVariantIds,
+  unavailableVariantIds: unavailableIn(quote.lineProblems),
   deliveryPriced: quote.deliveryPriced,
 });
 
@@ -78,9 +81,9 @@ export const pricingOfStored = (totals: OrderDetailDto['totals']): PricingView =
 export function unavailableIdsOf(error: unknown): readonly string[] {
   if (typeof error !== 'object' || error === null || !('extensions' in error)) return [];
   const { extensions } = error;
-  if (typeof extensions !== 'object' || extensions === null || !('unavailableVariantIds' in extensions)) return [];
-  const ids = extensions.unavailableVariantIds;
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  if (typeof extensions !== 'object' || extensions === null || !('lineProblems' in extensions)) return [];
+  const { lineProblems } = extensions;
+  return Array.isArray(lineProblems) ? unavailableIn(lineProblems as readonly LineProblem[]) : [];
 }
 
 const DELIVERY_UNAVAILABLE_CODE = 'order-ops.delivery-unavailable';
@@ -139,5 +142,5 @@ export function pricingViewOf(input: StateInput): PricingView {
 }
 
 /** Until the live quote answers, the prefill's own flags mark the lines the store cannot sell today. */
-export const withPrefillFlags = (pricing: PricingView, unavailableVariantIds: readonly string[]): PricingView =>
-  pricing.status === 'ready' ? pricing : { ...pricing, unavailableVariantIds };
+export const withPrefillFlags = (pricing: PricingView, lineProblems: readonly LineProblem[]): PricingView =>
+  pricing.status === 'ready' ? pricing : { ...pricing, unavailableVariantIds: unavailableIn(lineProblems) };

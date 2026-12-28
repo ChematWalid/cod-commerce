@@ -2,6 +2,7 @@ import {
   type CartLineFacts,
   cartLineKeyOf,
   cartLineOf,
+  type LineProblem,
   type OrderEditInput,
   type PackedUnits,
   type QuoteLine,
@@ -98,6 +99,19 @@ export function editedCartOf(stored: EditCart, input: Pick<OrderEditInput, 'line
     lines: input.lines === undefined ? stored.lines : mergedByVariant(input.lines.map(cartLineOf)),
     addons: stored.addons.filter((addon) => !removed.has(addon.offerId)),
   };
+}
+
+export function problemsAsSentOf(
+  problems: readonly LineProblem[],
+  { lines: priced }: EditCart,
+  sent: OrderEditInput['lines'] = [],
+): LineProblem[] {
+  const sentKeys = sent.map((line) => cartLineKeyOf(cartLineOf(line)));
+  return problems.map(({ line, ...problem }) => {
+    const refused = line === undefined ? undefined : priced[line];
+    const sentLine = refused === undefined ? -1 : sentKeys.indexOf(cartLineKeyOf(refused));
+    return sentLine === -1 ? problem : { ...problem, line: sentLine };
+  });
 }
 
 /** Units per variant of a cart, add-ons included: what the audit diff compares. */

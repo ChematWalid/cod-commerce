@@ -7,7 +7,7 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
-import { OrderPlacementRefusedError, PackRefusedError } from '../domain/errors';
+import { OrderPlacementRefusedError } from '../domain/errors';
 import type {
   MerchantOrder,
   OrderCopy,
@@ -54,8 +54,7 @@ export class MerchantOrders implements OrderCopyPort, OrderPlacerPort {
       total: quote.total,
       shipping: quote.delivery.price,
       discounts: quote.discountTotal,
-      unavailableVariantIds: quote.lineProblems.map(({ variantId }) => variantId),
-      packProblems: quote.packProblems,
+      lineProblems: quote.lineProblems,
       deliveryPriced: quote.delivery.resolved,
     };
   }
@@ -72,7 +71,6 @@ async function refused<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error: unknown) {
     if (!(error instanceof DashboardOrderRefusedError)) throw error;
-    if (error.reason === 'pack_refused') throw new PackRefusedError(error.packProblems);
-    throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
+    throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason], error.lineProblems);
   }
 }

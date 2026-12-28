@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { withOrderOpsErrors } from '../../api/error-mapping';
 import { errorMessageIdOf } from '../../dashboard/model/api-error';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { packRefusalOf } from '../../domain/errors';
+import { EditedCartRefusedError } from '../../domain/edit/errors';
 
 const catalogueOf = (language: string): string =>
   readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
@@ -16,7 +16,7 @@ describe.each([
 ] as const)('an order refused for %s', (reason, code, limit) => {
   it('has a refusal of its own, which carries the limit to the message', async () => {
     // Arrange
-    const refusal = packRefusalOf([{ variantId: '7', reason }]);
+    const refusal = new EditedCartRefusedError([{ variantId: '7', reason }]);
 
     // Act
     const refused = await withOrderOpsErrors(() => Promise.reject(refusal)).catch((error: unknown) => error);

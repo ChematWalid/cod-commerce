@@ -1,12 +1,12 @@
 import {
   type CartLineFacts,
   cartLineKeyOf,
+  type LineProblem,
+  type LineProblemReason,
   MAX_ORDER_PACKED_PRODUCTS,
   MAX_ORDER_UNITS,
   MAX_SENT_PACKED_PRODUCTS,
   type PackedUnits,
-  type PackProblem,
-  type PackProblemReason,
   type SentCartLine,
   unitsPerVariant,
 } from '@cod/shared';
@@ -32,7 +32,7 @@ function withoutPinned(
 export function packProblemOf(
   positions: readonly PackPosition[] | undefined,
   contents: readonly PackedUnits[] | null,
-): PackProblemReason | null {
+): LineProblemReason | null {
   if (positions === undefined) return contents === null ? null : 'pack-changed';
   if (positions.length === 0) return 'not-available';
   const [open, pinned] = [positions.filter(({ isOpen }) => isOpen), positions.filter(({ isOpen }) => !isOpen)];
@@ -51,20 +51,24 @@ export function packProblemOf(
 const unitsOfLine = ({ quantity, contents }: CartLineFacts): number =>
   quantity * (1 + sumOf((contents ?? []).map((packed) => packed.quantity)));
 
-export function orderSizeProblemOf(lines: readonly CartLineFacts[]): PackProblem | null {
+export interface SentLine extends CartLineFacts {
+  readonly line?: number;
+}
+
+export function orderSizeProblemOf(lines: readonly SentLine[]): LineProblem | null {
   const counted = new Set<string>();
   let [units, sent, products] = [0, 0, 0];
-  for (const line of lines) {
-    const { variantId, contents } = line;
-    units += unitsOfLine(line);
-    if (units > MAX_ORDER_UNITS) return { variantId, reason: 'too-many-units' };
+  for (const sentLine of lines) {
+    const { variantId, contents, line } = sentLine;
+    units += unitsOfLine(sentLine);
+    if (units > MAX_ORDER_UNITS) return { variantId, reason: 'too-many-units', line };
     if (contents === null) continue;
     sent += contents.length;
-    if (sent > MAX_SENT_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products' };
-    const key = cartLineKeyOf(line);
+    if (sent > MAX_SENT_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products', line };
+    const key = cartLineKeyOf(sentLine);
     if (!counted.has(key)) products += contents.length;
     counted.add(key);
-    if (products > MAX_ORDER_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products' };
+    if (products > MAX_ORDER_PACKED_PRODUCTS) return { variantId, reason: 'too-many-products', line };
   }
   return null;
 }
@@ -78,25 +82,25 @@ export const contentsHeldBy = (lines: readonly SentCartLine[]): AcceptedContents
   lines.flatMap(({ variantId, contents }) => (contents ? [{ variantId, contents }] : []));
 
 export interface PackCheck {
-  readonly lines: readonly CartLineFacts[];
+  readonly lines: readonly SentLine[];
   readonly packs: PacksByVariant;
   readonly accepted: readonly AcceptedContents[];
   readonly liveAcceptedIds: ReadonlySet<string>;
 }
 
-export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: PackCheck): PackProblem[] {
+export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: PackCheck): LineProblem[] {
   const oversized = orderSizeProblemOf(lines);
   if (oversized !== null) return [oversized];
   const acceptedKeys = new Set(accepted.map(cartLineKeyOf));
-  const reasonOf = (line: CartLineFacts): PackProblemReason | null => {
+  const reasonOf = (line: CartLineFacts): LineProblemReason | null => {
     if (line.contents === null || !acceptedKeys.has(cartLineKeyOf(line))) {
       return packProblemOf(packs.get(line.variantId), line.contents);
     }
     return line.contents.every(({ variantId }) => liveAcceptedIds.has(variantId)) ? null : 'not-available';
   };
-  const refused = lines.flatMap((line) => {
-    const reason = reasonOf(line);
-    return reason === null ? [] : [{ variantId: line.variantId, reason }];
+  return lines.flatMap((sentLine) => {
+    const reason = reasonOf(sentLine);
+    const { variantId, line } = sentLine;
+    return reason === null ? [] : [{ variantId, reason, line }];
   });
-  return [...new Map(refused.map((problem) => [`${problem.variantId}:${problem.reason}`, problem])).values()];
 }

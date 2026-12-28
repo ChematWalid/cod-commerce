@@ -3,8 +3,8 @@ import { DomainError, orderSizeLimitOf } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
-import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
-import { OrderConfirmBlockedError, PackRefusedError } from '../domain/errors';
+import { EditedCartRefusedError, OrderTotalChangedError } from '../domain/edit/errors';
+import { OrderConfirmBlockedError, OrderPlacementRefusedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
@@ -72,12 +72,11 @@ const variablesOf = (error: DomainError): Record<string, string> => {
   return max === undefined ? {} : { max: String(max) };
 };
 
-/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, the refused lines. */
 const detailsOf = (error: DomainError): Record<string, unknown> => {
   if (error instanceof OrderTotalChangedError) return { preview: error.preview };
-  if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
-  if (error instanceof PackRefusedError) return { packProblems: [...error.packProblems] };
-  return {};
+  const isCartRefused = error instanceof EditedCartRefusedError || error instanceof OrderPlacementRefusedError;
+  return isCartRefused && error.lineProblems.length > 0 ? { lineProblems: [...error.lineProblems] } : {};
 };
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */

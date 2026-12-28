@@ -161,7 +161,7 @@ describe('order form prefill', () => {
         { variantId: '99', productId: null, quantity: 1, contents: null },
       ],
       original: { total: 7900 },
-      calculated: { total: 8100, shipping: 400, discounts: 0, unavailableVariantIds: ['99'], deliveryPriced: true },
+      calculated: { total: 8100, shipping: 400, discounts: 0, lineProblems: [], deliveryPriced: true },
       copiedFrom: '1001',
     };
 

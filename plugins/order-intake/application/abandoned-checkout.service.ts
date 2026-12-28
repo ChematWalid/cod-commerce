@@ -1,9 +1,9 @@
+import type { LineProblem } from '@cod/shared';
 import type { AbandonedCapture, AbandonedListItem } from '../domain/abandoned-checkout';
 import {
   abandonedCaptureOf,
   abandonedPurgeCutoff,
   abandonedQuoteRequestOf,
-  type RefusedItems,
   withSellableItems,
 } from '../domain/abandoned-rules';
 import { decodeCodOrderCursor, encodeCodOrderCursor } from '../domain/cod-order-list';
@@ -128,9 +128,10 @@ export class AbandonedCheckoutService {
     ctx: OperationContext,
     scope: IntakeScope,
     capture: AbandonedCapture,
-  ): Promise<RefusedItems | null> {
+  ): Promise<readonly LineProblem[] | null> {
     try {
-      return await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
+      const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
+      return quote.lineProblems;
     } catch (error: unknown) {
       if (isConnectionFault(error)) throw error;
       const name = error instanceof Error ? error.name : typeof error;

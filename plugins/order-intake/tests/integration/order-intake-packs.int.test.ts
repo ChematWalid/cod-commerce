@@ -113,7 +113,7 @@ describe('POST /store/orders for packs', () => {
     expect(answer.status).toBe(409);
     expect(quoteOf(answer)).toMatchObject({
       quoteToken: null,
-      packProblems: [{ variantId: pack, reason: 'pack-changed' }],
+      lineProblems: [{ variantId: pack, reason: 'pack-changed', line: place === 'first' ? 1 : 0 }],
     });
   });
 
@@ -128,7 +128,7 @@ describe('POST /store/orders for packs', () => {
 
     // Assert
     expect(answer.status).toBe(409);
-    expect(quoteOf(answer).packProblems).toEqual([{ variantId: shirts.pack, reason: 'pack-changed' }]);
+    expect(quoteOf(answer).lineProblems).toEqual([{ variantId: shirts.pack, reason: 'pack-changed', line: 0 }]);
   });
 
   it('places a spooled pack with what its buyer picked', async () => {

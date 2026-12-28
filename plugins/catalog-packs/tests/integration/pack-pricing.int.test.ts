@@ -106,7 +106,7 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     expect(quote).toMatchObject({
       available: false,
       quoteToken: null,
-      packProblems: [{ variantId, reason: 'choice-needed' }],
+      lineProblems: [{ variantId, reason: 'choice-needed', line: 0 }],
     });
   });
 

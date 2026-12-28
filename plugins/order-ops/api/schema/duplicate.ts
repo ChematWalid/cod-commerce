@@ -24,12 +24,19 @@ export const duplicateAdminApiSchema = gql`
     total: Int!
   }
 
-  "Today's price of the cart's available lines, whole DZD: final only when unavailableVariantIds is empty, no pack is refused and deliveryPriced is true."
+  "Why a line cannot be ordered today; \`line\` is the index of the line as sent, for a pack."
+  type CodOrderLineProblem {
+    variantId: String!
+    reason: String!
+    line: Int
+  }
+
+  "Today's price of the cart's available lines, whole DZD: final only when lineProblems is empty and deliveryPriced is true."
   type CodOrderCalculatedTotals {
     total: Int!
     shipping: Int!
     discounts: Int!
-    unavailableVariantIds: [String!]!
+    lineProblems: [CodOrderLineProblem!]!
     deliveryPriced: Boolean!
   }
 

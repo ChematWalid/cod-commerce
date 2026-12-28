@@ -193,7 +193,7 @@ describe('an edit of an order with packs', () => {
 
   it('refuses an order over the unit limit as too large, not as a pack that does not fit', async () => {
     // Arrange
-    ports.packProblems = [{ variantId: '7', reason: 'too-many-units' }];
+    ports.lineProblems = [{ variantId: '7', reason: 'too-many-units' }];
 
     // Act
     const code = await codeOf(service.edit(caller, '1001', anEditInput(2, 5_100)));
