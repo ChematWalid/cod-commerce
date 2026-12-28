@@ -55,8 +55,8 @@ describe('the goods of a lost parcel', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it('leave the shelf too when a cancellation had put them back there', async () => {
     const { variantId } = await kit.counted('Cancelled, then lost');
-    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
-    await kit.cancelFulfilment(order);
+    const order = await kit.ordered(variantId, 2);
+    const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
     await kit.consume(order);
     const putBack = await kit.levelOf(variantId);
 

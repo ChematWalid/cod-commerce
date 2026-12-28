@@ -1,7 +1,7 @@
-import type { CorrectedReturns, EndCorrection, SettledCorrection } from '@cod/plugin-tracking';
 import { type ContradictedReturn, exchangeOutcomeOf, type ReturnState, type TenantScope } from '@cod/shared';
 import { isContradicted } from '../domain/contradiction';
 import { canTakeAgain } from '../domain/opening';
+import type { EndCorrection, SettledCorrection } from '../domain/ports/corrected-ends.port';
 import type { ReturnEvents } from '../domain/ports/return-processing.port';
 import type {
   OpenReturnSignals,
@@ -31,7 +31,7 @@ interface CorrectedOrders {
 
 type Patch = Parameters<ReturnsStore['change']>[3];
 
-export class CorrectedReturnsService implements CorrectedReturns {
+export class CorrectedReturnsService {
   constructor(
     private readonly ports: CorrectedReturnsPorts,
     private readonly settlement: Pick<ReturnSettlement, 'openWaiting' | 'exchangeOf'>,

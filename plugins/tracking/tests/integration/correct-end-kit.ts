@@ -1,8 +1,8 @@
-import { type ParcelEnd, type PermissionKey, TRACKING_ROUTES as R } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayOf, type ParcelEnd, type PermissionKey, TRACKING_ROUTES as R } from '@cod/shared';
+import { expect } from 'vitest';
 import { pathOf } from '../../../carriers/tests/integration/carriers-kit';
 import type { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { ApplyParcelEventService } from '../../index';
 import { type EndedParcel, parcelEndsKit } from './parcel-ends-kit';
 
 export const CORRECT: readonly PermissionKey[] = [
@@ -17,9 +17,10 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
   const endedBy = async (made: EndedParcel, source: 'staff' | 'carrier', end: ParcelEnd) => {
     const { parcelId } = made;
     if (end === 'lost') {
-      const scope = await kit.api().scopeOf(suite.fixtures.a);
-      const loss = { parcelId, lostAt: new Date(), reason: 'Stolen', actorId: 1 };
-      await suite.app.get(ApplyParcelEventService).markLost(scope, loss);
+      await kit.api().asOwner(suite.fixtures.a);
+      const body = { reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+      const answer = await kit.api().rest('POST', pathOf(R.lost, made.order.codOrderId), body);
+      expect(answer.status, answer.text).toBe(201);
       return made;
     }
     const said = source === 'staff' ? { rawStatus: null, actorId: 1 } : { rawStatus: `raw-${end}` };

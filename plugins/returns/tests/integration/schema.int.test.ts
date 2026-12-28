@@ -122,35 +122,39 @@ describe('the return tables', () => {
   });
 
   it('plans one return per exchange, whatever became of it', async () => {
-    // Arrange
     const exchange = await anOrder();
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(await anOrder(), { ...planned(exchange), state: 'void' })),
       await refusalOf(insertRecord(await anOrder(), planned(exchange))),
     ];
 
-    // Assert
     expect(outcomes).toEqual([undefined, UNIQUE]);
   });
 
-  it('names another order exactly on an exchange, and a conflict only once that is void (R19)', async () => {
-    // Arrange
+  it('names another order exactly on an exchange', async () => {
     const [order, exchange] = [await anOrder(), await anOrder()];
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, { kind: 'exchange' })),
       await refusalOf(insertRecord(order, { exchangeOrderId: exchange })),
       await refusalOf(insertRecord(order, planned(order))),
       await refusalOf(insertRecord(order, { ...planned(exchange), openedAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), conflictAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), state: 'void', conflictAt: AT })),
     ];
 
-    // Assert
-    expect(outcomes).toEqual([...Array<string>(5).fill(CHECK), undefined]);
+    expect(outcomes).toEqual(Array(4).fill(CHECK));
+  });
+
+  it.each<[string, RowChange<ReturnRecordEntity>, string | undefined]>([
+    ['void', { state: 'void' }, undefined],
+    ['planned', {}, undefined],
+    ['open', { state: 'open', openedAt: AT }, undefined],
+    ['processed', { ...processed, openedAt: AT }, CHECK],
+    ['reversed', { ...processed, state: 'reversed', openedAt: AT }, CHECK],
+  ])('marks a conflict on an exchange that brought nothing back yet: %s (R19, D6134)', async (_state, row, refusal) => {
+    const conflicted = { ...planned(await anOrder()), ...row, conflictAt: AT };
+
+    expect(await refusalOf(insertRecord(await anOrder(), conflicted))).toBe(refusal);
   });
 
   it("refuses an exchange order of another store, another business or nobody's", async () => {

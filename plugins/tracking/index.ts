@@ -4,13 +4,7 @@ export { ApplyParcelEventService } from './application/apply-parcel-event.servic
 // A carrier plugin hands what its webhook reports to `CarrierEventsService` (P5.S4).
 export { CarrierEventsService } from './application/carrier-events.service';
 export { ParcelEndIds } from './application/parcel-end-ids.service';
-export {
-  CORRECTED_RETURNS_REGISTRAR,
-  type CorrectedReturns,
-  type CorrectedReturnsRegistrar,
-  type EndCorrection,
-  type SettledCorrection,
-} from './domain/ports/corrected-returns.port';
+export { CORRECTED_RETURNS_REGISTRAR, type CorrectedReturnsRegistrar } from './domain/ports/corrected-returns.port';
 export { UnknownParcelEndError } from './domain/errors';
 export type { ParcelEventInput } from './domain/ports/apply-parcel-event.port';
 export { PARCEL_EVENT_SCHEMA } from './infrastructure/parcel-event-schema';

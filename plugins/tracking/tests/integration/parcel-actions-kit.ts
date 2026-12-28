@@ -1,4 +1,6 @@
 import {
+  BUSINESS_TIME_ZONE,
+  dayOf,
   type ParcelActionBatch,
   type ParcelRef,
   type ParcelStatusEvent,
@@ -90,10 +92,14 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
       ...event,
     });
 
-  const markLost = async (parcelId: string, lostAt = new Date()) =>
-    suite.app
-      .get(ApplyParcelEventService)
-      .markLost(await kit.api().scopeOf(suite.fixtures.a), { parcelId, lostAt, reason: 'Stolen', actorId: 1 });
+  /** Says that the parcel is lost, as the owner of A, who stays signed in. */
+  const markLost = async (parcelId: string): Promise<void> => {
+    await kit.api().asOwner(suite.fixtures.a);
+    const { codOrderId } = await kit.rowOf(parcelId);
+    const body = { reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+    const answer = await kit.api().rest('POST', pathOf(R.lost, String(codOrderId)), body);
+    expect(answer.status, answer.text).toBe(201);
+  };
 
   const historyOf = async (parcelId: string) =>
     (

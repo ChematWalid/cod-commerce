@@ -14,6 +14,8 @@ const ASSIGNED_GRANTS: readonly PermissionKey[] = [
   'orders.dispatch',
   'orders.mark-delivered',
   'orders.print-labels',
+  'orders.parcels.mark-lost',
+  'orders.parcels.correct-end',
 ];
 
 const of = (table: string): string => `SELECT * FROM ${table} WHERE "businessId" = ANY($1::bigint[]) ORDER BY 1, 2, 3`;
