@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import data from './carrier-silence.json';
+import data from './carrier-silence-days.json';
 
 const days = z.number().int().positive();
 
