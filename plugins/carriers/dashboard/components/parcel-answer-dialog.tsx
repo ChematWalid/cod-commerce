@@ -55,11 +55,41 @@ function useAnswer({ scope, orderId, doubt, answer, onClose, onChanged }: Parcel
   return { form, setForm, missing: isChecked ? missing : [], submit, isPending: write.isPending };
 }
 
-export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
+function AnswerForm(props: ParcelAnswerDialogProps): ReactNode {
   const { i18n } = useLingui();
   const { doubt, answer, onClose } = props;
   const { form, setForm, missing, submit, isPending } = useAnswer(props);
   const fields = answer === 'carrierHasIt' ? NUMBER_FIELDS.filter(({ needs }) => doubt[needs]) : [];
+  return (
+    <form className="grid gap-4" noValidate onSubmit={submit}>
+      {fields.map(({ key, labelId }) => (
+        <TextField
+          key={key}
+          label={i18n._(labelId)}
+          dir="ltr"
+          autoComplete="off"
+          errorId={missing.includes(key) ? 'carriers.doubt-number-missing' : undefined}
+          value={form[key]}
+          onChange={(event) => {
+            setForm({ ...form, [key]: event.target.value });
+          }}
+        />
+      ))}
+      <DialogFooter>
+        <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
+          {i18n._('carriers.cancel')}
+        </Button>
+        <Button type="submit" className="min-h-11" disabled={isPending} aria-busy={isPending}>
+          {i18n._(ANSWER_LABEL_IDS[answer])}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
+  const { i18n } = useLingui();
+  const { answer, onClose } = props;
   return (
     <Dialog
       open
@@ -72,29 +102,7 @@ export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
           <DialogTitle>{i18n._(TEXT_IDS[answer].title)}</DialogTitle>
           <DialogDescription>{i18n._(TEXT_IDS[answer].hint)}</DialogDescription>
         </DialogHeader>
-        <form className="grid gap-4" noValidate onSubmit={submit}>
-          {fields.map(({ key, labelId }) => (
-            <TextField
-              key={key}
-              label={i18n._(labelId)}
-              dir="ltr"
-              autoComplete="off"
-              errorId={missing.includes(key) ? 'carriers.doubt-number-missing' : undefined}
-              value={form[key]}
-              onChange={(event) => {
-                setForm({ ...form, [key]: event.target.value });
-              }}
-            />
-          ))}
-          <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
-              {i18n._('carriers.cancel')}
-            </Button>
-            <Button type="submit" className="min-h-11" disabled={isPending} aria-busy={isPending}>
-              {i18n._(ANSWER_LABEL_IDS[answer])}
-            </Button>
-          </DialogFooter>
-        </form>
+        <AnswerForm {...props} />
       </DialogContent>
     </Dialog>
   );

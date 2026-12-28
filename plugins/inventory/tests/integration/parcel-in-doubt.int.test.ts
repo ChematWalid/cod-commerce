@@ -181,7 +181,7 @@ describe('POST /orders/:id/parcel-doubts/settle', { timeout: TEST_TIMEOUT_MS }, 
 
     const answers = await kit.whileHeld(LOCK_ORDER_SQL, order.orderId, [never, never]);
 
-    const codes = answers.map((one) => (one.status === 'fulfilled' ? codeOf(one.value) : one.reason));
+    const codes = answers.map((one) => (one.status === 'fulfilled' ? codeOf(one.value) : String(one.reason)));
     expect(codes).toEqual([
       [200, undefined],
       [409, C.PARCEL_ANSWERED],

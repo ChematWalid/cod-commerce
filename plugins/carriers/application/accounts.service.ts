@@ -175,7 +175,6 @@ export class CarrierAccountsService {
    * its parcels keep pointing at it. Its lock stops a dispatch from starting meanwhile (M13).
    *
    * @throws {CarrierAccountRefusalError} `account-busy` while the account is in use.
-   * @throws {CarrierAccountParcelsError} while parcels are in doubt, or on the road unless staff move them by hand.
    */
   async delete(scope: TenantScope, id: string): Promise<void> {
     const system = await this.ports.transactions.run(scope, async (tx) => {

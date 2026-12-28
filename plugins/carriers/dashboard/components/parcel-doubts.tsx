@@ -36,6 +36,14 @@ function DoubtText({ doubt, canSettle }: { readonly doubt: ParcelDoubtView; read
   );
 }
 
+function NoticeButton({ label, onClick }: { readonly label: string; readonly onClick: () => void }): ReactNode {
+  return (
+    <Button type="button" variant="outline" className="text-foreground min-h-11" onClick={onClick}>
+      {label}
+    </Button>
+  );
+}
+
 function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & ParcelDoubtsProps): ReactNode {
   const { i18n } = useLingui();
   const [answer, setAnswer] = useState<DoubtAnswer | null>(null);
@@ -48,23 +56,15 @@ function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & 
         <DoubtText doubt={doubt} canSettle={canSettle} />
         <div className="flex flex-wrap gap-2">
           {answers.map((one) => (
-            <Button
+            <NoticeButton
               key={one}
-              type="button"
-              variant="outline"
-              className="text-foreground min-h-11"
+              label={i18n._(ANSWER_LABEL_IDS[one])}
               onClick={() => {
                 setAnswer(one);
               }}
-            >
-              {i18n._(ANSWER_LABEL_IDS[one])}
-            </Button>
+            />
           ))}
-          {sendAgain !== null && (
-            <Button type="button" variant="outline" className="text-foreground min-h-11" onClick={sendAgain}>
-              {i18n._('carriers.dispatch-resend')}
-            </Button>
-          )}
+          {sendAgain !== null && <NoticeButton label={i18n._('carriers.dispatch-resend')} onClick={sendAgain} />}
         </div>
       </AlertDescription>
       {answer !== null && (
