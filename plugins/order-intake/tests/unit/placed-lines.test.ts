@@ -33,8 +33,8 @@ describe('the lines of a placement', () => {
     const { cart } = placedLinesOf(token, [inCart(RED, 2), inCart(BLUE)], countedIds());
 
     expect(cart).toEqual([
-      { ...priced({ quantity: 2 }), itemId: '501', contents: RED },
-      { ...priced({ quantity: 1 }), itemId: '502', contents: BLUE },
+      { ...priced({ quantity: 2 }), itemId: '501', totalPrice: 4_800, contents: RED },
+      { ...priced({ quantity: 1 }), itemId: '502', totalPrice: 2_400, contents: BLUE },
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('the lines of a placement', () => {
 
     const goods = goodsLinesOf(placedLinesOf(token, [inCart(RED, 2)], countedIds()));
 
-    expect(goods).toEqual([
+    expect(goods).toMatchObject([
       { itemId: '501', quantity: 2, totalPrice: 4_800, contents: RED },
       { itemId: '502', quantity: 2, totalPrice: 600, contents: null },
     ]);

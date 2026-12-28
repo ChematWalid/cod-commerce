@@ -124,7 +124,6 @@ export function packGoodsKit(suite: IntakeSuite) {
       )
     )[0];
 
-  /** Vendure's price-0 lines hold what the component rows say, and the order holds the stock of exactly its units. */
   const expectStockMatchesUnits = async (codOrderId: string): Promise<void> => {
     const [items, lines] = [await itemsOf(codOrderId), await vendureLinesOf(codOrderId)];
     const unitsOf = (units: readonly { variantId: string; quantity: number }[]) =>

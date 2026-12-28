@@ -167,7 +167,7 @@ function lineRowOf({ scope, productIds }: LineContext, line: PlacedCartLine | Pl
     productId: productIds[line.variantId] ?? null,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
-    totalPrice: line.unitPrice * line.quantity,
+    totalPrice: line.totalPrice,
     offerIds: [...line.offerIds],
   };
 }

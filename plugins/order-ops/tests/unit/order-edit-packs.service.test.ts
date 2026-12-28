@@ -98,6 +98,18 @@ describe('an edit of an order with packs', () => {
       expect(ports.writes).toEqual(['lock']);
     });
 
+    it('names a pack the edit keeps once', async () => {
+      // Arrange
+      ports.order = anEditableOrder({ items: [aPack] });
+      const input = anEditInput(1, 5_600, { lines: [{ variantId: '90', quantity: 2, contents: RED }] });
+
+      // Act
+      const refused = await service.edit(caller, '1001', input).catch((error: unknown) => error);
+
+      // Assert
+      expect(refused).toMatchObject({ packProblems: [{ variantId: '90', reason: 'pack-changed' }] });
+    });
+
     it('renames its buyer when the pack is sent back as it is', async () => {
       // Arrange
       ports.order = anEditableOrder({ items: [aPack] });

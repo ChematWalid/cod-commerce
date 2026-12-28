@@ -12,6 +12,7 @@ import {
   COD_PAYMENT_METHOD_CODE,
   COD_SHIPPING_METHOD_CODE,
   ORDER_COUNTRY_CODE,
+  PACK_CONTENTS_STEP,
   STOCK_REFUSAL_STEP,
 } from '../domain/constants';
 import { OrderBuildRefusedError, OrderTotalMismatchError } from '../domain/errors';
@@ -28,6 +29,7 @@ import { serializeQuoteDiscounts } from '../domain/quote-discounts';
 import { toRequestContext } from './request-context';
 import { COD_PENDING_STATE } from './vendure/cod-order-process';
 import { ensureGuestCustomer } from './vendure/guest-customer';
+import { isPackContentLine } from './vendure/order-custom-fields';
 import { markIntakeContext } from './vendure/intake-context';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
@@ -117,7 +119,12 @@ export class VendureOrderWriter implements OrderWriterPort {
   }
 
   async setContents(ctx: OperationContext, orderId: string, contents: readonly PackedUnits[]): Promise<void> {
-    if (contents.length > 0) await this.addLines(toRequestContext(ctx), orderId, contents.map(contentLineOf));
+    const requestContext = toRequestContext(ctx);
+    const order = await this.orders.findOne(requestContext, orderId, ['lines']);
+    if (order === undefined) throw new OrderBuildRefusedError(PACK_CONTENTS_STEP, 'the order is gone');
+    if (order.lines.some(isPackContentLine))
+      throw new OrderBuildRefusedError(PACK_CONTENTS_STEP, 'the order already holds the products of its packs');
+    if (contents.length > 0) await this.addLines(requestContext, orderId, contents.map(contentLineOf));
   }
 
   async arrangeOrder(ctx: OperationContext, id: string, request: OrderBuildRequest): Promise<BuiltOrder> {

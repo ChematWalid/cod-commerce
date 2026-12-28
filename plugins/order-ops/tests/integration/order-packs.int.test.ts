@@ -1,6 +1,7 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
+import { packGoodsKit } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { aPackOfShirts, packLines } from '../../../order-intake/tests/integration/packs-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { keyed, orderActionsSuite } from './order-actions-kit';
@@ -12,6 +13,7 @@ const suite = orderActionsSuite(936, 'test-order-packs', {
   partitionedSchemas: [ACTIVITY_LOG_SCHEMA],
 });
 const kit = orderEditKit(suite);
+const goods = packGoodsKit(suite);
 
 const CLIENT = {
   name: 'Amina Buyer',
@@ -51,6 +53,11 @@ describe('packs in an order made or edited in the dashboard', () => {
     expect(answerOf(refused)).toEqual([422, 'order-ops.pack-refused']);
     expect(fieldsOf(refused)['packProblems']).toEqual(packProblems);
     expect(placed.status).toBe(201);
+    const id = String(fieldsOf(placed)['id']);
+    expect((await goods.itemsOf(id)).map(({ components }) => components)).toMatchObject([
+      [{ variantId: red, quantity: 1, listPrice: 2_000, shareTotal: 2_400 }],
+    ]);
+    await goods.expectStockMatchesUnits(id);
   });
 
   it('refuses a body that names contents as accepted, on the order and on a line (400)', async () => {

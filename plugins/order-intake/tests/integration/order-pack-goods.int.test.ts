@@ -137,6 +137,41 @@ describe('the products of a pack in an order', () => {
     await kit.expectStockMatchesUnits(id);
   });
 
+  it('the price-0 lines always add up to the component rows', async () => {
+    // Arrange
+    const { pack, red, blue, cap } = await kit.aShirtAndCap(storeA(), 'Added up');
+    const alone = { variantId: red, quantity: 1 };
+
+    // Act
+    const id = await kit.place(storeA(), [alone, packLine(pack, [red, cap], 2), packLine(pack, [blue, cap])]);
+
+    // Assert
+    const contents = (await kit.vendureLinesOf(id)).filter(({ isContent }) => isContent === true);
+    const recorded = (await kit.itemsOf(id)).flatMap(({ components }) => components);
+    const unitsOf = (rows: readonly { variantId: string; quantity: number }[], wanted: string) =>
+      rows.filter(({ variantId }) => variantId === wanted).reduce((sum, { quantity }) => sum + quantity, 0);
+    expect(contents).toHaveLength(3);
+    expect([red, blue, cap].map((variantId) => unitsOf(contents, variantId))).toEqual([2, 1, 3]);
+    expect([red, blue, cap].map((variantId) => unitsOf(recorded, variantId))).toEqual([2, 1, 3]);
+    await kit.expectStockMatchesUnits(id);
+  });
+
+  it("the pack's own variant is never short", async () => {
+    // Arrange
+    const { pack, red, cap } = await kit.aShirtAndCap(storeA(), 'Own variant');
+    const ofPack = async () => (await kit.stockOf(pack)) ?? { onHand: 0, allocated: 0 };
+    const before = await ofPack();
+
+    // Act
+    const id = await kit.place(storeA(), [packLine(pack, [red, cap], 10)]);
+
+    // Assert
+    expect(before).toEqual({ onHand: 0, allocated: 0 });
+    expect(await ofPack()).toEqual(before);
+    expect(await kit.stockOf(red)).toEqual({ onHand: 10, allocated: 10 });
+    await kit.expectStockMatchesUnits(id);
+  });
+
   it('a pack of 10 ordered 200 times is placed', async () => {
     // Arrange
     const stock = { listPrice: 300, stockOnHand: 2_000 };

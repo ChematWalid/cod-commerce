@@ -132,7 +132,6 @@ export const targetLinesOf = (lines: readonly QuoteLine[]): TargetLine[] =>
     parentVariantId: line.parentVariantId ?? null,
   }));
 
-/** Lines as Vendure keeps them: one per variant sold the same way, whatever the packs in it contain. */
 export function vendureLinesOf(lines: readonly TargetLine[]): TargetLine[] {
   const held = new Map<string, TargetLine>();
   for (const line of lines) {

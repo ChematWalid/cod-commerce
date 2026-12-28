@@ -11,7 +11,6 @@ const kit = packGoodsKit(suite);
 const store = (): StoreFixture => suite.fixtures.a.stores[0];
 const PHONES = ['0555888001', '0555888002'] as const;
 
-/** Runs `checkouts` in turn into the stock lock of `variantId`, held by another session until all of them wait. */
 async function whileStockIsHeld(
   variantId: string,
   checkouts: readonly (() => Promise<RestAnswer>)[],
@@ -51,6 +50,7 @@ describe('two orders for the same shirts at once', () => {
       await kit.quoted(store(), carts[first] ?? [], PHONES[0]),
       await kit.quoted(store(), carts[1 - first] ?? [], PHONES[1]),
     ];
+    const rowsBefore = await kit.componentCount();
 
     // Act
     const answers = await whileStockIsHeld(
@@ -64,21 +64,30 @@ describe('two orders for the same shirts at once', () => {
     expect(conflictLinesOf(warn)).toEqual([]);
     const [placed] = answers;
     if (placed === undefined) throw new Error('no answer');
-    await kit.expectStockMatchesUnits(accepted(placed).id);
+    const { id } = accepted(placed);
+    const ofPlaced = (await kit.itemsOf(id)).flatMap(({ components }) => components);
+    expect(ofPlaced).toHaveLength(first === 1 ? 2 : 0);
+    expect((await kit.componentCount()) - rowsBefore).toBe(ofPlaced.length);
+    await kit.expectStockMatchesUnits(id);
   });
 
-  it('two packs that name the same two products in opposite order are both placed, with no deadlock', async () => {
+  it('each product alone beside a pack of the other, in two carts, is placed twice with no deadlock', async () => {
     // Arrange
     const warn = vi.spyOn(Logger, 'warn');
     const stock = { listPrice: 1_000, stockOnHand: 2 };
     const lower = await aTrackedVariant(suite.app, store(), 'Opposite lower', stock);
     const higher = await aTrackedVariant(suite.app, store(), 'Opposite higher', stock);
-    const placeOf = (variantId: string) => ({ variantIds: [variantId], quantity: 1 });
-    const upward = await kit.packOf(store(), 'Upward', [placeOf(lower), placeOf(higher)]);
-    const downward = await kit.packOf(store(), 'Downward', [placeOf(higher), placeOf(lower)]);
+    const packHolding = (variantId: string, name: string) =>
+      kit.packOf(store(), name, [{ variantIds: [variantId], quantity: 1 }]);
+    const ofLower = await packHolding(lower, 'Of the lower');
+    const ofHigher = await packHolding(higher, 'Of the higher');
+    const aloneBeside = (variantId: string, pack: string, packed: string) => [
+      { variantId, quantity: 1 },
+      packLine(pack, [packed]),
+    ];
     const drafts = [
-      await kit.quoted(store(), [packLine(downward, [higher, lower])], PHONES[0]),
-      await kit.quoted(store(), [packLine(upward, [lower, higher])], PHONES[1]),
+      await kit.quoted(store(), aloneBeside(lower, ofHigher, higher), PHONES[0]),
+      await kit.quoted(store(), aloneBeside(higher, ofLower, lower), PHONES[1]),
     ];
 
     // Act
@@ -90,6 +99,10 @@ describe('two orders for the same shirts at once', () => {
     // Assert
     expect(answers.map(({ status }) => status)).toEqual([201, 201]);
     expect(conflictLinesOf(warn)).toEqual([]);
+    const [firstPlaced] = answers;
+    if (firstPlaced === undefined) throw new Error('no answer');
+    const inWriteOrder = [...(await kit.vendureLinesOf(accepted(firstPlaced).id))].sort((a, b) => a.id - b.id);
+    expect(inWriteOrder.map(({ variantId }) => variantId)).toEqual([lower, ofHigher, higher]);
     for (const answer of answers) await kit.expectStockMatchesUnits(accepted(answer).id);
   });
 });

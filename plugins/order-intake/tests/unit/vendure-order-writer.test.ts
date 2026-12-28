@@ -230,6 +230,24 @@ describe('the products of packs on the Vendure order (D6708)', () => {
     ]);
   });
 
+  it.each([['others', CONTENTS] as const, ['none', []] as const])(
+    'are refused for an order that already has some, when it should hold %s',
+    async (_name, contents) => {
+      // Arrange
+      const handed: Handed = { items: [], customFields: [] };
+      const filled = { id: '21', lines: [{ customFields: { isPackContent: true } }] } as unknown as Order;
+
+      // Act
+      const refusal: unknown = await recordingWriter(handed, filled)
+        .setContents(A_CONTEXT, '21', contents)
+        .catch((error: unknown) => error);
+
+      // Assert
+      expect(refusal).toMatchObject({ step: 'packContents' });
+      expect(handed.items).toEqual([]);
+    },
+  );
+
   it('are not asked of Vendure when the order has none', async () => {
     // Arrange
     const handed: Handed = { items: [], customFields: [] };

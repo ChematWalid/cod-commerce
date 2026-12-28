@@ -79,9 +79,9 @@ interface LoadedOrder {
 export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
 
 function assertRecordable(...carts: readonly EditCart[]): void {
-  const unrecorded = carts.flatMap(linesWithContents);
-  if (unrecorded.length === 0) return;
-  throw packRefusalOf(unrecorded.map(({ variantId }) => ({ variantId, reason: 'pack-changed' })));
+  const unrecorded = new Set(carts.flatMap(linesWithContents).map(({ variantId }) => variantId));
+  if (unrecorded.size === 0) return;
+  throw packRefusalOf([...unrecorded].map((variantId) => ({ variantId, reason: 'pack-changed' })));
 }
 
 /**

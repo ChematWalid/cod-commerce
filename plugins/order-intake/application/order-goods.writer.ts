@@ -1,3 +1,4 @@
+import { PACK_CONTENTS_STEP } from '../domain/constants';
 import { OrderBuildRefusedError } from '../domain/errors';
 import { componentsOf, type OrderGoods, packedVariantIdsOf } from '../domain/order-goods';
 import type { OperationContext } from '../domain/ports/operation-context.port';
@@ -10,7 +11,6 @@ export interface OrderGoodsPorts {
   readonly components: OrderComponentStore;
 }
 
-/** Records the products of an order's packs and has Vendure hold their stock, in the caller's transaction (D6728). */
 export class OrderGoodsWriter {
   constructor(private readonly ports: OrderGoodsPorts) {}
 
@@ -18,7 +18,8 @@ export class OrderGoodsWriter {
     const products = await this.ports.products.of(ctx, packedVariantIdsOf(goods));
     const components = componentsOf(goods, (variantId) => {
       const product = products.get(variantId);
-      if (product === undefined) throw new OrderBuildRefusedError('packContents', `variant ${variantId} is gone`);
+      if (product === undefined)
+        throw new OrderBuildRefusedError(PACK_CONTENTS_STEP, `variant ${variantId} is not in the store`);
       return product;
     });
     await vendure.setContents(ctx, goods.orderId, stockLinesOf(components));
