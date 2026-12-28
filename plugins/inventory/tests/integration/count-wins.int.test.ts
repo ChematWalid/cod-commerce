@@ -95,6 +95,40 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
     await kit.expectBooksToAgree(recounted.variantId);
   });
 
+  it.each([
+    ['in turn', [0, 1]],
+    ['the last one first', [1, 0]],
+  ] as const)(
+    'takes the units mended since the count off once when two returns are reversed %s',
+    async (name, turns) => {
+      const { variantId, itemId } = await kit.counted(`Reversed twice, ${name}`);
+      const sent = [await kit.sentAndHeard(variantId, 2), await kit.sentAndHeard(variantId, 2)];
+      const back: { order: ConfirmedOrder; returnId: string }[] = [];
+      for (const { order, parcelId } of sent) {
+        await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+        back.push({ order, returnId: await kit.cameBack(order, 2, { arrived: 2, damaged: 2 }) });
+        await kit.hearReturns(order);
+      }
+      await stock.asOwnerOf(kit.a());
+      await stock.adjust(itemId, { delta: 2, reason: 'damaged' });
+      await stock.adjust(itemId, { delta: 0, reason: 'stock_count' });
+      await stock.adjust(itemId, { delta: 2, reason: 'damaged' });
+      const { onHand } = await kit.levelOf(variantId);
+
+      const told: unknown[] = [];
+      for (const { order, returnId } of turns.flatMap((turn) => back[turn] ?? [])) {
+        await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
+        await kit.hearReversals(order);
+        await kit.hearReversals(order);
+        told.push((await seenOf(order)).corrections[0]?.countedSince);
+      }
+
+      expect([(await kit.levelOf(variantId)).onHand, await kit.damagedOf(variantId)]).toEqual([onHand - 2, 0]);
+      expect(told).toEqual([[], [{ name: `Reversed twice, ${name}`, bucket: 'shelf' }]]);
+      await kit.expectBooksToAgree(variantId);
+    },
+  );
+
   it('leaves damaged units alone after counting stopped and started again', async () => {
     const { variantId, itemId, order, returnId } = await returned('Stopped and started');
     await stock.stop(itemId);

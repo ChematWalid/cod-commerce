@@ -1,6 +1,6 @@
 import { DOMAIN_EVENT_NAMES, type TenantScope } from '@cod/shared';
 import type { GoodsOut } from '../domain/goods-out';
-import type { DamagedGoods, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
+import type { DamagedGoods, ItemRef, MovementDraft, StockItems } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { movementsOfReversal } from '../domain/return-reversal';
@@ -20,7 +20,8 @@ export interface ReverseReturnPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: Pick<GoodsBook, 'outOf'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'reverse'>;
-  readonly items: CountedPorts['items'] & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
+  readonly items: CountedPorts['items'] &
+    Pick<StockItems, 'mended'> & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
@@ -61,7 +62,9 @@ export class ReverseReturnService {
     const counts = await countsNow(this.ports, scope, item);
     if (counts === null) return;
     const damaged = await this.ports.items.damagedOf(scope, item);
-    for (const movement of movementsOfReversal(row, { ...damaged, counts })) {
+    const { movements, mendedTaken } = movementsOfReversal(row, { ...damaged, counts });
+    if (mendedTaken > 0) await this.ports.items.mended(scope, item, -mendedTaken);
+    for (const movement of movements) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,

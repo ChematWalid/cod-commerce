@@ -62,7 +62,7 @@ export class CorrectedStockService {
     if (counts === null) return [];
     const damaged = await this.ports.items.damagedOf(scope, item);
     return movementsOfReversal(row, { ...damaged, counts })
-      .filter(isLeftAlone)
+      .movements.filter(isLeftAlone)
       .flatMap(({ bucket }) => (isCounted(bucket) ? [{ returnId: row.returnId, name: item.name, bucket }] : []));
   }
 

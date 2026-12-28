@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { movementsOfReversal } from '../../domain/return-reversal';
 
-const told = (movements: ReturnType<typeof movementsOfReversal>) =>
+const told = ({ movements }: ReturnType<typeof movementsOfReversal>) =>
   movements.map(({ reason, bucket, direction, quantity }) => [reason, bucket, direction, quantity]);
 const moved = (shelfMoved: number, damagedMoved: number, missingQty = 0) => ({
   ...{ shelfMoved, damagedMoved, missingQty, shelfCounts: 4, damagedCounts: 7 },
@@ -79,6 +79,6 @@ describe('undoing what a return moved', () => {
   });
 
   it('says nothing of a bucket the return had not moved', () => {
-    expect(movementsOfReversal(moved(0, 0), now(0, { shelf: 5, damaged: 8 }))).toEqual([]);
+    expect(told(movementsOfReversal(moved(0, 0), now(0, { shelf: 5, damaged: 8 })))).toEqual([]);
   });
 });
