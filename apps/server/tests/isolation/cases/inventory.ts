@@ -18,6 +18,10 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
   });
   const [item] = answer['items'] as StockItemView[];
   if (item === undefined) throw new Error('the count answered no item');
-  const location = await asOwner(seed.http, business, 'POST', { path: LOCATION_ROUTES.all, body: NEW_LOCATION });
+  const location = await asOwner(seed.http, business, 'POST', {
+    path: LOCATION_ROUTES.all,
+    body: NEW_LOCATION,
+    ...keyed(),
+  });
   return { ...carriers, itemId: item.id, variantId, storeId, locationId: String(location['id']) };
 }

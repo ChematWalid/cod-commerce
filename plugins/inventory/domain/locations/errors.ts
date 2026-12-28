@@ -47,3 +47,11 @@ export class LocationHoldsStockError extends DomainError {
     super('A location with units cannot be closed');
   }
 }
+
+export class TooManyLocationsError extends DomainError {
+  readonly code = C.TOO_MANY_LOCATIONS;
+
+  constructor() {
+    super('The store has as many locations as it can have');
+  }
+}

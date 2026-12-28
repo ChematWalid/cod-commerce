@@ -7,6 +7,8 @@ export const INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON = 'inventory_movement has
 
 export const FIRST_COUNT_NOTE = 'Initial inventory creation (batch)';
 
+export const LOCATIONS_PER_STORE_MAX = 50;
+
 export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',

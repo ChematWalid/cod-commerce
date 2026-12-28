@@ -60,7 +60,7 @@ const byLocation = (method: Route['method'], route: string, body: Readonly<Recor
 
 export const NEW_LOCATION = { name: 'Depot', kind: 'shop', wilayaCode: '16', address: null, shipsFromHere: true };
 
-const creatingIn = ({ storeId }: InventoryRows) => ({ path: L.all, body: { ...NEW_LOCATION, storeId } });
+const creatingIn = ({ storeId }: InventoryRows) => ({ path: L.all, body: { ...NEW_LOCATION, storeId }, ...keyed() });
 
 const LOCATION_SWEEP: readonly Route[] = [
   { method: 'GET', route: L.all, call: () => ({ path: L.all }), foreign: [], secondStoreMember: null },

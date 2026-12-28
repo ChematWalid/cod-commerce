@@ -1,9 +1,11 @@
 import type { LocationDetails } from '@cod/shared';
+import { LOCATIONS_PER_STORE_MAX } from '../constants';
 import {
   LocationCannotBeDefaultError,
   LocationHoldsRestError,
   LocationHoldsStockError,
   LocationIsDefaultError,
+  TooManyLocationsError,
 } from './errors';
 
 export interface StockLocation extends LocationDetails {
@@ -14,15 +16,20 @@ export interface StockLocation extends LocationDetails {
   readonly closedAt: Date | null;
 }
 
-export type NewLocation = Omit<StockLocation, 'id'>;
+export type LocationState = Omit<StockLocation, 'id'>;
 
-export const addedLocation = (details: LocationDetails): NewLocation => ({
+export const addedLocation = (id: string, details: LocationDetails): StockLocation => ({
+  id,
   ...details,
   holdsRest: false,
   isDefault: false,
   isOpen: true,
   closedAt: null,
 });
+
+export function assertRoomForAnother(existing: readonly StockLocation[]): void {
+  if (existing.length >= LOCATIONS_PER_STORE_MAX) throw new TooManyLocationsError();
+}
 
 export function assertMayBeDefault({ isOpen, shipsFromHere }: StockLocation): void {
   if (!isOpen || !shipsFromHere) throw new LocationCannotBeDefaultError();

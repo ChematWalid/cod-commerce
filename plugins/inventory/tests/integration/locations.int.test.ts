@@ -1,4 +1,5 @@
-import type { LocationView } from '@cod/shared';
+import { randomUUID } from 'node:crypto';
+import { LOCATION_ROUTES, type LocationView } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -6,8 +7,10 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { untilSessionsWaitOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
+import { LOCATIONS_PER_STORE_MAX } from '../../domain/constants';
 import { InventoryElsewhereEntity } from '../../infrastructure/locations/inventory-elsewhere.entity';
 import { InventoryLocationEntity } from '../../infrastructure/locations/inventory-location.entity';
+import { DEPOT } from '../fakes/location-world';
 import { stockApiKit } from './stock-api-kit';
 import { stockKit, stockSuite } from './stock-kit';
 
@@ -117,6 +120,26 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
 
     expect(read).toMatchObject({ value: depot });
     await stock.makeDefault(await restOf(a()));
+  });
+
+  it('a location sent twice under one key is made once, and another body is refused', async () => {
+    const [key, body] = [randomUUID(), { ...DEPOT, name: 'Sent twice' }];
+
+    const [first, again] = [await stock.addLocation(body, key), await stock.addLocation(body, key)];
+    const other = await stock.addLocation({ ...body, name: 'Another' }, key);
+
+    expect([first.status, again.status, other.status]).toEqual([201, 201, 422]);
+    expect(again.body).toEqual(first.body);
+    expect((await locationsOf(a())).filter(({ name }) => name === body.name)).toHaveLength(1);
+  });
+
+  it('a location without a key is refused, and nothing is made', async () => {
+    const before = await locationsOf(a());
+
+    const answer = await kit.api().rest('POST', LOCATION_ROUTES.all, DEPOT, {});
+
+    expect([answer.status, answer.body['code']]).toEqual([400, 'inventory.idempotency-key-required']);
+    expect(await locationsOf(a())).toEqual(before);
   });
 
   describe('the database refuses', () => {
@@ -235,5 +258,18 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
     const seen = (body['locations'] as LocationView[]).map(({ id }) => id);
 
     expect(seen.sort()).toEqual((await locationsOf(a())).map(({ id }) => id).sort());
+  });
+
+  it('two new locations at once never pass the most a store may have', async () => {
+    const missing = LOCATIONS_PER_STORE_MAX - 1 - (await locationsOf(a())).length;
+    for (let made = 0; made < missing; made += 1) await stock.located();
+
+    const answers = await inTurn([() => stock.addLocation(DEPOT), () => stock.addLocation(DEPOT)]);
+
+    expect(answers).toMatchObject([
+      { value: { status: 201 } },
+      { value: { status: 409, body: { code: 'inventory.too-many-locations' } } },
+    ]);
+    expect(await locationsOf(a())).toHaveLength(LOCATIONS_PER_STORE_MAX);
   });
 });

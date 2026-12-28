@@ -13,7 +13,7 @@ describe('the units of each location', () => {
   beforeEach(async () => {
     world = new LocationWorld();
     rest = world.opened();
-    depot = await world.admin.create(CALLER, DEPOT);
+    depot = await world.added(DEPOT);
     world.onHand.set(VARIANT, 10);
   });
   const places = async (variantId = VARIANT) => (await world.book.atPlace(CALLER, [variantId])).get(variantId);
@@ -73,7 +73,7 @@ describe('the default location', () => {
     const world = new LocationWorld();
     const first = world.opened();
     await world.admin.change(CALLER, first, { name: 'المخزن' });
-    await world.admin.create(CALLER, { ...DEPOT, name: 'My store' });
+    await world.added({ ...DEPOT, name: 'My store' });
     world.calls.length = 0;
 
     expect((await world.book.defaultOf(CALLER)).id).toBe(first);

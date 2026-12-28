@@ -5,12 +5,14 @@ import {
   assertMayBeDefault,
   assertMayClose,
   assertMayStopShipping,
+  assertRoomForAnother,
   type StockLocation,
 } from '../../domain/locations/stock-location';
 import type { LocationPorts, StoreScope } from '../../domain/ports/locations.port';
-import type { StockCaller } from '../../domain/ports/stock-desk.port';
+import type { StockCaller, StockRequest } from '../../domain/ports/stock-desk.port';
+import { claimRequest } from '../repeated-request';
 
-type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'activity'>;
+type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'requests' | 'activity'>;
 
 const fieldsChangedBy = (change: LocationChange, location: StockLocation): (keyof LocationChange)[] =>
   (Object.keys(change) as (keyof LocationChange)[]).filter((field) => change[field] !== location[field]);
@@ -25,8 +27,11 @@ export class LocationAdminService {
     return this.ports.locations.ofStore(store);
   }
 
-  async create(caller: StockCaller, details: LocationDetails): Promise<string> {
-    const locationId = await this.ports.locations.insert(caller, addedLocation(details));
+  async create(caller: StockCaller, details: LocationDetails, request: StockRequest): Promise<string> {
+    const { id: locationId, isRepeated } = await claimRequest(this.ports, caller, request);
+    if (isRepeated) return locationId;
+    assertRoomForAnother(await this.ports.locations.lock(caller, 'update'));
+    await this.ports.locations.insert(caller, addedLocation(locationId, details));
     await this.ports.activity.recordLocation(caller, { action: A.LOCATION_CREATED, locationId, name: details.name });
     return locationId;
   }

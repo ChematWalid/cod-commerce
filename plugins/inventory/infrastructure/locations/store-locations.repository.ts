@@ -1,12 +1,6 @@
-import {
-  SNOWFLAKE_ID_GENERATOR,
-  type SnowflakeIdGeneratorPort,
-  type TenantRepository,
-  TenantRepositoryFactory,
-  tenantQuery,
-} from '@cod/plugin-tenancy';
-import { Inject, Injectable } from '@nestjs/common';
-import type { NewLocation, StockLocation } from '../../domain/locations/stock-location';
+import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
+import { Injectable } from '@nestjs/common';
+import type { LocationState, StockLocation } from '../../domain/locations/stock-location';
 import type { LocationLock, StoreLocations, StoreScope } from '../../domain/ports/locations.port';
 import { InventoryLocationEntity } from './inventory-location.entity';
 
@@ -16,10 +10,7 @@ const LOCKS = { share: 'pessimistic_read', update: 'pessimistic_write' } as cons
 export class StoreLocationsRepository implements StoreLocations {
   private readonly locations: TenantRepository<InventoryLocationEntity>;
 
-  constructor(
-    repositories: TenantRepositoryFactory,
-    @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
-  ) {
+  constructor(repositories: TenantRepositoryFactory) {
     this.locations = repositories.for(InventoryLocationEntity);
   }
 
@@ -36,13 +27,11 @@ export class StoreLocationsRepository implements StoreLocations {
     return this.ofStore(store);
   }
 
-  async insert({ scope, storeId }: StoreScope, location: NewLocation): Promise<string> {
-    const id = this.ids.next();
-    await this.locations.insert(scope, { ...location, id, storeId });
-    return id;
+  async insert({ scope, storeId }: StoreScope, location: StockLocation): Promise<void> {
+    await this.locations.insert(scope, { ...location, storeId });
   }
 
-  async change({ scope, storeId }: StoreScope, id: string, change: Partial<NewLocation>): Promise<void> {
+  async change({ scope, storeId }: StoreScope, id: string, change: Partial<LocationState>): Promise<void> {
     await this.locations.update(scope, { storeId, id }, change);
   }
 }

@@ -1,12 +1,13 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   createLocationBodySchema,
+  IDEMPOTENCY_KEY_HEADER,
   idSchema,
   LOCATION_ROUTES as R,
   type LocationView,
   updateLocationBodySchema,
 } from '@cod/shared';
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { LocationAdminService } from '../../application/locations/location-admin.service';
 import { LocationNotFoundError } from '../../domain/locations/errors';
@@ -15,6 +16,7 @@ import { InventoryRestErrorFilter } from '../error-mapping';
 import { parsed } from '../parsed-body';
 import { INVENTORY_KEYS as K } from '../permissions';
 import { StockDesk } from '../stock-desk';
+import { stockRequestOf } from '../stock-request';
 
 @Controller()
 @RequireJson()
@@ -34,9 +36,14 @@ export class LocationsController {
 
   @Post(R.all)
   @requirePermission(K.manageLocations)
-  async create(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<{ id: string }> {
+  async create(
+    @Ctx() ctx: RequestContext,
+    @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
+    @Body() body: unknown,
+  ): Promise<{ id: string }> {
     const details = parsed(createLocationBodySchema, body);
-    return { id: await this.desk.run(ctx, (caller) => this.locations.create(caller, details)) };
+    const request = stockRequestOf(key, 'location', details);
+    return { id: await this.desk.run(ctx, (caller) => this.locations.create(caller, details, request)) };
   }
 
   @Patch(R.one)

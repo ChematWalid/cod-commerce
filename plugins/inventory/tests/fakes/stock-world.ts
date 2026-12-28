@@ -8,11 +8,13 @@ import { damagedAfter, totalAfter } from '../../domain/movement';
 import type { OpenShipment } from '../../domain/open-shipment';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
+  ClaimedKey,
   StockActivity,
   StockCaller,
   StockDeskPorts,
   StockItem,
   StockRequest,
+  StockRequests,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
 
@@ -24,6 +26,26 @@ interface ShelfRow {
 
 export const CALLER: StockCaller = { scope: { businessId: toBusinessId('7') }, storeId: '5', actorId: 1 };
 
+export class RequestKeys implements StockRequests {
+  private readonly claims = new Map<string, { readonly id: string; readonly sent: string }>();
+
+  constructor(private readonly idPrefix: string) {}
+
+  fresh(): StockRequest {
+    return { key: `key ${String(this.claims.size)}`, target: 'batch', body: {} };
+  }
+
+  claim(_caller: StockCaller, { key, target, body }: StockRequest): Promise<ClaimedKey> {
+    const [earlier, sent] = [this.claims.get(key), JSON.stringify([target, body])];
+    if (earlier !== undefined) {
+      return Promise.resolve({ id: earlier.id, claim: earlier.sent === sent ? 'repeated' : 'reused' });
+    }
+    const id = `${this.idPrefix}${String(this.claims.size + 1)}`;
+    this.claims.set(key, { id, sent });
+    return Promise.resolve({ id, claim: 'first' });
+  }
+}
+
 export class StockWorld {
   readonly calls: string[] = [];
   readonly movements: RecordedMovement[] = [];
@@ -34,7 +56,7 @@ export class StockWorld {
   readonly items = new Map<string, StockItem>();
   readonly unitsElsewhere = new Map<string, number>();
   readonly heldByOrders = new Map<string, number>();
-  readonly requests = new Map<string, string>();
+  private readonly requests = new RequestKeys('');
   readonly visibleOrderIds = new Set<string>();
   readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
@@ -59,7 +81,7 @@ export class StockWorld {
   }
 
   add(...rows: readonly AddStockRow[]): Promise<void> {
-    return this.addOnce(this.freshRequest(), ...rows);
+    return this.addOnce(this.requests.fresh(), ...rows);
   }
 
   addOnce(request: StockRequest, ...rows: readonly AddStockRow[]): Promise<void> {
@@ -69,7 +91,7 @@ export class StockWorld {
   addTo(
     itemId: string,
     goods: Parameters<CountStockService['addTo']>[2],
-    request = this.freshRequest(),
+    request = this.requests.fresh(),
   ): Promise<void> {
     return this.counting.addTo(CALLER, itemId, goods, request);
   }
@@ -77,13 +99,9 @@ export class StockWorld {
   adjust(
     itemId: string,
     body: Parameters<AdjustStockService['adjust']>[2],
-    request = this.freshRequest(),
+    request = this.requests.fresh(),
   ): Promise<void> {
     return this.adjusting.adjust(CALLER, itemId, body, request);
-  }
-
-  private freshRequest(): StockRequest {
-    return { key: `key ${String(this.requests.size)}`, target: 'batch', body: {} };
   }
 
   stop(itemId: string): Promise<void> {
@@ -179,12 +197,9 @@ export class StockWorld {
         },
       },
       requests: {
-        claim: (_caller, { key, target, body }) => {
-          this.calls.push(`key ${key}`);
-          const [earlier, sent] = [this.requests.get(key), JSON.stringify([target, body])];
-          if (earlier !== undefined) return Promise.resolve(earlier === sent ? 'repeated' : 'reused');
-          this.requests.set(key, sent);
-          return Promise.resolve('first');
+        claim: (caller, request) => {
+          this.calls.push(`key ${request.key}`);
+          return this.requests.claim(caller, request);
         },
       },
       visibleOrders: { among: () => Promise.resolve(this.visibleOrderIds) },

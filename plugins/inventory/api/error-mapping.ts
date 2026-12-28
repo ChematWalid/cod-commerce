@@ -23,6 +23,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.LOCATION_IS_DEFAULT, HttpStatus.CONFLICT],
   [C.LOCATION_HOLDS_REST, HttpStatus.CONFLICT],
   [C.LOCATION_HOLDS_STOCK, HttpStatus.CONFLICT],
+  [C.TOO_MANY_LOCATIONS, HttpStatus.CONFLICT],
   [C.CONFLICT, HttpStatus.CONFLICT],
 ]);
 

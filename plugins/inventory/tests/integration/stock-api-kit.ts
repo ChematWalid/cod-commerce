@@ -34,7 +34,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
     stop: (id: string) => rest('POST', pathOf(R.stopCounting, id)),
     locations: () => rest('GET', L.all),
-    addLocation: (body: object) => rest('POST', L.all, body),
+    addLocation: (body: object, key?: string) => once(L.all, body, key),
     editLocation: (id: string, body: object) => rest('PATCH', pathOf(L.one, id), body),
     makeDefault: (id: string) => rest('POST', pathOf(L.makeDefault, id)),
     closeLocation: (id: string) => rest('POST', pathOf(L.close, id)),

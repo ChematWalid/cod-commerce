@@ -1,11 +1,14 @@
 import { ACTIVITY_ACTIONS as A } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LOCATIONS_PER_STORE_MAX } from '../../../domain/constants';
+import { IdempotencyKeyReusedError } from '../../../domain/errors';
 import {
   LocationCannotBeDefaultError,
   LocationHoldsRestError,
   LocationHoldsStockError,
   LocationIsDefaultError,
   LocationNotFoundError,
+  TooManyLocationsError,
 } from '../../../domain/locations/errors';
 import { DEPOT, LocationWorld } from '../../fakes/location-world';
 import { CALLER } from '../../fakes/stock-world';
@@ -17,7 +20,7 @@ describe('the locations of a store', () => {
   beforeEach(async () => {
     world = new LocationWorld();
     first = world.opened();
-    depot = await world.admin.create(CALLER, DEPOT);
+    depot = await world.added(DEPOT);
     world.activities.length = 0;
     world.calls.length = 0;
   });
@@ -25,10 +28,32 @@ describe('the locations of a store', () => {
   const told = () => world.activities.map(({ action, locationId }) => [action, locationId]);
 
   it('gain one that is neither the default nor holds the rest, with an activity entry', async () => {
-    const id = await world.admin.create(CALLER, { ...DEPOT, name: 'Shop' });
+    const id = await world.added({ ...DEPOT, name: 'Shop' });
 
     expect(world.locations.get(id)).toMatchObject({ isDefault: false, holdsRest: false, isOpen: true, closedAt: null });
     expect(world.activities).toEqual([{ action: A.LOCATION_CREATED, locationId: id, name: 'Shop' }]);
+  });
+
+  it('gain one, not two, when the same request comes again, and it answers the same id', async () => {
+    const request = { key: 'sent twice', target: 'location', body: DEPOT };
+    const id = await world.added(DEPOT, request);
+
+    expect(await world.added(DEPOT, request)).toBe(id);
+    expect(world.locations.size).toBe(3);
+    expect(told()).toEqual([[A.LOCATION_CREATED, id]]);
+    const other = world.added({ ...DEPOT, name: 'Shop' }, { ...request, body: { ...DEPOT, name: 'Shop' } });
+    await expect(other).rejects.toBeInstanceOf(IdempotencyKeyReusedError);
+  });
+
+  it('are at most so many, closed ones included, counted under the lock of them all', async () => {
+    await world.admin.close(CALLER, depot);
+    while (world.locations.size < LOCATIONS_PER_STORE_MAX) await world.added(DEPOT);
+    world.calls.length = 0;
+
+    await expect(world.added(DEPOT)).rejects.toBeInstanceOf(TooManyLocationsError);
+
+    expect(world.locations.size).toBe(LOCATIONS_PER_STORE_MAX);
+    expect(world.calls).toEqual(['lock for update']);
   });
 
   it('name the changed fields in the activity entry, and write none when nothing changes', async () => {
@@ -55,7 +80,7 @@ describe('the locations of a store', () => {
   });
 
   it('refuse a closed or a non-shipping default, and leave the old one', async () => {
-    const hub = await world.admin.create(CALLER, { ...DEPOT, shipsFromHere: false });
+    const hub = await world.added({ ...DEPOT, shipsFromHere: false });
     await world.admin.close(CALLER, depot);
 
     for (const id of [hub, depot]) {

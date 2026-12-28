@@ -3,6 +3,8 @@ import { LocationAdminService } from '../../application/locations/location-admin
 import { LocationBook } from '../../application/locations/location-book.service';
 import type { StockLocation } from '../../domain/locations/stock-location';
 import type { LocationActivity, LocationPorts } from '../../domain/ports/locations.port';
+import type { StockRequest } from '../../domain/ports/stock-desk.port';
+import { CALLER, RequestKeys } from './stock-world';
 
 export const DEPOT: LocationDetails = {
   name: 'Depot',
@@ -18,6 +20,7 @@ export class LocationWorld {
   readonly activities: LocationActivity[] = [];
   readonly locations = new Map<string, StockLocation>();
   readonly onHand = new Map<string, number>();
+  private readonly requests = new RequestKeys('1');
   private readonly elsewhere = new Map<string, number>();
   private readonly ports: LocationPorts = this.portsOfWorld();
   readonly admin = new LocationAdminService(this.ports, () => NOW);
@@ -27,6 +30,10 @@ export class LocationWorld {
     const first = { ...DEPOT, id: '5', name: 'My store', wilayaCode: null, isOpen: true, closedAt: null };
     this.locations.set(first.id, { ...first, holdsRest: true, isDefault: true });
     return first.id;
+  }
+
+  added(details: LocationDetails, request: StockRequest = this.requests.fresh()): Promise<string> {
+    return this.admin.create(CALLER, details, request);
   }
 
   private changeLocation(id: string, change: Partial<StockLocation>): void {
@@ -43,9 +50,8 @@ export class LocationWorld {
           return Promise.resolve([...this.locations.values()]);
         },
         insert: (_store, location) => {
-          const id = String(this.locations.size + 11);
-          this.locations.set(id, { ...location, id });
-          return Promise.resolve(id);
+          this.locations.set(location.id, location);
+          return Promise.resolve();
         },
         change: (_store, id, change) => {
           this.calls.push(`change ${id} ${Object.keys(change).join(',')}`);
@@ -75,6 +81,7 @@ export class LocationWorld {
         levelsOf: (_scope, variantIds) =>
           Promise.resolve(new Map(variantIds.map((id) => [id, { onHand: this.onHand.get(id) ?? 0, allocated: 0 }]))),
       },
+      requests: this.requests,
       activity: {
         recordLocation: (_caller, activity) => {
           this.activities.push(activity);

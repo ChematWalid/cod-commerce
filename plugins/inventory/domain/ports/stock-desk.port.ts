@@ -78,9 +78,14 @@ export interface StockRequest {
 
 export type RequestClaim = 'first' | 'repeated' | 'reused';
 
-/** Claims the key in the business; `reused` when an earlier claim had another target or body. One under way is waited for. */
+export interface ClaimedKey {
+  readonly id: string;
+  readonly claim: RequestClaim;
+}
+
+/** Claims the key in the business; `reused` when an earlier claim had another target or body. One under way is waited for. The id stays that of the first claim. */
 export interface StockRequests {
-  claim(caller: StockCaller, request: StockRequest): Promise<RequestClaim>;
+  claim(caller: StockCaller, request: StockRequest): Promise<ClaimedKey>;
 }
 
 export interface OpenShipments {

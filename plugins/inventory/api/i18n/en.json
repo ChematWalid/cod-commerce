@@ -17,6 +17,7 @@
     "inventory-location-is-default": "This is the default location. Choose another default first.",
     "inventory-location-holds-rest": "This is the store's main location. It cannot be closed.",
     "inventory-location-holds-stock": "This location still holds stock. Move it to another location first.",
+    "inventory-too-many-locations": "This store has as many locations as it can have. Rename or reopen one you no longer use.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

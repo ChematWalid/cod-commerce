@@ -3,6 +3,7 @@ import { LocationAdminService } from '../../application/locations/location-admin
 import { LocationBook } from '../../application/locations/location-book.service';
 import type { LocationPorts } from '../../domain/ports/locations.port';
 import { StockActivityAdapter } from '../stock-activity.adapter';
+import { StockRequestKeyRepository } from '../stock-request-key.repository';
 import { VendureShelf } from '../vendure-shelf';
 import { StoreLocationsRepository } from './store-locations.repository';
 import { UnitsElsewhereRepository } from './units-elsewhere.repository';
@@ -18,9 +19,16 @@ export const LOCATION_PROVIDERS: Provider[] = [
       locations: StoreLocationsRepository,
       elsewhere: UnitsElsewhereRepository,
       levels: VendureShelf,
+      requests: StockRequestKeyRepository,
       activity: StockActivityAdapter,
-    ): LocationPorts => ({ locations, elsewhere, levels, activity }),
-    inject: [StoreLocationsRepository, UnitsElsewhereRepository, VendureShelf, StockActivityAdapter],
+    ): LocationPorts => ({ locations, elsewhere, levels, requests, activity }),
+    inject: [
+      StoreLocationsRepository,
+      UnitsElsewhereRepository,
+      VendureShelf,
+      StockRequestKeyRepository,
+      StockActivityAdapter,
+    ],
   },
   {
     provide: LocationAdminService,

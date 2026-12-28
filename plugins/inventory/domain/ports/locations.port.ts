@@ -1,6 +1,6 @@
 import type { ActivityAction } from '@cod/shared';
-import type { NewLocation, StockLocation } from '../locations/stock-location';
-import type { CountedShelf, StockCaller } from './stock-desk.port';
+import type { LocationState, StockLocation } from '../locations/stock-location';
+import type { CountedShelf, StockCaller, StockRequests } from './stock-desk.port';
 
 export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
 
@@ -15,8 +15,8 @@ export interface UnitsAt {
 export interface StoreLocations {
   ofStore(store: StoreScope): Promise<readonly StockLocation[]>;
   lock(store: StoreScope, mode: LocationLock): Promise<readonly StockLocation[]>;
-  insert(store: StoreScope, location: NewLocation): Promise<string>;
-  change(store: StoreScope, locationId: string, change: Partial<NewLocation>): Promise<void>;
+  insert(store: StoreScope, location: StockLocation): Promise<void>;
+  change(store: StoreScope, locationId: string, change: Partial<LocationState>): Promise<void>;
 }
 
 export interface UnitsElsewhere {
@@ -41,5 +41,6 @@ export interface LocationPorts {
   readonly locations: StoreLocations;
   readonly elsewhere: UnitsElsewhere;
   readonly levels: Pick<CountedShelf, 'levelsOf'>;
+  readonly requests: StockRequests;
   readonly activity: LocationActivityLog;
 }

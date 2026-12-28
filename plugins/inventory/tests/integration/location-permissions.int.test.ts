@@ -1,4 +1,4 @@
-import type { LocationView, PermissionKey } from '@cod/shared';
+import { type LocationView, PERMISSION_CATALOG, type PermissionKey } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -16,14 +16,7 @@ interface Route {
   readonly call: (locationId: string) => Promise<RestAnswer>;
 }
 
-const EVERY_KEY: readonly PermissionKey[] = [
-  'inventory.stock.view',
-  'inventory.stock.add',
-  'inventory.stock.adjust',
-  'inventory.stock.transfer',
-  'inventory.locations.view',
-  'inventory.locations.manage',
-];
+const EVERY_KEY: readonly PermissionKey[] = PERMISSION_CATALOG.map(({ key }) => key);
 const UNKNOWN_ID = '9007199254740881';
 const SHOP = { name: 'Shop', kind: 'shop', wilayaCode: '31', address: 'Rue 1', shipsFromHere: true };
 
