@@ -1,9 +1,24 @@
 import { InventoryPlugin } from '@cod/plugin-inventory';
 import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
+import { sweptKey } from '../isolation/carriers-sweep';
+import { INVENTORY_SWEEP } from '../isolation/inventory-operations';
 import { INVENTORY_TABLES } from '../isolation/tenant-tables';
 
 type Class = abstract new (...args: never[]) => object;
+
+const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const;
+
+const declaredRoutes = (): string[] =>
+  (Reflect.getMetadata('controllers', InventoryPlugin) as Class[]).flatMap((controller) => {
+    const handlers = controller.prototype as Record<string, object>;
+    return Object.getOwnPropertyNames(handlers).flatMap((name) => {
+      const handler = handlers[name] as object;
+      const path = Reflect.getMetadata('path', handler) as string | undefined;
+      if (name === 'constructor' || path === undefined) return [];
+      return [`${METHODS[Reflect.getMetadata('method', handler) as number] ?? '?'} ${path}`];
+    });
+  });
 
 describe('the inventory isolation sweep', () => {
   it('counts every table the inventory plugin registers', () => {
@@ -14,7 +29,14 @@ describe('the inventory isolation sweep', () => {
     expect([...INVENTORY_TABLES].sort()).toEqual(registered.sort());
   });
 
-  it('has no route to sweep yet', () => {
-    expect(Reflect.getMetadata('controllers', InventoryPlugin) ?? []).toEqual([]);
+  it('has one entry for every REST route the plugin declares', () => {
+    const declared = declaredRoutes();
+
+    expect(declared.length).toBeGreaterThan(0);
+    expect(INVENTORY_SWEEP.map(sweptKey).sort()).toEqual(declared.sort());
+  });
+
+  it('gives every route a foreign probe', () => {
+    expect(INVENTORY_SWEEP.filter(({ foreign }) => foreign.length === 0)).toEqual([]);
   });
 });

@@ -58,6 +58,7 @@ export interface MovementRecorderPorts {
   readonly items: StockItems;
   readonly journal: MovementJournal;
   readonly events: MovementEvents;
+  readonly signals: MovementEvents;
   readonly nextId: () => string;
   readonly now: () => Date;
 }

@@ -6,6 +6,13 @@
     "outDir": "dist",
     "customConditions": []
   },
-  "include": ["index.ts", "inventory.plugin.ts", "domain/**/*.ts", "application/**/*.ts", "infrastructure/**/*.ts"],
+  "include": [
+    "index.ts",
+    "inventory.plugin.ts",
+    "domain/**/*.ts",
+    "application/**/*.ts",
+    "infrastructure/**/*.ts",
+    "api/**/*.ts"
+  ],
   "exclude": ["dist", "node_modules", "tests", "*.config.ts"]
 }

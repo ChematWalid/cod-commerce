@@ -7,7 +7,7 @@ export class MovementRecorder {
   constructor(private readonly ports: MovementRecorderPorts) {}
 
   async record(scope: TenantScope, draft: MovementDraft): Promise<void> {
-    const { items, shelf, journal, events, nextId, now } = this.ports;
+    const { items, shelf, journal, events, signals, nextId, now } = this.ports;
     if (!journal.inTransaction(scope)) throw new StockTransactionRequiredError();
     assertMovementAllowed(draft);
     const variant = (await items.has(scope, draft.item)) ? await shelf.variantOf(scope, draft.item.variantId) : null;
@@ -18,6 +18,7 @@ export class MovementRecorder {
     const movement = { ...draft, id: nextId(), productId: variant.productId, recordedAt: now() };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
+    await signals.recorded(scope, movement);
   }
 
   private async changeCounts(scope: TenantScope, draft: MovementDraft): Promise<void> {

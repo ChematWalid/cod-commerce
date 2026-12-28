@@ -53,6 +53,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }
         return Promise.resolve();
       },
     },
+    signals: {
+      recorded: (_scope, movement) => {
+        writes.push(['signal', movement]);
+        return Promise.resolve();
+      },
+    },
     nextId: () => '99',
     now: () => NOW,
   });
@@ -60,7 +66,7 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }
 }
 
 describe('recording a stock movement', () => {
-  it('changes the shelf, then writes one journal row and one event of the same movement', async () => {
+  it('changes the shelf, then writes one journal row, one event and one signal of the same movement', async () => {
     const { recorder, writes } = recorderOver();
 
     await recorder.record(scope, received);
@@ -70,6 +76,7 @@ describe('recording a stock movement', () => {
       ['shelf', '42', 3],
       ['journal', movement],
       ['event', movement],
+      ['signal', movement],
     ]);
   });
 
@@ -82,6 +89,7 @@ describe('recording a stock movement', () => {
       ['damaged', '42', 3],
       ['journal', expect.anything()],
       ['event', expect.anything()],
+      ['signal', expect.anything()],
     ]);
   });
 
@@ -94,7 +102,7 @@ describe('recording a stock movement', () => {
 
     await recorder.record(scope, { ...received, ...change });
 
-    expect(writes.map((write) => (write as unknown[])[0])).toEqual(['journal', 'event']);
+    expect(writes.map((write) => (write as unknown[])[0])).toEqual(['journal', 'event', 'signal']);
   });
 
   it.each([

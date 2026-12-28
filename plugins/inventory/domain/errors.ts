@@ -1,4 +1,4 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
 import type { Movement } from './movement-types';
 
 export class MovementNotAllowedError extends DomainError {
@@ -10,7 +10,7 @@ export class MovementNotAllowedError extends DomainError {
 }
 
 export class DamagedBelowZeroError extends DomainError {
-  readonly code = 'inventory.damaged-below-zero';
+  readonly code = C.NOT_ENOUGH_DAMAGED;
 
   constructor(damaged: number, change: number) {
     super(`${String(damaged)} damaged units cannot change by ${String(change)}`);
@@ -18,7 +18,7 @@ export class DamagedBelowZeroError extends DomainError {
 }
 
 export class StockItemNotFoundError extends DomainError {
-  readonly code = 'inventory.item-not-found';
+  readonly code = C.ITEM_NOT_FOUND;
 
   constructor() {
     super('The variant has no inventory in this store');
@@ -30,5 +30,42 @@ export class StockTransactionRequiredError extends DomainError {
 
   constructor() {
     super('A stock movement is recorded inside the transaction that holds the stock lock');
+  }
+}
+
+export class InventoryInputInvalidError extends DomainError {
+  readonly code = C.INVALID_INPUT;
+
+  constructor() {
+    super('The request body is not valid');
+  }
+}
+
+export class NotEnoughOnShelfError extends DomainError {
+  readonly code = C.NOT_ENOUGH_ON_SHELF;
+
+  constructor() {
+    super('The shelf holds fewer units than are taken off');
+  }
+}
+
+export class StockConflictError extends DomainError {
+  readonly code = C.CONFLICT;
+
+  constructor() {
+    super('Another change of the same stock came first');
+  }
+}
+
+export interface PackedProduct {
+  readonly productId: string;
+  readonly name: string;
+}
+
+export class PackNotCountedError extends DomainError {
+  readonly code = C.PACK_NOT_COUNTED;
+
+  constructor(readonly products: readonly PackedProduct[]) {
+    super('A pack has no stock of its own');
   }
 }

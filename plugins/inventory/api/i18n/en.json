@@ -1,0 +1,10 @@
+{
+  "error": {
+    "inventory-invalid-input": "Some of the details are not valid.",
+    "inventory-item-not-found": "This product is not counted in this store.",
+    "inventory-pack-not-counted": "A pack has no stock of its own. Count the products in it.",
+    "inventory-not-enough-on-shelf": "There are not that many units on the shelf.",
+    "inventory-not-enough-damaged": "There are not that many damaged units.",
+    "inventory-conflict": "This stock is being changed by someone else. Try again."
+  }
+}
