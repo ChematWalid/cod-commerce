@@ -6,10 +6,22 @@ import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secret
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { TeamPlugin } from '@cod/plugin-team';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { type CarrierAccountDetails, CARRIER_ROUTES, type PermissionKey, toBusinessId } from '@cod/shared';
+import {
+  type CarrierAccountDetails,
+  CARRIER_ROUTES,
+  type PartitionedTableSchema,
+  type PermissionKey,
+  toBusinessId,
+} from '@cod/shared';
 import type { BusinessFixture, createPluginTestEnvironment, StoreFixture } from '@cod/testing';
 import { Inject, type INestApplication } from '@nestjs/common';
-import { PluginCommonModule, RequestContextService, TransactionalConnection, VendurePlugin } from '@vendure/core';
+import {
+  PluginCommonModule,
+  RequestContextService,
+  TransactionalConnection,
+  type VendureConfig,
+  VendurePlugin,
+} from '@vendure/core';
 import type { SimpleGraphQLClient } from '@vendure/testing';
 import { expect, vi } from 'vitest';
 import { orderIntakeTestEnvironment } from '../../../order-intake/tests/integration/order-intake-test-plugins';
@@ -37,8 +49,16 @@ class FakeCarrierPlugin {
   }
 }
 
+interface PluginsAfterCarriers {
+  readonly after: NonNullable<VendureConfig['plugins']>;
+  readonly partitionedSchemas: readonly PartitionedTableSchema[];
+}
+
 /** The server's whole chain for carriers: the tenant secrets, intake, order-ops, team and the plugin. */
-export function carriersTestEnvironment(snowflakeWorkerId: number): ReturnType<typeof createPluginTestEnvironment> {
+export function carriersTestEnvironment(
+  snowflakeWorkerId: number,
+  more: PluginsAfterCarriers = { after: [], partitionedSchemas: [] },
+): ReturnType<typeof createPluginTestEnvironment> {
   const environment = orderIntakeTestEnvironment(snowflakeWorkerId, `test-carriers-${String(snowflakeWorkerId)}`, {
     plugins: [
       RbacPlugin,
@@ -50,8 +70,9 @@ export function carriersTestEnvironment(snowflakeWorkerId: number): ReturnType<t
       TeamPlugin.init({ dashboardUrl: TEST_DASHBOARD_URL }),
       CarriersPlugin,
       FakeCarrierPlugin,
+      ...more.after,
     ],
-    partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ORDER_EVENT_SCHEMA],
+    partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ORDER_EVENT_SCHEMA, ...more.partitionedSchemas],
     clientIpHeader: TEST_CLIENT_IP_HEADER,
   });
   signInFromFreshAddresses(environment.adminClient);

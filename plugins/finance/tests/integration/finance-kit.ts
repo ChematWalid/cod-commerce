@@ -1,36 +1,49 @@
-import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
-import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
+import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin } from '@cod/plugin-inventory';
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import {
+  MemberContexts,
+  type MemberRef,
   RequestTenantScope,
-  TenancyPlugin,
   type TenantEntity,
   TenantRepositoryFactory,
   TenantTransaction,
 } from '@cod/plugin-tenancy';
-import { type PartitionedTableSchema, type TenantScope, toBusinessId } from '@cod/shared';
+import { type TenantScope, toBusinessId } from '@cod/shared';
 import {
-  createStoreTestEnvironment,
+  type BusinessFixture,
   createTwoBusinesses,
   PLUGIN_TEST_INITIAL_DATA,
   StoreKit,
-  type StoreTestOptions,
+  type TwoBusinesses,
 } from '@cod/testing';
-import { RequestContextService, TransactionalConnection } from '@vendure/core';
+import { type RequestContext, RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { ObjectType } from 'typeorm';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
+import { BOOT_TIMEOUT_MS, carriersTestEnvironment } from '../../../carriers/tests/integration/carriers-kit';
 import { FINANCE_KEYS, type FinanceKeys } from '../../domain/ports/keys.port';
 import { LEDGER, type Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import type { LedgerEntry } from '../../domain/wallets/ledger-types';
-import { FinancePlugin, WALLET_TRANSACTION_SCHEMA, WALLET_TRANSACTION_WALLET_FK_SQL } from '../../index';
+import {
+  CARRIER_CHARGE_GUARDS_SQL,
+  FinancePlugin,
+  WALLET_TRANSACTION_SCHEMA,
+  WALLET_TRANSACTION_WALLET_FK_SQL,
+} from '../../index';
 import { WalletEntity } from '../../infrastructure/wallets/wallet.entity';
 
-const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 const LOCK_WAIT_TIMEOUT_MS = 30_000;
 const SESSIONS_WAITING = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
 
 export const A = '7001';
 export const B = '7002';
+
+export interface CarrierFees {
+  readonly home: number | null;
+  readonly desk: number | null;
+  readonly isDeleted: boolean;
+}
 
 export interface HeldTransaction<T> {
   readonly result: T;
@@ -38,27 +51,18 @@ export interface HeldTransaction<T> {
   readonly rollBack: () => Promise<void>;
 }
 
-export interface RbacUnderTest {
-  readonly plugin: StoreTestOptions['plugins'][number];
-  readonly activityLog: PartitionedTableSchema;
-}
-
-export function financeKit(snowflakeWorkerId: number, rbac?: RbacUnderTest) {
-  const { server, adminClient } = createStoreTestEnvironment({
-    plugins: [
-      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
-      TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
-      PlatformPartitionsPlugin,
-      ...(rbac === undefined ? [] : [rbac.plugin]),
-      FinancePlugin,
-    ],
-    partitionedSchemas: [WALLET_TRANSACTION_SCHEMA, ...(rbac === undefined ? [] : [rbac.activityLog])],
-    partitionMaintenance: PartitionMaintenanceService,
+export function financeKit(snowflakeWorkerId: number) {
+  const { server, adminClient } = carriersTestEnvironment(snowflakeWorkerId, {
+    after: [ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
+    partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
   });
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
-    await server.app.get(TransactionalConnection).rawConnection.query(WALLET_TRANSACTION_WALLET_FK_SQL);
-  });
+    const { rawConnection } = server.app.get(TransactionalConnection);
+    for (const statement of [WALLET_TRANSACTION_WALLET_FK_SQL, ...CARRIER_CHARGE_GUARDS_SQL]) {
+      await rawConnection.query(statement);
+    }
+  }, BOOT_TIMEOUT_MS);
   afterAll(async () => {
     await server.destroy();
   });
@@ -75,13 +79,36 @@ export function financeKit(snowflakeWorkerId: number, rbac?: RbacUnderTest) {
   const sql = <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
     server.app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
 
+  const owners = new Map<string, MemberRef>();
+  const ownerOf = async ({ businessId, owner, stores }: BusinessFixture): Promise<MemberRef> => {
+    const [row] = await sql<{ userId: string; channelId: string }>(
+      `SELECT administrator."userId"::text AS "userId", store."channelId"::text AS "channelId"
+         FROM administrator, store WHERE administrator."emailAddress" = $1 AND store.id = $2`,
+      [owner.email, stores[0].id],
+    );
+    if (row === undefined) throw new Error(`business ${businessId} has no owner`);
+    return { businessId: toBusinessId(businessId), ...row };
+  };
+  const actingAsOwners = async (): Promise<TwoBusinesses> => {
+    const businesses = await twoBusinesses();
+    for (const business of [businesses.a, businesses.b]) owners.set(business.businessId, await ownerOf(business));
+    return businesses;
+  };
+  const contextIn = async (businessId: string): Promise<RequestContext> => {
+    const owner = owners.get(businessId);
+    if (owner === undefined) return server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await server.app.get(MemberContexts).of(owner);
+    if (ctx === undefined) throw new Error(`the owner of business ${businessId} may not act in it`);
+    return ctx;
+  };
+
   const scopeOf = async (businessId: string): Promise<TenantScope> => {
-    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await contextIn(businessId);
     return new RequestTenantScope(ctx, toBusinessId(businessId));
   };
 
   const inTransaction = async <T>(businessId: string, work: (tx: TenantScope) => Promise<T>): Promise<T> => {
-    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await contextIn(businessId);
     const scope = { businessId: toBusinessId(businessId) };
     return server.app
       .get(TenantTransaction)
@@ -107,9 +134,23 @@ export function financeKit(snowflakeWorkerId: number, rbac?: RbacUnderTest) {
       }),
     );
 
+  const makeCarrier = async (businessId: string, account: Partial<CarrierFees> = {}): Promise<string> => {
+    const id = newId();
+    const { home = null, desk = null, isDeleted = false } = account;
+    await sql(
+      `INSERT INTO carrier_account ("businessId", id, system, name, status, "autoValidate", "writeOpeningNote",
+           "openingAllowed", "returnFeeHome", "returnFeeDesk", config, "webhookKey", "createdAt", "updatedAt", "deletedAt")
+         VALUES ($1, $2, 'fake', 'Courier', 'active', false, false, true, $3, $4, '{}', $5, now(), now(), $6)`,
+      [businessId, id, home, desk, `finance-${id}`, isDeleted ? new Date() : null],
+    );
+    return id;
+  };
+
   return {
     app,
+    makeCarrier,
     twoBusinesses,
+    actingAsOwners,
     storeKit,
     newId,
     wallets,

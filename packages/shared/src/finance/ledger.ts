@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { commaListOf } from '../text/comma-list';
 import type { WalletCurrency } from './currencies';
-import { LEDGER_CURSOR_MAX_LENGTH, LEDGER_FILTER_MAX_VALUES, LEDGER_PAGE_MAX, LEDGER_PAGE_SIZE } from './limits';
+import { pageFields } from './fields';
+import { LEDGER_FILTER_MAX_VALUES } from './limits';
 
 export const LEDGER_TYPES = [
   'stock-purchase',
@@ -33,8 +34,7 @@ export const ledgerQuerySchema = z
     direction: z.enum(LEDGER_DIRECTIONS).optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
-    cursor: z.string().max(LEDGER_CURSOR_MAX_LENGTH).optional(),
-    limit: z.coerce.number().int().min(1).max(LEDGER_PAGE_MAX).default(LEDGER_PAGE_SIZE),
+    ...pageFields,
   })
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 

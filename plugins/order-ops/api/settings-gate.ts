@@ -28,7 +28,7 @@ export class SettingsGate {
    * Runs `work` in a tenant transaction its stores and activity row join (D66). The settings are one set per business,
    * so the caller must hold `store.settings.edit` on every live store of it, not only the active one (D4120).
    *
-   * @throws ForbiddenError when a live store of the business does not hold `store.settings.edit`.
+   * @throws ForbiddenError when a live store of the business does not hold `store.settings.edit`, or it has no live store.
    */
   async write<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
     const held = await this.permissions.heldOf(ctx, [ORDER_OPS_PERMISSIONS.settingsEdit]);

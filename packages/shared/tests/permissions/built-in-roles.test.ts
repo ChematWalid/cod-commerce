@@ -14,7 +14,7 @@ const role = (key: string) => {
   return found;
 };
 const OWNER_ONLY_MONEY_KEYS = [
-  'finance.collections.record',
+  'finance.carrier-charges.pay',
   'finance.collections.undo',
   'finance.carrier-balance.correct',
   'finance.entries.record',
@@ -28,6 +28,7 @@ const OWNER_ONLY_MONEY_KEYS = [
 ];
 const MANAGER_EXCLUDES = [
   ...OWNER_ONLY_MONEY_KEYS,
+  'finance.collections.record',
   'orders.delete',
   'orders.comments.delete',
   'catalog.products.delete',
@@ -65,7 +66,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([119, 90, 23, 15, 20, 3, 23]);
+    expect(sizes).toEqual([120, 90, 23, 15, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -76,7 +77,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 29 excluded keys', () => {
+  it('gives the manager everything except the 30 excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());
@@ -112,7 +113,15 @@ describe('built-in roles', () => {
     }
   });
 
-  it('leaves every key that moves money or corrects a figure to the owner', () => {
+  it('lets the accountant record what delivery companies pay, but not the manager', () => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('finance.collections.record')).map(
+      (r) => r.key,
+    );
+
+    expect(holders).toEqual(['owner', 'accountant']);
+  });
+
+  it('leaves every other key that moves money or corrects a figure to the owner', () => {
     for (const key of OWNER_ONLY_MONEY_KEYS) {
       const holders = BUILT_IN_ROLES.filter((r) => r.permissions.some((held) => held === key)).map((r) => r.key);
       expect(holders, key).toEqual(['owner']);

@@ -1,13 +1,18 @@
 import { FINANCE_ERROR_CODES as C, type TenantScope } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { OperationRequest } from '../../application/once';
 import { RecordMovementService } from '../../application/wallets/record-movement.service';
 import { SetBalanceService } from '../../application/wallets/set-balance.service';
 import { WalletAdminService } from '../../application/wallets/wallet-admin.service';
-import { A, financeKit, heldTransaction, untilWaiting } from './finance-kit';
+import { financeKit, heldTransaction, untilWaiting } from './finance-kit';
 
 const kit = financeKit(941);
 const { app, wallets, ledger, sql, scopeOf, inTransaction, makeWallet, post, newId } = kit;
+let business: string;
+
+beforeAll(async () => {
+  business = (await kit.actingAsOwners()).a.businessId;
+});
 
 const requestOf = (key = newId()): OperationRequest => ({ key, bodyHash: 'body' });
 const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined });
@@ -19,7 +24,7 @@ const setTo = (walletId: string, actual: number) => (tx: TenantScope) =>
   app().get(SetBalanceService).set(callerOf(tx), { walletId, actual, note: 'counted' }, requestOf());
 const archive = (walletId: string) => (tx: TenantScope) =>
   app().get(WalletAdminService).change(callerOf(tx), walletId, { archived: true }, requestOf());
-const balanceOf = async (walletId: string) => (await ledger().balances(await scopeOf(A))).get(walletId)?.balance;
+const balanceOf = async (walletId: string) => (await ledger().balances(await scopeOf(business))).get(walletId)?.balance;
 const entriesOf = (walletId: string) =>
   sql<{ id: string }>('SELECT id::text FROM wallet_transaction WHERE "walletId" = $1', [walletId]);
 const isArchived = async (walletId: string): Promise<boolean> => {
@@ -29,10 +34,10 @@ const isArchived = async (walletId: string): Promise<boolean> => {
 
 describe('two requests at once', () => {
   it('two counts of one wallet end at the last amount, not at the sum of their corrections', async () => {
-    const walletId = await makeWallet(A);
-    await post(A, walletId, { amount: 9_500 });
-    const first = await heldTransaction(kit, A, setTo(walletId, 12_000));
-    const second = inTransaction(A, setTo(walletId, 8_000));
+    const walletId = await makeWallet(business);
+    await post(business, walletId, { amount: 9_500 });
+    const first = await heldTransaction(kit, business, setTo(walletId, 12_000));
+    const second = inTransaction(business, setTo(walletId, 8_000));
     await untilWaiting(kit);
     await first.commit();
     await second;
@@ -41,9 +46,9 @@ describe('two requests at once', () => {
   });
 
   it('one idempotency key writes one entry and answers its id to both', async () => {
-    const [walletId, request] = [await makeWallet(A), requestOf()];
-    const first = await heldTransaction(kit, A, spendIn(walletId, request));
-    const second = inTransaction(A, spendIn(walletId, request));
+    const [walletId, request] = [await makeWallet(business), requestOf()];
+    const first = await heldTransaction(kit, business, spendIn(walletId, request));
+    const second = inTransaction(business, spendIn(walletId, request));
     await untilWaiting(kit);
     await first.commit();
 
@@ -52,9 +57,9 @@ describe('two requests at once', () => {
   });
 
   it('the waiting one writes the entry when the first rolls back', async () => {
-    const [walletId, request] = [await makeWallet(A), requestOf()];
-    const first = await heldTransaction(kit, A, spendIn(walletId, request));
-    const second = inTransaction(A, spendIn(walletId, request));
+    const [walletId, request] = [await makeWallet(business), requestOf()];
+    const first = await heldTransaction(kit, business, spendIn(walletId, request));
+    const second = inTransaction(business, spendIn(walletId, request));
     await untilWaiting(kit);
     await first.rollBack();
 
@@ -67,9 +72,11 @@ describe('two requests at once', () => {
 
 describe('archiving a wallet at the same time as', () => {
   it('a post that comes second: it waits, then is refused, and no entry lands on the archived wallet', async () => {
-    const walletId = await makeWallet(A);
-    const archiving = await heldTransaction(kit, A, archive(walletId));
-    const refused = expect(inTransaction(A, spendIn(walletId))).rejects.toMatchObject({ code: C.WALLET_ARCHIVED });
+    const walletId = await makeWallet(business);
+    const archiving = await heldTransaction(kit, business, archive(walletId));
+    const refused = expect(inTransaction(business, spendIn(walletId))).rejects.toMatchObject({
+      code: C.WALLET_ARCHIVED,
+    });
     await untilWaiting(kit);
     await archiving.commit();
 
@@ -78,9 +85,11 @@ describe('archiving a wallet at the same time as', () => {
   });
 
   it('a post that comes first: the archive waits, then finds the wallet is not empty', async () => {
-    const walletId = await makeWallet(A);
-    const posting = await heldTransaction(kit, A, spendIn(walletId));
-    const refused = expect(inTransaction(A, archive(walletId))).rejects.toMatchObject({ code: C.WALLET_NOT_EMPTY });
+    const walletId = await makeWallet(business);
+    const posting = await heldTransaction(kit, business, spendIn(walletId));
+    const refused = expect(inTransaction(business, archive(walletId))).rejects.toMatchObject({
+      code: C.WALLET_NOT_EMPTY,
+    });
     await untilWaiting(kit);
     await posting.commit();
 
@@ -89,9 +98,9 @@ describe('archiving a wallet at the same time as', () => {
   });
 
   it('a new use of the wallet: it waits, then finds the wallet archived', async () => {
-    const walletId = await makeWallet(A);
-    const archiving = await heldTransaction(kit, A, archive(walletId));
-    const using = inTransaction(A, (tx) => wallets().lock(tx, [walletId], 'share'));
+    const walletId = await makeWallet(business);
+    const archiving = await heldTransaction(kit, business, archive(walletId));
+    const using = inTransaction(business, (tx) => wallets().lock(tx, [walletId], 'share'));
     await untilWaiting(kit);
     await archiving.commit();
 

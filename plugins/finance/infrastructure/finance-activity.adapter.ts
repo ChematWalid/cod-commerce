@@ -32,6 +32,26 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
   'wallet-created': { action: A.WALLET_CREATED, entityType: T.WALLET, summary: 'Wallet created' },
   'wallet-renamed': { action: A.WALLET_RENAMED, entityType: T.WALLET, summary: 'Wallet renamed' },
   'wallet-archived': { action: A.WALLET_ARCHIVED, entityType: T.WALLET, summary: 'Wallet archived' },
+  'charge-paid': {
+    action: A.CARRIER_CHARGE_PAID,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Delivery company charges paid',
+  },
+  'charge-corrected': {
+    action: A.CARRIER_CHARGE_CORRECTED,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Billed return fee corrected',
+  },
+  'charge-payment-undone': {
+    action: A.CARRIER_CHARGE_PAYMENT_UNDONE,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Payment of delivery company charges undone',
+  },
+  'return-fee-changed': {
+    action: A.RETURN_FEE_CHANGED,
+    entityType: T.FINANCE_SETTINGS,
+    summary: 'Default return fee changed',
+  },
   'wallet-restored': { action: A.WALLET_RESTORED, entityType: T.WALLET, summary: 'Wallet brought back' },
 };
 

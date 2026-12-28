@@ -1,0 +1,17 @@
+export const MOVEMENT = {
+  movementId: '61',
+  storeId: '5',
+  itemType: 'variant',
+  itemId: '42',
+  itemName: 'Kaftan',
+  productId: '9',
+  bucket: 'shelf',
+  direction: 'in',
+  quantity: 10,
+  unitCost: 400,
+  reason: 'received',
+  codOrderId: null,
+  parcelId: null,
+  returnId: null,
+  recordedAt: '2026-12-28T00:30:00+01:00',
+} as const;
