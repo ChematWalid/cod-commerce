@@ -20,6 +20,7 @@ export function trackingClauses(alias: string, filter: CodOrderTrackingFilter): 
   const { late, payout, carrierAccountIds, dispatchedFrom, dispatchedBefore } = filter;
   const clauses: (Clause | false)[] = [
     [`${alias}."dispatchedAt" IS NOT NULL`],
+    [`${alias}."trackingStatus" IS NOT NULL`],
     ...filter.statusSets.map((statuses, index) => statusClause(alias, statuses, index)),
     late === true && [`${alias}."lateSince" IS NOT NULL`],
     payout !== undefined && payoutClause(alias, payout),
