@@ -1,4 +1,5 @@
-import type { Provider } from '@nestjs/common';
+import { RETURNED_STOCK_REGISTRAR, type ReturnedStockRegistrar } from '@cod/plugin-returns';
+import { Inject, Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { ApplyReturnService } from '../application/apply-return.service';
 import { GoodsSettlement } from '../application/goods-settlement.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
@@ -6,15 +7,28 @@ import { OrderStockSync } from '../application/order-stock-sync.service';
 import { ReverseReturnService } from '../application/reverse-return.service';
 import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
-import { InventoryEventKeyRepository } from './inventory-event-key.repository';
 import { InventoryItemRepository } from './inventory-item.repository';
 import { OrderStockLocksAdapter } from './order-stock-locks.adapter';
-import { ReturnEventsConsumer } from './return-events.consumer';
 import { VendureShelf } from './vendure-shelf';
+
+@Injectable()
+export class ReturnedStockRegistration implements OnModuleInit {
+  constructor(
+    private readonly returns: ApplyReturnService,
+    private readonly reversals: ReverseReturnService,
+    @Inject(RETURNED_STOCK_REGISTRAR) private readonly registrar: ReturnedStockRegistrar,
+  ) {}
+
+  onModuleInit(): void {
+    this.registrar.register({
+      processed: (tx, goods) => this.returns.apply(tx, goods),
+      reversed: (tx, goods) => this.reversals.apply(tx, goods),
+    });
+  }
+}
 
 type ReturnDependencies = [
   OrderStockSync,
-  InventoryEventKeyRepository,
   OrderStockLocksAdapter,
   GoodsBookRepository,
   GoodsBackRepository,
@@ -26,7 +40,6 @@ type ReturnDependencies = [
 
 const RETURN_DEPENDENCIES = [
   OrderStockSync,
-  InventoryEventKeyRepository,
   OrderStockLocksAdapter,
   GoodsBookRepository,
   GoodsBackRepository,
@@ -38,18 +51,17 @@ const RETURN_DEPENDENCIES = [
 
 export const RETURN_STOCK_PROVIDERS: Provider[] = [
   GoodsBackRepository,
-  InventoryEventKeyRepository,
-  ReturnEventsConsumer,
   {
     provide: ApplyReturnService,
-    useFactory: (...[orders, keys, locks, goods, back, items, shelf, movements, settlement]: ReturnDependencies) =>
-      new ApplyReturnService({ orders, keys, locks, goods, back, items, shelf, movements, settlement }),
+    useFactory: (...[orders, locks, goods, back, items, shelf, movements, settlement]: ReturnDependencies) =>
+      new ApplyReturnService({ orders, locks, goods, back, items, shelf, movements, settlement }),
     inject: RETURN_DEPENDENCIES,
   },
   {
     provide: ReverseReturnService,
-    useFactory: (...[orders, keys, locks, goods, back, items, shelf, movements]: ReturnDependencies) =>
-      new ReverseReturnService({ orders, keys, locks, goods, back, items, shelf, movements }),
+    useFactory: (...[orders, locks, goods, back, items, shelf, movements]: ReturnDependencies) =>
+      new ReverseReturnService({ orders, locks, goods, back, items, shelf, movements }),
     inject: RETURN_DEPENDENCIES,
   },
+  ReturnedStockRegistration,
 ];

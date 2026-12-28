@@ -108,7 +108,7 @@ describe('offer and code uses on cancel and restore', () => {
     expect(await offerUsesOf(a.offerId)).toBe(Number(before) + 1);
   });
 
-  it("gives the uses back on Vendure's own transitionOrderToState cancel too", async () => {
+  it("gives the uses back when Vendure's own service cancels the order as the superadmin too", async () => {
     // Arrange
     const before = await usesOf(a);
     const order = await placeFor(a, '0555710005');

@@ -89,6 +89,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     events: {
       reversed: vi.fn(() => Promise.resolve()),
     },
+    stock: { reversed: vi.fn(() => Promise.resolve()) },
     signals: { conflicted: () => Promise.resolve(), reversed: () => Promise.resolve() },
     now: () => NOW,
   };
@@ -96,7 +97,16 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
   const service = new CorrectedReturnsService(ports as never, settlement);
   const opening = new OpenReturnService(ports as never, settlement);
   const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
-  return { service, opening, records, states, locked, told, reversed: ports.events.reversed };
+  return {
+    service,
+    opening,
+    records,
+    states,
+    locked,
+    told,
+    reversed: ports.events.reversed,
+    stock: ports.stock.reversed,
+  };
 }
 
 export const correction = (codOrderId: string, to: CorrectedParcelEnd, reverseReturnIds: readonly string[] = []) => ({

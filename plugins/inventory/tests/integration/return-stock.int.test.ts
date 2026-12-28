@@ -1,4 +1,3 @@
-import { ORDER_NOT_FOUND_CODE, RETURN_KINDS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -31,9 +30,6 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     const away = await kit.atCarrier();
     const returnId = await kit.cameBack(order, 4, { arrived: 3, damaged: 1 });
 
-    await kit.hearReturns(order);
-    await kit.hearReturns(order);
-
     expect((await kit.historyOf(order)).slice(1)).toEqual([
       { reason: 'return_restocked', direction: 'in', quantity: 2, unitCost: 900, parcelId },
       { reason: 'return_damaged', direction: 'in', quantity: 1, unitCost: 900, parcelId },
@@ -53,9 +49,7 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.hear(parcelId, 'delivered');
 
     const first = await kit.cameBack(order, 2, { arrived: 1 });
-    await kit.hearReturns(order);
     const second = await kit.cameBack(order, 2, { arrived: 1, damaged: 1 });
-    await kit.hearReturns(order);
 
     expect(await kit.goodsBackOf(order)).toEqual([back(first, 1, 0, 1), back(second, 0, 1, 1)]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 2, allocated: 0 });
@@ -74,8 +68,6 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.hear(exchangeParcelId, 'delivered');
     await kit.process(original.order, returnId, { arrived: 1 });
 
-    await kit.hearReturns(original.order);
-
     expect(await kit.goodsBackOf(original.order)).toEqual([back(returnId, 1)]);
     expect(await kit.goodsBackOf(exchange)).toEqual([]);
     expect((await kit.historyOf(original.order)).at(-1)).toMatchObject({
@@ -90,13 +82,11 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.expectBooksToAgree(chosen.variantId);
   });
 
-  it.each(RETURN_KINDS)('part of a line comes back with a parcel, whatever the kind of return: %s', async (kind) => {
-    const { variantId } = await kit.counted(`Part of a line, ${kind}`);
+  it('part of a line comes back, and the rest stays with the buyer', async () => {
+    const { variantId } = await kit.counted('Part of a line');
     const { order, parcelId } = await kit.sentAndHeard(variantId, 3);
     await kit.hear(parcelId, 'delivered');
     const returnId = await kit.cameBack(order, 1, { arrived: 1 });
-
-    for (const told of await kit.toldOf(order)) await kit.tell({ ...told, kind, parcelId });
 
     expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 1]]);
     expect(await kit.goodsBackOf(order)).toEqual([back(returnId, 1)]);
@@ -111,21 +101,18 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
     const away = await kit.atCarrier();
     const returnId = await kit.cameBack(order, 2, { arrived: 1 });
 
-    await kit.hearReturns(order);
-
     expect(await kit.goodsBackOf(order)).toEqual([back(returnId, 1, 0, 1)]);
     expect((await kit.historyOf(order)).at(-1)).toMatchObject({ reason: 'return_missing', parcelId: null });
     expect(await kit.atCarrier()).toBe(away);
     await kit.expectBooksToAgree(variantId);
   });
 
-  it('a return heard before its dispatch still finds the goods that left, at their price', async () => {
+  it('a return processed before its dispatch is heard still finds the goods that left, at their price', async () => {
     const { variantId } = await kit.counted('Heard first');
     const { order, parcelId } = await kit.sent(variantId, 2);
     await kit.hear(parcelId, 'returned');
     const returnId = await kit.cameBack(order, 2, { arrived: 2 });
 
-    await kit.hearReturns(order);
     await kit.consume(order);
 
     expect(await kit.historyOf(order)).toEqual([
@@ -148,7 +135,6 @@ describe('a fulfilment whose goods are still in the truck', { timeout: TEST_TIME
     const whileAway = await kit.levelOf(variantId);
     await kit.hear(parcelId, 'returned');
     await kit.cameBack(order, 2, { arrived: 2 });
-    await kit.hearReturns(order);
 
     expect(whileAway).toEqual({ onHand: 3, allocated: 0 });
     expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 2]]);
@@ -163,7 +149,6 @@ describe('a fulfilment cancelled after its goods arrived', { timeout: TEST_TIMEO
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     await kit.hear(parcelId, 'returned');
     await kit.cameBack(order, 2, { arrived: 2, damaged: 1 });
-    await kit.hearReturns(order);
     const stockNow = async () => ({
       level: await kit.levelOf(variantId),
       damaged: await kit.damagedOf(variantId),
@@ -194,8 +179,6 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
     const before = await kit.levelOf(variantId);
     const returnId = await returned(order, parcelId);
 
-    await kit.hearReturns(order);
-
     expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), ...unmoved }]);
     expect([await kit.levelOf(variantId), await kit.damagedOf(variantId)]).toEqual([before, undefined]);
     expect([await kit.historyOf(order), await stock.eventsOf(variantId)]).toEqual([[], []]);
@@ -208,8 +191,6 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
     const before = await kit.levelOf(variantId);
     const returnId = await returned(order, parcelId);
 
-    await kit.hearReturns(order);
-
     expect(await kit.goodsBackOf(order)).toEqual([{ ...back(returnId, 1, 1), ...unmoved }]);
     expect([await kit.levelOf(variantId), await kit.damagedOf(variantId)]).toEqual([before, 0]);
     expect(await kit.returnMovesOf(order)).toEqual([]);
@@ -220,8 +201,6 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     await stock.counted({ variantId, quantity: 5, price: 900 });
     await returned(order, parcelId);
-
-    await kit.hearReturns(order);
 
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 6, allocated: 0 });
     expect(await kit.damagedOf(variantId)).toBe(1);
@@ -244,18 +223,21 @@ describe('returns of two businesses', { timeout: TEST_TIMEOUT_MS }, () => {
     return { rows, level: await kit.levelOf(orders.variantOf(kit.storeOf(kit.b()))) };
   };
 
-  it("a return of business A changes A's stock only, and nothing when B is told of it", async () => {
+  it("a return of business A changes A's stock only, and nothing when B asks to process it", async () => {
     const { variantId } = await kit.counted('Returned to business A');
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     await kit.hear(parcelId, 'returned');
-    await kit.cameBack(order, 2, { arrived: 2 });
+    const returnId = await kit.opened(order, 2);
     const before = await stockOfB();
 
-    await expect(kit.hearReturns(order, kit.b())).rejects.toMatchObject({ code: ORDER_NOT_FOUND_CODE });
-    const untold = await kit.levelOf(variantId);
-    await kit.hearReturns(order);
+    await stock.asOwnerOf(kit.b());
+    const foreign = await kit.askToProcess(order, returnId, { arrived: 2 });
+    const untouched = await kit.levelOf(variantId);
+    await stock.asOwnerOf(kit.a());
+    await kit.process(order, returnId, { arrived: 2 });
 
-    expect([untold.onHand, (await kit.levelOf(variantId)).onHand]).toEqual([3, 5]);
+    expect(foreign.status).toBe(404);
+    expect([untouched.onHand, (await kit.levelOf(variantId)).onHand]).toEqual([3, 5]);
     expect(await stockOfB()).toEqual(before);
   });
 });

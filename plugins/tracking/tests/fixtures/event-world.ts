@@ -141,7 +141,7 @@ export function eventWorld(known: Known = {}) {
   const orders = {
     ...{ copy, finish, takeBackEnd, reopen },
     statusOf: () => Promise.resolve(known.status ?? 'Shipped'),
-    lock: () => {
+    lockWithOriginals: () => {
       locks.push('order');
       return Promise.resolve();
     },

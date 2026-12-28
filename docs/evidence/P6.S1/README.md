@@ -14,7 +14,7 @@ Set by SQL, because a run can't wait for it:
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-20ddc34b`, last image-relevant commit `20ddc34bd35da2c128aae1b3ce5c9f62b8c342aa`.
+- Image tagged `cod-platform:evidence-11941d08`, last image-relevant commit `11941d0848b1e966c01441a405a13ca9baaa65bf`.
 
 ## Screens
 
