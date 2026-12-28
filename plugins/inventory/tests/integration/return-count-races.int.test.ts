@@ -2,6 +2,7 @@ import { CarrierEventsService } from '@cod/plugin-tracking';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchStockKit } from '../../../order-ops/tests/integration/dispatch-stock-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
@@ -13,6 +14,7 @@ const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
 const stock = stockApiKit(dispatching);
+const { orderOfOneUnitOf } = dispatchStockKit(suite, orders, goods.port);
 
 const LOCK_STOCK_SQL = 'SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE';
 const LOCK_ORDER_SQL = 'SELECT id FROM "order" WHERE id = $1 FOR UPDATE';
@@ -153,5 +155,38 @@ describe("an exchange's return undone as the carrier reports both parcels", { ti
     expect(outcomesOf(handled)).toEqual(['done', 'done']);
     expect((await kit.levelOf(variantId)).onHand).toBe(3);
     await kit.expectBooksToAgree(variantId);
+  });
+});
+
+describe('two returns of different products undone by one correction', { timeout: TEST_TIMEOUT_MS }, () => {
+  it.each([
+    ['the dispatch', ['dispatch', 'undo'], '0550000803'],
+    ['the correction', ['undo', 'dispatch'], '0550000804'],
+  ] as const)('and a dispatch of both products finish without a deadlock, %s first', async (first, turns, phone) => {
+    const lower = await kit.counted(`Sent first, both undone, ${first}`);
+    const higher = await kit.counted(`Chosen instead, both undone, ${first}`);
+    const original = await kit.sentAndHeard(lower.variantId, 2);
+    await kit.hear(original.parcelId, 'delivered');
+    const exchange = await kit.ordered(higher.variantId, 1);
+    const ofOriginal = await kit.plannedFor(original.order, exchange, 2);
+    await kit.hear(await kit.handed(exchange), 'delivered', { source: 'staff', actorId: 1 });
+    await kit.process(original.order, ofOriginal, { arrived: 2 });
+    const ofExchange = await kit.cameBack(exchange, 1, { arrived: 1 });
+    const ofBoth = await orderOfOneUnitOf([lower.variantId, higher.variantId], phone);
+    const sides = {
+      undo: (): Promise<unknown> =>
+        kit.correctEnd(exchange, 'on_the_way', { reverseReturnIds: [ofExchange, ofOriginal] }),
+      dispatch: (): Promise<unknown> => kit.port.opened(kit.a(), ofBoth),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_STOCK_SQL,
+      lower.variantId,
+      turns.map((turn) => sides[turn]),
+    );
+
+    expect(outcomesOf(handled)).toEqual(['done', 'done']);
+    expect((await kit.levelOf(lower.variantId)).onHand).toBe(2);
+    expect((await kit.levelOf(higher.variantId)).onHand).toBe(3);
   });
 });

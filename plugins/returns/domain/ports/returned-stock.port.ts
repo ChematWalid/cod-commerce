@@ -1,6 +1,6 @@
 import type { ReturnLine, TenantScope } from '@cod/shared';
 
-interface StockedReturn {
+export interface StockedReturn {
   readonly returnId: string;
   readonly codOrderId: string;
   readonly storeId: string;
@@ -20,6 +20,12 @@ export interface UndoneGoods extends StockedReturn {
 export interface ReturnedStock {
   processed(tx: TenantScope, goods: ArrivedGoods): Promise<void>;
   reversed(tx: TenantScope, goods: readonly UndoneGoods[]): Promise<void>;
+}
+
+export type StockMove = keyof ReturnedStock;
+
+export interface ReturnedStockSignals {
+  stockFailed(tx: TenantScope, move: StockMove, goods: readonly StockedReturn[], error: unknown): void;
 }
 
 /** Where inventory says how the stock follows a return. */

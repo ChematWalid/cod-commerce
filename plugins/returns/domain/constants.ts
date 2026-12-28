@@ -25,6 +25,7 @@ export const RETURNS_METRICS = {
   opened: 'returns_opened_total',
   conflicts: 'returns_exchange_conflicts_total',
   reversed: 'returns_reversed_total',
+  stockFailures: 'return_stock_failures_total',
   processDuration: 'return_process_duration_seconds',
 } as const;
 export const RETURNS_SPANS = { process: 'returns.process', exchange: 'returns.exchange' } as const;

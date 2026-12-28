@@ -39,6 +39,7 @@ Rules that hold for every procedure:
 | `ParcelTakeoverFaulted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
 | `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
+| `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -460,6 +461,7 @@ malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
 |---|---|---|
 | `ReturnOpenFailing` (notify) | More than 2 returns could not be opened because of a fault in an hour (`returns_opened_total{outcome="failed"}`). | `returns.open.failed` names the order, the kind and the error class. The consumer retries; a return opened by hand is asked for again once fixed. |
 | `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE; moving the stock is part of the request, so a fault of `plugins/inventory` shows here too. Nothing was written and no unit moved: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ReturnStockFailing` (notify) | The stock of a return could not move: `move` is `processed` (a return being processed) or `reversed` (one undone by a parcel's correction). One is enough, since the same return may never go through. Lock conflicts don't count: the member is told to try again. | `returns.stock.failed` names the return, its order, the error class and the SQLSTATE. The whole request was rolled back: the return, the parcel's end and the shelf are as before. Fix the cause (`plugins/inventory`, the database, the last deploy), then have staff ask again. Never adjust the shelf by hand instead. |
 | `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
 
 ## Stock

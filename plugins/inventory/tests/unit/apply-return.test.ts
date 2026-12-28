@@ -170,6 +170,18 @@ describe('stock taking back a processed return', () => {
     ]);
   });
 
+  it("takes a product that is on none of the order's lines, as one sold inside a pack", async () => {
+    const world = new ReturnWorld();
+    world.items.add('43');
+    world.counted.add('43');
+
+    await world.arrived('80', lineOf({ variantId: '43', damagedQty: 0, missingQty: 0 }));
+
+    expect(world.told()).toEqual([['return_restocked', 'in', 2]]);
+    expect(world.journal[0]?.item).toEqual({ storeId: '5', variantId: '43', name: 'SKU-43', sku: 'SKU-43' });
+    expect(world.back).toMatchObject([{ variantId: '43', restockedQty: 2, shelfMoved: 2 }]);
+  });
+
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
     const goods = { variantId: '42', fulfilmentId: '31', units: 2, isCounted: true, unitCost: 900 };
