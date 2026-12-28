@@ -805,7 +805,7 @@ msgstr "You changed store in another tab. Reload the page."
 
 #. js-lingui-explicit-id
 msgid "inventory.error-upload-refused"
-msgstr "The file could not be sent. Try again."
+msgstr "The file could not be sent. Check your internet and try again. If it happens again, contact support."
 
 #. js-lingui-explicit-id
 msgid "inventory.error-too-many"

@@ -81,6 +81,15 @@ describe('adjusting stock', () => {
     expect(withReason(form, 'correction').direction).toBe('out');
   });
 
+  it.each(['damaged', 'theft_or_loss', 'promotion_or_gift'] as const)(
+    'turns to taking units off when the reason becomes %s, so a loss is never added',
+    (reason) => {
+      const form = withReason({ ...FIRST_ADJUST_FORM, units: '5' }, reason);
+
+      expect(adjustBodyOf(form)).toMatchObject({ reason, delta: -5 });
+    },
+  );
+
   it('shows what the shelf will hold, and nothing for a change that cannot be', () => {
     const form = { ...FIRST_ADJUST_FORM, reason: 'correction', direction: 'out', units: '3' } as const;
 

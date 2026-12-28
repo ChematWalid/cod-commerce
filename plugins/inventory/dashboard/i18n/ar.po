@@ -805,7 +805,7 @@ msgstr "غيّرت المتجر في نافذة أخرى. أعد تحميل ال
 
 #. js-lingui-explicit-id
 msgid "inventory.error-upload-refused"
-msgstr "تعذر إرسال الملف. أعد المحاولة."
+msgstr "تعذر إرسال الملف. تحقق من الإنترنت وأعد المحاولة. إذا تكرر ذلك، اتصل بالدعم."
 
 #. js-lingui-explicit-id
 msgid "inventory.error-too-many"

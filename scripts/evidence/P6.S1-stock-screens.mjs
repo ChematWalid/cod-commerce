@@ -11,7 +11,8 @@ const SHEET_SHELF = { 'ar-desktop': 40, 'ar-mobile': 41, 'en-desktop': 42, 'en-m
 const t = poCatalogue(lang, ['inventory']);
 const q = `q=${encodeURIComponent(facts.product)}`;
 
-const snap = (page, screen) => shoot(page, `stock-${screen}-${tag}`, lang, { outDir, idle: false });
+const snap = (page, screen, options = {}) =>
+  shoot(page, `stock-${screen}-${tag}`, lang, { outDir, idle: false, ...options });
 const open = (page, path) => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
 const button = (scope, id) => visible(scope.getByRole('button', { name: t(id), exact: true }));
 const rowOf = (page, size) => visible(byTestId(page, 'inventory-variant').filter({ hasText: size }));
@@ -151,6 +152,10 @@ async function sheet(page) {
   const panel = byTestId(page, 'inventory-sheet');
   await panel.getByLabel(t('inventory.sheet-file')).setInputFiles(sheetFile());
   await snap(page, 'sheet-upload');
+  await page.route('**/uploads/**', (route) => route.abort('connectionfailed'), { times: 1 });
+  await button(panel, 'inventory.sheet-check').click();
+  await panel.getByText(t('inventory.error-upload-refused')).waitFor();
+  await snap(page, 'sheet-not-sent');
   await button(panel, 'inventory.sheet-check').click();
   await button(panel, 'inventory.sheet-confirm').waitFor();
   await byTestId(panel, 'inventory-sheet-left-out').waitFor();
@@ -167,7 +172,7 @@ async function sheet(page) {
 async function movements(page) {
   await open(page, '/inventory/movements');
   await visible(byTestId(page, 'inventory-movement')).waitFor();
-  await snap(page, 'movements');
+  await snap(page, 'movements', { whole: false });
 }
 
 async function movementsOfOne(page) {
@@ -221,7 +226,7 @@ const OWNER_STEPS = [
 const RUNS = {
   owner: [
     [facts.owner, facts.demo, OWNER_STEPS],
-    [facts.otherOwner, facts.second, [empty, movementsEmpty]],
+    [facts.otherOwner, facts.untouched, [empty, movementsEmpty]],
   ],
   'view-only': [[facts.member, facts.demo, [viewOnly]]],
   'no-key': [[facts.member, facts.demo, [noKey, movementsNoKey]]],

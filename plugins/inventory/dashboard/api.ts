@@ -17,6 +17,7 @@ import {
 } from '@cod/shared';
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { detailsOf, InventoryApiError } from './model/errors';
+import { sendFile } from './model/send-file';
 
 export const inventoryRequest = createApiRequest(
   (status, code, body) => new InventoryApiError(status, code, detailsOf(body)),
@@ -34,18 +35,6 @@ export interface Write {
 export const writeFor = <T>(scope: StoreScope | null, { path, method = 'POST', ...more }: Write): Promise<T> =>
   sendForStore(scope?.channelToken ?? null, readRequestToken, () => inventoryRequest<T>(path, { method, ...more }));
 
-class UploadRefusedError extends Error {
-  constructor(status: number) {
-    super(`The file storage answered ${String(status)}`);
-    this.name = 'UploadRefusedError';
-  }
-}
-
-async function putFile({ uploadUrl, method, headers }: StockSheetUpload, file: File): Promise<void> {
-  const response = await fetch(uploadUrl, { method, headers, body: file });
-  if (!response.ok) throw new UploadRefusedError(response.status);
-}
-
 export async function previewSheet(
   scope: StoreScope | null,
   file: File,
@@ -53,7 +42,7 @@ export async function previewSheet(
 ): Promise<StockSheetPreview> {
   const body = { format, size: file.size, contentType: IMPORT_CONTENT_TYPE_OF_FORMAT[format] };
   const upload = await writeFor<StockSheetUpload>(scope, { path: INVENTORY_ROUTES.imports, body });
-  await putFile(upload, file);
+  await sendFile(upload, file);
   return writeFor(scope, { path: routeOf(INVENTORY_ROUTES.previewImport, upload.importId) });
 }
 

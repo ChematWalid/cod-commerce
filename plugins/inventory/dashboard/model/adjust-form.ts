@@ -34,9 +34,15 @@ export const directionsOf = (reason: ManualReason): readonly Direction[] =>
 
 export const mayBeZero = (reason: ManualReason): boolean => accepts(FIRST_ADJUST_FORM, { reason, units: '0' });
 
+const USUALLY_REMOVES: Readonly<Record<ManualReason, boolean>> = {
+  ...{ received: false, correction: false, stock_count: false },
+  ...{ damaged: true, theft_or_loss: true, promotion_or_gift: true },
+};
+
 export function withReason(form: AdjustForm, reason: ManualReason): AdjustForm {
   const directions = directionsOf(reason);
-  const direction = directions.includes(form.direction) ? form.direction : (directions[0] ?? form.direction);
+  const wanted = USUALLY_REMOVES[reason] ? 'out' : form.direction;
+  const direction = directions.includes(wanted) ? wanted : (directions[0] ?? wanted);
   return { ...form, reason, direction };
 }
 

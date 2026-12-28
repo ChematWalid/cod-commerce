@@ -280,6 +280,18 @@ describe('the stock pages', () => {
     expect(whileSaving).not.toContain('Nothing is saved yet');
   });
 
+  it('says the file could not be sent when the storage refuses it', async () => {
+    await page.route('**/uploads/**', (route) => route.abort('connectionfailed'));
+    await openStock('?panel=sheet');
+    const panel = page.getByTestId('inventory-sheet');
+
+    await panel.getByLabel('File (Excel or CSV)').setInputFiles(sheetOf(['1', '1', '1']));
+    await panel.getByRole('button', { name: 'Check the file' }).click();
+
+    await panel.getByRole('alert').getByText('The file could not be sent').waitFor();
+    expect(await panel.getByRole('button', { name: 'Check the file' }).isEnabled()).toBe(true);
+  });
+
   it('downloads the stock as a CSV file', async () => {
     await openStock();
 
