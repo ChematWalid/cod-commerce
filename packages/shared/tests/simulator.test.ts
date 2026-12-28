@@ -82,15 +82,49 @@ describe('a product study', () => {
     });
   });
 
+  it('has no break-even ad cost when the margin is exactly zero', () => {
+    const zeroMargin = {
+      buyPrice: 0,
+      salePrice: 2800,
+      packagingCost: 10,
+      deliveryRate: 7,
+      confirmationRate: 50,
+      fixedCostsPerDay: 0,
+    };
+    expect(study(zeroMargin)).toMatchObject({ breakEvenAdCost: null, breakEvenAdCostUsd: null });
+  });
+
+  it('rounds an exact half dinar up', () => {
+    const halfDinar = { buyPrice: 0, salePrice: 1150, packagingCost: 0, confirmationRate: 31, deliveryRate: 95 };
+    expect(study(halfDinar).profitPerDay).toBe(712);
+  });
+
+  it('leaves a cost per delivered parcel too large to state exactly empty', () => {
+    const almostNoOrders = {
+      adBudgetPerDayUsd: 0.01,
+      adCostPerOrderUsd: 100_000,
+      confirmationRate: 0.01,
+      deliveryRate: 0.01,
+      fixedCostsPerDay: 10_000_000,
+    };
+    expect(study(almostNoOrders)).toMatchObject({
+      deliveredPerDay: 0,
+      profitPerDelivered: null,
+      costPerDelivered: null,
+    });
+  });
+
   it('never answers NaN, Infinity or a negative zero at the edges of the accepted inputs', () => {
     const edges: Partial<StudyInputs>[] = [
       { confirmationRate: 0, deliveryRate: 0 },
+      { confirmationRate: -0, deliveryRate: -0, adBudgetPerDayUsd: -0, fixedCostsPerDay: -0 },
+      { confirmationRate: -0 },
       { adBudgetPerDayUsd: 100_000, adCostPerOrderUsd: 0.01, usdRate: 10_000, salePrice: 10_000_000 },
       { salePrice: 0, buyPrice: 0, packagingCost: 0, returnFee: 0, fixedCostsPerDay: 0, adBudgetPerDayUsd: 0 },
     ];
     for (const edge of edges) {
-      for (const value of Object.values(study(edge))) {
-        expect(value === null || (Number.isFinite(value) && !Object.is(value, -0))).toBe(true);
+      for (const value of Object.values({ ...study(edge) })) {
+        expect(value === null || (Math.abs(value) <= Number.MAX_SAFE_INTEGER && !Object.is(value, -0))).toBe(true);
       }
     }
   });
