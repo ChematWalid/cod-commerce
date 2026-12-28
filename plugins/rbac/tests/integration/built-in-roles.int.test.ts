@@ -83,7 +83,7 @@ describe('Built-in roles at provisioning', () => {
         manager: 83,
         'order-manager': 22,
         'inventory-manager': 15,
-        accountant: 12,
+        accountant: 13,
         'order-tracker': 3,
         'store-manager': 23,
       });
