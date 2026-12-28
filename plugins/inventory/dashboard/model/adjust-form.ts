@@ -1,0 +1,47 @@
+import { type AdjustStockBody, adjustStockBodySchema, type MANUAL_STOCK_REASONS } from '@cod/shared';
+import { type Direction, DIRECTIONS } from './movements-search';
+import { typedNumberOf } from './numbers';
+
+export type ManualReason = (typeof MANUAL_STOCK_REASONS)[number];
+
+export interface AdjustForm {
+  readonly reason: ManualReason;
+  readonly direction: Direction;
+  readonly units: string;
+  readonly note: string;
+}
+
+export const FIRST_ADJUST_FORM: AdjustForm = { reason: 'received', direction: 'in', units: '', note: '' };
+
+const ONE_UNIT = '1';
+
+const candidateOf = ({ reason, direction, units, note }: AdjustForm): unknown => {
+  const typed = typedNumberOf(units);
+  const delta = direction === 'out' && typeof typed === 'number' && typed > 0 ? -typed : typed;
+  return { reason, delta, note: note.trim() === '' ? undefined : note };
+};
+
+export function adjustBodyOf(form: AdjustForm): AdjustStockBody | null {
+  const parsed = adjustStockBodySchema.safeParse(candidateOf(form));
+  return parsed.success ? parsed.data : null;
+}
+
+const accepts = (form: AdjustForm, change: Partial<AdjustForm>): boolean =>
+  adjustBodyOf({ ...form, ...change }) !== null;
+
+export const directionsOf = (reason: ManualReason): readonly Direction[] =>
+  DIRECTIONS.filter((direction) => accepts(FIRST_ADJUST_FORM, { reason, direction, units: ONE_UNIT }));
+
+export const mayBeZero = (reason: ManualReason): boolean => accepts(FIRST_ADJUST_FORM, { reason, units: '0' });
+
+export function withReason(form: AdjustForm, reason: ManualReason): AdjustForm {
+  const directions = directionsOf(reason);
+  const direction = directions.includes(form.direction) ? form.direction : (directions[0] ?? form.direction);
+  return { ...form, reason, direction };
+}
+
+export const shelfAfter = (onHand: number | undefined, form: AdjustForm): number | null => {
+  const body = adjustBodyOf(form);
+  if (body === null || onHand === undefined) return null;
+  return onHand + body.delta >= 0 ? onHand + body.delta : null;
+};

@@ -1,0 +1,98 @@
+import { isolateLtr, type StockEntryView } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { Link } from '@tanstack/react-router';
+import { useLocalFormat } from '@vendure/dashboard';
+import type { ReactNode } from 'react';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, REASON_LABEL_IDS, signOf } from '../model/entry-view';
+import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
+
+export interface EntryProps {
+  readonly entry: StockEntryView;
+}
+
+export function When({ entry }: EntryProps): ReactNode {
+  const { formatDate } = useLocalFormat();
+  return (
+    <time dateTime={entry.recordedAt}>{formatDate(entry.recordedAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>
+  );
+}
+
+export function EntryItem({ entry, storeName }: EntryProps & { readonly storeName: string | null }): ReactNode {
+  return (
+    <div className="grid justify-items-start gap-1">
+      <span className="font-medium">
+        <ItemName>{entry.itemName}</ItemName>
+      </span>
+      <Sku sku={entry.itemSku} />
+      <StoreName name={storeName} />
+    </div>
+  );
+}
+
+export function EntryChanged({ entry }: EntryProps): ReactNode {
+  const { i18n } = useLingui();
+  const change = changeOf(entry);
+  if (change.kind === 'words') return <Said words={change.words} />;
+  if (change.kind === 'price') {
+    return (
+      <div className="grid gap-1">
+        <span>
+          {i18n._('inventory.entry-price-now')} <Money amount={change.to} />
+        </span>
+        {change.from !== null && (
+          <span className="text-muted-foreground text-xs">
+            {i18n._('inventory.entry-price-before')} <Money amount={change.from} />
+          </span>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="grid justify-items-start gap-1">
+      <span className="font-medium">
+        <Units count={change.quantity} sign={signOf(entry)} />
+      </span>
+      <span className="text-muted-foreground text-xs">{i18n._(BUCKET_LABEL_IDS[entry.bucket])}</span>
+    </div>
+  );
+}
+
+function OrderLink({ entry }: EntryProps): ReactNode {
+  const { i18n } = useLingui();
+  const { order } = entry;
+  if (order === null) return null;
+  return (
+    <Link
+      to={`/cod-orders/${order.id}`}
+      className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2"
+    >
+      {order.orderNumber === null
+        ? i18n._('inventory.open-order')
+        : i18n._('inventory.order', { number: isolateLtr(order.orderNumber) })}
+    </Link>
+  );
+}
+
+export function EntryReason({ entry }: EntryProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="grid justify-items-start gap-1">
+      <span>{i18n._(REASON_LABEL_IDS[entry.reason])}</span>
+      {entry.note !== null && (
+        <span className="text-muted-foreground text-sm">
+          <ItemName>{entry.note}</ItemName>
+        </span>
+      )}
+      <OrderLink entry={entry} />
+    </div>
+  );
+}
+
+export function EntryAuthor({ entry }: EntryProps): ReactNode {
+  const author = authorOf(entry);
+  return typeof author === 'string' ? <ItemName>{author}</ItemName> : <Said words={author} />;
+}
+
+export function EntryPrice({ entry }: EntryProps): ReactNode {
+  return typeof entry.price === 'number' ? <Money amount={entry.price} /> : null;
+}
