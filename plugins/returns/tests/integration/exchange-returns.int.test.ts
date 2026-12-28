@@ -168,6 +168,25 @@ describe('the return an exchange plans', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
   });
 
+  it.each([
+    ['comes back', (parcelId: string) => kit.hear(parcelId, 'returned')],
+    ['is lost', (parcelId: string) => kit.markLost(parcelId)],
+  ])('frees the original when an exchange marked Delivered by hand %s after all', async (_case, end) => {
+    const { original, itemId, exchange } = await anExchange();
+    const parcelId = await kit.dispatched(exchange);
+    await kit.moveFulfilment(exchange, 'Delivered');
+    await kit.consume(exchange.codOrderId);
+    const opened = await stateOf(original);
+
+    await end(parcelId);
+    await kit.consume(exchange.codOrderId);
+    await kit.consume(exchange.codOrderId);
+
+    expect(opened).toEqual([['exchange', 'open']]);
+    expect(await stateOf(original)).toEqual([['exchange', 'void']]);
+    await kit.opened(original.codOrderId, { itemId, quantity: 3 });
+  });
+
   it('stays planned when the exchange cannot leave: no carrier delivered the goods it gives back (D5310)', async () => {
     // Arrange
     const { original, exchange } = await anExchange(kit.delivered);
