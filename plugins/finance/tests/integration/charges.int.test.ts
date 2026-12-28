@@ -49,7 +49,8 @@ describe('the fee of a returned parcel', () => {
   });
 
   it('is the default until the business sets its own, which another business does not see', async () => {
-    const [business, other] = [newId(), newId()];
+    const { a, b } = await kit.actingAsOwners();
+    const [business, other] = [a.businessId, b.businessId];
     const [carrier, ofOther] = [await makeCarrier(business), await makeCarrier(other)];
 
     await post(parcelOf(carrier), business);

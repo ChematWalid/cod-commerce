@@ -1,7 +1,20 @@
-import { RequestTenantScope, type TenantEntity, TenantRepositoryFactory, TenantTransaction } from '@cod/plugin-tenancy';
+import {
+  MemberContexts,
+  type MemberRef,
+  RequestTenantScope,
+  type TenantEntity,
+  TenantRepositoryFactory,
+  TenantTransaction,
+} from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
-import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, StoreKit } from '@cod/testing';
-import { RequestContextService, TransactionalConnection } from '@vendure/core';
+import {
+  type BusinessFixture,
+  createTwoBusinesses,
+  PLUGIN_TEST_INITIAL_DATA,
+  StoreKit,
+  type TwoBusinesses,
+} from '@cod/testing';
+import { type RequestContext, RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { ObjectType } from 'typeorm';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
 import { BOOT_TIMEOUT_MS, carriersTestEnvironment } from '../../../carriers/tests/integration/carriers-kit';
@@ -63,13 +76,36 @@ export function financeKit(snowflakeWorkerId: number) {
   const sql = <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
     server.app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
 
+  const owners = new Map<string, MemberRef>();
+  const ownerOf = async ({ businessId, owner, stores }: BusinessFixture): Promise<MemberRef> => {
+    const [row] = await sql<{ userId: string; channelId: string }>(
+      `SELECT administrator."userId"::text AS "userId", store."channelId"::text AS "channelId"
+         FROM administrator, store WHERE administrator."emailAddress" = $1 AND store.id = $2`,
+      [owner.email, stores[0].id],
+    );
+    if (row === undefined) throw new Error(`business ${businessId} has no owner`);
+    return { businessId: toBusinessId(businessId), ...row };
+  };
+  const actingAsOwners = async (): Promise<TwoBusinesses> => {
+    const businesses = await twoBusinesses();
+    for (const business of [businesses.a, businesses.b]) owners.set(business.businessId, await ownerOf(business));
+    return businesses;
+  };
+  const contextIn = async (businessId: string): Promise<RequestContext> => {
+    const owner = owners.get(businessId);
+    if (owner === undefined) return server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await server.app.get(MemberContexts).of(owner);
+    if (ctx === undefined) throw new Error(`the owner of business ${businessId} may not act in it`);
+    return ctx;
+  };
+
   const scopeOf = async (businessId: string): Promise<TenantScope> => {
-    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await contextIn(businessId);
     return new RequestTenantScope(ctx, toBusinessId(businessId));
   };
 
   const inTransaction = async <T>(businessId: string, work: (tx: TenantScope) => Promise<T>): Promise<T> => {
-    const ctx = await server.app.get(RequestContextService).create({ apiType: 'admin' });
+    const ctx = await contextIn(businessId);
     const scope = { businessId: toBusinessId(businessId) };
     return server.app
       .get(TenantTransaction)
@@ -111,6 +147,7 @@ export function financeKit(snowflakeWorkerId: number) {
     app,
     makeCarrier,
     twoBusinesses,
+    actingAsOwners,
     storeKit,
     newId,
     wallets,

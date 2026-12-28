@@ -49,7 +49,6 @@ class FakeCarrierPlugin {
   }
 }
 
-/** What a plugin that reads carrier accounts (finance, P6.S3) adds to the same server. */
 interface PluginsAfterCarriers {
   readonly after: NonNullable<VendureConfig['plugins']>;
   readonly partitionedSchemas: readonly PartitionedTableSchema[];

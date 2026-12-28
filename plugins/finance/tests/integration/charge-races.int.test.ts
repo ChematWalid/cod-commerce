@@ -1,5 +1,5 @@
 import { FINANCE_ERROR_CODES as C, type TenantScope } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { CorrectFeeService } from '../../application/charges/correct-fee.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
@@ -7,18 +7,23 @@ import type { OperationRequest } from '../../application/once';
 import { WalletAdminService } from '../../application/wallets/wallet-admin.service';
 import { PgCarrierLock } from '../../infrastructure/charges/pg-carrier-lock';
 import { ChargesRepository } from '../../infrastructure/charges/charges.repository';
-import { A, financeKit, heldTransaction, untilWaiting } from './finance-kit';
+import { financeKit, heldTransaction, untilWaiting } from './finance-kit';
 
 const kit = financeKit(946);
 const { app, ledger, scopeOf, inTransaction, makeCarrier, makeWallet, newId } = kit;
+let business: string;
+
+beforeAll(async () => {
+  business = (await kit.actingAsOwners()).a.businessId;
+});
 
 const requestOf = (key = newId()): OperationRequest => ({ key, bodyHash: 'body' });
 const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined });
 const charges = () => app().get(ChargesRepository);
 
 async function owing(amount: number) {
-  const [carrierAccountId, walletId] = [await makeCarrier(A), await makeWallet(A)];
-  const feeId = await inTransaction(A, (tx) =>
+  const [carrierAccountId, walletId] = [await makeCarrier(business), await makeWallet(business)];
+  const feeId = await inTransaction(business, (tx) =>
     charges().append(tx, { carrierAccountId, kind: 'return-fee', amount, occurredAt: new Date('2026-12-20') }),
   );
   const pay =
@@ -32,7 +37,7 @@ async function owing(amount: number) {
   const undo = (entryId: string) => (tx: TenantScope) =>
     app().get(UndoPaymentService).undo(callerOf(tx), { carrierAccountId, entryId, note: 'not paid' }, requestOf());
   const state = async () => {
-    const scope = await scopeOf(A);
+    const scope = await scopeOf(business);
     const balance = (await ledger().balances(scope, [walletId])).get(walletId)?.balance ?? 0n;
     return [await charges().open(scope, carrierAccountId), balance];
   };
@@ -42,8 +47,8 @@ async function owing(amount: number) {
 describe('two writes to the charges of one carrier at once', () => {
   it('two payments of the whole: the second waits, then is refused, and one leaves the wallet', async () => {
     const { pay, state } = await owing(200);
-    const first = await heldTransaction(kit, A, pay(200));
-    const refused = expect(inTransaction(A, pay(200))).rejects.toMatchObject({ code: C.CHARGE_ABOVE_OPEN });
+    const first = await heldTransaction(kit, business, pay(200));
+    const refused = expect(inTransaction(business, pay(200))).rejects.toMatchObject({ code: C.CHARGE_ABOVE_OPEN });
     await untilWaiting(kit);
     await first.commit();
 
@@ -53,8 +58,8 @@ describe('two writes to the charges of one carrier at once', () => {
 
   it('the second payment goes through when the first rolls back', async () => {
     const { pay, state } = await owing(200);
-    const first = await heldTransaction(kit, A, pay(200));
-    const second = inTransaction(A, pay(150));
+    const first = await heldTransaction(kit, business, pay(200));
+    const second = inTransaction(business, pay(150));
     await untilWaiting(kit);
     await first.rollBack();
     await second;
@@ -65,8 +70,8 @@ describe('two writes to the charges of one carrier at once', () => {
   it('one request sent twice pays once', async () => {
     const { pay, state } = await owing(200);
     const request = requestOf();
-    const first = await heldTransaction(kit, A, pay(100, request));
-    const second = inTransaction(A, pay(100, request));
+    const first = await heldTransaction(kit, business, pay(100, request));
+    const second = inTransaction(business, pay(100, request));
     await untilWaiting(kit);
     await first.commit();
 
@@ -76,8 +81,8 @@ describe('two writes to the charges of one carrier at once', () => {
 
   it('two corrections end at the last amount billed, not at the sum of both', async () => {
     const { correct, state } = await owing(200);
-    const first = await heldTransaction(kit, A, correct(150));
-    const second = inTransaction(A, correct(250));
+    const first = await heldTransaction(kit, business, correct(150));
+    const second = inTransaction(business, correct(250));
     await untilWaiting(kit);
     await first.commit();
     await second;
@@ -87,8 +92,8 @@ describe('two writes to the charges of one carrier at once', () => {
 
   it('a payment meets a correction downwards: it waits, then may not pay the old amount', async () => {
     const { correct, pay, state } = await owing(200);
-    const correcting = await heldTransaction(kit, A, correct(150));
-    const refused = expect(inTransaction(A, pay(200))).rejects.toMatchObject({ code: C.CHARGE_ABOVE_OPEN });
+    const correcting = await heldTransaction(kit, business, correct(150));
+    const refused = expect(inTransaction(business, pay(200))).rejects.toMatchObject({ code: C.CHARGE_ABOVE_OPEN });
     await untilWaiting(kit);
     await correcting.commit();
 
@@ -98,9 +103,9 @@ describe('two writes to the charges of one carrier at once', () => {
 
   it('two undos of one payment: the second waits, then finds it undone', async () => {
     const { pay, undo, state } = await owing(200);
-    const { id } = await inTransaction(A, pay(200));
-    const first = await heldTransaction(kit, A, undo(id));
-    const refused = expect(inTransaction(A, undo(id))).rejects.toMatchObject({ code: C.CHARGE_ALREADY_UNDONE });
+    const { id } = await inTransaction(business, pay(200));
+    const first = await heldTransaction(kit, business, undo(id));
+    const refused = expect(inTransaction(business, undo(id))).rejects.toMatchObject({ code: C.CHARGE_ALREADY_UNDONE });
     await untilWaiting(kit);
     await first.commit();
 
@@ -108,11 +113,13 @@ describe('two writes to the charges of one carrier at once', () => {
     expect(await state()).toEqual([200n, 0n]);
   });
 
-  it('a new charge waits for whoever holds the carrier, and one of another carrier does not', async () => {
+  it('a payment waits for whoever holds the carrier, and one to another carrier does not', async () => {
     const [mine, other] = [await owing(200), await owing(200)];
-    const holding = await heldTransaction(kit, A, (tx) => app().get(PgCarrierLock).hold(tx, mine.carrierAccountId));
-    await inTransaction(A, other.pay(200));
-    const paying = inTransaction(A, mine.pay(200));
+    const holding = await heldTransaction(kit, business, (tx) =>
+      app().get(PgCarrierLock).hold(tx, mine.carrierAccountId),
+    );
+    await inTransaction(business, other.pay(200));
+    const paying = inTransaction(business, mine.pay(200));
     await untilWaiting(kit);
     expect(await mine.state()).toEqual([200n, 0n]);
     await holding.commit();
@@ -128,10 +135,10 @@ describe('two writes to the charges of one carrier at once', () => {
 describe('a payment and the archive of its wallet at once', () => {
   it('leaves the charges open when the archive comes first', async () => {
     const { pay, state, walletId } = await owing(200);
-    const archiving = await heldTransaction(kit, A, (tx) =>
+    const archiving = await heldTransaction(kit, business, (tx) =>
       app().get(WalletAdminService).change(callerOf(tx), walletId, { archived: true }, requestOf()),
     );
-    const refused = expect(inTransaction(A, pay(200))).rejects.toMatchObject({ code: C.WALLET_ARCHIVED });
+    const refused = expect(inTransaction(business, pay(200))).rejects.toMatchObject({ code: C.WALLET_ARCHIVED });
     await untilWaiting(kit);
     await archiving.commit();
 
