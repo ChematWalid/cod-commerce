@@ -2,6 +2,7 @@ import type { Snowflake } from '@cod/shared';
 import type { CoreId } from '../domain/core-id';
 import { assertOrderManagers } from '../domain/order-managers';
 import type { OperationContext } from '../domain/ports/operation-context';
+import { SoldOutFromStockError } from '../domain/errors';
 import { DEFAULT_PRODUCT_SETTINGS, type ProductSettingsChange, settingsAfter } from '../domain/product-settings';
 import type { StoreScope } from '../domain/store-scope';
 import type { ProductPorts } from './catalog-ports';
@@ -47,9 +48,19 @@ export async function saveProductSettings(
 ): Promise<void> {
   const current = await ports.settings.findByProduct(ctx, scope, productId);
   if (change === undefined && current !== undefined) return;
+  const { allowOutOfStockOrders, soldOut } = current ?? DEFAULT_PRODUCT_SETTINGS;
+  if ((change?.soldOut ?? soldOut) !== soldOut) await assertSwitchedByHand(ports, ctx, { scope, productId });
   const identity = { id: ports.ids.next(), scope, productId, now: ports.clock.now() };
   const saved = settingsAfter(current, change ?? {}, identity);
   await ports.settings.upsert(ctx, scope, saved);
-  const { allowOutOfStockOrders } = current ?? DEFAULT_PRODUCT_SETTINGS;
   if (saved.allowOutOfStockOrders !== allowOutOfStockOrders) await ports.sellPastStock.follow(ctx, scope, productId);
+}
+
+async function assertSwitchedByHand(
+  ports: ProductPorts,
+  ctx: OperationContext,
+  { scope, productId }: ProductTarget,
+): Promise<void> {
+  const states = await ports.saleStates.of(ctx, scope, [productId]);
+  if (states.get(productId)?.countedFromStock === true) throw new SoldOutFromStockError();
 }

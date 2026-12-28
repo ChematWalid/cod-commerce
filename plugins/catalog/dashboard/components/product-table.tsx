@@ -65,7 +65,7 @@ function StatusCell({ product }: { readonly product: CatalogProductRowDto }): Re
   return (
     <span className="flex flex-wrap gap-1">
       <Badge variant={BADGE_OF_STATUS[product.status]}>{i18n._(STATUS_LABEL_IDS[product.status])}</Badge>
-      {soldOutBadgesOf(product.settings).map((labelId) => (
+      {soldOutBadgesOf({ ...product.settings, soldOut: product.soldOut }).map((labelId) => (
         <Badge key={labelId} variant="destructive" data-testid={SOLD_OUT_BADGE_TEST_ID}>
           {i18n._(labelId)}
         </Badge>

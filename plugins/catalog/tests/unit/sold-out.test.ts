@@ -13,7 +13,7 @@ import { ListProductsService } from '../../application/list-products.service';
 import { SoldOutService } from '../../application/sold-out.service';
 import { UpdateProductService } from '../../application/update-product.service';
 import type { CoreId } from '../../domain/core-id';
-import { isOrderable } from '../../domain/sold-out';
+import { isOrderable, isVariantSoldOut } from '../../domain/sold-out';
 import { ProductWorld } from '../fakes/product-world';
 import { scopeA, scopeA2, scopeB } from '../support/builders';
 
@@ -27,6 +27,20 @@ describe('isOrderable (D2108)', () => {
   ])('%o is orderable: %s', (state, orderable) => {
     // Act / Assert
     expect(isOrderable(state)).toBe(orderable);
+  });
+});
+
+describe('isVariantSoldOut', () => {
+  const variantOf = (countedFromStock: boolean, soldOut: boolean, empty: readonly string[]) =>
+    isVariantSoldOut({ countedFromStock, soldOut, emptyVariantIds: new Set(empty) }, '7');
+
+  it.each([
+    ['empty, whatever the product says', variantOf(false, false, ['7']), true],
+    ['switched off with its product', variantOf(false, true, []), true],
+    ['left over in a product whose visible variants are all empty', variantOf(true, true, ['8']), false],
+    ['available', variantOf(true, false, ['8']), false],
+  ])('answers for a variant that is %s', (_case, answer, expected) => {
+    expect(answer).toBe(expected);
   });
 });
 

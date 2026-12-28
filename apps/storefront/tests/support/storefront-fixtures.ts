@@ -84,6 +84,7 @@ export function productFixture(overrides: Partial<StorefrontProduct> = {}): Stor
         optionCodes: ['red'],
         imagePath: null,
         soldOut: false,
+        orderable: true,
       },
       {
         id: '6002',
@@ -93,6 +94,7 @@ export function productFixture(overrides: Partial<StorefrontProduct> = {}): Stor
         optionCodes: ['blue'],
         imagePath: 'b/1/s/1001/preview/scarf-blue.jpg',
         soldOut: true,
+        orderable: false,
       },
     ],
     metaTitle: '',

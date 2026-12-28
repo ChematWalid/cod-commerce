@@ -104,6 +104,7 @@ describe('ProductLookupService', () => {
     const third = await create({ title: 'Third' });
     const repeating: ProductLookupPort = {
       findBySkus: (ctx, skus) => world.products.findBySkus(ctx, skus),
+      listIdsAfter: (ctx, walk) => world.products.listIdsAfter(ctx, walk),
       listIds: async (ctx, criteria) => {
         const page = await world.products.listIds(ctx, criteria);
         return { ...page, ids: [...page.ids, ...page.ids] };

@@ -1,6 +1,7 @@
 import { OPTION_VALUE_SEPARATOR, SKU_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
+  Badge,
   Checkbox,
   Input,
   Select,
@@ -16,9 +17,10 @@ import {
   TableRow,
 } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { VARIANT_PRICE_TEST_ID, VARIANT_ROW_TEST_ID, VARIANT_SKU_TEST_ID } from '../constants';
+import { SOLD_OUT_BADGE_TEST_ID, VARIANT_PRICE_TEST_ID, VARIANT_ROW_TEST_ID, VARIANT_SKU_TEST_ID } from '../constants';
 import type { VariantDraft } from '../model/editor-form';
 import { packFieldReadOnly } from '../model/editor-pack';
+import { SOLD_OUT_LABEL_ID } from '../model/sold-out-view';
 import type { SectionProps } from './section-props';
 
 /** The select value for "the product's image": an option needs a non-empty value. */
@@ -100,7 +102,16 @@ function VariantRow(props: RowProps): ReactNode {
       <TableCell>
         <ImageCell {...props} />
       </TableCell>
-      <TableCell className="[overflow-wrap:anywhere]">{name}</TableCell>
+      <TableCell>
+        <span className="grid justify-items-start gap-1">
+          <span className="[overflow-wrap:anywhere]">{name}</span>
+          {row.soldOut && (
+            <Badge variant="destructive" data-testid={SOLD_OUT_BADGE_TEST_ID}>
+              {i18n._(SOLD_OUT_LABEL_ID)}
+            </Badge>
+          )}
+        </span>
+      </TableCell>
       <TableCell>
         <RowInput {...props} field="sku" labelId="catalog.variant-sku" />
       </TableCell>

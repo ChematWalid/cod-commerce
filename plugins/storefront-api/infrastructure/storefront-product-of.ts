@@ -39,7 +39,8 @@ const variantOf = (product: VisibleProduct, variant: VisibleVariant): Storefront
   oldPrice: variant.oldPrice,
   optionCodes: optionCodesOf(product, variant),
   imagePath: variant.featuredAssetPreview,
-  soldOut: product.soldOut,
+  soldOut: variant.soldOut,
+  orderable: variant.orderable,
 });
 
 /**
