@@ -41,6 +41,7 @@ Rules that hold for every procedure:
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
+| Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -444,7 +445,7 @@ delete, tried again the next day. Carrier labels under `documents/` are never to
 | `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
 | `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? A run fails when any business fails: search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 | `ParcelLabelsFailing` (notify) | More than 2 label requests or job runs failed on our side in 30 min (`parcel_labels_total{outcome="failed"}`; one job has 3 tries). Refusals do not count (`parcel.labels.refused` has the code). | `parcel.labels.failed` names the error class. Check object storage, `parcel.labels.pdf_unusable` and the `documents` queue. |
-| `ParcelOrderNotReopened` (notify) | Staff or the carrier corrected how a parcel ended, but its order could not go back to Shipped: its fulfilments, moved by hand in the admin, no longer hold every unit (`parcel_orders_not_reopened_total`). The parcel, its end and the stock are right; the order's status and its cash payment are not. | `codOrderId` is in `tracking.order-not-reopened`. Compare the order's fulfilments in the admin with its lines and tell the business which units no parcel holds. Do not edit rows. Until it is settled, the order's status is not to be relied on: read the parcel in the tracking page. |
+| `ParcelOrderNotReopened` (notify) | Staff or the carrier corrected how a parcel ended, but its order could not go back to Shipped: the order was not Delivered or Returned, or its fulfilments do not hold every unit (`parcel_orders_not_reopened_total`). The parcel, its end and the stock are right; the order's status and its cash payment are not. | `codOrderId` is in `tracking.order-not-reopened`. Compare the order's fulfilments in the admin with its lines and tell the business which units no parcel holds. An order whose fulfilments were moved in the admin before that was refused (issue 803) can end here; any other is a fault of ours: file it with the `codOrderId`. Do not edit rows. Until it is settled, the order's status is not to be relied on: read the parcel in the tracking page. |
 
 ## Returns and exchanges
 
@@ -475,6 +476,32 @@ that processes or reverses it: no delivery is involved, and a fault leaves the r
 |---|---|---|
 | `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
 
+## Vendure's own order and stock operations
+
+Nobody, a superadmin included, changes an order, its payments or its shipments, or counted stock, through Vendure's own
+Admin API or pages (issues 782 and 803): they skip our stock locks, our read model and our events. The server answers
+with an `order-ops.vendure-*-refused` code and a message, in Arabic or English, that names our own way. The list is
+`plugins/order-ops/domain/vendure-mutations.ts`; `open-admin-operations.test.ts` fails when a Vendure upgrade brings a
+mutation or a stock field nobody has decided on. Reading in the admin still works. Our pages act
+only for a signed-in member of the business, so ask the business to do it:
+
+| Refused | Use instead |
+|---|---|
+| `cancelOrder` | "Cancel order" on the order, in the store's orders list. |
+| `transitionOrderToState` | The order's own actions: confirm, schedule, cancel, restore. For a parcel's end: delivered, returned or lost on the Tracking page, and "Correct how it ended" when the end is wrong. |
+| `modifyOrder`, `setOrderCustomer`, `setOrderCustomFields` | "Edit" on the order: products, buyer, delivery and custom fields. |
+| `createDraftOrder` and every other draft operation except deleting one | "New order" in the store's orders list. |
+| `addManualPaymentToOrder`, `settlePayment`, `cancelPayment`, `transitionPaymentToState` | Mark the parcel delivered on the Tracking page: that records the cash. Cancelling the order, or its parcel coming back, ends the payment. |
+| `refundOrder`, `settleRefund` | Goods that come back go through Returns. Vendure's refund only writes a row that no page of ours reads; no money moves with it. |
+| `addFulfillmentToOrder`, `transitionFulfillmentToState` | "Dispatch" on the order; "Undispatch" on the Tracking page to call the parcel back. |
+| `importProducts` | "Import" on the store's products page. |
+| `trackInventory`, `stockOnHand`, `stockLevels`, `outOfStockThreshold` and `useGlobalOutOfStockThreshold` of a variant | Count, adjust or stop counting in the store's Inventory; "Accept orders while sold out" on the product. The variant's other fields still save. |
+| `trackInventory` and `outOfStockThreshold` of the global settings or a channel | Nothing: counting is decided per product. The languages and the other settings still save. |
+| `deleteChannel`, `deleteChannels`, when one of the channels is a store | A store is never deleted: its orders would leave it. A member who may archive stores (`store.stores.archive`) archives it with `archiveStore` in the Admin API; no page offers it yet, platform staff cannot do it for them, and a business's last active store cannot be archived. Closing a whole business has no operation of ours. A channel without a store can be deleted. |
+| `createStockLocation`, `deleteStockLocation(s)`, `assignStockLocationsToChannel`, `removeStockLocationsFromChannel` | Nothing: the platform has one location, and creating a store puts it there. |
+
+A variant added in Vendure's admin, or a product copied with its "Duplicate", starts uncounted; count it in Inventory.
+
 ## Put a failed delivery back
 
 For a delivery that ended `failed`, once its cause is fixed. The consumer's database effects still happen once. A
@@ -498,7 +525,7 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 
 | Alert | What it means | Do |
 |---|---|---|
-| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, and fix the cause. Nothing repairs the row today: while the two states differ, every move of the order is rolled back with `order-ops.move-conflict`, or refused as an illegal one, and an action asking for the state the row already shows does nothing. Do not edit rows: file an issue with the order ids and both states, and tell the business its order is stuck. The alert stays until a repair exists. |
 | `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
 | `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |

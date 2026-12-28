@@ -5,8 +5,7 @@ import { carriersApi, removeAccountsNamed } from '../carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from '../dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from '../dashboard-session';
 import type { PlacedOrder } from '../dispatch-fixtures';
-import { openAfterDelivery, parcelEnds } from '../returns-fixtures';
-import { returnByHand, shippedIds, superadminOnStoreOf } from './by-hand';
+import { openAfterDelivery, parcelEnds, parcelWasDelivered } from '../returns-fixtures';
 import { connectExchangeAccount, type Delivered, type DemoItem, deliveredOrders } from './exchange-fixtures';
 import { at, DESKTOP, fill, formUrl, orderUrl, placeTwice, shoot } from './walk-screens';
 
@@ -88,22 +87,17 @@ describe('what staff see when an exchange goes wrong', () => {
   it(
     'warns on both orders when a delivered exchange cannot reopen its return',
     async () => {
-      // Staff move the travelling exchange to Returned, then take the same goods back in another return.
       const exchange = await confirmedExchange(page, shop.first, shop.tee, 2);
-      const admin = await superadminOnStoreOf(browser, page);
-      const before = await shippedIds(admin);
       const ids = [exchange.id];
       await carriersApi(page, `${ORIGIN}/orders/dispatch`, 'POST', { ids, agentId: shop.agentId });
-      await returnByHand(admin, before);
-      await admin.context().close();
+      await parcelEnds(page, exchange, 'return');
       const returnable = `${ORIGIN}${RETURN_ROUTES.returnable.replace(':id', shop.first.id)}`;
       await vi.waitFor(async () => {
         expect((await carriersApi<ReturnableOrderView>(page, returnable)).status).toBe('ok');
       }, WORKER_WAIT);
       await openAfterDelivery(page, shop.first);
 
-      // The carrier delivers it after all.
-      await parcelEnds(page, exchange, 'deliver');
+      await parcelWasDelivered(page, exchange);
 
       await vi.waitFor(async () => {
         await page.goto(orderUrl(shop.first), { waitUntil: 'domcontentloaded' });

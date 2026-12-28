@@ -1,5 +1,8 @@
 import gql from 'graphql-tag';
 
+const NO_PERMISSION = 'FORBIDDEN';
+const REFUSED_FOR_EVERYONE = 'order-ops.vendure-stock-location-refused';
+
 export interface LocationTarget {
   readonly locationId: string;
   readonly channelId: string;
@@ -94,11 +97,13 @@ const withChannel = ({ locationId, channelId }: LocationTarget) => ({
 export const LOCATION_CHANGES = [
   {
     name: 'create a second location',
+    code: REFUSED_FOR_EVERYONE,
     document: CREATE,
     variablesOf: () => ({ input: { name: 'Mine' } }),
   },
   {
     name: 'set stock at the shared location',
+    code: NO_PERMISSION,
     document: SET_STOCK,
     variablesOf: ({ locationId, variantId }: LocationTarget) => ({
       input: [{ id: variantId, stockLevels: [{ stockLocationId: locationId, stockOnHand: 99 }] }],
@@ -106,14 +111,26 @@ export const LOCATION_CHANGES = [
   },
   {
     name: 'rename the shared location',
+    code: NO_PERMISSION,
     document: RENAME,
     variablesOf: ({ locationId }: LocationTarget) => ({ input: { id: locationId, name: 'Mine' } }),
   },
   {
     name: 'delete the shared location',
+    code: REFUSED_FOR_EVERYONE,
     document: DELETE,
     variablesOf: ({ locationId }: LocationTarget) => ({ input: { id: locationId } }),
   },
-  { name: 'assign the shared location to a store', document: ASSIGN, variablesOf: withChannel },
-  { name: 'remove the shared location from a store', document: REMOVE, variablesOf: withChannel },
+  {
+    name: 'assign the shared location to a store',
+    code: REFUSED_FOR_EVERYONE,
+    document: ASSIGN,
+    variablesOf: withChannel,
+  },
+  {
+    name: 'remove the shared location from a store',
+    code: REFUSED_FOR_EVERYONE,
+    document: REMOVE,
+    variablesOf: withChannel,
+  },
 ];

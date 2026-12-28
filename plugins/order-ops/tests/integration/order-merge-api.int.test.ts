@@ -133,7 +133,7 @@ describe('merging duplicate orders over the API', () => {
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 2 });
   });
 
-  it("refuses Vendure's own transitionOrderToState restore of the merged-away order too (D4810)", async () => {
+  it("refuses the restore of the merged-away order by Vendure's own service too (D4810)", async () => {
     // Arrange
     const older = await placeFor('0555700010');
     const newer = await placeFor('0555700010');
