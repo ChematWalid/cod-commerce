@@ -123,7 +123,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   const transitions = new OrderOpsTransitions(
     { createReleasesForOrderLines: take('stock'), createAllocationsForOrderLines: take('stock') } as never,
     new SaleableStockCheck(
-      new StockRowLocks(connection as never, stockLevels as never),
+      new StockRowLocks(connection as never, stockLevels as never, variants as never),
       stockLevels as never,
       variants as never,
     ),
