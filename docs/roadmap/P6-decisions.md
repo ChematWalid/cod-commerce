@@ -4,6 +4,12 @@
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
 | D6221 | The database makes a store's first location: an `AFTER INSERT` trigger on `store`, made by the migration of the tables before its backfill. No code makes it. Integration databases, built by `synchronize`, run the same statements (`STORE_FIRST_LOCATION_SQL`, held equal to the migration by a unit test). It is the first trigger here that writes a row, and it crosses from tenancy's table into inventory's. | An old server that opens a store after the migration, during a deploy or after a rollback, left it without a location for good, and no route could mend that. A lifecycle hook runs only in servers that know it. `CREATE TRIGGER` also locks `store`, so no store slips between it and the backfill. | A change to `inventory_location` must keep the trigger's insert valid, or no store can be opened; the e2e test that inserts a raw store shows it. |
+| D6222 | A store has at most 50 locations, closed ones counted, checked under the location lock (409). Creating one needs an `Idempotency-Key`, and its id is the id of the key's claim, so a repeat answers the same id. | No cap and no repeat protection: a double click made two. | A higher constant. |
+| D6223 | `movement_place` rows exist only for counted movements that happened since locations. A counted cancellation goes back where its sale took the units; if the sale was not counted, to the default; if the sale has no rows, it gets none. | Keeps "before locations" apart and invents no place. | — |
+| D6224 | A movement whose units came back to the default because their location was closed names both: `locationId` and `closedLocationId` on `inventory_movement`. The parcel page works the same thing out from `movement_place`. | "The movement says so" as data, not as a sentence in one language. | Drop a nullable column. |
+| D6225 | A place is short only of units the store has: when the whole store is short, the stock check answers `stockShort`, as before. | The two refusals need different acts. | — |
+| D6226 | Where the units are is in the answer of the dispatch and its preflight only, never in the stored batch. | The batch is read again later, by then perhaps without the permission. | Staff ask the preflight again. |
+| D6227 | A sale nobody dispatched (Vendure's own route, by hand) that finds its place short is refused with `inventory.not-enough-on-shelf`. | D6204: `take` throws for every other caller. | — |
 
 ## P6.S5
 | # | Decision | Why | Cost if wrong |
