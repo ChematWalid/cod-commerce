@@ -21,12 +21,12 @@ export class StockItemViews {
     return variantIds.flatMap((variantId) => {
       const item = byVariant.get(variantId);
       const level = levels.get(variantId);
-      return item === undefined || level === undefined ? [] : [viewOf(item, level, sight)];
+      return item === undefined || level === undefined ? [] : [stockItemViewOf(item, level, sight)];
     });
   }
 }
 
-function viewOf(item: StockItem, { onHand, allocated }: StockLevels, sight: StockSight): StockItemView {
+export function stockItemViewOf(item: StockItem, { onHand, allocated }: StockLevels, sight: StockSight): StockItemView {
   const { id, variantId, damagedQty: damaged, lowQuantity, unitCost: price } = item;
   return {
     id,

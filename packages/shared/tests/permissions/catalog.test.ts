@@ -11,7 +11,7 @@ const AREA_COUNTS: Record<string, number> = {
   tracking: 3,
   catalog: 8,
   offers: 4,
-  inventory: 7,
+  inventory: 9,
   finance: 26,
   analytics: 2,
   team: 12,
@@ -20,6 +20,8 @@ const AREA_COUNTS: Record<string, number> = {
   apps: 8,
   settings: 3,
 };
+
+const STOCK_FILE_KEYS = ['inventory.stock.export', 'inventory.stock.import'];
 
 const MONEY_KEYS = [
   'finance.carrier-cash.view',
@@ -56,6 +58,7 @@ const SENSITIVE_KEYS = [
   'catalog.products.delete',
   'catalog.collections.delete',
   'offers.delete',
+  'inventory.stock.export',
   'inventory.stock.stop-counting',
   'inventory.buy-prices',
   'finance.records.delete',
@@ -80,11 +83,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 123 unique keys', () => {
+  it('holds exactly 125 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(123);
-    expect(new Set(keys).size).toBe(123);
+    expect(keys).toHaveLength(125);
+    expect(new Set(keys).size).toBe(125);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -100,7 +103,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 48 documented keys as sensitive', () => {
+  it('marks exactly the 49 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -124,7 +127,7 @@ describe('permission catalog', () => {
   it('explains the keys that open only part of a job, or show more than their name says, in both languages', () => {
     const explained = PERMISSION_CATALOG.flatMap(({ key, help }) => (help === undefined ? [] : [{ key, help }]));
 
-    expect(explained.map(({ key }) => key)).toEqual(['orders.stock-warnings.view', ...MONEY_KEYS]);
+    expect(explained.map(({ key }) => key)).toEqual(['orders.stock-warnings.view', ...STOCK_FILE_KEYS, ...MONEY_KEYS]);
     for (const { key, help } of explained) {
       expect(help.en.trim(), key).not.toBe('');
       expect(help.ar, key).toMatch(ARABIC_SCRIPT);
@@ -162,7 +165,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(123);
+    expect(seen.size).toBe(125);
   });
 });
 
@@ -171,7 +174,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(123);
+    expect(new Set(names).size).toBe(125);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

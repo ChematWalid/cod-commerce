@@ -11,11 +11,11 @@ import {
 } from '@cod/shared';
 import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
-import type { z } from 'zod';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
-import { InventoryInputInvalidError, StockItemNotFoundError } from '../domain/errors';
+import { StockItemNotFoundError } from '../domain/errors';
 import { InventoryRestErrorFilter } from './error-mapping';
+import { parsed } from './parsed-body';
 import { INVENTORY_KEYS as K } from './permissions';
 import { StockDesk } from './stock-desk';
 import { stockRequestOf } from './stock-request';
@@ -95,12 +95,6 @@ export class InventoryController {
     const itemId = itemIdOf(id);
     return this.desk.run(ctx, (caller) => this.adjusting.stopCounting(caller, itemId));
   }
-}
-
-function parsed<S extends z.ZodType>(schema: S, body: unknown): z.output<S> {
-  const result = schema.safeParse(body);
-  if (!result.success) throw new InventoryInputInvalidError();
-  return result.data;
 }
 
 function itemIdOf(id: string): string {

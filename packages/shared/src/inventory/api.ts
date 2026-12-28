@@ -6,6 +6,13 @@ import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
 /** The inventory routes under the Vendure server; `:id` is a counted item's. */
 export const INVENTORY_ROUTES = {
+  list: '/inventory',
+  summary: '/inventory/summary',
+  history: '/inventory/history',
+  export: '/inventory/export',
+  imports: '/inventory/imports',
+  previewImport: '/inventory/imports/:id/preview',
+  confirmImport: '/inventory/imports/:id/confirm',
   batch: '/inventory/batch',
   add: '/inventory/add/:id',
   adjust: '/inventory/adjust/:id',

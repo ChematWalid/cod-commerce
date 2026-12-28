@@ -12,7 +12,7 @@ export class VisibleOrdersAdapter implements VisibleOrders {
     private readonly orders: CodOrderDispatchReader,
   ) {}
 
-  async among(caller: StockCaller, codOrderIds: readonly string[]): Promise<ReadonlySet<string>> {
+  async among(caller: Pick<StockCaller, 'scope'>, codOrderIds: readonly string[]): Promise<ReadonlySet<string>> {
     try {
       return await this.stores.run(contextOf(caller.scope), 'orders.view', async ({ scope, storeIds, assigned }) => {
         const places = await this.orders.placesOf(scope, storeIds, codOrderIds);

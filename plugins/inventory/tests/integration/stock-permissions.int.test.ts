@@ -23,6 +23,8 @@ interface Route {
 
 const EVERY_KEY: readonly PermissionKey[] = [
   'inventory.stock.view',
+  'inventory.stock.import',
+  'inventory.stock.export',
   'inventory.stock.add',
   'inventory.stock.adjust',
   'inventory.stock.stop-counting',
