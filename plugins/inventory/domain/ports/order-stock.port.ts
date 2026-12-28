@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { GoodsPlace, TenantScope } from '@cod/shared';
 import type { DispatchedParcel, GoodsMove, GoodsOut } from '../goods-out';
 
 export interface StockedOrder {
@@ -10,6 +10,7 @@ export interface LockedOrderRow {
   readonly names: ReadonlyMap<string, string | null>;
   /** The end that says the order's parcel is lost; null while it does not. */
   readonly lostEndId: string | null;
+  readonly place: GoodsPlace;
 }
 
 export interface OrderStockLocks {

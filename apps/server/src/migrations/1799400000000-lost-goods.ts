@@ -18,6 +18,10 @@ export class LostGoods1799400000000 implements MigrationInterface {
       `ALTER TABLE "goods_out" ADD CONSTRAINT "CHK_goods_out_lost" CHECK ("journalledLost" >= 0 AND "journalledLostFromShelf" >= 0)`,
     );
     await queryRunner.query(`ALTER TABLE "goods_out" ADD "lostEndId" bigint`);
+    await queryRunner.query(`ALTER TABLE "cod_order" ADD "goodsSettledAt" TIMESTAMP WITH TIME ZONE`);
+    await queryRunner.query(
+      `UPDATE "cod_order" o SET "goodsSettledAt" = now() WHERE (o."status" = 'Returned' OR o."returnedAt" IS NOT NULL OR o."lostAt" IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM "goods_move" move WHERE move."businessId" = o."businessId" AND move."codOrderId" = o."id")`,
+    );
     await queryRunner.query(`ALTER TABLE "goods_back" ADD "reversedAt" TIMESTAMP WITH TIME ZONE`);
     for (const [table, column] of COUNTERS) {
       await queryRunner.query(`ALTER TABLE "${table}" ADD "${column}" integer NOT NULL DEFAULT 0`);
@@ -33,6 +37,7 @@ export class LostGoods1799400000000 implements MigrationInterface {
       await queryRunner.query(`ALTER TABLE "${table}" DROP COLUMN "${column}"`);
     }
     await queryRunner.query(`ALTER TABLE "goods_back" DROP COLUMN "reversedAt"`);
+    await queryRunner.query(`ALTER TABLE "cod_order" DROP COLUMN "goodsSettledAt"`);
     await queryRunner.query(`ALTER TABLE "goods_out" DROP COLUMN "lostEndId"`);
     await queryRunner.query(`ALTER TABLE "goods_out" DROP CONSTRAINT "CHK_goods_out_lost"`);
     await queryRunner.query(

@@ -9,6 +9,15 @@ import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { ParcelEntity } from './parcel.entity';
 
+interface DueChecks {
+  readonly now: Date;
+  readonly limit: number;
+  readonly endedSince: Date;
+}
+
+const ENDED_BEFORE = `COALESCE(parcel.trackingStatus IN (:...ends) AND parcel.lastEventAt < :endedSince, FALSE)`;
+const endedBy = (endedSince: Date) => ({ ends: [...TERMINAL_TRACKING_STATUSES], endedSince });
+
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
 
@@ -119,25 +128,28 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   /**
    * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
-   * other poll until `until`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
+   * other poll until `until`; never one that ended before `endedSince`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
    * caller's transaction.
    */
   async claimDue(
     scope: TenantScope,
     carrierAccountId: string,
-    { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
+    { until, endedSince, ...due }: DueChecks & { readonly until: Date },
   ): Promise<readonly ParcelRecord[]> {
-    const rows = await this.knownAt(scope, carrierAccountId)
-      .andWhere('parcel.checksStoppedAt IS NULL')
-      .andWhere('parcel.trackingNumber IS NOT NULL')
-      .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
-      .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
-      .addOrderBy('parcel.id', 'ASC')
-      .limit(limit)
-      .setLock('pessimistic_write')
-      .setOnLocked('skip_locked')
+    const rows = await this.dueAt(scope, carrierAccountId, due)
+      .andWhere(`NOT (${ENDED_BEFORE})`, endedBy(endedSince))
       .getMany();
     if (rows.length > 0) await this.parcels.update(scope, { id: In(rows.map(({ id }) => id)) }, { nextCheckAt: until });
+    return rows.map(recordOf);
+  }
+
+  /** The due parcels that {@link claimDue} leaves out because they ended before `endedSince`, locked in the same way. */
+  async endedBefore(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { endedSince, ...due }: DueChecks,
+  ): Promise<readonly ParcelRecord[]> {
+    const rows = await this.dueAt(scope, carrierAccountId, due).andWhere(ENDED_BEFORE, endedBy(endedSince)).getMany();
     return rows.map(recordOf);
   }
 
@@ -171,6 +183,22 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       if (isUniqueViolation(error)) return 'duplicate';
       throw error;
     }
+  }
+
+  private dueAt(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { now, limit }: Pick<DueChecks, 'now' | 'limit'>,
+  ): SelectQueryBuilder<ParcelEntity> {
+    return this.knownAt(scope, carrierAccountId)
+      .andWhere('parcel.checksStoppedAt IS NULL')
+      .andWhere('parcel.trackingNumber IS NOT NULL')
+      .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
+      .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
+      .addOrderBy('parcel.id', 'ASC')
+      .limit(limit)
+      .setLock('pessimistic_write')
+      .setOnLocked('skip_locked');
   }
 
   /** Written as the partial index `parcel_next_check` is, which serves it. */

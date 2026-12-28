@@ -1,42 +1,23 @@
-import { type ParcelRef, type ParcelStatusEvent, TRACKING_ROUTES, type CarrierTrackingStatus } from '@cod/shared';
+import { type CarrierTrackingStatus, type ParcelRef, type ParcelStatusEvent, TRACKING_ROUTES } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
-import { PollAccountService } from '../../application/poll-account.service';
 import { POLL_UNKNOWN_ANSWERS } from '../../domain/poll-schedule';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { trackingActionsKit } from './parcel-actions-kit';
+import { nowAt, pollingKit } from './polling-kit';
 
 const suite = dispatchSuite(989, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
 const kit = dispatchKit(suite);
 const actions = trackingActionsKit(suite, kit);
 
-/** The carrier's present word for every parcel it is asked about. */
-const nowAt =
-  (status: CarrierTrackingStatus | null, rawStatus: string, over: Partial<ParcelStatusEvent> = {}) =>
-  (parcels: readonly ParcelRef[]): Promise<ParcelStatusEvent[]> =>
-    Promise.resolve(
-      parcels.map(({ trackingNumber }) => ({
-        ...{ trackingNumber, status, rawStatus, eventKey: '', isCurrent: true as const },
-        occurredAt: new Date().toISOString(),
-        ...over,
-      })),
-    );
+const { accountOf, poll, makeDue } = pollingKit(suite, kit);
 
 describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeAll(async () => {
     await kit.api().sql('CREATE EXTENSION IF NOT EXISTS pg_trgm');
   });
 
-  const accountOf = async (parcelId: string) => String((await kit.rowOf(parcelId))['carrierAccountId']);
-  /** One run of the account's poll job. */
-  const poll = async (accountId: string, business = suite.fixtures.a) => {
-    const scope = await kit.api().scopeOf(business);
-    const account = { accountId, businessId: scope.businessId, system: 'test-finds' };
-    await suite.app.get<PollAccountService<never>>(PollAccountService).run(scope, account);
-  };
-  const makeDue = (parcelId: string) =>
-    kit.api().sql('UPDATE parcel SET "nextCheckAt" = NULL WHERE id = $1', [parcelId]);
   const changesOf = async (parcelId: string) =>
     (
       await kit

@@ -28,7 +28,8 @@ interface TotalsRow {
 const IN_STORES = (table: string): string =>
   `${table}."businessId" = $1 AND ($2::bigint[] IS NULL OR ${table}."storeId" = ANY($2::bigint[]))`;
 
-const MAY_BE_AT_CARRIER = `o.status <> 'Cancelled' AND o."lostAt" IS NULL
+export const MAY_BE_AT_CARRIER = `o."goodsSettledAt" IS NULL AND o."lostAt" IS NULL
+  AND o.status NOT IN ('Cancelled', 'Pending', 'Scheduled')
   AND (o."returnedAt" IS NOT NULL OR (o."deliveredAt" IS NULL AND o.status <> 'Delivered'))`;
 
 export const INVENTORY_TOTALS_SQL = `
@@ -52,7 +53,7 @@ export const INVENTORY_TOTALS_SQL = `
     FROM goods_back short
     JOIN cod_order o ON o."businessId" = $1 AND o."storeId" = short."storeId" AND o.id = short."codOrderId"
     WHERE ${IN_STORES('short')} AND short."missingQty" > 0 AND short."reversedAt" IS NULL
-      AND o.status <> 'Cancelled' AND o."lostAt" IS NULL
+      AND o.status <> 'Cancelled' AND o."lostAt" IS NULL AND o."goodsSettledAt" IS NULL
   ), live AS (
     SELECT move."storeId", move."codOrderId", move."variantId", move."isCounted", move."unitCost",
       SUM(move.units) AS units

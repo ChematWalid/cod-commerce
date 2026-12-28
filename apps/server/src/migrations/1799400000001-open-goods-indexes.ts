@@ -6,7 +6,7 @@ export class OpenGoodsIndexes1799400000001 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP INDEX CONCURRENTLY IF EXISTS "cod_order_goods_open"`);
     await queryRunner.query(
-      `CREATE INDEX CONCURRENTLY "cod_order_goods_open" ON "cod_order" ("businessId", "storeId", "id") WHERE "status" <> 'Cancelled' AND "lostAt" IS NULL AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
+      `CREATE INDEX CONCURRENTLY "cod_order_goods_open" ON "cod_order" ("businessId", "storeId", "id") WHERE "goodsSettledAt" IS NULL AND "lostAt" IS NULL AND "status" NOT IN ('Cancelled', 'Pending', 'Scheduled') AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
     );
     await queryRunner.query(`DROP INDEX CONCURRENTLY IF EXISTS "goods_back_missing"`);
     await queryRunner.query(

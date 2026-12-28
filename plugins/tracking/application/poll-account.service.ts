@@ -1,7 +1,7 @@
 import type { ParcelStatusEvent, TenantScope } from '@cod/shared';
 import {
   backoffOf,
-  endedLongAgo,
+  checksEndBefore,
   nextCheckOf,
   pauseOf,
   POLL_BATCH_PARCELS,
@@ -64,7 +64,7 @@ export class PollAccountService<Parcel extends PolledParcel> {
     let callsLeft = POLL_CALLS_PER_RUN;
     let failuresLeft = POLL_FAILURES_PER_RUN;
     for (let taken = 0; taken < POLL_PARCELS_PER_RUN; taken += size) {
-      const { due, count } = await this.claim(scope, account.accountId, size);
+      const due = await this.claim(scope, account.accountId, size);
       for (const parcels of questionsOf(due, size)) {
         const kind = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
         callsLeft -= 1;
@@ -73,22 +73,18 @@ export class PollAccountService<Parcel extends PolledParcel> {
         // Parcels taken and not asked about are due again when the time they were taken for ends.
         if (isOver) return;
       }
-      if (count < size) return;
+      if (due.length < size) return;
     }
   }
 
-  /** Takes `count` parcels; those that ended long ago are not asked about again, now or later. */
-  private claim(
-    scope: TenantScope,
-    accountId: string,
-    limit: number,
-  ): Promise<{ readonly due: readonly Parcel[]; readonly count: number }> {
+  /** Takes up to `limit` parcels; those that ended long ago are not asked about again, now or later. */
+  private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
     const now = this.ports.now();
     const { parcels } = this.ports;
     return this.ports.transactions.run(scope, async (tx) => {
       const until = new Date(now.getTime() + POLL_CLAIM_MS);
-      const taken = await parcels.claimDue(tx, accountId, { now, until, limit });
-      const over = taken.filter((parcel) => endedLongAgo(parcel, now));
+      const checks = { now, limit, endedSince: checksEndBefore(now) };
+      const over = await parcels.endedBefore(tx, accountId, checks);
       if (over.length > 0) {
         await parcels.updateAll(
           tx,
@@ -96,7 +92,7 @@ export class PollAccountService<Parcel extends PolledParcel> {
           { checksStoppedAt: now },
         );
       }
-      return { due: taken.filter((parcel) => !over.includes(parcel)), count: taken.length };
+      return parcels.claimDue(tx, accountId, { ...checks, until });
     });
   }
 

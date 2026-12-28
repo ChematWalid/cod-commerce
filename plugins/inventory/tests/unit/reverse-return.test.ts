@@ -32,7 +32,7 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0 } = {}) 
       },
     },
     locks: {
-      order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null }),
+      order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'away' }),
       dispatchedParcel: () => called('parcel', PARCEL),
       stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },

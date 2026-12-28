@@ -5,12 +5,14 @@ import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.p
 import type { GoodsBook, LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { type CountedPorts, countsNow } from './counts-now';
+import type { GoodsSettlement } from './goods-settlement.service';
 
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: GoodsBook;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly settlement: Pick<GoodsSettlement, 'settle'>;
 }
 
 export interface HeardOrder extends StockedOrder {
@@ -47,7 +49,7 @@ export class OrderStockSync {
 
   async sync(scope: TenantScope, order: StockedOrder, returnedVariantIds: readonly string[] = []): Promise<void> {
     const { locks } = this.ports;
-    let row: LockedOrderRow = { names: new Map(), lostEndId: null };
+    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away' };
     let parcel: LockedOrder['parcel'] = null;
     await inOrderLockOrder({
       orderRows: async () => {
@@ -56,7 +58,10 @@ export class OrderStockSync {
       parcelRows: async () => {
         parcel = await locks.dispatchedParcel(scope, order);
       },
-      stock: () => this.follow(scope, { order, row, parcel }, returnedVariantIds),
+      stock: async () => {
+        await this.follow(scope, { order, row, parcel }, returnedVariantIds);
+        await this.ports.settlement.settle(scope, order, row.place);
+      },
     });
   }
 

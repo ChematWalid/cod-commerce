@@ -54,18 +54,8 @@ export function nextCheckOf(status: TrackingStatus | null, now: Date, random: nu
   return after(now, seconds, random);
 }
 
-/** Whether the parcel ended so long ago that its carrier is no longer asked. */
-export const endedLongAgo = (
-  {
-    trackingStatus,
-    lastEventAt,
-  }: { readonly trackingStatus: TrackingStatus | null; readonly lastEventAt: Date | null },
-  now: Date,
-): boolean =>
-  trackingStatus !== null &&
-  isParcelEnd(trackingStatus) &&
-  lastEventAt !== null &&
-  now.getTime() - lastEventAt.getTime() > schedule.ended.forDays * MS_PER_DAY;
+/** A parcel that ended before this is not asked about any more. */
+export const checksEndBefore = (now: Date): Date => new Date(now.getTime() - schedule.ended.forDays * MS_PER_DAY);
 
 /** When a parcel whose last `failedChecks` checks gave nothing is checked again: twice as late each time. */
 export function backoffOf(failedChecks: number, now: Date, random: number): Date {

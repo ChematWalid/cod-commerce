@@ -22,7 +22,14 @@ export interface StageBeforeEnd {
   readonly trackingStatusSince: Date;
 }
 
-const NO_END = { lateSince: null, deliveredAt: null, returnedAt: null, lostAt: null, endId: null } as const;
+const NO_END = {
+  lateSince: null,
+  deliveredAt: null,
+  returnedAt: null,
+  lostAt: null,
+  endId: null,
+  goodsSettledAt: null,
+} as const;
 
 /** The order as before any dispatch; its chosen carrier stays. */
 const NO_TRACKING = {
@@ -36,6 +43,7 @@ const NO_TRACKING = {
   returnedAt: null,
   lostAt: null,
   endId: null,
+  goodsSettledAt: null,
   labelStatusId: null,
   hasCourierNotes: false,
 } as const;

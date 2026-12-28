@@ -19,6 +19,7 @@ import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderAssignmentReader } from './infrastructure/cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './infrastructure/cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './infrastructure/cod-order-carrier.writer';
+import { CodOrderGoodsWriter } from './infrastructure/cod-order-goods.writer';
 import { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
 import { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './infrastructure/cod-order-tracking.writer';
@@ -109,6 +110,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderTrackingWriter,
     CodPayments,
     CodOrderReturnsReader,
+    CodOrderGoodsWriter,
     CodOrderReturnsWriter,
     BuyerOrders,
   ],

@@ -33,7 +33,8 @@ class OrderWorld {
   readonly journal: MovementDraft[] = [];
   private readonly service = new OrderStockSync({
     locks: {
-      order: () => this.called('order', { names: new Map([['42', this.name]]), lostEndId: this.lostEndId }),
+      order: () =>
+        this.called('order', { names: new Map([['42', this.name]]), lostEndId: this.lostEndId, place: 'away' }),
       dispatchedParcel: () => this.called('parcel', this.parcel),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -52,6 +53,7 @@ class OrderWorld {
         return Promise.resolve();
       },
     },
+    settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
   });
 
   hear = (returned?: readonly string[]) => this.service.sync(scope, EVENT, returned);
@@ -165,7 +167,7 @@ describe('stock following an order', () => {
 
     await world.hear();
 
-    expect(world.calls).toEqual(['order', 'parcel', 'moves', 'stock 42,9', 'moves']);
+    expect(world.calls).toEqual(['order', 'parcel', 'moves', 'stock 42,9', 'moves', 'settle away']);
   });
 });
 

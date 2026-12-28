@@ -66,7 +66,7 @@ class ReturnWorld {
       },
     },
     locks: {
-      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null }),
+      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'back' }),
       dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT, fulfilmentId: '31' }),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -97,6 +97,7 @@ class ReturnWorld {
         return Promise.resolve();
       },
     },
+    settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
   });
 
   hear = (returnId: string, ...lines: ReturnLine[]) =>
@@ -159,7 +160,9 @@ describe('stock taking back a processed return', () => {
 
     await world.hear('80', lineOf());
 
-    expect(world.calls).toEqual(['sync with 42', 'claim 5 return.processed:80', 'order', 'parcel', 'stock 42']);
+    expect(world.calls).toEqual([
+      ...['sync with 42', 'claim 5 return.processed:80', 'order', 'parcel', 'stock 42', 'settle back'],
+    ]);
     expect(world.journal[0]?.unitCost).toBe(900);
   });
 

@@ -30,11 +30,11 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
   where: oneOf('state', RETURNS_IN_PROGRESS),
 })
 // An order's parcel comes back undelivered once, however often its event is heard (D5311); a void or reversed one never did (R18).
-@Index('return_record_undelivered', ['businessId', 'codOrderId'], {
+@Index('return_record_live_undelivered', ['businessId', 'codOrderId'], {
   unique: true,
   where: `"kind" = 'undelivered' AND NOT ${oneOf('state', RETURNS_WITHOUT_UNITS)}`,
 })
-@Index('return_record_exchange', ['businessId', 'exchangeOrderId'], {
+@Index('return_record_live_exchange', ['businessId', 'exchangeOrderId'], {
   unique: true,
   where: `"exchangeOrderId" IS NOT NULL AND "state" <> 'reversed'`,
 })

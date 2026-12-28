@@ -1,7 +1,7 @@
 import { DOMAIN_EVENT_NAMES, type ReturnLine, type TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
 import type { BucketCounts, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
-import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
+import type { GoodsBook, LockedOrderRow, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
   movementsOfReturn,
@@ -11,6 +11,7 @@ import {
   sentGoodsOf,
 } from '../domain/return-effect';
 import { type CountedPorts, countsNow } from './counts-now';
+import type { GoodsSettlement } from './goods-settlement.service';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ProcessedReturn extends HeardOrder {
@@ -28,6 +29,7 @@ export interface ApplyReturnPorts extends CountedPorts {
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf' | 'start'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'add'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly settlement: Pick<GoodsSettlement, 'settle'>;
 }
 
 interface ReturnedVariant {
@@ -55,18 +57,23 @@ export class ApplyReturnService {
     await orders.sync(scope, processed, variantIdsOf(processed));
     const eventKey = `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${processed.returnId}`;
     if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
-    for (const variant of await this.returnedVariants(scope, processed)) {
+    const { names, place } = await this.ports.locks.order(scope, processed);
+    for (const variant of await this.returnedVariants(scope, processed, names)) {
       const counts = await countsNow(this.ports, scope, variant.item);
       const effect = this.effectOf(variant, counts);
       await this.keepFigures(scope, processed, variant.line, { ...effect, counts });
       await this.moveStock(scope, processed, variant, effect);
     }
+    await this.ports.settlement.settle(scope, processed, place);
   }
 
-  private async returnedVariants(scope: TenantScope, processed: ProcessedReturn): Promise<readonly ReturnedVariant[]> {
+  private async returnedVariants(
+    scope: TenantScope,
+    processed: ProcessedReturn,
+    names: LockedOrderRow['names'],
+  ): Promise<readonly ReturnedVariant[]> {
     const { locks, goods, back } = this.ports;
     const { storeId, lines } = processed;
-    const { names } = await locks.order(scope, processed);
     const parcel = await locks.dispatchedParcel(scope, processed);
     const skus = await locks.stock(scope, variantIdsOf(processed));
     const moves = await goods.movesOf(scope, processed);
