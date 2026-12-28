@@ -6,6 +6,7 @@ import {
   type OrderEditPreview,
   type TenantScope,
   toSnowflake,
+  unitsPerVariant,
 } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
@@ -96,7 +97,7 @@ export class OrderMergeService {
     if ([own, other].some(({ editable }) => editable.hasFixedLines || editable.isExchange))
       throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
-    const variantIds = [...inVendure, ...[own, other].flatMap(({ side }) => side.items.map((item) => item.variantId))];
+    const variantIds = [...inVendure, ...unitsPerVariant([...own.side.items, ...other.side.items]).keys()];
     const held = [...merged.editable.appliedOffers, ...kept.editable.appliedOffers];
     await inOrderLockOrder({
       counters: () => this.ports.repricer.lockUses(caller.scope, kept.order.storeId, held),
