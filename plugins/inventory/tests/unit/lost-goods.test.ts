@@ -7,7 +7,7 @@ const AT = new Date('2026-12-28T10:00:00Z');
 const parcel = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 const sale: GoodsMove = {
   ...{ variantId: '42', fulfilmentId: '31', units: 3, isCounted: true, unitCost: 900 },
-  ...{ fulfilmentState: 'Shipped', soldAt: AT, shelfCounts: 0 },
+  ...{ fulfilmentState: 'Shipped', soldAt: AT, shelfCounts: 0, places: [] },
 };
 const putBack = { ...sale, units: -3, fulfilmentState: 'Cancelled' };
 const out = (outQty: number, change: Partial<GoodsOut> = {}) => ({

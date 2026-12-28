@@ -9,6 +9,7 @@ import { InventoryItemEntity } from './inventory-item.entity';
 @Check('CHK_goods_move_units', '"units" <> 0')
 @Check('CHK_goods_move_counted', '"countedVariantId" IS NOT DISTINCT FROM CASE WHEN "isCounted" THEN "variantId" END')
 @Check('CHK_goods_move_cost', '"unitCost" IS NULL OR ("isCounted" AND "unitCost" >= 0)')
+@Index('goods_move_scope', ['businessId', 'storeId', 'movementId'], { unique: true })
 @Index('goods_move_order', ['businessId', 'storeId', 'codOrderId', 'variantId'])
 export class GoodsMoveEntity extends TenantEntity {
   @PrimaryColumn({ ...CORE_ID_COLUMN, nullable: false })

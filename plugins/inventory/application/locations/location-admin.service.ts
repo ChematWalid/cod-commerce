@@ -1,5 +1,5 @@
 import { ACTIVITY_ACTIONS as A, type LocationChange, type LocationDetails } from '@cod/shared';
-import { LocationNotFoundError } from '../../domain/locations/errors';
+import { LocationIsSendingError, LocationNotFoundError } from '../../domain/locations/errors';
 import {
   addedLocation,
   assertMayBeDefault,
@@ -12,7 +12,7 @@ import type { LocationPorts, StoreScope } from '../../domain/ports/locations.por
 import type { StockCaller, StockRequest } from '../../domain/ports/stock-desk.port';
 import { claimRequest } from '../repeated-request';
 
-type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'requests' | 'activity'>;
+type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'placed' | 'requests' | 'activity'>;
 
 const fieldsChangedBy = (change: LocationChange, location: StockLocation): (keyof LocationChange)[] =>
   (Object.keys(change) as (keyof LocationChange)[]).filter((field) => change[field] !== location[field]);
@@ -65,6 +65,7 @@ export class LocationAdminService {
     const { location } = await this.locked(caller, locationId);
     if (!location.isOpen) return;
     assertMayClose(location, await this.ports.elsewhere.isAnyAt(caller, locationId));
+    if (await this.ports.placed.isSendingFrom(caller, locationId)) throw new LocationIsSendingError();
     await this.ports.locations.change(caller, locationId, { isOpen: false, closedAt: this.now() });
     await this.record(caller, A.LOCATION_CLOSED, location);
   }

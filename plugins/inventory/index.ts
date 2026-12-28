@@ -3,5 +3,6 @@ export { INVENTORY_MOVEMENT_SCHEMA } from './infrastructure/inventory-movement-s
 export type { InventoryTotals, StockTotal } from './domain/inventory-totals';
 export { InventoryTotalsReader } from './infrastructure/inventory-totals.reader';
 export { type OrderCost, OrderCostsReader } from './infrastructure/order-costs.reader';
+export { MOVEMENT_PLACES_ADD_UP_SQL } from './infrastructure/locations/movement-places-add-up';
 export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first-location';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';

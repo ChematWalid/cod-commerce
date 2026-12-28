@@ -14,6 +14,7 @@ const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   fulfilmentState: 'Shipped',
   soldAt: AT,
   shelfCounts: 0,
+  places: [],
   ...change,
 });
 const undone = (change: Partial<GoodsMove> = {}): GoodsMove[] => [

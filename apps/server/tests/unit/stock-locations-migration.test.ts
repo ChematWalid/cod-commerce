@@ -47,7 +47,7 @@ describe('the stock locations migration', () => {
       ];
     });
 
-    expect(indexes).toHaveLength(5);
+    expect(indexes).toHaveLength(6);
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 

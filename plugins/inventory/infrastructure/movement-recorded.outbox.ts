@@ -25,6 +25,7 @@ export class MovementRecordedOutbox implements MovementEvents {
       codOrderId: links.codOrderId ?? null,
       parcelId: links.parcelId ?? null,
       returnId: links.returnId ?? null,
+      locationId: links.locationId ?? null,
       recordedAt: movement.recordedAt.toISOString(),
     });
     await this.outbox.add(scope, {

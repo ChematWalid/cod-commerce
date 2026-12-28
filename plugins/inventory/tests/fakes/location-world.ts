@@ -23,6 +23,8 @@ export class LocationWorld {
   private readonly requests = new RequestKeys('1');
   private readonly elsewhere = new Map<string, number>();
   private readonly ports: LocationPorts = this.portsOfWorld();
+  readonly unitsElsewhere = this.ports.elsewhere;
+  isSending = false;
   readonly admin = new LocationAdminService(this.ports, () => NOW);
   readonly book = new LocationBook(this.ports);
 
@@ -81,6 +83,7 @@ export class LocationWorld {
         levelsOf: (_scope, variantIds) =>
           Promise.resolve(new Map(variantIds.map((id) => [id, { onHand: this.onHand.get(id) ?? 0, allocated: 0 }]))),
       },
+      placed: { isSendingFrom: () => Promise.resolve(this.isSending) },
       requests: this.requests,
       activity: {
         recordLocation: (_caller, activity) => {

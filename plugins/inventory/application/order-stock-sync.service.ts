@@ -1,8 +1,22 @@
 import { inOrderLockOrder, type TenantScope } from '@cod/shared';
-import { type DispatchedParcel, type GoodsMove, type GoodsOut, goodsOutAfter } from '../domain/goods-out';
+import {
+  closedOriginsOf,
+  type DispatchedParcel,
+  type GoodsMove,
+  type GoodsOut,
+  goodsOutAfter,
+  placesAfter,
+} from '../domain/goods-out';
+import { changesBetween, type PlaceUnits } from '../domain/locations/placed-units';
 import { type Loss, lossOf, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
-import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
-import type { GoodsBook, LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
+import type {
+  GoodsBook,
+  JournalledPlaces,
+  LockedOrderRow,
+  OrderStockLocks,
+  StockedOrder,
+} from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
@@ -10,6 +24,7 @@ import type { GoodsSettlement } from './goods-settlement.service';
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: GoodsBook;
+  readonly places: JournalledPlaces;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
@@ -39,6 +54,12 @@ interface FollowedGoods {
   readonly loss: Loss;
 }
 
+interface PlacedGoods {
+  readonly told: PlaceUnits;
+  readonly now: PlaceUnits;
+  readonly closedOrigins: ReadonlyMap<string, string>;
+}
+
 const wasNeverOut = ({ outQty, journalledNet, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
   [outQty, journalledNet, journalledLost, journalledLostFromShelf].every((units) => units === 0);
 
@@ -66,12 +87,13 @@ export class OrderStockSync {
   }
 
   private async follow(scope: TenantScope, locked: LockedOrder, returnedVariantIds: readonly string[]): Promise<void> {
-    const { locks, goods, back } = this.ports;
+    const { locks, goods, back, places } = this.ports;
     const { order, row, parcel } = locked;
     const soldVariantIds = variantIdsOf(await goods.movesOf(scope, order));
     const skus = await locks.stock(scope, [...soldVariantIds, ...returnedVariantIds]);
     const moves = await goods.movesOf(scope, order);
     const known = await goods.outOf(scope, order);
+    const told = await places.ofOrder(scope, order);
     const returned = await back.ofOrder(scope, order);
     for (const [variantId, sku] of skus) {
       const before = known.get(variantId);
@@ -81,10 +103,17 @@ export class OrderStockSync {
       const item = { storeId: order.storeId, variantId, name: row.names.get(variantId) ?? sku, sku };
       const loss = await this.lossOf(scope, locked, { item, sent, moves: ofVariant, back: ofReturns });
       const after = { ...sent, ...loss.goods };
-      if (before === undefined && wasNeverOut(after)) continue;
+      const placed = {
+        told: told.get(variantId) ?? new Map<string, number>(),
+        now: placesAfter(ofVariant),
+        closedOrigins: closedOriginsOf(ofVariant),
+      };
+      if (before === undefined && wasNeverOut(after) && placed.now.size === 0) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
-      await this.journalSale(scope, order, { item, before, after, loss });
-      await this.journalLoss(scope, order, { item, before, after, loss });
+      const followed = { item, before, after, loss };
+      await this.journalSale(scope, order, followed);
+      await this.journalPlaces(scope, order, followed, placed);
+      await this.journalLoss(scope, order, followed);
     }
   }
 
@@ -98,13 +127,36 @@ export class OrderStockSync {
     return lossOf(sent, { moves, back, parcel, lostEndId, counts });
   }
 
-  private async journalSale(
+  private async journalSale(scope: TenantScope, order: StockedOrder, goods: FollowedGoods): Promise<void> {
+    const left = goods.after.journalledNet - (goods.before?.journalledNet ?? 0);
+    if (left !== 0) await this.recordLeft(scope, order, goods, left);
+  }
+
+  private async journalPlaces(
+    scope: TenantScope,
+    order: StockedOrder,
+    goods: FollowedGoods,
+    { told, now, closedOrigins }: PlacedGoods,
+  ): Promise<void> {
+    for (const { locationId, units: left } of changesBetween(told, now)) {
+      const closedLocationId = left < 0 ? closedOrigins.get(locationId) : undefined;
+      const at = { locationId, ...(closedLocationId === undefined ? {} : { closedLocationId }) };
+      await this.recordLeft(scope, order, goods, left, at);
+      await this.ports.places.save(scope, order, goods.item.variantId, {
+        locationId,
+        units: now.get(locationId) ?? 0,
+      });
+    }
+  }
+
+  // eslint-disable-next-line max-params -- the movement of one variant, and where it was
+  private async recordLeft(
     scope: TenantScope,
     { codOrderId }: StockedOrder,
-    { item, before, after }: FollowedGoods,
+    { item, after }: FollowedGoods,
+    left: number,
+    at: Pick<MovementLinks, 'locationId' | 'closedLocationId'> = {},
   ): Promise<void> {
-    const left = after.journalledNet - (before?.journalledNet ?? 0);
-    if (left === 0) return;
     await this.ports.movements.record(scope, {
       item,
       bucket: 'shelf',
@@ -113,7 +165,7 @@ export class OrderStockSync {
         : { direction: 'in', reason: 'dispatch_cancelled' }),
       quantity: Math.abs(left),
       unitCost: after.unitCost,
-      links: { codOrderId, parcelId: after.parcelId },
+      links: { codOrderId, parcelId: after.parcelId, ...at },
       actorId: null,
     });
   }

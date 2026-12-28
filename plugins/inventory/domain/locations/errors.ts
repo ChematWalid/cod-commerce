@@ -48,6 +48,14 @@ export class LocationHoldsStockError extends DomainError {
   }
 }
 
+export class LocationIsSendingError extends DomainError {
+  readonly code = C.LOCATION_IS_SENDING;
+
+  constructor() {
+    super('A location a parcel is being sent from cannot be closed');
+  }
+}
+
 export class TooManyLocationsError extends DomainError {
   readonly code = C.TOO_MANY_LOCATIONS;
 

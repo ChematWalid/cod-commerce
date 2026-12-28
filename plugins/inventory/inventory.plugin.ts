@@ -18,6 +18,7 @@ import { StockDesk } from './api/stock-desk';
 import { CORRECTED_STOCK_PROVIDERS } from './infrastructure/corrected-stock.providers';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
+import { FULFILMENT_PLACES_PROVIDERS } from './infrastructure/locations/fulfilment-places.providers';
 import { LOCATION_PROVIDERS } from './infrastructure/locations/location.providers';
 import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
 import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order-stock.providers';
@@ -49,6 +50,7 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     ...ORDER_STOCK_PROVIDERS,
     ...RETURN_STOCK_PROVIDERS,
     ...LOCATION_PROVIDERS,
+    ...FULFILMENT_PLACES_PROVIDERS,
     ...CORRECTED_STOCK_PROVIDERS,
     SoldOutWatcher,
   ],

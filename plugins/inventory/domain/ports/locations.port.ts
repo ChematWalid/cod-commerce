@@ -1,5 +1,6 @@
 import type { ActivityAction } from '@cod/shared';
 import type { LocationState, StockLocation } from '../locations/stock-location';
+import type { PlacedMoves } from './placed-moves.port';
 import type { CountedShelf, StockCaller, StockRequests } from './stock-desk.port';
 
 export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
@@ -41,6 +42,7 @@ export interface LocationPorts {
   readonly locations: StoreLocations;
   readonly elsewhere: UnitsElsewhere;
   readonly levels: Pick<CountedShelf, 'levelsOf'>;
+  readonly placed: Pick<PlacedMoves, 'isSendingFrom'>;
   readonly requests: StockRequests;
   readonly activity: LocationActivityLog;
 }

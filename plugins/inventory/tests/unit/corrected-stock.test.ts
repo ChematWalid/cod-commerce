@@ -15,7 +15,7 @@ const returned: GoodsBack = {
 };
 const putBack: GoodsMove = {
   ...{ variantId: '42', fulfilmentId: '31', units: -3, isCounted: true, unitCost: 900 },
-  ...{ fulfilmentState: 'Cancelled', soldAt: AT, shelfCounts: 0 },
+  ...{ fulfilmentState: 'Cancelled', soldAt: AT, shelfCounts: 0, places: [] },
 };
 const taken = { journalledLost: 0, journalledLostFromShelf: 3, lostEndId: '600' };
 

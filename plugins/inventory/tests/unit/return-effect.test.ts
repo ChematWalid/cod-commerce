@@ -14,6 +14,7 @@ const move = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   fulfilmentState: 'Cancelled',
   soldAt: AT,
   shelfCounts: 0,
+  places: [],
   ...change,
 });
 

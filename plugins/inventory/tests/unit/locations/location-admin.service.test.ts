@@ -7,6 +7,7 @@ import {
   LocationHoldsRestError,
   LocationHoldsStockError,
   LocationIsDefaultError,
+  LocationIsSendingError,
   LocationNotFoundError,
   TooManyLocationsError,
 } from '../../../domain/locations/errors';
@@ -63,6 +64,14 @@ describe('the locations of a store', () => {
     expect(world.activities).toEqual([
       { action: A.LOCATION_UPDATED, locationId: depot, name: 'Depot', changedFields: ['address'] },
     ]);
+  });
+
+  it('do not close while a parcel is being sent from one', async () => {
+    world.isSending = true;
+
+    await expect(world.admin.close(CALLER, depot)).rejects.toBeInstanceOf(LocationIsSendingError);
+
+    expect(world.locations.get(depot)?.isOpen).toBe(true);
   });
 
   it('have one default at a time, cleared before the next is set, under the lock of them all', async () => {

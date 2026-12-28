@@ -10,6 +10,7 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 @Check('CHK_inventory_location_rest', 'NOT "holdsRest" OR "isOpen"')
 @Index('inventory_location_default', ['businessId', 'storeId'], { unique: true, where: '"isDefault"' })
 @Index('inventory_location_rest', ['businessId', 'storeId'], { unique: true, where: '"holdsRest"' })
+@Index('inventory_location_scope', ['businessId', 'storeId', 'id'], { unique: true })
 @Index('inventory_location_place', ['businessId', 'storeId', 'id', 'holdsRest', 'isOpen'], { unique: true })
 export class InventoryLocationEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })

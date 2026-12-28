@@ -10,6 +10,7 @@ import type { GoodsMove, GoodsOut } from '../domain/goods-out';
 import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
 import { GoodsMoveEntity } from './goods-move.entity';
 import { GoodsOutEntity } from './goods-out.entity';
+import { PlacedMovesRepository } from './locations/placed-moves.repository';
 
 type LoadedMove = GoodsMoveEntity & Required<Pick<GoodsMoveEntity, 'fulfilment' | 'movement'>>;
 
@@ -23,6 +24,7 @@ export class GoodsBookRepository implements GoodsBook {
   constructor(
     repositories: TenantRepositoryFactory,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
+    private readonly placed: PlacedMovesRepository,
   ) {
     this.moves = repositories.for(GoodsMoveEntity);
     this.goods = repositories.for(GoodsOutEntity);
@@ -34,15 +36,20 @@ export class GoodsBookRepository implements GoodsBook {
       relations: { fulfilment: true, movement: true },
       order: { movementId: 'ASC' },
     })) as LoadedMove[];
-    return moves.map(({ variantId, fulfilmentId, units, isCounted, unitCost, shelfCounts, fulfilment, movement }) => ({
+    const places = await this.placed.placesOf(
+      scope,
+      moves.map(({ movementId }) => movementId),
+    );
+    return moves.map(({ movementId, variantId, fulfilmentId, units, isCounted, ...move }) => ({
       variantId,
       fulfilmentId,
       units,
       isCounted,
-      unitCost,
-      shelfCounts,
-      fulfilmentState: fulfilment.state,
-      soldAt: movement.createdAt,
+      unitCost: move.unitCost,
+      shelfCounts: move.shelfCounts,
+      fulfilmentState: move.fulfilment.state,
+      soldAt: move.movement.createdAt,
+      places: places.get(movementId) ?? [],
     }));
   }
 

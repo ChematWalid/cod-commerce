@@ -1,5 +1,6 @@
 import type { GoodsPlace, TenantScope } from '@cod/shared';
 import type { DispatchedParcel, GoodsMove, GoodsOut } from '../goods-out';
+import type { PlaceUnits, UnitsAtPlace } from '../locations/placed-units';
 
 export interface StockedOrder {
   readonly codOrderId: string;
@@ -16,6 +17,12 @@ export interface OrderStockLocks {
   order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow>;
   dispatchedParcel(scope: TenantScope, order: StockedOrder): Promise<DispatchedParcel | null>;
   stock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
+
+export interface JournalledPlaces {
+  /** By variant, the net units told per location. */
+  ofOrder(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, PlaceUnits>>;
+  save(scope: TenantScope, order: StockedOrder, variantId: string, net: UnitsAtPlace): Promise<void>;
 }
 
 export interface GoodsBook {

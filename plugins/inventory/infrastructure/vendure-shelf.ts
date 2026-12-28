@@ -6,12 +6,13 @@ import { ProductVariant, ProductVariantService, StockLevel, TransactionalConnect
 import { In } from 'typeorm';
 import { totalAfter } from '../domain/movement';
 import type { ShelfVariant } from '../domain/ports/movement-recorder.port';
+import type { VariantTerms, VariantTermsReader } from '../domain/ports/placed-moves.port';
 import type { CountedShelf, StockLevels } from '../domain/ports/stock-desk.port';
 import type { SellableChange } from '../domain/sellable';
 import { contextOf } from './scope-context';
 
 @Injectable()
-export class VendureShelf implements CountedShelf {
+export class VendureShelf implements CountedShelf, VariantTermsReader {
   constructor(
     private readonly connection: TransactionalConnection,
     private readonly variants: ProductVariantService,
@@ -62,6 +63,21 @@ export class VendureShelf implements CountedShelf {
     });
     if (variant === null) return null;
     return { productId: String(variant.productId), isCounted: await this.rules.isCounted(ctx, variant) };
+  }
+
+  async termsOf(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, VariantTerms>> {
+    const ctx = contextOf(scope);
+    const variants = await this.connection.getRepository(ctx, ProductVariant).find({
+      where: { id: In([...variantIds]) },
+      select: { id: true, trackInventory: true, useGlobalOutOfStockThreshold: true, outOfStockThreshold: true },
+      loadEagerRelations: false,
+    });
+    const terms = new Map<string, VariantTerms>();
+    for (const variant of variants) {
+      const isCounted = await this.rules.isCounted(ctx, variant);
+      terms.set(String(variant.id), { isCounted, sellsWhenOut: await this.rules.takesOrdersWhenOut(ctx, variant) });
+    }
+    return terms;
   }
 
   async change(scope: TenantScope, variantId: string, change: number): Promise<SellableChange> {

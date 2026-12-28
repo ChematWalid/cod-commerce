@@ -23,6 +23,7 @@ import {
   INVENTORY_MOVEMENT_SCHEMA,
   InventoryPlugin,
   InventoryTotalsReader,
+  MOVEMENT_PLACES_ADD_UP_SQL,
   OrderCostsReader,
   STORE_FIRST_LOCATION_SQL,
 } from '../../index';
@@ -37,7 +38,7 @@ export const orderStockSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
     after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA],
-    statementsBeforeStores: STORE_FIRST_LOCATION_SQL,
+    statementsBeforeStores: [...STORE_FIRST_LOCATION_SQL, ...MOVEMENT_PLACES_ADD_UP_SQL],
   });
 
 export function orderStockKit(

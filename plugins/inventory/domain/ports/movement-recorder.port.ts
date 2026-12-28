@@ -14,6 +14,9 @@ export interface MovementLinks {
   readonly parcelId?: string | null;
   readonly returnId?: string;
   readonly endId?: string | null;
+  readonly locationId?: string;
+  /** The closed location the units had left from, when they came back to `locationId` instead. */
+  readonly closedLocationId?: string;
 }
 
 export interface MovementDraft extends Movement {

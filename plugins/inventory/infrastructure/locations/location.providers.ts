@@ -5,6 +5,7 @@ import type { LocationPorts } from '../../domain/ports/locations.port';
 import { StockActivityAdapter } from '../stock-activity.adapter';
 import { StockRequestKeyRepository } from '../stock-request-key.repository';
 import { VendureShelf } from '../vendure-shelf';
+import { PlacedMovesRepository } from './placed-moves.repository';
 import { StoreLocationsRepository } from './store-locations.repository';
 import { UnitsElsewhereRepository } from './units-elsewhere.repository';
 
@@ -15,17 +16,20 @@ export const LOCATION_PROVIDERS: Provider[] = [
   UnitsElsewhereRepository,
   {
     provide: LOCATION_PORTS,
+    // eslint-disable-next-line max-params -- wiring: one argument per dependency the use cases hold
     useFactory: (
       locations: StoreLocationsRepository,
       elsewhere: UnitsElsewhereRepository,
       levels: VendureShelf,
+      placed: PlacedMovesRepository,
       requests: StockRequestKeyRepository,
       activity: StockActivityAdapter,
-    ): LocationPorts => ({ locations, elsewhere, levels, requests, activity }),
+    ): LocationPorts => ({ locations, elsewhere, levels, placed, requests, activity }),
     inject: [
       StoreLocationsRepository,
       UnitsElsewhereRepository,
       VendureShelf,
+      PlacedMovesRepository,
       StockRequestKeyRepository,
       StockActivityAdapter,
     ],

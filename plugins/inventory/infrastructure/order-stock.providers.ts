@@ -6,6 +6,7 @@ import { OrderStockSync } from '../application/order-stock-sync.service';
 import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { JournalledPlacesRepository } from './locations/journalled-places.repository';
 import { SaleRecorder } from './sale.recorder';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { OrderCostsReader } from './order-costs.reader';
@@ -18,6 +19,7 @@ import { VendureShelf } from './vendure-shelf';
 type SyncDependencies = [
   OrderStockLocksAdapter,
   GoodsBookRepository,
+  JournalledPlacesRepository,
   GoodsBackRepository,
   InventoryItemRepository,
   VendureShelf,
@@ -42,11 +44,12 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
   },
   {
     provide: OrderStockSync,
-    useFactory: (...[locks, goods, back, items, shelf, movements, settlement]: SyncDependencies) =>
-      new OrderStockSync({ locks, goods, back, items, shelf, movements, settlement }),
+    useFactory: (...[locks, goods, places, back, items, shelf, movements, settlement]: SyncDependencies) =>
+      new OrderStockSync({ locks, goods, places, back, items, shelf, movements, settlement }),
     inject: [
       OrderStockLocksAdapter,
       GoodsBookRepository,
+      JournalledPlacesRepository,
       GoodsBackRepository,
       InventoryItemRepository,
       VendureShelf,

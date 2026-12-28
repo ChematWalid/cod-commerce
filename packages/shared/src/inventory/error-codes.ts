@@ -15,6 +15,7 @@ export const INVENTORY_ERROR_CODES = {
   LOCATION_IS_DEFAULT: 'inventory.location-is-default',
   LOCATION_HOLDS_REST: 'inventory.location-holds-rest',
   LOCATION_HOLDS_STOCK: 'inventory.location-holds-stock',
+  LOCATION_IS_SENDING: 'inventory.location-is-sending',
   TOO_MANY_LOCATIONS: 'inventory.too-many-locations',
   CONFLICT: 'inventory.conflict',
 } as const;
