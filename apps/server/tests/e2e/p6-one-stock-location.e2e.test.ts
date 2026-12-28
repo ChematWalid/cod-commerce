@@ -193,7 +193,7 @@ describe('one stock location for the platform (D6103)', () => {
       expect(await errorCodesOf(adminClient.query(STOCK_LOCATION, { id: location?.id }))).toEqual(refused);
     });
 
-    it.each(LOCATION_CHANGES)('cannot $name', async ({ document, variablesOf }) => {
+    it.each(LOCATION_CHANGES)('cannot $name', async ({ code, document, variablesOf }) => {
       adminClient.setChannelToken(a.channelToken);
       const [location] = await sql<{ id: string; name: string }>('SELECT id::text AS id, name FROM stock_location');
       const [channel] = await sql<{ id: string }>('SELECT "channelId"::text AS id FROM store WHERE id = $1', [
@@ -202,7 +202,7 @@ describe('one stock location for the platform (D6103)', () => {
       const target = { locationId: location?.id ?? '', channelId: channel?.id ?? '', variantId: countedOfA };
       const levels = await levelsOf(server.app);
 
-      expect(await errorCodesOf(adminClient.query(document, variablesOf(target)))).toEqual(refused);
+      expect(await errorCodesOf(adminClient.query(document, variablesOf(target)))).toEqual([code]);
 
       expect(await sql('SELECT id::text AS id, name FROM stock_location')).toEqual([location]);
       expect(await levelsOf(server.app)).toEqual(levels);

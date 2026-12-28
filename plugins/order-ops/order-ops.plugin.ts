@@ -9,6 +9,7 @@ import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ActionStores } from './api/action-stores';
 import { OrderActions } from './api/order-actions';
@@ -61,7 +62,9 @@ import { OrderStocks } from './api/stock/order-stocks';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
-import { VendureCancelResolver } from './api/vendure-cancel.resolver';
+import { VendureMutationsResolver } from './api/vendure-mutations.resolver';
+import { VendureStockFieldsInterceptor } from './api/vendure-stock-fields.interceptor';
+import { VendureStoreChannelsInterceptor } from './api/vendure-store-channels.interceptor';
 import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
@@ -145,6 +148,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ],
   entities: ORDER_OPS_ENTITIES,
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: VendureStockFieldsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: VendureStoreChannelsInterceptor },
     ...ORDER_OPS_PROVIDERS,
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
@@ -212,7 +217,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     resolvers: [
       SettingsResolver,
       OrderActionsResolver,
-      VendureCancelResolver,
+      VendureMutationsResolver,
       OrderNotesResolver,
       OrderDuplicatesResolver,
       CustomFieldsResolver,
