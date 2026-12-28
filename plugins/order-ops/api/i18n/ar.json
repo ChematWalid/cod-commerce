@@ -22,6 +22,7 @@
     "order-ops-restore-lines-cancelled": "لا يمكن استرجاع الطلب: تم إلغاء منتجاته.",
     "order-ops-restore-offer-limit": "لا يمكن استرجاع الطلب: بلغ أحد عروضه أو رموزه حد الاستخدام.",
     "order-ops-cancel-fulfilment-first": "ألغِ شحنة الطلب أولاً.",
+    "order-ops-vendure-cancel-refused": "لا يُلغى الطلب من هنا. افتح الطلب في قائمة طلبات المتجر واختر «إلغاء الطلب».",
     "order-ops-order-out-of-stock": "لا يمكن إنشاء الطلب: بعض المنتجات غير متوفرة أو نفد مخزونها.",
     "order-ops-delivery-unavailable": "المتجر لا يوصل إلى هذه البلدية.",
     "order-ops-order-changed": "تغيرت طلبات المشتري أو العروض في هذه الأثناء. راجع المجاميع وحاول مرة أخرى.",
