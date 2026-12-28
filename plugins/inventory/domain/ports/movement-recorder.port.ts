@@ -75,8 +75,18 @@ export interface MovementEvents {
   recorded(scope: TenantScope, movement: RecordedMovement): Promise<void>;
 }
 
+interface PlacedStore {
+  readonly scope: TenantScope;
+  readonly storeId: string;
+}
+
+export interface PlacedShelf {
+  change(store: PlacedStore, variantId: string, locationId: string, change: number): Promise<void>;
+}
+
 export interface MovementRecorderPorts {
   readonly shelf: Shelf;
+  readonly places: PlacedShelf;
   readonly items: Omit<StockItems, 'countsOf'>;
   readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;

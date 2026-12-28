@@ -1,4 +1,4 @@
-import { type AddStockRow, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
+import { type AddStockBatch, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
 import { FIRST_COUNT_NOTE } from '../domain/constants';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
@@ -16,7 +16,11 @@ export class CountStockService {
     private readonly writer: StockItemWriter,
   ) {}
 
-  async addAll(caller: StockCaller, rows: readonly AddStockRow[], request: StockRequest): Promise<void> {
+  async addAll(
+    caller: StockCaller,
+    { inventories: rows, locationId }: AddStockBatch,
+    request: StockRequest,
+  ): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
     const { shelf, items } = this.ports;
     const variantIds = rows.map(({ variantId }) => variantId);
@@ -30,7 +34,9 @@ export class CountStockService {
       await assertNoOpenShipment(this.ports, caller, starting);
     }
 
-    for (const { variantId, ...goods } of rows) {
+    const { id: at } = await this.ports.places.openAt(caller, locationId);
+    for (const { variantId, ...received } of rows) {
+      const goods = { ...received, locationId: at };
       const variant = variantIn(variants, variantId);
       const item = known.get(variantId);
       if (item !== undefined && counted.has(variantId)) await this.writer.write(caller, { item, variant }, goods);
@@ -40,7 +46,9 @@ export class CountStockService {
 
   async addTo(caller: StockCaller, itemId: string, goods: GoodsReceived, request: StockRequest): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
-    await this.edit(caller, itemId, goods);
+    const counted = await lockCountedItem(this.ports, caller, itemId);
+    const { id: locationId } = await this.ports.places.openAt(caller, goods.locationId);
+    await this.writer.write(caller, counted, { ...goods, locationId });
   }
 
   async edit(caller: StockCaller, itemId: string, goods: GoodsReceived): Promise<void> {

@@ -33,7 +33,11 @@ export class MovementRecorder {
     const shelfChange = shelfChangeOf(draft);
     const damagedChange = damagedChangeOf(draft);
     if (shelfChange !== 0) {
-      const sellable = await this.ports.shelf.change(scope, draft.item.variantId, shelfChange);
+      const { item, links } = draft;
+      const sellable = await this.ports.shelf.change(scope, item.variantId, shelfChange);
+      if (links.locationId !== undefined) {
+        await this.ports.places.change({ scope, storeId: item.storeId }, item.variantId, links.locationId, shelfChange);
+      }
       if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
     }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);

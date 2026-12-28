@@ -15,6 +15,13 @@ export interface GoodsReceived {
   readonly lowQuantity?: number | null;
   readonly note?: string;
   readonly reason?: 'received' | 'stock_count';
+  readonly locationId?: string | undefined;
+}
+
+interface MoreOnMovement {
+  readonly note: string | null;
+  readonly previousUnitCost?: number | null;
+  readonly locationId: string | undefined;
 }
 
 export class StockItemWriter {
@@ -33,6 +40,7 @@ export class StockItemWriter {
     if (movement === null) return;
     await this.record(caller, { item: { ...counted.item, unitCost: price }, variant: counted.variant }, movement, {
       note: goods.note ?? null,
+      locationId: goods.locationId,
       previousUnitCost: isPriceChanged ? counted.item.unitCost : null,
     });
     if (movement.reason === 'received') {
@@ -58,7 +66,7 @@ export class StockItemWriter {
     { scope, storeId, actorId }: StockCaller,
     { item, variant }: CountedItem,
     movement: Movement,
-    more: { readonly note: string | null; readonly previousUnitCost?: number | null },
+    { locationId, ...more }: MoreOnMovement,
   ): Promise<void> {
     const { variantId, name, sku } = variant;
     await this.recorder.record(scope, {
@@ -66,7 +74,7 @@ export class StockItemWriter {
       ...more,
       item: { storeId, variantId, name, sku },
       unitCost: item.unitCost,
-      links: {},
+      links: locationId === undefined || movement.bucket !== 'shelf' ? {} : { locationId },
       actorId,
     });
   }

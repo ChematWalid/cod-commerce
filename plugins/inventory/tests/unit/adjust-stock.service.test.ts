@@ -1,6 +1,7 @@
-import { ACTIVITY_ACTIONS as A, STOCK_TOTAL_MAX } from '@cod/shared';
+import { ACTIVITY_ACTIONS as A, STOCK_TOTAL_MAX, toSnowflake } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NotEnoughOnShelfError, StockItemNotFoundError, StockTotalTooLargeError } from '../../domain/errors';
+import { LocationClosedError, LocationNotFoundError } from '../../domain/locations/errors';
 import { damagedAfter } from '../../domain/movement';
 import { StockWorld } from '../fakes/stock-world';
 
@@ -90,6 +91,84 @@ describe('adjusting stock', () => {
     expect(world.told()).toEqual([['stock_count', 'shelf', 'none', 0]]);
   });
 
+  describe('at a location', () => {
+    const at = (locationId: string) => ({ locationId: toSnowflake(locationId) });
+
+    it('changes the named one, else the default', async () => {
+      const depot = world.depot();
+
+      await world.adjust(itemId, { delta: 4, reason: 'correction', ...at(depot) });
+      await world.adjust(itemId, { delta: -1, reason: 'correction' });
+
+      expect(await world.placesOf(variantId)).toEqual({ 5: 4, [depot]: 4 });
+      expect(world.toldPlaces()).toEqual([
+        ['shelf', 'in', 4, depot],
+        ['shelf', 'out', 1, '5'],
+      ]);
+    });
+
+    it('follows the default flag, not the first location', async () => {
+      const depot = world.depot('8', { isDefault: true });
+      world.rows.changeLocation('5', { isDefault: false });
+
+      await world.adjust(itemId, { delta: 2, reason: 'correction' });
+
+      expect(await world.placesOf(variantId)).toEqual({ 5: 5, [depot]: 2 });
+    });
+
+    it('takes damaged units from it, and keeps none of them there', async () => {
+      const depot = world.depot();
+      await world.adjust(itemId, { delta: 4, reason: 'correction', ...at(depot) });
+      world.movements.length = 0;
+
+      await world.adjust(itemId, { delta: -3, reason: 'damaged', ...at(depot) });
+
+      expect(await world.placesOf(variantId)).toEqual({ 5: 5, [depot]: 1 });
+      expect(world.toldPlaces()).toEqual([
+        ['shelf', 'out', 3, depot],
+        ['damaged', 'in', 3, undefined],
+      ]);
+    });
+
+    it('never takes one below 0, however much the others hold', async () => {
+      const depot = world.depot();
+      await world.adjust(itemId, { delta: 2, reason: 'correction', ...at(depot) });
+      world.movements.length = 0;
+
+      await expect(world.adjust(itemId, { delta: -3, reason: 'correction', ...at(depot) })).rejects.toBeInstanceOf(
+        NotEnoughOnShelfError,
+      );
+      await expect(world.adjust(itemId, { delta: -6, reason: 'correction' })).rejects.toBeInstanceOf(
+        NotEnoughOnShelfError,
+      );
+
+      expect([world.movements, await world.placesOf(variantId)]).toEqual([[], { 5: 5, [depot]: 2 }]);
+    });
+
+    it('refuses a closed one and one the store does not have', async () => {
+      const closed = world.depot('8', { isOpen: false });
+
+      await expect(world.adjust(itemId, { delta: 1, reason: 'correction', ...at(closed) })).rejects.toBeInstanceOf(
+        LocationClosedError,
+      );
+      await expect(world.adjust(itemId, { delta: 1, reason: 'correction', ...at('9') })).rejects.toBeInstanceOf(
+        LocationNotFoundError,
+      );
+      expect(world.movements).toEqual([]);
+    });
+
+    it('adds received units, and a first count, to the named one', async () => {
+      const [depot, fresh] = [world.depot(), world.variant('43')];
+
+      await world.addAt(depot, { variantId, quantity: 3 }, { variantId: fresh, quantity: 6 });
+      await world.addTo(itemId, { quantity: 2, ...at(depot) });
+      await world.addTo(itemId, { quantity: 1 });
+
+      expect(await world.placesOf(variantId)).toEqual({ 5: 6, [depot]: 5 });
+      expect(await world.placesOf(fresh)).toEqual({ 5: 0, [depot]: 6 });
+    });
+  });
+
   it('names the reason in the activity entry', async () => {
     await world.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
 
@@ -117,13 +196,17 @@ describe('adjusting stock', () => {
   });
 
   it('forgets where the units of a stopped product were, under its stock lock, and of no other', async () => {
-    world.unitsElsewhere.set(variantId, 10).set('43', 4);
+    const [depot, other] = [world.depot(), world.variant('43')];
+    world.rows.setUnits(variantId, depot, 10);
+    world.rows.setUnits(other, depot, 4);
     world.calls.length = 0;
+    world.rows.calls.length = 0;
 
     await world.stop(itemId);
 
-    expect([...world.unitsElsewhere]).toEqual([['43', 4]]);
-    expect(world.calls).toEqual([`stock ${variantId}`, `forget places of ${variantId}`]);
+    expect(await world.placesOf(variantId)).toEqual({ 5: 5 });
+    expect(await world.placesOf(other)).toMatchObject({ [depot]: 4 });
+    expect([world.calls, world.rows.calls]).toEqual([[`stock ${variantId}`], [`forget places of ${variantId}`]]);
   });
 
   it('tells the storefront of a stop, which no movement does', async () => {

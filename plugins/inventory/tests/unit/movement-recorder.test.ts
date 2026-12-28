@@ -49,6 +49,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
         return Promise.resolve({ before: sellable, after: sellable + change });
       },
     },
+    places: {
+      change: (_store, variantId, locationId, change) => {
+        writes.push(['place', variantId, locationId, change]);
+        return Promise.resolve();
+      },
+    },
     storefront: {
       changed: (_scope, storeId, productId) => {
         writes.push(['told', storeId, productId]);

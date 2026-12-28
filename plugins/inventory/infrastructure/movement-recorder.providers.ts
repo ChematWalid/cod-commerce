@@ -1,5 +1,6 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
+import { LocationBook } from '../application/locations/location-book.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventorySignals } from './inventory.signals';
@@ -16,6 +17,7 @@ type RecorderDependencies = [
   InventorySignals,
   SnowflakeIdGeneratorPort,
   CatalogStorefrontNews,
+  LocationBook,
 ];
 
 export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
@@ -27,7 +29,7 @@ export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
   CatalogStorefrontNews,
   {
     provide: MovementRecorder,
-    useFactory: (...[shelf, items, journal, events, signals, ids, storefront]: RecorderDependencies) =>
+    useFactory: (...[shelf, items, journal, events, signals, ids, storefront, places]: RecorderDependencies) =>
       new MovementRecorder({
         shelf,
         items,
@@ -35,6 +37,7 @@ export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
         events,
         signals,
         storefront,
+        places,
         nextId: () => ids.next(),
         now: () => new Date(),
       }),
@@ -46,6 +49,7 @@ export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
       InventorySignals,
       SNOWFLAKE_ID_GENERATOR,
       CatalogStorefrontNews,
+      LocationBook,
     ],
   },
 ];

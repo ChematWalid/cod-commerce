@@ -23,6 +23,7 @@ export interface UnitsElsewhere {
   isAnyAt(store: StoreScope, locationId: string): Promise<boolean>;
   lockedAt(store: StoreScope, variantId: string, locationId: string): Promise<number>;
   set(store: StoreScope, units: UnitsAt): Promise<void>;
+  forget(store: StoreScope, variantId: string): Promise<void>;
 }
 
 export interface CountedVariant {

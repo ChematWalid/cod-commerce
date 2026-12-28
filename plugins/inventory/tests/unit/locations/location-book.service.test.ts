@@ -76,7 +76,7 @@ describe('the default location', () => {
     await world.added({ ...DEPOT, name: 'My store' });
     world.calls.length = 0;
 
-    expect((await world.book.defaultOf(CALLER)).id).toBe(first);
+    expect((await world.book.openAt(CALLER)).id).toBe(first);
     expect(world.calls).toEqual(['lock for share']);
   });
 });

@@ -11,6 +11,6 @@ export function movementsOfAdjustment({ delta, reason }: AdjustStockBody): reado
   return [shelf, { reason, bucket: 'damaged', direction: isAdded ? 'out' : 'in', quantity }];
 }
 
-export function assertShelfHolds(onHand: number, delta: number): void {
-  if (delta < 0 && onHand + delta < 0) throw new NotEnoughOnShelfError();
+export function assertShelfHolds(unitsThere: number, delta: number): void {
+  if (delta < 0 && unitsThere + delta < 0) throw new NotEnoughOnShelfError();
 }

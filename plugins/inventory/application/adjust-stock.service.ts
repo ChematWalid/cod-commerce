@@ -16,11 +16,12 @@ export class AdjustStockService {
     if (await isRepeated(this.ports, caller, request)) return;
     const counted = await lockCountedItem(this.ports, caller, itemId);
     const { variant } = counted;
-    const levels = await this.ports.shelf.levelsOf(caller.scope, [variant.variantId]);
-    assertShelfHolds(levels.get(variant.variantId)?.onHand ?? 0, adjustment.delta);
+    const { id: locationId } = await this.ports.places.openAt(caller, adjustment.locationId);
+    const units = await this.ports.places.unitsAt(caller, [variant.variantId], locationId);
+    assertShelfHolds(units.get(variant.variantId) ?? 0, adjustment.delta);
 
     for (const movement of movementsOfAdjustment(adjustment)) {
-      await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null });
+      await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null, locationId });
     }
     if (adjustment.delta === 0) await this.writer.counted(caller, variant, 'shelf');
     await this.writer.adjusted(caller, variant, adjustment.reason);

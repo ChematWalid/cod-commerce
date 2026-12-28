@@ -9,7 +9,8 @@ export type StockSheetColumn = (typeof STOCK_SHEET_COLUMNS)[number];
 
 /**
  * Why a row of a sheet is left out. `not-a-whole-number`: the cell in `column` needs the digits 0 to 9 and no separator,
- * as 1000. `stock-moved`: the stock is no longer what the member saw in the preview.
+ * as 1000. `stock-moved`: the stock is no longer what the member saw in the preview. `held-elsewhere`: the store's other
+ * locations hold more than the new total leaves.
  */
 export const STOCK_ROW_PROBLEMS = [
   'not-found',
@@ -23,6 +24,7 @@ export const STOCK_ROW_PROBLEMS = [
   'order-being-sent',
   'shipment-unfinished',
   'stock-moved',
+  'held-elsewhere',
 ] as const;
 export type StockRowProblem = (typeof STOCK_ROW_PROBLEMS)[number];
 

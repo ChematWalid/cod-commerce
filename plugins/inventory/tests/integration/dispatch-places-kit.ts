@@ -16,24 +16,25 @@ export interface PlacedStep {
 interface BookedPlace {
   readonly locationId: string;
   readonly holdsRest: boolean;
-  readonly transferred: number;
+  readonly moved: number;
   readonly taken: number;
 }
 
 export const LOCK_LEVEL_SQL = 'SELECT 1 FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE';
 
 const SIGNED_SUM = `COALESCE(sum(CASE direction WHEN 'in' THEN quantity WHEN 'out' THEN -quantity ELSE 0 END), 0)::int`;
+const BESIDE_DISPATCHES = `bucket = 'shelf' AND reason NOT IN ('order_dispatched', 'dispatch_cancelled')`;
 const BOOKED_PLACES_SQL = `
   SELECT location.id::text AS "locationId", location."holdsRest",
     (SELECT ${SIGNED_SUM} FROM inventory_movement
-       WHERE "variantId" = $1 AND reason = 'transfer' AND "locationId" = location.id) AS transferred,
+       WHERE "variantId" = $1 AND ${BESIDE_DISPATCHES} AND "locationId" = location.id) AS moved,
     (SELECT COALESCE(sum(place.units), 0)::int FROM movement_place place
        JOIN goods_move move ON move."businessId" = place."businessId" AND move."movementId" = place."movementId"
        WHERE move."variantId" = $1 AND place."locationId" = location.id) AS taken
   FROM inventory_location location WHERE location."storeId" = $2`;
-const COUNTED_IN_SQL = `
+const MOVED_NOWHERE_SQL = `
   SELECT ${SIGNED_SUM} AS units FROM inventory_movement
-  WHERE "variantId" = $1 AND bucket = 'shelf' AND "codOrderId" IS NULL AND reason <> 'transfer'`;
+  WHERE "variantId" = $1 AND ${BESIDE_DISPATCHES} AND "locationId" IS NULL`;
 const LEFT_WITHOUT_A_PLACE_SQL = `
   SELECT COALESCE(sum(move.units), 0)::int AS units FROM goods_move move
   WHERE move."variantId" = $1 AND move."isCounted" AND NOT EXISTS (
@@ -113,13 +114,13 @@ export function dispatchPlacesKit({ dispatching, kit, stock, inTransaction, book
 
   const expectPlacesToAddUp = async (variantId: string): Promise<void> => {
     const booked = await sql<BookedPlace>(BOOKED_PLACES_SQL, [variantId, storeOf(a()).id]);
-    const [count] = await sql<{ units: number }>(COUNTED_IN_SQL, [variantId]);
+    const [nowhere] = await sql<{ units: number }>(MOVED_NOWHERE_SQL, [variantId]);
     const [unplaced] = await sql<{ units: number }>(LEFT_WITHOUT_A_PLACE_SQL, [variantId]);
     const ofVariant = put.get(variantId) ?? new Map<string, number>();
     const putElsewhere = [...ofVariant.values()].reduce((sum, units) => sum + units, 0);
-    const startOfRest = (count?.units ?? 0) - (unplaced?.units ?? 0) - putElsewhere;
-    const expected = booked.flatMap(({ locationId, holdsRest, transferred, taken }) => {
-      const units = (holdsRest ? startOfRest : (ofVariant.get(locationId) ?? 0)) + transferred - taken;
+    const startOfRest = (nowhere?.units ?? 0) - (unplaced?.units ?? 0) - putElsewhere;
+    const expected = booked.flatMap(({ locationId, holdsRest, moved, taken }) => {
+      const units = (holdsRest ? startOfRest : (ofVariant.get(locationId) ?? 0)) + moved - taken;
       return holdsRest || units !== 0 ? [[locationId, units] as const] : [];
     });
     expect(await placesOf(variantId)).toEqual(Object.fromEntries(expected));

@@ -1,5 +1,6 @@
 import type { ActivityAction, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
+import type { StockLocation } from '../locations/stock-location';
 import type { OpenShipment } from '../open-shipment';
 import type { Shelf, StockItems, StorefrontNews } from './movement-recorder.port';
 
@@ -63,8 +64,12 @@ export interface StockItemBook {
   ): Promise<void>;
 }
 
-export interface VariantPlaces {
-  forget(caller: StockCaller, variantId: string): Promise<void>;
+/** Where a store's units are; without a location named, its default one. */
+export interface StockPlaces {
+  /** The location, locked, once the variants' stock is. */
+  openAt(store: StoreScope, locationId?: string): Promise<StockLocation>;
+  unitsAt(store: StoreScope, variantIds: readonly string[], locationId?: string): Promise<ReadonlyMap<string, number>>;
+  forget(store: StoreScope, variantId: string): Promise<void>;
 }
 
 export interface StockMoved {
@@ -117,7 +122,7 @@ export interface StockDeskPorts {
   readonly products: StockProducts;
   readonly shelf: CountedShelf;
   readonly items: StockItemBook & Pick<StockItems, 'counted'>;
-  readonly places: VariantPlaces;
+  readonly places: StockPlaces;
   readonly activity: StockActivityLog;
   readonly shipments: OpenShipments;
   readonly visibleOrders: VisibleOrders;

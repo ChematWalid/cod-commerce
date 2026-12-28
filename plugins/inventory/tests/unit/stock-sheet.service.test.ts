@@ -53,6 +53,30 @@ describe('a stock sheet', () => {
     expect(world.told()).toEqual([['stock_count', 'shelf', 'out', 2]]);
   });
 
+  describe('of a product held at several locations', () => {
+    it('sets the total, and the default location takes the difference', async () => {
+      const depot = world.depot();
+      world.shelf.set('41', { onHand: 9, allocated: 0, isCounted: true });
+      world.rows.setUnits('41', depot, 4);
+
+      await applied('41,,7,,');
+
+      expect([onHand('41'), await world.placesOf('41')]).toEqual([7, { 5: 3, [depot]: 4 }]);
+      expect(world.toldPlaces()).toEqual([['shelf', 'out', 2, '5']]);
+    });
+
+    it('refuses a total the default location cannot give, in the preview and when applied', async () => {
+      const depot = world.depot();
+      const sheet = [HEADER, '41,,3,,'];
+      const review = await world.review(sheet);
+      world.rows.setUnits('41', depot, 4);
+
+      expect(await problemsOf('41,,3,,')).toEqual([[2, 'held-elsewhere']]);
+      expect((await world.confirm(sheet, review)).problems).toEqual([[2, 'held-elsewhere']]);
+      expect([onHand('41'), await world.placesOf('41')]).toEqual([5, { 5: 1, [depot]: 4 }]);
+    });
+  });
+
   it('records a first count as stock_count, never as received', async () => {
     await applied('42,,4,1,700');
 

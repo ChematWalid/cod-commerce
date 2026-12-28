@@ -87,7 +87,7 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.editLocation(first, { name: 'المخزن الرئيسي' });
     await stock.located({ name });
 
-    const found = await inTransaction(a(), (scope) => book().defaultOf({ scope, storeId: storeOf(a()).id }));
+    const found = await inTransaction(a(), (scope) => book().openAt({ scope, storeId: storeOf(a()).id }));
 
     expect(found).toMatchObject({ id: first, name: 'المخزن الرئيسي' });
   });
@@ -114,7 +114,7 @@ describe('stock locations', { timeout: TEST_TIMEOUT_MS }, () => {
   it('a reader waiting behind a new default reads that one', async () => {
     const depot = await stock.located();
     const readDefault = () =>
-      inTransaction(a(), (scope) => book().defaultOf({ scope, storeId: storeOf(a()).id })).then(({ id }) => id);
+      inTransaction(a(), (scope) => book().openAt({ scope, storeId: storeOf(a()).id })).then(({ id }) => id);
 
     const [, read] = await inTurn([() => stock.makeDefault(depot), readDefault]);
 

@@ -4,7 +4,7 @@ import type { StockCaller, StockDeskPorts, StockItem } from '../../domain/ports/
 import { assertMayMake, type SheetChange, type SheetRights, verdictOf } from '../../domain/sheet-verdict';
 import type { CountStockService } from '../count-stock.service';
 import { openShipmentsOf } from '../open-shipments';
-import type { StockItemWriter } from '../stock-item-writer';
+import type { GoodsReceived, StockItemWriter } from '../stock-item-writer';
 import { heldUp, type NamedRow, refusedByVerdict, refusedRow, type SheetOutcome } from './sheet-outcome';
 import { type StandingStock, standingOf, versionOf } from './stock-now';
 
@@ -14,6 +14,7 @@ export interface SeenStock {
 }
 
 interface LockedStock {
+  readonly locationId: string;
   readonly standing: ReadonlyMap<string, StandingStock>;
   readonly open: ReadonlyMap<string, ShipmentOpenError>;
 }
@@ -45,16 +46,17 @@ export class ApplySheetService {
 
   private async lock(caller: StockCaller, variantIds: readonly string[]): Promise<LockedStock> {
     const counted = await this.ports.shelf.lock(caller.scope, variantIds);
+    const { id: locationId } = await this.ports.places.openAt(caller);
     const standing = await standingOf(this.ports, caller, variantIds, counted);
     const starting = variantIds.filter((variantId) => standing.get(variantId)?.now.isCounted === false);
     if (starting.length > 0) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
-    return { standing, open: await openShipmentsOf(this.ports, caller, starting) };
+    return { locationId, standing, open: await openShipmentsOf(this.ports, caller, starting) };
   }
 
   private async applyRow(
     caller: StockCaller,
     named: NamedRow,
-    { standing, open }: LockedStock,
+    { locationId, standing, open }: LockedStock,
     { rights, versions }: SeenStock,
   ): Promise<SheetOutcome> {
     const { row, variant } = named;
@@ -71,7 +73,7 @@ export class ApplySheetService {
     assertMayMake(verdict.change, rights);
     const shipment = open.get(variant.variantId);
     if (shipment !== undefined) return heldUp(named, shipment);
-    await this.write(caller, named, stock, verdict.change);
+    await this.write(caller, named, stock, { ...verdict.change, locationId });
     return { kind: 'applied' };
   }
 
@@ -79,7 +81,7 @@ export class ApplySheetService {
     caller: StockCaller,
     { variant }: NamedRow,
     { item, now }: StandingStock,
-    { quantity, ...terms }: SheetChange,
+    { quantity, ...terms }: SheetChange & Pick<GoodsReceived, 'locationId'>,
   ): Promise<void> {
     if (item === undefined || !now.isCounted) {
       await this.counting.start(caller, variant, { ...terms, quantity: quantity ?? 0, reason: COUNTED });

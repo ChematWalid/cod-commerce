@@ -8,11 +8,11 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { UnitsAt, UnitsElsewhere } from '../../domain/ports/locations.port';
-import type { StoreScope, VariantPlaces } from '../../domain/ports/stock-desk.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { InventoryElsewhereEntity } from './inventory-elsewhere.entity';
 
 @Injectable()
-export class UnitsElsewhereRepository implements UnitsElsewhere, VariantPlaces {
+export class UnitsElsewhereRepository implements UnitsElsewhere {
   private readonly rows: TenantRepository<InventoryElsewhereEntity>;
 
   constructor(

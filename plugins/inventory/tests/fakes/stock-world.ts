@@ -1,6 +1,7 @@
-import { type AddStockRow, toBusinessId } from '@cod/shared';
+import { type AddStockRow, toBusinessId, toSnowflake } from '@cod/shared';
 import { AdjustStockService } from '../../application/adjust-stock.service';
 import { CountStockService } from '../../application/count-stock.service';
+import { LocationBook } from '../../application/locations/location-book.service';
 import { MovementRecorder } from '../../application/movement-recorder.service';
 import { StockItemViews } from '../../application/stock-item-views';
 import { StockItemWriter } from '../../application/stock-item-writer';
@@ -18,6 +19,7 @@ import type {
   StockRequests,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
+import { LocationRows, MAIN_LOCATION } from './location-rows';
 
 interface ShelfRow {
   onHand: number;
@@ -55,7 +57,8 @@ export class StockWorld {
   readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
   readonly items = new Map<string, StockItem>();
-  readonly unitsElsewhere = new Map<string, number>();
+  readonly rows = new LocationRows();
+  private readonly book = this.bookOf();
   readonly heldByOrders = new Map<string, number>();
   private readonly requests = new RequestKeys('');
   readonly visibleOrderIds = new Set<string>();
@@ -90,8 +93,22 @@ export class StockWorld {
     return this.addOnce(this.requests.fresh(), ...rows);
   }
 
-  addOnce(request: StockRequest, ...rows: readonly AddStockRow[]): Promise<void> {
-    return this.counting.addAll(CALLER, rows, request);
+  addOnce(request: StockRequest, ...inventories: readonly AddStockRow[]): Promise<void> {
+    return this.counting.addAll(CALLER, { inventories: [...inventories] }, request);
+  }
+
+  addAt(locationId: string, ...inventories: readonly AddStockRow[]): Promise<void> {
+    const batch = { inventories: [...inventories], locationId: toSnowflake(locationId) };
+    return this.counting.addAll(CALLER, batch, this.requests.fresh());
+  }
+
+  depot(id = '8', change: Partial<typeof MAIN_LOCATION> = {}): string {
+    this.rows.locations.set(id, { ...MAIN_LOCATION, id, name: 'Depot', holdsRest: false, isDefault: false, ...change });
+    return id;
+  }
+
+  async placesOf(variantId: string): Promise<Record<string, number>> {
+    return Object.fromEntries((await this.book.atPlace(CALLER, [variantId])).get(variantId) ?? []);
   }
 
   addTo(
@@ -122,6 +139,25 @@ export class StockWorld {
 
   told() {
     return this.movements.map(({ reason, bucket, direction, quantity }) => [reason, bucket, direction, quantity]);
+  }
+
+  toldPlaces() {
+    return this.movements.map(({ bucket, direction, quantity, links }) => [
+      bucket,
+      direction,
+      quantity,
+      links.locationId,
+    ]);
+  }
+
+  private bookOf(): LocationBook {
+    this.rows.locations.set(MAIN_LOCATION.id, MAIN_LOCATION);
+    const levels = { levelsOf: (_scope: unknown, ids: readonly string[]) => this.levelsOf(ids) };
+    return new LocationBook({ locations: this.rows.stored, elsewhere: this.rows.elsewhere, levels });
+  }
+
+  private levelsOf(ids: readonly string[]): Promise<ReadonlyMap<string, ShelfRow>> {
+    return Promise.resolve(new Map(ids.map((id) => [id, this.rowOf(id)])));
   }
 
   private rowOf(variantId: string): ShelfRow {
@@ -172,7 +208,7 @@ export class StockWorld {
           this.rowOf(id).isCounted = false;
           return Promise.resolve();
         },
-        levelsOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, this.rowOf(id)]))),
+        levelsOf: (_scope, ids) => this.levelsOf(ids),
         variantOf: (_scope, id) => Promise.resolve({ productId: `1${id}`, isCounted: this.rowOf(id).isCounted }),
         change: (_scope, id, change) => {
           const row = this.rowOf(id);
@@ -210,13 +246,7 @@ export class StockWorld {
           return Promise.resolve();
         },
       },
-      places: {
-        forget: (_caller, variantId) => {
-          this.calls.push(`forget places of ${variantId}`);
-          this.unitsElsewhere.delete(variantId);
-          return Promise.resolve();
-        },
-      },
+      places: this.book,
       storefront: {
         changed: (_scope, _storeId, productId) => {
           this.changedProducts.push(productId);
@@ -266,6 +296,7 @@ export class StockWorld {
       },
       events: silent,
       storefront: this.ports.storefront,
+      places: this.book,
       signals: silent,
       nextId: () => String(this.movements.length + 1),
       now: () => new Date(0),

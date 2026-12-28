@@ -4,13 +4,16 @@ import { netPerPlace, type PlaceUnits } from '../../domain/locations/placed-unit
 import { type StockLocation, unitsPerLocation } from '../../domain/locations/stock-location';
 import { totalAfter } from '../../domain/movement';
 import type { LocationPorts } from '../../domain/ports/locations.port';
-import type { StoreScope } from '../../domain/ports/stock-desk.port';
+import type { StockPlaces, StoreScope } from '../../domain/ports/stock-desk.port';
 
 const theOne = (locations: readonly StockLocation[], matches: (location: StockLocation) => boolean): StockLocation => {
   const location = locations.find(matches);
   if (location === undefined) throw new LocationNotFoundError();
   return location;
 };
+
+const theNamed = (locations: readonly StockLocation[], locationId: string | undefined): StockLocation =>
+  theOne(locations, ({ id, isDefault }) => (locationId === undefined ? isDefault : id === locationId));
 
 export interface UnitsMoved {
   readonly variantId: string;
@@ -32,7 +35,7 @@ const changesOf = (moves: readonly UnitsMoved[]): PlaceUnits =>
     ]),
   );
 
-export class LocationBook {
+export class LocationBook implements StockPlaces {
   constructor(private readonly ports: Pick<LocationPorts, 'locations' | 'elsewhere' | 'levels'>) {}
 
   async atPlace(store: StoreScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, PlaceUnits>> {
@@ -87,7 +90,24 @@ export class LocationBook {
     }
   }
 
-  async defaultOf(store: StoreScope): Promise<StockLocation> {
-    return theOne(await this.ports.locations.lock(store, 'share'), ({ isDefault }) => isDefault);
+  async openAt(store: StoreScope, locationId?: string): Promise<StockLocation> {
+    const location = theNamed(await this.ports.locations.lock(store, 'share'), locationId);
+    if (!location.isOpen) throw new LocationClosedError();
+    return location;
+  }
+
+  async unitsAt(
+    store: StoreScope,
+    variantIds: readonly string[],
+    locationId?: string,
+  ): Promise<ReadonlyMap<string, number>> {
+    const locations = await this.ports.locations.ofStore(store);
+    const { id } = theNamed(locations, locationId);
+    const units = await this.unitsIn(locations, store, variantIds);
+    return new Map(variantIds.map((variantId) => [variantId, units.get(variantId)?.get(id) ?? 0]));
+  }
+
+  forget(store: StoreScope, variantId: string): Promise<void> {
+    return this.ports.elsewhere.forget(store, variantId);
   }
 }
