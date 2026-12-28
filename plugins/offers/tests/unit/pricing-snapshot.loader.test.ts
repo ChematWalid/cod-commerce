@@ -244,8 +244,9 @@ describe('PricingSnapshotLoader: add-ons (D2506)', () => {
         variantId: '12',
         quantity: 2,
         priced: { productId: '2', originalPrice: 3_000, collectionIds: [] },
+        isPack: false,
       },
-      { offerId: '7006', variantId: '99', quantity: 1, priced: null },
+      { offerId: '7006', variantId: '99', quantity: 1, priced: null, isPack: false },
     ]);
     expect(loaded.unavailableVariantIds).toEqual([]);
   });

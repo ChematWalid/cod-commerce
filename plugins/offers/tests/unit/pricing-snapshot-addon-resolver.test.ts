@@ -85,6 +85,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
         variantId: '12',
         quantity: 1,
         priced: { productId: '2', originalPrice: PACK_PRICE.unitPrice, collectionIds: [] },
+        isPack: false,
       },
     ]);
   });

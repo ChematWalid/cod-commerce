@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aLine } from '../../support/builders';
-import { ADDON_ID, ADDON_KEY, anAddon, anAddonOffer } from '../../support/addon';
+import { ADDON_ID, ADDON_TARGET, ADDON_KEY, anAddon, anAddonOffer } from '../../support/addon';
 import { aProductDiscount, quoteOf } from '../../support/pipeline';
 
 /** A cart of one piece of variant 11 at 4,900 with the add-ons given. */
@@ -91,6 +91,19 @@ describe('add-on requests: availability and token', () => {
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: ADDON_ID, variantId: '21', reason: 'unavailable' }]);
     expect(quote).toMatchObject({ available: true, unavailableVariantIds: [], subtotal: 4_900 });
+  });
+
+  it('never prices a pack an offer still names, and prices the other add-on of the offer', () => {
+    // Arrange
+    const targets = [ADDON_TARGET, { ...ADDON_TARGET, refId: '90' }];
+    const snapshot = { offers: [anAddonOffer({}, { targets })] };
+
+    // Act
+    const quote = quoteOf(snapshot, withAddons(anAddon({ variantId: '90', isPack: true }), anAddon()));
+
+    // Assert
+    expect(quote.rejectedAddons).toEqual([{ offerId: ADDON_ID, variantId: '90', reason: 'pack_unsupported' }]);
+    expect(quote).toMatchObject({ available: true, subtotal: 4_900 + 1_200 });
   });
 
   it('lists rejected add-ons in request order', () => {

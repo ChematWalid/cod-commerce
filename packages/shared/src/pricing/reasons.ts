@@ -40,10 +40,10 @@ export const QUOTE_VERIFY_FAILURES = [
 ] as const;
 
 /**
- * Why a requested add-on was dropped from a quote (D2506): no such add-on offer here, its conditions not met, or its
- * variant refused by the store's variant gate. A dropped add-on never makes the quote unavailable.
+ * Why a requested add-on was dropped from a quote (D2506): no such add-on offer here, its conditions not met, its
+ * variant refused by the store's variant gate, or a pack, which cannot be an add-on yet (D6718). A dropped add-on never makes the quote unavailable.
  */
-export const ADDON_REJECT_REASONS = ['not_offered', 'not_eligible', 'unavailable'] as const;
+export const ADDON_REJECT_REASONS = ['not_offered', 'not_eligible', 'unavailable', 'pack_unsupported'] as const;
 
 export type SkipReason = (typeof SKIP_REASONS)[number];
 export type CodeRejectReason = (typeof CODE_REJECT_REASONS)[number];

@@ -1,5 +1,5 @@
 import type { OfferTarget } from '@cod/shared';
-import { UnknownOfferTargetsError } from '../domain/errors';
+import { AddonPackUnsupportedError, UnknownOfferTargetsError } from '../domain/errors';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OfferTargetCatalog } from '../domain/ports/target-catalog.port';
 import type { StoreScope } from '../domain/store-scope';
@@ -22,4 +22,19 @@ export async function assertTargetsInStore(
   if (Object.values(wanted).every((ids: readonly string[]) => ids.length === 0)) return;
   const found = await catalog.existing(ctx, scope, wanted);
   if (!holdsEvery(wanted, found)) throw new UnknownOfferTargetsError();
+}
+
+/**
+ * Refuses `targets` when an add-on target names a pack (D6718); a pack as what the buyer must buy passes.
+ *
+ * @throws {@link AddonPackUnsupportedError} when one does.
+ */
+export async function assertNoPackAsAddon(
+  catalog: OfferTargetCatalog,
+  ctx: OperationContext,
+  targets: readonly OfferTarget[],
+): Promise<void> {
+  const addons = catalogRefsOf(targets.filter(({ role }) => role === 'addon'));
+  if (addons.variantIds.length + addons.productIds.length === 0) return;
+  if (await catalog.namesPack(ctx, addons)) throw new AddonPackUnsupportedError();
 }

@@ -12,7 +12,7 @@ import type { OfferCodeRepositoryPort, OfferRepositoryPort } from '../domain/por
 import type { OfferUsageCounts } from '../domain/ports/offer-usage.port';
 import type { LiveVariantsPort } from '../domain/ports/live-variants.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
-import type { PackOptionsPort } from '../domain/ports/pack-options.port';
+import type { PackOptionsPort, PacksByVariant } from '../domain/ports/pack-options.port';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 import type { LoadedCart, PricingSnapshotSource, SnapshotRequest } from '../domain/ports/pricing-snapshot-source.port';
 import type { ShippingQuoteSource } from '../domain/ports/shipping-quote.port';
@@ -73,17 +73,19 @@ function pricedLinesOf(
 function cartAddonsOf(
   addons: readonly QuoteAddonInput[],
   prices: ReadonlyMap<string, ResolvedUnitPrice>,
-  memberships: Memberships,
+  { memberships, packs }: { readonly memberships: Memberships; readonly packs: PacksByVariant },
 ): CartAddon[] {
   return addons.map(({ offerId, variantId, quantity }) => {
     const price = prices.get(variantId);
-    if (price === undefined) return { offerId, variantId, quantity, priced: null };
+    const isPack = packs.has(variantId);
+    if (price === undefined) return { offerId, variantId, quantity, priced: null, isPack };
     const collectionIds = [...(memberships.get(price.productId) ?? [])];
     return {
       offerId,
       variantId,
       quantity,
       priced: { productId: price.productId, originalPrice: price.unitPrice, collectionIds },
+      isPack,
     };
   });
 }
@@ -122,7 +124,7 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
       now: this.ports.clock.now(),
     };
     const unavailableVariantIds = request.lines.filter((line) => !prices.has(line.variantId)).map((l) => l.variantId);
-    const addons = cartAddonsOf(request.addons, prices, memberships);
+    const addons = cartAddonsOf(request.addons, prices, { memberships, packs });
     return { snapshot, lines, unavailableVariantIds, addons, packs, liveAcceptedIds };
   }
 

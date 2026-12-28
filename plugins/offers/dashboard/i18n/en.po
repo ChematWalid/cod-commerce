@@ -388,6 +388,10 @@ msgid "offers.unknown-targets"
 msgstr "Some chosen products are no longer in this store."
 
 #. js-lingui-explicit-id
+msgid "offers.addon-pack-unsupported"
+msgstr "A pack can't be an add-on yet. Choose a product instead."
+
+#. js-lingui-explicit-id
 msgid "offers.publish-invalid"
 msgstr "The offer is not complete enough to publish."
 

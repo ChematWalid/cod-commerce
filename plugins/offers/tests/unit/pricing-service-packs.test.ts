@@ -1,6 +1,7 @@
 import type { PackedUnits, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { PackPosition } from '../../domain/ports/pack-options.port';
+import { anAddonConfig } from '../support/addon';
 import { anActiveOffer, scopeA } from '../support/offer-records';
 import { aRequest, setUpPricing } from '../support/pricing-service';
 
@@ -211,5 +212,31 @@ describe('PricingService.repriceOrder: packs', () => {
     const result = await service.repriceOrder(ctx, { ...change(cartOf(packLine(GONE, 2))), acceptedContents });
 
     expect(result.available).toBe(true);
+  });
+});
+
+describe('PricingService: a pack an offer still names as add-on', () => {
+  it('refuses it with its own reason, prices the other add-on and signs the quote', async () => {
+    // Arrange
+    const { quote, seed } = setUpPacks();
+    const offer = anActiveOffer({
+      kind: 'addon',
+      config: anAddonConfig(),
+      targets: ['12', PACK].map((refId) => ({ role: 'addon' as const, refType: 'variant' as const, refId })),
+    });
+    seed(scopeA, offer);
+    const addons = [PACK, '12'].map((variantId) => ({ offerId: offer.id, variantId, quantity: 1 }));
+
+    // Act
+    const answer = await quote(aRequest(1, { addons }));
+
+    // Assert
+    expect(answer).toMatchObject({
+      available: true,
+      packProblems: [],
+      rejectedAddons: [{ offerId: offer.id, variantId: PACK, reason: 'pack_unsupported' }],
+    });
+    expect(answer.lines.map(({ variantId }) => variantId)).toEqual(['11', '12']);
+    expect(answer.quoteToken).not.toBeNull();
   });
 });
