@@ -8,6 +8,7 @@ import {
   mergeConfig,
 } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ArrivedGoodsGuard } from '../../infrastructure/vendure/arrived-goods-guard';
 import { FulfilmentStockQueue } from '../../infrastructure/vendure/fulfilment-stock-queue';
 import { GoodsMoveRecorder } from '../../infrastructure/vendure/goods-move-recorder';
 import { orderOpsFulfilmentProcess } from '../../infrastructure/vendure/order-ops-fulfilment-process';
@@ -38,9 +39,11 @@ const aFulfilment = {
 
 describe('orderOpsFulfilmentProcess', () => {
   let locked: string[][];
+  let refusal: string | undefined;
 
   beforeEach(async () => {
     locked = [];
+    refusal = undefined;
     const rows = {
       lockForOrder: (_ctx: unknown, variantIds: Iterable<string>) => {
         locked.push([...variantIds]);
@@ -48,6 +51,7 @@ describe('orderOpsFulfilmentProcess', () => {
       },
     };
     const services = new Map<unknown, unknown>([
+      [ArrivedGoodsGuard, { refusalOf: () => Promise.resolve(refusal) }],
       [FulfilmentStockQueue, new FulfilmentStockQueue(rows as never)],
       [SaleWithinHold, {}],
       [GoodsMoveRecorder, {}],
@@ -61,10 +65,17 @@ describe('orderOpsFulfilmentProcess', () => {
     ['Shipped', 'Cancelled'],
     ['Delivered', 'Cancelled'],
   ] as const)("queues for the fulfilment's variants before Vendure moves their stock (%s to %s)", async (from, to) => {
-    const refusal = await orderOpsFulfilmentProcess.onTransitionStart?.(from, to, aFulfilment);
+    const answer = await orderOpsFulfilmentProcess.onTransitionStart?.(from, to, aFulfilment);
 
-    expect(refusal).toBeUndefined();
+    expect(answer).toBeUndefined();
     expect(locked).toEqual([['20', '3']]);
+  });
+
+  it('answers a refusal before it queues for any stock', async () => {
+    refusal = 'refused';
+
+    expect(await orderOpsFulfilmentProcess.onTransitionStart?.('Shipped', 'Cancelled', aFulfilment)).toBe('refused');
+    expect(locked).toEqual([]);
   });
 
   it.each([

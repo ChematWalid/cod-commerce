@@ -50,9 +50,10 @@ export function returnStockKit(
     const answer = await processing.processReturn(returnId, { products });
     expect(answer.status, answer.text).toBe(200);
   };
+  const opened = async ({ codOrderId }: ConfirmedOrder, quantity: number): Promise<string> =>
+    returns.opened(codOrderId, { itemId: await returns.lineOf(codOrderId), quantity });
   const cameBack = async (order: ConfirmedOrder, quantity: number, arrived: Arrived): Promise<string> => {
-    const itemId = await returns.lineOf(order.codOrderId);
-    const returnId = await returns.opened(order.codOrderId, { itemId, quantity });
+    const returnId = await opened(order, quantity);
     await process(order, returnId, arrived);
     return returnId;
   };
@@ -62,8 +63,9 @@ export function returnStockKit(
     await returns.planned(original, exchange, [{ itemId, quantity }]);
     return (await returns.returnsOf(original.codOrderId))[0]?.id ?? '';
   };
+  const cancelFulfilment = (order: ConfirmedOrder): Promise<void> => returns.moveFulfilment(order, 'Cancelled');
   const cancelledInAdmin = async (order: ConfirmedOrder): Promise<void> => {
-    await returns.moveFulfilment(order, 'Cancelled');
+    await cancelFulfilment(order);
     await kit.cancelOrder(order);
   };
 
@@ -111,6 +113,6 @@ export function returnStockKit(
 
   return {
     ...{ sent, sentAndHeard, process, cameBack, plannedFor, cancelledInAdmin, tell, toldOf, hearReturns },
-    ...{ goodsBackOf, damagedOf, atCarrier, returnMovesOf },
+    ...{ opened, cancelFulfilment, goodsBackOf, damagedOf, atCarrier, returnMovesOf },
   };
 }

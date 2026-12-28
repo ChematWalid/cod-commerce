@@ -70,8 +70,8 @@ describe('the lines a return counts by (P5.S3, R15)', { timeout: TEST_TIMEOUT_MS
     // Arrange: the order never followed its parcel, so its status alone would let every edit through.
     const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
     const { codOrderId } = order;
-    const heard = await kit.hear(parcelId, 'returned');
     await kit.moveFulfilment(order, 'Cancelled');
+    const heard = await kit.hear(parcelId, 'returned');
     await kit.api().asOwner(suite.fixtures.a);
     await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity: 1 });
     const before = { goods: await goodsOf(codOrderId), left: await kit.leftOf(codOrderId) };

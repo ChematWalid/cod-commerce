@@ -51,6 +51,7 @@
     "order-ops-order-merge-too-large": "These two orders together are too large to merge into one. Edit one of them instead."
   },
   "order-ops": {
+    "goods-arrived": "This shipment cannot be cancelled: the goods reached the buyer or came back. Process a return of the order instead.",
     "export": {
       "order-number": "Order number",
       "created-at": "Date",

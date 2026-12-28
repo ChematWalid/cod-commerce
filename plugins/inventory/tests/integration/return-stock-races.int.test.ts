@@ -60,3 +60,61 @@ describe('a return heard by two at once', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.expectBooksToAgree(variantId);
   });
 });
+
+describe("a fulfilment cancelled in Vendure's admin at the same moment", { timeout: TEST_TIMEOUT_MS }, () => {
+  it.each([
+    ['the return', ['process', 'cancel']],
+    ['the cancel', ['cancel', 'process']],
+  ] as const)('as its return is processed: the units come back once, %s first', async (first, turns) => {
+    const { variantId } = await kit.counted(`Cancelled while processed, ${first}`);
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await kit.hear(parcelId, 'returned');
+    const returnId = await kit.opened(order, 2);
+    const sides = {
+      process: () => kit.process(order, returnId, { arrived: 2 }),
+      cancel: () => kit.cancelFulfilment(order),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_ORDER_SQL,
+      order.orderId,
+      turns.map((turn) => sides[turn]),
+    );
+    await kit.consume(order);
+    await kit.hearReturns(order);
+
+    expect(handled.map(({ status }) => status)).toEqual(
+      turns.map((turn) => (turn === 'process' ? 'fulfilled' : 'rejected')),
+    );
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each([
+    ['the parcel', ['arrive', 'cancel'], [['return_restocked', 'in', 2]]],
+    ['the cancel', ['cancel', 'arrive'], []],
+  ] as const)('as its parcel comes back: the units come back once, %s first', async (first, turns, moved) => {
+    const { variantId } = await kit.counted(`Cancelled as it arrives, ${first}`);
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    const sides = {
+      arrive: (): Promise<unknown> => kit.hear(parcelId, 'returned'),
+      cancel: (): Promise<unknown> => kit.cancelFulfilment(order),
+    };
+
+    const handled = await kit.whileHeld(
+      LOCK_ORDER_SQL,
+      order.orderId,
+      turns.map((turn) => sides[turn]),
+    );
+    await kit.consume(order);
+    await kit.cameBack(order, 2, { arrived: 2 });
+    await kit.hearReturns(order);
+
+    expect(handled.map(({ status }) => status)).toEqual(
+      first === 'the parcel' ? ['fulfilled', 'rejected'] : ['fulfilled', 'fulfilled'],
+    );
+    expect(await kit.returnMovesOf(order)).toEqual(moved);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+});

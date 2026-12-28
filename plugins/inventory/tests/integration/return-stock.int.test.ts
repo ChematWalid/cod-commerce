@@ -165,6 +165,31 @@ describe('returned goods go back to stock', { timeout: TEST_TIMEOUT_MS }, () => 
   });
 });
 
+describe('a fulfilment cancelled after its goods arrived', { timeout: TEST_TIMEOUT_MS }, () => {
+  it("is refused in Vendure's admin, and the shelf, damaged, history and goods back stay", async () => {
+    const { variantId } = await kit.counted('Cancelled after its return');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await kit.hear(parcelId, 'returned');
+    await kit.cameBack(order, 2, { arrived: 2, damaged: 1 });
+    await kit.hearReturns(order);
+    const stockNow = async () => ({
+      level: await kit.levelOf(variantId),
+      damaged: await kit.damagedOf(variantId),
+      history: await kit.historyOf(order),
+      back: await kit.goodsBackOf(order),
+      moves: await kit.movesOf(order),
+    });
+    const before = await stockNow();
+
+    await expect(kit.cancelFulfilment(order)).rejects.toThrow('order-ops.goods-arrived');
+    await kit.consume(order);
+
+    expect(await stockNow()).toEqual(before);
+    expect(before).toMatchObject({ level: { onHand: 4, allocated: 0 }, damaged: 1 });
+    await kit.expectBooksToAgree(variantId);
+  });
+});
+
 describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, () => {
   const returned = async (order: ConfirmedOrder, parcelId: string): Promise<string> => {
     await kit.hear(parcelId, 'returned');

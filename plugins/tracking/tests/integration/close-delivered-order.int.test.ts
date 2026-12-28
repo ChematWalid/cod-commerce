@@ -27,8 +27,8 @@ describe('an order left Confirmed though its parcel was delivered (#636)', { tim
     (await kit.api().rest('GET', pathOf(R.parcel, codOrderId))).body;
 
   /** An admin marked the fulfilment delivered while the carrier took the parcel; then the carrier delivered it. */
-  const leftOpen = async () => {
-    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
+  const leftOpen = async (...byHand: 'Cancelled'[]) => {
+    const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered', ...byHand));
     await kit.hear(parcelId, 'delivered');
     await kit.api().asOwner(suite.fixtures.a);
     return { order, parcelId };
@@ -97,8 +97,7 @@ describe('an order left Confirmed though its parcel was delivered (#636)', { tim
 
   it('is refused, and nothing changes, when no fulfilment holds its units as delivered', async () => {
     // Arrange
-    const { order } = await leftOpen();
-    await kit.moveFulfilment(order, 'Cancelled');
+    const { order } = await leftOpen('Cancelled');
     const before = await stateOf(order);
 
     // Act

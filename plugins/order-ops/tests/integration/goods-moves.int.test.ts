@@ -4,6 +4,8 @@ import { OrderService, TransactionalConnection } from '@vendure/core';
 import gql from 'graphql-tag';
 import { describe, expect, it } from 'vitest';
 import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import ar from '../../api/i18n/ar.json';
+import en from '../../api/i18n/en.json';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
@@ -73,8 +75,8 @@ describe('order.fulfilment_changed (D6120)', () => {
   });
 
   it.each([
-    ['shipped, delivered', ['Shipped', 'Delivered', 'Cancelled']],
-    ['delivered straight away', ['Delivered', 'Cancelled']],
+    ['shipped', ['Shipped', 'Cancelled']],
+    ['delivered straight away, its order still open', ['Delivered', 'Cancelled']],
   ] as const)("tells one of each for a fulfilment %s then cancelled in Vendure's admin", async (_case, states) => {
     const order = await openedIn(a(), store());
 
@@ -190,6 +192,58 @@ describe('units on a live fulfilment (D6120)', () => {
 
     expect(answer).toMatchObject({ errorCode: 'ORDER_MODIFICATION_STATE_ERROR' });
     expect(await factsOf(order)).toEqual(before);
+  });
+
+  const cancelFulfilmentInVendure = async (id: string, languageCode: 'en' | 'ar') => {
+    const { adminClient } = suite.environment;
+    await adminClient.asSuperAdmin();
+    const { transitionFulfillmentToState } = await adminClient.query<{
+      transitionFulfillmentToState: { errorCode?: string; transitionError?: string };
+    }>(
+      gql`
+        mutation CancelFulfilmentInVendure($id: ID!) {
+          transitionFulfillmentToState(id: $id, state: "Cancelled") {
+            ... on FulfillmentStateTransitionError {
+              errorCode
+              transitionError
+            }
+          }
+        }
+      `,
+      { id },
+      { languageCode },
+    );
+    return transitionFulfillmentToState;
+  };
+  type Sent = Awaited<ReturnType<typeof openedIn>>;
+
+  it.each<[string, (order: Sent) => Promise<unknown>, string]>([
+    ['were delivered', (order) => dispatch.deliver(a(), { ...order, actor }), 'Delivered'],
+    ['came back', (order) => dispatch.takeBack(a(), { ...order, actor }), 'Returned'],
+    [
+      'came back while the order never followed',
+      ({ codOrderId }) => kit.http().sql('UPDATE cod_order SET "returnedAt" = now() WHERE id = $1', [codOrderId]),
+      'Shipped',
+    ],
+  ])('stay sold when their fulfilment is cancelled after they %s', async (_case, arrive, status) => {
+    const order = await openedIn(a(), store());
+    await dispatch.ship(a(), order);
+    await arrive(order);
+    const before = await factsOf(order);
+
+    const answers = [
+      await cancelFulfilmentInVendure(order.fulfilmentId, 'en'),
+      await cancelFulfilmentInVendure(order.fulfilmentId, 'ar'),
+    ];
+
+    const errorCode = 'FULFILLMENT_STATE_TRANSITION_ERROR';
+    expect(answers).toEqual([
+      { errorCode, transitionError: en['order-ops']['goods-arrived'] },
+      { errorCode, transitionError: ar['order-ops']['goods-arrived'] },
+    ]);
+    expect(before.row).toMatchObject({ status });
+    expect(await factsOf(order)).toEqual(before);
+    expect(await directionsOf(order.codOrderId)).toEqual(['left']);
   });
 
   it("come back once when Vendure's admin cancels the fulfilment first, then the order", async () => {

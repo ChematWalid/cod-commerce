@@ -10,6 +10,7 @@ import { OrderEventsBootstrap } from './order-events-bootstrap';
 import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { ORDER_OPS_SIGNALS } from '../domain/ports/order-signals.port';
 import { orderOpsSignals } from './metrics/otel-order-ops-signals';
+import { ArrivedGoodsGuard } from './vendure/arrived-goods-guard';
 import { FulfilmentStockQueue } from './vendure/fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './vendure/goods-move-recorder';
 import { OrderMoveRecorder } from './vendure/order-move-recorder';
@@ -28,6 +29,7 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   TypeOrmOrderEventStore,
   OrderEventsBootstrap,
   OrderMoveRecorder,
+  ArrivedGoodsGuard,
   FulfilmentStockQueue,
   GoodsMoveRecorder,
   SaleWithinHold,
