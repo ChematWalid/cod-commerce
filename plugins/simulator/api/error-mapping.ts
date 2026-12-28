@@ -11,10 +11,15 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.FULL, HttpStatus.CONFLICT],
 ]);
 
+const refusedFields = (issue: z.core.$ZodIssue): string[] => {
+  const paths = issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path];
+  return paths.map((path) => path.join('.'));
+};
+
 export function parsed<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   const result = schema.safeParse(body);
   if (result.success) return result.data;
-  throw new StudyInputError(result.error.issues.map((issue) => issue.path.join('.')));
+  throw new StudyInputError(result.error.issues.flatMap(refusedFields));
 }
 
 @Catch()

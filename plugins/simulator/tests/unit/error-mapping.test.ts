@@ -61,4 +61,12 @@ describe('the simulator REST errors', () => {
       expect.objectContaining({ fields: ['name', 'inputs.buyPrice', 'inputs.usdRate'] }) as Error,
     );
   });
+
+  it('name each unknown key where it stands', () => {
+    const body = { name: 'Lamp', businessId: '1', storeId: '2', inputs: { ...INPUTS, margin: 3 } };
+
+    const attempt = (): unknown => parsed(studyBodySchema, body);
+
+    expect(attempt).toThrow(expect.objectContaining({ fields: ['inputs.margin', 'businessId', 'storeId'] }) as Error);
+  });
 });
