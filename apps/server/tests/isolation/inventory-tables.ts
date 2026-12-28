@@ -10,6 +10,5 @@ export const INVENTORY_TABLE_COUNTS = {
   inventory_location: BY_BUSINESS('inventory_location'),
   inventory_elsewhere: BY_BUSINESS('inventory_elsewhere'),
   movement_place: BY_BUSINESS('movement_place'),
-  goods_out_place: BY_BUSINESS('goods_out_place'),
   parcel_origin: BY_BUSINESS('parcel_origin'),
 } as const;

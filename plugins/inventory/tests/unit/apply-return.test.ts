@@ -9,7 +9,6 @@ const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
 const OUT: GoodsOut = {
   outQty: 4,
-  journalledNet: 4,
   isCounted: true,
   unitCost: 900,
   parcelId: '70',
@@ -185,7 +184,15 @@ describe('stock taking back a processed return', () => {
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
     const goods = { variantId: '42', fulfilmentId: '31', units: 2, isCounted: true, unitCost: 900 };
-    const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT, shelfCounts: 3, places: [] };
+    const sale = {
+      ...goods,
+      fulfilmentState: 'Cancelled',
+      soldAt: AT,
+      shelfCounts: 3,
+      places: [],
+      movementId: '1',
+      isTold: false,
+    };
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();
 

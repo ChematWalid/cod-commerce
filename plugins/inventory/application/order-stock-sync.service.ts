@@ -4,19 +4,15 @@ import {
   type GoodsMove,
   type GoodsOut,
   goodsOutAfter,
-  placesAfter,
-  reroutesSince,
+  placedUnitsToTell,
+  reroutesToTell,
+  unplacedUnitsToTell,
+  untoldOf,
 } from '../domain/goods-out';
-import { changesBetween, type PlaceUnits, type Rerouted } from '../domain/locations/placed-units';
+import { rowsOf } from '../domain/locations/placed-units';
 import { type Loss, lossOf, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
 import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
-import type {
-  GoodsBook,
-  JournalledPlaces,
-  LockedOrderRow,
-  OrderStockLocks,
-  StockedOrder,
-} from '../domain/ports/order-stock.port';
+import type { GoodsBook, LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
@@ -24,7 +20,6 @@ import type { GoodsSettlement } from './goods-settlement.service';
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: GoodsBook;
-  readonly places: JournalledPlaces;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
@@ -52,16 +47,11 @@ interface FollowedGoods {
   readonly before: GoodsOut | undefined;
   readonly after: GoodsOut;
   readonly loss: Loss;
+  readonly moves: readonly GoodsMove[];
 }
 
-interface PlacedGoods {
-  readonly told: PlaceUnits;
-  readonly now: PlaceUnits;
-  readonly reroutes: readonly Rerouted[];
-}
-
-const wasNeverOut = ({ outQty, journalledNet, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
-  [outQty, journalledNet, journalledLost, journalledLostFromShelf].every((units) => units === 0);
+const wasNeverOut = ({ outQty, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
+  [outQty, journalledLost, journalledLostFromShelf].every((units) => units === 0);
 
 const variantIdsOf = (moves: readonly GoodsMove[]): string[] => [...new Set(moves.map(({ variantId }) => variantId))];
 
@@ -87,13 +77,12 @@ export class OrderStockSync {
   }
 
   private async follow(scope: TenantScope, locked: LockedOrder, returnedVariantIds: readonly string[]): Promise<void> {
-    const { locks, goods, back, places } = this.ports;
+    const { locks, goods, back } = this.ports;
     const { order, row, parcel } = locked;
     const soldVariantIds = variantIdsOf(await goods.movesOf(scope, order));
     const skus = await locks.stock(scope, [...soldVariantIds, ...returnedVariantIds]);
     const moves = await goods.movesOf(scope, order);
     const known = await goods.outOf(scope, order);
-    const told = await places.ofOrder(scope, order);
     const returned = await back.ofOrder(scope, order);
     for (const [variantId, sku] of skus) {
       const before = known.get(variantId);
@@ -103,14 +92,11 @@ export class OrderStockSync {
       const item = { storeId: order.storeId, variantId, name: row.names.get(variantId) ?? sku, sku };
       const loss = await this.lossOf(scope, locked, { item, sent, moves: ofVariant, back: ofReturns });
       const after = { ...sent, ...loss.goods };
-      const toldPlaces = told.get(variantId) ?? new Map<string, number>();
-      const reroutes = reroutesSince(toldPlaces, ofVariant);
-      const placed = { told: toldPlaces, now: placesAfter(ofVariant), reroutes };
-      if (before === undefined && wasNeverOut(after) && placed.now.size === 0) continue;
+      const hasNoLine = unplacedUnitsToTell(ofVariant) === 0 && placedUnitsToTell(ofVariant).size === 0;
+      if (before === undefined && wasNeverOut(after) && hasNoLine) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
-      const followed = { item, before, after, loss };
-      await this.journalSale(scope, order, followed);
-      await this.journalPlaces(scope, order, followed, placed);
+      const followed = { item, before, after, loss, moves: ofVariant };
+      await this.tellMoves(scope, order, followed);
       await this.journalLoss(scope, order, followed);
     }
   }
@@ -125,26 +111,20 @@ export class OrderStockSync {
     return lossOf(sent, { moves, back, parcel, lostEndId, counts });
   }
 
-  private async journalSale(scope: TenantScope, order: StockedOrder, goods: FollowedGoods): Promise<void> {
-    const left = goods.after.journalledNet - (goods.before?.journalledNet ?? 0);
-    if (left !== 0) await this.recordLeft(scope, order, goods, left);
-  }
-
-  private async journalPlaces(
-    scope: TenantScope,
-    order: StockedOrder,
-    goods: FollowedGoods,
-    { told, now, reroutes }: PlacedGoods,
-  ): Promise<void> {
-    for (const { locationId, units: left } of changesBetween(told, now)) {
-      const rerouted = left < 0 ? reroutes.findLast((route) => route.locationId === locationId) : undefined;
+  private async tellMoves(scope: TenantScope, order: StockedOrder, goods: FollowedGoods): Promise<void> {
+    const { moves } = goods;
+    const unplaced = unplacedUnitsToTell(moves);
+    if (unplaced !== 0) await this.recordLeft(scope, order, goods, unplaced);
+    const reroutes = reroutesToTell(moves);
+    for (const { locationId, units } of rowsOf(placedUnitsToTell(moves))) {
+      const rerouted = units < 0 ? reroutes.findLast((route) => route.locationId === locationId) : undefined;
       const at = { locationId, ...(rerouted === undefined ? {} : { closedLocationId: rerouted.closedId }) };
-      await this.recordLeft(scope, order, goods, left, at);
-      await this.ports.places.save(scope, order, goods.item.variantId, {
-        locationId,
-        units: now.get(locationId) ?? 0,
-      });
+      await this.recordLeft(scope, order, goods, units, at);
     }
+    await this.ports.goods.markTold(
+      scope,
+      untoldOf(moves).map(({ movementId }) => movementId),
+    );
   }
 
   // eslint-disable-next-line max-params -- the movement of one variant, and where it was

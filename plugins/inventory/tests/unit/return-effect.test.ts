@@ -6,6 +6,7 @@ const AT = new Date('2026-12-28T10:00:00Z');
 const line = (restockQty: number, damagedQty = 0, missingQty = 0) => ({ restockQty, damagedQty, missingQty });
 const sent = (outQty: number, backQty = 0, isBackOnShelf = false) => ({ outQty, backQty, isBackOnShelf });
 const move = (change: Partial<GoodsMove> = {}): GoodsMove => ({
+  movementId: '1',
   variantId: '42',
   fulfilmentId: '31',
   units: 2,
@@ -14,6 +15,7 @@ const move = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   fulfilmentState: 'Cancelled',
   soldAt: AT,
   shelfCounts: 0,
+  isTold: false,
   places: [],
   ...change,
 });

@@ -106,10 +106,12 @@ describe('units that come back', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.counted({ variantId, quantity: 7, price: 900 });
 
     await kit.undispatched(order, parcelId);
+    await Promise.all([kit.consume(order), kit.consume(order)]);
     await kit.consume(order);
 
     expect(await placesOf(variantId)).toEqual({ [main]: 7, [depot]: 2 });
     expect((await kit.levelOf(variantId)).onHand).toBe(9);
+    expect(await stepsOf(order)).toEqual([back(depot)]);
   });
 
   it('go nowhere when nobody counts them any more', async () => {

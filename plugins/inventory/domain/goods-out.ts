@@ -1,13 +1,7 @@
-import {
-  changesBetween,
-  netPerPlace,
-  type PlaceUnits,
-  type Rerouted,
-  reroutedIn,
-  type UnitsAtPlace,
-} from './locations/placed-units';
+import { netPerPlace, type PlaceUnits, type Rerouted, reroutedIn, type UnitsAtPlace } from './locations/placed-units';
 
 export interface GoodsMove {
+  readonly movementId: string;
   readonly variantId: string;
   readonly fulfilmentId: string;
   readonly units: number;
@@ -16,13 +10,14 @@ export interface GoodsMove {
   readonly fulfilmentState: string;
   readonly soldAt: Date;
   readonly shelfCounts: number;
+  /** Whether the stock history has it. */
+  readonly isTold: boolean;
   /** Empty for units that left before there were locations, and for uncounted ones. */
   readonly places: readonly UnitsAtPlace[];
 }
 
 export interface GoodsOut {
   readonly outQty: number;
-  readonly journalledNet: number;
   readonly isCounted: boolean;
   readonly unitCost: number | null;
   readonly parcelId: string | null;
@@ -43,7 +38,6 @@ export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: Dis
   const { isCounted, unitCost } = lastSale ?? { isCounted: false, unitCost: null };
   return {
     outQty: 0,
-    journalledNet: 0,
     isCounted,
     unitCost,
     parcelId: parcel?.id ?? null,
@@ -59,22 +53,31 @@ const unitsIn = (moves: readonly GoodsMove[]): number => moves.reduce((sum, { un
 const settledOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
   moves.filter(({ fulfilmentState }) => fulfilmentState !== 'Pending');
 
-export const placesAfter = (moves: readonly GoodsMove[]): PlaceUnits =>
-  netPerPlace(settledOf(moves).flatMap(({ places }) => places));
+export const untoldOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
+  settledOf(moves).filter(({ isTold }) => !isTold);
 
-function areAllTold(moves: readonly GoodsMove[], told: PlaceUnits): boolean {
-  const touched = new Set(moves.flatMap(({ places }) => places.map(({ locationId }) => locationId)));
-  const isEveryPlaceTouched = [...told.keys()].every((locationId) => touched.has(locationId));
-  return isEveryPlaceTouched && changesBetween(told, placesAfter(moves)).length === 0;
+const isBackAfterANewerCount = (sale: GoodsMove, untold: readonly GoodsMove[]): boolean =>
+  untold.some(
+    ({ units, isCounted, fulfilmentId, shelfCounts }) =>
+      units < 0 && isCounted && fulfilmentId === sale.fulfilmentId && shelfCounts > sale.shelfCounts,
+  );
+
+function movesToTell(moves: readonly GoodsMove[]): readonly GoodsMove[] {
+  const untold = untoldOf(moves);
+  return untold.filter((move) => move.isCounted && (move.units < 0 || !isBackAfterANewerCount(move, untold)));
 }
 
-export function reroutesSince(told: PlaceUnits, movesOldestFirst: readonly GoodsMove[]): readonly Rerouted[] {
-  const settled = settledOf(movesOldestFirst);
-  const toldCount = settled.findIndex((_move, index) => areAllTold(settled.slice(0, index), told));
-  const untold = new Set(settled.slice(Math.max(0, toldCount)).map(({ fulfilmentId }) => fulfilmentId));
-  return [...untold].flatMap((untoldId) => {
-    const ofFulfilment = settled.filter(({ fulfilmentId }) => fulfilmentId === untoldId);
-    return reroutedIn(placesAfter(ofFulfilment)) ?? [];
+export const unplacedUnitsToTell = (moves: readonly GoodsMove[]): number =>
+  unitsIn(movesToTell(moves).filter(({ places }) => places.length === 0));
+
+export const placedUnitsToTell = (moves: readonly GoodsMove[]): PlaceUnits =>
+  netPerPlace(movesToTell(moves).flatMap(({ places }) => places));
+
+export function reroutesToTell(moves: readonly GoodsMove[]): readonly Rerouted[] {
+  const untoldIds = new Set(untoldOf(moves).map(({ fulfilmentId }) => fulfilmentId));
+  return [...untoldIds].flatMap((untoldId) => {
+    const ofFulfilment = settledOf(moves).filter(({ fulfilmentId }) => fulfilmentId === untoldId);
+    return reroutedIn(netPerPlace(ofFulfilment.flatMap(({ places }) => places))) ?? [];
   });
 }
 
@@ -85,14 +88,12 @@ export function goodsOutAfter(
 ): GoodsOut {
   const before = known ?? nothingOutOf(movesOldestFirst, parcel);
   const settled = settledOf(movesOldestFirst);
-  const journalledNet = unitsIn(settled.filter(({ isCounted, places }) => isCounted && places.length === 0));
   const stillOut = settled.filter(({ units, fulfilmentState }) => units > 0 && fulfilmentState !== 'Cancelled');
   const lastSale = stillOut.at(-1);
-  if (lastSale === undefined) return { ...before, outQty: 0, journalledNet };
+  if (lastSale === undefined) return { ...before, outQty: 0 };
   return {
     ...before,
     outQty: unitsIn(stillOut),
-    journalledNet,
     isCounted: lastSale.isCounted,
     unitCost: lastSale.unitCost,
     parcelId: parcel?.id ?? null,

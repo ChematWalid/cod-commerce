@@ -3,7 +3,6 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 export class GoodsPlaces1799610000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await this.createMovementPlaces(queryRunner);
-    await this.createGoodsOutPlaces(queryRunner);
     await this.createParcelOrigins(queryRunner);
     await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "locationId" bigint`);
     await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "closedLocationId" bigint`);
@@ -11,7 +10,6 @@ export class GoodsPlaces1799610000000 implements MigrationInterface {
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP TABLE "parcel_origin"`);
-    await queryRunner.query(`DROP TABLE "goods_out_place"`);
     await queryRunner.query(`DROP TABLE "movement_place"`);
     await queryRunner.query(`DROP FUNCTION movement_places_add_up()`);
     await queryRunner.query(`DROP INDEX "goods_move_scope"`);
@@ -43,15 +41,6 @@ export class GoodsPlaces1799610000000 implements MigrationInterface {
   $$`);
     await queryRunner.query(`CREATE CONSTRAINT TRIGGER "movement_places_add_up" AFTER INSERT OR UPDATE ON "movement_place"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION movement_places_add_up()`);
-  }
-
-  private async createGoodsOutPlaces(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`CREATE TABLE "goods_out_place" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "codOrderId" bigint NOT NULL, "variantId" integer NOT NULL, "locationId" bigint NOT NULL, "journalledNet" integer NOT NULL, CONSTRAINT "CHK_goods_out_place_store" CHECK ("storeId" IS NOT NULL), CONSTRAINT "PK_1ca2310ffec4338371e0223763f" PRIMARY KEY ("id"))`);
-    await queryRunner.query(`CREATE INDEX "IDX_9037f2e14d06d598f20e2c880b" ON "goods_out_place" ("businessId")`);
-    await queryRunner.query(`CREATE INDEX "goods_out_place_location" ON "goods_out_place" ("businessId", "storeId", "locationId")`);
-    await queryRunner.query(`CREATE UNIQUE INDEX "goods_out_place_scope" ON "goods_out_place" ("businessId", "storeId", "codOrderId", "variantId", "locationId")`);
-    await queryRunner.query(`ALTER TABLE "goods_out_place" ADD CONSTRAINT "FK_093bc3ba948eaedd8ea4ba4dbc5" FOREIGN KEY ("businessId", "storeId", "codOrderId", "variantId") REFERENCES "goods_out"("businessId","storeId","codOrderId","variantId") ON DELETE CASCADE ON UPDATE NO ACTION`);
-    await queryRunner.query(`ALTER TABLE "goods_out_place" ADD CONSTRAINT "FK_0117c4be71e9038991a0c525d80" FOREIGN KEY ("businessId", "storeId", "locationId") REFERENCES "inventory_location"("businessId","storeId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
   }
 
   private async createParcelOrigins(queryRunner: QueryRunner): Promise<void> {

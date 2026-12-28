@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { GeoSeedService } from '@cod/plugin-geo';
+import { TransactionalConnection } from '@vendure/core';
 import { createTestEnvironment } from '@vendure/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { StockLocations1799600000000 } from '../../src/migrations/1799600000000-stock-locations';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
 import { StockTransfers1799620000000 } from '../../src/migrations/1799620000000-stock-transfers';
+import { ToldMoves1799630000000 } from '../../src/migrations/1799630000000-told-moves';
 import { UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
 import { type IntakeBusiness, provisionIntakeBusiness, sqlOf } from '../isolation/intake-world';
 import { runMigrationStep } from '../isolation/stock-world';
@@ -48,12 +50,14 @@ describe('the stock locations migration on stores that exist already', () => {
   it('gives each one the location a new store gets, and can be undone and run again', async () => {
     const madeWithTheStores = await firstLocations();
 
+    await runMigrationStep(server.app, new ToldMoves1799630000000(), 'down');
     await runMigrationStep(server.app, new StockTransfers1799620000000(), 'down');
     await runMigrationStep(server.app, new GoodsPlaces1799610000000(), 'down');
     await runMigrationStep(server.app, new StockLocations1799600000000(), 'down');
     await runMigrationStep(server.app, new StockLocations1799600000000(), 'up');
     await runMigrationStep(server.app, new GoodsPlaces1799610000000(), 'up');
     await runMigrationStep(server.app, new StockTransfers1799620000000(), 'up');
+    await runMigrationStep(server.app, new ToldMoves1799630000000(), 'up');
 
     expect(madeWithTheStores.map(({ storeId }) => storeId)).toEqual(
       expect.arrayContaining(businesses.map(({ storeId }) => storeId)),
@@ -79,5 +83,79 @@ describe('the stock locations migration on stores that exist already', () => {
         ...{ kind: 'warehouse', holdsRest: true, isDefault: true, shipsFromHere: true, isOpen: true, closedAt: null },
       },
     ]);
+  });
+
+  describe('the moves the history has, worked out from the net it was told', () => {
+    const CASES = [
+      { orderId: 1, net: 2, moves: [[2, 'Shipped']], told: [true] },
+      { orderId: 2, net: 0, moves: [[2, 'Shipped']], told: [false] },
+      {
+        orderId: 3,
+        net: 2,
+        moves: [
+          [2, 'Cancelled'],
+          [-2, 'Cancelled'],
+        ],
+        told: [true, false],
+      },
+      {
+        orderId: 4,
+        net: 0,
+        moves: [
+          [2, 'Cancelled'],
+          [-2, 'Cancelled'],
+        ],
+        told: [true, true],
+      },
+      {
+        orderId: 5,
+        net: 0,
+        moves: [
+          [2, 'Cancelled'],
+          [-2, 'Cancelled'],
+          [2, 'Shipped'],
+        ],
+        told: [true, true, false],
+      },
+      { orderId: 6, net: 0, moves: [[2, 'Pending']], told: [false] },
+    ] as const;
+
+    it('marks them, and gives the net back when undone', async () => {
+      const runner = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+      const migration = new ToldMoves1799630000000();
+      await runner.startTransaction();
+      try {
+        await runner.query(`CREATE TEMP TABLE "fulfillment" ("id" serial, "state" text) ON COMMIT DROP`);
+        await runner.query(`CREATE TEMP TABLE "goods_move" ("movementId" serial, "businessId" bigint DEFAULT 7, "storeId" bigint DEFAULT 5,
+          "codOrderId" bigint, "variantId" int DEFAULT 42, "fulfilmentId" int, "units" int, "isCounted" boolean DEFAULT true) ON COMMIT DROP`);
+        await runner.query(`CREATE TEMP TABLE "goods_out" ("businessId" bigint DEFAULT 7, "storeId" bigint DEFAULT 5,
+          "codOrderId" bigint, "variantId" int DEFAULT 42, "journalledNet" int) ON COMMIT DROP`);
+        for (const { orderId, net, moves } of CASES) {
+          await runner.query(`INSERT INTO "goods_out" ("codOrderId", "journalledNet") VALUES ($1, $2)`, [orderId, net]);
+          for (const [units, state] of moves) {
+            await runner.query(
+              `WITH sent AS (INSERT INTO "fulfillment" ("state") VALUES ($3) RETURNING id)
+               INSERT INTO "goods_move" ("codOrderId", "units", "fulfilmentId") SELECT $1, $2, id FROM sent`,
+              [orderId, units, state],
+            );
+          }
+        }
+
+        await migration.up(runner);
+        const marked = (await runner.query(
+          `SELECT array_agg("isTold" ORDER BY "movementId") AS told FROM "goods_move" GROUP BY "codOrderId" ORDER BY "codOrderId"`,
+        )) as { told: boolean[] }[];
+        await migration.down(runner);
+        const nets = (await runner.query(`SELECT "journalledNet" AS net FROM "goods_out" ORDER BY "codOrderId"`)) as {
+          net: number;
+        }[];
+
+        expect(marked.map(({ told }) => told)).toEqual(CASES.map(({ told }) => told));
+        expect(nets.map(({ net }) => net)).toEqual(CASES.map(({ net }) => net));
+      } finally {
+        await runner.rollbackTransaction();
+        await runner.release();
+      }
+    });
   });
 });

@@ -17,7 +17,7 @@ describe('stock following an order from its locations', () => {
     await world.hear();
 
     expect(told(world)).toEqual([['order_dispatched', 2, '8', undefined]]);
-    expect(world.goods.get('42')).toMatchObject({ outQty: 2, journalledNet: 0 });
+    expect(world.goods.get('42')).toMatchObject({ outQty: 2 });
   });
 
   it('tells both places of units that left from one and came back to the default, also when heard at once', async () => {
@@ -111,7 +111,55 @@ describe('stock following an order from its locations', () => {
       ['order_dispatched', 2, undefined, undefined],
       ['dispatch_cancelled', 2, undefined, undefined],
     ]);
-    expect(world.placed.size).toBe(0);
+  });
+
+  it.each([
+    ['their location', '8', undefined],
+    ['the default, their location being closed', '5', '8'],
+  ])(
+    'tells units that came back to %s after a newer count, once, when nobody had heard they left',
+    async (_to, to, from) => {
+      const world = new OrderWorld();
+      world.moves = [left({ fulfilmentState: 'Cancelled', ...at('8', 2) }), taken(to, { shelfCounts: 1 })];
+
+      await world.hear();
+      await world.hear();
+
+      expect(told(world)).toEqual([['dispatch_cancelled', 2, to, from]]);
+    },
+  );
+
+  it('tells units without a location that came back after a newer count, once', async () => {
+    const world = new OrderWorld();
+    const back = left({ units: -2, fulfilmentState: 'Cancelled', shelfCounts: 1 });
+    world.moves = [left({ fulfilmentState: 'Cancelled' }), back];
+
+    await world.hear();
+    await world.hear();
+
+    expect(told(world)).toEqual([['dispatch_cancelled', 2, undefined, undefined]]);
+  });
+
+  it('tells nothing of units that left and came back under one count before anybody heard', async () => {
+    const world = new OrderWorld();
+    world.moves = [left({ fulfilmentState: 'Cancelled', ...at('8', 2) }), taken('8')];
+
+    await world.hear();
+    await world.hear();
+
+    expect(world.journal).toEqual([]);
+  });
+
+  it('tells a later trip only, when an earlier one left before a count and came back after it, already told', async () => {
+    const world = new OrderWorld();
+    const trip = [left({ fulfilmentState: 'Cancelled', ...at('8', 2) }), taken('8', { shelfCounts: 1 })];
+    world.moves = trip;
+    await world.hear();
+    world.moves = [...trip, left({ fulfilmentId: '32', shelfCounts: 1, ...at('9', 2) })];
+
+    await world.hear();
+
+    expect(told(world).slice(1)).toEqual([['order_dispatched', 2, '9', undefined]]);
   });
 
   it('keeps nothing of units placed for a dispatch the carrier has not answered', async () => {
@@ -120,6 +168,6 @@ describe('stock following an order from its locations', () => {
 
     await world.hear();
 
-    expect([world.journal, world.goods.size, world.placed.size]).toEqual([[], 0, 0]);
+    expect([world.journal, world.goods.size]).toEqual([[], 0]);
   });
 });

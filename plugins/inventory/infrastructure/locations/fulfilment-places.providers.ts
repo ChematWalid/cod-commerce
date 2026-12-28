@@ -6,7 +6,6 @@ import { FulfilmentPlacer } from '../../application/locations/fulfilment-placer.
 import { LocationBook } from '../../application/locations/location-book.service';
 import { OriginStock } from '../../application/locations/origin-stock';
 import { VendureShelf } from '../vendure-shelf';
-import { JournalledPlacesRepository } from './journalled-places.repository';
 import { ParcelOriginRepository } from './parcel-origin.repository';
 import { PlacedMovesRepository } from './placed-moves.repository';
 import { StoreLocationsRepository } from './store-locations.repository';
@@ -38,7 +37,6 @@ type OriginsDependencies = [StoreLocationsRepository, OriginStock, PlacedMovesRe
 
 export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
   PlacedMovesRepository,
-  JournalledPlacesRepository,
   ParcelOriginRepository,
   {
     provide: OriginStock,

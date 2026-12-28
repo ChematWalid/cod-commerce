@@ -6,6 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import type { GoodsMove, GoodsOut } from '../domain/goods-out';
 import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
 import { GoodsMoveEntity } from './goods-move.entity';
@@ -40,11 +41,8 @@ export class GoodsBookRepository implements GoodsBook {
       scope,
       moves.map(({ movementId }) => movementId),
     );
-    return moves.map(({ movementId, variantId, fulfilmentId, units, isCounted, ...move }) => ({
-      variantId,
-      fulfilmentId,
-      units,
-      isCounted,
+    return moves.map(({ movementId, variantId, fulfilmentId, units, isCounted, isTold, ...move }) => ({
+      ...{ movementId, variantId, fulfilmentId, units, isCounted, isTold },
       unitCost: move.unitCost,
       shelfCounts: move.shelfCounts,
       fulfilmentState: move.fulfilment.state,
@@ -74,13 +72,17 @@ export class GoodsBookRepository implements GoodsBook {
     variantId: string,
     goods: GoodsOut,
   ): Promise<void> {
-    const { outQty, journalledNet, journalledLost, journalledLostFromShelf, lostEndId } = goods;
+    const { outQty, journalledLost, journalledLostFromShelf, lostEndId } = goods;
     const { isCounted, unitCost, parcelId, dispatchedAt } = goods;
     const countedVariantId = countedIdOf(variantId, goods);
     const change = {
-      ...{ outQty, journalledNet, journalledLost, journalledLostFromShelf, lostEndId },
+      ...{ outQty, journalledLost, journalledLostFromShelf, lostEndId },
       ...{ isCounted, countedVariantId, unitCost, parcelId, dispatchedAt },
     };
     await this.goods.update(scope, { codOrderId, storeId, variantId }, change);
+  }
+
+  async markTold(scope: TenantScope, movementIds: readonly string[]): Promise<void> {
+    if (movementIds.length > 0) await this.moves.update(scope, { movementId: In([...movementIds]) }, { isTold: true });
   }
 }

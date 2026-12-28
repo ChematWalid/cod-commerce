@@ -8,6 +8,7 @@ const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
 const EVENT = { codOrderId: '900', storeId: '5' };
 export const left = (change: Partial<GoodsMove> = {}): GoodsMove => ({
+  movementId: '1',
   variantId: '42',
   fulfilmentId: '31',
   units: 2,
@@ -16,6 +17,7 @@ export const left = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   fulfilmentState: 'Shipped',
   soldAt: AT,
   shelfCounts: 0,
+  isTold: false,
   places: [],
   ...change,
 });
@@ -30,7 +32,7 @@ export class OrderWorld {
   name: string | null = 'Kaftan';
   readonly calls: string[] = [];
   readonly goods = new Map<string, GoodsOut>();
-  readonly placed = new Map<string, number>();
+  private readonly told = new Set<string>();
   readonly journal: MovementDraft[] = [];
   private readonly service = new OrderStockSync({
     locks: {
@@ -40,15 +42,18 @@ export class OrderWorld {
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
     goods: {
-      movesOf: () => this.called('moves', [...this.moves]),
+      movesOf: () =>
+        this.called(
+          'moves',
+          this.moves.map((move) => this.kept(move)),
+        ),
       outOf: () => Promise.resolve(new Map(this.goods)),
       start: (_scope, _order, variantId, goods) => this.save(variantId, goods),
       change: (_scope, _order, variantId, goods) => this.save(variantId, goods),
-    },
-    places: {
-      ofOrder: () => Promise.resolve(new Map([['42', new Map(this.placed)]])),
-      save: (_scope, _order, _variantId, { locationId, units }) =>
-        Promise.resolve(void this.placed.set(locationId, units)),
+      markTold: (_scope, movementIds) => {
+        for (const movementId of movementIds) this.told.add(movementId);
+        return Promise.resolve();
+      },
     },
     back: { ofOrder: () => Promise.resolve(this.back) },
     items: { countsOf: () => Promise.resolve({ shelf: this.shelfCounts, damaged: 0 }) },
@@ -63,6 +68,11 @@ export class OrderWorld {
   });
 
   hear = (returned?: readonly string[]) => this.service.sync(scope, EVENT, returned);
+
+  private kept(move: GoodsMove): GoodsMove {
+    const movementId = [move.variantId, move.fulfilmentId, move.units < 0 ? 'back' : 'out'].join(' ');
+    return { ...move, movementId, isTold: this.told.has(movementId) };
+  }
 
   private called<T>(name: string, answer: T): Promise<T> {
     this.calls.push(name);

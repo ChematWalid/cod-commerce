@@ -20,7 +20,7 @@ describe('stock following an order', () => {
         actorId: null,
       },
     ]);
-    expect(world.goods.get('42')).toMatchObject({ outQty: 2, journalledNet: 2, unitCost: 900, parcelId: '70' });
+    expect(world.goods.get('42')).toMatchObject({ outQty: 2, unitCost: 900, parcelId: '70' });
   });
 
   it('locks the variants of a return with those that were sold, at once, before it writes', async () => {

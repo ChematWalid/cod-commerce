@@ -10,7 +10,7 @@ const AT = new Date('2026-12-28T10:00:00Z');
 const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 const SOLD = {
   ...{ variantId: '41', fulfilmentId: '31', fulfilmentState: 'Shipped', units: 1, isCounted: true },
-  ...{ unitCost: 900, soldAt: AT, shelfCounts: 0, places: [] },
+  ...{ unitCost: 900, soldAt: AT, shelfCounts: 0, places: [], movementId: '1', isTold: false },
 };
 const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => ({
   ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },

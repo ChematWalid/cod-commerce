@@ -5,7 +5,7 @@ import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goo
 
 type EntityClass = abstract new (...args: never[]) => object;
 
-const TABLES = ['movement_place', 'goods_out_place', 'parcel_origin'];
+const TABLES = ['movement_place', 'parcel_origin'];
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];
 
@@ -27,7 +27,7 @@ describe('the goods places migration', () => {
       return table === undefined ? [] : [{ table, sql: `CONSTRAINT "${String(name)}" CHECK (${expression})` }];
     });
 
-    expect(checks).toHaveLength(4);
+    expect(checks).toHaveLength(3);
     for (const { table, sql } of checks) {
       expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}"`))).toContain(sql);
     }
@@ -41,7 +41,7 @@ describe('the goods places migration', () => {
       return [`CREATE ${kind} "${String(name)}" ON "${table}" (${columns.map((column) => `"${column}"`).join(', ')})`];
     });
 
-    expect(indexes).toHaveLength(6);
+    expect(indexes).toHaveLength(4);
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 

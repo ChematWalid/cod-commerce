@@ -8,7 +8,7 @@ import { isNothingOut } from '../../domain/settled-goods';
 const AT = new Date('2026-12-28T10:00:00Z');
 const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   ...{ variantId: '42', fulfilmentId: '31', units: 3, isCounted: true, unitCost: 900 },
-  ...{ fulfilmentState: 'Shipped', soldAt: AT, shelfCounts: 0, places: [] },
+  ...{ fulfilmentState: 'Shipped', soldAt: AT, shelfCounts: 0, places: [], movementId: '1', isTold: false },
   ...change,
 });
 const back = (change: Partial<GoodsBack> = {}): GoodsBack => ({
