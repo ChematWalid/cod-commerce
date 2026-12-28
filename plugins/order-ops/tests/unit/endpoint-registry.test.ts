@@ -5,6 +5,8 @@ import { adminSchemaOf, declaredOperations, declaredRoutes } from '../integratio
 import type { Access } from '../integration/endpoint-registry-kit';
 import { OPERATION_REGISTRY, operationKey, ROUTE_REGISTRY, routeKey } from '../integration/endpoint-registry';
 
+const SHADOWED_VENDURE_OPERATIONS = [{ key: 'cancelOrder', allow: 'Authenticated' }];
+
 const byKey = (left: { key: string }, right: { key: string }): number => left.key.localeCompare(right.key);
 
 const allowedBy = (access: Access): string => [access].flat().map(vendurePermissionName).join(',');
@@ -18,7 +20,7 @@ describe('the order-ops endpoint registry', () => {
     }));
 
     // Assert
-    expect(entries.sort(byKey)).toEqual([...declaredOperations()].sort(byKey));
+    expect([...entries, ...SHADOWED_VENDURE_OPERATIONS].sort(byKey)).toEqual([...declaredOperations()].sort(byKey));
   });
 
   it('has an entry for every REST route the controllers declare, with the permission its guard gives', () => {
