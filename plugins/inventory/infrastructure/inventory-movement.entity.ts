@@ -66,4 +66,7 @@ export class InventoryMovementEntity extends TenantEntity {
 
   @Column({ type: 'bigint', nullable: true })
   closedLocationId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  transferId!: string | null;
 }

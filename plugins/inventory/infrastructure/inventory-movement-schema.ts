@@ -36,6 +36,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "endId" bigint,
     "locationId" bigint,
     "closedLocationId" bigint,
+    "transferId" bigint,
     CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
     CONSTRAINT "CHK_inventory_movement_bucket" CHECK ("bucket" IN ('shelf', 'damaged', 'carrier')),
     CONSTRAINT "CHK_inventory_movement_direction" CHECK ("direction" IN ('in', 'out', 'none')),
@@ -45,6 +46,9 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     CONSTRAINT "CHK_inventory_movement_quantity" CHECK (
       ("quantity" = 0 AND "direction" = 'none')
       OR ("quantity" > 0 AND ("direction" <> 'none' OR "bucket" = 'carrier'))
+    ),
+    CONSTRAINT "CHK_inventory_movement_transfer" CHECK (
+      ("reason" = 'transfer') = ("transferId" IS NOT NULL) AND ("reason" <> 'transfer' OR "locationId" IS NOT NULL)
     ),
     PRIMARY KEY ("recordedAt", "id")
   ) PARTITION BY RANGE ("recordedAt");

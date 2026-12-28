@@ -27,6 +27,7 @@ export const EVENT_STOCK_REASONS = [
   'missing_found',
   'missing_damaged',
   'missing_written_off',
+  'transfer',
 ] as const;
 
 export const STOCK_REASONS = [...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS] as const;

@@ -456,6 +456,14 @@ msgid "inventory.stock.counting-stopped"
 msgstr "إيقاف عدّ المخزون"
 
 #. js-lingui-explicit-id
+msgid "inventory.stock.transferred"
+msgstr "نقل مخزون بين موقعين"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.consolidated"
+msgstr "جمع المخزون في موقع واحد"
+
+#. js-lingui-explicit-id
 msgid "inventory.low-stock.changed"
 msgstr "تغيير تنبيه انخفاض المخزون"
 

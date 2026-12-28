@@ -166,6 +166,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
+  // One read bound to the scope's business and store: which counted variants of `inventory_item` have units at another
+  // location, from `inventory_elsewhere` and Vendure's stock level; ids and SKUs only (D6211).
+  '**/plugins/inventory/infrastructure/locations/units-away.query.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',

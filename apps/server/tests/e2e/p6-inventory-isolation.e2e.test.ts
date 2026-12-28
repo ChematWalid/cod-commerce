@@ -17,6 +17,7 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     'inventory.buy-prices.edit',
     'inventory.locations.view',
     'inventory.locations.manage',
+    'inventory.stock.transfer',
   ],
   unknownRows: { ...UNKNOWN_INVENTORY_ROWS, accountName: 'no such account' } as InventoryRows,
   statements: {

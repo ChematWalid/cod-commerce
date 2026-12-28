@@ -36,6 +36,10 @@ export class StockDesk {
     if (setsLowLevel && !holds(ctx, K.editLowStock)) throw new ForbiddenError();
   }
 
+  assertMaySeeLocations(ctx: RequestContext): void {
+    if (!holds(ctx, K.viewLocations)) throw new ForbiddenError();
+  }
+
   async run<T>(ctx: RequestContext, work: (caller: StockCaller) => Promise<T>): Promise<T> {
     const { businessId, activeStoreId: storeId } = tenantOf(ctx);
     try {

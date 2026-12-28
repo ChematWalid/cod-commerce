@@ -39,6 +39,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     makeDefault: (id: string) => rest('POST', pathOf(L.makeDefault, id)),
     closeLocation: (id: string) => rest('POST', pathOf(L.close, id)),
     reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
+    transfer: (body: object, key?: string) => once(L.transfer, body, key),
+    consolidate: (toLocationId: string) => rest('POST', L.consolidate, { toLocationId }),
   };
 
   const counted = async (row: Rows[number]): Promise<StockItemView> => {

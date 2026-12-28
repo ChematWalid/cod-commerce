@@ -17,6 +17,7 @@ export interface MovementLinks {
   readonly locationId?: string;
   /** The closed location the units had left from, when they came back to `locationId` instead. */
   readonly closedLocationId?: string;
+  readonly transferId?: string;
 }
 
 export interface MovementDraft extends Movement {

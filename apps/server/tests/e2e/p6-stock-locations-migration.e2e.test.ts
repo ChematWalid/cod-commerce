@@ -4,6 +4,7 @@ import { createTestEnvironment } from '@vendure/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { StockLocations1799600000000 } from '../../src/migrations/1799600000000-stock-locations';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
+import { StockTransfers1799620000000 } from '../../src/migrations/1799620000000-stock-transfers';
 import { UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
 import { type IntakeBusiness, provisionIntakeBusiness, sqlOf } from '../isolation/intake-world';
 import { runMigrationStep } from '../isolation/stock-world';
@@ -47,10 +48,12 @@ describe('the stock locations migration on stores that exist already', () => {
   it('gives each one the location a new store gets, and can be undone and run again', async () => {
     const madeWithTheStores = await firstLocations();
 
+    await runMigrationStep(server.app, new StockTransfers1799620000000(), 'down');
     await runMigrationStep(server.app, new GoodsPlaces1799610000000(), 'down');
     await runMigrationStep(server.app, new StockLocations1799600000000(), 'down');
     await runMigrationStep(server.app, new StockLocations1799600000000(), 'up');
     await runMigrationStep(server.app, new GoodsPlaces1799610000000(), 'up');
+    await runMigrationStep(server.app, new StockTransfers1799620000000(), 'up');
 
     expect(madeWithTheStores.map(({ storeId }) => storeId)).toEqual(
       expect.arrayContaining(businesses.map(({ storeId }) => storeId)),

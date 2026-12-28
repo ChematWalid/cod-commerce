@@ -84,6 +84,8 @@ export const ACTIVITY_ACTIONS = {
   STOCK_ADDED: 'inventory.stock.added',
   STOCK_ADJUSTED: 'inventory.stock.adjusted',
   STOCK_COUNTING_STOPPED: 'inventory.stock.counting-stopped',
+  STOCK_TRANSFERRED: 'inventory.stock.transferred',
+  STOCK_CONSOLIDATED: 'inventory.stock.consolidated',
   LOW_STOCK_CHANGED: 'inventory.low-stock.changed',
   BUY_PRICE_CHANGED: 'inventory.buy-price.changed',
   LOCATION_CREATED: 'inventory.location.created',

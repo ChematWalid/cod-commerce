@@ -23,9 +23,11 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   missing_found: { shelf: ['in'] },
   missing_damaged: { damaged: ['in'] },
   missing_written_off: { carrier: ['out'] },
+  transfer: { shelf: ['in', 'out'] },
 };
 
 const REASONS_VENDURE_ALREADY_COUNTED: readonly StockReason[] = ['order_dispatched', 'dispatch_cancelled'];
+const REASONS_THAT_KEEP_THE_TOTAL: readonly StockReason[] = [...REASONS_VENDURE_ALREADY_COUNTED, 'transfer'];
 
 const hasAllowedQuantity = ({ bucket, direction, quantity }: Movement): boolean => {
   if (!Number.isSafeInteger(quantity) || quantity < 0) return false;
@@ -54,9 +56,7 @@ export const leavesCountsAlone = ({ bucket, reason }: Movement): boolean =>
   bucket === 'carrier' || REASONS_VENDURE_ALREADY_COUNTED.includes(reason);
 
 export const shelfChangeOf = (movement: Movement): number =>
-  movement.bucket !== 'shelf' || REASONS_VENDURE_ALREADY_COUNTED.includes(movement.reason)
-    ? 0
-    : signedQuantity(movement);
+  movement.bucket !== 'shelf' || REASONS_THAT_KEEP_THE_TOTAL.includes(movement.reason) ? 0 : signedQuantity(movement);
 
 export const damagedChangeOf = (movement: Movement): number =>
   movement.bucket === 'damaged' ? signedQuantity(movement) : 0;

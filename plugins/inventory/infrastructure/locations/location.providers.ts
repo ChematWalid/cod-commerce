@@ -1,19 +1,39 @@
+import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { LocationAdminService } from '../../application/locations/location-admin.service';
 import { LocationBook } from '../../application/locations/location-book.service';
+import { TransferStockService } from '../../application/locations/transfer-stock.service';
+import { MovementRecorder } from '../../application/movement-recorder.service';
 import type { LocationPorts } from '../../domain/ports/locations.port';
+import { CatalogStockProducts } from '../catalog-stock-products';
+import { InventoryItemRepository } from '../inventory-item.repository';
 import { StockActivityAdapter } from '../stock-activity.adapter';
 import { StockRequestKeyRepository } from '../stock-request-key.repository';
 import { VendureShelf } from '../vendure-shelf';
 import { PlacedMovesRepository } from './placed-moves.repository';
 import { StoreLocationsRepository } from './store-locations.repository';
+import { UnitsAwayQuery } from './units-away.query';
 import { UnitsElsewhereRepository } from './units-elsewhere.repository';
 
 const LOCATION_PORTS = Symbol('LOCATION_PORTS');
 
+type TransferDependencies = [
+  CatalogStockProducts,
+  VendureShelf,
+  InventoryItemRepository,
+  LocationBook,
+  StoreLocationsRepository,
+  UnitsAwayQuery,
+  MovementRecorder,
+  StockRequestKeyRepository,
+  StockActivityAdapter,
+  SnowflakeIdGeneratorPort,
+];
+
 export const LOCATION_PROVIDERS: Provider[] = [
   StoreLocationsRepository,
   UnitsElsewhereRepository,
+  UnitsAwayQuery,
   {
     provide: LOCATION_PORTS,
     // eslint-disable-next-line max-params -- wiring: one argument per dependency the use cases hold
@@ -43,5 +63,27 @@ export const LOCATION_PROVIDERS: Provider[] = [
     provide: LocationBook,
     useFactory: (ports: LocationPorts) => new LocationBook(ports),
     inject: [LOCATION_PORTS],
+  },
+  {
+    provide: TransferStockService,
+    useFactory: (
+      ...[products, shelf, items, book, locations, away, movements, requests, activity, ids]: TransferDependencies
+    ) =>
+      new TransferStockService({
+        ...{ products, shelf, items, book, locations, away, movements, requests, activity },
+        nextId: () => ids.next(),
+      }),
+    inject: [
+      CatalogStockProducts,
+      VendureShelf,
+      InventoryItemRepository,
+      LocationBook,
+      StoreLocationsRepository,
+      UnitsAwayQuery,
+      MovementRecorder,
+      StockRequestKeyRepository,
+      StockActivityAdapter,
+      SNOWFLAKE_ID_GENERATOR,
+    ],
   },
 ];

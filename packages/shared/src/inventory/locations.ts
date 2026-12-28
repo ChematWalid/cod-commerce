@@ -10,6 +10,8 @@ export const LOCATION_ROUTES = {
   makeDefault: '/inventory/locations/:id/default',
   close: '/inventory/locations/:id/close',
   reopen: '/inventory/locations/:id/reopen',
+  transfer: '/inventory/transfers',
+  consolidate: '/inventory/locations/consolidate',
 } as const;
 
 export const LOCATION_KINDS = ['warehouse', 'shop', 'carrier_hub'] as const;
@@ -43,6 +45,11 @@ export type TransferStockBody = z.output<typeof transferStockBodySchema>;
 
 export const consolidateStockBodySchema = z.strictObject({ toLocationId: idSchema });
 export type ConsolidateStockBody = z.output<typeof consolidateStockBodySchema>;
+
+/** The answer to one step of bringing all stock into one location: how many products still have units elsewhere. */
+export interface ConsolidateStockView {
+  readonly left: number;
+}
 
 /** A stock location of a store; units no other location holds are at the one that `holdsRest`. */
 export interface LocationView {

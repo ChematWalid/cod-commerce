@@ -25,6 +25,18 @@ export interface UnitsElsewhere {
   set(store: StoreScope, units: UnitsAt): Promise<void>;
 }
 
+export interface CountedVariant {
+  readonly variantId: string;
+  readonly sku: string;
+}
+
+export interface UnitsAway {
+  countedVariantsAwayFrom(
+    store: StoreScope,
+    location: Pick<StockLocation, 'id' | 'holdsRest'>,
+  ): Promise<readonly CountedVariant[]>;
+}
+
 export interface LocationActivity {
   readonly action: ActivityAction;
   readonly locationId: string;

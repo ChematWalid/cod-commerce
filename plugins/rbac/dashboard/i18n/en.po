@@ -456,6 +456,14 @@ msgid "inventory.stock.counting-stopped"
 msgstr "Stock counting stopped"
 
 #. js-lingui-explicit-id
+msgid "inventory.stock.transferred"
+msgstr "Stock moved between locations"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.consolidated"
+msgstr "Stock brought into one location"
+
+#. js-lingui-explicit-id
 msgid "inventory.low-stock.changed"
 msgstr "Low-stock alert changed"
 

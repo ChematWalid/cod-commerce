@@ -58,9 +58,38 @@ const byLocation = (method: Route['method'], route: string, body: Readonly<Recor
   };
 };
 
+const firstLocationOf = (storeId: string): string => storeId;
+
 export const NEW_LOCATION = { name: 'Depot', kind: 'shop', wilayaCode: '16', address: null, shipsFromHere: true };
 
 const creatingIn = ({ storeId }: InventoryRows) => ({ path: L.all, body: { ...NEW_LOCATION, storeId }, ...keyed() });
+
+const transferring = ({ variantId, storeId }: InventoryRows, { locationId }: InventoryRows) => ({
+  path: L.transfer,
+  body: { variantId, fromLocationId: firstLocationOf(storeId), toLocationId: locationId, quantity: 1 },
+  ...keyed(),
+});
+const consolidating = ({ locationId }: InventoryRows) => ({ path: L.consolidate, body: { toLocationId: locationId } });
+
+const TRANSFER_SWEEP: readonly Route[] = [
+  {
+    method: 'POST',
+    route: L.transfer,
+    call: (own) => transferring(own, own),
+    foreign: [
+      { label: 'their variant', call: (own, theirs) => transferring(theirs, own), refusal: NO_ITEM },
+      { label: 'their location', call: transferring, refusal: NO_LOCATION },
+    ],
+    secondStoreMember: NO_ITEM,
+  },
+  {
+    method: 'POST',
+    route: L.consolidate,
+    call: consolidating,
+    foreign: [{ label: 'their location', call: (_own, theirs) => consolidating(theirs), refusal: NO_LOCATION }],
+    secondStoreMember: NO_LOCATION,
+  },
+];
 
 const LOCATION_SWEEP: readonly Route[] = [
   { method: 'GET', route: L.all, call: () => ({ path: L.all }), foreign: [], secondStoreMember: null },
@@ -96,4 +125,5 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   naming('PATCH', R.one, { price: 7, lowQuantity: 7 }),
   naming('POST', R.stopCounting, {}),
   ...LOCATION_SWEEP,
+  ...TRANSFER_SWEEP,
 ];
