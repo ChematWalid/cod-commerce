@@ -47,7 +47,6 @@ describe('the orders the stock totals read', { timeout: TEST_TIMEOUT_MS }, () =>
   const returned = async (name: string, arrived: number, damaged = 0) => {
     const { order } = await ended(name, 'returned');
     const returnId = await kit.cameBack(order, 3, { arrived, damaged });
-    await kit.hearReturns(order);
     return { order, returnId };
   };
 
@@ -79,7 +78,6 @@ describe('the orders the stock totals read', { timeout: TEST_TIMEOUT_MS }, () =>
 
     await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
     const atOnce = await settledAt(order);
-    await kit.hearReversals(order);
     await kit.consume(order);
 
     expect([settled, atOnce, await settledAt(order)]).toEqual([expect.any(Date), null, null]);
@@ -96,12 +94,15 @@ describe('the orders the stock totals read', { timeout: TEST_TIMEOUT_MS }, () =>
     await expectSameWithout();
   });
 
-  it("stay open when business B hears of A's return", async () => {
-    const { order } = await ended('Heard by B', 'returned');
-    await kit.cameBack(order, 3, { arrived: 3 });
+  it("stay open when business B asks to process A's return", async () => {
+    const { order } = await ended('Asked for by B', 'returned');
+    const returnId = await kit.opened(order, 3);
+    await dispatching.api().asOwner(kit.b());
 
-    await expect(kit.hearReturns(order, kit.b())).rejects.toThrow();
+    const foreign = await kit.askToProcess(order, returnId, { arrived: 3 });
+    await dispatching.api().asOwner(kit.a());
 
+    expect(foreign.status).toBe(404);
     expect(await settledAt(order)).toBeNull();
   });
 });

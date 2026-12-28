@@ -48,13 +48,14 @@ describe('the returns of an order whose end is corrected', () => {
   });
 
   it('voids an open return of goods that did not come back, and frees its units', async () => {
-    const { service, states, told, reversed } = world([anOrder('5')], [aReturn('undelivered', 'open')]);
+    const { service, states, told, reversed, stock } = world([anOrder('5')], [aReturn('undelivered', 'open')]);
 
     await service.settle(TX, correction('5', 'on_the_way'));
 
     expect(states()).toEqual([['1', 'void', false]]);
     expect(told).toEqual(['moved 1 void', 'asked 1 void']);
     expect(reversed).not.toHaveBeenCalled();
+    expect(stock).not.toHaveBeenCalled();
   });
 
   it('reverses a processed return a member agreed to undo, once, and tells it', async () => {
@@ -69,6 +70,26 @@ describe('the returns of an order whose end is corrected', () => {
       endId: '700',
       at: NOW,
     });
+  });
+
+  it('takes the stock of every return it reverses back at once, after everything else is written', async () => {
+    const delivered = anOrder('5', { status: 'Delivered', deliveredAt: NOW });
+    const returns = ['1', '2'].map((id) => aReturn('after-delivery', 'processed', { id }));
+    const { service, told, stock } = world([delivered], returns);
+    const written: string[] = [];
+    stock.mockImplementation(() => {
+      written.push(...told);
+      return Promise.resolve();
+    });
+
+    await service.settle(TX, correction('5', 'on_the_way', ['1', '2']));
+
+    const ofOrder = { codOrderId: '5', storeId: '2', endId: '700', at: NOW };
+    expect(stock).toHaveBeenCalledExactlyOnceWith(TX, [
+      { returnId: '1', ...ofOrder },
+      { returnId: '2', ...ofOrder },
+    ]);
+    expect(written).toEqual(told);
   });
 
   it('never reverses one nobody agreed to undo', async () => {

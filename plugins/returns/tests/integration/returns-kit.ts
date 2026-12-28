@@ -18,6 +18,7 @@ import { trackingActionsKit } from '../../../tracking/tests/integration/parcel-a
 import { OpenReturnService } from '../../application/open-return.service';
 import type { ChosenUnits } from '../../domain/units';
 import { ReturnsPlugin } from '../../index';
+import { UncountedStockPlugin } from '../fixtures/uncounted-stock.plugin';
 
 const LOCK_WAIT_MS = 10_000;
 /** Ids of the lines written by SQL: above every snowflake of ours, so a later line sorts after the placed ones. */
@@ -26,7 +27,7 @@ let nextLineId = 9_000_000_000_000_000_000n;
 /** The server's chain up to returns: a buyer's real order, dispatched, tracked and returned. */
 export const returnsSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
-    after: [TrackingPlugin, ReturnsPlugin],
+    after: [TrackingPlugin, ReturnsPlugin, UncountedStockPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA],
   });
 

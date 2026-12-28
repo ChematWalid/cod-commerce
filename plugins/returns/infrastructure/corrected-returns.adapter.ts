@@ -3,11 +3,19 @@ import { Inject, Injectable, type OnModuleInit, type Provider } from '@nestjs/co
 import { CorrectedReturnsService } from '../application/corrected-returns.service';
 import { ReturnSettlement } from '../application/return-settlement';
 import { ReturnProcessedOutbox } from './return-processed.outbox';
+import { RegisteredReturnedStock } from './returned-stock.registry';
 import { ReturnRepository } from './return.repository';
 import { ReturnedOrdersAdapter } from './returned-orders.adapter';
 import { ReturnsSignals } from './returns.signals';
 
-type CorrectedDeps = [ReturnedOrdersAdapter, ReturnRepository, ReturnProcessedOutbox, ReturnsSignals, ReturnSettlement];
+type CorrectedDeps = [
+  ReturnedOrdersAdapter,
+  ReturnRepository,
+  ReturnProcessedOutbox,
+  RegisteredReturnedStock,
+  ReturnsSignals,
+  ReturnSettlement,
+];
 
 @Injectable()
 export class CorrectedReturnsRegistration implements OnModuleInit {
@@ -24,12 +32,19 @@ export class CorrectedReturnsRegistration implements OnModuleInit {
 export const CORRECTED_RETURNS_PROVIDERS: Provider[] = [
   {
     provide: CorrectedReturnsService,
-    useFactory: (...[orders, returns, events, signals, settlement]: CorrectedDeps) =>
+    useFactory: (...[orders, returns, events, stock, signals, settlement]: CorrectedDeps) =>
       new CorrectedReturnsService(
-        { orders, returns, journal: orders, events, signals, now: () => new Date() },
+        { orders, returns, journal: orders, events, stock, signals, now: () => new Date() },
         settlement,
       ),
-    inject: [ReturnedOrdersAdapter, ReturnRepository, ReturnProcessedOutbox, ReturnsSignals, ReturnSettlement],
+    inject: [
+      ReturnedOrdersAdapter,
+      ReturnRepository,
+      ReturnProcessedOutbox,
+      RegisteredReturnedStock,
+      ReturnsSignals,
+      ReturnSettlement,
+    ],
   },
   CorrectedReturnsRegistration,
 ];

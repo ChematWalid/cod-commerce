@@ -19,5 +19,3 @@ export const STOCK_EVENT_TOPICS = [
   'parcel.status_changed',
   'parcel.end_corrected',
 ] as const satisfies readonly OutboxTopic[];
-
-export const RETURN_EVENT_TOPICS = ['return.processed', 'return.reversed'] as const satisfies readonly OutboxTopic[];
