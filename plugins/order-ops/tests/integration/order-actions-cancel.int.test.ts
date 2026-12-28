@@ -1,6 +1,9 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture } from '@cod/testing';
+import gql from 'graphql-tag';
 import { describe, expect, it } from 'vitest';
+import ar from '../../api/i18n/ar.json';
+import en from '../../api/i18n/en.json';
 import { orderActionsKit, orderActionsSuite } from './order-actions-kit';
 import { fieldsOf } from './settings-api-kit';
 
@@ -131,5 +134,75 @@ describe('the cancel and restore actions (P4.S1 Task 9, ADR 0009)', () => {
     expect([soldOut.status, fieldsOf(soldOut)['code']]).toEqual([422, 'order-ops.restore-out-of-stock']);
     expect([notCancelled.status, fieldsOf(notCancelled)['code']]).toEqual([409, 'order-ops.illegal-transition']);
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Cancelled' });
+  });
+});
+
+describe("the cancelOrder mutation of Vendure's Admin API (issue 782)", () => {
+  const CANCEL_IN_VENDURE = gql`
+    mutation CancelInVendure($input: CancelOrderInput!) {
+      cancelOrder(input: $input) {
+        __typename
+      }
+    }
+  `;
+  const CALLERS = {
+    'the superadmin': () => suite.environment.adminClient.asSuperAdmin(),
+    'a member who may cancel orders': () => kit.http().asMember(suite.fixtures.a, ['orders.view', 'orders.cancel']),
+  };
+
+  const placedIn = async (business: BusinessFixture) => {
+    const order = await kit.place(business.stores[0], 2);
+    const [line] = await kit
+      .http()
+      .sql<{ id: string }>('SELECT id::text AS id FROM order_line WHERE "orderId" = $1', [order.orderId]);
+    return { ...order, lineId: String(line?.id) };
+  };
+  const writtenIn = async ({ businessId, stores: [store] }: BusinessFixture) => ({
+    rows: await kit.businessRowsOf(businessId),
+    stock: await kit.stockOf(kit.variantOf(store)),
+    lines: await kit.http().sql(
+      `SELECT line.id, line.quantity, "order".state FROM order_line line JOIN "order" ON "order".id = line."orderId"
+         JOIN cod_order ON cod_order."orderId" = "order".id WHERE cod_order."businessId" = $1 ORDER BY line.id`,
+      [businessId],
+    ),
+    movements: await kit
+      .http()
+      .sql('SELECT id FROM stock_movement WHERE "productVariantId" = $1 ORDER BY id', [kit.variantOf(store)]),
+  });
+
+  it.each(Object.entries(CALLERS))(
+    'refuses %s, for a whole order and for some units, in both businesses, and writes nothing',
+    async (_caller, signIn) => {
+      const { a, b } = suite.fixtures;
+      const orders = [await placedIn(a), await placedIn(b)];
+      await signIn();
+      const before = [await writtenIn(a), await writtenIn(b)];
+      const cancel = (input: object, languageCode: 'en' | 'ar') =>
+        suite.environment.adminClient.query(CANCEL_IN_VENDURE, { input }, { languageCode });
+
+      for (const { orderId, lineId } of orders) {
+        const someUnits = { orderId, lines: [{ orderLineId: lineId, quantity: 1 }] };
+        await expect(cancel({ orderId }, 'en')).rejects.toThrow(en.error['order-ops-vendure-cancel-refused']);
+        await expect(cancel(someUnits, 'ar')).rejects.toThrow(ar.error['order-ops-vendure-cancel-refused']);
+      }
+
+      expect([await writtenIn(a), await writtenIn(b)]).toEqual(before);
+    },
+  );
+
+  it('leaves our own cancel working on the order it refused', async () => {
+    const { a } = suite.fixtures;
+    const unplaced = await kit.stockOf(kit.variantOf(a.stores[0]));
+    const { codOrderId, orderId } = await placedIn(a);
+    await requireReason(a, false);
+    const refused = await kit.gql('mutation ($id: ID!) { cancelOrder(input: { orderId: $id }) { __typename } }', {
+      id: orderId,
+    });
+
+    const answer = await kit.rest('POST', `/orders/cancel/${codOrderId}`, {});
+
+    expect(refused.code).toBe('order-ops.vendure-cancel-refused');
+    expect([answer.status, fieldsOf(answer)['status']]).toEqual([200, 'canceled']);
+    expect(await kit.stockOf(kit.variantOf(a.stores[0]))).toEqual(unplaced);
   });
 });

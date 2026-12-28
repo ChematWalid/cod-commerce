@@ -7,7 +7,7 @@ import { OutboxConsumerUnknownError } from '../../domain/errors';
 
 const NOW = Date.parse('2026-12-28T10:00:00.000Z');
 const SIX_DAYS_AGO = new Date('2026-12-22T10:00:00.000Z');
-const failed = { outboxId: '11', consumer: 'inventory-returns' };
+const failed = { outboxId: '11', consumer: 'inventory-orders' };
 
 function retryOver({ isFailed = true, isKnown = true } = {}) {
   const asked: unknown[] = [];

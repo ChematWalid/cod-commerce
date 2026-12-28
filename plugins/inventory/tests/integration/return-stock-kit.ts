@@ -1,20 +1,15 @@
-import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { type CorrectedParcelEnd, TRACKING_ROUTES } from '@cod/shared';
-import type { BusinessFixture } from '@cod/testing';
-import { beforeAll, expect, vi } from 'vitest';
-import { pathOf } from '../../../carriers/tests/integration/carriers-kit';
+import { expect } from 'vitest';
+import { pathOf, type RestAnswer } from '../../../carriers/tests/integration/carriers-kit';
 import type { ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { consumerKit } from '../../../returns/tests/integration/consumer-kit';
 import { processKit } from '../../../returns/tests/integration/process-kit';
 import { returnsKit } from '../../../returns/tests/integration/returns-kit';
-import type { RETURN_EVENT_TOPICS } from '../../domain/constants';
-import { INVENTORY_RETURNS_CONSUMER, ReturnEventsConsumer } from '../../infrastructure/return-events.consumer';
+import { ReverseReturnService } from '../../application/reverse-return.service';
 import type { orderStockKit } from './order-stock-kit';
 import { stockKit } from './stock-kit';
-
-type ReturnTopic = (typeof RETURN_EVENT_TOPICS)[number];
 
 export interface Arrived {
   readonly arrived: number;
@@ -31,14 +26,6 @@ export function returnStockKit(
   const processing = processKit(dispatching);
   const { takenOver } = takeoverKit(suite, dispatching);
   consumerKit(suite, dispatching);
-  let handle: ReturnEventsConsumer['handle'];
-  let deliveries = 0;
-
-  beforeAll(() => {
-    const consumer = suite.app.get(ReturnEventsConsumer);
-    handle = consumer.handle.bind(consumer);
-    vi.spyOn(consumer, 'handle').mockResolvedValue();
-  });
 
   const sent = async (variantId: string, quantity: number) => {
     const order = await kit.ordered(variantId, quantity);
@@ -51,10 +38,17 @@ export function returnStockKit(
     return goods;
   };
 
-  const process = async ({ codOrderId }: ConfirmedOrder, returnId: string, { arrived, damaged = 0 }: Arrived) => {
+  const askToProcess = async (
+    { codOrderId }: ConfirmedOrder,
+    returnId: string,
+    { arrived, damaged = 0 }: Arrived,
+  ): Promise<RestAnswer> => {
     const goods = await processing.goodsOf(codOrderId);
     const products = [{ ...goods, totalQuantity: arrived, damageQuantity: damaged }];
-    const answer = await processing.processReturn(returnId, { products });
+    return processing.processReturn(returnId, { products });
+  };
+  const process = async (order: ConfirmedOrder, returnId: string, arrived: Arrived) => {
+    const answer = await askToProcess(order, returnId, arrived);
     expect(answer.status, answer.text).toBe(200);
   };
   const opened = async ({ codOrderId }: ConfirmedOrder, quantity: number): Promise<string> =>
@@ -72,44 +66,20 @@ export function returnStockKit(
   };
   const cancelFulfilment = (order: ConfirmedOrder): Promise<void> => returns.moveFulfilment(order, 'Cancelled');
 
-  const tell = (
-    payload: OutboxDelivery['payload'],
-    business: BusinessFixture = kit.a(),
-    topic: ReturnTopic = 'return.processed',
-  ): Promise<void> => {
-    const outboxId = String((deliveries += 1));
-    const delivery: OutboxDelivery = {
-      outboxId,
-      createdAt: new Date().toISOString(),
-      businessId: business.businessId,
-      storeId: null,
-      topic,
-      aggregateId: null,
-      payload,
-      consumer: INVENTORY_RETURNS_CONSUMER,
-      idempotencyKey: `${outboxId}:${INVENTORY_RETURNS_CONSUMER}`,
-      attempt: 1,
-    };
-    return inTransaction(business, (scope) => handle(delivery, scope));
-  };
-  const toldOf = async ({ codOrderId }: ConfirmedOrder) =>
-    (await processing.rawEventsOf(codOrderId)) as OutboxDelivery['payload'][];
-  const hearReturns = async (order: ConfirmedOrder, business?: BusinessFixture): Promise<void> => {
-    for (const payload of await toldOf(order)) await tell(payload, business);
-  };
-
-  const hearReversals = async ({ codOrderId }: ConfirmedOrder, business?: BusinessFixture): Promise<void> => {
-    const told = await kit.sql<{ payload: OutboxDelivery['payload'] }>(
-      `SELECT payload FROM outbox_event WHERE topic = 'return.reversed' AND "aggregateId" = $1 ORDER BY id`,
-      [codOrderId],
+  const undoReturn = ({ codOrderId, storeId }: ConfirmedOrder, returnId: string): Promise<void> =>
+    inTransaction(kit.a(), (scope) =>
+      suite.app
+        .get(ReverseReturnService)
+        .apply(scope, [{ returnId, codOrderId, storeId, endId: null, at: new Date() }]),
     );
-    for (const { payload } of told) await tell(payload, business, 'return.reversed');
+  const askToCorrect = async (order: ConfirmedOrder, to: CorrectedParcelEnd, body: object = {}) => {
+    const { endId } = await dispatching.orderRowOf(order);
+    const path = pathOf(TRACKING_ROUTES.correctEnd, order.codOrderId);
+    return dispatching.api().rest('POST', path, { endId: String(endId), to, ...body });
   };
   const correctEnd = async (order: ConfirmedOrder, to: CorrectedParcelEnd, body: object = {}): Promise<void> => {
     await dispatching.api().asOwner(kit.a());
-    const { endId } = await dispatching.orderRowOf(order);
-    const path = pathOf(TRACKING_ROUTES.correctEnd, order.codOrderId);
-    const answer = await dispatching.api().rest('POST', path, { endId: String(endId), to, ...body });
+    const answer = await askToCorrect(order, to, body);
     expect(answer.status, answer.text).toBe(201);
   };
 
@@ -134,8 +104,9 @@ export function returnStockKit(
       .map(({ reason, direction, quantity }) => [reason, direction, quantity]);
 
   return {
-    ...{ markLost: returns.markLost, correctEnd, hearReversals },
-    ...{ sent, sentAndHeard, process, cameBack, plannedFor, takenOver, tell, toldOf, hearReturns },
+    ...{ markLost: returns.markLost, returnsOf: returns.returnsOf, askToCorrect, correctEnd, undoReturn },
+    ...{ processAll: processing.processAll, processedEventsOf: processing.processedEventsOf, askToProcess, process },
+    ...{ sent, sentAndHeard, cameBack, plannedFor, takenOver },
     ...{ opened, cancelFulfilment, goodsBackOf, damagedOf, atCarrier, returnMovesOf },
   };
 }

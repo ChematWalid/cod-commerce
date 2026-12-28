@@ -136,27 +136,18 @@ describe('units on a live fulfilment (D6120)', () => {
   };
 
   const cancelInVendure = async (orderId: string, lines?: { orderLineId: string; quantity: number }[]) => {
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
-    return adminClient.query<{ cancelOrder: { state?: string } }>(
-      gql`
-        mutation CancelInVendure($input: CancelOrderInput!) {
-          cancelOrder(input: $input) {
-            ... on Order {
-              state
-            }
-          }
-        }
-      `,
-      { input: { orderId, ...(lines === undefined ? {} : { lines }) } },
-    );
+    const admin = await storeContext(suite.app, store(), 'admin');
+    const input = { orderId, ...(lines === undefined ? {} : { lines }) };
+    return suite.app
+      .get(TransactionalConnection)
+      .withTransaction(admin, (ctx) => suite.app.get(OrderService).cancelOrder(ctx, input));
   };
 
   it.each([
     ['open', []],
     ['shipped', ['Shipped']],
     ['delivered', ['Shipped', 'Delivered']],
-  ] as const)("stay sold when Vendure's admin cancels the order, its fulfilment %s", async (_case, states) => {
+  ] as const)("stay sold when Vendure's service cancels the order, its fulfilment %s", async (_case, states) => {
     const order = await openedIn(a(), store());
     for (const state of states) await moveInVendure(store(), order.fulfilmentId, state);
     const before = await factsOf(order);
@@ -167,7 +158,7 @@ describe('units on a live fulfilment (D6120)', () => {
     expect(await factsOf(order)).toEqual(before);
   });
 
-  it("stay sold when Vendure's admin cancels only some of them", async () => {
+  it("stay sold when Vendure's service cancels only some of them", async () => {
     const order = await openedIn(a(), store());
     await dispatch.ship(a(), order);
     const before = await factsOf(order);
@@ -246,14 +237,14 @@ describe('units on a live fulfilment (D6120)', () => {
     expect(await directionsOf(order.codOrderId)).toEqual(['left']);
   });
 
-  it("come back once when Vendure's admin cancels the fulfilment first, then the order", async () => {
+  it("come back once when Vendure's service cancels the fulfilment first, then the order", async () => {
     const unplaced = await kit.stockOf(kit.variantOf(store()));
     const order = await openedIn(a(), store());
     await moveInVendure(store(), order.fulfilmentId, 'Cancelled');
 
-    const { cancelOrder } = await cancelInVendure(order.orderId);
+    const cancelled = await cancelInVendure(order.orderId);
 
-    expect(cancelOrder.state).toBe('Cancelled');
+    expect(cancelled).toMatchObject({ state: 'Cancelled' });
     expect(await kit.stockOf(kit.variantOf(store()))).toEqual(unplaced);
   });
 });

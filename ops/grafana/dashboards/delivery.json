@@ -1705,6 +1705,60 @@
         }
       ],
       "description": "Many corrections by staff mean that ends are recorded too early or by mistake. An order that was not reopened needs a person: see the runbook."
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Returns whose stock could not move, per hour",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 120
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (move) (increase(return_stock_failures_total[1h]))",
+          "legendFormat": "{{move}}",
+          "range": true
+        }
+      ],
+      "description": "A failure rolls the return back. Alert ReturnStockFailing notifies at the first one: see the runbook."
     }
   ]
 }

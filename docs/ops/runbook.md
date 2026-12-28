@@ -39,6 +39,7 @@ Rules that hold for every procedure:
 | `ParcelTakeoverFaulted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
 | `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
+| `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -459,18 +460,20 @@ malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
 | Alert | What it means | Do |
 |---|---|---|
 | `ReturnOpenFailing` (notify) | More than 2 returns could not be opened because of a fault in an hour (`returns_opened_total{outcome="failed"}`). | `returns.open.failed` names the order, the kind and the error class. The consumer retries; a return opened by hand is asked for again once fixed. |
-| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE; moving the stock is part of the request, so a fault of `plugins/inventory` shows here too. Nothing was written and no unit moved: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ReturnStockFailing` (notify) | The stock of a return could not move: `move` is `processed` (a return being processed) or `reversed` (one undone by a parcel's correction). One is enough, since the same return may never go through. Lock conflicts don't count: the member is told to try again. | `returns.stock.failed` names the return, its order, the error class and the SQLSTATE. The whole request was rolled back: the return, the parcel's end and the shelf are as before. Fix the cause (`plugins/inventory`, the database, the last deploy), then have staff ask again. Never adjust the shelf by hand instead. |
 | `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
 
 ## Stock
 
 Signals of `plugins/inventory` (P6.S1): alert in `cod-delivery`, panel "Stock events per hour" on `delivery.json`. Stock
-follows orders and returns through the outbox consumers `inventory-orders` and `inventory-returns`, on the
-`order-effects` queue. Every failed attempt logs `inventory.sync_failed` with the topic, the ids and the error class.
+follows orders through the outbox consumer `inventory-orders`, on the `order-effects` queue; every failed attempt logs
+`inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
+that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
 
 | Alert | What it means | Do |
 |---|---|---|
-| `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind; for `inventory-returns`, the returned units are not back on the shelf either. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause. For `inventory-orders`, any later event of the same order brings it up to date, since the figures are worked out from the order. For `inventory-returns` nothing comes again by itself: [put the delivery back](#put-a-failed-delivery-back). Never adjust the shelf by hand instead: the units would stay "at the carrier" and the order's cost would show nothing returned. |
+| `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
 
 ## Put a failed delivery back
 
@@ -485,7 +488,7 @@ For a delivery that ended `failed`, once its cause is fixed. The consumer's data
 3. The `job-reconciler` task queues it within minutes. Check that it ended `done`:
    `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, then
    `SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = <outbox id> AND consumer = '<consumer>';`
-4. `failed` again: the cause is still there. For a return, `done` and the units on the order's history end the repair.
+4. `failed` again: the cause is still there. For stock, `done` and the units on the order's history end the repair.
 
 ## Order operations
 

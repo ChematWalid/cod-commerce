@@ -1,6 +1,6 @@
 import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
-import type { CodOrderState, ParcelEnd, TenantScope } from '@cod/shared';
+import { type CodOrderState, compareLockIds, type ParcelEnd, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type {
@@ -35,6 +35,15 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
 
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void> {
     return this.orders.lock(scope, parcel);
+  }
+
+  async lockWithOriginals(scope: TenantScope, parcels: readonly TrackedParcel[]): Promise<void> {
+    const originals = await this.reader.originalsOf(
+      scope,
+      parcels.map(({ codOrderId }) => codOrderId),
+    );
+    const orders = [...originals, ...parcels].sort((left, right) => compareLockIds(left.orderId, right.orderId));
+    for (const order of orders) await this.orders.lock(scope, order);
   }
 
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void> {
