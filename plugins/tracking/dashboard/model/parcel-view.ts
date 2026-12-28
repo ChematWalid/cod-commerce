@@ -1,4 +1,10 @@
-import type { ParcelActionKind, ParcelActionResult, TrackingStatus } from '@cod/shared';
+import {
+  isParcelEnd,
+  type ParcelActionKind,
+  type ParcelActionResult,
+  type TrackingRow,
+  type TrackingStatus,
+} from '@cod/shared';
 
 /** The drawer's stepper, in order; a parcel sits on one of them. */
 export const STEPS = [
@@ -23,6 +29,13 @@ const STEP_OF_STATUS: Readonly<Record<TrackingStatus, number>> = {
   returned: 3,
   lost: 3,
 };
+
+/** Since when the carrier has no such parcel, while that still matters: one that ended needs nobody to look. */
+export const goneSince = ({
+  trackingStatus,
+  carrierDeletedAt,
+}: Pick<TrackingRow, 'trackingStatus' | 'carrierDeletedAt'>): string | null =>
+  trackingStatus !== null && isParcelEnd(trackingStatus) ? null : carrierDeletedAt;
 
 export const stepOf = (status: TrackingStatus): number => STEP_OF_STATUS[status];
 

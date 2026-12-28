@@ -1,6 +1,7 @@
 import type { ParcelStatusEvent, TenantScope } from '@cod/shared';
 import {
   backoffOf,
+  endedLongAgo,
   nextCheckOf,
   pauseOf,
   POLL_BATCH_PARCELS,
@@ -63,7 +64,7 @@ export class PollAccountService<Parcel extends PolledParcel> {
     let callsLeft = POLL_CALLS_PER_RUN;
     let failuresLeft = POLL_FAILURES_PER_RUN;
     for (let taken = 0; taken < POLL_PARCELS_PER_RUN; taken += size) {
-      const due = await this.claim(scope, account.accountId, size);
+      const { due, count } = await this.claim(scope, account.accountId, size);
       for (const parcels of questionsOf(due, size)) {
         const kind = await this.ports.signals.polling(() => this.check({ scope, account, parcels }));
         callsLeft -= 1;
@@ -72,14 +73,31 @@ export class PollAccountService<Parcel extends PolledParcel> {
         // Parcels taken and not asked about are due again when the time they were taken for ends.
         if (isOver) return;
       }
-      if (due.length < size) return;
+      if (count < size) return;
     }
   }
 
-  private claim(scope: TenantScope, accountId: string, limit: number): Promise<readonly Parcel[]> {
+  /** Takes `count` parcels; those that ended long ago are not asked about again, now or later. */
+  private claim(
+    scope: TenantScope,
+    accountId: string,
+    limit: number,
+  ): Promise<{ readonly due: readonly Parcel[]; readonly count: number }> {
     const now = this.ports.now();
-    const due = { now, until: new Date(now.getTime() + POLL_CLAIM_MS), limit };
-    return this.ports.transactions.run(scope, (tx) => this.ports.parcels.claimDue(tx, accountId, due));
+    const { parcels } = this.ports;
+    return this.ports.transactions.run(scope, async (tx) => {
+      const until = new Date(now.getTime() + POLL_CLAIM_MS);
+      const taken = await parcels.claimDue(tx, accountId, { now, until, limit });
+      const over = taken.filter((parcel) => endedLongAgo(parcel, now));
+      if (over.length > 0) {
+        await parcels.updateAll(
+          tx,
+          over.map(({ id }) => id),
+          { checksStoppedAt: now },
+        );
+      }
+      return { due: taken.filter((parcel) => !over.includes(parcel)), count: taken.length };
+    });
   }
 
   private async check(question: Question<Parcel>): Promise<PollAnswer['kind']> {

@@ -71,19 +71,31 @@ describe('polling a carrier (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(order).toEqual({ trackingStatus: 'out-for-delivery', rawTrackingStatus: 'en_livraison' });
   });
 
-  it('delivers the order and never asks for the parcel again', async () => {
+  it('delivers the order, asks for the parcel now and then, and stops long after', async () => {
     // Arrange
     const { parcelId, order } = await actions.dispatched();
     const accountId = await accountOf(parcelId);
     actions.carrier.statuses = nowAt('delivered', 'livre_non_encaisse');
+    const DAY_MS = 86_400_000;
 
     // Act
     await poll(accountId);
+    const { nextCheckAt } = await kit.rowOf(parcelId);
+    await poll(accountId);
+    const early = actions.carrier.asked.length;
     await makeDue(parcelId);
     await poll(accountId);
+    await kit.api().sql(`UPDATE parcel SET "lastEventAt" = now() - interval '15 days' WHERE id = $1`, [parcelId]);
+    for (let round = 0; round < 2; round += 1) {
+      await makeDue(parcelId);
+      await poll(accountId);
+    }
 
     // Assert
-    expect(actions.carrier.asked).toEqual(['statuses']);
+    expect((nextCheckAt as Date).getTime()).toBeGreaterThan(Date.now() + DAY_MS);
+    expect([early, actions.carrier.asked.length]).toEqual([1, 2]);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ checksStoppedAt: expect.any(Date) as Date, disputedAt: null });
+    expect(await actions.historyOf(parcelId)).toEqual(['delivered']);
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Delivered', trackingStatus: 'delivered' });
   });
 

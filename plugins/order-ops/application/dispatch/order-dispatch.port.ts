@@ -66,6 +66,11 @@ export interface OrderDispatchPort {
   /** The parcel of a Shipped order, or of a Confirmed one whose units all left, came back: Returned, its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**
+   * The recorded end of the parcel was wrong: a Delivered or Returned order is Shipped again, and its cash is expected
+   * again as a new payment. `left` for any other state, or when its fulfilments no longer hold every unit.
+   */
+  reopenEnded(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /**
    * The carrier gave the parcel up: the fulfilment is cancelled, so the order holds its units again, and a Shipped
    * order is Confirmed again. A Cancelled order is left as it is: its units are already back in stock.
    */

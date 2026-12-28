@@ -17,6 +17,13 @@ export interface CodOrderTrackingCopy {
   readonly hasCourierNotes?: boolean;
 }
 
+export interface StageBeforeEnd {
+  readonly trackingStatus: TrackingStatus;
+  readonly trackingStatusSince: Date;
+}
+
+const NO_END = { lateSince: null, deliveredAt: null, returnedAt: null, lostAt: null, endId: null } as const;
+
 /** The order as before any dispatch; its chosen carrier stays. */
 const NO_TRACKING = {
   trackingNumber: null,
@@ -50,6 +57,11 @@ export class CodOrderTrackingWriter {
   /** Forgets the parcel the carrier gave up. @throws Error as {@link apply}. */
   clear(scope: TenantScope, codOrderId: string): Promise<void> {
     return this.write(scope, codOrderId, NO_TRACKING);
+  }
+
+  /** Forgets how the parcel ended: it is back at the stage before. @throws Error as {@link apply}. */
+  takeBackEnd(scope: TenantScope, codOrderId: string, before: StageBeforeEnd): Promise<void> {
+    return this.write(scope, codOrderId, { ...NO_END, ...before });
   }
 
   /**
@@ -101,7 +113,7 @@ export class CodOrderTrackingWriter {
   private async write(
     scope: TenantScope,
     codOrderId: string,
-    values: CodOrderTrackingCopy | typeof NO_TRACKING,
+    values: CodOrderTrackingCopy | typeof NO_TRACKING | (typeof NO_END & StageBeforeEnd),
   ): Promise<void> {
     if ((await this.orders.update(scope, { id: codOrderId }, { ...values })) === 0) {
       throw new Error(`No order ${codOrderId} to copy tracking onto`);

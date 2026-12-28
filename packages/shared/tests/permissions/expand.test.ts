@@ -22,8 +22,8 @@ describe('expandRolePermissions', () => {
     expect(result).toEqual(['orders.customers.view', 'orders.returns.view', 'orders.spam.view', 'orders.view']);
   });
 
-  it('gives all 23 keys for Orders at Full', () => {
-    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(23);
+  it('gives all 25 keys for Orders at Full', () => {
+    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(25);
   });
 
   it('gives nothing for Orders at None', () => {

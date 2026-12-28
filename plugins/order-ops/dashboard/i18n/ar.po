@@ -2364,6 +2364,10 @@ msgid "order-ops.event-return-processed"
 msgstr "تمت معالجة المرتجع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-reversed"
+msgstr "أُلغي مرتجع تمت معالجته: السلع لم تعد أصلًا"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-return-void"
 msgstr "أُلغي المرتجع"
 
@@ -2373,7 +2377,7 @@ msgstr "استبدال"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
-msgstr "تم تسليم الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. تحققوا من السلع والمبلغ."
+msgstr "لم يعد الاستبدال ومرتجع الطلب الأول متوافقين. تحققوا من السلع والمبلغ."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-amounts-changed"
@@ -2401,7 +2405,7 @@ msgstr "المُحصَّل عند التسليم"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
-msgstr "تم تسليم هذا الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. قد تكون سلع الطلب الأول محسوبة من قبل في مرتجع أو استبدال آخر. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
+msgstr "لم يعد هذا الاستبدال ومرتجع الطلب الأول متوافقين: قد تكون سلعه محسوبة في مرتجع آخر، أو لم ينتهِ أحد الطردين كما سُجّل. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-credit"

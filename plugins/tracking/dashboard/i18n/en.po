@@ -184,6 +184,110 @@ msgid "tracking.late"
 msgstr "Late"
 
 #. js-lingui-explicit-id
+msgid "tracking.mark-lost"
+msgstr "Mark lost"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-title"
+msgstr "Mark this parcel lost?"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-body"
+msgstr "Order {number}: the order is returned and its items leave your stock as a loss. No return opens, and it does not count against the buyer. If the parcel turns up, correct how it ended."
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-confirm"
+msgstr "Mark lost"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-reason"
+msgstr "What happened to it?"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-day"
+msgstr "Day it was lost"
+
+#. js-lingui-explicit-id
+msgid "tracking.reason-hint"
+msgstr "Shown in the parcel’s history. Up to 500 characters."
+
+#. js-lingui-explicit-id
+msgid "tracking.end-incomplete"
+msgstr "Write the reason and choose the day it asks for."
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-end"
+msgstr "Correct how it ended"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-title"
+msgstr "What really happened to this parcel?"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-body"
+msgstr "Order {number}: its status, money and items are put right to match. The history keeps both."
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-what"
+msgstr "What happened"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-on-the-way"
+msgstr "Still on its way"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-delivered"
+msgstr "It was delivered"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-returned"
+msgstr "It came back"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-lost"
+msgstr "It was lost"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-reason"
+msgstr "Why is the delivery company’s report wrong?"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-save"
+msgstr "Save the correction"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-undo-save"
+msgstr "Undo the returns and save"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-returns"
+msgstr "Returns of these goods were already processed. Saving undoes them:"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-returns-refused"
+msgstr "Returns of these goods were already processed. Someone who can undo returns has to do this:"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-return"
+msgstr "{restock} off the shelf, {damaged} off damaged, {missing} no longer missing"
+
+#. js-lingui-explicit-id
+msgid "tracking.disputed-hint"
+msgstr "The delivery company now says something else about this parcel. Check with them, then correct how it ended if they are right."
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-because"
+msgstr "Lost:"
+
+#. js-lingui-explicit-id
+msgid "tracking.corrections"
+msgstr "Corrections"
+
+#. js-lingui-explicit-id
+msgid "tracking.corrected-from-to"
+msgstr "{from}, corrected to: {to}"
+
+#. js-lingui-explicit-id
 msgid "tracking.gone"
 msgstr "No longer at the delivery company"
 
@@ -553,19 +657,19 @@ msgstr "Mark as delivered?"
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-body"
-msgstr "Order {number}: the money counts as collected. This cannot be undone."
+msgstr "Order {number}: the money counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-unheard-body"
-msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-account-deleted-body"
-msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check with the company first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-gone-body"
-msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check with the company first that order {number} was delivered: the money then counts as collected. This cannot be undone."
+msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check with the company first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
@@ -581,7 +685,7 @@ msgstr "Mark the order as delivered?"
 
 #. js-lingui-explicit-id
 msgid "tracking.close-body"
-msgstr "Order {number} is still Confirmed, but its parcel was delivered. The order becomes Delivered and its money counts as collected. This cannot be undone."
+msgstr "Order {number} is still Confirmed, but its parcel was delivered. The order becomes Delivered and its money counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-not-closable"
@@ -593,19 +697,19 @@ msgstr "Mark as returned?"
 
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
-msgstr "Order {number}: the order is returned, and its items wait under Returns to be processed. This cannot be undone."
+msgstr "Order {number}: the order is returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-unheard-body"
-msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} came back: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
+msgstr "The delivery company refuses this account's login, so it no longer tells us where the parcel is. Check with the company first that order {number} came back: it is then returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-account-deleted-body"
-msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
+msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-gone-body"
-msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. This cannot be undone."
+msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"
@@ -650,6 +754,22 @@ msgstr "Only a shipped or cancelled order can have a lost parcel."
 #. js-lingui-explicit-id
 msgid "tracking.code-lost-date"
 msgstr "Choose a day between the dispatch and today."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-end-changed"
+msgstr "How this parcel ended has changed meanwhile. Reload it and look again."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-end-is-the-carriers"
+msgstr "The delivery company reported this end itself. It can be corrected once the company says otherwise or no longer reports the parcel."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-correction-reason"
+msgstr "Say why the delivery company's report is wrong."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-returns-contradicted"
+msgstr "A return of these goods was already processed. Someone who can undo returns has to agree to undo it first."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-busy"

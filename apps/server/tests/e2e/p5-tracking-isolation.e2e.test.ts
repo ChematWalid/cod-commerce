@@ -32,6 +32,7 @@ describeP5Sweep<TrackingRows>('P5 isolation: tracked parcels and their history s
     events: of('parcel_event'),
     keys: of('parcel_event_key'),
     ends: of('parcel_end'),
+    corrections: of('parcel_end_correction'),
     labelJobs: of('parcel_label_job'),
     orders: of('cod_order'),
     exports: of('order_export_job'),

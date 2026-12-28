@@ -4,18 +4,24 @@ import type { CarrierTrackingStatus, ParcelEventOutcome, TenantScope } from '@co
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
+import { CorrectParcelEndService } from '../application/correct-parcel-end.service';
 import { CloseDeliveredOrderService } from '../application/close-delivered-order.service';
+import type { AskedCorrection } from '../domain/end-correction';
 import type { ParcelLoss } from '../domain/loss';
 import type { StaffParcels } from '../domain/ports/tracking-reads.port';
+import { ParcelEndRepository } from './parcel-end.repository';
 
 /** {@link StaffParcels} over the one event path. */
 @Injectable()
 export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     private readonly parcels: ParcelRepository,
     private readonly events: ApplyParcelEventService,
     private readonly administrators: AdministratorService,
     private readonly closing: CloseDeliveredOrderService,
+    private readonly corrections: CorrectParcelEndService,
+    private readonly ends: ParcelEndRepository,
   ) {}
 
   async closeOrder(ctx: RequestContext, codOrderId: string): Promise<void> {
@@ -27,8 +33,9 @@ export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
     const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
     const live = await this.liveOf(scope, codOrderId);
     if (live === undefined) return 'inactive';
-    // Keyed on the stage it moves from, so the same request twice at once is one event.
-    const key = `staff:${status}:${String(live.lastEventAt?.getTime() ?? 0)}`;
+    // Keyed on the stage it moves from and the last correction, so the same request twice at once is one event.
+    const corrected = (await this.ends.correctionsOf(scope, live.id)).at(-1)?.id ?? '0';
+    const key = `staff:${status}:${String(live.lastEventAt?.getTime() ?? 0)}:${corrected}`;
     return this.events.apply(scope, {
       parcelId: live.id,
       status,
@@ -45,6 +52,11 @@ export class StaffParcelsAdapter implements StaffParcels<RequestContext> {
     const live = await this.liveOf(scope, codOrderId);
     if (live === undefined) return 'inactive';
     return this.events.markLost(scope, { ...loss, parcelId: live.id, actorId: await this.actorOf(ctx) });
+  }
+
+  async correctEnd(ctx: RequestContext, asked: Omit<AskedCorrection, 'actorId'>): Promise<void> {
+    const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
+    await this.corrections.correct(scope, { ...asked, actorId: await this.actorOf(ctx) });
   }
 
   private async liveOf(scope: TenantScope, codOrderId: string) {

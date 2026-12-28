@@ -13,11 +13,10 @@ export interface ApiRequestOptions {
 export interface ApiTransport {
   readonly baseUrl: string;
   readonly token: string | null;
-  readonly toError: (status: number, code: string | undefined) => Error;
+  readonly toError: (status: number, code: string | undefined, body: unknown) => Error;
 }
 
-async function codeOf(response: Response): Promise<string | undefined> {
-  const body: unknown = await response.json().catch(() => null);
+function codeOf(body: unknown): string | undefined {
   const code = typeof body === 'object' && body !== null && 'code' in body ? body.code : undefined;
   return typeof code === 'string' ? code : undefined;
 }
@@ -43,6 +42,9 @@ export async function sendApiRequest<T>(
     body: body === undefined ? null : JSON.stringify(body),
     signal: method === 'GET' ? null : AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
-  if (!response.ok) throw toError(response.status, await codeOf(response));
+  if (!response.ok) {
+    const refusal: unknown = await response.json().catch(() => null);
+    throw toError(response.status, codeOf(refusal), refusal);
+  }
   return (response.status === NO_CONTENT ? undefined : await response.json()) as T;
 }

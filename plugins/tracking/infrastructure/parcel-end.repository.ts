@@ -6,27 +6,62 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { NewParcelEnd, ParcelEnds } from '../domain/ports/parcel-ends.port';
+import type { NewEndCorrection, NewParcelEnd, ParcelEnds, RecordedCorrection } from '../domain/ports/parcel-ends.port';
+import { ParcelEndCorrectionEntity } from './parcel-end-correction.entity';
 import { ParcelEndEntity } from './parcel-end.entity';
 
+/** A parcel's ends and what corrected them: rows are only ever added, under the parcel's lock. */
 @Injectable()
 export class ParcelEndRepository implements ParcelEnds {
   private readonly ends: TenantRepository<ParcelEndEntity>;
+  private readonly corrections: TenantRepository<ParcelEndCorrectionEntity>;
 
   constructor(
     repositories: TenantRepositoryFactory,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.ends = repositories.for(ParcelEndEntity);
+    this.corrections = repositories.for(ParcelEndCorrectionEntity);
   }
 
   async record(scope: TenantScope, end: NewParcelEnd): Promise<string> {
     const id = this.ids.next();
-    await this.ends.insert(scope, { ...end, id });
+    const followed = new Set(
+      (await this.endsOf(scope, end.parcelId)).map(({ afterCorrectionId }) => afterCorrectionId),
+    );
+    const open = (await this.madeTo(scope, end.parcelId)).find((correction) => !followed.has(correction.id));
+    await this.ends.insert(scope, { ...end, id, afterCorrectionId: open?.id ?? null });
     return id;
   }
 
-  presentOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity | null> {
-    return this.ends.findOne(scope, { parcelId });
+  async presentOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity | null> {
+    const corrected = new Set((await this.madeTo(scope, parcelId)).map(({ endId }) => endId));
+    return (await this.endsOf(scope, parcelId)).find(({ id }) => !corrected.has(id)) ?? null;
+  }
+
+  async correct(scope: TenantScope, correction: NewEndCorrection): Promise<void> {
+    await this.corrections.insert(scope, { ...correction, id: this.ids.next() });
+  }
+
+  async correctionsOf(scope: TenantScope, parcelId: string): Promise<readonly RecordedCorrection[]> {
+    const ends = new Map((await this.endsOf(scope, parcelId)).map(({ id, end }) => [id, end]));
+    return (await this.madeTo(scope, parcelId)).flatMap(({ id, endId, to, source, actorId, note, correctedAt }) => {
+      const from = ends.get(endId);
+      return from === undefined ? [] : [{ id, endId, from, to, source, actorId, note, correctedAt }];
+    });
+  }
+
+  async correctedWithWord(scope: TenantScope, parcelId: string, rawStatus: string): Promise<{ endedAt: Date } | null> {
+    const corrected = new Set((await this.madeTo(scope, parcelId)).map(({ endId }) => endId));
+    const told = (await this.endsOf(scope, parcelId)).filter((end) => end.rawStatus === rawStatus);
+    return told.findLast(({ id }) => corrected.has(id)) ?? null;
+  }
+
+  private endsOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity[]> {
+    return this.ends.find(scope, { where: { parcelId }, order: { id: 'ASC' } });
+  }
+
+  private madeTo(scope: TenantScope, parcelId: string): Promise<ParcelEndCorrectionEntity[]> {
+    return this.corrections.find(scope, { where: { parcelId }, order: { id: 'ASC' } });
   }
 }

@@ -22,17 +22,19 @@ export interface PolledParcel {
   readonly id: string;
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
+  readonly lastEventAt: Date | null;
   readonly failedChecks: number;
   readonly unknownChecks: number;
 }
 
 /** What a check leaves on the parcel. */
 export interface PollMark {
-  readonly nextCheckAt: Date | null;
+  readonly nextCheckAt?: Date | null;
   readonly lastCheckedAt?: Date;
   readonly failedChecks?: number;
   readonly unknownChecks?: number;
   readonly carrierDeletedAt?: Date;
+  readonly checksStoppedAt?: Date;
 }
 
 /** The parcels of the accounts, in the caller's scope. */

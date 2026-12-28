@@ -90,6 +90,7 @@ export const TRACKING_SWEEP: readonly Route[] = [
   byOrder('POST', R.deliver, {}),
   byOrder('POST', R.return, {}),
   byOrder('POST', R.lost, { reason: 'The carrier cannot find it', lostAt: '2026-01-01' }),
+  byOrder('POST', R.correctEnd, { endId: '9007199254740897', to: 'on_the_way' }),
   asking(R.undispatch),
   asking(R.validate),
   asking(R.refresh),

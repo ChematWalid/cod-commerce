@@ -1,68 +1,10 @@
-import { type CodOrderState, type ParcelEventOutcome, toBusinessId } from '@cod/shared';
-import { describe, expect, it, vi } from 'vitest';
-import { ApplyParcelEventService, type ApplyParcelEventPorts } from '../../application/apply-parcel-event.service';
+import type { ParcelEventOutcome } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
 import { LossOutsideItsOwnActionError } from '../../domain/errors';
-import type { TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
+import { eventWorld as world, type Known, NOW, PARCEL, SCOPE } from '../fixtures/event-world';
 
-const SCOPE = { businessId: toBusinessId('9') };
-const NOW = new Date('2026-12-28T12:00:00Z');
 const LOST_AT = new Date('2026-12-28T10:00:00Z');
-const PARCEL: TrackedParcel = {
-  id: '5',
-  storeId: '2',
-  codOrderId: '3',
-  orderId: '4',
-  carrierAccountId: '6',
-  state: 'dispatched',
-  trackingStatus: 'in-transit',
-  fulfilmentId: '8',
-  dispatchedAt: new Date('2026-12-27T10:00:00Z'),
-  lastEventAt: null,
-  rawStatus: 'En route',
-  carrierDeletedAt: null,
-  disputedAt: null,
-};
 const LOSS = { parcelId: PARCEL.id, reason: 'Stolen from the van', lostAt: LOST_AT, actorId: 11 };
-
-interface Known {
-  readonly parcel?: Partial<TrackedParcel>;
-  readonly status?: CodOrderState;
-  readonly isAsked?: boolean;
-}
-
-function world({ parcel: change, status = 'Shipped', isAsked = false }: Known = {}) {
-  const parcel = { ...PARCEL, ...change };
-  const wrote = {
-    record: vi.fn(() => Promise.resolve('700')),
-    copy: vi.fn(() => Promise.resolve()),
-    finish: vi.fn(() => Promise.resolve()),
-    update: vi.fn(() => Promise.resolve()),
-    append: vi.fn(() => Promise.resolve()),
-    claim: vi.fn(() => Promise.resolve(true)),
-    statusChanged: vi.fn(() => Promise.resolve()),
-    markedLost: vi.fn(() => Promise.resolve()),
-  };
-  const ports: ApplyParcelEventPorts = {
-    transactions: { run: (scope, work) => work(scope) },
-    parcels: { find: () => Promise.resolve(parcel), lock: () => Promise.resolve(parcel), update: wrote.update },
-    accounts: { of: () => Promise.resolve({ manualStatus: false, loginRefused: false, accountDeleted: false }) },
-    actions: { hasOpenChange: () => Promise.resolve(isAsked) },
-    orders: {
-      lock: () => Promise.resolve(),
-      statusOf: () => Promise.resolve(status),
-      copy: wrote.copy,
-      finish: wrote.finish,
-    },
-    history: { claim: wrote.claim, append: wrote.append },
-    ends: { record: wrote.record },
-    recordedEnds: { presentOf: () => Promise.resolve(null) },
-    events: { statusChanged: wrote.statusChanged },
-    activity: { markedLost: wrote.markedLost },
-    signals: { applying: (_ref, work) => work() },
-    now: () => NOW,
-  };
-  return { service: new ApplyParcelEventService(ports), wrote };
-}
 
 describe('marking a parcel lost', () => {
   it.each(['Shipped', 'Cancelled'] as const)(

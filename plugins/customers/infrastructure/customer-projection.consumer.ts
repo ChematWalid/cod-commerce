@@ -6,6 +6,7 @@ import {
   orderEditedPayloadSchema,
   orderStatusChangedPayloadSchema,
   type OutboxTopic,
+  parcelEndCorrectedPayloadSchema,
   parcelStatusChangedPayloadSchema,
   type QueueName,
   type TenantScope,
@@ -21,13 +22,14 @@ const PROJECTION_QUEUE: QueueName = 'order-effects';
 const LOG_CONTEXT = 'CustomerProjectionConsumer';
 
 /**
- * The order events whose payload names the order to recount: every state change (D4104) and every edit of a total or
- * of the buyer's contact (D4310). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
+ * The events whose payload names the order to recount: every state change (D4104), every edit of a total or of the
+ * buyer's contact (D4310), and a parcel that did not end as recorded, which may move no state (D6134). A contact edit names no old phone; the nightly rebuild recounts it (D4714).
  */
 const ORDER_PAYLOADS = {
   'order.status_changed': orderStatusChangedPayloadSchema,
   'order.edited': orderEditedPayloadSchema,
   'order.contact_edited': orderContactEditedPayloadSchema,
+  'parcel.end_corrected': parcelEndCorrectedPayloadSchema,
 } as const;
 
 const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PAYLOADS => topic in ORDER_PAYLOADS;

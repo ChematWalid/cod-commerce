@@ -1,15 +1,21 @@
 import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
-import type { CodOrderState, ParcelEnd, ParcelEventSource, TenantScope } from '@cod/shared';
+import type { CodOrderState, ParcelEnd, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import type { TrackedOrderCopy, TrackedOrders, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import type {
+  EndedBy,
+  ReopenedOrders,
+  TrackedOrderCopy,
+  TrackedOrders,
+  TrackedParcel,
+} from '../domain/ports/apply-parcel-event.port';
 import type { DeliveredOrders } from '../domain/ports/delivered-orders.port';
 import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
-export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders, DeliveredOrders {
+export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, UndispatchedOrders, DeliveredOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
@@ -32,6 +38,22 @@ export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders, 
 
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void> {
     return this.rows.apply(scope, codOrderId, copy);
+  }
+
+  takeBackEnd(...[scope, codOrderId, before]: Parameters<ReopenedOrders['takeBackEnd']>): Promise<void> {
+    return this.rows.takeBackEnd(scope, codOrderId, before);
+  }
+
+  async reopen(
+    scope: TenantScope,
+    { codOrderId, storeId, fulfilmentId }: TrackedParcel,
+    { source, actorId }: EndedBy,
+  ): Promise<void> {
+    if (fulfilmentId === null) return;
+    const move = { codOrderId, storeId, fulfilmentId, actor: { actorKind: source, actorId } };
+    if ((await this.orders.reopenEnded(scope, move)) === 'left') {
+      Logger.warn(JSON.stringify({ event: 'tracking.order-not-reopened', codOrderId }), 'Tracking');
+    }
   }
 
   async undispatch(scope: TenantScope, parcel: TrackedParcel, requestedById: string | null): Promise<void> {
@@ -59,7 +81,7 @@ export class TrackedOrdersAdapter implements TrackedOrders, UndispatchedOrders, 
     scope: TenantScope,
     { codOrderId, storeId, fulfilmentId }: TrackedParcel,
     to: ParcelEnd,
-    { source, actorId }: { source: ParcelEventSource; actorId: number | null },
+    { source, actorId }: EndedBy,
   ): Promise<void> {
     if (fulfilmentId === null) return;
     const move = { codOrderId, storeId, fulfilmentId, actor: { actorKind: source, actorId } };

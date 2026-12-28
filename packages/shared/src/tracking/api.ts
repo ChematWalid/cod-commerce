@@ -8,7 +8,8 @@ import { idSchema } from '../ids/id-schema';
 import { CARRIER_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '../statuses/tracking-statuses';
 import { commaListOf } from '../text/comma-list';
 import views from './views.json';
-import type { ParcelEventSource } from './parcel-event';
+import type { ReturnKind } from '../events/return-processed';
+import { CORRECTED_PARCEL_ENDS, type CorrectedParcelEnd, type ParcelEnd, type ParcelEventSource } from './parcel-event';
 
 /** The routes of the tracking page, under the Vendure server. */
 export const TRACKING_ROUTES = {
@@ -19,6 +20,7 @@ export const TRACKING_ROUTES = {
   deliver: '/orders/deliver/:id',
   return: '/orders/return/:id',
   lost: '/orders/tracking/:id/lost',
+  correctEnd: '/orders/tracking/:id/correct-end',
   undispatch: '/orders/undispatch',
   validate: '/orders/validate',
   refresh: '/orders/tracking/refresh',
@@ -34,6 +36,7 @@ export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
 
 /** Most values one filter takes. */
 const FILTER_MAX_VALUES = 50;
+const RETURNS_REVERSED_MAX = 50;
 const listOf = <Item extends z.ZodType>(item: Item) => commaListOf(item, FILTER_MAX_VALUES);
 
 /**
@@ -64,6 +67,10 @@ export const TRACKING_ERROR_CODES = {
   ORDER_MARKED_DELIVERED: 'tracking.order-marked-delivered',
   ORDER_NOT_SHIPPED: 'tracking.order-not-shipped',
   LOST_DATE_INVALID: 'tracking.lost-date-invalid',
+  END_CHANGED: 'tracking.end-changed',
+  END_IS_THE_CARRIERS: 'tracking.end-is-the-carriers',
+  CORRECTION_REASON_REQUIRED: 'tracking.correction-reason-required',
+  RETURNS_CONTRADICTED: 'tracking.returns-contradicted',
   /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
   /** Another member's batch or labels, another business's and unknown ones alike (404). */
@@ -190,6 +197,8 @@ export interface TrackingDetail extends TrackingRow {
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
   readonly canMarkLost: boolean;
+  readonly end: ParcelEndView | null;
+  readonly corrections: readonly ParcelEndCorrectionView[];
   /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
   readonly unheard: UnheardReason | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
@@ -222,10 +231,68 @@ export const parcelStatusBodySchema = z.strictObject({
 });
 
 export const PARCEL_END_REASON_MAX = 500;
+const endReason = z.string().trim().min(1).max(PARCEL_END_REASON_MAX);
 
 /** The body of the request that marks a parcel lost: why, and on which day of the business. */
 export const lostParcelBodySchema = z.strictObject({
-  reason: z.string().trim().min(1).max(PARCEL_END_REASON_MAX),
+  reason: endReason,
   lostAt: z.iso.date(),
 });
 export type LostParcelBody = z.output<typeof lostParcelBodySchema>;
+
+const reversedReturns = z
+  .array(idSchema)
+  .min(1)
+  .max(RETURNS_REVERSED_MAX)
+  .refine((ids) => new Set(ids).size === ids.length, { message: 'duplicate ids' });
+
+/** The body of the request that corrects how a parcel ended; `endId` is the end the member saw. */
+export const correctParcelEndBodySchema = z
+  .strictObject({
+    endId: idSchema,
+    to: z.enum(CORRECTED_PARCEL_ENDS),
+    reason: endReason.optional(),
+    lostAt: z.iso.date().optional(),
+    reverseReturnIds: reversedReturns.optional(),
+  })
+  .refine(({ to, reason, lostAt }) => (to === 'lost' ? reason !== undefined && lostAt !== undefined : true), {
+    message: 'a loss needs its reason and its day',
+  })
+  .refine(({ to, lostAt }) => to === 'lost' || lostAt === undefined, { message: 'only a loss has a day' });
+export type CorrectParcelEndBody = z.output<typeof correctParcelEndBodySchema>;
+export type CorrectParcelEndInput = z.input<typeof correctParcelEndBodySchema>;
+
+/** A processed return that a correction says never happened, with the units it moved. */
+export interface ContradictedReturn {
+  readonly id: string;
+  readonly kind: ReturnKind;
+  readonly restock: number;
+  readonly damaged: number;
+  readonly missing: number;
+}
+
+/** What a member may do about a recorded end: correct it, correct it with a reason, or nothing. */
+export type EndCorrectionRight = 'free' | 'with-reason';
+
+/** The end a parcel has now. */
+export interface ParcelEndView {
+  readonly id: string;
+  readonly end: ParcelEnd;
+  readonly endedAt: string;
+  readonly source: ParcelEventSource;
+  readonly reason: string | null;
+  readonly isDisputed: boolean;
+  readonly correction: EndCorrectionRight | null;
+  /** Whether the member may also say that it was lost. */
+  readonly mayBeLost: boolean;
+}
+
+/** A recorded end that was wrong. `by` names the member; null for the carrier. */
+export interface ParcelEndCorrectionView {
+  readonly from: ParcelEnd;
+  readonly to: CorrectedParcelEnd;
+  readonly correctedAt: string;
+  readonly source: ParcelEventSource;
+  readonly by: string | null;
+  readonly note: string | null;
+}

@@ -18,6 +18,7 @@ interface Parcel {
   readonly id: string;
   readonly trackingNumber: string;
   trackingStatus: TrackingStatus;
+  readonly lastEventAt: Date | null;
   readonly failedChecks: number;
   unknownChecks: number;
 }
@@ -25,6 +26,7 @@ const parcelOf = (id: number, failedChecks = 0, unknownChecks = 0): Parcel => ({
   id: String(id),
   trackingNumber: `T-${String(id)}`,
   trackingStatus: 'to-desk',
+  lastEventAt: NOW,
   failedChecks,
   unknownChecks,
 });
@@ -123,7 +125,7 @@ describe('the poll of one account', () => {
     expect(marks.get('2')?.failedChecks).toBe(0);
   });
 
-  it('never asks again for a parcel that is finished or gone at the carrier', async () => {
+  it('asks an ended parcel again much later, and one gone at the carrier never', async () => {
     const { run, marks, seen } = world(
       [parcelOf(1), parcelOf(2)],
       answered(says(1, { status: 'delivered' }), says(2, { status: null, rawStatus: '', isGone: true })),
@@ -132,8 +134,20 @@ describe('the poll of one account', () => {
     await run();
 
     expect(seen).toEqual(['asked answered none', 'moved', 'gone']);
-    expect(marks.get('1')?.nextCheckAt).toBeNull();
+    expect(secondsTo(marks.get('1'))).toBe(172_800);
     expect(marks.get('2')).toMatchObject({ nextCheckAt: null, carrierDeletedAt: NOW });
+  });
+
+  it('stops asking about parcels that ended long ago, and goes on with the others', async () => {
+    const longAgo = new Date(NOW.getTime() - 15 * 86_400_000);
+    const over = { ...parcelOf(1), trackingStatus: 'delivered' as const, lastEventAt: longAgo };
+    const { run, marks, asked } = world([over, parcelOf(2)], answered(says(2)), { batch: 1 });
+
+    await run();
+
+    expect(marks.get('1')).toEqual({ checksStoppedAt: NOW });
+    expect(asked()).toBe(1);
+    expect(marks.get('2')).toMatchObject({ lastCheckedAt: NOW });
   });
 
   it('takes a parcel for gone only once its carrier has said often enough that it has none', async () => {

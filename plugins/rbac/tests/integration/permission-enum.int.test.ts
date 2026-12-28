@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createRbacTestEnvironment } from './rbac-test-environment';
 
 const SNOWFLAKE_WORKER_ID = 1009;
-const CATALOG_SIZE = 119;
+const CATALOG_SIZE = 121;
 const PERMISSION_NAME_PREFIX = /^Cod/;
 
 const PERMISSION_ENUM = gql`

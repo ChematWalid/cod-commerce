@@ -84,14 +84,16 @@ const FINAL = {
   },
 } as const;
 
-/** Confirms a move that cannot be taken back. */
+export type FinalMove = keyof typeof FINAL;
+
+/** Confirms how the parcel ended. */
 export function FinalMoveDialog({
   scope,
   id,
   number,
   onClose,
   move,
-}: MoveDialogProps & { readonly move: keyof typeof FINAL }): ReactNode {
+}: MoveDialogProps & { readonly move: FinalMove }): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
   const closeOnceSent = (_data: unknown, error: unknown) => {

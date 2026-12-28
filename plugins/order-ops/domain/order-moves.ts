@@ -17,6 +17,8 @@ export interface OrderOpsAction {
     /** The signals' reason group (`none` when no reason), set by the staff cancel that knows the reason's name. */
     readonly reasonGroup?: string;
   };
+  /** Set only when the end of the order's parcel is corrected: nothing else takes an ended order back. */
+  readonly reopensEnded?: true;
   /** The callback time a `→ Scheduled` move records; absent records none. */
   readonly scheduledAt?: Date | null;
 }

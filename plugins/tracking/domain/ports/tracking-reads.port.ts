@@ -7,9 +7,11 @@ import type {
   TrackingRow,
   TrackingStatus,
 } from '@cod/shared';
+import type { AskedCorrection } from '../end-correction';
 import type { HandMoves } from '../hand-moves';
 import type { ParcelLoss } from '../loss';
-import type { ParcelHistoryRow } from './apply-parcel-event.port';
+import type { ParcelHistoryRow, TrackedParcel } from './apply-parcel-event.port';
+import type { RecordedCorrection, RecordedEnd } from './parcel-ends.port';
 
 /** The tracking filters in the order list's terms; each status set narrows on its own. */
 export interface TrackedFilter {
@@ -39,9 +41,17 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
-  /** When the carrier said it no longer has the live parcel. */
-  readonly carrierDeletedAt: Date | null;
+  /** The live parcel; null for one no longer at a carrier. */
+  readonly parcel: Pick<TrackedParcel, 'carrierDeletedAt' | 'checksStoppedAt' | 'disputedAt'> | null;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
+}
+
+/** How the order's live parcel ended, and what was wrong about it before. */
+export interface TrackedEnds {
+  readonly end: RecordedEnd | null;
+  readonly corrections: readonly (RecordedCorrection & { readonly by: string | null })[];
+  /** Whether the carrier still says the word of an end that was corrected, so that a member has to say the next. */
+  readonly repeatsCorrectedEnd: boolean;
 }
 
 /** What the caller may do to one parcel. The last three follow the order actions' reach (D5216), assignment included. */
@@ -49,6 +59,8 @@ export interface TrackingGrants {
   readonly update: boolean;
   readonly deliver: boolean;
   readonly markLost: boolean;
+  readonly correctEnd: boolean;
+  readonly reverseReturns: boolean;
   readonly dispatch: boolean;
   readonly print: boolean;
   readonly refresh: boolean;
@@ -62,6 +74,7 @@ export interface TrackingReads<Ctx> {
   one(ctx: Ctx, codOrderId: string): Promise<TrackedOrder | null>;
   /** The history of the order's live parcel. */
   history(ctx: Ctx, codOrderId: string): Promise<readonly ParcelHistoryRow[]>;
+  ends(ctx: Ctx, codOrderId: string): Promise<TrackedEnds>;
   grants(ctx: Ctx, row: Pick<TrackingRow, 'id' | 'storeId'>): Promise<TrackingGrants>;
 }
 
@@ -70,6 +83,8 @@ export interface StaffParcels<Ctx> {
   /** Applies the stage to the order's live parcel as the caller's event. */
   set(ctx: Ctx, codOrderId: string, status: CarrierTrackingStatus): Promise<ParcelEventOutcome>;
   markLost(ctx: Ctx, codOrderId: string, loss: ParcelLoss): Promise<ParcelEventOutcome>;
+  /** @throws {TrackingRefusalError} as `CorrectParcelEndService.correct` does. */
+  correctEnd(ctx: Ctx, asked: Omit<AskedCorrection, 'actorId'>): Promise<void>;
   /**
    * Brings an order left open to Delivered as the caller, its parcel being delivered.
    *

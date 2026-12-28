@@ -1,5 +1,5 @@
 import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { isSnowflake, type TenantScope } from '@cod/shared';
+import { isSnowflake, TERMINAL_TRACKING_STATUSES, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
@@ -112,7 +112,9 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   /** How many of the account's parcels are at the carrier, neither ended nor deleted there. */
   parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
-    return this.onTheWay(scope, carrierAccountId).getCount();
+    return this.knownAt(scope, carrierAccountId)
+      .andWhere('parcel.trackingStatus NOT IN (:...ends)', { ends: [...TERMINAL_TRACKING_STATUSES] })
+      .getCount();
   }
 
   /**
@@ -125,7 +127,8 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     carrierAccountId: string,
     { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
   ): Promise<readonly ParcelRecord[]> {
-    const rows = await this.onTheWay(scope, carrierAccountId)
+    const rows = await this.knownAt(scope, carrierAccountId)
+      .andWhere('parcel.checksStoppedAt IS NULL')
       .andWhere('parcel.trackingNumber IS NOT NULL')
       .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
       .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
@@ -170,12 +173,11 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     }
   }
 
-  /** Written as the partial index `parcel_due_check` is, which serves it. */
-  private onTheWay(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
+  /** Written as the partial index `parcel_next_check` is, which serves it. */
+  private knownAt(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
     return tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere("parcel.state = 'dispatched'")
-      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned') AND parcel.trackingStatus <> 'lost'")
       .andWhere('parcel.carrierDeletedAt IS NULL');
   }
 }

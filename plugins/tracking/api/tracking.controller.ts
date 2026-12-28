@@ -1,6 +1,7 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierTrackingStatus,
+  correctParcelEndBodySchema,
   labelStatusBodySchema,
   lostParcelBodySchema,
   parcelStatusBodySchema,
@@ -99,6 +100,19 @@ export class TrackingController {
     const parsed = lostParcelBodySchema.safeParse(body);
     if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
     await this.statuses.markLost(ctx, id, parsed.data);
+    return this.tracking.detail(ctx, id);
+  }
+
+  @Post(R.correctEnd)
+  @requirePermission(P.correctEnd)
+  async correctEnd(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<TrackingDetail> {
+    const parsed = correctParcelEndBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    await this.statuses.correctEnd(ctx, id, parsed.data);
     return this.tracking.detail(ctx, id);
   }
 

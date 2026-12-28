@@ -1,0 +1,83 @@
+import { isParcelEnd, type ParcelEnd, type ParcelEventOutcome } from '@cod/shared';
+import type { ParcelHistory, TrackedOrders, TrackedParcels } from '../domain/ports/apply-parcel-event.port';
+import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
+import type { HeardOfParcel, RecordedEnd } from '../domain/ports/parcel-ends.port';
+import type { EndCorrection } from './end-correction';
+import { type Held, rawCopyOf, rawOf, rowOf } from './parcel-mover';
+import type { RecordedEnds } from './recorded-ends';
+
+export interface WordAfterEndPorts {
+  readonly parcels: Pick<TrackedParcels, 'update'>;
+  readonly orders: Pick<TrackedOrders, 'copy'>;
+  readonly history: Pick<ParcelHistory, 'append'> & Pick<HeardOfParcel, 'lastSaidAt'>;
+  readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
+  readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
+}
+
+const otherEndOf = ({ parcel, input: { status } }: Held): ParcelEnd | null =>
+  status !== null && isParcelEnd(status) && status !== parcel.trackingStatus ? status : null;
+
+const saysSomething = ({ source, status, rawStatus }: Held['input']): boolean =>
+  source === 'carrier' && (status !== null || rawStatus !== null);
+
+const repeatsItsWord = ({ parcel, input }: Held): boolean =>
+  input.rawStatus !== null && input.rawStatus === parcel.rawStatus;
+
+/** What the carrier says of a parcel that has ended (D6133): kept and shown, and true against what a member said. */
+export class WordAfterEnd {
+  constructor(
+    private readonly ports: WordAfterEndPorts,
+    private readonly corrections: Pick<EndCorrection, 'correct'>,
+  ) {}
+
+  async hear(held: Held, at: Date): Promise<ParcelEventOutcome> {
+    const { tx, parcel, input } = held;
+    if (!saysSomething(input)) return 'after-terminal';
+    const saidAt = await this.ports.history.lastSaidAt(tx, parcel.id);
+    if (saidAt !== null && at < saidAt) {
+      await this.ports.history.append(tx, rowOf(held, { status: input.status, at }, null));
+      return 'after-terminal';
+    }
+    if (at.getTime() === saidAt?.getTime() && repeatsItsWord(held)) return 'after-terminal';
+    if (await this.corrected(held)) return 'corrected';
+    await this.keep(held, at);
+    return 'after-terminal';
+  }
+
+  private async corrected(held: Held): Promise<boolean> {
+    const to = otherEndOf(held);
+    if (to === null) return false;
+    const end = await this.ports.recordedEnds.presentOf(held.tx, held.parcel);
+    if (end === null || !(await this.isWrong(held, end, to))) return false;
+    await this.corrections.correct(held, end, { to, note: null, reverseReturnIds: [] });
+    return true;
+  }
+
+  /** A return a member processed says otherwise too, so then a person has to look. */
+  private async isWrong({ tx, parcel }: Held, { source }: RecordedEnd, to: ParcelEnd): Promise<boolean> {
+    if (source !== 'staff') return false;
+    const { codOrderId, storeId } = parcel;
+    return (await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to })).length === 0;
+  }
+
+  private async keep(held: Held, at: Date): Promise<void> {
+    const { tx, parcel, input } = held;
+    if (input.rawStatus === parcel.rawStatus && !this.changesTheDispute(held, at)) return;
+    await this.ports.history.append(tx, rowOf(held, { status: input.status, at }, null));
+    const dispute = this.changesTheDispute(held, at) ? { disputedAt: this.agrees(held) ? null : at } : {};
+    await this.ports.parcels.update(tx, parcel.id, { ...rawOf(input), ...dispute, carrierDeletedAt: null });
+    if (input.rawStatus !== null) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
+  }
+
+  private agrees({ parcel, input }: Held): boolean {
+    return input.status === parcel.trackingStatus;
+  }
+
+  private changesTheDispute(held: Held, at: Date): boolean {
+    const { parcel, input } = held;
+    if (input.status === null) return false;
+    if (this.agrees(held)) return parcel.disputedAt !== null;
+    if (parcel.disputedAt !== null && input.rawStatus === parcel.rawStatus) return false;
+    return otherEndOf(held) !== null || parcel.lastEventAt === null || at > parcel.lastEventAt;
+  }
+}

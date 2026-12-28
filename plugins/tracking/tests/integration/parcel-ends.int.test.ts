@@ -50,6 +50,7 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       source,
       stageBefore: 'in-transit',
       reason: null,
+      afterCorrectionId: null,
       ...said,
     });
     expect(await heardEndsOf(made)).toEqual([
@@ -111,14 +112,22 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
     expect(await orderEndOf(made)).toBe(ends[0]?.['id']);
   };
 
-  it('is contradicted: its end is recorded on the spot, and disputed when staff said it', async () => {
+  const expectCorrected = async (made: Made) => {
+    const ends = await endsOf(made.parcelId);
+    expect(ends).toMatchObject([
+      { end: 'delivered', source: 'staff', stageBefore: 'to-desk' },
+      { end: 'returned', source: 'carrier', stageBefore: 'to-desk' },
+    ]);
+    expect(await orderEndOf(made)).toBe(ends[1]?.['id']);
+  };
+
+  it('is contradicted: its end is recorded on the spot, and corrected when staff said it', async () => {
     const made = await endedByOldVersion();
     await markStaffEnd(made);
 
-    expect(await contradict(made)).toBe('after-terminal');
+    expect(await contradict(made)).toBe('corrected');
 
-    await expectOneEnd(made);
-    expect(await kit.rowOf(made.parcelId)).toMatchObject({ disputedAt: expect.any(Date) as Date });
+    await expectCorrected(made);
   });
 
   it('gets one end however often the backfill runs', async () => {
@@ -138,7 +147,7 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
 
     await atOnce<unknown>(made, [backfill, () => contradict(made)]);
 
-    await expectOneEnd(made);
+    await expectCorrected(made);
   });
 
   it('is passed over when its history tells no end, and the next parcel gets its own', async () => {

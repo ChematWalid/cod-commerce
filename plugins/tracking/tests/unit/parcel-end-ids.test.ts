@@ -19,6 +19,7 @@ const CARRIED: TrackedParcel = {
   rawStatus: null,
   carrierDeletedAt: null,
   disputedAt: null,
+  checksStoppedAt: null,
 };
 
 function world(parcels: readonly TrackedParcel[], endId: string | null = '700') {
@@ -40,7 +41,7 @@ function world(parcels: readonly TrackedParcel[], endId: string | null = '700') 
     ends: {
       presentOf: (_tx, { id }) => {
         steps.push(`end of ${id}`);
-        return Promise.resolve(endId === null ? null : { id: endId, source: 'carrier' });
+        return Promise.resolve(endId === null ? null : { id: endId });
       },
     },
   });

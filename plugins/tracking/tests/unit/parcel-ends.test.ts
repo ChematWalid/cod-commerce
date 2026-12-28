@@ -1,28 +1,10 @@
-import { type ParcelEnd, type ParcelEventSource, toBusinessId, type TrackingStatus } from '@cod/shared';
-import { describe, expect, it, vi } from 'vitest';
-import { ApplyParcelEventService, type ApplyParcelEventPorts } from '../../application/apply-parcel-event.service';
-import { RecordedEnds } from '../../application/recorded-ends';
-import type { ParcelEventInput, ParcelHistoryRow, TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
+import type { ParcelEnd } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import type { ParcelEventInput } from '../../domain/ports/apply-parcel-event.port';
+import { eventWorld as world, heardRow, type Known, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
 
-const SCOPE = { businessId: toBusinessId('9') };
-const NOW = new Date('2026-12-28T12:00:00Z');
 const AT = new Date('2026-12-28T10:00:00Z');
 const END_ID = '700';
-const PARCEL: TrackedParcel = {
-  id: '5',
-  storeId: '2',
-  codOrderId: '3',
-  orderId: '4',
-  carrierAccountId: '6',
-  state: 'dispatched',
-  trackingStatus: 'in-transit',
-  fulfilmentId: '8',
-  dispatchedAt: new Date('2026-12-27T10:00:00Z'),
-  lastEventAt: null,
-  rawStatus: null,
-  carrierDeletedAt: null,
-  disputedAt: null,
-};
 const HEARD: ParcelEventInput = {
   parcelId: PARCEL.id,
   eventKey: 'heard',
@@ -32,60 +14,6 @@ const HEARD: ParcelEventInput = {
   source: 'carrier',
 };
 
-interface Known {
-  readonly present?: { id: string; source: ParcelEventSource };
-  readonly history?: readonly ParcelHistoryRow[];
-}
-
-const heardRow = (row: Partial<ParcelHistoryRow>): ParcelHistoryRow => ({
-  parcelId: PARCEL.id,
-  storeId: PARCEL.storeId,
-  codOrderId: PARCEL.codOrderId,
-  kind: 'status',
-  status: null,
-  rawStatus: null,
-  occurredAt: AT,
-  source: 'carrier',
-  actorId: null,
-  note: null,
-  driverPhone: null,
-  ...row,
-});
-
-function world(parcel: TrackedParcel, { present, history = [] }: Known = {}) {
-  const endFromHistory = vi.fn();
-  const record = vi.fn(() => Promise.resolve(END_ID));
-  const copy = vi.fn(() => Promise.resolve());
-  const statusChanged = vi.fn(() => Promise.resolve());
-  const update = vi.fn(() => Promise.resolve());
-  const recordedEnds = new RecordedEnds({
-    ends: { record, presentOf: () => Promise.resolve(present ?? null) },
-    history: { inOrderHeard: () => Promise.resolve(history) },
-    orders: { copy },
-    signals: { endFromHistory },
-  });
-  const ports: ApplyParcelEventPorts = {
-    transactions: { run: (scope, work) => work(scope) },
-    parcels: { find: () => Promise.resolve(parcel), lock: () => Promise.resolve(parcel), update },
-    accounts: { of: () => Promise.resolve({ manualStatus: true, loginRefused: false, accountDeleted: false }) },
-    actions: { hasOpenChange: () => Promise.resolve(false) },
-    orders: {
-      lock: () => Promise.resolve(),
-      statusOf: () => Promise.resolve('Shipped'),
-      copy,
-      finish: () => Promise.resolve(),
-    },
-    history: { claim: () => Promise.resolve(true), append: () => Promise.resolve() },
-    ends: { record },
-    recordedEnds,
-    events: { statusChanged },
-    activity: { markedLost: () => Promise.resolve() },
-    signals: { applying: (_ref, work) => work() },
-    now: () => NOW,
-  };
-  return { service: new ApplyParcelEventService(ports), record, copy, statusChanged, update, endFromHistory };
-}
-
 describe('the end of a parcel', () => {
   it.each([
     ['delivered', 'carrier', { rawStatus: 'Livré', actorId: null }, { deliveredAt: AT }],
@@ -93,7 +21,10 @@ describe('the end of a parcel', () => {
     ['delivered', 'staff', { rawStatus: null, actorId: 11 }, { deliveredAt: AT }],
     ['returned', 'staff', { rawStatus: null, actorId: 11 }, { returnedAt: AT }],
   ] as const)('%s by %s is recorded and named by the event and the order', async (status, source, said, dated) => {
-    const { service, record, copy, statusChanged } = world(PARCEL);
+    const {
+      service,
+      wrote: { record, copy, statusChanged },
+    } = world({ carrier: { manualStatus: true } });
 
     const outcome = await service.apply(SCOPE, { ...HEARD, status, source, ...said });
 
@@ -126,7 +57,10 @@ describe('the end of a parcel', () => {
   });
 
   it('is not recorded for a parcel that only moves on', async () => {
-    const { service, record, copy, statusChanged } = world(PARCEL);
+    const {
+      service,
+      wrote: { record, copy, statusChanged },
+    } = world();
 
     await service.apply(SCOPE, { ...HEARD, status: 'out-for-delivery' });
 
@@ -137,42 +71,114 @@ describe('the end of a parcel', () => {
 });
 
 describe("the carrier's word against a recorded end", () => {
-  const ended = (end: ParcelEnd): TrackedParcel => ({ ...PARCEL, trackingStatus: end, lastEventAt: AT });
-  const contradicting: TrackingStatus = 'returned';
+  const earlier = new Date('2026-12-28T09:00:00Z');
+  const ended = (end: ParcelEnd, known: Known = {}): Known => ({
+    ...known,
+    parcel: { trackingStatus: end, lastEventAt: earlier, ...known.parcel },
+  });
+  const byStaff = ended('delivered', { ends: [recordedEnd('staff')] });
+  const byCarrier = ended('delivered', {
+    parcel: { rawStatus: 'Livré' },
+    ends: [recordedEnd('carrier')],
+    history: [heardRow({ status: 'delivered', rawStatus: 'Livré', occurredAt: earlier })],
+  });
+  const RETURNED = { ...HEARD, status: 'returned', rawStatus: 'Retourné' } as const;
 
-  it.each([
-    ['staff', [[SCOPE, PARCEL.id, { disputedAt: AT }]]],
-    ['carrier', []],
-  ] as const)('disputes an end recorded by %s only when staff said it', async (source, disputes) => {
-    const { service, record, update } = world(ended('delivered'), { present: { id: END_ID, source } });
+  it('corrects an end that staff said, by itself, and records its own', async () => {
+    const { service, wrote, parcelNow } = world(byStaff);
 
-    const outcome = await service.apply(SCOPE, { ...HEARD, status: contradicting });
+    expect(await service.apply(SCOPE, RETURNED)).toBe('corrected');
 
-    expect(outcome).toBe('after-terminal');
-    expect(record).not.toHaveBeenCalled();
-    expect(update.mock.calls.filter((call: unknown[]) => 'disputedAt' in (call[2] as object))).toEqual(disputes);
+    expect(wrote.correct).toHaveBeenCalledExactlyOnceWith(
+      SCOPE,
+      expect.objectContaining({ endId: '600', to: 'returned', source: 'carrier', actorId: null, note: null }),
+    );
+    expect(wrote.record).toHaveBeenCalledExactlyOnceWith(
+      SCOPE,
+      expect.objectContaining({ end: 'returned', source: 'carrier', rawStatus: 'Retourné', endedAt: AT }),
+    );
+    expect(wrote.settle.mock.calls[0]?.[1]).toMatchObject({ to: 'returned', reverseReturnIds: [], staff: null });
+    expect(wrote.corrected).not.toHaveBeenCalled();
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'returned', disputedAt: null, rawStatus: 'Retourné' });
   });
 
-  it('records the end an older version left out, from its history, and disputes it', async () => {
+  it('only warns when a return that staff processed says otherwise', async () => {
+    const processed = { id: '1', kind: 'after-delivery', restock: 1, damaged: 0, missing: 0 } as const;
+    const { service, wrote, parcelNow } = world({ ...byStaff, contradicted: [processed] });
+
+    expect(await service.apply(SCOPE, RETURNED)).toBe('after-terminal');
+
+    expect(wrote.correct).not.toHaveBeenCalled();
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: AT, rawStatus: 'Retourné' });
+  });
+
+  it.each([
+    ['another end', RETURNED],
+    ['that it moves', { ...HEARD, status: 'in-transit', rawStatus: 'En route' } as const],
+  ])('only warns when the carrier told the end itself and now says %s', async (_case, event) => {
+    const { service, wrote, parcelNow } = world(byCarrier);
+
+    expect(await service.apply(SCOPE, event)).toBe('after-terminal');
+
+    expect(wrote.correct).not.toHaveBeenCalled();
+    expect(wrote.record).not.toHaveBeenCalled();
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: AT, rawStatus: event.rawStatus });
+  });
+
+  it('warns on a later scan after an end staff said, and takes the warning back once the carrier agrees', async () => {
+    const { service, parcelNow } = world(byStaff);
+
+    await service.apply(SCOPE, { ...HEARD, eventKey: 'moving', status: 'in-transit', rawStatus: 'En route' });
+    const warned = parcelNow().disputedAt;
+    await service.apply(SCOPE, { ...HEARD, occurredAt: new Date('2026-12-28T11:00:00Z') });
+
+    expect([warned, parcelNow().disputedAt]).toEqual([AT, null]);
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', rawStatus: 'Livré' });
+  });
+
+  it('keeps a newer word it does not know, and moves nothing', async () => {
+    const { service, wrote, history, parcelNow } = world(byCarrier);
+
+    await service.apply(SCOPE, { ...HEARD, status: null, rawStatus: 'Encaissé' });
+
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: null, rawStatus: 'Encaissé' });
+    expect(wrote.copy).toHaveBeenCalledExactlyOnceWith(SCOPE, PARCEL.codOrderId, { rawTrackingStatus: 'Encaissé' });
+    expect(history.at(-1)).toMatchObject({ status: null, rawStatus: 'Encaissé', occurredAt: AT });
+    expect(wrote.statusChanged).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a word dated before its present one', { occurredAt: new Date('2026-12-28T08:00:00Z') }, 1],
+    ['its present word again', { status: 'delivered', rawStatus: 'Livré', occurredAt: earlier }, 0],
+    ['its present word as what it is now', { status: 'delivered', rawStatus: 'Livré', isCurrent: true }, 0],
+  ] as const)('changes nothing on %s', async (_case, said, rows) => {
+    const { service, wrote, history } = world(byCarrier);
+    const before = history.length;
+
+    await service.apply(SCOPE, { ...RETURNED, ...said });
+
+    expect(wrote.update.mock.calls.every(([, , patch]) => Object.keys(patch).join() === 'unknownChecks')).toBe(true);
+    expect(wrote.copy).not.toHaveBeenCalled();
+    expect(history.length - before).toBe(rows);
+  });
+
+  it('records the end an older version left out, from its history, before it corrects it', async () => {
     const history = [
       heardRow({ status: 'in-transit' }),
       heardRow({ status: 'delivered', kind: 'note', note: 'Handed over' }),
       heardRow({ rawStatus: 'Mystère' }),
       heardRow({ status: 'delivered', source: 'staff', actorId: 11 }),
-      heardRow({ status: 'returned' }),
-      heardRow({ status: 'delivered', rawStatus: 'Livré' }),
     ];
-    const { service, record, copy, update, endFromHistory } = world(ended('delivered'), { history });
+    const { service, wrote, signals } = world(ended('delivered', { history }));
 
-    await service.apply(SCOPE, { ...HEARD, status: contradicting });
+    expect(await service.apply(SCOPE, RETURNED)).toBe('corrected');
 
-    expect(record).toHaveBeenCalledExactlyOnceWith(
-      SCOPE,
-      expect.objectContaining({ end: 'delivered', source: 'staff', actorId: 11, stageBefore: 'in-transit' }),
-    );
-    expect(copy).toHaveBeenCalledExactlyOnceWith(SCOPE, PARCEL.codOrderId, { endId: END_ID });
-    expect(update).toHaveBeenCalledWith(SCOPE, PARCEL.id, { disputedAt: AT });
-    expect(endFromHistory).toHaveBeenCalledExactlyOnceWith(
+    expect(wrote.record.mock.calls.map(([, end]) => end)).toMatchObject([
+      { end: 'delivered', source: 'staff', actorId: 11, stageBefore: 'in-transit' },
+      { end: 'returned', source: 'carrier', stageBefore: 'in-transit' },
+    ]);
+    expect(wrote.copy.mock.calls[0]).toEqual([SCOPE, PARCEL.codOrderId, { endId: END_ID }]);
+    expect(signals.endFromHistory).toHaveBeenCalledExactlyOnceWith(
       { businessId: SCOPE.businessId, parcelId: PARCEL.id },
       'recorded',
     );
@@ -180,21 +186,21 @@ describe("the carrier's word against a recorded end", () => {
 
   it('puts a parcel that ended straight after its dispatch back at the desk', async () => {
     const history = [heardRow({ status: 'delivered', source: 'staff' })];
-    const { service, record } = world(ended('delivered'), { history });
+    const { service, wrote } = world(ended('delivered', { history }));
 
-    await service.apply(SCOPE, { ...HEARD, status: contradicting });
+    await service.apply(SCOPE, RETURNED);
 
-    expect(record).toHaveBeenCalledExactlyOnceWith(SCOPE, expect.objectContaining({ stageBefore: 'to-desk' }));
+    expect(wrote.record.mock.calls[0]?.[1]).toMatchObject({ stageBefore: 'to-desk' });
   });
 
-  it('reports an ended parcel whose history does not tell its end, and goes on', async () => {
-    const { service, record, endFromHistory } = world(ended('delivered'));
+  it('warns on an ended parcel whose history does not tell its end, and goes on', async () => {
+    const { service, wrote, signals, parcelNow } = world(ended('delivered'));
 
-    const outcome = await service.apply(SCOPE, { ...HEARD, status: contradicting });
+    expect(await service.apply(SCOPE, RETURNED)).toBe('after-terminal');
 
-    expect(outcome).toBe('after-terminal');
-    expect(record).not.toHaveBeenCalled();
-    expect(endFromHistory).toHaveBeenCalledExactlyOnceWith(
+    expect(wrote.record).not.toHaveBeenCalled();
+    expect(parcelNow().disputedAt).toEqual(AT);
+    expect(signals.endFromHistory).toHaveBeenCalledExactlyOnceWith(
       { businessId: SCOPE.businessId, parcelId: PARCEL.id },
       'unknown',
     );

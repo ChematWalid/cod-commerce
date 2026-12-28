@@ -54,6 +54,7 @@ import { OrderDbConflictSignals } from './order-db-conflict.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
+import { CodPayments } from './vendure/cod-payments';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { OrderSamples } from './order-samples.repository';
 import { BuyerOrders } from './buyer-orders.reader';
@@ -95,6 +96,7 @@ const ADAPTERS: Provider[] = [
   CodOrderAssignmentReader,
   CodOrderCarrierWriter,
   CodOrderTrackingWriter,
+  CodPayments,
   CodOrderReturnsReader,
   CodOrderReturnsWriter,
   CodOrderCopyReader,

@@ -28,6 +28,8 @@ const OWNER_ONLY_MONEY_KEYS = [
 ];
 const MANAGER_EXCLUDES = [
   ...OWNER_ONLY_MONEY_KEYS,
+  'orders.parcels.correct-end',
+  'orders.returns.reverse',
   'orders.delete',
   'orders.comments.delete',
   'catalog.products.delete',
@@ -65,7 +67,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([119, 90, 23, 15, 20, 3, 23]);
+    expect(sizes).toEqual([121, 90, 23, 15, 20, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -92,6 +94,12 @@ describe('built-in roles', () => {
     const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('orders.parcels.mark-lost')).map((r) => r.key);
 
     expect(holders).toEqual(['owner', 'manager', 'order-manager']);
+  });
+
+  it.each(['orders.parcels.correct-end', 'orders.returns.reverse'] as const)('leaves %s to the owner', (key) => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
+
+    expect(holders).toEqual(['owner']);
   });
 
   it('gives the store manager every Store and Products key except archiving stores', () => {

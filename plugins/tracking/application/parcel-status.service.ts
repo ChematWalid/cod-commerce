@@ -1,11 +1,12 @@
 import {
   type CarrierTrackingStatus,
+  type CorrectParcelEndBody,
   isParcelEnd,
   type LostParcelBody,
   type ParcelEventOutcome,
   TRACKING_ERROR_CODES as C,
 } from '@cod/shared';
-import { TrackingRefusalError } from '../domain/errors';
+import { ReturnsContradictedError, TrackingRefusalError } from '../domain/errors';
 import { lostAtOf } from '../domain/loss';
 import { orderLeftOpen } from '../domain/parcel-action-rules';
 import type { StaffParcels, TrackedOrder, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
@@ -54,9 +55,28 @@ export class ParcelStatusService<Ctx> {
 
   async markLost(ctx: Ctx, codOrderId: string, { reason, lostAt: day }: LostParcelBody): Promise<void> {
     await this.movable(ctx, codOrderId, 'markLost');
+    refuseUnmoved(await this.parcels.markLost(ctx, codOrderId, { reason, lostAt: this.lostOn(day) }));
+  }
+
+  /** @throws {TrackingRefusalError} as `CorrectParcelEndService.correct` does; nothing is written then. */
+  async correctEnd(ctx: Ctx, codOrderId: string, body: CorrectParcelEndBody): Promise<void> {
+    const { row } = await this.permitted(ctx, codOrderId, 'correctEnd');
+    if (body.to === 'lost') await this.permitted(ctx, codOrderId, 'markLost');
+    const { reverseReturns } = await this.reads.grants(ctx, row);
+    const { endId, to, reason = null, lostAt, reverseReturnIds = [] } = body;
+    const asked = { codOrderId, endId, to, reason, lostAt: lostAt === undefined ? null : this.lostOn(lostAt) };
+    try {
+      await this.parcels.correctEnd(ctx, { ...asked, reverseReturnIds: reverseReturns ? reverseReturnIds : [] });
+    } catch (error: unknown) {
+      if (!(error instanceof ReturnsContradictedError)) throw error;
+      throw new ReturnsContradictedError(error.returns, reverseReturns);
+    }
+  }
+
+  private lostOn(day: string): Date {
     const lostAt = lostAtOf(day, this.now());
     if (lostAt === null) throw new TrackingRefusalError(C.LOST_DATE_INVALID);
-    refuseUnmoved(await this.parcels.markLost(ctx, codOrderId, { reason, lostAt }));
+    return lostAt;
   }
 
   private async movable(ctx: Ctx, codOrderId: string, needs: keyof TrackingGrants): Promise<void> {

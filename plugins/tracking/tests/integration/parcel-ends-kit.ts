@@ -30,7 +30,8 @@ export function parcelEndsKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
       ...event,
     });
 
-  const endsOf = (parcelId: string) => kit.api().sql('SELECT * FROM parcel_end WHERE "parcelId" = $1', [parcelId]);
+  const endsOf = (parcelId: string) =>
+    kit.api().sql('SELECT * FROM parcel_end WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
   const orderEndOf = async ({ order }: Made) => (await kit.orderRowOf(order))['endId'];
   const heardEndsOf = async ({ order }: Made) =>
     (

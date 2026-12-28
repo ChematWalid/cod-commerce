@@ -1,9 +1,16 @@
 import { OutboxService } from '@cod/plugin-platform-outbox';
-import { parcelStatusChangedPayloadSchema, type ParcelStatusChangedInput, type TenantScope } from '@cod/shared';
+import {
+  DOMAIN_EVENT_NAMES,
+  parcelEndCorrectedPayloadSchema,
+  type ParcelEndCorrectedInput,
+  parcelStatusChangedPayloadSchema,
+  type ParcelStatusChangedInput,
+  type TenantScope,
+} from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ParcelEvents } from '../domain/ports/apply-parcel-event.port';
 
-/** `parcel.status_changed`, in the transaction that moves the parcel (ADR 0016 §1). */
+/** What becomes of parcels, in the transaction that writes it (ADR 0016 §1). */
 @Injectable()
 export class OutboxParcelEvents implements ParcelEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}
@@ -17,5 +24,12 @@ export class OutboxParcelEvents implements ParcelEvents {
       storeId,
       payload,
     });
+  }
+
+  async endCorrected(scope: TenantScope, input: ParcelEndCorrectedInput): Promise<void> {
+    const payload = parcelEndCorrectedPayloadSchema.parse(input);
+    const { codOrderId, storeId } = payload;
+    const topic = DOMAIN_EVENT_NAMES.ParcelEndCorrected;
+    await this.outbox.add(scope, { topic, aggregateId: codOrderId, storeId, payload });
   }
 }

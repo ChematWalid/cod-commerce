@@ -45,6 +45,8 @@ const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
   'finance.compensations.correct',
 ];
 
+const OWNER_ONLY_CORRECTION_KEYS: readonly PermissionKey[] = ['orders.parcels.correct-end', 'orders.returns.reverse'];
+
 const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'orders.delete',
   'orders.comments.delete',
@@ -65,6 +67,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'apps.disconnect',
   'settings.business.edit',
   ...OWNER_ONLY_MONEY_KEYS,
+  ...OWNER_ONLY_CORRECTION_KEYS,
 ]);
 
 /**
@@ -105,7 +108,7 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
       en: 'Can handle orders from creation to delivery, returns and buyers, and nothing else.',
       ar: 'يتولى الطلبات من الإنشاء حتى التسليم والمرتجعات والمشترين، دون سواها.',
     },
-    permissions: sorted(keysIn('orders')),
+    permissions: sorted(keysIn('orders').filter((key) => !OWNER_ONLY_CORRECTION_KEYS.includes(key))),
   },
   {
     key: 'inventory-manager',

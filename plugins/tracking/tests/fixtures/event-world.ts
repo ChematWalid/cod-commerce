@@ -1,0 +1,179 @@
+import {
+  type CodOrderState,
+  type ContradictedReturn,
+  type ParcelEventSource,
+  type TenantScope,
+  toBusinessId,
+} from '@cod/shared';
+import { vi } from 'vitest';
+import { ApplyParcelEventService } from '../../application/apply-parcel-event.service';
+import { CorrectParcelEndService } from '../../application/correct-parcel-end.service';
+import { EndCorrection } from '../../application/end-correction';
+import { ParcelMover } from '../../application/parcel-mover';
+import { RecordedEnds } from '../../application/recorded-ends';
+import { WordAfterEnd } from '../../application/word-after-end';
+import type { HandMoves } from '../../domain/hand-moves';
+import type { ParcelHistoryRow, TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
+import type { EndCorrection as AboutReturns, SettledCorrection } from '../../domain/ports/corrected-returns.port';
+import type { NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
+
+export const SCOPE = { businessId: toBusinessId('9') };
+export const NOW = new Date('2026-12-28T12:00:00Z');
+export const DISPATCHED_AT = new Date('2026-12-27T10:00:00Z');
+export const PARCEL: TrackedParcel = {
+  id: '5',
+  storeId: '2',
+  codOrderId: '3',
+  orderId: '4',
+  carrierAccountId: '6',
+  state: 'dispatched',
+  trackingStatus: 'in-transit',
+  fulfilmentId: '8',
+  dispatchedAt: DISPATCHED_AT,
+  lastEventAt: null,
+  rawStatus: null,
+  carrierDeletedAt: null,
+  disputedAt: null,
+  checksStoppedAt: null,
+};
+
+const REPORTING: HandMoves = { manualStatus: false, loginRefused: false, accountDeleted: false };
+
+export const heardRow = (row: Partial<ParcelHistoryRow>): ParcelHistoryRow => ({
+  parcelId: PARCEL.id,
+  storeId: PARCEL.storeId,
+  codOrderId: PARCEL.codOrderId,
+  kind: 'status',
+  status: null,
+  rawStatus: null,
+  occurredAt: DISPATCHED_AT,
+  source: 'carrier',
+  actorId: null,
+  note: null,
+  driverPhone: null,
+  ...row,
+});
+
+export const recordedEnd = (source: ParcelEventSource, end: Partial<RecordedEnd> = {}): RecordedEnd => ({
+  id: '600',
+  end: 'delivered',
+  endedAt: new Date('2026-12-28T09:00:00Z'),
+  source,
+  rawStatus: source === 'carrier' ? 'Livré' : null,
+  reason: null,
+  stageBefore: 'in-transit',
+  ...end,
+});
+
+export interface Known {
+  readonly parcel?: Partial<TrackedParcel>;
+  readonly carrier?: Partial<HandMoves>;
+  readonly status?: CodOrderState;
+  readonly isAsked?: boolean;
+  readonly ends?: readonly RecordedEnd[];
+  readonly corrected?: readonly string[];
+  readonly history?: readonly ParcelHistoryRow[];
+  readonly contradicted?: readonly ContradictedReturn[];
+}
+
+type Written = Record<string, unknown>;
+
+/** The whole event path over one parcel in memory; what it wrote is in `wrote`, in the order of its calls. */
+export function eventWorld(known: Known = {}) {
+  let parcel: TrackedParcel = { ...PARCEL, ...known.parcel };
+  const ends = [...(known.ends ?? [])];
+  const correctedIds = new Set(known.corrected);
+  const history = [...(known.history ?? [])];
+  const done = <Args extends unknown[]>(act: (...args: Args) => void = () => undefined) =>
+    vi.fn((...args: Args) => {
+      act(...args);
+      return Promise.resolve();
+    });
+  const wrote = {
+    update: done((_tx: TenantScope, _id: string, patch: Partial<TrackedParcel>) => {
+      parcel = { ...parcel, ...patch };
+    }),
+    copy: done<[TenantScope, string, Written]>(),
+    finish: done(),
+    takeBackEnd: done<[TenantScope, string, Written]>(),
+    reopen: done(),
+    claim: vi.fn(() => Promise.resolve(true)),
+    append: done((_tx: TenantScope, row: ParcelHistoryRow) => {
+      history.push(row);
+    }),
+    record: vi.fn((_tx: TenantScope, end: NewParcelEnd) => {
+      const id = String(700 + ends.length);
+      ends.push({ ...end, id });
+      return Promise.resolve(id);
+    }),
+    correct: done((_tx: TenantScope, { endId }: NewEndCorrection) => {
+      correctedIds.add(endId);
+    }),
+    statusChanged: done<[TenantScope, Written]>(),
+    endCorrected: done<[TenantScope, Written]>(),
+    settle: done<[TenantScope, SettledCorrection]>(),
+    markedLost: done(),
+    corrected: done(),
+  };
+  const contradictedBy = vi.fn((_tx: TenantScope, _about: AboutReturns) => Promise.resolve(known.contradicted ?? []));
+  const signals = { endFromHistory: vi.fn(), endCorrected: vi.fn() };
+  const locks: string[] = [];
+  const now = () => NOW;
+  const transactions = { run: <T>(scope: TenantScope, work: (tx: TenantScope) => Promise<T>) => work(scope) };
+  const accounts = { of: () => Promise.resolve({ ...REPORTING, ...known.carrier }) };
+  const { update } = wrote;
+  const parcels = {
+    update,
+    find: () => Promise.resolve(parcel),
+    ofOrders: () => Promise.resolve([parcel]),
+    lock: () => {
+      locks.push('parcel');
+      return Promise.resolve(parcel);
+    },
+  };
+  const { copy, finish, takeBackEnd, reopen } = wrote;
+  const orders = {
+    ...{ copy, finish, takeBackEnd, reopen },
+    statusOf: () => Promise.resolve(known.status ?? 'Shipped'),
+    lock: () => {
+      locks.push('order');
+      return Promise.resolve();
+    },
+  };
+  const { claim, append, record, correct, statusChanged, endCorrected, settle } = wrote;
+  const heard = {
+    ...{ claim, append },
+    inOrderHeard: () => Promise.resolve(history),
+    lastSaidAt: () => {
+      const said = history.filter(({ source, kind }) => source === 'carrier' && kind === 'status');
+      const times = said.map(({ occurredAt }) => occurredAt.getTime());
+      return Promise.resolve(times.length === 0 ? null : new Date(Math.max(...times)));
+    },
+  };
+  const recorded = {
+    ...{ record, correct },
+    presentOf: () => Promise.resolve(ends.find(({ id }) => !correctedIds.has(id)) ?? null),
+    correctedWithWord: (_tx: TenantScope, _id: string, word: string) =>
+      Promise.resolve(ends.findLast(({ id, rawStatus }) => correctedIds.has(id) && rawStatus === word) ?? null),
+  };
+  const events = { statusChanged, endCorrected };
+  const activity = { markedLost: wrote.markedLost, corrected: wrote.corrected };
+  const returns = { contradictedBy, settle };
+  const recordedEnds = new RecordedEnds({ ends: recorded, history: heard, orders, signals });
+  const written = { parcels, orders, history: heard, ends: recorded, events, activity };
+  const mover = new ParcelMover(written);
+  const corrections = new EndCorrection({ ...written, returns, signals, now }, mover);
+  const afterEnd = new WordAfterEnd({ parcels, orders, history: heard, recordedEnds, returns }, corrections);
+  const service = new ApplyParcelEventService({
+    ...{ transactions, parcels, accounts, orders, history: heard, ends: recorded, mover, afterEnd, now },
+    actions: { hasOpenChange: () => Promise.resolve(known.isAsked ?? false) },
+    signals: { applying: (_ref, work) => work() },
+  });
+  const correcting = new CorrectParcelEndService({
+    ...{ transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
+  });
+  return { service, correcting, wrote, contradictedBy, signals, locks, parcelNow: () => parcel, history };
+}
+
+export const expectNothingWritten = ({ wrote }: ReturnType<typeof eventWorld>): string[] =>
+  Object.entries(wrote).flatMap(([name, { mock }]) => (mock.calls.length > 0 && name !== 'claim' ? [name] : []));
