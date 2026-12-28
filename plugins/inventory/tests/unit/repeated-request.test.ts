@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { IdempotencyKeyReusedError } from '../../domain/errors';
 import { StockWorld } from '../fakes/stock-world';
 
-const REQUEST = { key: 'sent twice', bodyHash: 'the body' };
+const REQUEST = { key: 'sent twice', target: 'the item', body: { units: 1 } };
 
 describe('a stock request sent again', () => {
   let world: StockWorld;
@@ -32,9 +32,10 @@ describe('a stock request sent again', () => {
     expect(world.calls).toEqual(['key sent twice']);
   });
 
-  it.each(requests)('%s refuses the key of another body', async (_name, send) => {
+  it.each(requests)('%s refuses the key of another body or target', async (_name, send) => {
     await send(REQUEST);
 
-    await expect(send({ ...REQUEST, bodyHash: 'another body' })).rejects.toBeInstanceOf(IdempotencyKeyReusedError);
+    await expect(send({ ...REQUEST, body: { units: 2 } })).rejects.toBeInstanceOf(IdempotencyKeyReusedError);
+    await expect(send({ ...REQUEST, target: 'another' })).rejects.toBeInstanceOf(IdempotencyKeyReusedError);
   });
 });

@@ -40,7 +40,7 @@ export class InventoryController {
   ): Promise<{ items: readonly StockItemView[] }> {
     const { inventories } = parsed(addStockBatchBodySchema, body);
     this.desk.assertMaySet(ctx, inventories);
-    const request = stockRequestOf(ctx, key, 'batch', inventories);
+    const request = stockRequestOf(key, 'batch', inventories);
     const variantIds = inventories.map(({ variantId }) => variantId);
     const items = await this.desk.changedAll(ctx, variantIds, (caller) =>
       this.counting.addAll(caller, inventories, request),
@@ -60,7 +60,7 @@ export class InventoryController {
     const itemId = itemIdOf(id);
     const goods = parsed(addStockBodySchema, body);
     this.desk.assertMaySet(ctx, [goods]);
-    const request = stockRequestOf(ctx, key, `add:${itemId}`, goods);
+    const request = stockRequestOf(key, `add:${itemId}`, goods);
     return this.desk.changed(ctx, itemId, (caller) => this.counting.addTo(caller, itemId, goods, request));
   }
 
@@ -75,7 +75,7 @@ export class InventoryController {
   ): Promise<StockItemView> {
     const itemId = itemIdOf(id);
     const adjustment = parsed(adjustStockBodySchema, body);
-    const request = stockRequestOf(ctx, key, `adjust:${itemId}`, adjustment);
+    const request = stockRequestOf(key, `adjust:${itemId}`, adjustment);
     return this.desk.changed(ctx, itemId, (caller) => this.adjusting.adjust(caller, itemId, adjustment, request));
   }
 

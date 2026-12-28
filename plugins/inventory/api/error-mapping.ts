@@ -1,6 +1,5 @@
-import { DISPATCH_GIVE_UP_MS } from '@cod/plugin-carriers';
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
-import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
+import { CARRIER_LIMITS, DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { PackNotCountedError, ShipmentOpenError } from '../domain/errors';
@@ -25,12 +24,13 @@ export const messageKeyOf = (code: string): string => `error.${code.replace('.',
 
 type Translate = I18nRequest['t'];
 
-const GIVE_UP_MINUTES = DISPATCH_GIVE_UP_MS / 60_000;
-
 const wordsFor = (error: DomainError, t: Translate): Record<string, string | number> => {
   if (!(error instanceof ShipmentOpenError)) return {};
-  const number = error.named?.orderNumber ?? null;
-  return { order: number === null ? t('order.unnamed') : t('order.named', { number }), minutes: GIVE_UP_MINUTES };
+  const { orderNumber: number } = error.shipment;
+  return {
+    order: number === null ? t('order.unnamed') : t('order.named', { number }),
+    minutes: CARRIER_LIMITS.dispatchGiveUpMinutes,
+  };
 };
 
 const messageOf = (error: DomainError, t: Translate | undefined): string =>

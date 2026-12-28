@@ -1,6 +1,5 @@
 import { INVENTORY_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ShipmentOpenError } from '../../domain/errors';
 import { StockWorld } from '../fakes/stock-world';
 
 const beingSent = { codOrderId: '9', orderNumber: '#0009', isBeingSent: true };
@@ -35,11 +34,14 @@ describe('a variant of an order whose shipment nobody answered for yet', () => {
     expect(world.shelf.get(variantId)).toMatchObject({ onHand: 4, isCounted: true });
   });
 
-  it('names the first order the member may see, with what holds that one up', () => {
-    const refusal = new ShipmentOpenError([beingSent, byHand]);
+  it('names the first order the member may see, with what holds that one up, or none', async () => {
+    const other = world.variant('43');
+    world.openShipments.set(variantId, beingSent);
+    world.openShipments.set(other, byHand);
+    const adding = () => world.add({ variantId, quantity: 1 }, { variantId: other, quantity: 1 });
 
-    expect([refusal.code, refusal.named]).toEqual([C.ORDER_BEING_SENT, undefined]);
-    expect(refusal.seenBy(new Set()).named).toBeUndefined();
-    expect(refusal.seenBy(new Set(['10']))).toMatchObject({ code: C.SHIPMENT_UNFINISHED, named: byHand });
+    await expect(adding()).rejects.toMatchObject({ code: C.ORDER_BEING_SENT, shipment: { orderNumber: null } });
+    world.visibleOrderIds.add('10');
+    await expect(adding()).rejects.toMatchObject({ code: C.SHIPMENT_UNFINISHED, shipment: { orderNumber: '#0010' } });
   });
 });

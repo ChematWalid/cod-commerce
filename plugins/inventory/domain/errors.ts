@@ -85,17 +85,9 @@ export class IdempotencyKeyReusedError extends DomainError {
 export class ShipmentOpenError extends DomainError {
   readonly code: string;
 
-  constructor(
-    readonly shipments: readonly OpenShipment[],
-    readonly named?: OpenShipment,
-  ) {
+  constructor(readonly shipment: Pick<OpenShipment, 'orderNumber' | 'isBeingSent'>) {
     super('An order of the variant has a shipment nobody has answered for');
-    this.code = (named ?? shipments[0])?.isBeingSent === true ? C.ORDER_BEING_SENT : C.SHIPMENT_UNFINISHED;
-  }
-
-  seenBy(visibleOrderIds: ReadonlySet<string>): ShipmentOpenError {
-    const named = this.shipments.find(({ codOrderId }) => codOrderId !== null && visibleOrderIds.has(codOrderId));
-    return named === undefined ? this : new ShipmentOpenError(this.shipments, named);
+    this.code = shipment.isBeingSent ? C.ORDER_BEING_SENT : C.SHIPMENT_UNFINISHED;
   }
 }
 

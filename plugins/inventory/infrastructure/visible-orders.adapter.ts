@@ -1,18 +1,20 @@
 import { CodOrderDispatchReader } from '@cod/plugin-order-intake';
 import { ActionStores } from '@cod/plugin-order-ops';
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, type RequestContext } from '@vendure/core';
+import { ForbiddenError } from '@vendure/core';
+import type { StockCaller, VisibleOrders } from '../domain/ports/stock-desk.port';
+import { contextOf } from './scope-context';
 
 @Injectable()
-export class VisibleOrders {
+export class VisibleOrdersAdapter implements VisibleOrders {
   constructor(
     private readonly stores: ActionStores,
     private readonly orders: CodOrderDispatchReader,
   ) {}
 
-  async among(ctx: RequestContext, codOrderIds: readonly string[]): Promise<ReadonlySet<string>> {
+  async among(caller: StockCaller, codOrderIds: readonly string[]): Promise<ReadonlySet<string>> {
     try {
-      return await this.stores.run(ctx, 'orders.view', async ({ scope, storeIds, assigned }) => {
+      return await this.stores.run(contextOf(caller.scope), 'orders.view', async ({ scope, storeIds, assigned }) => {
         const places = await this.orders.placesOf(scope, storeIds, codOrderIds);
         const visible = places.filter(
           ({ storeId, assigneeId }) =>

@@ -6,7 +6,7 @@ export async function isRepeated(
   caller: StockCaller,
   request: StockRequest,
 ): Promise<boolean> {
-  const { isFirst, bodyHash } = await requests.claim(caller, request);
-  if (!isFirst && bodyHash !== request.bodyHash) throw new IdempotencyKeyReusedError();
-  return !isFirst;
+  const claim = await requests.claim(caller, request);
+  if (claim === 'reused') throw new IdempotencyKeyReusedError();
+  return claim === 'repeated';
 }

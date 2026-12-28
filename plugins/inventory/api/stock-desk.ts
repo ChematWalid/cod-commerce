@@ -3,10 +3,9 @@ import { lockConflictCodeOf, type PermissionKey, type StockItemView, vendurePerm
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
 import { StockItemViews, type StockSight } from '../application/stock-item-views';
-import { ShipmentOpenError, StockConflictError, StockItemNotFoundError } from '../domain/errors';
+import { StockConflictError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller } from '../domain/ports/stock-desk.port';
 import { INVENTORY_KEYS as K } from './permissions';
-import { VisibleOrders } from './visible-orders';
 
 interface GuardedFields {
   readonly price?: unknown;
@@ -28,7 +27,6 @@ export class StockDesk {
     private readonly transactions: TenantTransaction,
     private readonly administrators: AdministratorService,
     private readonly views: StockItemViews,
-    private readonly orders: VisibleOrders,
   ) {}
 
   assertMaySet(ctx: RequestContext, bodies: readonly GuardedFields[]): void {
@@ -45,10 +43,6 @@ export class StockDesk {
         work({ scope: new RequestTenantScope(txCtx, businessId), storeId, actorId: await this.actorIdOf(txCtx) }),
       );
     } catch (error: unknown) {
-      if (error instanceof ShipmentOpenError) {
-        const orderIds = error.shipments.flatMap(({ codOrderId }) => codOrderId ?? []);
-        throw error.seenBy(await this.orders.among(ctx, orderIds));
-      }
       if (lockConflictCodeOf(error) === undefined) throw error;
       throw new StockConflictError();
     }

@@ -32,6 +32,7 @@ export class StockWorld {
   readonly items = new Map<string, StockItem>();
   readonly heldByOrders = new Map<string, number>();
   readonly requests = new Map<string, string>();
+  readonly visibleOrderIds = new Set<string>();
   readonly openShipments = new Map<string, OpenShipment>();
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
@@ -79,7 +80,7 @@ export class StockWorld {
   }
 
   private freshRequest(): StockRequest {
-    return { key: `key ${String(this.requests.size)}`, bodyHash: 'body' };
+    return { key: `key ${String(this.requests.size)}`, target: 'batch', body: {} };
   }
 
   stop(itemId: string): Promise<void> {
@@ -156,13 +157,15 @@ export class StockWorld {
         },
       },
       requests: {
-        claim: (_caller, { key, bodyHash }) => {
+        claim: (_caller, { key, target, body }) => {
           this.calls.push(`key ${key}`);
-          const earlier = this.requests.get(key);
-          this.requests.set(key, earlier ?? bodyHash);
-          return Promise.resolve({ isFirst: earlier === undefined, bodyHash: earlier ?? bodyHash });
+          const [earlier, sent] = [this.requests.get(key), JSON.stringify([target, body])];
+          if (earlier !== undefined) return Promise.resolve(earlier === sent ? 'repeated' : 'reused');
+          this.requests.set(key, sent);
+          return Promise.resolve('first');
         },
       },
+      visibleOrders: { among: () => Promise.resolve(this.visibleOrderIds) },
       shipments: {
         ofVariants: (_caller, ids) => Promise.resolve(ids.flatMap((id) => this.openShipments.get(id) ?? [])),
       },

@@ -11,6 +11,7 @@ import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockActivityAdapter } from './stock-activity.adapter';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
 import { VendureShelf } from './vendure-shelf';
+import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
 const STOCK_DESK_PORTS = Symbol('STOCK_DESK_PORTS');
 
@@ -21,6 +22,7 @@ type PortDependencies = [
   StockActivityAdapter,
   OpenShipmentsQuery,
   StockRequestKeyRepository,
+  VisibleOrdersAdapter,
 ];
 
 export const STOCK_DESK_PROVIDERS: Provider[] = [
@@ -28,15 +30,19 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   StockActivityAdapter,
   OpenShipmentsQuery,
   StockRequestKeyRepository,
+  VisibleOrdersAdapter,
   {
     provide: STOCK_DESK_PORTS,
-    useFactory: (...[products, shelf, items, activity, shipments, requests]: PortDependencies): StockDeskPorts => ({
+    useFactory: (
+      ...[products, shelf, items, activity, shipments, requests, visibleOrders]: PortDependencies
+    ): StockDeskPorts => ({
       products,
       shelf,
       items,
       activity,
       shipments,
       requests,
+      visibleOrders,
     }),
     inject: [
       CatalogStockProducts,
@@ -45,6 +51,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
       StockActivityAdapter,
       OpenShipmentsQuery,
       StockRequestKeyRepository,
+      VisibleOrdersAdapter,
     ],
   },
   {

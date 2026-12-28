@@ -20,7 +20,6 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 // jobs in a scope from `CarrierWorkerScopes`.
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } from './domain/parcel';
-export { DISPATCH_GIVE_UP_MS } from './domain/constants';
 export { unansweredOf } from './domain/unanswered';
 export { parcelCheckOf } from './domain/order-agreement';
 export { parcelRefOf } from './domain/parcel-ref';

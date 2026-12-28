@@ -13,7 +13,6 @@ import { InventoryController } from './api/inventory.controller';
 import { InventoryTranslations } from './api/inventory-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
-import { VisibleOrders } from './api/visible-orders';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
 import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
@@ -39,7 +38,6 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     InventoryMovementPartitions,
     InventoryTranslations,
     StockDesk,
-    VisibleOrders,
     ...MOVEMENT_RECORDER_PROVIDERS,
     ...STOCK_DESK_PROVIDERS,
     ...ORDER_STOCK_PROVIDERS,
