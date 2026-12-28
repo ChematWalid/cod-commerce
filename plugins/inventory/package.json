@@ -22,6 +22,7 @@
     "@cod/plugin-tenancy": "workspace:*",
     "@cod/shared": "workspace:*",
     "@nestjs/common": "12.4.0",
+    "@vendure/common": "3.8.1",
     "@vendure/core": "3.8.1",
     "typeorm": "0.3.31"
   },

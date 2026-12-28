@@ -24,7 +24,7 @@ describe('the inventory tables', () => {
 
     expect(unique.map(({ target, columns }) => [nameOf(target), columns])).toEqual(
       expect.arrayContaining([
-        ['inventory_item', ['businessId', 'variantId']],
+        ['inventory_item', ['variantId']],
         ['goods_out', ['businessId', 'codOrderId', 'variantId']],
         ['goods_back', ['businessId', 'returnId', 'variantId']],
         ['inventory_event_key', ['businessId', 'eventKey']],

@@ -1,4 +1,10 @@
-import { EVENT_STOCK_REASONS, STOCK_ITEM_NAME_MAX, STOCK_REASONS, type StockReason } from '@cod/shared';
+import {
+  EVENT_STOCK_REASONS,
+  STOCK_ITEM_NAME_MAX,
+  STOCK_REASONS,
+  stockMovementRecordedPayloadSchema,
+  type StockReason,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { DamagedBelowZeroError, MovementNotAllowedError } from '../../domain/errors';
 import {
@@ -7,10 +13,10 @@ import {
   damagedChangeOf,
   eventItemName,
   shelfChangeOf,
-  STOCK_BUCKETS,
-  STOCK_DIRECTIONS,
 } from '../../domain/movement';
 import type { Movement } from '../../domain/movement-types';
+
+const { bucket: buckets, direction: directions } = stockMovementRecordedPayloadSchema.shape;
 
 const isAllowed = (movement: Movement): boolean => {
   try {
@@ -23,10 +29,10 @@ const isAllowed = (movement: Movement): boolean => {
 };
 
 const allowedFor = (reason: StockReason): string[] =>
-  STOCK_BUCKETS.flatMap((bucket) =>
-    STOCK_DIRECTIONS.filter((direction) =>
-      [0, 1].some((quantity) => isAllowed({ reason, bucket, direction, quantity })),
-    ).map((direction) => `${bucket} ${direction}`),
+  buckets.options.flatMap((bucket) =>
+    directions.options
+      .filter((direction) => [0, 1].some((quantity) => isAllowed({ reason, bucket, direction, quantity })))
+      .map((direction) => `${bucket} ${direction}`),
   );
 
 describe('what a stock movement may touch', () => {

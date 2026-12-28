@@ -10,7 +10,6 @@ import { BUSINESS_WIDE_CHECK, oneOf } from './checks';
 @Entity('carrier_account')
 @Check('CHK_carrier_account_business', BUSINESS_WIDE_CHECK)
 @Check('CHK_carrier_account_status', oneOf('status', CARRIER_ACCOUNT_STATUSES))
-@Index('carrier_account_scope', ['businessId', 'id'], { unique: true })
 // Across businesses: a webhook names its account by this key alone.
 @Index('carrier_account_webhook_key', ['webhookKey'], { unique: true })
 export class CarrierAccountEntity extends TenantEntity {

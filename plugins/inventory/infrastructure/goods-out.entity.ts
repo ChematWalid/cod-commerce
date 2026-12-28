@@ -10,6 +10,7 @@ import { InventoryItemEntity } from './inventory-item.entity';
 @Check('CHK_goods_out_cost', '"unitCost" >= 0')
 @Index('goods_out_order_variant', ['businessId', 'codOrderId', 'variantId'], { unique: true })
 @Index('goods_out_scope', ['businessId', 'storeId', 'codOrderId', 'variantId'], { unique: true })
+@Index('goods_out_variant', ['businessId', 'variantId'])
 export class GoodsOutEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -22,9 +23,6 @@ export class GoodsOutEntity extends TenantEntity {
 
   @Column({ type: 'bigint', nullable: true })
   parcelId!: string | null;
-
-  @Column({ type: 'bigint', nullable: true })
-  carrierAccountId!: string | null;
 
   @Column({ type: 'integer', default: 0 })
   outQty!: number;
@@ -56,16 +54,10 @@ export class GoodsOutEntity extends TenantEntity {
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },
     { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'codOrderId', referencedColumnName: 'codOrderId' },
     { name: 'parcelId', referencedColumnName: 'id' },
   ])
   parcel?: unknown;
-
-  @ManyToOne('carrier_account', { nullable: true })
-  @JoinColumn([
-    { name: 'businessId', referencedColumnName: 'businessId' },
-    { name: 'carrierAccountId', referencedColumnName: 'id' },
-  ])
-  carrierAccount?: unknown;
 
   @ManyToOne(() => InventoryItemEntity, { nullable: false })
   @JoinColumn([

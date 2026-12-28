@@ -29,12 +29,18 @@ export interface RecordedMovement extends MovementDraft {
   readonly recordedAt: Date;
 }
 
+export interface ShelfVariant {
+  readonly productId: string;
+  readonly isCounted: boolean;
+}
+
 export interface Shelf {
+  variantOf(scope: TenantScope, variantId: string): Promise<ShelfVariant | null>;
   change(scope: TenantScope, variantId: string, change: number): Promise<void>;
 }
 
 export interface StockItems {
-  productIdOf(scope: TenantScope, item: ItemRef): Promise<string | null>;
+  has(scope: TenantScope, item: ItemRef): Promise<boolean>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
 }
 

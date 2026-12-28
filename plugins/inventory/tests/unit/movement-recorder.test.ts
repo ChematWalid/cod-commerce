@@ -19,20 +19,22 @@ const received: MovementDraft = {
 
 interface World {
   readonly inTransaction?: boolean;
-  readonly productId?: string | null;
+  readonly hasItem?: boolean;
+  readonly isCounted?: boolean;
 }
 
-function recorderOver({ inTransaction = true, productId = '8' }: World = {}) {
+function recorderOver({ inTransaction = true, hasItem = true, isCounted = true }: World = {}) {
   const writes: unknown[] = [];
   const recorder = new MovementRecorder({
     items: {
-      productIdOf: () => Promise.resolve(productId),
+      has: () => Promise.resolve(hasItem),
       changeDamaged: (_scope, { variantId }, change) => {
         writes.push(['damaged', variantId, change]);
         return Promise.resolve();
       },
     },
     shelf: {
+      variantOf: () => Promise.resolve({ productId: '8', isCounted }),
       change: (_scope, variantId, change) => {
         writes.push(['shelf', variantId, change]);
         return Promise.resolve();
@@ -84,8 +86,22 @@ describe('recording a stock movement', () => {
   });
 
   it.each([
+    ['goods that left', { reason: 'order_dispatched', direction: 'out' }],
+    ['goods that came back undispatched', { reason: 'dispatch_cancelled' }],
+    ['units a carrier lost', { reason: 'parcel_lost', bucket: 'carrier', direction: 'out' }],
+  ] as const)('journals %s of a variant that is no longer counted, without a count', async (_case, change) => {
+    const { recorder, writes } = recorderOver({ isCounted: false });
+
+    await recorder.record(scope, { ...received, ...change });
+
+    expect(writes.map((write) => (write as unknown[])[0])).toEqual(['journal', 'event']);
+  });
+
+  it.each([
     ['a movement its reason does not allow', {}, { bucket: 'carrier' }, MovementNotAllowedError],
-    ['a variant that has no inventory in that store', { productId: null }, {}, StockItemNotFoundError],
+    ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
+    ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
+    ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
     ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
   ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
     const { recorder, writes } = recorderOver(world);

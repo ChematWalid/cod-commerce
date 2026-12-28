@@ -64,7 +64,6 @@ describe('carriers entities', () => {
   it('names every index, and lets only live parcels hold an order or a tracking number (D5109, D5120)', () => {
     // Assert
     expect(indexesOf(CarrierAccountEntity)).toEqual([
-      { name: 'carrier_account_scope', columns: ['businessId', 'id'], unique: true, where: undefined },
       { name: 'carrier_account_webhook_key', columns: ['webhookKey'], unique: true, where: undefined },
     ]);
     expect(indexesOf(ParcelEntity)).toEqual([
@@ -83,7 +82,12 @@ describe('carriers entities', () => {
         where: LIVE,
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
-      { name: 'parcel_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
+      {
+        name: 'parcel_scope',
+        columns: ['businessId', 'storeId', 'codOrderId', 'id'],
+        unique: true,
+        where: undefined,
+      },
       {
         name: 'parcel_unconfirmed',
         columns: ['businessId', 'carrierAccountId', 'lookupAt'],

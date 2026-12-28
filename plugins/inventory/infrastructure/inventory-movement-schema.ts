@@ -1,11 +1,13 @@
 import type { PartitionPolicy } from '@cod/plugin-platform-partitions';
-import type { PartitionedTableSchema } from '@cod/shared';
+import { type PartitionedTableSchema, STOCK_REASONS } from '@cod/shared';
 import {
   INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON,
   INVENTORY_MOVEMENT_PREMAKE_MONTHS,
   INVENTORY_MOVEMENT_RETAIN_MONTHS,
   INVENTORY_MOVEMENT_TABLE,
 } from '../domain/constants';
+
+const REASON_LIST = STOCK_REASONS.map((reason) => `'${reason}'`).join(', ');
 
 /** The partitioned stock journal, for the servers and test suites that create it. */
 export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
@@ -34,6 +36,9 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
     CONSTRAINT "CHK_inventory_movement_bucket" CHECK ("bucket" IN ('shelf', 'damaged', 'carrier')),
     CONSTRAINT "CHK_inventory_movement_direction" CHECK ("direction" IN ('in', 'out', 'none')),
+    CONSTRAINT "CHK_inventory_movement_reason" CHECK ("reason" IN (${REASON_LIST})),
+    CONSTRAINT "CHK_inventory_movement_cost" CHECK ("unitCost" >= 0),
+    CONSTRAINT "CHK_inventory_movement_previous_cost" CHECK ("previousUnitCost" >= 0),
     CONSTRAINT "CHK_inventory_movement_quantity" CHECK (
       ("quantity" = 0 AND "direction" = 'none')
       OR ("quantity" > 0 AND ("direction" <> 'none' OR "bucket" = 'carrier'))

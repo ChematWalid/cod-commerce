@@ -14,9 +14,8 @@ export class InventoryItemRepository implements StockItems {
     this.items = repositories.for(InventoryItemEntity);
   }
 
-  async productIdOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<string | null> {
-    const item = await this.items.findOne(scope, { storeId, variantId });
-    return item?.productId ?? null;
+  async has(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<boolean> {
+    return (await this.items.findOne(scope, { storeId, variantId })) !== null;
   }
 
   async changeDamaged(scope: TenantScope, { storeId, variantId }: ItemRef, change: number): Promise<void> {

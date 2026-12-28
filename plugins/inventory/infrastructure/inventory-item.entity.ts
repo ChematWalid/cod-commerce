@@ -8,7 +8,7 @@ import { CORE_ID_COLUMN } from './core-id.column';
 @Check('CHK_inventory_item_damaged', '"damagedQty" >= 0')
 @Check('CHK_inventory_item_low', '"lowQuantity" >= 0')
 @Check('CHK_inventory_item_cost', '"unitCost" >= 0')
-@Index('inventory_item_variant', ['businessId', 'variantId'], { unique: true })
+@Index('inventory_item_variant', ['variantId'], { unique: true })
 @Index('inventory_item_scope', ['businessId', 'storeId', 'variantId'], { unique: true })
 export class InventoryItemEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
@@ -16,9 +16,6 @@ export class InventoryItemEntity extends TenantEntity {
 
   @Column(CORE_ID_COLUMN)
   variantId!: string;
-
-  @Column(CORE_ID_COLUMN)
-  productId!: string;
 
   @Column({ type: 'integer', default: 0 })
   damagedQty!: number;

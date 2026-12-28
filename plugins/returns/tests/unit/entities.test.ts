@@ -47,6 +47,12 @@ describe('returns entities', () => {
         unique: true,
         where: `"state" IN ('planned', 'open')`,
       },
+      {
+        name: 'return_record_order_scope',
+        columns: ['businessId', 'storeId', 'codOrderId', 'id'],
+        unique: true,
+        where: undefined,
+      },
       { name: 'return_record_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
       {
         name: 'return_record_undelivered',

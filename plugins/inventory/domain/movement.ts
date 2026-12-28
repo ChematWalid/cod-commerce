@@ -1,9 +1,6 @@
-import { STOCK_ITEM_NAME_MAX, stockMovementRecordedPayloadSchema, type StockReason } from '@cod/shared';
+import { STOCK_ITEM_NAME_MAX, type StockReason } from '@cod/shared';
 import { DamagedBelowZeroError, MovementNotAllowedError } from './errors';
 import type { Movement, StockBucket, StockDirection } from './movement-types';
-
-export const STOCK_BUCKETS: readonly StockBucket[] = stockMovementRecordedPayloadSchema.shape.bucket.options;
-export const STOCK_DIRECTIONS: readonly StockDirection[] = stockMovementRecordedPayloadSchema.shape.direction.options;
 
 type AllowedDirections = Partial<Readonly<Record<StockBucket, readonly StockDirection[]>>>;
 
@@ -46,6 +43,9 @@ const signedQuantity = ({ direction, quantity }: Movement): number => {
   if (direction === 'none') return 0;
   return direction === 'in' ? quantity : -quantity;
 };
+
+export const leavesCountsAlone = ({ bucket, reason }: Movement): boolean =>
+  bucket === 'carrier' || REASONS_VENDURE_ALREADY_COUNTED.includes(reason);
 
 export const shelfChangeOf = (movement: Movement): number =>
   movement.bucket !== 'shelf' || REASONS_VENDURE_ALREADY_COUNTED.includes(movement.reason)

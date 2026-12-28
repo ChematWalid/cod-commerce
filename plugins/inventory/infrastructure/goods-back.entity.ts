@@ -45,6 +45,7 @@ export class GoodsBackEntity extends TenantEntity {
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },
     { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'codOrderId', referencedColumnName: 'codOrderId' },
     { name: 'returnId', referencedColumnName: 'id' },
   ])
   returnRecord?: unknown;

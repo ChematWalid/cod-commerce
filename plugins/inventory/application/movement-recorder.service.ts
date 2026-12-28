@@ -1,20 +1,21 @@
 import type { TenantScope } from '@cod/shared';
 import { StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
-import { assertMovementAllowed, damagedChangeOf, shelfChangeOf } from '../domain/movement';
+import { assertMovementAllowed, damagedChangeOf, leavesCountsAlone, shelfChangeOf } from '../domain/movement';
 import type { MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
 
 export class MovementRecorder {
   constructor(private readonly ports: MovementRecorderPorts) {}
 
   async record(scope: TenantScope, draft: MovementDraft): Promise<void> {
-    const { items, journal, events, nextId, now } = this.ports;
+    const { items, shelf, journal, events, nextId, now } = this.ports;
     if (!journal.inTransaction(scope)) throw new StockTransactionRequiredError();
     assertMovementAllowed(draft);
-    const productId = await items.productIdOf(scope, draft.item);
-    if (productId === null) throw new StockItemNotFoundError();
+    const variant = (await items.has(scope, draft.item)) ? await shelf.variantOf(scope, draft.item.variantId) : null;
+    if (variant === null) throw new StockItemNotFoundError();
+    if (!variant.isCounted && !leavesCountsAlone(draft)) throw new StockItemNotFoundError();
 
     await this.changeCounts(scope, draft);
-    const movement = { ...draft, id: nextId(), productId, recordedAt: now() };
+    const movement = { ...draft, id: nextId(), productId: variant.productId, recordedAt: now() };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
   }
