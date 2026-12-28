@@ -1,10 +1,9 @@
 import type { OutboxConsumerRegistry, OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { toBusinessId } from '@cod/shared';
-import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HeardOrder, OrderStockSync } from '../../application/order-stock-sync.service';
-import { INVENTORY_METRICS } from '../../domain/constants';
+import type { OrderStockSync } from '../../application/order-stock-sync.service';
+import type { StockedOrder } from '../../domain/ports/order-stock.port';
 import { OrderEventsConsumer } from '../../infrastructure/order-events.consumer';
 import { StockEventSignals } from '../../infrastructure/stock-event.signals';
 
@@ -39,12 +38,11 @@ const deliveryOf = (topic: Topic, payload: OutboxDelivery['payload'] = PAYLOADS[
   attempt: 1,
 });
 
-const counted: [string, number, Attributes][] = [];
 const lines: string[] = [];
 
-function consumerOver(sync: (order: HeardOrder) => Promise<void> = () => Promise.resolve()) {
+function consumerOver(sync: (order: StockedOrder) => Promise<void> = () => Promise.resolve()) {
   const register = vi.fn();
-  const service = { sync: (_scope: unknown, order: HeardOrder) => sync(order) };
+  const service = { sync: (_scope: unknown, order: StockedOrder) => sync(order) };
   const consumer = new OrderEventsConsumer(
     { register } as unknown as OutboxConsumerRegistry,
     service as unknown as OrderStockSync,
@@ -54,12 +52,7 @@ function consumerOver(sync: (order: HeardOrder) => Promise<void> = () => Promise
 }
 
 beforeEach(() => {
-  counted.length = 0;
   lines.length = 0;
-  const createCounter = (name: string) => ({
-    add: (value: number, on: Attributes) => counted.push([name, value, on]),
-  });
-  vi.spyOn(metrics, 'getMeter').mockReturnValue({ createCounter } as unknown as Meter);
   vi.spyOn(Logger, 'error').mockImplementation((line) => lines.push(line));
 });
 afterEach(() => {
@@ -67,22 +60,18 @@ afterEach(() => {
 });
 
 describe('hearing what became of an order', () => {
-  it('listens on the order-effects queue, and starts each failure count at zero', () => {
+  it('listens on the order-effects queue', () => {
     const { consumer, register } = consumerOver();
 
     consumer.onModuleInit();
-    new StockEventSignals().onApplicationBootstrap();
 
     expect(register).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'inventory-orders', topics: TOPICS, queue: 'order-effects' }),
     );
-    expect(counted).toEqual(
-      [...TOPICS, 'return.processed'].map((topic) => [INVENTORY_METRICS.stockEventsFailed, 0, { topic }]),
-    );
   });
 
   it.each(TOPICS)('follows the order of %s', async (topic) => {
-    const heard: HeardOrder[] = [];
+    const heard: StockedOrder[] = [];
     const { consumer } = consumerOver((order) => {
       heard.push(order);
       return Promise.resolve();
@@ -90,26 +79,25 @@ describe('hearing what became of an order', () => {
 
     await consumer.handle(deliveryOf(topic), scope);
 
-    expect(heard).toEqual([{ codOrderId: '900', storeId: '5', at: new Date(AT) }]);
-    expect([counted, lines]).toEqual([[], []]);
+    expect(heard).toEqual([{ codOrderId: '900', storeId: '5' }]);
+    expect(lines).toEqual([]);
   });
 
-  it.each(TOPICS)('parks a malformed %s and counts it', async (topic) => {
+  it.each(TOPICS)('parks a malformed %s and logs it', async (topic) => {
     const { consumer } = consumerOver();
 
     const handling = consumer.handle(deliveryOf(topic, { ...PAYLOADS[topic], storeId: 'x' }), scope);
 
     await expect(handling).rejects.toMatchObject({ name: 'OutboxParkError' });
-    expect(counted).toEqual([[INVENTORY_METRICS.stockEventsFailed, 1, { topic }]]);
+    expect(lines).toHaveLength(1);
   });
 
-  it('counts and logs a failure by ids and class only, and hands it back for a retry', async () => {
+  it('logs a failure by ids and class only, and hands it back for a retry', async () => {
     const failure = new Error('buyer 0550 has no stock');
     const { consumer } = consumerOver(() => Promise.reject(failure));
 
     await expect(consumer.handle(deliveryOf('order.dispatched'), scope)).rejects.toBe(failure);
 
-    expect(counted).toEqual([[INVENTORY_METRICS.stockEventsFailed, 1, { topic: 'order.dispatched' }]]);
     expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([
       {
         event: 'inventory.sync_failed',
@@ -120,15 +108,5 @@ describe('hearing what became of an order', () => {
         failure: 'Error (unexpected)',
       },
     ]);
-  });
-
-  it('never lets a failing meter hide the failure', async () => {
-    vi.spyOn(metrics, 'getMeter').mockImplementation(() => {
-      throw new Error('meter');
-    });
-    const failure = new Error('the real one');
-    const { consumer } = consumerOver(() => Promise.reject(failure));
-
-    await expect(consumer.handle(deliveryOf('order.canceled'), scope)).rejects.toBe(failure);
   });
 });

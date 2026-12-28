@@ -10,7 +10,6 @@ export const FIRST_COUNT_NOTE = 'Initial inventory creation (batch)';
 export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
-  stockEventsFailed: 'stock_events_failed_total',
 } as const;
 
 export const STOCK_EVENT_TOPICS = [

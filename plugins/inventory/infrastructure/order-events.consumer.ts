@@ -12,26 +12,24 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { type HeardOrder, OrderStockSync } from '../application/order-stock-sync.service';
+import { OrderStockSync } from '../application/order-stock-sync.service';
 import { STOCK_EVENT_TOPICS } from '../domain/constants';
+import type { StockedOrder } from '../domain/ports/order-stock.port';
 import { StockEventSignals } from './stock-event.signals';
 
 export const INVENTORY_ORDERS_CONSUMER = 'inventory-orders';
 const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 
 function factsOf({ topic, payload }: OutboxDelivery) {
-  if (topic === 'order.dispatched') {
-    const { data } = orderDispatchedPayloadSchema.safeParse(payload);
-    return data && { ...data, at: data.dispatchedAt };
-  }
+  if (topic === 'order.dispatched') return orderDispatchedPayloadSchema.safeParse(payload).data;
   if (topic === 'order.canceled') return orderStatusChangedPayloadSchema.safeParse(payload).data;
   return orderFulfilmentChangedPayloadSchema.safeParse(payload).data;
 }
 
-function heardOrderOf(delivery: OutboxDelivery): HeardOrder {
+function heardOrderOf(delivery: OutboxDelivery): StockedOrder {
   const facts = factsOf(delivery);
   if (facts === undefined) throw new OutboxParkError(`the ${delivery.topic} delivery is malformed`);
-  return { codOrderId: facts.codOrderId, storeId: facts.storeId, at: new Date(facts.at) };
+  return { codOrderId: facts.codOrderId, storeId: facts.storeId };
 }
 
 @Injectable()

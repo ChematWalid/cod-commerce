@@ -2184,6 +2184,32 @@ tests:
               summary: Opening returns keeps failing
               description: 'Goods coming back are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
 
+  - name: StockEventsFailing notifies at the first delivery given up, never at a retry
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="inventory-returns", result="retry"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
+        values: '0+1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StockEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: StockEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: inventory-orders
+            exp_annotations:
+              summary: Stock did not follow an order
+              description: 'The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".'
+      - eval_time: 90m
+        alertname: StockEventsFailing
+        exp_alerts: []
+
   - name: ParcelLabelsFailing notifies when a job runs out of tries
     interval: 1m
     input_series:

@@ -772,6 +772,13 @@ groups:
         annotations:
           summary: Opening returns keeps failing
           description: Goods coming back are not recorded. See docs/ops/runbook.md "Returns and exchanges".
+      - alert: StockEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer=~"inventory-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Stock did not follow an order
+          description: The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".
       - alert: ParcelLabelsFailing
         expr: sum(increase(parcel_labels_total{outcome="failed"}[30m])) > 2
         for: 5m
