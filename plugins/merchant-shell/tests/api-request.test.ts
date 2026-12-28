@@ -47,6 +47,13 @@ describe('a dashboard REST request', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('sends a delete and reads an empty answer as nothing', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(sendApiRequest(transport, '/things/1', { method: 'DELETE' })).resolves.toBeUndefined();
+  });
+
   it('turns a refusal into the caller’s error, with its code', async () => {
     answer(409, '{"code":"taken"}');
 

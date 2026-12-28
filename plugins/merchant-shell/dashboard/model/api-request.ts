@@ -1,7 +1,8 @@
 const WRITE_TIMEOUT_MS = 30_000;
+const NO_CONTENT = 204;
 
 export interface ApiRequestOptions {
-  readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   readonly params?: Readonly<Record<string, string>>;
   readonly body?: object;
 }
@@ -39,5 +40,5 @@ export async function sendApiRequest<T>(
     signal: method === 'GET' ? null : AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
   if (!response.ok) throw toError(response.status, await codeOf(response));
-  return (await response.json()) as T;
+  return (response.status === NO_CONTENT ? undefined : await response.json()) as T;
 }
