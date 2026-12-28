@@ -133,10 +133,14 @@ describe('sold out follows stock', { timeout: TEST_TIMEOUT_MS }, () => {
     const { productId, variantId, itemId } = await countedProduct('Last unit gone', 1);
     await sale.ordersOf(productId, 'stop');
 
-    const refused = await buyers.submitAround(kit.storeOf(kit.a()), variantId, () =>
-      stock.adjust(itemId, { delta: -1, reason: 'theft_or_loss' }),
-    );
+    const seen: unknown[] = [];
 
+    const refused = await buyers.submitAround(kit.storeOf(kit.a()), variantId, async () => {
+      const lost = await stock.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
+      seen.push(lost.status, await buyers.stockOf(variantId));
+    });
+
+    expect(seen).toEqual([200, { onHand: 0, allocated: 0 }]);
     expect(refused.status).toBe(409);
     expect(quoteOf(refused)).toMatchObject(refusedQuote(variantId));
   });
