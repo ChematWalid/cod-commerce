@@ -1,4 +1,4 @@
-import { InventoryPlugin } from '@cod/plugin-inventory';
+import { InventoryPlugin, STORE_FIRST_LOCATION_SQL } from '@cod/plugin-inventory';
 import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { StockLocations1799600000000 } from '../../src/migrations/1799600000000-stock-locations';
@@ -8,6 +8,7 @@ type EntityClass = abstract new (...args: never[]) => object;
 const TABLES = ['inventory_location', 'inventory_elsewhere'];
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];
+const undone: string[] = [];
 
 const tableOf = (target: unknown): string | undefined => {
   const registered = Reflect.getMetadata('entities', InventoryPlugin) as EntityClass[];
@@ -16,8 +17,10 @@ const tableOf = (target: unknown): string | undefined => {
 };
 
 beforeAll(async () => {
-  const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
-  await new StockLocations1799600000000().up(runner);
+  const runnerInto = (list: string[]) =>
+    ({ query: (sql: string) => Promise.resolve(list.push(sql)) }) as unknown as QueryRunner;
+  await new StockLocations1799600000000().up(runnerInto(statements));
+  await new StockLocations1799600000000().down(runnerInto(undone));
 });
 
 describe('the stock locations migration', () => {
@@ -48,10 +51,17 @@ describe('the stock locations migration', () => {
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 
-  it('gives the stores their location once no other store can be added', () => {
-    const [lock, seed] = statements.slice(-2);
+  it('makes the trigger the plugin exports before it gives the stores there are their location', () => {
+    expect(statements.slice(-3, -1)).toEqual([...STORE_FIRST_LOCATION_SQL]);
+    expect(statements.at(-1)).toMatch(/^INSERT INTO "inventory_location"[^;]+FROM "store"$/);
+  });
 
-    expect(lock).toContain('LOCK TABLE "store"');
-    expect(seed).toContain('INSERT INTO "inventory_location"');
+  it('takes the trigger off the stores before the tables it writes to', () => {
+    expect(undone).toEqual([
+      'DROP TRIGGER "store_first_location" ON "store"',
+      'DROP FUNCTION store_first_location()',
+      'DROP TABLE "inventory_elsewhere"',
+      'DROP TABLE "inventory_location"',
+    ]);
   });
 });

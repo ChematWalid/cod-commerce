@@ -12,7 +12,7 @@ describe('the units of each location', () => {
   let depot: string;
   beforeEach(async () => {
     world = new LocationWorld();
-    rest = await world.opened();
+    rest = world.opened();
     depot = await world.admin.create(CALLER, DEPOT);
     world.onHand.set(VARIANT, 10);
   });
@@ -71,7 +71,7 @@ describe('the units of each location', () => {
 describe('the default location', () => {
   it('follows its flag when it is renamed and another takes its name', async () => {
     const world = new LocationWorld();
-    const first = await world.opened();
+    const first = world.opened();
     await world.admin.change(CALLER, first, { name: 'المخزن' });
     await world.admin.create(CALLER, { ...DEPOT, name: 'My store' });
     world.calls.length = 0;

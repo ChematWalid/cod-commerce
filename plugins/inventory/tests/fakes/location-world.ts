@@ -3,7 +3,6 @@ import { LocationAdminService } from '../../application/locations/location-admin
 import { LocationBook } from '../../application/locations/location-book.service';
 import type { StockLocation } from '../../domain/locations/stock-location';
 import type { LocationActivity, LocationPorts } from '../../domain/ports/locations.port';
-import { CALLER } from './stock-world';
 
 export const DEPOT: LocationDetails = {
   name: 'Depot',
@@ -24,15 +23,10 @@ export class LocationWorld {
   readonly admin = new LocationAdminService(this.ports, () => NOW);
   readonly book = new LocationBook(this.ports);
 
-  async opened(): Promise<string> {
-    await this.admin.openFirst(CALLER, 'My store');
-    return this.idOf(({ holdsRest }) => holdsRest);
-  }
-
-  idOf(matches: (location: StockLocation) => boolean): string {
-    const [found, ...others] = [...this.locations.values()].filter(matches);
-    if (found === undefined || others.length > 0) throw new Error('not exactly one location matches');
-    return found.id;
+  opened(): string {
+    const first = { ...DEPOT, id: '5', name: 'My store', wilayaCode: null, isOpen: true, closedAt: null };
+    this.locations.set(first.id, { ...first, holdsRest: true, isDefault: true });
+    return first.id;
   }
 
   private changeLocation(id: string, change: Partial<StockLocation>): void {

@@ -4,11 +4,13 @@ export class StockLocations1799600000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await this.createLocations(queryRunner);
     await this.createElsewhere(queryRunner);
-    await this.blockNewStoresUntilCommit(queryRunner);
+    await this.giveNewStoresTheirFirstLocation(queryRunner);
     await this.giveEveryStoreItsFirstLocation(queryRunner);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TRIGGER "store_first_location" ON "store"`);
+    await queryRunner.query(`DROP FUNCTION store_first_location()`);
     await queryRunner.query(`DROP TABLE "inventory_elsewhere"`);
     await queryRunner.query(`DROP TABLE "inventory_location"`);
   }
@@ -30,8 +32,16 @@ export class StockLocations1799600000000 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "inventory_elsewhere" ADD CONSTRAINT "FK_2675e96e40f946122feb7c5629c" FOREIGN KEY ("businessId", "storeId", "locationId", "holdsRest", "isOpen") REFERENCES "inventory_location"("businessId","storeId","id","holdsRest","isOpen") ON DELETE NO ACTION ON UPDATE NO ACTION`);
   }
 
-  private async blockNewStoresUntilCommit(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`LOCK TABLE "store" IN SHARE ROW EXCLUSIVE MODE`);
+  private async giveNewStoresTheirFirstLocation(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`CREATE FUNCTION store_first_location() RETURNS trigger LANGUAGE plpgsql AS $$
+  BEGIN
+    INSERT INTO "inventory_location" ("businessId", "storeId", "id", "name", "kind", "holdsRest", "isDefault", "shipsFromHere", "isOpen")
+    VALUES (NEW."businessId", NEW."id", NEW."id", NEW."name", 'warehouse', true, true, true, true);
+    RETURN NULL;
+  END;
+  $$`);
+    await queryRunner.query(`CREATE TRIGGER "store_first_location" AFTER INSERT ON "store"
+    FOR EACH ROW EXECUTE FUNCTION store_first_location()`);
   }
 
   private async giveEveryStoreItsFirstLocation(queryRunner: QueryRunner): Promise<void> {

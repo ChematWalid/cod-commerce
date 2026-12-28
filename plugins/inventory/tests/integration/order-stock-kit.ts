@@ -19,7 +19,13 @@ import type { orderEditKit } from '../../../order-ops/tests/integration/order-ed
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { trackingActionsKit } from '../../../tracking/tests/integration/parcel-actions-kit';
 import { STOCK_EVENT_TOPICS } from '../../domain/constants';
-import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin, InventoryTotalsReader, OrderCostsReader } from '../../index';
+import {
+  INVENTORY_MOVEMENT_SCHEMA,
+  InventoryPlugin,
+  InventoryTotalsReader,
+  OrderCostsReader,
+  STORE_FIRST_LOCATION_SQL,
+} from '../../index';
 import { INVENTORY_ORDERS_CONSUMER, OrderEventsConsumer } from '../../infrastructure/order-events.consumer';
 import { stockApiKit } from './stock-api-kit';
 import { stockKit } from './stock-kit';
@@ -31,6 +37,7 @@ export const orderStockSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
     after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA],
+    statementsBeforeStores: STORE_FIRST_LOCATION_SQL,
   });
 
 export function orderStockKit(

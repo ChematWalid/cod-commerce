@@ -1,5 +1,10 @@
 # P6 decisions
 
+## P6.S2
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D6221 | The database makes a store's first location: an `AFTER INSERT` trigger on `store`, made by the migration of the tables before its backfill. No code makes it. Integration databases, built by `synchronize`, run the same statements (`STORE_FIRST_LOCATION_SQL`, held equal to the migration by a unit test). It is the first trigger here that writes a row, and it crosses from tenancy's table into inventory's. | An old server that opens a store after the migration, during a deploy or after a rollback, left it without a location for good, and no route could mend that. A lifecycle hook runs only in servers that know it. `CREATE TRIGGER` also locks `store`, so no store slips between it and the backfill. | A change to `inventory_location` must keep the trigger's insert valid, or no store can be opened; the e2e test that inserts a raw store shows it. |
+
 ## P6.S5
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|

@@ -12,6 +12,7 @@ import { E2E_PORTS } from './support/ports';
 const SUITE = 'p6-stock-locations-migration';
 const PASSWORD = 'synthetic-p6-stock-locations-password';
 const BOOT_TIMEOUT_MS = 300_000;
+const RAW_STORE_ID = '7600000001';
 
 describe('the stock locations migration on stores that exist already', () => {
   const config = buildE2eConfig({}, { suite: SUITE, port: E2E_PORTS.p6StockLocationsMigration });
@@ -56,5 +57,21 @@ describe('the stock locations migration on stores that exist already', () => {
       ...{ shipsFromHere: true, isOpen: true, closedAt: null },
     });
     expect(await firstLocations()).toEqual(madeWithTheStores);
+  });
+
+  it('gives a store written by a server that knows no locations exactly one, the default that holds the rest', async () => {
+    await sqlOf(server.app)(
+      `INSERT INTO "store" ("id", "businessId", "storeId", "channelId", "sellerId", "name", "language", "subdomain",
+         "status", "createdAt", "updatedAt")
+       VALUES ($1, $2, $1, 900001, 1, 'Synthetic', 'ar', 'p6-raw-store', 'active', now(), now())`,
+      [RAW_STORE_ID, businesses[0]?.businessId],
+    );
+
+    expect((await firstLocations()).filter(({ storeId }) => storeId === RAW_STORE_ID)).toEqual([
+      {
+        ...{ businessId: businesses[0]?.businessId, storeId: RAW_STORE_ID, isNamedAfterItsStore: true },
+        ...{ kind: 'warehouse', holdsRest: true, isDefault: true, shipsFromHere: true, isOpen: true, closedAt: null },
+      },
+    ]);
   });
 });

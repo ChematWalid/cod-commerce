@@ -9,7 +9,7 @@ import { type dispatchKit, dispatchSuite } from '../../../carriers/tests/integra
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { MovementRecorder } from '../../application/movement-recorder.service';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin } from '../../index';
+import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin, STORE_FIRST_LOCATION_SQL } from '../../index';
 import { InventoryItemEntity } from '../../infrastructure/inventory-item.entity';
 import { InventoryMovementEntity } from '../../infrastructure/inventory-movement.entity';
 
@@ -17,6 +17,7 @@ export const stockSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
     after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA],
+    statementsBeforeStores: STORE_FIRST_LOCATION_SQL,
   });
 
 export function stockKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {

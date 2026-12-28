@@ -5,7 +5,6 @@ import {
   assertMayBeDefault,
   assertMayClose,
   assertMayStopShipping,
-  firstLocation,
   type StockLocation,
 } from '../../domain/locations/stock-location';
 import type { LocationPorts, StoreScope } from '../../domain/ports/locations.port';
@@ -24,10 +23,6 @@ export class LocationAdminService {
 
   ofStore(store: StoreScope): Promise<readonly StockLocation[]> {
     return this.ports.locations.ofStore(store);
-  }
-
-  async openFirst(store: StoreScope, storeName: string): Promise<void> {
-    await this.ports.locations.insert(store, firstLocation(storeName));
   }
 
   async create(caller: StockCaller, details: LocationDetails): Promise<string> {

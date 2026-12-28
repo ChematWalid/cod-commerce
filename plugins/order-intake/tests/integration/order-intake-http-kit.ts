@@ -81,6 +81,7 @@ export interface IntakeSuiteOptions {
   readonly challenge?: IntakeChallengeOptions;
   /** Partitioned tables the extra plugins need, such as rbac's activity log. */
   readonly partitionedSchemas?: readonly PartitionedTableSchema[];
+  readonly statementsBeforeStores?: readonly string[];
   /** The header a test names its client address with; empty (the default) means the socket's address. */
   readonly clientIpHeader?: string;
 }
@@ -125,6 +126,7 @@ export function intakeSuite(snowflakeWorkerId: number, appEnv: string, options: 
     await environment.server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
     suite.app = environment.server.app;
     await suite.app.get(GeoSeedService).converge();
+    for (const statement of options.statementsBeforeStores ?? []) await sqlOf(suite.app)(statement);
     suite.fixtures = await createTwoBusinesses(environment.adminClient);
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
     await suite.app.get(DeliveryDefaultsConvergeService).convergeAll(asDeliveryContext(ctx));

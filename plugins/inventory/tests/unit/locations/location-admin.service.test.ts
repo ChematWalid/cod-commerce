@@ -16,29 +16,13 @@ describe('the locations of a store', () => {
   let depot: string;
   beforeEach(async () => {
     world = new LocationWorld();
-    first = await world.opened();
+    first = world.opened();
     depot = await world.admin.create(CALLER, DEPOT);
     world.activities.length = 0;
     world.calls.length = 0;
   });
   const defaults = () => [...world.locations.values()].filter(({ isDefault }) => isDefault).map(({ id }) => id);
   const told = () => world.activities.map(({ action, locationId }) => [action, locationId]);
-
-  it('start with one that is open, ships, is the default and holds the rest', async () => {
-    const fresh = new LocationWorld();
-    await fresh.opened();
-
-    expect([...fresh.locations.values()]).toEqual([
-      expect.objectContaining({
-        name: 'My store',
-        isOpen: true,
-        shipsFromHere: true,
-        isDefault: true,
-        holdsRest: true,
-      }),
-    ]);
-    expect(fresh.activities).toEqual([]);
-  });
 
   it('gain one that is neither the default nor holds the rest, with an activity entry', async () => {
     const id = await world.admin.create(CALLER, { ...DEPOT, name: 'Shop' });

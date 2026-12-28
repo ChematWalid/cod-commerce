@@ -24,12 +24,6 @@ export const addedLocation = (details: LocationDetails): NewLocation => ({
   closedAt: null,
 });
 
-export const firstLocation = (name: string): NewLocation => ({
-  ...addedLocation({ name, kind: 'warehouse', wilayaCode: null, address: null, shipsFromHere: true }),
-  holdsRest: true,
-  isDefault: true,
-});
-
 export function assertMayBeDefault({ isOpen, shipsFromHere }: StockLocation): void {
   if (!isOpen || !shipsFromHere) throw new LocationCannotBeDefaultError();
 }
