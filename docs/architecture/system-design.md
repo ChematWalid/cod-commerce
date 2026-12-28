@@ -211,7 +211,7 @@ sequenceDiagram
   Q->>Q: relay fans out to order-effects, capi, analytics, integrations
 ```
 
-Degraded mode (Launch, single PG node): if the `BEGIN` fails because Postgres is unreachable, and the flag `intake.spool.enabled` is on, the API writes the already-verified submit (quote token, form, signals) to the Valkey stream `{env}:intake:spool` (noeviction, capped at 50 k entries) and answers `202` "received, confirmation follows". A worker replays the spool through the same intake service once `/readyz` is green; the unique `cod_order.quote_hash` makes replays idempotent. This turns a PG outage into delayed orders instead of lost ad-driven orders. If Valkey is also down, the API answers `503` and the form keeps the data for a client retry.
+Degraded mode (Launch, single PG node): if the `BEGIN` fails because Postgres is unreachable, and the flag `intake.spool.enabled` is on, the API writes the already-verified submit (quote token, form, signals) to the Valkey stream `{env}:intake:spool` (noeviction, capped at 30 k entries) and answers `202` "received, confirmation follows". A worker replays the spool through the same intake service once `/readyz` is green; the unique `cod_order.quote_hash` makes replays idempotent. This turns a PG outage into delayed orders instead of lost ad-driven orders. If Valkey is also down, the API answers `503` and the form keeps the data for a client retry.
 
 ### 2.3 Carrier webhook ingestion
 
@@ -437,7 +437,7 @@ Scaling is **manual from alerts** at every tier: provision a VM (runbook/Ansible
 | Vendure sessions + CacheService | `vendure:*` | session / cache TTL | single | `valkey-cache` (allkeys-lru) |
 | Next cache handler | `next:{deploymentId}:*`, tag manifest; gzip entries; **remote writes skipped while `{env}:cache:writes-off` is set** (a worker task sets it when `used_memory` > 60 % at Launch, so the cache can never push the noeviction instance into OOM and fail BullMQ writes) | ≤ 6 h at Launch, ≤ 24 h at Growth | single | `valkey-cache` |
 | Visitor buffer | `{env}:visitors` stream (`XADD MAXLEN ~200000`), drained every 30 s by `visitor-flush` into `visitor_event` with multi-row inserts | until drained | single | `valkey-cache` (loss of ≤ 30 s of visitor events is accepted) |
-| Intake spool (degraded mode) | `{env}:intake:spool` stream, capped 50 k | until replayed | single | `valkey-queue` |
+| Intake spool (degraded mode) | `{env}:intake:spool` stream, capped 30 k | until replayed | single | `valkey-queue` |
 | Pricing snapshot | `pricing:s:{storeId}:v{n}` | 24 h + version bump | single | `valkey-cache` |
 | Host map | `host:{APP_ENV}:{host}`, invalidated on `host-invalidate:{APP_ENV}` (D309) | 24 h backstop + explicit invalidation | single | `valkey-cache` |
 | Rate limits | `rl:{scope}:{key}` | window | single | `valkey-cache` |
@@ -663,7 +663,7 @@ Alerting is multi-window burn rate (fast: 14× over 1 h; slow: 6× over 6 h).
 | Cloudflare (DNS, CDN, WAF, TLS, custom hostnames, R2) | single vendor | all storefronts, dashboard and webhooks down; assets unavailable | **accepted risk**. DNS-only runbook (ADR 0012): subdomains back in ~30 min with a Let's Encrypt wildcard on the LB; custom domains and R2-served assets stay down until Cloudflare returns |
 | Origin LB | kamal-proxy on the single VPS (Launch) | origin unreachable; edge serves cached HTML (stale up to 10 min via SWR), intake fails | accepted at Launch; LB pair at Growth |
 | VPS | **single VPS** at the minimum target (all roles and the data tier) | full origin outage until rebuilt and restored from the second provider | **accepted risk** at the minimum (ADR 0011); runbook rebuild + pgBackRest restore; a second app VPS and the PG standby from Growth |
-| PostgreSQL | **single node, no standby** | dashboard, intake, webhooks, jobs stop; RTO ≤ 2 h (pgBackRest restore to a new VM) | **accepted risk** (ADR 0011); intake spool keeps accepting orders for up to ~50 k submits; async standby (rehearsed manual promotion) at Growth or on "> 50 paying stores or any PG incident" |
+| PostgreSQL | **single node, no standby** | dashboard, intake, webhooks, jobs stop; RTO ≤ 2 h (pgBackRest restore to a new VM) | **accepted risk** (ADR 0011); intake spool keeps accepting orders for up to ~30 k submits; async standby (rehearsed manual promotion) at Growth or on "> 50 paying stores or any PG incident" |
 | Valkey | single node (persistence/standby options [BK]) | queues stall, caches cold, rate limits fail open, live visitors lost; intake still works (sessions and pricing snapshot fall back to PG with higher latency) | **accepted risk**; durable job rows + reconciler (above); Valkey on its own VM at Growth (ADR 0011) |
 | Workers / scheduler | worker on both nodes; scheduler lock in PG | if both die: no side effects, polling, sweeps; intake unaffected | catch-up tasks, "Scheduler stalled" page, outbox and job rows are durable |
 | Outbox relay | afterCommit in api + 1-min sweeper on workers | delayed side effects only | sweeper; outbox lag alert |

@@ -18,6 +18,7 @@ import {
   publicOrderDraftSchema,
   TURNSTILE_TOKEN_MAX,
   USER_AGENT_MAX_LENGTH,
+  WIDEST_ORDER_BYTES,
 } from '@cod/shared';
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,7 +26,6 @@ import { RELAY_BODY_LIMIT_BYTES } from '../../src/store-api/constants';
 import { handleStoreApiPost, type StoreApiDeps } from '../../src/store-api/handle-store-api';
 import type { NormalizedHost } from '../../src/tenancy/host';
 
-const WIDEST_ORDER_BYTES = 53_588;
 const HOST = 'a.localhost';
 const THREE_BYTES = '\u20ac';
 const FOUR_BYTES = '\u{1f9e6}';
