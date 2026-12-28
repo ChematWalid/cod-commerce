@@ -41,6 +41,14 @@ export class GoodsBackEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   writtenOffQty!: number;
 
+  @ManyToOne('return_record', { onDelete: 'CASCADE', nullable: false })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'returnId', referencedColumnName: 'id' },
+  ])
+  returnRecord?: unknown;
+
   @ManyToOne(() => GoodsOutEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

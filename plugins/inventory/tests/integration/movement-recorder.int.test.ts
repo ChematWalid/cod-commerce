@@ -1,3 +1,4 @@
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import { RequestTenantScope, type TenantEntity, TenantRepositoryFactory, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
@@ -14,7 +15,10 @@ import { InventoryEventKeyEntity } from '../../infrastructure/inventory-event-ke
 import { InventoryItemEntity } from '../../infrastructure/inventory-item.entity';
 import { InventoryMovementEntity } from '../../infrastructure/inventory-movement.entity';
 
-const suite = dispatchSuite(1014, { after: [InventoryPlugin], partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA] });
+const suite = dispatchSuite(1014, {
+  after: [ReturnsPlugin, InventoryPlugin],
+  partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA],
+});
 const kit = dispatchKit(suite);
 
 describe('the stock journal and its tables', { timeout: TEST_TIMEOUT_MS }, () => {
@@ -136,7 +140,18 @@ describe('the stock journal and its tables', { timeout: TEST_TIMEOUT_MS }, () =>
     expect([await stateOf(a()), await stateOf(b())]).toEqual(before);
   });
 
+  const aReturnOf = async (business: BusinessFixture, codOrderId: string): Promise<string> => {
+    const id = newId();
+    await kit.api().sql(
+      `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", kind, state, "openedAt", "createdAt")
+       VALUES ($1, $2, $3, $4, 'after-delivery', 'open', now(), now())`,
+      [id, business.businessId, storeOf(business).id, codOrderId],
+    );
+    return id;
+  };
+
   describe('its constraints', () => {
+    const foreignKeyRefusal = { driverError: { code: '23503' } };
     const goodsOutOf = async (business: BusinessFixture, variantId = kit.variantId(storeOf(business))) => {
       const { codOrderId } = await kit.confirmed(storeOf(business));
       return { id: newId(), storeId: storeOf(business).id, codOrderId, variantId, countedSinceMovementId: '0' };
@@ -148,10 +163,31 @@ describe('the stock journal and its tables', { timeout: TEST_TIMEOUT_MS }, () =>
       const foreignOrder = { ...(await goodsOutOf(b())), storeId: storeOf(a()).id, variantId: kit.variantId() };
 
       for (const row of [foreignVariant, foreignOrder]) {
-        await expect(rowsOf(GoodsOutEntity).insert(scopeOfA, row)).rejects.toMatchObject({
-          driverError: { code: '23503' },
-        });
+        await expect(rowsOf(GoodsOutEntity).insert(scopeOfA, row)).rejects.toMatchObject(foreignKeyRefusal);
       }
+    });
+
+    it("refuse goods out with another business's parcel or carrier account", async () => {
+      const scopeOfB = await kit.api().scopeOf(b());
+      const accountId = await kit.account('finds');
+      const parcelId = await kit.parcel(await kit.confirmed(), accountId);
+
+      for (const link of [{ parcelId }, { carrierAccountId: accountId }]) {
+        const row = { ...(await goodsOutOf(b())), ...link };
+        await expect(rowsOf(GoodsOutEntity).insert(scopeOfB, row)).rejects.toMatchObject(foreignKeyRefusal);
+      }
+    });
+
+    it("refuse goods back on another business's return", async () => {
+      const scopeOfB = await kit.api().scopeOf(b());
+      const out = await goodsOutOf(b());
+      await rowsOf(GoodsOutEntity).insert(scopeOfB, out);
+      const returnId = await aReturnOf(a(), (await kit.confirmed()).codOrderId);
+      const { storeId, codOrderId, variantId } = out;
+
+      const row = { id: newId(), storeId, codOrderId, variantId, returnId };
+
+      await expect(rowsOf(GoodsBackEntity).insert(scopeOfB, row)).rejects.toMatchObject(foreignKeyRefusal);
     });
 
     it('take an event once per business', async () => {
@@ -184,7 +220,11 @@ describe('the stock journal and its tables', { timeout: TEST_TIMEOUT_MS }, () =>
       const { codOrderId } = await kit.confirmed();
       const line = { storeId, codOrderId, variantId: kit.variantId() };
       await rowsOf(GoodsOutEntity).insert(scope, { ...line, id: newId(), countedSinceMovementId: '0' });
-      await rowsOf(GoodsBackEntity).insert(scope, { ...line, id: newId(), returnId: newId() });
+      await rowsOf(GoodsBackEntity).insert(scope, {
+        ...line,
+        id: newId(),
+        returnId: await aReturnOf(a(), codOrderId),
+      });
       await rowsOf(InventoryEventKeyEntity).insert(scope, {
         id: newId(),
         storeId,

@@ -52,6 +52,21 @@ export class GoodsOutEntity extends TenantEntity {
   ])
   order?: unknown;
 
+  @ManyToOne('parcel', { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'parcelId', referencedColumnName: 'id' },
+  ])
+  parcel?: unknown;
+
+  @ManyToOne('carrier_account', { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'carrierAccountId', referencedColumnName: 'id' },
+  ])
+  carrierAccount?: unknown;
+
   @ManyToOne(() => InventoryItemEntity, { nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

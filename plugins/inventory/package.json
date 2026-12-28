@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@cod/config": "workspace:*",
+    "@cod/plugin-returns": "workspace:*",
     "@cod/testing": "workspace:*",
     "@types/node": "24.19.2",
     "@vendure/testing": "3.8.1",

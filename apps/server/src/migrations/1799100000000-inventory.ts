@@ -54,6 +54,9 @@ export class Inventory1799100000000 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "goods_out" ADD CONSTRAINT "FK_223d409f62819c2568fc9f26181" FOREIGN KEY ("businessId", "storeId", "codOrderId") REFERENCES "cod_order"("businessId","storeId","id") ON DELETE CASCADE ON UPDATE NO ACTION`);
     await queryRunner.query(`ALTER TABLE "goods_out" ADD CONSTRAINT "FK_9c576d571c8d7cbe257b40b30f9" FOREIGN KEY ("businessId", "storeId", "variantId") REFERENCES "inventory_item"("businessId","storeId","variantId") ON DELETE NO ACTION ON UPDATE NO ACTION`);
     await queryRunner.query(`ALTER TABLE "goods_back" ADD CONSTRAINT "FK_0535012f8cafd709d954b5288a2" FOREIGN KEY ("businessId", "storeId", "codOrderId", "variantId") REFERENCES "goods_out"("businessId","storeId","codOrderId","variantId") ON DELETE CASCADE ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "goods_out" ADD CONSTRAINT "FK_3eb2a19037174c28f7bc3136626" FOREIGN KEY ("businessId", "storeId", "parcelId") REFERENCES "parcel"("businessId","storeId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "goods_out" ADD CONSTRAINT "FK_0d2358004d00bbbb481e0a4cb0a" FOREIGN KEY ("businessId", "carrierAccountId") REFERENCES "carrier_account"("businessId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(`ALTER TABLE "goods_back" ADD CONSTRAINT "FK_fd683c9b395ed1ab795e6a4dee9" FOREIGN KEY ("businessId", "storeId", "returnId") REFERENCES "return_record"("businessId","storeId","id") ON DELETE CASCADE ON UPDATE NO ACTION`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
