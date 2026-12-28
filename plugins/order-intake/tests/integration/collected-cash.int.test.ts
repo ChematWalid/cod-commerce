@@ -26,6 +26,11 @@ const STATUS_SINCE = new Date('2026-12-21T10:00:00.000Z');
 const NEVER = { deliveredAt: null, returnedAt: null, lostAt: null } as const;
 const PLAIN = { exchangeCredit: null, acceptedTotal: null, returnedCash: null } as const;
 const DELIVERY = 500;
+const DISCOUNT = 300;
+const FIRST_LINE = 700;
+const NOT_ITS_OWN = 9_999;
+const [BUSINESS, OTHER_BUSINESS] = [1, 9];
+const [STORE, OTHER_STORE] = [2, 8];
 
 interface Row extends CollectedCashFacts {
   readonly keptGoods: number;
@@ -57,18 +62,23 @@ const timeSql = (at: Date | null): string => (at === null ? 'NULL::timestamptz' 
 
 const literalOf = (row: Row, index: number): string =>
   `(${[
-    ...[`${String(index)}::bigint`, '1::bigint', '2::bigint', `'${row.status}'::text`],
+    ...[`${String(index)}::bigint`, `${String(BUSINESS)}::bigint`, `${String(STORE)}::bigint`, `'${row.status}'::text`],
     ...[row.deliveredAt, row.returnedAt, row.lostAt, STATUS_SINCE].map(timeSql),
     ...[row.total, row.exchangeCredit, row.acceptedTotal, row.returnedCash, row.keptGoods].map(amountSql),
-    amountSql(0),
+    amountSql(DISCOUNT),
   ].join(', ')})`;
 
 const literalRowsSql = (rows: readonly Row[]): string =>
   `WITH o ("id", "businessId", "storeId", "status", "deliveredAt", "returnedAt", "lostAt", "statusSince", "total",
       "exchangeCredit", "acceptedTotal", "returnedCash", "keptGoods", "discountTotal")
       AS (VALUES ${rows.map(literalOf).join(', ')}),
-    "cod_order_item" AS (SELECT "id" AS "codOrderId", "businessId", "storeId",
-      "total" - ${String(DELIVERY)} AS "totalPrice" FROM o)`;
+    "cod_order_item" AS (
+      SELECT o."id" AS "codOrderId", line.* FROM o CROSS JOIN LATERAL (VALUES
+        (o."businessId", o."storeId", ${String(FIRST_LINE)}),
+        (o."businessId", o."storeId", o."total" + o."discountTotal" - ${String(DELIVERY + FIRST_LINE)}),
+        (${String(OTHER_BUSINESS)}::bigint, o."storeId", ${String(NOT_ITS_OWN)}),
+        (o."businessId", ${String(OTHER_STORE)}::bigint, ${String(NOT_ITS_OWN)})
+      ) line ("businessId", "storeId", "totalPrice"))`;
 
 const splitOf = (row: Row) =>
   reachedBuyer(row)
@@ -90,8 +100,7 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
     await server.destroy();
   });
 
-  /** What SQL makes of `rows`, which are literals: the table's checks refuse some of them. */
-  const inSql = (rows: readonly Row[]) => {
+  const literalRowsInSql = (rows: readonly Row[]) => {
     const { goods, delivery } = paidSplitSql('o', 'o."keptGoods"');
     return kit.sql<{ reached: boolean; cash: number; goods: number; delivery: number; at: Date }>(
       `${literalRowsSql(rows)} SELECT ${reachedBuyerSql('o')} AS reached, (${collectedCashSql('o')})::int AS cash,
@@ -101,7 +110,7 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
 
   it('is what the shared functions work out, in every state', async () => {
     // Act
-    const answers = await inSql(EVERY_ROW);
+    const answers = await literalRowsInSql(EVERY_ROW);
 
     // Assert
     expect(answers.map(({ reached, cash, goods, delivery }) => ({ reached, cash, goods, delivery }))).toEqual(
@@ -129,7 +138,7 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
     ['a delivered parcel', rowOf('Delivered', { deliveredAt: AT }), { goods: 2_000, delivery: 500, at: AT }],
     ['an order marked Delivered', rowOf('Delivered'), { goods: 2_000, delivery: 500, at: STATUS_SINCE }],
   ])('splits the cash of %s and dates it', async (_case, row, expected) => {
-    expect(await inSql([row])).toEqual([expect.objectContaining(expected)]);
+    expect(await literalRowsInSql([row])).toEqual([expect.objectContaining(expected)]);
   });
 
   it.each([
@@ -179,13 +188,16 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
     const seeded: string[] = [];
     for (const [ending] of cases) {
       const { id } = await kit.seedOrder(a, a.stores[0], { total: 3_500 });
-      await kit.sql(`UPDATE cod_order SET "dispatchedAt" = $2, ${ending} WHERE id = $1`, [id, AT]);
+      await kit.sql(
+        `UPDATE cod_order SET "dispatchedAt" = $2, "trackingStatus" = 'in-transit', ${ending} WHERE id = $1`,
+        [id, AT],
+      );
       seeded.push(id);
     }
 
     // Act
-    const all = await trackedOf(seeded);
-    const awaiting = await trackedOf(seeded, 'awaiting');
+    const all = await trackedCashOf(seeded);
+    const awaiting = await trackedCashOf(seeded, 'awaiting');
 
     // Assert
     expect(seeded.map((id) => all.get(id))).toEqual(
@@ -194,8 +206,7 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
     expect([...awaiting.keys()].sort()).toEqual(seeded.filter((_id, index) => cases[index]?.[2] === 'awaiting').sort());
   });
 
-  /** The tracking list's cash and payout of the orders `ids`, by id. */
-  const trackedOf = async (ids: readonly string[], payout?: 'awaiting') => {
+  const trackedCashOf = async (ids: readonly string[], payout?: 'awaiting') => {
     const { a } = fixtures;
     const ctx = asOperationContext(await server.app.get(RequestContextService).create({ apiType: 'admin' }));
     const stores = await server.app.get(TenancyStoreChannels).storeChannelsOf(ctx, a.businessId);
