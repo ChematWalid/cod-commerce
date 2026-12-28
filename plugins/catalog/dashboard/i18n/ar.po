@@ -613,11 +613,15 @@ msgstr "لكل المنتجات التي نفدت كميتها في هذا ال�
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped-done"
-msgstr "تم إيقاف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم إيقاف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{left, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-resumed-done"
-msgstr "تم استئناف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم استئناف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{left, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.orders-nothing-changed"
+msgstr "لم يتغير شيء: {left, plural, zero {لا يوجد منتج نفدت كميته} one {منتج واحد لم تنفد كميته} two {منتجان لم تنفد كميتهما} few {# منتجات لم تنفد كميتها} many {# منتجًا لم تنفد كميتها} other {# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-SOLD_SCREEN_COUNT=62
+SOLD_SCREEN_COUNT=70
 SOLD_PHONE=0
 declare -A SOLD_STORE=()
 
@@ -129,6 +129,36 @@ sold_switch_api() {
   step "$f" "The product is unchanged" GET "$path" - 200 'b.soldOut===false&&b.countedFromStock===true'
 }
 
+sold_stop_api() {
+  local f="$out/api/stop-orders.md" stop=/catalog/sold-out-products/stop-orders gone back lamp body query
+  begin "$f" "POST /catalog/sold-out-products/stop-orders and /resume-orders" "Answers the sold-out products it changed and the asked ones that are not sold out. An empty list means every sold-out product of the store. Needs \`catalog.products.edit\`."
+  sold_product "$owner" "$demo" 'Synthetic gone'
+  gone=$PRODUCT_ID lamp=$VARIANT_IDS
+  sold_count "$owner" "$demo" "$lamp:0"
+  sold_product "$owner" "$demo" 'Synthetic back in stock'
+  back=$PRODUCT_ID
+  sold_count "$owner" "$demo" "$VARIANT_IDS:1"
+  body="{\"productIds\":[\"$gone\",\"$back\"]}"
+  as_owner
+  step "$f" "Two asked, one is sold out: some changed, some not" POST "$stop" "$body" 200 \
+    "b.changed.length===1&&b.changed[0].productId==='$gone'&&b.changed[0].allowOutOfStockOrders===false&&b.notSoldOut.join()==='$back'"
+  step "$f" "Already stopped: still counted as done" POST "$stop" "{\"productIds\":[\"$gone\"]}" 200 \
+    "b.changed.length===1&&b.notSoldOut.length===0"
+  step "$f" "Orders resumed for the same two" POST /catalog/sold-out-products/resume-orders "$body" 200 \
+    "b.changed.length===1&&b.changed[0].allowOutOfStockOrders===true&&b.notSoldOut.join()==='$back'"
+  query='mutation ($input: CatalogSoldOutOrdersInput!) { stopCatalogSoldOutOrders(input: $input) { changed { productId title allowOutOfStockOrders } notSoldOut } }'
+  gql "$query" "{\"input\":$body}" "$owner" "$demo"
+  assert_js "GraphQL stop" "b.data.stopCatalogSoldOutOrders.changed.length===1&&b.data.stopCatalogSoldOutOrders.notSoldOut.join()==='$back'" "$work/b"
+  emit_gql "$f" "The same over GraphQL" '[REDACTED]'
+  as_other_business
+  step "$f" "Another business names them: the answer tells nothing about them" POST "$stop" "$body" 200 \
+    'b.changed.length===0&&b.notSoldOut.length===0'
+  as_owner
+  sold_count "$owner" "$demo" "$lamp:3"
+  step "$f" "Restocked before the click: nothing changed" POST "$stop" "{\"productIds\":[\"$gone\"]}" 200 \
+    "b.changed.length===0&&b.notSoldOut.join()==='$gone'"
+}
+
 sold_shelf() {
   local key=$1 session=$2 channel=$3 store=$4 host=$5 group=$6 small=$7 middle=$8 large=$9
   shift 9
@@ -163,25 +193,39 @@ sold_shoot() {
     2> >(command tee -a "$work/screens.log" >&2) || MISMATCHES+=("screens $1 failed")
 }
 
+sold_facts() {
+  O="$OWNER" S="$demo_store" C="$demo" QS="$en_store" QC="$en" node -e '
+const e = process.env;
+console.log(JSON.stringify({ owner: e.O, dashboard: { storeId: e.S, channelToken: e.C },
+  nothingSoldOut: { storeId: e.QS, channelToken: e.QC }, stores: process.argv.slice(1).map((s) => JSON.parse(s)) }));' "$@" >"$work/sold.json"
+}
+
+sold_nothing_changed_shots() {
+  local tag
+  rest GET /catalog/sold-out-products - "$owner" "$en"
+  assert_js "the English store has no sold-out product yet" 'b.totalItems===0' "$work/b"
+  sold_facts
+  for tag in ar-desktop ar-mobile en-desktop en-mobile; do sold_shoot "nothing-$tag"; done
+}
+
 sold_screens() {
   local tag shots
   mkdir -p "$work/shots"
+  sold_nothing_changed_shots
   sold_shelf ar "$owner" "$demo" "$demo_store" "$DEMO_HOST" 'المقاس' 'صغير' 'وسط' 'كبير' \
     'قميص بثلاثة مقاسات' 'مصباح نفد وأوقفت طلباته' 'حقيبة نفدت وتقبل الطلب' 'كوب متوفر'
   sold_shelf fr "$second_owner" "$second" "$second_store" "$SECOND_HOST" Taille Petit Moyen Grand \
     'Chemise en trois tailles' 'Lampe épuisée, commandes arrêtées' 'Sac épuisé, commandes ouvertes' 'Tasse disponible'
   sold_shelf en "$owner" "$en" "$en_store" "$EN_HOST" Size Small Medium Large \
     'Shirt in three sizes' 'Sold out lamp, orders stopped' 'Sold out bag, orders open' 'Mug in stock'
-  O="$OWNER" S="$demo_store" C="$demo" node -e '
-const e = process.env;
-console.log(JSON.stringify({ owner: e.O, dashboard: { storeId: e.S, channelToken: e.C }, stores: process.argv.slice(1).map((s) => JSON.parse(s)) }));' \
-    "${SOLD_STORE[ar]}" "${SOLD_STORE[fr]}" "${SOLD_STORE[en]}" >"$work/sold.json"
+  sold_facts "${SOLD_STORE[ar]}" "${SOLD_STORE[fr]}" "${SOLD_STORE[en]}"
   for tag in dashboard-ar-desktop dashboard-ar-mobile dashboard-en-desktop dashboard-en-mobile stores; do sold_shoot "$tag"; done
   gql 'mutation ($id: String!, $input: UpdateStoreInput!) { updateStore(id: $id, input: $input) { soldOutBehavior } }' \
     "$(vars "{id:'$en_store',input:{soldOutBehavior:'hide'}}")" "$owner" "$en"
   expect_ok "hide sold-out products"
   wait_listed "$en_store" 'b.items.length>0&&!b.items.some((p)=>p.soldOut)' "the store that hides what is sold out"
   sold_shoot hidden
+  for tag in ar-desktop ar-mobile en-desktop en-mobile; do sold_shoot "changed-$tag"; done
   command cp -f "$work"/shots/*.png "$out/screens/" || true
   shots=$(command ls "$out/screens" | command wc -l)
   ((shots == SOLD_SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots, wanted $SOLD_SCREEN_COUNT")
@@ -194,5 +238,6 @@ sold_out_evidence() {
   sold_last_unit_api
   sold_stopped_order_api
   sold_switch_api
+  sold_stop_api
   sold_screens
 }

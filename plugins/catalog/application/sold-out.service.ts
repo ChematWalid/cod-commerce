@@ -19,6 +19,11 @@ export interface SoldOutPage {
   readonly totalItems: number;
 }
 
+export interface SoldOutOrdersOutcome {
+  readonly changed: readonly SoldOutProduct[];
+  readonly notSoldOut: readonly CoreId[];
+}
+
 const parsedIds = (ids: readonly string[]): CoreId[] => ids.flatMap((id) => parseCoreId(id) ?? []);
 
 const soldOutIn = (scope: StoreScope) => ({ soldOut: { scope, is: true } });
@@ -49,13 +54,13 @@ export class SoldOutService {
     scope: StoreScope,
     { productIds }: SoldOutOrdersCommand,
     action: SoldOutOrdersAction,
-  ): Promise<readonly SoldOutProduct[]> {
+  ): Promise<SoldOutOrdersOutcome> {
     if (productIds.length > 0) return this.applyToBatch(ctx, scope, action, parsedIds(productIds));
     const changed: SoldOutProduct[] = [];
     for await (const page of this.allSoldOut(ctx, scope)) {
-      changed.push(...(await this.applyToBatch(ctx, scope, action, page)));
+      changed.push(...(await this.applyToBatch(ctx, scope, action, page)).changed);
     }
-    return changed;
+    return { changed, notSoldOut: [] };
   }
 
   private async *allSoldOut(ctx: OperationContext, scope: StoreScope): AsyncGenerator<readonly CoreId[]> {
@@ -73,29 +78,30 @@ export class SoldOutService {
     scope: StoreScope,
     action: SoldOutOrdersAction,
     candidates: readonly CoreId[],
-  ): Promise<readonly SoldOutProduct[]> {
+  ): Promise<SoldOutOrdersOutcome> {
     return this.ports.transaction.run(ctx, scope, async (tx) => {
-      const targets = await this.soldOutUnderLock(tx, scope, candidates);
+      const { soldOut, notSoldOut } = await this.sortedUnderLock(tx, scope, candidates);
       const allowOutOfStockOrders = allowsOrdersAfter(action);
-      for (const productId of targets) {
+      for (const productId of soldOut) {
         await saveProductSettings(this.ports, tx, { scope, productId }, { allowOutOfStockOrders });
         await this.ports.events.publish(tx, scope, productId, 'updated');
       }
-      return this.describe(tx, scope, targets);
+      return { changed: await this.describe(tx, scope, soldOut), notSoldOut };
     });
   }
 
-  private async soldOutUnderLock(
+  private async sortedUnderLock(
     ctx: OperationContext,
     scope: StoreScope,
     candidates: readonly CoreId[],
-  ): Promise<CoreId[]> {
+  ): Promise<Record<'soldOut' | 'notSoldOut', CoreId[]>> {
     const locked: CoreId[] = [];
     for (const id of inLockOrder([...new Set(candidates)])) {
       if (await this.ports.products.lockForUpdate(ctx, id)) locked.push(id);
     }
     const states = await this.ports.saleStates.of(ctx, scope, locked);
-    return locked.filter((id) => states.get(id)?.soldOut === true);
+    const isSoldOut = (id: CoreId) => states.get(id)?.soldOut === true;
+    return { soldOut: locked.filter(isSoldOut), notSoldOut: locked.filter((id) => !isSoldOut(id)) };
   }
 
   private async describe(

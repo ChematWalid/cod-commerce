@@ -17,6 +17,11 @@ export const soldOutAdminApiSchema = gql`
     totalItems: Int!
   }
 
+  type CatalogSoldOutOrdersResult {
+    changed: [CatalogSoldOutProduct!]!
+    notSoldOut: [ID!]!
+  }
+
   input CatalogSoldOutListInput {
     skip: Int
     take: Int
@@ -31,7 +36,7 @@ export const soldOutAdminApiSchema = gql`
   }
 
   extend type Mutation {
-    stopCatalogSoldOutOrders(input: CatalogSoldOutOrdersInput!): [CatalogSoldOutProduct!]!
-    resumeCatalogSoldOutOrders(input: CatalogSoldOutOrdersInput!): [CatalogSoldOutProduct!]!
+    stopCatalogSoldOutOrders(input: CatalogSoldOutOrdersInput!): CatalogSoldOutOrdersResult!
+    resumeCatalogSoldOutOrders(input: CatalogSoldOutOrdersInput!): CatalogSoldOutOrdersResult!
   }
 `;

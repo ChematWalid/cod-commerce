@@ -16,7 +16,7 @@ const VIEW = `query ($id: ID!) { catalogProduct(id: $id) { soldOut countedFromSt
 const LIST = `query ($options: CatalogProductListInput) {
   catalogProducts(options: $options) { totalItems items { id soldOut } }
 }`;
-const STOP = `mutation { stopCatalogSoldOutOrders(input: {}) { productId allowOutOfStockOrders } }`;
+const STOP = `mutation { stopCatalogSoldOutOrders(input: {}) { changed { productId } } }`;
 
 interface SaleView {
   readonly soldOut: boolean;
@@ -149,12 +149,12 @@ describe('sold out from stock', () => {
 
     const page = await listOf({ tab: 'sold-out', take: 100 });
     const { stopCatalogSoldOutOrders: stopped } = await suite.kit.gql<{
-      stopCatalogSoldOutOrders: { productId: string }[];
+      stopCatalogSoldOutOrders: { changed: { productId: string }[] };
     }>(STOP);
 
     expect(page.items.map(({ id }) => id)).not.toContain(foreign.id);
     expect(page.totalItems).toBe(page.items.length);
-    expect(stopped.map(({ productId }) => productId)).not.toContain(foreign.id);
+    expect(stopped.changed.map(({ productId }) => productId)).not.toContain(foreign.id);
   });
 
   it('pages and hides sold-out products with one query that names no ids and works out only its own store', async () => {
