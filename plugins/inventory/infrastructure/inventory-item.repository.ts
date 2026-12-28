@@ -29,6 +29,10 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     return (await this.items.findOne(scope, { storeId, variantId })) !== null;
   }
 
+  async damagedOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<number> {
+    return (await this.items.findOne(scope, { storeId, variantId }))?.damagedQty ?? 0;
+  }
+
   async changeDamaged(scope: TenantScope, { storeId, variantId }: ItemRef, change: number): Promise<void> {
     const item = await tenantQuery(scope, this.items, 'item')
       .andWhere('item.storeId = :storeId AND item.variantId = :variantId', { storeId, variantId })

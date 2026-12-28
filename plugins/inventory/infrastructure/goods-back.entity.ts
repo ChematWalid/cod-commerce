@@ -16,7 +16,9 @@ import { GoodsOutEntity } from './goods-out.entity';
 )
 @Index('goods_back_return_variant', ['businessId', 'returnId', 'variantId'], { unique: true })
 @Index('goods_back_goods_out', ['businessId', 'storeId', 'codOrderId', 'variantId'])
-@Index('goods_back_missing', ['businessId', 'storeId', 'missingSince', 'id'], { where: '"missingQty" > 0' })
+@Index('goods_back_missing', ['businessId', 'storeId', 'missingSince', 'id'], {
+  where: '"missingQty" > 0 AND "reversedAt" IS NULL',
+})
 export class GoodsBackEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -50,6 +52,9 @@ export class GoodsBackEntity extends TenantEntity {
 
   @Column({ type: 'integer', default: 0 })
   damagedMoved!: number;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  reversedAt!: Date | null;
 
   @ManyToOne('return_record', { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

@@ -14,6 +14,8 @@ const OUT: GoodsOut = {
   unitCost: 900,
   parcelId: '70',
   dispatchedAt: AT,
+  journalledLost: 0,
+  journalledLostFromShelf: 0,
 };
 const lineOf = (change: Partial<ReturnLine> = {}): ReturnLine => ({
   productId: '1',
@@ -61,8 +63,8 @@ class ReturnWorld {
       },
     },
     locks: {
-      order: () => this.called('order', new Map([['42', 'Kaftan']])),
-      dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT }),
+      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), isLost: false }),
+      dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT, fulfilmentId: '31' }),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
     goods: {
@@ -170,7 +172,7 @@ describe('stock taking back a processed return', () => {
 
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
-    const goods = { variantId: '42', units: 2, isCounted: true, unitCost: 900 };
+    const goods = { variantId: '42', fulfilmentId: '31', units: 2, isCounted: true, unitCost: 900 };
     const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT };
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();

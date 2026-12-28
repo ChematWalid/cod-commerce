@@ -34,8 +34,9 @@ export class GoodsBookRepository implements GoodsBook {
       relations: { fulfilment: true, movement: true },
       order: { movementId: 'ASC' },
     })) as LoadedMove[];
-    return moves.map(({ variantId, units, isCounted, unitCost, fulfilment, movement }) => ({
+    return moves.map(({ variantId, fulfilmentId, units, isCounted, unitCost, fulfilment, movement }) => ({
       variantId,
+      fulfilmentId,
       units,
       isCounted,
       unitCost,
@@ -65,9 +66,13 @@ export class GoodsBookRepository implements GoodsBook {
     variantId: string,
     goods: GoodsOut,
   ): Promise<void> {
-    const { outQty, journalledNet, isCounted, unitCost, parcelId, dispatchedAt } = goods;
+    const { outQty, journalledNet, journalledLost, journalledLostFromShelf } = goods;
+    const { isCounted, unitCost, parcelId, dispatchedAt } = goods;
     const countedVariantId = countedIdOf(variantId, goods);
-    const change = { outQty, journalledNet, isCounted, countedVariantId, unitCost, parcelId, dispatchedAt };
+    const change = {
+      ...{ outQty, journalledNet, journalledLost, journalledLostFromShelf },
+      ...{ isCounted, countedVariantId, unitCost, parcelId, dispatchedAt },
+    };
     await this.goods.update(scope, { codOrderId, storeId, variantId }, change);
   }
 }

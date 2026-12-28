@@ -14,6 +14,7 @@ export const EVENT_STOCK_REASONS = [
   'return_restocked',
   'return_damaged',
   'return_missing',
+  'return_reversed',
   'price_change',
   'parcel_lost',
   'parcel_lost_reversed',

@@ -4,7 +4,7 @@ import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { DispatchedParcel } from '../domain/goods-out';
-import type { OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import type { LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
 import { contextOf } from './scope-context';
 
 @Injectable()
@@ -16,11 +16,12 @@ export class OrderStockLocksAdapter implements OrderStockLocks {
     private readonly stockRows: StockRowLocks,
   ) {}
 
-  async order(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, string | null>> {
+  async order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow> {
     const { codOrderId, storeId } = order;
     await this.dispatch.lock(scope, order);
     const row = await this.orders.find(scope, [storeId], codOrderId, { lock: true, names: true });
-    return new Map(row?.items.map(({ variantId, label }) => [variantId, label]));
+    const names = new Map(row?.items.map(({ variantId, label }) => [variantId, label]));
+    return { names, isLost: (row?.lostAt ?? null) !== null };
   }
 
   async dispatchedParcel(scope: TenantScope, { codOrderId }: StockedOrder): Promise<DispatchedParcel | null> {

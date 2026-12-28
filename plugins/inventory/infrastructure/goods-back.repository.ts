@@ -6,6 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { IsNull } from 'typeorm';
 import type { StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { GoodsBackEntity } from './goods-back.entity';
@@ -22,7 +23,11 @@ export class GoodsBackRepository implements GoodsBackBook {
   }
 
   ofOrder(scope: TenantScope, { codOrderId, storeId }: StockedOrder): Promise<readonly GoodsBack[]> {
-    return this.goods.find(scope, { where: { codOrderId, storeId } });
+    return this.goods.find(scope, { where: { codOrderId, storeId, reversedAt: IsNull() } });
+  }
+
+  async reverse(scope: TenantScope, { codOrderId, storeId }: StockedOrder, returnId: string, at: Date): Promise<void> {
+    await this.goods.update(scope, { codOrderId, storeId, returnId, reversedAt: IsNull() }, { reversedAt: at });
   }
 
   async add(scope: TenantScope, { codOrderId, storeId }: StockedOrder, goods: GoodsBack): Promise<void> {

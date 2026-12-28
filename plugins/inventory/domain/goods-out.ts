@@ -1,5 +1,6 @@
 export interface GoodsMove {
   readonly variantId: string;
+  readonly fulfilmentId: string;
   readonly units: number;
   readonly isCounted: boolean;
   readonly unitCost: number | null;
@@ -14,21 +15,31 @@ export interface GoodsOut {
   readonly unitCost: number | null;
   readonly parcelId: string | null;
   readonly dispatchedAt: Date | null;
+  readonly journalledLost: number;
+  /** Units lost with the parcel that Vendure had put back on the shelf. */
+  readonly journalledLostFromShelf: number;
 }
 
 export interface DispatchedParcel {
   readonly id: string;
+  readonly fulfilmentId: string | null;
   readonly dispatchedAt: Date | null;
 }
 
-const NEVER_OUT: GoodsOut = {
-  outQty: 0,
-  journalledNet: 0,
-  isCounted: false,
-  unitCost: null,
-  parcelId: null,
-  dispatchedAt: null,
-};
+export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: DispatchedParcel | null): GoodsOut {
+  const lastSale = movesOldestFirst.filter(({ units }) => units > 0).at(-1);
+  const { isCounted, unitCost } = lastSale ?? { isCounted: false, unitCost: null };
+  return {
+    outQty: 0,
+    journalledNet: 0,
+    isCounted,
+    unitCost,
+    parcelId: parcel?.id ?? null,
+    dispatchedAt: parcel?.dispatchedAt ?? null,
+    journalledLost: 0,
+    journalledLostFromShelf: 0,
+  };
+}
 
 const unitsIn = (moves: readonly GoodsMove[]): number => moves.reduce((sum, { units }) => sum + units, 0);
 
@@ -37,13 +48,14 @@ export function goodsOutAfter(
   movesOldestFirst: readonly GoodsMove[],
   parcel: DispatchedParcel | null,
 ): GoodsOut {
-  const before = known ?? NEVER_OUT;
+  const before = known ?? nothingOutOf(movesOldestFirst, parcel);
   const settled = movesOldestFirst.filter(({ fulfilmentState }) => fulfilmentState !== 'Pending');
   const journalledNet = unitsIn(settled.filter(({ isCounted }) => isCounted));
   const stillOut = settled.filter(({ units, fulfilmentState }) => units > 0 && fulfilmentState !== 'Cancelled');
   const lastSale = stillOut.at(-1);
   if (lastSale === undefined) return { ...before, outQty: 0, journalledNet };
   return {
+    ...before,
     outQty: unitsIn(stillOut),
     journalledNet,
     isCounted: lastSale.isCounted,

@@ -1,5 +1,5 @@
 import type { ReturnLine } from '@cod/shared';
-import type { DispatchedParcel, GoodsMove, GoodsOut } from './goods-out';
+import type { GoodsMove } from './goods-out';
 import type { Movement } from './movement-types';
 
 export type ReturnedUnits = Pick<ReturnLine, 'restockQty' | 'damagedQty' | 'missingQty'>;
@@ -45,17 +45,4 @@ export function movementsOfReturn({ shelfDelta, damagedDelta, missing }: ReturnE
     { reason: 'return_missing', bucket: 'carrier', direction: 'none', quantity: missing },
   ];
   return movements.filter(({ quantity }) => quantity > 0);
-}
-
-export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: DispatchedParcel | null): GoodsOut {
-  const lastSale = movesOldestFirst.filter(({ units }) => units > 0).at(-1);
-  const { isCounted, unitCost } = lastSale ?? { isCounted: false, unitCost: null };
-  return {
-    outQty: 0,
-    journalledNet: 0,
-    isCounted,
-    unitCost,
-    parcelId: parcel?.id ?? null,
-    dispatchedAt: parcel?.dispatchedAt ?? null,
-  };
 }

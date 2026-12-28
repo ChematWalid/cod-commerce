@@ -7,7 +7,7 @@ import { InventoryItemEntity } from './inventory-item.entity';
 @Entity('goods_out')
 @Check('CHK_goods_out_store', '"storeId" IS NOT NULL')
 @Check('CHK_goods_out_quantity', '"outQty" >= 0')
-@Check('CHK_goods_out_lost', '"journalledLost" >= 0')
+@Check('CHK_goods_out_lost', '"journalledLost" >= 0 AND "journalledLostFromShelf" >= 0')
 @Check('CHK_goods_out_counted', '"countedVariantId" IS NOT DISTINCT FROM CASE WHEN "isCounted" THEN "variantId" END')
 @Check('CHK_goods_out_cost', '"unitCost" IS NULL OR ("isCounted" AND "unitCost" >= 0)')
 @Index('goods_out_order_variant', ['businessId', 'codOrderId', 'variantId'], { unique: true })
@@ -34,6 +34,9 @@ export class GoodsOutEntity extends TenantEntity {
 
   @Column({ type: 'integer', default: 0 })
   journalledLost!: number;
+
+  @Column({ type: 'integer', default: 0 })
+  journalledLostFromShelf!: number;
 
   @Column({ type: 'boolean' })
   isCounted!: boolean;

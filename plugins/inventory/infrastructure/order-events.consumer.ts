@@ -8,6 +8,8 @@ import {
   orderDispatchedPayloadSchema,
   orderFulfilmentChangedPayloadSchema,
   orderStatusChangedPayloadSchema,
+  parcelEndCorrectedPayloadSchema,
+  parcelStatusChangedPayloadSchema,
   type QueueName,
   type TenantScope,
 } from '@cod/shared';
@@ -23,11 +25,23 @@ const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 function factsOf({ topic, payload }: OutboxDelivery) {
   if (topic === 'order.dispatched') return orderDispatchedPayloadSchema.safeParse(payload).data;
   if (topic === 'order.canceled') return orderStatusChangedPayloadSchema.safeParse(payload).data;
-  return orderFulfilmentChangedPayloadSchema.safeParse(payload).data;
+  if (topic === 'order.fulfilment_changed') return orderFulfilmentChangedPayloadSchema.safeParse(payload).data;
+  return lossOf(topic, payload);
 }
 
-function heardOrderOf(delivery: OutboxDelivery): StockedOrder {
+function lossOf(topic: OutboxDelivery['topic'], payload: OutboxDelivery['payload']) {
+  if (topic === 'parcel.status_changed') {
+    const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
+    return data?.to === 'lost' || data === undefined ? data : null;
+  }
+  const { data } = parcelEndCorrectedPayloadSchema.safeParse(payload);
+  return data?.from === 'lost' || data === undefined ? data : null;
+}
+
+/** Null for what moves no stock: a parcel that is not lost, and was not. */
+function heardOrderOf(delivery: OutboxDelivery): StockedOrder | null {
   const facts = factsOf(delivery);
+  if (facts === null) return null;
   if (facts === undefined) throw new OutboxParkError(`the ${delivery.topic} delivery is malformed`);
   return { codOrderId: facts.codOrderId, storeId: facts.storeId };
 }
@@ -52,7 +66,8 @@ export class OrderEventsConsumer implements OnModuleInit {
 
   async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     try {
-      await this.stock.sync(scope, heardOrderOf(delivery));
+      const order = heardOrderOf(delivery);
+      if (order !== null) await this.stock.sync(scope, order);
     } catch (error: unknown) {
       this.signals.failed(delivery, error);
       throw error;

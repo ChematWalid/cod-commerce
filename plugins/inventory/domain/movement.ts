@@ -16,6 +16,7 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   return_restocked: { shelf: ['in', 'out'] },
   return_damaged: { damaged: ['in'] },
   return_missing: { carrier: ['none'] },
+  return_reversed: { shelf: ['in', 'out'], damaged: ['out'], carrier: ['none'] },
   price_change: { shelf: ['none'] },
   parcel_lost: { shelf: ['out'], carrier: ['out'] },
   parcel_lost_reversed: { shelf: ['in'], carrier: ['in'] },

@@ -1,16 +1,16 @@
 import { DOMAIN_EVENT_NAMES, type ReturnLine, type TenantScope } from '@cod/shared';
-import type { GoodsMove, GoodsOut } from '../domain/goods-out';
-import type { ItemRef, MovementDraft, Shelf, StockItems } from '../domain/ports/movement-recorder.port';
+import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
+import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
   movementsOfReturn,
   NOTHING_MOVED,
-  nothingOutOf,
   type ReturnEffect,
   returnEffectOf,
   sentGoodsOf,
 } from '../domain/return-effect';
+import { type CountedPorts, isCountedNow } from './is-counted-now';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ProcessedReturn extends HeardOrder {
@@ -19,16 +19,14 @@ export interface ProcessedReturn extends HeardOrder {
   readonly lines: readonly ReturnLine[];
 }
 
-export interface ApplyReturnPorts {
+export interface ApplyReturnPorts extends CountedPorts {
   readonly orders: {
     sync(scope: TenantScope, order: HeardOrder, returnedVariantIds: readonly string[]): Promise<void>;
   };
   readonly keys: EventKeys;
   readonly locks: OrderStockLocks;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf' | 'start'>;
-  readonly back: GoodsBackBook;
-  readonly items: Pick<StockItems, 'has'>;
-  readonly shelf: Pick<Shelf, 'variantOf'>;
+  readonly back: Pick<GoodsBackBook, 'ofOrder' | 'add'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
@@ -67,7 +65,7 @@ export class ApplyReturnService {
   private async returnedVariants(scope: TenantScope, processed: ProcessedReturn): Promise<readonly ReturnedVariant[]> {
     const { locks, goods, back } = this.ports;
     const { storeId, lines } = processed;
-    const names = await locks.order(scope, processed);
+    const { names } = await locks.order(scope, processed);
     const parcel = await locks.dispatchedParcel(scope, processed);
     const skus = await locks.stock(scope, variantIdsOf(processed));
     const moves = await goods.movesOf(scope, processed);
@@ -91,17 +89,11 @@ export class ApplyReturnService {
     return variants;
   }
 
-  private async isCounted(scope: TenantScope, item: ItemRef): Promise<boolean> {
-    const { items, shelf } = this.ports;
-    if (!(await items.has(scope, item))) return false;
-    return (await shelf.variantOf(scope, item.variantId))?.isCounted ?? false;
-  }
-
   private async effectOf(
     scope: TenantScope,
     { item, line, moves, sent, earlier }: ReturnedVariant,
   ): Promise<ReturnEffect> {
-    if (!(await this.isCounted(scope, item))) return NOTHING_MOVED;
+    if (!(await isCountedNow(this.ports, scope, item))) return NOTHING_MOVED;
     return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves), line);
   }
 

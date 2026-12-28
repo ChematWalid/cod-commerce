@@ -37,6 +37,9 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
   where: `"status" = 'Pending'`,
 })
+@Index('cod_order_goods_open', ['businessId', 'storeId', 'id'], {
+  where: `"status" <> 'Cancelled' AND "lostAt" IS NULL AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
+})
 // Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })

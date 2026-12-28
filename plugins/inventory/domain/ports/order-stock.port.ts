@@ -6,8 +6,13 @@ export interface StockedOrder {
   readonly storeId: string;
 }
 
+export interface LockedOrderRow {
+  readonly names: ReadonlyMap<string, string | null>;
+  readonly isLost: boolean;
+}
+
 export interface OrderStockLocks {
-  order(scope: TenantScope, order: StockedOrder): Promise<ReadonlyMap<string, string | null>>;
+  order(scope: TenantScope, order: StockedOrder): Promise<LockedOrderRow>;
   dispatchedParcel(scope: TenantScope, order: StockedOrder): Promise<DispatchedParcel | null>;
   stock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }

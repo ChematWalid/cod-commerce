@@ -1,13 +1,25 @@
 import type { Provider } from '@nestjs/common';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { OrderStockSync } from '../application/order-stock-sync.service';
+import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
+import { InventoryItemRepository } from './inventory-item.repository';
 import { SaleRecorder } from './sale.recorder';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { OrderCostsReader } from './order-costs.reader';
 import { OrderEventsConsumer } from './order-events.consumer';
 import { OrderStockLocksAdapter } from './order-stock-locks.adapter';
 import { StockEventSignals } from './stock-event.signals';
+import { VendureShelf } from './vendure-shelf';
+
+type SyncDependencies = [
+  OrderStockLocksAdapter,
+  GoodsBookRepository,
+  GoodsBackRepository,
+  InventoryItemRepository,
+  VendureShelf,
+  MovementRecorder,
+];
 
 export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader];
 
@@ -20,8 +32,15 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
   ...INVENTORY_READERS,
   {
     provide: OrderStockSync,
-    useFactory: (locks: OrderStockLocksAdapter, goods: GoodsBookRepository, movements: MovementRecorder) =>
-      new OrderStockSync({ locks, goods, movements }),
-    inject: [OrderStockLocksAdapter, GoodsBookRepository, MovementRecorder],
+    useFactory: (...[locks, goods, back, items, shelf, movements]: SyncDependencies) =>
+      new OrderStockSync({ locks, goods, back, items, shelf, movements }),
+    inject: [
+      OrderStockLocksAdapter,
+      GoodsBookRepository,
+      GoodsBackRepository,
+      InventoryItemRepository,
+      VendureShelf,
+      MovementRecorder,
+    ],
   },
 ];

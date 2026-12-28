@@ -4,9 +4,15 @@ import {
   type OutboxDelivery,
   OutboxParkError,
 } from '@cod/plugin-platform-outbox';
-import { type QueueName, returnProcessedPayloadSchema, type TenantScope } from '@cod/shared';
+import {
+  type QueueName,
+  returnProcessedPayloadSchema,
+  returnReversedPayloadSchema,
+  type TenantScope,
+} from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { ApplyReturnService, type ProcessedReturn } from '../application/apply-return.service';
+import { ReverseReturnService, type ReversedReturn } from '../application/reverse-return.service';
 import { RETURN_EVENT_TOPICS } from '../domain/constants';
 import { StockEventSignals } from './stock-event.signals';
 
@@ -20,11 +26,19 @@ function processedReturnOf({ topic, payload }: OutboxDelivery): ProcessedReturn 
   return { returnId, codOrderId, storeId, parcelId, at: new Date(processedAt), lines };
 }
 
+function reversedReturnOf({ topic, payload }: OutboxDelivery): ReversedReturn {
+  const { data } = returnReversedPayloadSchema.safeParse(payload);
+  if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
+  const { returnId, codOrderId, storeId, recordedAt } = data;
+  return { returnId, codOrderId, storeId, at: new Date(recordedAt) };
+}
+
 @Injectable()
-export class ReturnProcessedConsumer implements OnModuleInit {
+export class ReturnEventsConsumer implements OnModuleInit {
   constructor(
     private readonly registry: OutboxConsumerRegistry,
     private readonly returns: ApplyReturnService,
+    private readonly reversals: ReverseReturnService,
     private readonly signals: StockEventSignals,
   ) {}
 
@@ -40,7 +54,8 @@ export class ReturnProcessedConsumer implements OnModuleInit {
 
   async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     try {
-      await this.returns.apply(scope, processedReturnOf(delivery));
+      if (delivery.topic === 'return.reversed') await this.reversals.apply(scope, reversedReturnOf(delivery));
+      else await this.returns.apply(scope, processedReturnOf(delivery));
     } catch (error: unknown) {
       this.signals.failed(delivery, error);
       throw error;

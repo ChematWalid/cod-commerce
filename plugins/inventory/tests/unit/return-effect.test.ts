@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { GoodsMove } from '../../domain/goods-out';
-import { movementsOfReturn, returnEffectOf, sentGoodsOf, nothingOutOf } from '../../domain/return-effect';
+import { movementsOfReturn, returnEffectOf, sentGoodsOf } from '../../domain/return-effect';
 
 const AT = new Date('2026-12-28T10:00:00Z');
 const line = (restockQty: number, damagedQty = 0, missingQty = 0) => ({ restockQty, damagedQty, missingQty });
 const sent = (outQty: number, backQty = 0, isBackOnShelf = false) => ({ outQty, backQty, isBackOnShelf });
 const move = (change: Partial<GoodsMove> = {}): GoodsMove => ({
   variantId: '42',
+  fulfilmentId: '31',
   units: 2,
   isCounted: true,
   unitCost: 900,
@@ -64,29 +65,5 @@ describe('what a variant had out when its return is heard', () => {
     expect(sentGoodsOf(0, 0, [move(), undispatched])).toEqual(sent(0, 0, true));
     expect(sentGoodsOf(0, 1, [move(), undispatched, move(), cancelledUncounted])).toEqual(sent(0, 1, false));
     expect(sentGoodsOf(2, 0, [move({ fulfilmentState: 'Shipped' })])).toEqual(sent(2, 0, false));
-  });
-
-  it('keeps the price and the parcel of goods that left and were cancelled before anybody heard', () => {
-    const parcel = { id: '70', dispatchedAt: AT };
-
-    expect(nothingOutOf([move(), move({ units: -2 })], parcel)).toEqual({
-      outQty: 0,
-      journalledNet: 0,
-      isCounted: true,
-      unitCost: 900,
-      parcelId: '70',
-      dispatchedAt: AT,
-    });
-  });
-
-  it('has no price, and is not counted, when it never left with the order', () => {
-    expect(nothingOutOf([], { id: '70', dispatchedAt: AT })).toEqual({
-      outQty: 0,
-      journalledNet: 0,
-      isCounted: false,
-      unitCost: null,
-      parcelId: '70',
-      dispatchedAt: AT,
-    });
   });
 });
