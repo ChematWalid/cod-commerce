@@ -4,7 +4,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
-import { back, dispatchPlacesKit, left } from './dispatch-places-kit';
+import { back, dispatchPlacesKit, left, LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockKit } from './stock-kit';
@@ -19,7 +19,6 @@ const places = dispatchPlacesKit({ dispatching, kit, stock, inTransaction, bookO
 const { depotWith, placesOf, defaultId, asked, sent, stepsOf, expectPlacesToAddUp } = places;
 
 const LOCK_LOCATION_SQL = 'SELECT 1 FROM inventory_location WHERE id = $1 FOR UPDATE';
-const LOCK_LEVEL_SQL = 'SELECT 1 FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE';
 
 describe('units that come back', { timeout: TEST_TIMEOUT_MS }, () => {
   const reroutedOf = async (codOrderId: string) => {
@@ -85,6 +84,7 @@ describe('units that come back', { timeout: TEST_TIMEOUT_MS }, () => {
     const main = await defaultId();
     const order = await kit.ordered(variantId);
     const parcelId = await sent(order, depot);
+    await kit.consume(order);
     await stock.stop(itemId);
     await stock.counted({ variantId, quantity: 7, price: 900 });
 

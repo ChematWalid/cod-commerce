@@ -4,7 +4,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
-import { back, dispatchPlacesKit, left } from './dispatch-places-kit';
+import { back, dispatchPlacesKit, left, LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockKit } from './stock-kit';
@@ -61,6 +61,7 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
 
   it('refuses one that lacks the units, says where they are, opens no parcel and asks no carrier', async () => {
     const { variantId } = await kit.counted('Short at the depot');
+    await kit.sellWhenOut(variantId, false);
     const depot = await depotWith(variantId, 1);
     const order = await kit.ordered(variantId);
     const creates = fakes.finds.creates.length;
@@ -79,6 +80,7 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
 
   it('keeps a store that is short as a whole apart from a location that is', async () => {
     const { variantId } = await kit.counted('Short everywhere');
+    await kit.sellWhenOut(variantId, false);
     const depot = await depotWith(variantId, 1);
     const order = await kit.ordered(variantId);
     await kit.sql('UPDATE stock_level SET "stockOnHand" = 1 WHERE "productVariantId" = $1', [variantId]);
@@ -91,33 +93,31 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(await kit.movesOf(order)).toEqual([]);
   });
 
-  it('leaves the last units to one of two parcels: the other is short there, before any sale row', async () => {
+  it('leaves the last units to the first of two parcels: the second is short there, before any sale row', async () => {
     const { variantId } = await kit.counted('Last ones at the depot');
+    await kit.sellWhenOut(variantId, false);
     const depot = await depotWith(variantId, 2);
-    const pair = [await kit.ordered(variantId), await kit.ordered(variantId)];
-    const parcelIds: string[] = [];
-    for (const order of pair) parcelIds.push((await asked(order, depot)).parcelId);
+    const [first, second] = [await kit.ordered(variantId), await kit.ordered(variantId)];
+    const { parcelId: firstId } = await asked(first, depot);
+    const { parcelId: secondId } = await asked(second, depot);
 
-    await Promise.all(parcelIds.map((parcelId) => dispatching.run(parcelId)));
-
-    const rows = await Promise.all(parcelIds.map((parcelId) => dispatching.rowOf(parcelId)));
-    expect(rows.map(({ state, reason }) => [state, reason]).sort()).toEqual([
-      ['dispatched', null],
-      ['failed', 'locationShort'],
+    const ran = await kit.whileHeld(LOCK_LEVEL_SQL, variantId, [
+      () => dispatching.run(firstId),
+      () => dispatching.run(secondId),
     ]);
-    const refused = pair[rows.findIndex(({ state }) => state === 'failed')];
-    expect(refused === undefined ? null : await kit.movesOf(refused)).toEqual([]);
-    for (const order of pair) await kit.consume(order);
+
+    expect(ran.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(await dispatching.rowOf(firstId)).toMatchObject({ state: 'dispatched', reason: null });
+    expect(await dispatching.rowOf(secondId)).toMatchObject({ state: 'failed', reason: 'locationShort' });
+    expect(await kit.movesOf(second)).toEqual([]);
+    for (const order of [first, second]) await kit.consume(order);
     await expectPlacesToAddUp(variantId);
     await kit.expectBooksToAgree(variantId);
   });
 
   it('sells past it when the product is sold when out: the store gives the remainder', async () => {
     const { variantId } = await kit.counted('Sold when out');
-    await kit.sql(
-      'UPDATE product_variant SET "useGlobalOutOfStockThreshold" = false, "outOfStockThreshold" = -10 WHERE id = $1',
-      [variantId],
-    );
+    await kit.sellWhenOut(variantId, true);
     const depot = await depotWith(variantId, 1);
     const main = await defaultId();
     const order = await kit.ordered(variantId);
@@ -133,6 +133,7 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
 
   it('ships a parcel the carrier has already though its location ran short meanwhile', async () => {
     const { variantId } = await kit.counted('Short, but at the carrier');
+    await kit.sellWhenOut(variantId, false);
     const depot = await depotWith(variantId, 2);
     const main = await defaultId();
     const order = await kit.ordered(variantId);

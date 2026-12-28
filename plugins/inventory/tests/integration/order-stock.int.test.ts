@@ -38,7 +38,10 @@ describe('stock follows dispatch, undispatch and cancel', { timeout: TEST_TIMEOU
 
     expect([...topics].sort()).toEqual(['order.dispatched', 'order.fulfilment_changed']);
     expect(await kit.historyOf(order)).toEqual([left(900, parcelId)]);
-    expect(await kit.goodsOutOf(order)).toMatchObject({ outQty: 2, journalledNet: 2, unitCost: 900, parcelId });
+    expect(await kit.goodsOutOf(order)).toMatchObject({ outQty: 2, journalledNet: 0, unitCost: 900, parcelId });
+    expect(
+      await kit.sql('SELECT "journalledNet" FROM goods_out_place WHERE "codOrderId" = $1', [order.codOrderId]),
+    ).toEqual([{ journalledNet: 2 }]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
     expect(await stock.eventsOf(variantId)).toEqual(['received', 'order_dispatched']);
     await kit.expectBooksToAgree(variantId);

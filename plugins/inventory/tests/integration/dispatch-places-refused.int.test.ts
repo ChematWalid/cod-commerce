@@ -74,6 +74,7 @@ describe('a location a dispatch may not name', { timeout: TEST_TIMEOUT_MS }, () 
   it('is any, for a member who may not see locations; the default still serves, and hides where units are', async () => {
     const depot = await locatedAt();
     const { variantId } = await kit.counted('Hidden locations');
+    await kit.sellWhenOut(variantId, false);
     await places.move(variantId, depot, 4);
     const order = await kit.ordered(variantId);
     const body = { ids: [order.codOrderId], agentId: await accountOf(), locationId: depot };

@@ -75,6 +75,16 @@ export function orderStockKit(
     return { variantId, itemId };
   };
 
+  const sellWhenOut = async (variantId: string, allowOutOfStockOrders: boolean): Promise<void> => {
+    const [row] = await sql<{ productId: string }>(
+      'SELECT "productId"::text AS "productId" FROM product_variant WHERE id = $1',
+      [variantId],
+    );
+    const body = { settings: { allowOutOfStockOrders } };
+    const saved = await kit.api().rest('PATCH', `/catalog/products/${row?.productId ?? ''}`, body);
+    expect(saved.status, saved.text).toBe(200);
+  };
+
   const ordered = async (variantId: string, quantity = 2, business = a()): Promise<ConfirmedOrder> => {
     const store = storeOf(business);
     const order = await buyers.place(store, variantId, quantity);
@@ -198,7 +208,7 @@ export function orderStockKit(
     ...{ a, b, storeOf, sql, port, hear: tracking.hear, cancelOrder: tracking.cancelOrder },
     moveFulfilment: tracking.moveFulfilment,
     ...{ editedAndUnconfirmed, undispatchAsked, runParcelAction: tracking.run },
-    ...{ aProduct, counted, ordered, handed, undispatched, deliver, publishedOf, consume },
+    ...{ aProduct, counted, sellWhenOut, ordered, handed, undispatched, deliver, publishedOf, consume },
     ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
   };
 }
