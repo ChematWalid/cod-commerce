@@ -1,13 +1,12 @@
 import { CUSTOMER_FINISHED_GROUPS, type CustomerStatusGroup } from './definitions';
 
-/** A customer's counters as the projection keeps them, business-wide (D4700); `spent` counts delivered orders only. */
+/** A customer's counters as the projection keeps them, business-wide (D4700); `spent` is the cash really collected. */
 export interface CustomerCounters {
   readonly ordersCount: number;
   readonly inProgressCount: number;
   readonly deliveredCount: number;
   readonly returnedCount: number;
   readonly canceledCount: number;
-  /** Sum of the delivered orders' totals, in whole DZD. */
   readonly spent: number;
   readonly lastReturnedAt: string | null;
 }

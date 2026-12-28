@@ -32,7 +32,7 @@ export class TransfersController {
     @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
     @Body() body: unknown,
   ): Promise<void> {
-    this.desk.assertMaySeeLocations(ctx);
+    this.desk.assertHolds(ctx, K.viewLocations);
     const transfer = parsed(transferStockBodySchema, body);
     const request = stockRequestOf(key, 'transfer', transfer);
     await this.desk.run(ctx, (caller) => this.transfers.transfer(caller, transfer, request));
@@ -42,7 +42,7 @@ export class TransfersController {
   @HttpCode(HttpStatus.OK)
   @requirePermission(K.transfer)
   async consolidate(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<ConsolidateStockView> {
-    this.desk.assertMaySeeLocations(ctx);
+    this.desk.assertHolds(ctx, K.viewLocations);
     const target = parsed(consolidateStockBodySchema, body);
     return { left: await this.desk.run(ctx, (caller) => this.transfers.consolidate(caller, target)) };
   }

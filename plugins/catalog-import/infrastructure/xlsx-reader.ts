@@ -11,28 +11,28 @@ import { assertSafeParts } from './xml-guard';
 type CellValue = ExcelJS.CellValue;
 
 /** The text of a cell as Excel showed it: the cached result of a formula, never the formula (D2222). */
-function textOf(value: CellValue): string {
+function textOf(value: CellValue, unreadFormula: string): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value instanceof Date) return value.toISOString();
-  return textOfObject(value);
+  return textOfObject(value, unreadFormula);
 }
 
-function textOfObject(value: object): string {
-  if ('result' in value) return textOf(value.result as CellValue);
+function textOfObject(value: object, unreadFormula: string): string {
+  if ('result' in value) return textOf(value.result as CellValue, unreadFormula);
   if ('richText' in value && Array.isArray(value.richText)) {
     return value.richText.map((run: { text?: unknown }) => (typeof run.text === 'string' ? run.text : '')).join('');
   }
-  if ('text' in value) return textOf(value.text as CellValue);
-  // An error cell (#N/A, #REF!) or a formula without a cached result shows no value.
-  return '';
+  if ('text' in value) return textOf(value.text as CellValue, unreadFormula);
+  if ('error' in value && typeof value.error === 'string') return value.error;
+  return unreadFormula;
 }
 
 /** A row's cells as text: exceljs's `values` are 1-based and sparse. */
-function cellsOf(row: ExcelJS.Row): string[] {
+function cellsOf(row: ExcelJS.Row, unreadFormula: string): string[] {
   const values = row.values as CellValue[];
-  return Array.from({ length: Math.max(0, values.length - 1) }, (_, index) => textOf(values[index + 1]));
+  return Array.from({ length: Math.max(0, values.length - 1) }, (_, index) => textOf(values[index + 1], unreadFormula));
 }
 
 /** Whether exceljs failed on the bytes (a broken zip or XML), as opposed to one of our own refusals. */
@@ -55,7 +55,7 @@ export class XlsxSpreadsheetReader implements SpreadsheetReader {
     const collector = new SheetCollector(limits);
     try {
       for await (const row of firstSheetRows(bytes, verdict.entries)) {
-        if (!collector.add({ number: row.number, cells: cellsOf(row) })) break;
+        if (!collector.add({ number: row.number, cells: cellsOf(row, limits.unreadFormulaText ?? '') })) break;
       }
     } catch (error: unknown) {
       if (isParseFailure(error)) throw new FileTypeError(error);

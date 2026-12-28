@@ -1,6 +1,13 @@
 export const STOCK_ITEM_NAME_MAX = 200;
 export const LOCATION_NAME_MAX = 255;
 export const LOCATION_ADDRESS_MAX = 200;
+export const STOCK_STORES_MAX = 100;
+export const STOCK_SEARCH_MAX = 100;
+export const STOCK_LIST_PAGE_SIZE = 50;
+export const STOCK_LIST_PAGE_MAX = 100;
+export const STOCK_SHEET_MAX_ROWS = 1000;
+export const STOCK_SHEET_PART_MAX = 100;
+export const STOCK_EXPORT_MAX = 10_000;
 export const STOCK_BATCH_MAX = 100;
 export const STOCK_NOTE_MAX = 500;
 export const STOCK_QUANTITY_MAX = 1_000_000;

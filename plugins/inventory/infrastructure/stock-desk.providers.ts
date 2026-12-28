@@ -15,7 +15,7 @@ import { StockRequestKeyRepository } from './stock-request-key.repository';
 import { VendureShelf } from './vendure-shelf';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
-const STOCK_DESK_PORTS = Symbol('STOCK_DESK_PORTS');
+export const STOCK_DESK_PORTS = Symbol('STOCK_DESK_PORTS');
 
 type PortDependencies = [
   CatalogStockProducts,

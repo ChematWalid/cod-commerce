@@ -54,6 +54,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
   ) PARTITION BY RANGE ("recordedAt");
   CREATE INDEX "IDX_inventory_movement_store_time" ON "inventory_movement" ("businessId", "storeId", "recordedAt");
   CREATE INDEX "IDX_inventory_movement_variant_time" ON "inventory_movement" ("businessId", "variantId", "recordedAt");
+  CREATE INDEX "IDX_inventory_movement_reason_time" ON "inventory_movement" ("businessId", "storeId", "reason", "recordedAt");
   CREATE INDEX "IDX_inventory_movement_order" ON "inventory_movement" ("businessId", "codOrderId") WHERE "codOrderId" IS NOT NULL`,
 };
 

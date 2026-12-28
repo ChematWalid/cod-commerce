@@ -33,6 +33,14 @@ export const INVENTORY_PERMISSIONS = [
   inventory.full('inventory.stock.add', 'Receive new stock', 'إدخال مخزون جديد'),
   inventory.view('inventory.stock.view', 'See stock levels', 'عرض مستويات المخزون'),
   inventory.full('inventory.stock.adjust', 'Correct stock counts', 'تصحيح كميات المخزون'),
+  inventory.sensitive('inventory.stock.export', 'Download stock as a file', 'تنزيل المخزون كملف', {
+    en: 'Also needs “See stock levels”. Purchase prices are in the file only with “See purchase prices”.',
+    ar: 'يلزم أيضًا «عرض مستويات المخزون». لا يحتوي الملف على أسعار الشراء إلا مع «الاطلاع على أسعار الشراء».',
+  }),
+  inventory.full('inventory.stock.import', 'Upload a stock sheet', 'رفع ملف المخزون', {
+    en: 'Sets the counts of up to 1,000 products at once. Also needs “See stock levels”.',
+    ar: 'يضبط كميات ما يصل إلى 1000 منتج دفعة واحدة. يلزم أيضًا «عرض مستويات المخزون».',
+  }),
   inventory.sensitive('inventory.stock.stop-counting', 'Stop counting stock', 'إيقاف عدّ المخزون'),
   inventory.full('inventory.low-stock.edit', 'Set low-stock alerts', 'ضبط تنبيهات انخفاض المخزون'),
   inventory.sensitive('inventory.buy-prices', 'See purchase prices', 'الاطلاع على أسعار الشراء'),

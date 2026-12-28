@@ -30,8 +30,9 @@ export const TRACKING_ROUTES = {
   actions: '/orders/tracking/actions/:batchId',
 } as const;
 
-/** What the payment filter offers; only delivered orders have a payment to follow (D5209). */
-export const PAYOUT_FILTERS = ['awaiting', 'paid', 'withdrawn'] as const;
+export const PAYOUT_AWAITING = 'awaiting';
+/** What the payment filter offers: only an order whose parcel ended with cash has a payment to follow (D5209). */
+export const PAYOUT_FILTERS = [PAYOUT_AWAITING, 'paid', 'withdrawn'] as const;
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
 
 /** Most values one filter takes. */
@@ -153,7 +154,7 @@ export interface TrackingRow {
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
-  /** The cash the courier collects, whole DZD: the order's total, less the credit on an exchange. */
+  /** The cash the courier collects, or really collected once the parcel ended with cash, whole DZD. */
   readonly total: number;
   readonly products: readonly { readonly label: string | null; readonly quantity: number }[];
   readonly carrier: { readonly name: string; readonly system: string } | null;
@@ -163,6 +164,7 @@ export interface TrackingRow {
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
+  /** One of {@link PAYOUT_FILTERS}; null while the carrier holds no cash of the order. */
   readonly payoutState: string | null;
   readonly hasCourierNotes: boolean;
   /** Since when the carrier no longer has the parcel, ISO 8601; null while it does. */

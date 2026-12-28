@@ -98,6 +98,7 @@ const itemOf = (variantId: string): StockItem => ({
   id: `7${variantId}`,
   variantId,
   damagedQty: 0,
+  shelfCounts: 0,
   lowQuantity: null,
   unitCost: 900,
 });

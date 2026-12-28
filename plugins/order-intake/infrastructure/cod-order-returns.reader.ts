@@ -1,16 +1,21 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import type { PaidItem, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import { type CodOrderDispatchItem, CodOrderDispatchReader, namedLineOf } from './cod-order-dispatch.reader';
+import {
+  type CodOrderDispatchItem,
+  CodOrderDispatchReader,
+  goodsValueOf,
+  namedLineOf,
+} from './cod-order-dispatch.reader';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { LIST_ALIAS } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order whose goods may come back. `id` is the line's own: a variant may be on several. */
-export interface ReturnableOrderItem extends CodOrderDispatchItem, Pick<CodOrderItemEntity, 'id' | 'unitPrice'> {}
+export interface ReturnableOrderItem extends CodOrderDispatchItem, PaidItem {}
 
 /** What a return or an exchange needs to know of an order. `id` is the public id, `orderId` Vendure's. */
 export interface ReturnableOrder extends Readonly<
@@ -20,7 +25,10 @@ export interface ReturnableOrder extends Readonly<
     | 'orderId'
     | 'assigneeId'
     | 'status'
-    | 'discountTotal'
+    | 'total'
+    | 'acceptedTotal'
+    | 'returnedCash'
+    | 'exchangeCredit'
     | 'dispatchedAt'
     | 'deliveredAt'
     | 'returnedAt'
@@ -30,16 +38,25 @@ export interface ReturnableOrder extends Readonly<
   >
 > {
   readonly storeId: string;
+  readonly shippingPrice: number;
   readonly items: readonly ReturnableOrderItem[];
 }
 
-const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): ReturnableOrder => ({
+const orderOf = (
+  row: CodOrderEntity,
+  shippingPrice: number,
+  items: readonly ReturnableOrderItem[],
+): ReturnableOrder => ({
   id: row.id,
   orderId: row.orderId,
   storeId: String(row.storeId),
   assigneeId: row.assigneeId,
   status: row.status,
-  discountTotal: row.discountTotal,
+  total: row.total,
+  acceptedTotal: row.acceptedTotal,
+  returnedCash: row.returnedCash,
+  exchangeCredit: row.exchangeCredit,
+  shippingPrice,
   dispatchedAt: row.dispatchedAt,
   deliveredAt: row.deliveredAt,
   returnedAt: row.returnedAt,
@@ -87,9 +104,10 @@ export class CodOrderReturnsReader {
     const items = lines.map((line) => ({
       ...namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`)),
       id: line.id,
-      unitPrice: line.unitPrice,
+      total: line.totalPrice,
+      acceptedQuantity: line.acceptedQuantity,
     }));
-    return orderOf(row, items);
+    return orderOf(row, row.total - goodsValueOf(row, lines), items);
   }
 
   /** Whether the business's order `id` of `storeId` exchanges another one, read without its lines. */

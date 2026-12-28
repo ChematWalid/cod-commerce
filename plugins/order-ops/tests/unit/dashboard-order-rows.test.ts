@@ -69,6 +69,16 @@ describe('orderRowViewOf', () => {
     expect(view).toMatchObject({ collect: cash, collectLabelId: labelId });
   });
 
+  it.each([
+    ['partly accepted', 'Delivered', null],
+    ['returned by a buyer who paid the delivery', 'Returned', null],
+    ['an exchange that came back with cash', 'Returned', 'void'],
+  ] as const)('shows the cash collected on an order %s', (_case, status, exchangeState) => {
+    const view = orderRowViewOf({ ...ROW, collect: 500, exchangeState, status }, CONTEXT);
+
+    expect(view).toMatchObject({ collect: 500, collectLabelId: 'order-ops.exchange-collected' });
+  });
+
   it('shows no cash line under the total of an order that collects it', () => {
     expect(orderRowViewOf(ROW, CONTEXT)).toMatchObject({ collect: null, collectLabelId: null });
   });

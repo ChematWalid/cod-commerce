@@ -1870,6 +1870,9 @@ importers:
       '@cod/plugin-catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@cod/plugin-catalog-import':
+        specifier: workspace:*
+        version: link:../catalog-import
       '@cod/plugin-catalog-packs':
         specifier: workspace:*
         version: link:../catalog-packs

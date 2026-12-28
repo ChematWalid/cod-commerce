@@ -18,7 +18,7 @@ import type { ReturnSettlement } from './return-settlement';
 export interface CorrectedReturnsPorts {
   readonly orders: Pick<ReturnedOrders<never>, 'find'>;
   readonly returns: ReturnsStore;
-  readonly journal: Pick<ReturnJournal, 'moved' | 'asked' | 'conflicted'>;
+  readonly journal: Pick<ReturnJournal, 'moved' | 'conflicted'>;
   readonly events: Pick<ReturnEvents, 'reversed'>;
   readonly stock: Pick<ReturnedStock, 'reversed'>;
   readonly signals: Pick<OpenReturnSignals, 'conflicted' | 'reversed'>;
@@ -35,7 +35,10 @@ type Patch = Parameters<ReturnsStore['change']>[3];
 export class CorrectedReturnsService {
   constructor(
     private readonly ports: CorrectedReturnsPorts,
-    private readonly settlement: Pick<ReturnSettlement, 'openWaiting' | 'exchangeOf' | 'forgetConflicts'>,
+    private readonly settlement: Pick<
+      ReturnSettlement,
+      'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
+    >,
   ) {}
 
   async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {
@@ -110,8 +113,8 @@ export class CorrectedReturnsService {
     const state = PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
     if (own.state === 'void') return this.settleVoid(tx, original, { returns, own, state });
     if (state === 'open' || own.state === 'planned') return;
-    if (own.state === 'open') await this.put(tx, own, { state, openedAt: null, conflictAt: null }, correction);
-    else if (await this.undone(tx, own, correction)) await this.replace(tx, original, own, exchange);
+    if (await this.settlement.leaveOpen(tx, original, own, correction.staff)) return;
+    if (await this.undone(tx, own, correction)) await this.replace(tx, original, own, exchange);
     if (state === 'void') await this.settlement.openWaiting(tx, original);
   }
 
@@ -121,6 +124,7 @@ export class CorrectedReturnsService {
     { returns, own, state }: { returns: readonly ReturnRecord[]; own: ReturnRecord; state: ReturnState },
   ): Promise<void> {
     if (state === 'void' && own.conflictAt !== null) await this.change(tx, own, { conflictAt: null });
+    if (state === 'open') return this.settlement.reopenOrFlag(tx, original, returns, own);
     if (state !== 'planned') return;
     if (!canTakeAgain(original, returns, own)) return this.flag(tx, own);
     await this.change(tx, own, { state, conflictAt: null });
@@ -129,12 +133,12 @@ export class CorrectedReturnsService {
 
   private async undone(tx: TenantScope, record: ReturnRecord, correction: SettledCorrection): Promise<boolean> {
     if (record.state === 'open') {
-      await this.put(tx, record, { state: 'void' }, correction);
+      await this.settlement.move(tx, record, { state: 'void' }, correction.staff);
       return true;
     }
     if (record.state !== 'processed') return false;
     if (!correction.reverseReturnIds.includes(record.id)) throw new Error(`Nobody agreed to undo return ${record.id}`);
-    const reversed = await this.put(tx, record, { state: 'reversed' }, correction);
+    const reversed = await this.settlement.move(tx, record, { state: 'reversed' }, correction.staff);
     await this.ports.events.reversed(tx, { record: reversed, endId: correction.endId, at: this.ports.now() });
     await this.ports.signals.reversed(tx, reversed);
     return true;
@@ -163,19 +167,6 @@ export class CorrectedReturnsService {
     await this.change(tx, record, { conflictAt: this.ports.now() });
     await this.ports.journal.conflicted(tx, record);
     await this.ports.signals.conflicted(tx, record);
-  }
-
-  private async put(
-    tx: TenantScope,
-    record: ReturnRecord,
-    patch: Patch & { readonly state: ReturnState },
-    { staff }: SettledCorrection,
-  ): Promise<ReturnRecord> {
-    await this.change(tx, record, patch);
-    const moved = { ...record, ...patch };
-    await this.ports.journal.moved(tx, moved, staff ?? undefined);
-    if (staff !== null && moved.state !== 'planned') await this.ports.journal.asked(tx, moved);
-    return moved;
   }
 
   private async change(tx: TenantScope, { id, state }: ReturnRecord, patch: Patch): Promise<void> {

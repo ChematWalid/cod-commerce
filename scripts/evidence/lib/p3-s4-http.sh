@@ -29,6 +29,7 @@ const fs = require("fs");
 let t = fs.readFileSync(process.argv[1], "utf8");
 for (const [v, p] of process.env.IDMAP.split(",").filter(Boolean).map((e) => e.split("=")).sort((a, b) => b[0].length - a[0].length)) t = t.split(v).join("<" + p + ">");
 for (const field of ["quoteToken", "turnstileToken", "password"]) t = t.replace(new RegExp(`("${field}": ")[^"]+"`, "g"), "$1[REDACTED]\"");
+t = t.replace(/(X-Amz-(?:Signature|Credential|Security-Token)=)[^&"\s]+/g, "$1[REDACTED]");
 fs.writeFileSync(process.argv[1], t);' "$1"
 }
 

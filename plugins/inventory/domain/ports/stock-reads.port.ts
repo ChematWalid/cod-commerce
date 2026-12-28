@@ -1,0 +1,90 @@
+import type { StockHistoryPosition, StockReason, StockStatus, TenantScope } from '@cod/shared';
+import type { InventoryTotals } from '../inventory-totals';
+import type { Movement } from '../movement-types';
+import type { StockItem, StockLevels } from './stock-desk.port';
+
+export interface StockReach {
+  readonly storeIds: readonly string[];
+  readonly pricedStoreIds: ReadonlySet<string>;
+}
+
+export interface StockFilter {
+  readonly storeIds: readonly string[];
+  readonly status?: Exclude<StockStatus, 'at-carrier'>;
+  readonly variantIds?: readonly string[];
+  readonly search?: string;
+}
+
+export interface StockRow extends StockItem, StockLevels {
+  readonly storeId: string;
+  readonly productId: string;
+  readonly title: string;
+  readonly name: string;
+  readonly sku: string;
+  readonly isLow: boolean;
+  readonly isOut: boolean;
+}
+
+export interface StockStanding {
+  readonly lowCount: number;
+  readonly outCount: number;
+}
+
+export interface StockRows {
+  productIds(
+    scope: TenantScope,
+    filter: StockFilter,
+    page: { readonly after?: string; readonly limit: number },
+  ): Promise<readonly string[]>;
+  ofProducts(scope: TenantScope, filter: StockFilter, productIds: readonly string[]): Promise<readonly StockRow[]>;
+  ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
+  standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding>;
+}
+
+export interface GoodsAtCarriers {
+  atCarrierOf(scope: TenantScope, storeIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
+}
+
+export interface StockTotals {
+  totalsOf(scope: TenantScope, storeIds: readonly string[]): Promise<InventoryTotals>;
+}
+
+export interface HistoryFilter {
+  readonly storeIds: readonly string[];
+  readonly productId?: string;
+  readonly variantId?: string;
+  readonly reasons?: readonly StockReason[];
+  readonly direction?: 'in' | 'out';
+  readonly from?: Date;
+  readonly before?: Date;
+}
+
+export interface HistoryEntry extends Movement {
+  readonly id: string;
+  readonly recordedAt: Date;
+  readonly storeId: string;
+  readonly productId: string;
+  readonly variantId: string;
+  readonly itemName: string;
+  readonly itemSku: string;
+  readonly unitCost: number | null;
+  readonly previousUnitCost: number | null;
+  readonly note: string | null;
+  readonly actorId: number | null;
+  readonly codOrderId: string | null;
+  readonly orderNumber: string | null;
+  readonly parcelId: string | null;
+  readonly returnId: string | null;
+}
+
+export interface StockHistory {
+  newestFirst(
+    scope: TenantScope,
+    filter: HistoryFilter,
+    page: { readonly after?: StockHistoryPosition; readonly limit: number },
+  ): Promise<readonly HistoryEntry[]>;
+}
+
+export interface MemberNames {
+  namesOf(scope: TenantScope, administratorIds: readonly number[]): Promise<ReadonlyMap<number, string>>;
+}

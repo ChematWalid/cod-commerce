@@ -149,11 +149,6 @@ export class OpenReturnService<Ctx> {
     await this.settlement.insertUndelivered(scope, order, returns, { parcelId, openedAt: at });
   }
 
-  /**
-   * Settles the return planned for the exchange `codOrderId` once its parcel ended: open when it was delivered, void
-   * when it came back. One that was void already reopens when the exchange was delivered after all (R18). Does nothing
-   * for an order that is no exchange. `onExchange` is called as soon as the order is known to be one.
-   */
   async openExchange(
     scope: TenantScope,
     { codOrderId, storeId, parcelId }: EndedParcel,
@@ -167,9 +162,17 @@ export class OpenReturnService<Ctx> {
     if (exchange === null || exchange.exchangeOfOrderId === null) return;
     const original = await orders.find(scope, [storeId], exchange.exchangeOfOrderId, { lock: true });
     if (original === null) throw new Error(`Exchange ${codOrderId} has no original in its store`);
+    await this.followExchange(scope, { exchange, original }, parcelId);
+  }
+
+  private async followExchange(
+    scope: TenantScope,
+    { exchange, original }: { readonly exchange: ReturnedOrder; readonly original: ReturnedOrder },
+    parcelId: string | null,
+  ): Promise<void> {
     const returns = await this.settlement.settlePlanned(scope, original);
-    const own = returnOfExchange(returns, codOrderId);
-    if (own === undefined) return;
+    const own = returnOfExchange(returns, exchange.id);
+    if (own === undefined || (await this.settlement.leaveOpen(scope, original, own))) return;
     if (own.state === 'void' && exchangeOutcomeOf(exchange) === 'delivered') {
       await this.settlement.reopenOrFlag(scope, original, returns, { ...own, parcelId: own.parcelId ?? parcelId });
     } else await this.settlement.nameParcel(scope, own, parcelId);

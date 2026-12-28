@@ -3,6 +3,8 @@
   "error": {
     "inventory-invalid-input": "Some of the details are not valid.",
     "inventory-item-not-found": "This product is not counted in this store.",
+    "inventory-store-stock-forbidden": "You can’t see the stock of one of these stores. Choose other stores, or ask your team’s admin for access.",
+    "inventory-every-store-needed": "Totals of the whole business need access to the stock of every store. Choose the stores you want totals for.",
     "inventory-pack-not-counted": "A pack has no stock of its own. Count the products in it.",
     "inventory-not-enough-on-shelf": "There are not that many units on the shelf.",
     "inventory-not-enough-damaged": "There are not that many damaged units.",
@@ -19,6 +21,14 @@
     "inventory-location-holds-stock": "This location still holds stock. Move it to another location first.",
     "inventory-location-is-sending": "A parcel is being sent from this location. Try again in a moment.",
     "inventory-too-many-locations": "This store has as many locations as it can have. Rename or reopen one you no longer use.",
+    "inventory-sheet-not-found": "This file was not found. It may have been applied already, or have expired. Upload it again.",
+    "inventory-sheet-unreadable": "This file could not be read. Use an Excel (.xlsx) or CSV file.",
+    "inventory-sheet-too-large": "This file is too large.",
+    "inventory-sheet-too-long": "A sheet can have up to {max} rows. Split it and upload each part.",
+    "inventory-sheet-header-missing": "The sheet needs a “quantity” column, and a “variant_id” or “sku” column, each only once. Download your stock to get a sheet with the right columns.",
+    "inventory-sheet-changed": "This file changed after the preview. Preview it again.",
+    "inventory-sheet-price-forbidden": "This sheet has purchase prices you may not change. Remove the “price” column and upload it again.",
+    "inventory-sheet-low-level-forbidden": "This sheet changes low-stock alerts, which you may not do. Remove the “low_quantity” column and upload it again.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
 import type { LocationActivity, LocationActivityLog } from '../domain/ports/locations.port';
 import type { StockActivity, StockActivityLog, StockCaller } from '../domain/ports/stock-desk.port';
+import type { SheetActivity, SheetActivityLog } from '../domain/ports/stock-sheet.port';
 import { contextOf } from './scope-context';
 
 interface ActivityEntry {
@@ -16,7 +17,7 @@ interface ActivityEntry {
 }
 
 @Injectable()
-export class StockActivityAdapter implements StockActivityLog, LocationActivityLog {
+export class StockActivityAdapter implements StockActivityLog, LocationActivityLog, SheetActivityLog {
   constructor(
     private readonly events: EventBus,
     private readonly ips: ClientIpResolver,
@@ -40,6 +41,16 @@ export class StockActivityAdapter implements StockActivityLog, LocationActivityL
       entityType: T.STOCK_LOCATION,
       entityId: locationId,
       diff: { name, ...(changedFields === undefined ? {} : { changedFields }) },
+    });
+  }
+
+  recordSheet(caller: StockCaller, { action, sheetId, summary, rowCount }: SheetActivity): Promise<void> {
+    return this.publish(caller, {
+      action,
+      summary,
+      entityType: T.STOCK_SHEET,
+      entityId: sheetId,
+      diff: { rowCount },
     });
   }
 

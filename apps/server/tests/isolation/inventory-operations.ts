@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   IDEMPOTENCY_KEY_HEADER,
+  IMPORT_CONTENT_TYPE_OF_FORMAT,
   INVENTORY_ERROR_CODES as C,
   INVENTORY_ROUTES as R,
   LOCATION_ROUTES as L,
@@ -12,6 +13,7 @@ export interface InventoryRows extends CarrierRows {
   readonly variantId: string;
   readonly storeId: string;
   readonly locationId: string;
+  readonly sheetId: string;
 }
 
 export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
@@ -20,10 +22,14 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   variantId: '999999992',
   storeId: '9007199254740903',
   locationId: '9007199254740905',
+  sheetId: '9007199254740907',
 };
 
 type Route = SweptCarrierRoute<InventoryRows>;
 
+const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
+const NOTHING: Refusal = { status: 200, empty: true };
+const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
 const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
 const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
@@ -40,6 +46,36 @@ const naming = (method: Route['method'], route: string, body: Readonly<Record<st
     secondStoreMember: NO_ITEM,
   };
 };
+
+const ofStore = (route: string, foreign: Route['foreign'] = []): Route => {
+  const call = ({ storeId }: InventoryRows) => ({ path: `${route}?storeIds=${storeId}` });
+  return {
+    method: 'GET',
+    route,
+    call,
+    foreign: [{ label: 'their store', call: (_own, theirs) => call(theirs), refusal: NOT_THEIR_STORE }, ...foreign],
+    secondStoreMember: NOT_THEIR_STORE,
+  };
+};
+
+let callers = 0;
+const fromItsOwnAddress = () => {
+  callers += 1;
+  return { headers: { 'x-forwarded-for': `198.51.100.${String(1 + (callers % 250))}` } };
+};
+
+const ofSheet = (route: string, body: Readonly<Record<string, unknown>>): Route => {
+  const call = ({ sheetId }: InventoryRows) => ({ path: route.replace(':id', sheetId), body, ...fromItsOwnAddress() });
+  return {
+    method: 'POST',
+    route,
+    call,
+    foreign: [{ label: 'their sheet', call: (_own, theirs) => call(theirs), refusal: NO_SHEET }],
+    secondStoreMember: NO_SHEET,
+  };
+};
+
+const SHEET_FILE = { format: 'csv', size: 10, contentType: IMPORT_CONTENT_TYPE_OF_FORMAT.csv };
 
 const adding = ({ variantId }: InventoryRows) => ({
   path: R.batch,
@@ -113,6 +149,31 @@ const LOCATION_SWEEP: readonly Route[] = [
 ];
 
 export const INVENTORY_SWEEP: readonly Route[] = [
+  ofStore(R.list),
+  ofStore(R.summary),
+  ofStore(R.history, [
+    {
+      label: 'their variant',
+      call: (_own, { variantId }) => ({ path: `${R.history}?variantId=${variantId}` }),
+      refusal: NOTHING,
+    },
+  ]),
+  {
+    method: 'GET',
+    route: R.export,
+    call: () => ({ path: R.export, ...fromItsOwnAddress() }),
+    foreign: [],
+    secondStoreMember: null,
+  },
+  {
+    method: 'POST',
+    route: R.imports,
+    call: () => ({ path: R.imports, body: SHEET_FILE, ...fromItsOwnAddress() }),
+    foreign: [],
+    secondStoreMember: null,
+  },
+  ofSheet(R.previewImport, {}),
+  ofSheet(R.confirmImport, { etag: 'any', seen: {} }),
   {
     method: 'POST',
     route: R.batch,
