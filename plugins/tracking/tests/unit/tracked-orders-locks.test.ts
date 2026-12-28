@@ -3,7 +3,7 @@ import { TrackedOrdersAdapter } from '../../infrastructure/tracked-orders.adapte
 import { PARCEL, SCOPE } from '../fixtures/event-world';
 
 describe('the orders a parcel event may touch', () => {
-  it('are locked with the originals of its exchanges, all in one order', async () => {
+  it('are locked with the originals of its exchanges, all in one order, and then their rows in one statement', async () => {
     const locked: string[] = [];
     type Dependencies = ConstructorParameters<typeof TrackedOrdersAdapter>;
     const dispatch = {
@@ -16,13 +16,17 @@ describe('the orders a parcel event may touch', () => {
         return Promise.resolve([{ codOrderId: '50', storeId: '2', orderId: '9' }]);
       },
     };
-    const orders = new TrackedOrdersAdapter(...([dispatch, {}, reader] as unknown as Dependencies));
+    const rowLocks = {
+      byIdAscending: (_scope: unknown, ids: readonly string[]) =>
+        Promise.resolve(void locked.push(`rows ${ids.join()}`)),
+    };
+    const orders = new TrackedOrdersAdapter(...([dispatch, {}, reader, rowLocks] as unknown as Dependencies));
     const exchange = { ...PARCEL, codOrderId: '70', orderId: '11' };
     const other = { ...PARCEL, codOrderId: '60', orderId: '10' };
 
     await orders.lockWithOriginals(SCOPE, [exchange, other]);
 
     expect(asked).toEqual([['70', '60']]);
-    expect(locked).toEqual(['50', '60', '70']);
+    expect(locked).toEqual(['50', '60', '70', 'rows 50,60,70']);
   });
 });
