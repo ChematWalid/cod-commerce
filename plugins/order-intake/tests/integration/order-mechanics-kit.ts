@@ -74,17 +74,21 @@ export const aVariant = (
 ): Promise<string> => aProductVariant(app, store, name, { price: listPrice, trackInventory: UNTRACKED });
 
 /** A variant at `listPrice` in `store` that tracks stock and holds `stockOnHand` units; its id. */
-export const aTrackedVariant = (
+export const aTrackedVariant = async (
   app: INestApplicationContext,
   store: StoreFixture,
   name: string,
   stock: { readonly listPrice: number; readonly stockOnHand: number },
-): Promise<string> =>
-  aProductVariant(app, store, name, {
+): Promise<string> => {
+  const variantId = await aProductVariant(app, store, name, {
     price: stock.listPrice,
-    trackInventory: TRACKED,
     stockOnHand: stock.stockOnHand,
   });
+  await app
+    .get(ProductVariantService)
+    .update(await storeContext(app, store, 'admin'), [{ id: Number(variantId), trackInventory: TRACKED }]);
+  return variantId;
+};
 
 export type WriterRequest = Omit<OrderBuildRequest, 'customerId'> & { readonly lines: readonly QuotedLine[] };
 

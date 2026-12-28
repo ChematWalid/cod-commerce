@@ -40,7 +40,7 @@ export interface ApplyParcelEventPorts {
   readonly parcels: TrackedParcels;
   readonly accounts: ParcelAccounts;
   readonly actions: OpenParcelActions;
-  readonly orders: Pick<TrackedOrders, 'lock' | 'copy' | 'statusOf'>;
+  readonly orders: Pick<TrackedOrders, 'lockWithOriginals' | 'copy' | 'statusOf'>;
   readonly history: ParcelHistory & Pick<HeardOfParcel, 'lastSaidAt'>;
   readonly ends: Pick<ParcelEnds, 'correctedWithWord'>;
   readonly mover: Pick<ParcelMover, 'move'>;
@@ -96,7 +96,7 @@ export class ApplyParcelEventService {
     return this.ports.transactions.run(scope, async (tx) => {
       const found = await this.ports.parcels.find(tx, input.parcelId);
       if (found === null) return 'not-found';
-      await this.ports.orders.lock(tx, found);
+      await this.ports.orders.lockWithOriginals(tx, [found]);
       const parcel = await this.ports.parcels.lock(tx, input.parcelId);
       if (parcel?.state !== 'dispatched') return closedAs(parcel?.state);
       const held = { tx, parcel, input };

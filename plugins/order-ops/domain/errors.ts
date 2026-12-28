@@ -176,6 +176,12 @@ export class OrderMoveRefusedError extends DomainError {
   }
 }
 
+export class VendureMutationRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`Vendure's own mutation was refused: ${code}`);
+  }
+}
+
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
  * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123), or for a

@@ -1,8 +1,8 @@
-import { DOMAIN_EVENT_NAMES, type ReturnLine, type TenantScope } from '@cod/shared';
+import type { ReturnLine, TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
 import type { BucketCounts, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, LockedOrderRow, OrderStockLocks } from '../domain/ports/order-stock.port';
-import type { EventKeys, GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
+import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
   movementsOfReturn,
   NOTHING_MOVED,
@@ -24,7 +24,6 @@ export interface ApplyReturnPorts extends CountedPorts {
   readonly orders: {
     sync(scope: TenantScope, order: HeardOrder, returnedVariantIds: readonly string[]): Promise<void>;
   };
-  readonly keys: EventKeys;
   readonly locks: OrderStockLocks;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf' | 'start'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'add'>;
@@ -53,10 +52,7 @@ export class ApplyReturnService {
   constructor(private readonly ports: ApplyReturnPorts) {}
 
   async apply(scope: TenantScope, processed: ProcessedReturn): Promise<void> {
-    const { orders, keys } = this.ports;
-    await orders.sync(scope, processed, variantIdsOf(processed));
-    const eventKey = `${DOMAIN_EVENT_NAMES.ReturnProcessed}:${processed.returnId}`;
-    if (!(await keys.claim(scope, processed.storeId, eventKey))) return;
+    await this.ports.orders.sync(scope, processed, variantIdsOf(processed));
     const { names, place } = await this.ports.locks.order(scope, processed);
     for (const variant of await this.returnedVariants(scope, processed, names)) {
       const counts = await countsNow(this.ports, scope, variant.item);

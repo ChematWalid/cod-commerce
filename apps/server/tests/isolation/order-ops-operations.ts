@@ -9,6 +9,7 @@ import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
 import { UPSELL_OPERATIONS as UPSELL_OPS, UPSELL_ROUTES } from './order-ops-upsell-operations';
 
 export type { OrderOpsTarget } from './order-ops-rows';
+import { VENDURE_REFUSED_OPERATIONS } from './vendure-refused-operations';
 import type { BusinessWorld } from './world-types';
 
 /**
@@ -23,7 +24,6 @@ import type { BusinessWorld } from './world-types';
 const ORDER_NOT_FOUND = 'order-ops.order-not-found';
 const CANCEL_REASON_UNKNOWN = 'order-ops.cancel-reason-unknown';
 const CUSTOM_STATUS_UNKNOWN = 'order-ops.custom-status-unknown';
-const VENDURE_CANCEL_REFUSED = 'order-ops.vendure-cancel-refused';
 const NOT_FOUND = 404;
 
 /** `business`'s seeded rows as a call names them. */
@@ -213,13 +213,6 @@ const SETTINGS_OPERATIONS: readonly Operation[] = [
 const ACTION_OPERATIONS: readonly Operation[] = [
   onOrderOperation('confirmCodOrder', 'cod order', action),
   onOrderOperation('cancelCodOrder', 'cod order', action),
-  {
-    name: 'cancelOrder',
-    entity: 'cod order',
-    document: 'mutation ($id: ID!) { cancelOrder(input: { orderId: $id }) { __typename } }',
-    variables: (t) => ({ id: t.orderId }),
-    foreign: { kind: 'code', code: VENDURE_CANCEL_REFUSED },
-  },
   onOrderOperation('setCodOrderStatus', 'cod order', action, { name: 'status', value: () => 'confirmed' }),
   onOrderOperation('scheduleCodOrder', 'cod order', action, { name: 'scheduleDate', value: tomorrow }),
   onOrderOperation('trustCodOrderDevice', 'cod order', action),
@@ -259,6 +252,7 @@ export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
     ...DISCOUNT_OPS,
     ...UPSELL_OPS,
     ...LIST_OPERATIONS,
+    ...VENDURE_REFUSED_OPERATIONS,
   ],
   routes: [
     ...SETTINGS_ROUTES,

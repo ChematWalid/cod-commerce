@@ -38,6 +38,7 @@ import { CatalogProductQueries } from './infrastructure/catalog-product-queries'
 import { CATALOG_ENTITIES } from './infrastructure/catalog-entities';
 import { configureCatalogCustomFields } from './infrastructure/custom-fields';
 import { PRODUCT_PROVIDERS } from './infrastructure/product.providers';
+import { configureUncountedNewVariants } from './infrastructure/uncounted-new-variants';
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
@@ -71,7 +72,7 @@ export const CATALOG_REST_CONTROLLERS = [
   // go out through the outbox in the write transaction (D2127); `RateLimitPlugin` serves the upload limiter (D2138).
   imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, RateLimitPlugin],
   entities: CATALOG_ENTITIES,
-  configuration: configureCatalogCustomFields,
+  configuration: (config) => configureUncountedNewVariants(configureCatalogCustomFields(config)),
   providers: [
     ...PRODUCT_PROVIDERS,
     ProductWriteUseCases,

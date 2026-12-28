@@ -8,6 +8,10 @@ import type { GoodsBack } from '../../domain/ports/return-stock.port';
 const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
 const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
+const SOLD = {
+  ...{ variantId: '41', fulfilmentId: '31', fulfilmentState: 'Shipped', units: 1, isCounted: true },
+  ...{ unitCost: 900, soldAt: AT, shelfCounts: 0 },
+};
 const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => ({
   ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
   ...{ writtenOffQty: 0, shelfMoved: 2, damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
@@ -18,7 +22,6 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
   let rows = [rowOf('80', moved), rowOf('81', moved)];
   let mendedSinceCount = mended;
   const calls: string[] = [];
-  const keys = new Set<string>();
   const journal: MovementDraft[] = [];
   const called = <T>(name: string, answer: T): Promise<T> => {
     calls.push(name);
@@ -26,19 +29,15 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
   };
   const service = new ReverseReturnService({
     orders: { sync: (_scope, _order, ids) => called(`sync ${ids.join()}`, undefined) },
-    keys: {
-      claim: (_scope, _storeId, key) => {
-        const isNew = !keys.has(key);
-        keys.add(key);
-        return called(`claim ${key}`, isNew);
-      },
-    },
     locks: {
       order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'away' }),
       dispatchedParcel: () => called('parcel', PARCEL),
-      stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
+      stock: (_scope, ids) => called(`stock ${[...new Set(ids)].join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
-    goods: { outOf: () => Promise.resolve(new Map([['42', { ...nothingOutOf([], PARCEL), unitCost: 900 }]])) },
+    goods: {
+      movesOf: () => Promise.resolve([SOLD]),
+      outOf: () => Promise.resolve(new Map([['42', { ...nothingOutOf([], PARCEL), unitCost: 900 }]])),
+    },
     back: {
       ofOrder: () => Promise.resolve(rows),
       reverse: (_scope, _order, returnId) => {
@@ -62,17 +61,20 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
       },
     },
   });
-  const hear = (returnId: string) =>
-    service.apply(scope, { codOrderId: '900', storeId: '5', returnId, endId: '600', at: AT });
-  return { hear, calls, keys, journal, rowsNow: () => rows };
+  const undo = (...returnIds: string[]) =>
+    service.apply(
+      scope,
+      returnIds.map((returnId) => ({ codOrderId: '900', storeId: '5', returnId, endId: '600', at: AT })),
+    );
+  return { undo, calls, journal, rowsNow: () => rows };
 }
 
 describe('stock undoing a return that never happened', () => {
   it('moves back what that return moved, once, and leaves the other', async () => {
     const world = reversalWorld();
 
-    await world.hear('80');
-    await world.hear('80');
+    await world.undo('80');
+    await world.undo('80');
 
     expect(world.journal.map(({ bucket, direction, quantity }) => [bucket, direction, quantity])).toEqual([
       ['shelf', 'out', 2],
@@ -88,30 +90,27 @@ describe('stock undoing a return that never happened', () => {
     expect(world.rowsNow().map(({ returnId }) => returnId)).toEqual(['81']);
   });
 
-  it('locks as every stock event does, and works out a loss again once the units are out', async () => {
-    const { hear, calls } = reversalWorld();
+  it('works out a loss again once the units of the return are out', async () => {
+    const { undo, calls } = reversalWorld();
 
-    await hear('80');
+    await undo('80');
 
-    expect(calls).toEqual([
-      ...['order', 'sync 42', 'claim return.reversed:80', 'claim return.processed:80'],
-      ...['reverse 80', 'sync 42'],
-    ]);
+    expect(calls.slice(3)).toEqual(['order', 'sync 42', 'reverse 80', 'stock 42', 'sync 42']);
   });
 
-  it('heard before its return, moves nothing and makes the return count for nothing', async () => {
-    const { hear, keys, journal } = reversalWorld();
+  it('locks every order, then every parcel, then all their stock at once, before it undoes the first', async () => {
+    const { undo, calls } = reversalWorld();
 
-    await hear('99');
+    await undo('80', '81');
 
-    expect(journal).toEqual([]);
-    expect([...keys]).toEqual(['return.reversed:99', 'return.processed:99']);
+    expect(calls.slice(0, 6)).toEqual(['order', 'order', 'parcel', 'parcel', 'stock 41,42', 'order']);
+    expect(calls.filter((call) => call.startsWith('reverse'))).toEqual(['reverse 80', 'reverse 81']);
   });
 
   it('leaves a shelf alone that was counted since, and notes it under the end that was corrected', async () => {
     const world = reversalWorld({ shelfCounts: 1 });
 
-    await world.hear('80');
+    await world.undo('80');
 
     expect(world.journal[0]).toMatchObject({
       ...{ reason: 'return_reversed', bucket: 'shelf', direction: 'none', quantity: 0 },
@@ -127,9 +126,9 @@ describe('stock undoing a return that never happened', () => {
     const moved = { shelfMoved: 0, damagedMoved: 2, missingQty: 0 };
     const world = reversalWorld({ damaged: 0, shelfCounts: 1, mended: 2, moved });
 
-    await world.hear(first);
-    await world.hear(first);
-    await world.hear(second);
+    await world.undo(first);
+    await world.undo(first);
+    await world.undo(second);
 
     expect(
       world.journal.map(({ links, bucket, direction, quantity }) => [links.returnId, bucket, direction, quantity]),
@@ -141,9 +140,9 @@ describe('stock undoing a return that never happened', () => {
   });
 
   it('moves no stock of a variant that is no longer counted', async () => {
-    const { hear, journal, rowsNow } = reversalWorld({ isCounted: false });
+    const { undo, journal, rowsNow } = reversalWorld({ isCounted: false });
 
-    await hear('80');
+    await undo('80');
 
     expect([journal, rowsNow().length]).toEqual([[], 1]);
   });

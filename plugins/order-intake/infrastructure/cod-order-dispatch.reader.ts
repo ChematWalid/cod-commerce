@@ -8,7 +8,7 @@ import {
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type ProductVariant, ProductVariantService } from '@vendure/core';
-import { In } from 'typeorm';
+import { In, IsNull, Not } from 'typeorm';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import type { CodOrderStatus } from '../domain/rows';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
@@ -62,6 +62,8 @@ export interface CodOrderPlace {
   readonly storeId: string;
   readonly assigneeId: string | null;
 }
+
+export type ExchangedOrder = Readonly<Record<'codOrderId' | 'storeId' | 'orderId', string>>;
 
 /** What a line does not keep of its variant. */
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
@@ -196,6 +198,19 @@ export class CodOrderDispatchReader {
     return new Map(
       exchanges.map(({ id, originalId }) => [id, { originalId, isCurrent: latestOf.get(originalId) === id }]),
     );
+  }
+
+  async originalsOf(scope: TenantScope, exchangeIds: readonly string[]): Promise<readonly ExchangedOrder[]> {
+    const exchanges = await this.orders.find(scope, {
+      select: { id: true, exchangeOfOrderId: true },
+      where: { id: In([...exchangeIds]), exchangeOfOrderId: Not(IsNull()) },
+    });
+    if (exchanges.length === 0) return [];
+    const originals = await this.orders.find(scope, {
+      select: { id: true, storeId: true, orderId: true },
+      where: { id: In(exchanges.map(({ exchangeOfOrderId }) => exchangeOfOrderId)) },
+    });
+    return originals.map(({ id, storeId, orderId }) => ({ codOrderId: id, storeId: String(storeId), orderId }));
   }
 
   /** Where the business's orders among `ids` in one of `storeIds` are; any other id is left out. No lock. */

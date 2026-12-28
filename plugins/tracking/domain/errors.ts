@@ -1,12 +1,15 @@
 import {
   type ContradictedReturn,
   DomainError,
+  type MOVE_CONFLICT_CODE,
   type PARCEL_ACTION_ERROR_CODES,
   TRACKING_ERROR_CODES,
 } from '@cod/shared';
 
 type Code =
-  (typeof TRACKING_ERROR_CODES)[keyof typeof TRACKING_ERROR_CODES] | typeof PARCEL_ACTION_ERROR_CODES.AUTH_FAILED;
+  | (typeof TRACKING_ERROR_CODES)[keyof typeof TRACKING_ERROR_CODES]
+  | typeof PARCEL_ACTION_ERROR_CODES.AUTH_FAILED
+  | typeof MOVE_CONFLICT_CODE;
 
 /** A tracking request refused; another business's or store's parcel is `parcel-not-found` (ADR 0002). */
 export class TrackingRefusalError extends DomainError {

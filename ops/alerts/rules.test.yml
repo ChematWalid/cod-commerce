@@ -1452,6 +1452,30 @@ tests:
         alertname: ReturnProcessingFailing
         exp_alerts: []
 
+  - name: ReturnStockFailing notifies at the first failure, by move, and clears after an hour
+    interval: 1m
+    input_series:
+      - series: 'return_stock_failures_total{move="processed"}'
+        values: '0x100'
+      - series: 'return_stock_failures_total{move="reversed"}'
+        values: '0x10 1x90'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ReturnStockFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ReturnStockFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              move: reversed
+            exp_annotations:
+              summary: The stock of a return could not move
+              description: 'The return was rolled back and stays as it was. See docs/ops/runbook.md "Returns and exchanges".'
+      - eval_time: 90m
+        alertname: ReturnStockFailing
+        exp_alerts: []
+
   - name: ExchangeReturnConflict notifies on one conflict and clears after an hour
     interval: 1m
     input_series:
@@ -2189,7 +2213,7 @@ tests:
     input_series:
       - series: 'outbox_deliveries_total{consumer="inventory-orders", result="failed"}'
         values: '0x10 1x100'
-      - series: 'outbox_deliveries_total{consumer="inventory-returns", result="retry"}'
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="retry"}'
         values: '0+1x110'
       - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
         values: '0+1x110'

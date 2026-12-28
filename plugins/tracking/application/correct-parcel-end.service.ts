@@ -25,7 +25,7 @@ export interface CorrectParcelEndPorts {
   readonly parcels: Pick<TrackedParcels, 'lock'> & {
     ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly TrackedParcel[]>;
   };
-  readonly orders: Pick<TrackedOrders, 'lock'>;
+  readonly orders: Pick<TrackedOrders, 'lockWithOriginals'>;
   readonly accounts: ParcelAccounts;
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
@@ -90,7 +90,7 @@ export class CorrectParcelEndService {
   private async locked(tx: TenantScope, { codOrderId, endId, to }: AskedCorrection) {
     const found = (await this.ports.parcels.ofOrders(tx, [codOrderId])).find(({ state }) => state === 'dispatched');
     if (found === undefined) return refuse(C.END_CHANGED);
-    await this.ports.orders.lock(tx, found);
+    await this.ports.orders.lockWithOriginals(tx, [found]);
     const parcel = await this.ports.parcels.lock(tx, found.id);
     if (parcel?.state !== 'dispatched' || parcel.trackingStatus === null) return refuse(C.END_CHANGED);
     const end = isParcelEnd(parcel.trackingStatus) ? await this.ports.recordedEnds.presentOf(tx, parcel) : null;

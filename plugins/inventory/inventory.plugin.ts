@@ -6,6 +6,7 @@ import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
@@ -34,6 +35,7 @@ import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
     OrderOpsPlugin,
     CarriersPlugin,
     TrackingPlugin,
+    ReturnsPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
   ],

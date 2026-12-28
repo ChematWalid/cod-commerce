@@ -1,11 +1,8 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { OrderService, TransactionalConnection } from '@vendure/core';
-import gql from 'graphql-tag';
 import { describe, expect, it } from 'vitest';
 import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
-import ar from '../../api/i18n/ar.json';
-import en from '../../api/i18n/en.json';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
@@ -185,27 +182,10 @@ describe('units on a live fulfilment (D6120)', () => {
     expect(await factsOf(order)).toEqual(before);
   });
 
-  const cancelFulfilmentInVendure = async (id: string, languageCode: 'en' | 'ar') => {
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
-    const { transitionFulfillmentToState } = await adminClient.query<{
-      transitionFulfillmentToState: { errorCode?: string; transitionError?: string };
-    }>(
-      gql`
-        mutation CancelFulfilmentInVendure($id: ID!) {
-          transitionFulfillmentToState(id: $id, state: "Cancelled") {
-            ... on FulfillmentStateTransitionError {
-              errorCode
-              transitionError
-            }
-          }
-        }
-      `,
-      { id },
-      { languageCode },
-    );
-    return transitionFulfillmentToState;
-  };
+  const cancelFulfilmentInVendure = async (id: string) =>
+    suite.app
+      .get(OrderService)
+      .transitionFulfillmentToState(await storeContext(suite.app, store(), 'admin'), id, 'Cancelled');
   type Sent = Awaited<ReturnType<typeof openedIn>>;
 
   it.each<[string, (order: Sent) => Promise<unknown>, string]>([
@@ -222,16 +202,12 @@ describe('units on a live fulfilment (D6120)', () => {
     await arrive(order);
     const before = await factsOf(order);
 
-    const answers = [
-      await cancelFulfilmentInVendure(order.fulfilmentId, 'en'),
-      await cancelFulfilmentInVendure(order.fulfilmentId, 'ar'),
-    ];
+    const answer = await cancelFulfilmentInVendure(order.fulfilmentId);
 
-    const errorCode = 'FULFILLMENT_STATE_TRANSITION_ERROR';
-    expect(answers).toEqual([
-      { errorCode, transitionError: en['order-ops']['goods-arrived'] },
-      { errorCode, transitionError: ar['order-ops']['goods-arrived'] },
-    ]);
+    expect(answer).toMatchObject({
+      errorCode: 'FULFILLMENT_STATE_TRANSITION_ERROR',
+      transitionError: ORDER_OPS_ERROR_CODES.GOODS_ARRIVED,
+    });
     expect(before.row).toMatchObject({ status });
     expect(await factsOf(order)).toEqual(before);
     expect(await directionsOf(order.codOrderId)).toEqual(['left']);

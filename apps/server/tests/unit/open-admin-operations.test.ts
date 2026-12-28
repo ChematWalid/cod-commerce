@@ -1,15 +1,23 @@
+import { GUARDED_VENDURE_FIELDS, REFUSED_VENDURE_MUTATIONS } from '@cod/plugin-order-ops';
 import { TenantGuard } from '@cod/plugin-tenancy';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { PERMISSIONS_METADATA_KEY } from '@vendure/core';
+import { PERMISSIONS_METADATA_KEY, VendurePlugin } from '@vendure/core';
 import { AdminApiModule } from '@vendure/core/dist/api/api-internal-modules';
-import { describe, expect, it } from 'vitest';
+import gql from 'graphql-tag';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../../src/config/env';
 import { buildPlugins } from '../../src/config/plugins.config';
 import { TEST_ENV } from '../support/deployed-env.fixture';
-import { REVIEWED_OPEN_OPERATIONS } from './open-admin-operations.reviewed';
+import { ALLOWED_VENDURE_MUTATIONS, REVIEWED_OPEN_OPERATIONS } from './open-admin-operations.reviewed';
+import {
+  type Class,
+  pluginResolvers,
+  stockFieldsOf,
+  type VendureAdminSchema,
+  vendureAdminSchema,
+} from './vendure-admin-schema';
 
 type Handler = (...args: never[]) => unknown;
-type Class = abstract new (...args: never[]) => object;
 
 const RESOLVER_TYPE = 'graphql:resolver_type';
 const RESOLVER_NAME = 'graphql:resolver_name';
@@ -45,13 +53,7 @@ function operationsOf(resolver: Class): AdminOperation[] {
     });
 }
 
-/** The resolver classes a plugin adds to the Admin API. */
-function pluginResolvers(plugin: unknown): Class[] {
-  const extension = Reflect.getMetadata('adminApiExtensions', plugin as object) as
-    { resolvers?: Class[] | (() => Class[]) } | undefined;
-  const resolvers = extension?.resolvers ?? [];
-  return typeof resolvers === 'function' ? resolvers() : resolvers;
-}
+const apiPlugins = () => buildPlugins(loadEnv({ ...TEST_ENV }), 'api');
 
 /**
  * Every Admin API operation of the api role, as it answers at runtime: Vendure's own resolvers first, then the
@@ -61,7 +63,7 @@ function adminOperations(): Map<string, AdminOperation> {
   const core = (Reflect.getMetadata('providers', AdminApiModule) as Class[]).filter(
     (type) => typeof type === 'function',
   );
-  const plugins = buildPlugins(loadEnv({ ...TEST_ENV }), 'api').flatMap(pluginResolvers);
+  const plugins = pluginResolvers(apiPlugins());
   const operations = new Map<string, AdminOperation>();
   for (const operation of [...core, ...plugins].flatMap(operationsOf)) {
     operations.set(operation.name, operation);
@@ -96,5 +98,72 @@ describe('Admin API operations open to every administrator', () => {
       .sort();
 
     expect(unguardedOpen).toEqual(Object.keys(REVIEWED_OPEN_OPERATIONS).sort());
+  });
+});
+
+describe('the mutations of Vendure and its plugins (issue 803)', () => {
+  const refused = Object.keys(REFUSED_VENDURE_MUTATIONS);
+  const allowed = Object.values(ALLOWED_VENDURE_MUTATIONS).flat();
+  const undecidedIn = ({ mutations }: VendureAdminSchema): string[] =>
+    mutations.map(({ name }) => name.value).filter((name) => ![...refused, ...allowed].includes(name));
+  const openStockFieldsIn = (schema: VendureAdminSchema): Record<string, string[]> =>
+    Object.fromEntries(
+      schema.mutations
+        .filter(({ name }) => allowed.includes(name.value))
+        .map((mutation) => [mutation.name.value, stockFieldsOf(schema, mutation)] as const)
+        .filter(([, fields]) => fields.length > 0),
+    );
+  const guarded = Object.fromEntries(
+    Object.entries(GUARDED_VENDURE_FIELDS).map(([name, { fields }]) => [name, [...fields].sort()]),
+  );
+  let schema: VendureAdminSchema;
+
+  beforeAll(async () => {
+    schema = await vendureAdminSchema(apiPlugins());
+  });
+
+  it('are each decided once: refused for everyone, or allowed for a stated reason', () => {
+    expect(schema.mutations.length).toBeGreaterThan(150);
+    expect([...refused, ...allowed].sort()).toEqual(schema.mutations.map(({ name }) => name.value).sort());
+  });
+
+  it('answer with the refusal, whatever plugin comes after', () => {
+    const operations = adminOperations();
+
+    expect(refused.filter((name) => operations.get(name)?.allow.join() !== 'Authenticated')).toEqual([]);
+  });
+
+  it('set no stock through an allowed one: every input field about stock, at any depth, is guarded', () => {
+    expect(openStockFieldsIn(schema)).toEqual(guarded);
+  });
+
+  it('fail this gate when a plugin that is not ours brings a mutation or a stock field nobody decided on', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a plugin is a class; its schema is all it brings
+    class Newcomer {}
+    VendurePlugin({
+      adminApiExtensions: {
+        schema: gql`
+          extend type Mutation {
+            emptyTheShelves: Boolean!
+          }
+          input ShelfInput {
+            inventory: Int
+          }
+          extend input UpdateProductInput {
+            shelf: ShelfInput
+          }
+        `,
+      },
+    })(Newcomer);
+
+    const extended = await vendureAdminSchema([...apiPlugins(), Newcomer]);
+
+    expect(undecidedIn(schema)).toEqual([]);
+    expect(undecidedIn(extended)).toEqual(['emptyTheShelves']);
+    expect(openStockFieldsIn(extended)).toEqual({
+      ...guarded,
+      updateProduct: ['shelf.inventory'],
+      updateProducts: ['shelf.inventory'],
+    });
   });
 });
