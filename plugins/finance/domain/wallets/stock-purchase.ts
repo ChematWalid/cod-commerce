@@ -2,7 +2,15 @@ import type { StockMovementRecordedPayload } from '@cod/shared';
 import type { LedgerItem } from './ledger-types';
 
 type MovementFacts =
-  'itemType' | 'itemId' | 'itemName' | 'bucket' | 'direction' | 'quantity' | 'unitCost' | 'recordedAt';
+  | 'itemType'
+  | 'itemId'
+  | 'itemName'
+  | 'bucket'
+  | 'direction'
+  | 'quantity'
+  | 'unitCost'
+  | 'isAlreadyPaid'
+  | 'recordedAt';
 
 export interface HeardMovement extends Pick<StockMovementRecordedPayload, MovementFacts> {
   readonly movementId: string;
@@ -22,7 +30,8 @@ const PURCHASE_REASON: StockMovementRecordedPayload['reason'] = 'received';
 
 export function purchaseOf(movement: HeardMovement): StockPurchase | null {
   const { movementId, storeId, itemType, itemId, itemName, quantity, unitCost, recordedAt } = movement;
-  const { reason, direction, bucket } = movement;
+  const { reason, direction, bucket, isAlreadyPaid } = movement;
+  if (isAlreadyPaid) return null;
   if (reason !== PURCHASE_REASON || direction !== 'in' || bucket !== 'shelf' || unitCost === null) return null;
   const cost = quantity * unitCost;
   if (cost === 0) return null;

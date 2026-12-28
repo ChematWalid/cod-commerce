@@ -28,6 +28,7 @@ describe('what counts as a purchase', () => {
     ['a reason nobody here knows', { reason: 'gift' }],
     ['received damaged', { bucket: 'damaged' }],
     ['received and out', { direction: 'out' }],
+    ['the merchant already owned', { isAlreadyPaid: true }],
   ] as const)('is not stock %s', (_case, change) => {
     expect(purchaseOf({ ...MOVEMENT, ...change })).toBeNull();
   });

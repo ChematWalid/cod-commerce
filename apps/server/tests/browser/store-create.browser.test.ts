@@ -2,9 +2,10 @@ import {
   CREATE_STORE_DIALOG_TEST_ID,
   CREATE_STORE_RECHECK_TEST_ID,
   STORE_CREATE_TEST_ID,
+  STORE_SWITCH_TIMEOUT_MS,
   STORE_SWITCHER_TEST_ID,
 } from '@cod/plugin-merchant-shell';
-import { type Browser, type BrowserContext, chromium, type Locator, type Page } from 'playwright-core';
+import { type Browser, type BrowserContext, chromium, type Locator, type Page, type Route } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
@@ -24,10 +25,10 @@ const LIMITED_MEMBER_EMAIL = 'limited@demo.example.test';
 const USER_SETTINGS_KEY = 'vendure-user-settings';
 const ARABIC_TAKEN_TEXT = 'هذا العنوان مستخدم بالفعل';
 const LONG_ARABIC_NAME = 'متجر'.repeat(15);
-/** The dialog waits up to 10 s for the new store's channel (D87). */
-const SWITCH_AFTER_CREATE_MS = 12_000;
+const DIALOG_WAIT_ENDED_MS = 3 * STORE_SWITCH_TIMEOUT_MS;
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const CREATE_STORE_OPERATION = /mutation ShellCreateStore\b/;
+const CURRENT_USER_OPERATION = /query CurrentUserInformation\b/;
 /** A channel token no session ever lists, so the dialog's wait for it times out. */
 const NEVER_LISTED_TOKEN = 'never-listed-channel-token';
 
@@ -48,6 +49,17 @@ const closeButtonSide = (dialog: Locator): Promise<'left' | 'right'> =>
     const button = close.getBoundingClientRect();
     return button.left + button.width / 2 < box.left + box.width / 2 ? 'left' : 'right';
   });
+
+interface CurrentUserAnswer {
+  readonly data: { readonly activeAdministrator: Readonly<Record<string, unknown>> | null };
+}
+
+async function answerWithAnotherLastName(route: Route, lastName: string): Promise<void> {
+  const response = await route.fetch();
+  const { data } = (await response.json()) as CurrentUserAnswer;
+  const activeAdministrator = data.activeAdministrator && { ...data.activeAdministrator, lastName };
+  await route.fulfill({ response, json: { data: { ...data, activeAdministrator } } });
+}
 
 const open = (page: Page, path: string) => page.goto(`${DASHBOARD_URL}${path}`, { waitUntil: 'domcontentloaded' });
 
@@ -97,7 +109,7 @@ describe('create store and store language', () => {
       await expect.poll(() => dialog.locator('button[type="submit"]').isEnabled()).toBe(true);
       await dialog.locator('button[type="submit"]').click();
 
-      await expect.poll(() => switcherSubdomain(page), { timeout: SWITCH_AFTER_CREATE_MS }).toBe(subdomain);
+      await expect.poll(() => switcherSubdomain(page), { timeout: DIALOG_WAIT_ENDED_MS }).toBe(subdomain);
       await tokenChangesFrom(page, before);
       const created = (await switchableStores(page)).find((row) => row.subdomain === subdomain);
       if (created !== undefined) disposable.push(created.id);
@@ -106,10 +118,16 @@ describe('create store and store language', () => {
     }
   });
 
-  it('after a timeout offers Check again instead of Create, also once the dialog is closed and reopened (SHELL-8)', async () => {
+  it('after a timeout offers Check again instead of Create, however often the session changes, also once the dialog is closed and reopened (SHELL-8)', async () => {
+    let sessionReads = 0;
     // The server answers with a store whose channel never reaches the session; nothing is created.
     await page.route('**/admin-api**', async (route) => {
-      if (!CREATE_STORE_OPERATION.test(route.request().postData() ?? '')) return route.fallback();
+      const operation = route.request().postData() ?? '';
+      if (CURRENT_USER_OPERATION.test(operation)) {
+        sessionReads += 1;
+        return answerWithAnotherLastName(route, `Read ${String(sessionReads)}`);
+      }
+      if (!CREATE_STORE_OPERATION.test(operation)) return route.fallback();
       return route.fulfill({ json: { data: { createStore: { id: 'T_0', channelToken: NEVER_LISTED_TOKEN } } } });
     });
     try {
@@ -122,7 +140,7 @@ describe('create store and store language', () => {
       await expect.poll(() => dialog.locator('button[type="submit"]').isEnabled()).toBe(true);
       await dialog.locator('button[type="submit"]').click();
 
-      await byTestId(page, CREATE_STORE_RECHECK_TEST_ID).waitFor({ timeout: SWITCH_AFTER_CREATE_MS });
+      await byTestId(page, CREATE_STORE_RECHECK_TEST_ID).waitFor({ timeout: DIALOG_WAIT_ENDED_MS });
       expect(await dialog.locator('button[type="submit"]').count()).toBe(0);
 
       await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -133,7 +151,7 @@ describe('create store and store language', () => {
       await byTestId(page, CREATE_STORE_RECHECK_TEST_ID).waitFor();
       expect(await byTestId(page, CREATE_STORE_DIALOG_TEST_ID).locator('button[type="submit"]').count()).toBe(0);
     } finally {
-      await page.unroute('**/admin-api**');
+      await page.unrouteAll({ behavior: 'wait' });
     }
   });
 
