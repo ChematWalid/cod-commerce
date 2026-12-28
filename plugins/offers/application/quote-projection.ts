@@ -23,7 +23,6 @@ export function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | '
   };
 }
 
-/** Whether every line of the cart can be sold as it was sent. */
 export const isOrderable = ({ unavailableVariantIds, packProblems }: EvaluatedCart): boolean =>
   unavailableVariantIds.length === 0 && packProblems.length === 0;
 

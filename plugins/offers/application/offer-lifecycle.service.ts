@@ -65,7 +65,6 @@ export class OfferLifecycleService {
    * A new draft copying the offer, archived ones included, without its codes or usage (D2511).
    *
    * @throws {@link OfferNotFoundError} when the store has no such offer.
-   * @throws {@link AddonPackUnsupportedError} when an add-on target names a pack (D6718).
    */
   async duplicate(ctx: OperationContext, scope: StoreScope, rawId: string): Promise<OfferRecord> {
     const source = await loadOffer(this.ports, ctx, scope, rawId);

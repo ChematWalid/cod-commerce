@@ -6,7 +6,6 @@ import { PricingService } from '../../application/pricing.service';
 import { offersApiSuite } from './offers-api-kit';
 import { aRequestFor, aVariantIn, scopeOf, storeContext } from './offers-kit';
 
-/** One snowflake worker id per offers integration file (D2433, D2525). */
 const SNOWFLAKE_WORKER_ID = 938;
 
 const suite = offersApiSuite(SNOWFLAKE_WORKER_ID, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });

@@ -19,6 +19,5 @@ export interface OfferTargetCatalog {
    */
   existing(ctx: OperationContext, scope: StoreScope, refs: OfferCatalogRefs): Promise<OfferCatalogRefs>;
 
-  /** Whether one of these variants or products of the store is a pack, or a variant of one. */
   namesPack(ctx: OperationContext, refs: OfferTargetRefs): Promise<boolean>;
 }

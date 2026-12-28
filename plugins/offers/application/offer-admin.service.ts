@@ -91,7 +91,6 @@ export class OfferAdminService {
    * @throws {@link UnknownOfferKindError} when no calculator handles the kind.
    * @throws {@link InvalidOfferTargetsError} when a target has a role the kind does not allow (D2501).
    * @throws {@link UnknownOfferTargetsError} when a target is no variant or product of the store (D2537).
-   * @throws {@link AddonPackUnsupportedError} when an add-on target names a pack (D6718).
    */
   async createDraft(ctx: OperationContext, scope: StoreScope, input: OfferInput): Promise<OfferRecord> {
     await assertOnChannelOf(this.ports.stores, ctx, scope);
@@ -118,7 +117,6 @@ export class OfferAdminService {
    * @throws {@link InvalidOfferTargetsError} when a target has a role the edited kind does not allow (D2501).
    * @throws {@link UnknownOfferTargetsError} when a target the edit adds is no variant or product of the store; the
    * stored ones are checked again at publish and resume (D2537).
-   * @throws {@link AddonPackUnsupportedError} when an add-on target, stored or added, names a pack (D6718).
    * @throws {@link OfferPublishInvalidError} when the edit leaves an active or paused offer incomplete (D2510).
    * @throws {@link CodeMethodRequiredError} when the patch makes a code offer that has codes automatic (D2449).
    * @throws {@link OfferConflictError} when another write changed the offer after it was read, or after the caller

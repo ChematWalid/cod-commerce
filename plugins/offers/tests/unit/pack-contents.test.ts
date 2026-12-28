@@ -64,6 +64,13 @@ describe('packProblemOf', () => {
     expect(packProblemOf([openShirt(2)], contents)).toBeNull();
   });
 
+  it('lets the buyer fill a place of twelve socks with twelve sizes', () => {
+    const sizes = Array.from({ length: 12 }, (_, index) => ({ variantId: String(index + 1) }));
+    const socks: PackPosition = { productId: 'sock', quantity: 12, isOpen: true, choices: sizes };
+
+    expect(packProblemOf([socks], units(...sizes.map(({ variantId }) => [variantId, 1] as const)))).toBeNull();
+  });
+
   it('does not let the buyer split the shirts of a pack sold by size, whose size pins the variant', () => {
     const twoInRed = [pinned(RED, 'shirt', 2)];
 

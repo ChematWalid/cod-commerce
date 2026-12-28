@@ -15,7 +15,6 @@ const NONE: OfferCatalogRefs = { variantIds: [], productIds: [], collectionIds: 
 export class FakeTargetCatalog implements OfferTargetCatalog {
   private readonly byStore = new Map<string, OfferCatalogRefs>();
   private restricted = false;
-  /** The variants and products that are packs, in every store. */
   readonly packs: { variantIds: string[]; productIds: string[] } = { variantIds: [], productIds: [] };
   /** The refs of every call, in order. */
   readonly calls: OfferCatalogRefs[] = [];

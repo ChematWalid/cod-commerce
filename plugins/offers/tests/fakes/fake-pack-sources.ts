@@ -3,7 +3,6 @@ import type { OperationContext } from '../../domain/ports/operation-context.port
 import type { PackOptionsPort, PackPosition } from '../../domain/ports/pack-options.port';
 import type { StoreScope } from '../../domain/store-scope';
 
-/** The packs of a store in memory, recording the variant ids of every read. */
 export class FakePackOptions implements PackOptionsPort {
   readonly packs = new Map<string, readonly PackPosition[]>();
   readonly asked: (readonly string[])[] = [];
@@ -14,7 +13,6 @@ export class FakePackOptions implements PackOptionsPort {
   }
 }
 
-/** Every variant is live but those a test retires, recording the variant ids of every read. */
 export class FakeLiveVariants implements LiveVariantsPort {
   readonly retired = new Set<string>();
   readonly asked: (readonly string[])[] = [];

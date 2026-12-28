@@ -27,7 +27,6 @@ export interface RepriceInput {
    * (D2442).
    */
   readonly orderUsage: OrderUsage;
-  /** The contents the order already has, never a request's: `next` may keep them though the pack changed. */
   readonly acceptedContents?: readonly AcceptedContents[];
 }
 
@@ -94,7 +93,6 @@ export interface UnpricedOrderChange {
   readonly after: Quote;
   /** The refused variants of both carts, each once. */
   readonly unavailableVariantIds: readonly string[];
-  /** What the packs of `next` are refused for; `current` is history and is not checked. */
   readonly packProblems: readonly PackProblem[];
 }
 

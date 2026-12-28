@@ -35,7 +35,6 @@ export class UnknownOfferTargetsError extends DomainError {
   }
 }
 
-/** An `addon` target names a pack, as a product or by one of its variants (D6718). */
 export class AddonPackUnsupportedError extends DomainError {
   readonly code = PRICING_ERROR_CODES.ADDON_PACK_UNSUPPORTED;
   constructor() {

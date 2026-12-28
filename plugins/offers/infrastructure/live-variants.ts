@@ -7,7 +7,6 @@ import { toRequestContext } from './request-scope';
 
 const isLive = (variant: ProductVariant): boolean => variant.enabled && variant.deletedAt === null;
 
-/** The one rule for a variant the store of `ctx`'s channel can send: live, enabled, and so is its product. */
 @Injectable()
 export class VendureLiveVariants implements LiveVariantsPort {
   constructor(

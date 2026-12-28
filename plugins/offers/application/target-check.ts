@@ -24,11 +24,6 @@ export async function assertTargetsInStore(
   if (!holdsEvery(wanted, found)) throw new UnknownOfferTargetsError();
 }
 
-/**
- * Refuses `targets` when an add-on target names a pack (D6718); a pack as what the buyer must buy passes.
- *
- * @throws {@link AddonPackUnsupportedError} when one does.
- */
 export async function assertNoPackAsAddon(
   catalog: OfferTargetCatalog,
   ctx: OperationContext,

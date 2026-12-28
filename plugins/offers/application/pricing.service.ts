@@ -55,7 +55,6 @@ export interface ScopedQuoteOptions {
    * prices a phone as a buyer with no order and no use, so the answer is the same for every phone (D3317).
    */
   readonly buyerHistory?: BuyerHistoryMode;
-  /** Contents an order or a held order already has: not compared with the pack of today, only with what is still live. */
   readonly acceptedContents?: readonly AcceptedContents[];
 }
 

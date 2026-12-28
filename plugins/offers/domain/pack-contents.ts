@@ -26,7 +26,6 @@ function withoutPinned(
   return left;
 }
 
-/** Why the contents do not fill every position of a pack exactly, or null; no `positions` for a plain product. */
 export function packProblemOf(
   positions: readonly PackPosition[] | undefined,
   contents: readonly PackedUnits[] | null,
@@ -46,25 +45,21 @@ export function packProblemOf(
   return picks.some(({ quantity, units }) => units < quantity) ? 'choice-needed' : null;
 }
 
-/** The units an order holds for these lines: every line, and for a pack the products in it too. */
 export const orderUnitCountOf = (lines: readonly CartLineFacts[]): number =>
   sumOf(
     lines.map(({ quantity, contents }) => quantity * (1 + sumOf((contents ?? []).map((packed) => packed.quantity)))),
   );
 
-/** The line that takes the order over `MAX_ORDER_UNITS`, if one does. */
 export function orderSizeProblemOf(lines: readonly CartLineFacts[]): PackProblem | null {
   const crossing = lines.find((_line, index) => orderUnitCountOf(lines.slice(0, index + 1)) > MAX_ORDER_UNITS);
   return crossing === undefined ? null : { variantId: crossing.variantId, reason: 'too-many-units' };
 }
 
-/** Contents an order, or a held one, already has: only trusted server code names them. */
 export interface AcceptedContents {
   readonly variantId: string;
   readonly contents: readonly PackedUnits[];
 }
 
-/** A cart's lines as they were sent, and what they are checked against. */
 export interface PackCheck {
   readonly lines: readonly CartLineFacts[];
   readonly packs: PacksByVariant;
@@ -72,7 +67,6 @@ export interface PackCheck {
   readonly liveAcceptedIds: ReadonlySet<string>;
 }
 
-/** Every line whose contents cannot be sold, and the line that makes the order too large; each problem once. */
 export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: PackCheck): PackProblem[] {
   const acceptedKeys = new Set(accepted.map(cartLineKeyOf));
   const reasonOf = (line: CartLineFacts): PackProblemReason | null => {
