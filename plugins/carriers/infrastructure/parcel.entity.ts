@@ -163,6 +163,9 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   carrierDeletedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  lastReportedAt!: Date | null;
+
   /** When we stopped asking about a parcel that ended long enough ago. */
   @Column({ type: 'timestamptz', nullable: true })
   checksStoppedAt!: Date | null;

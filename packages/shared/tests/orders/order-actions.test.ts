@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CANCEL_NOTE_MAX_LENGTH,
+  CARRIER_SILENCE_DAYS,
   ORDER_BULK_MAX,
   ORDER_COMMENT_MAX_LENGTH,
   SCHEDULE_MAX_DAYS_AHEAD,
@@ -121,7 +122,14 @@ describe('custom status and cancel reason settings', () => {
     expect(cancelReasonPatchSchema.safeParse({ archived: true }).success).toBe(false);
   });
 
-  it('takes both order settings, nothing else', () => {
+  it('takes the order settings, nothing else, and silent days within their limits', () => {
+    const days = (carrierSilenceDays: number | null) => ({
+      ...{ requireCancelReason: true, useLabelStatuses: false, carrierSilenceDays },
+    });
+    const { min, max } = CARRIER_SILENCE_DAYS;
+    expect([null, min, max, min - 1, max + 1, 1.5].map((n) => orderSettingsSchema.safeParse(days(n)).success)).toEqual([
+      ...[true, true, true, false, false, false],
+    ]);
     expect(orderSettingsSchema.safeParse({ requireCancelReason: true, useLabelStatuses: false }).success).toBe(true);
     expect(orderSettingsSchema.safeParse({ requireCancelReason: true }).success).toBe(false);
   });

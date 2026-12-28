@@ -4,9 +4,9 @@ import { Alert, AlertDescription } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { goneSince } from '../model/parcel-view';
 import { STATUS_STYLES } from '../model/statuses';
-import { When } from './atoms';
+import { Day, When } from './atoms';
 
-/** What the member should know of the parcel's end: that the carrier says otherwise, or why it is lost. */
+/** What the member should know of the parcel's end: that the carrier says otherwise, why it is lost, or when it may be corrected. */
 export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail }): ReactNode {
   const { i18n } = useLingui();
   if (end === null) return null;
@@ -20,6 +20,11 @@ export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail
       {end.reason !== null && (
         <p className="text-sm [overflow-wrap:anywhere]">
           {i18n._('tracking.lost-because')} <bdi>{end.reason}</bdi>
+        </p>
+      )}
+      {end.correctableFrom !== null && (
+        <p className="text-muted-foreground text-sm" data-testid="tracking-correctable-from">
+          {i18n._('tracking.correctable-from')} <Day day={end.correctableFrom} />
         </p>
       )}
     </>

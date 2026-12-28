@@ -20,6 +20,7 @@ const CARRIED: TrackedParcel = {
   carrierDeletedAt: null,
   disputedAt: null,
   checksStoppedAt: null,
+  lastReportedAt: null,
   reopenedAt: null,
 };
 

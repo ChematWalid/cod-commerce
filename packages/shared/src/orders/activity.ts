@@ -29,7 +29,11 @@ export const CANCEL_REASON_ACTIVITY_FIELDS = ['name', 'color', 'askForNote', 'ar
 /** Custom status fields a `custom-status` activity row may name as changed. */
 export const CUSTOM_STATUS_ACTIVITY_FIELDS = ['name', 'description', 'color', 'kind', 'isActive'] as const;
 /** Order settings a `order-settings` activity row may name as changed. */
-export const ORDER_SETTINGS_ACTIVITY_FIELDS = ['requireCancelReason', 'useLabelStatuses'] as const;
+export const ORDER_SETTINGS_ACTIVITY_FIELDS = [
+  'requireCancelReason',
+  'useLabelStatuses',
+  'carrierSilenceDays',
+] as const;
 
 const state = z.enum(COD_ORDER_STATES);
 const name = z.string().trim().min(1).max(STATUS_NAME_MAX_LENGTH);

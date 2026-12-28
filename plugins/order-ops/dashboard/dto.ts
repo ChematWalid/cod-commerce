@@ -21,10 +21,12 @@ export interface CancelReasonDto {
   readonly orderCount: number | null;
 }
 
-/** The business's two order switches. */
+/** The business's order settings. */
 export interface OrderSettingsDto {
   readonly requireCancelReason: boolean;
   readonly useLabelStatuses: boolean;
+  /** Null for the default. */
+  readonly carrierSilenceDays: number | null;
 }
 
 /** A buyer phone's ban as the list row carries it (issue 525); the row has none when the caller may not learn it. */

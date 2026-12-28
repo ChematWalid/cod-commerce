@@ -51,6 +51,12 @@ export class ParcelEndRepository implements ParcelEnds {
     });
   }
 
+  async memberOverruledCarrier(scope: TenantScope, parcelId: string): Promise<boolean> {
+    const told = (await this.endsOf(scope, parcelId)).filter(({ source }) => source === 'carrier');
+    const byMember = (await this.madeTo(scope, parcelId)).filter(({ source }) => source === 'staff');
+    return byMember.some(({ endId }) => told.some(({ id }) => id === endId));
+  }
+
   async correctedWithWord(scope: TenantScope, parcelId: string, rawStatus: string): Promise<{ endedAt: Date } | null> {
     const corrected = new Set((await this.madeTo(scope, parcelId)).map(({ endId }) => endId));
     const told = (await this.endsOf(scope, parcelId)).filter((end) => end.rawStatus === rawStatus);

@@ -67,6 +67,8 @@ export interface ParcelEndView {
   readonly reason: string | null;
   readonly isDisputed: boolean;
   readonly correction: EndCorrectionRight | null;
+  /** The day (`YYYY-MM-DD`) from which a member may correct it if the carrier says nothing new; null when it is not about time. */
+  readonly correctableFrom: string | null;
   /** Whether the member may also say that it was lost. */
   readonly mayBeLost: boolean;
   /** What correcting a loss would leave as it is; empty for any other end. */

@@ -17,6 +17,7 @@ import {
 
 const ENDED_AT = new Date('2026-12-28T09:00:00Z');
 const OUT_AT = new Date('2026-12-28T07:00:00Z');
+const DAY_25 = new Date('2026-12-25T22:30:00Z');
 const LOST_AT = new Date('2026-12-28T08:00:00Z');
 const asked = (change: Partial<AskedCorrection> = {}): AskedCorrection => ({
   codOrderId: PARCEL.codOrderId,
@@ -129,7 +130,10 @@ describe('correcting how a parcel ended', () => {
     ['its account was deleted', { carrier: { accountDeleted: true } }],
     ['its login is refused', { carrier: { loginRefused: true } }],
     ['the carrier has no such parcel', { parcel: { carrierDeletedAt: NOW } }],
-    ['we stopped asking', { parcel: { checksStoppedAt: NOW } }],
+    [
+      'the carrier has been silent for as long as the business waits',
+      { silenceDays: 3, parcel: { lastReportedAt: DAY_25 } },
+    ],
   ])("takes a carrier's end with a reason, and only then, once %s", async (_case, known) => {
     const without = world(byCarrier(known));
     const given = world(byCarrier(known));
@@ -145,6 +149,18 @@ describe('correcting how a parcel ended', () => {
 
   it.each<[string, Known, Partial<AskedCorrection>, string]>([
     ["the carrier's own end, though a reason is given", byCarrier(), { reason: 'I say so' }, C.END_IS_THE_CARRIERS],
+    [
+      'one whose carrier spoke a day too late for that, by the calendar of the business',
+      byCarrier({ silenceDays: 3, parcel: { lastReportedAt: new Date('2026-12-25T23:30:00Z') } }),
+      { reason: 'I say so' },
+      C.END_IS_THE_CARRIERS,
+    ],
+    [
+      'one we only stopped asking about',
+      byCarrier({ parcel: { checksStoppedAt: NOW } }),
+      { reason: 'I say so' },
+      C.END_IS_THE_CARRIERS,
+    ],
     ['another end than the one the member saw', ended(), { endId: '599' }, C.END_CHANGED],
     ['the end it has already', ended(), { to: 'delivered' }, C.END_CHANGED],
     ['a parcel that has not ended', ended({ parcel: { trackingStatus: 'in-transit' } }), {}, C.END_CHANGED],

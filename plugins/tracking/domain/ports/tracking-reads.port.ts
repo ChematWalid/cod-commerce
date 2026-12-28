@@ -8,7 +8,7 @@ import type {
   TrackingRow,
   TrackingStatus,
 } from '@cod/shared';
-import type { AskedCorrection } from '../end-correction';
+import type { AskedCorrection, Silence } from '../end-correction';
 import type { HandMoves } from '../hand-moves';
 import type { ParcelLoss } from '../loss';
 import type { ParcelHistoryRow, TrackedParcel } from './apply-parcel-event.port';
@@ -43,7 +43,7 @@ export interface TrackedOrder {
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
   /** The live parcel; null for one no longer at a carrier. */
-  readonly parcel: Pick<TrackedParcel, 'carrierDeletedAt' | 'checksStoppedAt' | 'disputedAt' | 'reopenedAt'> | null;
+  readonly parcel: Pick<TrackedParcel, 'carrierDeletedAt' | 'lastReportedAt' | 'disputedAt' | 'reopenedAt'> | null;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 
@@ -58,6 +58,7 @@ export interface TrackedEnds {
   readonly corrections: readonly NamedCorrection[];
   /** What correcting the loss would leave as counted. */
   readonly countedSince: readonly CountedSince[];
+  readonly silence: Silence;
 }
 
 /** What the caller may do to one parcel. The last three follow the order actions' reach (D5216), assignment included. */

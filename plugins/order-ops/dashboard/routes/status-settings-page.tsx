@@ -3,46 +3,44 @@ import { useLingui } from '@lingui/react';
 import { Page, PageBlock, PageLayout, PageTitle } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ReasonsSection } from '../components/reasons-section';
+import { SilenceDaysField } from '../components/silence-days-field';
 import { StatusesSection } from '../components/statuses-section';
 import { EDIT_SETTINGS_KEY, STATUS_SETTINGS_PAGE_ID, STATUS_SETTINGS_TEST_ID } from '../constants';
 import { useOrderSettings } from '../queries';
 
 const STATUSES_BLOCK_ID = 'order-ops-custom-statuses';
+const PARCELS_BLOCK_ID = 'order-ops-parcel-ends';
 const REASONS_BLOCK_ID = 'order-ops-cancel-reasons';
 
-/**
- * Settings → Status customization (`settings.statuses`): the business's custom statuses with "Use label statuses",
- * and its cancel reasons with "Require a reason when cancelling". Everyone who may open the leaf reads; only holders
- * of `store.settings.edit` see the controls enabled, and the server checks every write again (D4113).
- */
+const titlesIn = (i18n: ReturnType<typeof useLingui>['i18n']) => (block: 'statuses' | 'reasons' | 'parcels') => ({
+  title: i18n._(`order-ops.${block}-title`),
+  description: i18n._(`order-ops.${block}-description`),
+});
+
 export function StatusSettingsPage({ store }: ShellPageProps): ReactNode {
   const { i18n } = useLingui();
   const scope = useStoreScope(store);
   const canEdit = useHeldPermissions(scope).has(EDIT_SETTINGS_KEY);
   const settings = useOrderSettings(scope).data;
+  const titled = titlesIn(i18n);
   const sections = { scope, settings, canEdit };
   return (
     <Page pageId={STATUS_SETTINGS_PAGE_ID}>
       <PageTitle>{i18n._('order-ops.page-title')}</PageTitle>
       <PageLayout>
-        <PageBlock
-          column="full"
-          blockId={STATUSES_BLOCK_ID}
-          title={i18n._('order-ops.statuses-title')}
-          description={i18n._('order-ops.statuses-description')}
-        >
+        <PageBlock column="full" blockId={STATUSES_BLOCK_ID} {...titled('statuses')}>
           <div data-testid={STATUS_SETTINGS_TEST_ID} data-store-id={store?.id}>
             <StatusesSection key={store?.id} {...sections} />
           </div>
         </PageBlock>
-        <PageBlock
-          column="full"
-          blockId={REASONS_BLOCK_ID}
-          title={i18n._('order-ops.reasons-title')}
-          description={i18n._('order-ops.reasons-description')}
-        >
+        <PageBlock column="full" blockId={REASONS_BLOCK_ID} {...titled('reasons')}>
           <ReasonsSection key={store?.id} {...sections} />
         </PageBlock>
+        {settings !== undefined && (
+          <PageBlock column="full" blockId={PARCELS_BLOCK_ID} {...titled('parcels')}>
+            <SilenceDaysField key={store?.id} scope={scope} settings={settings} canEdit={canEdit} />
+          </PageBlock>
+        )}
       </PageLayout>
     </Page>
   );

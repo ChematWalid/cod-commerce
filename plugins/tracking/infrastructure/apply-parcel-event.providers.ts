@@ -1,4 +1,5 @@
 import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
+import { CarrierSilence } from '@cod/plugin-order-ops';
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { ApplyParcelEventService } from '../application/apply-parcel-event.service';
@@ -46,6 +47,7 @@ type WordDeps = [
   ParcelHistoryRepository,
   RecordedEnds,
   RegisteredCorrectedReturns,
+  ParcelEndRepository,
 ];
 type ApplyDeps = [
   TenantTransaction,
@@ -67,6 +69,7 @@ type CorrectDeps = [
   RegisteredCorrectedReturns,
   EndCorrection,
   RegisteredCorrectedStock,
+  CarrierSilence,
 ];
 
 const signals = trackingSignals;
@@ -129,8 +132,8 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   },
   {
     provide: WordAfterEnd,
-    useFactory: (...[corrections, parcels, orders, history, recordedEnds, returns]: WordDeps) =>
-      new WordAfterEnd({ parcels, orders, history, recordedEnds, returns }, corrections),
+    useFactory: (...[corrections, parcels, orders, history, recordedEnds, returns, ends]: WordDeps) =>
+      new WordAfterEnd({ parcels, orders, history, recordedEnds, returns, ends }, corrections),
     inject: [
       EndCorrection,
       ParcelRepository,
@@ -138,6 +141,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       ParcelHistoryRepository,
       RecordedEnds,
       RegisteredCorrectedReturns,
+      ParcelEndRepository,
     ],
   },
   {
@@ -164,11 +168,11 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   {
     provide: CorrectParcelEndService,
     useFactory: (
-      ...[transactions, parcels, orders, accounts, recordedEnds, returns, corrections, stock]: CorrectDeps
+      ...[transactions, parcels, orders, accounts, recordedEnds, returns, corrections, stock, silence]: CorrectDeps
     ) =>
       new CorrectParcelEndService({
         transactions: scopedTransactions(transactions),
-        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, stock, now },
+        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, stock, silence, now },
       }),
     inject: [
       TenantTransaction,
@@ -179,6 +183,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RegisteredCorrectedReturns,
       EndCorrection,
       RegisteredCorrectedStock,
+      CarrierSilence,
     ],
   },
   {

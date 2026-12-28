@@ -135,6 +135,7 @@ export const ORDER_EVENT_ARCHIVE_PENDING_REASON = 'archive target not built (ADR
 export const DEFAULT_ORDER_SETTINGS = {
   requireCancelReason: false,
   useLabelStatuses: false,
+  carrierSilenceDays: null,
   suggestedSeededAt: null,
 } as const;
 

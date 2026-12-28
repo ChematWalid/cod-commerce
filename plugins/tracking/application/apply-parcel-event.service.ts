@@ -52,6 +52,12 @@ const isKnown = (parcel: TrackedParcel, { rawStatus, status }: HeardEvent): bool
   rawStatus === parcel.rawStatus &&
   (status === null || status === parcel.trackingStatus || (rawStatus !== null && hasEnded(parcel)));
 
+/** Whether the carrier says something new: a note, another word, or without a word another stage. */
+const isNews = (parcel: TrackedParcel, { note, rawStatus, status }: HeardEvent): boolean => {
+  if (note !== undefined) return true;
+  return rawStatus === null ? status !== null && status !== parcel.trackingStatus : rawStatus !== parcel.rawStatus;
+};
+
 /** Why a parcel takes no event. While the dispatch worker has not committed, the caller's retry applies it. */
 const closedAs = (state: string | undefined): ParcelEventOutcome => (state === 'dispatching' ? 'busy' : 'inactive');
 
@@ -109,7 +115,10 @@ export class ApplyParcelEventService {
   private async isNew({ tx, parcel, input }: Held): Promise<boolean> {
     if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return false;
     // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
-    if (input.source === 'carrier') await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0 });
+    if (input.source === 'carrier') {
+      const reported = isNews(parcel, input) ? { lastReportedAt: this.ports.now() } : {};
+      await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0, ...reported });
+    }
     return true;
   }
 

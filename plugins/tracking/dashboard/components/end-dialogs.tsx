@@ -92,6 +92,17 @@ function Undone({ contradiction }: { readonly contradiction: Contradiction }): R
   );
 }
 
+/** The carrier's present word, which the member decides against or adopts. */
+function CarrierWord({ word }: { readonly word: string | null }): ReactNode {
+  const { i18n } = useLingui();
+  if (word === null) return null;
+  return (
+    <p className="text-sm [overflow-wrap:anywhere]">
+      {i18n._('tracking.carrier-says')} <bdi className="font-medium">{word}</bdi>
+    </p>
+  );
+}
+
 function useCorrection({ scope, detail, onClose }: EndDialogProps, end: NonNullable<TrackingDetail['end']>) {
   const write = useTrackingWrite(scope);
   const offered = correctionsOffered(end);
@@ -184,6 +195,7 @@ function CorrectEndDialog(props: Ended): ReactNode {
       {...(mayGoOn ? { submit } : {})}
       onClose={onClose}
     >
+      <CarrierWord word={detail.rawTrackingStatus} />
       <CorrectionFields detail={detail} end={end} correction={correction} />
       {contradiction !== null && <Undone contradiction={contradiction} />}
       <Missing isShown={isIncomplete} />

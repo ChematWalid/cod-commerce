@@ -45,6 +45,9 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
   const correctionsOf = ({ parcelId }: EndedParcel) =>
     sql('SELECT * FROM parcel_end_correction WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
 
+  const silentFor = ({ parcelId }: EndedParcel, days: number) =>
+    sql(`UPDATE parcel SET "lastReportedAt" = now() - $2 * interval '1 day' WHERE id = $1`, [parcelId, days]);
+
   /** What anyone reads of how the order stands, without times and ids. */
   const standingOf = async (made: EndedParcel) => {
     const row = await kit.orderRowOf(made.order);
@@ -74,6 +77,18 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
 
   return {
     ...ends,
-    ...{ endedBy, ended, presentEndOf, send, correct, detailOf, correctionsOf, standingOf, topicsOf, activityOf },
+    ...{
+      endedBy,
+      ended,
+      presentEndOf,
+      send,
+      correct,
+      detailOf,
+      silentFor,
+      correctionsOf,
+      standingOf,
+      topicsOf,
+      activityOf,
+    },
   };
 }

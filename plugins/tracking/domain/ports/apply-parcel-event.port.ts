@@ -55,6 +55,8 @@ export interface TrackedParcel {
   readonly carrierDeletedAt: Date | null;
   /** When the carrier last contradicted the recorded end. */
   readonly disputedAt: Date | null;
+  /** When the carrier last said something new of the parcel, by our clock. */
+  readonly lastReportedAt: Date | null;
   /** When we stopped asking about it, long after it ended. */
   readonly checksStoppedAt: Date | null;
   /** When a member took back an end the carrier had told; null once the parcel is told to be at a stage again. */
@@ -74,6 +76,7 @@ export interface TrackedParcels {
       rawStatus?: string;
       carrierDeletedAt?: null;
       unknownChecks?: 0;
+      lastReportedAt?: Date;
       disputedAt?: Date | null;
       checksStoppedAt?: null;
       reopenedAt?: Date | null;

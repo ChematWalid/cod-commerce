@@ -761,7 +761,7 @@ msgstr "How this parcel ended has changed meanwhile. Reload it and look again."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-is-the-carriers"
-msgstr "The delivery company reported this end itself. It can be corrected once the company says otherwise or no longer reports the parcel."
+msgstr "The delivery company reported this end itself. It can be corrected once the company says otherwise, or has said nothing new for the number of days in your settings."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-correction-reason"
@@ -898,3 +898,11 @@ msgstr "Lost"
 #. js-lingui-explicit-id
 msgid "tracking.status-returned"
 msgstr "Returned"
+
+#. js-lingui-explicit-id
+msgid "tracking.correctable-from"
+msgstr "The delivery company reported this end. If it is wrong, correcting it here is possible from"
+
+#. js-lingui-explicit-id
+msgid "tracking.carrier-says"
+msgstr "The delivery company now says:"

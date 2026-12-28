@@ -41,6 +41,8 @@ export interface ParcelEnds {
   correct(scope: TenantScope, correction: NewEndCorrection): Promise<void>;
   /** Oldest first. */
   correctionsOf(scope: TenantScope, parcelId: string): Promise<readonly RecordedCorrection[]>;
+  /** Whether a member corrected an end the carrier had told of this parcel. */
+  memberOverruledCarrier(scope: TenantScope, parcelId: string): Promise<boolean>;
   /** The last corrected end that the carrier had told with the word `rawStatus`. */
   correctedWithWord(
     scope: TenantScope,

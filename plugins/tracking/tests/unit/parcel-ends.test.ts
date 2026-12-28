@@ -148,16 +148,27 @@ describe("the carrier's word against a recorded end", () => {
   });
 
   it.each([
-    ['a word dated before its present one', { occurredAt: new Date('2026-12-28T08:00:00Z') }, 1],
-    ['its present word again', { status: 'delivered', rawStatus: 'Livré', occurredAt: earlier }, 0],
-    ['its present word as what it is now', { status: 'delivered', rawStatus: 'Livré', isCurrent: true }, 0],
-  ] as const)('changes nothing on %s', async (_case, said, rows) => {
+    [
+      'a word dated before its present one',
+      { occurredAt: new Date('2026-12-28T08:00:00Z') },
+      1,
+      ['unknownChecks', 'lastReportedAt'],
+    ],
+    ['its present word again', { status: 'delivered', rawStatus: 'Livré', occurredAt: earlier }, 0, ['unknownChecks']],
+    [
+      'its present word as what it is now',
+      { status: 'delivered', rawStatus: 'Livré', isCurrent: true },
+      0,
+      ['unknownChecks'],
+    ],
+  ] as const)('changes nothing on %s but when the carrier was heard', async (_case, said, rows, heard) => {
     const { service, wrote, history } = world(byCarrier);
     const before = history.length;
 
     await service.apply(SCOPE, { ...RETURNED, ...said });
 
-    expect(wrote.update.mock.calls.every(([, , patch]) => Object.keys(patch).join() === 'unknownChecks')).toBe(true);
+    const written = wrote.update.mock.calls.flatMap(([, , patch]) => Object.keys(patch));
+    expect(written.filter((name) => !(heard as readonly string[]).includes(name))).toEqual([]);
     expect(wrote.copy).not.toHaveBeenCalled();
     expect(history.length - before).toBe(rows);
   });

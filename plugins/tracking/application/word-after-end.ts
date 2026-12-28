@@ -1,7 +1,7 @@
 import { isParcelEnd, type ParcelEnd, type ParcelEventOutcome } from '@cod/shared';
 import type { ParcelHistory, TrackedOrders, TrackedParcels } from '../domain/ports/apply-parcel-event.port';
 import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
-import type { HeardOfParcel, RecordedEnd } from '../domain/ports/parcel-ends.port';
+import type { HeardOfParcel, ParcelEnds, RecordedEnd } from '../domain/ports/parcel-ends.port';
 import type { EndCorrection } from './end-correction';
 import { type Held, rawCopyOf, rawOf, rowOf } from './parcel-mover';
 import type { RecordedEnds } from './recorded-ends';
@@ -10,6 +10,7 @@ export interface WordAfterEndPorts {
   readonly parcels: Pick<TrackedParcels, 'update'>;
   readonly orders: Pick<TrackedOrders, 'copy'>;
   readonly history: Pick<ParcelHistory, 'append'> & Pick<HeardOfParcel, 'lastSaidAt'>;
+  readonly ends: Pick<ParcelEnds, 'memberOverruledCarrier'>;
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
 }
@@ -53,9 +54,9 @@ export class WordAfterEnd {
     return true;
   }
 
-  /** A return a member processed says otherwise too, so then a person has to look. */
+  /** A person has to look once a member overruled this carrier, or processed a return that says otherwise too. */
   private async isWrong({ tx, parcel }: Held, { source }: RecordedEnd, to: ParcelEnd): Promise<boolean> {
-    if (source !== 'staff') return false;
+    if (source !== 'staff' || (await this.ports.ends.memberOverruledCarrier(tx, parcel.id))) return false;
     const { codOrderId, storeId } = parcel;
     return (await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to })).length === 0;
   }

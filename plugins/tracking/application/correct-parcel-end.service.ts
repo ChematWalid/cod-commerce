@@ -5,7 +5,7 @@ import {
   TRACKING_ERROR_CODES as C,
   type UndoneReturn,
 } from '@cod/shared';
-import { type AskedCorrection, correctionRightOf } from '../domain/end-correction';
+import { type AskedCorrection, correctionRuleOf } from '../domain/end-correction';
 import { ReturnsContradictedError, TrackingRefusalError } from '../domain/errors';
 import type {
   ParcelAccounts,
@@ -31,6 +31,7 @@ export interface CorrectParcelEndPorts {
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
   readonly corrections: Pick<EndCorrection, 'correct'>;
   readonly stock: Pick<CorrectedStock, 'countedSince'>;
+  readonly silence: { daysOf(scope: TenantScope): Promise<number> };
   readonly now: () => Date;
 }
 
@@ -105,7 +106,9 @@ export class CorrectParcelEndService {
     parcel: TrackedParcel,
     { end, asked }: { readonly end: RecordedEnd; readonly asked: AskedCorrection },
   ): Promise<void> {
-    const right = correctionRightOf(end, parcel, await this.ports.accounts.of(tx, parcel.carrierAccountId));
+    const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
+    const silence = { days: await this.ports.silence.daysOf(tx), now: this.ports.now() };
+    const { right } = correctionRuleOf(end, parcel, carrier, silence);
     if (right === null) refuse(C.END_IS_THE_CARRIERS);
     if (right === 'with-reason' && asked.reason === null) refuse(C.CORRECTION_REASON_REQUIRED);
     const { dispatchedAt } = parcel;

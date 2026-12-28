@@ -761,7 +761,7 @@ msgstr "تغيّرت نهاية هذا الطرد في هذه الأثناء. أ
 
 #. js-lingui-explicit-id
 msgid "tracking.code-end-is-the-carriers"
-msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. يمكن تصحيحها حين تقول الشركة غير ذلك أو تتوقف عن متابعة الطرد."
+msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. يمكن تصحيحها حين تقول الشركة غير ذلك، أو حين لا تقول شيئًا جديدًا طوال عدد الأيام المحدد في إعداداتك."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-correction-reason"
@@ -898,3 +898,11 @@ msgstr "مفقود"
 #. js-lingui-explicit-id
 msgid "tracking.status-returned"
 msgstr "مُرجع"
+
+#. js-lingui-explicit-id
+msgid "tracking.correctable-from"
+msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. إن كانت خاطئة فيمكن تصحيحها هنا ابتداءً من"
+
+#. js-lingui-explicit-id
+msgid "tracking.carrier-says"
+msgstr "تقول شركة التوصيل الآن:"

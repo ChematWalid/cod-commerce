@@ -2558,3 +2558,27 @@ msgstr "لم تؤكّد شركة التوصيل طرد استبدال سابق �
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-nothing-left"
 msgstr "لم تبق في هذا الطلب أي وحدة يمكن استبدالها. أنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-title"
+msgstr "عندما تخطئ شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-description"
+msgstr "نهاية الطرد تأتي من شركة التوصيل. يمكن لفريقك تصحيحها بعد أن تسكت الشركة عن ذلك الطرد مدة كافية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days"
+msgstr "عدد الأيام دون أخبار قبل أن يصحّح فريقك"
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-hint"
+msgstr "من {min} إلى {max} يومًا. اتركه فارغًا لاعتماد {usual} يومًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-wrong"
+msgstr "أدخل عددًا صحيحًا من الأيام ضمن الحدود، أو اترك الخانة فارغة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-save"
+msgstr "حفظ"

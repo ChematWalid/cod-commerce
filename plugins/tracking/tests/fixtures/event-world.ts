@@ -36,6 +36,7 @@ export const PARCEL: TrackedParcel = {
   carrierDeletedAt: null,
   disputedAt: null,
   checksStoppedAt: null,
+  lastReportedAt: null,
   reopenedAt: null,
 };
 
@@ -76,6 +77,7 @@ export interface Known {
   readonly corrected?: readonly string[];
   readonly history?: readonly ParcelHistoryRow[];
   readonly contradicted?: readonly UndoneReturn[];
+  readonly silenceDays?: number;
   readonly countedSince?: Awaited<ReturnType<CorrectedStock['countedSince']>>;
 }
 
@@ -86,6 +88,7 @@ export function eventWorld(known: Known = {}) {
   let parcel: TrackedParcel = { ...PARCEL, ...known.parcel };
   const ends = [...(known.ends ?? [])];
   const correctedIds = new Set(known.corrected);
+  const byMember = new Set(known.corrected);
   const history = [...(known.history ?? [])];
   const done = <Args extends unknown[]>(act: (...args: Args) => void = () => undefined) =>
     vi.fn((...args: Args) => {
@@ -109,8 +112,9 @@ export function eventWorld(known: Known = {}) {
       ends.push({ ...end, id });
       return Promise.resolve(id);
     }),
-    correct: done((_tx: TenantScope, { endId }: NewEndCorrection) => {
+    correct: done((_tx: TenantScope, { endId, source }: NewEndCorrection) => {
       correctedIds.add(endId);
+      if (source === 'staff') byMember.add(endId);
     }),
     statusChanged: done<[TenantScope, Written]>(),
     endCorrected: done<[TenantScope, Written]>(),
@@ -156,6 +160,8 @@ export function eventWorld(known: Known = {}) {
   const recorded = {
     ...{ record, correct },
     presentOf: () => Promise.resolve(ends.find(({ id }) => !correctedIds.has(id)) ?? null),
+    memberOverruledCarrier: () =>
+      Promise.resolve(ends.some(({ id, source }) => source === 'carrier' && byMember.has(id))),
     correctedWithWord: (_tx: TenantScope, _id: string, word: string) =>
       Promise.resolve(ends.findLast(({ id, rawStatus }) => correctedIds.has(id) && rawStatus === word) ?? null),
   };
@@ -166,15 +172,19 @@ export function eventWorld(known: Known = {}) {
   const written = { parcels, orders, history: heard, ends: recorded, events, activity };
   const mover = new ParcelMover(written);
   const corrections = new EndCorrection({ ...written, returns, signals, now }, mover);
-  const afterEnd = new WordAfterEnd({ parcels, orders, history: heard, recordedEnds, returns }, corrections);
+  const afterEnd = new WordAfterEnd(
+    { parcels, orders, history: heard, recordedEnds, ends: recorded, returns },
+    corrections,
+  );
   const service = new ApplyParcelEventService({
     ...{ transactions, parcels, accounts, orders, history: heard, ends: recorded, mover, afterEnd, now },
     actions: { hasOpenChange: () => Promise.resolve(known.isAsked ?? false) },
     signals: { applying: (_ref, work) => work() },
   });
   const stock = { countedSince: () => Promise.resolve(known.countedSince ?? []) };
+  const silence = { daysOf: () => Promise.resolve(known.silenceDays ?? 14) };
   const correcting = new CorrectParcelEndService({
-    ...{ stock, transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
+    ...{ silence, stock, transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
   });
   return { service, correcting, wrote, contradictedBy, signals, locks, parcelNow: () => parcel, history };
 }

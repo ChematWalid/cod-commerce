@@ -104,7 +104,11 @@ describe('correcting how a parcel ended', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
     ['its login is refused', `UPDATE carrier_account SET status = 'auth_failed' WHERE id = $1`, 'accountId'],
     ['the carrier has no such parcel', `UPDATE parcel SET "carrierDeletedAt" = now() WHERE id = $1`, 'parcelId'],
-    ['we stopped asking', `UPDATE parcel SET "checksStoppedAt" = now() WHERE id = $1`, 'parcelId'],
+    [
+      'it said nothing new for two weeks',
+      `UPDATE parcel SET "lastReportedAt" = now() - interval '14 days' WHERE id = $1`,
+      'parcelId',
+    ],
   ] as const)("asks why the carrier's own end is wrong once %s, and shows who said so", async (_case, silence, id) => {
     const made = await kit.ended('carrier', 'delivered');
     await kit.api().sql(silence, [made[id]]);
@@ -177,7 +181,7 @@ describe("the carrier's word after an end", { timeout: TEST_TIMEOUT_MS }, () => 
     const made = await kit.ended('carrier', 'delivered');
     await kit.hear(made.parcelId, RETURNED);
     await kit.hear(made.parcelId, { status: 'delivered', rawStatus: 'raw-delivered', eventKey: 'agrees' });
-    await kit.api().sql('UPDATE parcel SET "checksStoppedAt" = now() WHERE id = $1', [made.parcelId]);
+    await kit.silentFor(made, 14);
     await kit.correct(made, 'on_the_way', { reason: 'Never handed over' });
     const repeated = { status: 'delivered', rawStatus: 'raw-delivered', isCurrent: true } as const;
 

@@ -11,7 +11,7 @@ import {
   CodOrderStoreRefusedError,
   listCallerOf,
 } from '@cod/plugin-order-intake';
-import { ActionStores, LabelStatuses } from '@cod/plugin-order-ops';
+import { ActionStores, CarrierSilence, LabelStatuses } from '@cod/plugin-order-ops';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   type CountedSince,
@@ -92,6 +92,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly reach: ActionReachAdapter,
     private readonly ended: ParcelEndRepository,
     private readonly stock: RegisteredCorrectedStock,
+    private readonly silence: CarrierSilence,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -138,7 +139,8 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
   async ends(ctx: RequestContext, codOrderId: string): Promise<TrackedEnds> {
     const scope = scopeOf(ctx);
     const live = await this.liveOf(scope, codOrderId);
-    if (live === undefined) return { end: null, corrections: [], countedSince: [] };
+    const silence = { days: await this.silence.daysOf(scope), now: new Date() };
+    if (live === undefined) return { end: null, corrections: [], countedSince: [], silence };
     const { id, storeId } = live;
     const order = { codOrderId, storeId };
     const made = await this.ended.correctionsOf(scope, id);
@@ -152,7 +154,8 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     );
     const end = await this.ended.presentOf(scope, id);
     const now = end?.end === 'lost' ? await this.stock.countedSince(scope, order) : [];
-    return { end, corrections, countedSince: stockOf(now.filter(({ returnId }) => returnId === null)) };
+    const countedSince = stockOf(now.filter(({ returnId }) => returnId === null));
+    return { end, corrections, countedSince, silence };
   }
 
   private async nameOf(ctx: RequestContext, actorId: number | null): Promise<string | null> {

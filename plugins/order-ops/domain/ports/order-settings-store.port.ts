@@ -4,6 +4,8 @@ import type { TenantScope } from '@cod/shared';
 export interface OrderSettingsRow {
   readonly requireCancelReason: boolean;
   readonly useLabelStatuses: boolean;
+  /** Null while the business keeps the default. */
+  readonly carrierSilenceDays: number | null;
   /** When "Use suggested reasons" seeded the reasons; null before. */
   readonly suggestedSeededAt: Date | null;
 }
