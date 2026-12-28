@@ -105,6 +105,7 @@ class LiveQuoteMachine implements LiveQuote {
   };
 
   readonly askAgain = (): void => {
+    if (this.state.status === 'loading') return;
     this.requestedKey = null;
     this.request(this.requestedBody);
   };

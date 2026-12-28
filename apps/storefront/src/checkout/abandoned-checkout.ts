@@ -9,12 +9,6 @@ import type { FormValues } from './form-state';
 import type { QuoteLine } from './quote-request';
 import { logClientIssue } from '../log/client-issue';
 
-/*
- * The abandoned checkout send (D3422): once the form's name, phone, wilaya and commune are valid by the shared
- * contract, the form posts them with its cart, once per debounced change of those four fields or of what its packs
- * hold. Best effort: a send never blocks or fails the form, and the server keeps one row per device and phone (an upsert).
- */
-
 /** The form values a send reads. The note never leaves the form: it belongs to the order alone. */
 export type AbandonedFormValues = Pick<
   FormValues,

@@ -22,7 +22,6 @@ function browserLiveQuote(): LiveQuote {
   });
 }
 
-/** The live quote the form shows, ways to ask again (after a failed call, or for the same body), and a way to hold submit's quote. */
 export interface LiveQuoteView {
   readonly snapshot: LiveQuoteSnapshot;
   readonly retry: () => void;

@@ -129,6 +129,23 @@ describe('live quote machine', () => {
     expect(live.snapshot().quote?.available).toBe(true);
   });
 
+  it('lets an answer on its way arrive however often it is asked again', async () => {
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve(answer(publicQuoteFixture()));
+    await flush();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(live.snapshot().status).toBe('ready');
+  });
+
   it('has nothing to ask again before a first body', () => {
     const clock = fakeClock();
     const { fetch } = deferredFetch();
