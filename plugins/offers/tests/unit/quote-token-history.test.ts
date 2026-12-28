@@ -1,6 +1,6 @@
 import { QUOTE_TTL_SECONDS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { PricingService, PUBLIC_QUOTE_OPTIONS } from '../../application/pricing.service';
+import { PricingService, PUBLIC_QUOTE_OPTIONS, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import type { ActiveStorePort } from '../../domain/ports/active-store.port';
 import type { PricingSnapshotSource } from '../../domain/ports/pricing-snapshot-source.port';
 import type { QuotePayload } from '../../domain/token/quote-token';
@@ -21,7 +21,7 @@ async function quotedBothWays() {
   const pricing = setUpPricing();
   const ctx = pricing.stores.contextOf(scopeA);
   const publicQuote = await pricing.service.quoteForScope(ctx, scopeA, aPhoneCart(), PUBLIC_QUOTE_OPTIONS);
-  const checkoutQuote = await pricing.service.quoteForScope(ctx, scopeA, aPhoneCart());
+  const checkoutQuote = await pricing.service.quoteForScope(ctx, scopeA, aPhoneCart(), STAFF_QUOTE_OPTIONS);
   const verify = (token: string, at?: Date) =>
     pricing.service.verifyQuoteForScope(ctx, scopeA, token, aPhoneCart(), { at });
   return {

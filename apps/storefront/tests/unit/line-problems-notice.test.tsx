@@ -19,7 +19,7 @@ const noticeHtml = (locale: StorefrontLocale, problems: readonly LineProblem[]) 
       lineNames={NAMES}
       texts={lineProblemTextsOf(locale)}
       fallback={codFormLabelsOf(locale).notices.unavailable}
-      takesFocus={false}
+      takesFocus={{ current: false }}
     />,
   ).replaceAll('&#x27;', "'");
 
@@ -27,14 +27,14 @@ const textOf = (locale: StorefrontLocale, reason: LineProblem['reason']) =>
   formatMessage(locale, `checkout.lineProblem.${reason}`);
 
 describe('the notice in place of the order form', () => {
-  it.each(LOCALES)('names each line and says why, in %s', (locale) => {
+  it.each(LOCALES)('names each line and says why in a paragraph of its own, in %s', (locale) => {
     const html = noticeHtml(locale, [
       { variantId: '6001', reason: 'sold-out' },
       { variantId: '6002', reason: 'too-few-left' },
     ]);
 
-    expect(html).toContain(`<strong>Shirt · Medium</strong> ${textOf(locale, 'sold-out')}`);
-    expect(html).toContain(`<strong>Lamp</strong> ${textOf(locale, 'too-few-left')}`);
+    expect(html).toContain(`<strong>Shirt · Medium</strong><p>${textOf(locale, 'sold-out')}</p>`);
+    expect(html).toContain(`<strong>Lamp</strong><p>${textOf(locale, 'too-few-left')}</p>`);
     expect(html).toContain(`id="${COD_FORM_ID}"`);
     expect(html).toContain('role="alert"');
   });

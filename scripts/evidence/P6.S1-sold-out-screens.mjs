@@ -1,4 +1,4 @@
-/* global process, console, window, document */
+/* global process, console, window, document, localStorage */
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { byTestId, chromium, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
@@ -87,12 +87,16 @@ async function shopShot(page, store, file) {
 const urlOf = (store, path) => `http://${store.host}:${port}${path}`;
 const addButton = (page) => page.locator('.variant-picker button.button:not(.buy-now)');
 
-async function buyerIsTold(page, store, file) {
-  const notice = page.locator('#cod-form[role="alert"]');
-  const why = catalogue(store.locale)['checkout.lineProblem.sold-out'];
-  if (!(await notice.innerText()).includes(why)) fail(`${file}: the buyer is not told the size is sold out`);
+const noticeOf = (page) => page.locator('#cod-form[role="alert"]');
+
+async function buyerIsTold(page, store, { notice, reason, file }) {
+  await notice.waitFor({ timeout: STEP_TIMEOUT_MS });
+  const told = await notice.innerText();
+  if (!told.includes(catalogue(store.locale)[`checkout.lineProblem.${reason}`]))
+    fail(`${file}: the buyer is not told the line is ${reason}`);
+  if (/[\d٠-٩]/.test(told)) fail(`${file}: the notice shows a number`);
   await notice.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await shopShot(page, store, `${file}-told`);
+  await shopShot(page, store, file);
 }
 
 async function productShot(page, store, product, { orderable, file, choose }) {
@@ -103,8 +107,8 @@ async function productShot(page, store, product, { orderable, file, choose }) {
     return (await badge.count()) === 1 && (await addButton(page).isEnabled()) === orderable;
   };
   await until(page, urlOf(store, `/product/${encodeURIComponent(product.slug)}`), shown, file);
-  await page.locator(orderable ? 'form#cod-form' : '#cod-form[role="alert"]').waitFor({ timeout: STEP_TIMEOUT_MS });
-  if (!orderable) await buyerIsTold(page, store, file);
+  if (orderable) await page.locator('form#cod-form').waitFor({ timeout: STEP_TIMEOUT_MS });
+  else await buyerIsTold(page, store, { notice: noticeOf(page), reason: 'sold-out', file: `${file}-told` });
   await page.locator('.product-info h1').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shopShot(page, store, file);
 }
@@ -119,6 +123,45 @@ const chooseMiddle = (store) => async (page, soldOut) => {
   await marked.click();
   await page.waitForTimeout(RETRY_MS);
 };
+
+const increase = (scope) => scope.locator('.quantity button').last();
+
+async function chooseTwoLarge(page, store) {
+  await page.locator('.variant-picker .option-group button').filter({ hasText: store.large }).click();
+  await increase(page.locator('.variant-picker')).click();
+}
+
+async function tooFewShot(page, store, file) {
+  const chosen = async () => {
+    await chooseTwoLarge(page, store);
+    await increase(page.locator('.variant-picker')).click();
+    await page.waitForTimeout(RETRY_MS);
+    return noticeOf(page).isVisible();
+  };
+  await until(page, urlOf(store, `/product/${encodeURIComponent(store.sizes.slug)}`), chosen, file);
+  await buyerIsTold(page, store, { notice: noticeOf(page), reason: 'too-few-left', file });
+}
+
+async function addToCart(page, store, product, { lines, choose }) {
+  const added = async () => {
+    if (choose) await choose(page, store);
+    await addButton(page).click();
+    await page.waitForTimeout(RETRY_MS);
+    return page.evaluate((n) => JSON.parse(localStorage.getItem('cod.cart.v1') ?? '[]').length === n, lines);
+  };
+  await until(page, urlOf(store, `/product/${encodeURIComponent(product.slug)}`), added, `${store.key} cart`);
+}
+
+async function cartShot(page, store, file) {
+  await addToCart(page, store, store.plain, { lines: 1 });
+  await addToCart(page, store, store.sizes, { lines: 2, choose: chooseTwoLarge });
+  await page.goto(urlOf(store, '/cart'), { waitUntil: 'load', timeout: STEP_TIMEOUT_MS });
+  const lineOf = (product) => page.locator('.cart-line').filter({ hasText: product.title });
+  await increase(lineOf(store.sizes)).click();
+  const notice = lineOf(store.sizes).locator('.checkout-notice');
+  await buyerIsTold(page, store, { notice, reason: 'too-few-left', file });
+  if ((await lineOf(store.plain).locator('.checkout-notice').count()) !== 0) fail(`${file}: a good line is refused`);
+}
 
 async function listShot(page, store, shown, file) {
   const card = (product) => page.locator('li.product-card').filter({ hasText: product.title });
@@ -148,6 +191,8 @@ async function storeShots(browser, store, vp) {
     await productShot(page, store, store.sizes, { orderable: false, file: name('one-size-out'), choose });
     await productShot(page, store, store.stopped, { orderable: false, file: name('orders-stopped') });
     await productShot(page, store, store.past, { orderable: true, file: name('orders-open') });
+    await tooFewShot(page, store, name('too-few-left'));
+    await cartShot(page, store, name('cart-one-refused'));
     if (store.key === 'en') await listShot(page, store, ['sizes', 'stopped', 'past', 'plain'], name('list-kept'));
   });
 }

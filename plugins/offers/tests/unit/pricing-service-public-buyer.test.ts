@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC_QUOTE_OPTIONS } from '../../application/pricing.service';
+import { PUBLIC_QUOTE_OPTIONS, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import type { OfferRecord } from '../../domain/offer-record';
 import { anActiveOffer, scopeA } from '../support/offer-records';
 import { aRequest, PRODUCT_1_TARGET, setUpPricing } from '../support/pricing-service';
@@ -56,7 +56,12 @@ describe('PricingService.quoteForScope with the public options (D3317)', () => {
     const { service, ctx, reads } = aReturningBuyerWorld(firstOnly);
 
     // Act
-    const quote = await service.quoteForScope(ctx, scopeA, aRequest(1, { phone: RETURNING_PHONE }));
+    const quote = await service.quoteForScope(
+      ctx,
+      scopeA,
+      aRequest(1, { phone: RETURNING_PHONE }),
+      STAFF_QUOTE_OPTIONS,
+    );
 
     // Assert
     expect(quote.skipped).toContainEqual({ offerId: firstOnly.id, reason: 'audience' });

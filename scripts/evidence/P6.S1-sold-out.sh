@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-SOLD_SCREEN_COUNT=50
+SOLD_SCREEN_COUNT=62
 SOLD_PHONE=0
 declare -A SOLD_STORE=()
 
@@ -148,11 +148,11 @@ sold_shelf() {
   sold_product "$session" "$channel" "$4"
   ids+=("$PRODUCT_ID") slugs+=("$PRODUCT_SLUG")
   wait_listed "$store" "['$1','$2','$3','$4'].map((n)=>String(b.items.find((p)=>p.name===n)?.soldOut)).join()==='false,true,true,false'" "$key store"
-  SOLD_STORE[$key]=$(KEY=$key HOST=$host STORE=$store MIDDLE=$middle IDS="${ids[*]}" SLUGS="${slugs[*]}" node -e '
+  SOLD_STORE[$key]=$(KEY=$key HOST=$host STORE=$store MIDDLE=$middle LARGE=$large IDS="${ids[*]}" SLUGS="${slugs[*]}" node -e '
 const e = process.env;
 const ids = e.IDS.split(" "), slugs = e.SLUGS.split(" "), titles = process.argv.slice(1);
 const product = (i) => ({ id: ids[i], slug: slugs[i], title: titles[i] });
-console.log(JSON.stringify({ key: e.KEY, locale: e.KEY, host: e.HOST, storeId: e.STORE, middle: e.MIDDLE,
+console.log(JSON.stringify({ key: e.KEY, locale: e.KEY, host: e.HOST, storeId: e.STORE, middle: e.MIDDLE, large: e.LARGE,
   sizes: product(0), stopped: product(1), past: product(2), plain: product(3) }));' "$@")
 }
 

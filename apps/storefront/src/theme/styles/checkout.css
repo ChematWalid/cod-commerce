@@ -173,6 +173,15 @@
   list-style: none;
 }
 
+.checkout-notice li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.checkout-notice li p {
+  margin: 0;
+}
+
 .checkout-retry {
   margin-inline-start: var(--space-2);
   padding: 0;

@@ -1,4 +1,4 @@
-import { asOperationContext, PricingService, type StoreScope } from '@cod/plugin-offers';
+import { asOperationContext, PricingService, type StoreScope, STAFF_QUOTE_OPTIONS } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type QuoteRequestInput, toBusinessId, toStoreId } from '@cod/shared';
 import { type BusinessFixture, rawTestId, type StoreFixture } from '@cod/testing';
@@ -70,7 +70,9 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     const ctx = await storeContext(a.stores[0]);
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeOf(a, a.stores[0]), oneOf(variantId));
+    const quote = await suite.kit.app
+      .get(PricingService)
+      .quoteForScope(ctx, scopeOf(a, a.stores[0]), oneOf(variantId), STAFF_QUOTE_OPTIONS);
 
     // Assert: the live pack price, not the variant's stored price
     expect(quote.available).toBe(true);
@@ -88,7 +90,9 @@ describe('the pack resolver registered with the offers (D2204, D2276)', () => {
     const scopeA = scopeOf(a, a.stores[0]);
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeA, oneOf(foreign.variantId));
+    const quote = await suite.kit.app
+      .get(PricingService)
+      .quoteForScope(ctx, scopeA, oneOf(foreign.variantId), STAFF_QUOTE_OPTIONS);
     const direct = await suite.kit.app.get(PackUnitPriceResolver).resolve(ctx, scopeA, [foreign]);
 
     // Assert: B's pack is unavailable to A and the resolver itself answers nothing for it in A's scope

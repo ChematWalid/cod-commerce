@@ -29,14 +29,18 @@ const STATES: ReadonlyMap<string, ProductSaleState> = new Map([
   ['8', { countedFromStock: false, soldOut: true, unitsLeft: new Map<string, number>() }],
 ]);
 
-function orderabilityWith(openProductIds: readonly string[]): CatalogOrderability {
+function orderabilityWith(openProductIds: readonly string[], reads: (readonly string[])[] = []): CatalogOrderability {
   const query = {
     stockVariants: (_ctx: unknown, ids: readonly string[]) =>
       Promise.resolve(VARIANTS.filter(({ variantId }) => ids.includes(variantId))),
   } as unknown as VendureProductFactsQuery;
   const settings = {
-    findByProduct: (_ctx: unknown, _scope: unknown, id: string) =>
-      Promise.resolve({ allowOutOfStockOrders: openProductIds.includes(id) }),
+    findByProducts: (_ctx: unknown, _scope: unknown, ids: readonly string[]) => {
+      reads.push(ids);
+      return Promise.resolve(
+        ids.map((productId) => ({ productId, allowOutOfStockOrders: openProductIds.includes(productId) })),
+      );
+    },
   } as unknown as ProductSettingsRepositoryPort;
   return new CatalogOrderability(
     { assertScope: () => Promise.resolve() } as unknown as CatalogStoreContexts,
@@ -73,6 +77,15 @@ describe('CatalogOrderability', () => {
 
   it('finds no problem in a product that takes orders when it is out', async () => {
     expect(await problemsOf(['7', '8'], ['71', 5], ['72', 5], ['81', 5])).toEqual([]);
+  });
+
+  it('reads the settings of every product in the cart at once', async () => {
+    const reads: (readonly string[])[] = [];
+    const lines = VARIANTS.map(({ variantId }) => ({ variantId, quantity: 1 }));
+
+    await orderabilityWith([], reads).problemsOf(CTX, scopeA, lines);
+
+    expect(reads).toEqual([['7', '8']]);
   });
 
   it('leaves out a variant the store does not sell', async () => {

@@ -223,12 +223,12 @@
 }
 
 @media (hover: hover) {
-  .button:hover:not(:disabled) {
+  .button:hover:not(:disabled, [aria-disabled='true']) {
     background: color-mix(in srgb, var(--color-primary) 88%, var(--color-text));
   }
 }
 
-.button:active:not(:disabled) {
+.button:active:not(:disabled, [aria-disabled='true']) {
   transform: scale(0.98);
 }
 
@@ -246,7 +246,8 @@
   }
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }

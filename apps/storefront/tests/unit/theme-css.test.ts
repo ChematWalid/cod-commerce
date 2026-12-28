@@ -32,7 +32,7 @@ describe('theme stylesheet', () => {
 
   it('shows a disabled button as disabled: faded, with a not-allowed cursor', () => {
     // Act
-    const disabled = ruleBody('.button:disabled');
+    const disabled = ruleBody(".button:disabled,\n.button[aria-disabled='true']");
     // Assert
     expect(disabled).toMatch(/opacity:\s*0?\.\d+/);
     expect(disabled).toMatch(/cursor:\s*not-allowed/);

@@ -215,7 +215,7 @@ export class IntakeService {
 
   /**
    * Prices with and without the buyer's history and decides (D3404), then asks the gate unless it already weighed the
-   * submit, then places the order in one transaction. A twin's order answers first: it may hold the last unit.
+   * submit, then places the order in one transaction.
    */
   private async priceAndPlace(submit: VerifiedSubmit, gating: Gating): Promise<IntakeResult> {
     const { ctx, scope, request, token } = submit;

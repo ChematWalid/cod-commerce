@@ -38,6 +38,7 @@ type QuoteAddon = QuoteRequest['addons'][number];
  */
 const thankYouOptionsOf = (order: AddonOrder): ScopedQuoteOptions => ({
   addonPlacement: 'thank_you',
+  orderedBy: 'staff',
   orderUsage: order.orderUsage,
 });
 

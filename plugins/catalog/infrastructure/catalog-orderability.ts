@@ -50,12 +50,9 @@ export class CatalogOrderability {
     scope: StoreScope,
     productIds: readonly CoreId[],
   ): Promise<CoreId[]> {
-    const stopped: CoreId[] = [];
-    for (const productId of productIds) {
-      const settings = await this.settings.findByProduct(asOperationContext(ctx), scope, productId);
-      if (!(settings ?? DEFAULT_PRODUCT_SETTINGS).allowOutOfStockOrders) stopped.push(productId);
-    }
-    return stopped;
+    const saved = await this.settings.findByProducts(asOperationContext(ctx), scope, productIds);
+    const allowsWhenOut = new Map(saved.map((settings) => [settings.productId, settings.allowOutOfStockOrders]));
+    return productIds.filter((id) => !(allowsWhenOut.get(id) ?? DEFAULT_PRODUCT_SETTINGS.allowOutOfStockOrders));
   }
 }
 

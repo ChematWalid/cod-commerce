@@ -8,6 +8,12 @@ export interface ProductSettingsRepositoryPort {
   /** The settings of `productId` in the scope's store, or `undefined` when none were saved. */
   findByProduct(ctx: OperationContext, scope: StoreScope, productId: CoreId): Promise<ProductSettings | undefined>;
 
+  findByProducts(
+    ctx: OperationContext,
+    scope: StoreScope,
+    productIds: readonly CoreId[],
+  ): Promise<readonly ProductSettings[]>;
+
   /**
    * Saves `settings` for `settings.productId` in the scope's store: inserts the row, or replaces every field of the
    * existing one except its id and creation date. When a parallel first save of the same product inserts its row

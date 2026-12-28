@@ -6,6 +6,7 @@ import {
   type QuotePayload,
   type QuoteVerification,
   type ScopedQuoteOptions,
+  STAFF_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
 import { DomainError, PRICING_ERROR_CODES, type Quote, type QuoteRequestInput } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
@@ -39,7 +40,7 @@ async function translating<T>(work: () => Promise<T>): Promise<T> {
 const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, ScopedQuoteOptions>> = {
   read: { addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'buyer' },
   assume_new_buyer: PUBLIC_QUOTE_OPTIONS,
-  staff: { addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'staff' },
+  staff: STAFF_QUOTE_OPTIONS,
 };
 
 type PayloadLine = QuotePayload['l'][number];

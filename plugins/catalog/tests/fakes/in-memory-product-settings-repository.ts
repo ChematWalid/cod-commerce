@@ -17,6 +17,14 @@ export class InMemoryProductSettingsRepository implements ProductSettingsReposit
     return Promise.resolve(this.rows[this.indexOf(scope, productId)]);
   }
 
+  findByProducts(
+    _ctx: OperationContext,
+    scope: StoreScope,
+    productIds: readonly CoreId[],
+  ): Promise<readonly ProductSettings[]> {
+    return Promise.resolve(this.rows.filter((row) => inStore(scope, row) && productIds.includes(row.productId)));
+  }
+
   upsert(_ctx: OperationContext, scope: StoreScope, settings: ProductSettings): Promise<void> {
     const index = this.indexOf(scope, settings.productId);
     const owned = { ...settings, businessId: scope.businessId, storeId: scope.storeId };

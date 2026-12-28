@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC_QUOTE_OPTIONS } from '../../application/pricing.service';
+import { PUBLIC_QUOTE_OPTIONS, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { scopeA } from '../support/offer-records';
 import { aRequest, setUpPricing } from '../support/pricing-service';
 
@@ -52,7 +52,7 @@ describe("PricingService: what can't be ordered now", () => {
       storedTotal: 4_900,
     };
 
-    const quote = await service.quoteForScope(ctx, scopeA, aRequest());
+    const quote = await service.quoteForScope(ctx, scopeA, aRequest(), STAFF_QUOTE_OPTIONS);
     const repriced = await service.repriceOrderForScope(ctx, scopeA, change);
 
     expect(quote.available).toBe(true);

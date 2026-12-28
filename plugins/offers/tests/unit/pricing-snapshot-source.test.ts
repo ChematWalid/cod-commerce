@@ -1,6 +1,6 @@
 import type { Provider } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { PricingService } from '../../application/pricing.service';
+import { PricingService, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { PRICING_SNAPSHOT_SOURCE } from '../../application/tokens';
 import type { PricingSnapshotSource } from '../../domain/ports/pricing-snapshot-source.port';
 import { OFFERS_PROVIDERS } from '../../infrastructure/offers.providers';
@@ -46,7 +46,7 @@ describe('PricingSnapshotSource (D2424)', () => {
     });
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(2));
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(2), STAFF_QUOTE_OPTIONS);
 
     // Assert
     expect(quote.total).toBe(8_820);

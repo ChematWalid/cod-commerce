@@ -5,13 +5,17 @@ import {
   type Dispatch,
   type SyntheticEvent,
   type ReactNode,
+  type RefObject,
+  useLayoutEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { lineNamesOf } from '../cart/cart-lines';
 import { type CartLine, cartLinesOf, cartSnapshot, subscribeCart } from '../client/cart-store';
+import { holdsFocus } from '../client/order-form-focus';
 import { type ProductSelection, selectionSnapshot, subscribeSelection } from '../client/product-selection';
 import { type BuyerFieldsProps, PlaceFields, type TextFieldName, TextFields } from './buyer-fields';
 import { QuoteNoticeLine, SubmitNoticeLine } from './checkout-notice';
@@ -178,7 +182,7 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
       <p>{labels.cod}</p>
       {form.challengeFrame}
       {/* Tappable while the form is incomplete, so a tap says what is missing (#454); the submit itself waits. */}
-      <button type="submit" className="button" disabled={submitting} aria-busy={submitting}>
+      <button type="submit" className="button" aria-disabled={submitting || undefined} aria-busy={submitting}>
         {labels.confirm}
       </button>
     </>
@@ -189,8 +193,7 @@ function FormFooter({ props, order, form }: { props: CodFormProps; order: Order;
  * The cash-on-delivery form (P3.S3): name, phone, wilaya → commune, home or desk with each one's live price, the
  * address and note when asked for, the discount code on checkout, and the server-priced summary. It holds no business
  * rule: every amount comes from a cart quote, every place from the store's geo data; submit waits for a signed,
- * deliverable quote, then re-quotes when the token or the form moved on (D3315). While a line can't be ordered the
- * reason stands in its place, and what the buyer typed is kept.
+ * deliverable quote, then re-quotes when the token or the form moved on (D3315).
  */
 export function CodForm(props: CodFormProps): ReactNode {
   const { labels, settings } = props;
@@ -199,6 +202,7 @@ export function CodForm(props: CodFormProps): ReactNode {
   );
   const order = useOrder(props, state);
   const form = useFormSubmit(props, state, dispatch, order);
+  const focusWasInForm = useRef(false);
   useAbandonedCheckout(state.values, order.lines, form.status !== 'submitting');
   if (form.verdict.notice === 'unavailable') {
     return (
@@ -207,24 +211,44 @@ export function CodForm(props: CodFormProps): ReactNode {
         lineNames={order.summaryNames}
         texts={labels.lineProblems}
         fallback={labels.notices.unavailable}
-        takesFocus={form.status === 'unavailable'}
+        takesFocus={focusWasInForm}
       />
     );
   }
-  return <OrderFields props={props} state={state} dispatch={dispatch} order={order} form={form} />;
+  return <OrderFields {...{ props, state, dispatch, order, form, focusWasInForm }} />;
 }
 
 type OrderFieldsProps = Pick<BuyerFieldsProps, 'state' | 'dispatch'> & {
   readonly props: CodFormProps;
   readonly order: Order;
   readonly form: FormSubmit;
+  readonly focusWasInForm: RefObject<boolean>;
 };
 
-function OrderFields({ props, state, dispatch, order, form }: OrderFieldsProps): ReactNode {
+function useFocusMemory(focusWasInForm: RefObject<boolean>): RefObject<HTMLFormElement | null> {
+  const formRef = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    return () => {
+      focusWasInForm.current = holdsFocus(form);
+    };
+  }, [focusWasInForm]);
+  return formRef;
+}
+
+function OrderFields({ props, state, dispatch, order, form, focusWasInForm }: OrderFieldsProps): ReactNode {
   const { locale, labels, settings } = props;
   const fieldsProps = { locale, labels, state, dispatch };
+  const formRef = useFocusMemory(focusWasInForm);
   return (
-    <form id={COD_FORM_ID} className="cod-form" noValidate onSubmit={form.submit} onInputCapture={form.markInput}>
+    <form
+      ref={formRef}
+      id={COD_FORM_ID}
+      className="cod-form"
+      noValidate
+      onSubmit={form.submit}
+      onInputCapture={form.markInput}
+    >
       {state.submitted ? (
         <ErrorSummary title={labels.errorSummary} errors={state.errors} messages={labels.errors} />
       ) : null}

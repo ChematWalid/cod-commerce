@@ -1,6 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import { type CoreId, toCoreId } from '../domain/core-id';
 import { ConcurrentUpdateError } from '../domain/errors';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -65,6 +66,16 @@ export class TypeOrmProductSettingsRepository implements ProductSettingsReposito
   ): Promise<ProductSettings | undefined> {
     const row = await this.rows.findOne(requestScope(ctx, scope), { ...inStore(scope), productId });
     return row === null ? undefined : toSettings(row);
+  }
+
+  async findByProducts(
+    ctx: OperationContext,
+    scope: StoreScope,
+    productIds: readonly CoreId[],
+  ): Promise<readonly ProductSettings[]> {
+    if (productIds.length === 0) return [];
+    const where = { ...inStore(scope), productId: In([...productIds]) };
+    return (await this.rows.find(requestScope(ctx, scope), { where })).map(toSettings);
   }
 
   /**
