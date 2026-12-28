@@ -14,7 +14,6 @@ const transport = {
   baseUrl: 'http://api.test',
   token: 'store-a' as string | null,
   toError: (status: number, code: string | undefined) => new Refusal(status, code),
-  writeTimeoutMs: 1000,
 };
 
 const answer = (status: number, body: string) => {
