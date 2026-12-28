@@ -1,7 +1,7 @@
 import { createPluginTestEnvironment, loadPluginTestDbConfig, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { type BusinessId, type TenantScope, toBusinessId } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ProvisionedBusiness } from '../../application/provision-business.service';
 import {
   TenantQueryParameterReservedError,
@@ -90,7 +90,7 @@ describe('Tenant data access', () => {
       await raw().getRepository(StoreEntity).delete({ id });
     });
 
-    it('adds the rows no unique index refuses, under the scope, and leaves the rest out', async () => {
+    describe('many rows at once', () => {
       const ids = ['7000000000000000011', '7000000000000000012'];
       const rowOf = (id: string, subdomain: string) => ({
         id,
@@ -105,18 +105,39 @@ describe('Tenant data access', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      const addedRows = async () => {
+        const added = await raw()
+          .getRepository(StoreEntity)
+          .find({ where: { name: 'added' }, order: { id: 'ASC' } });
+        return added.map((row) => [row.id, row.businessId]);
+      };
+      afterEach(async () => {
+        await raw().getRepository(StoreEntity).delete({ name: 'added' });
+      });
 
-      await stores.insertAbsent(scopeOf(alpha), []);
-      await stores.insertAbsent(scopeOf(alpha), [
-        rowOf(ids[0] ?? '', bravo.store.subdomain),
-        rowOf(ids[1] ?? '', 'absent-until-now'),
-      ]);
+      it('adds the rows no unique index refuses, under the scope, and leaves the rest out', async () => {
+        await stores.insertAbsent(scopeOf(alpha), []);
+        await stores.insertAbsent(scopeOf(alpha), [
+          rowOf(ids[0] ?? '', bravo.store.subdomain),
+          rowOf(ids[1] ?? '', 'absent-until-now'),
+        ]);
 
-      const added = await raw()
-        .getRepository(StoreEntity)
-        .find({ where: { name: 'added' } });
-      expect(added.map((row) => [row.id, row.businessId])).toEqual([[ids[1], alpha.business.id]]);
-      await raw().getRepository(StoreEntity).delete({ name: 'added' });
+        expect(await addedRows()).toEqual([[ids[1], alpha.business.id]]);
+      });
+
+      it('adds every row under the scope, or none when a unique index refuses one', async () => {
+        const refused = stores.insertAll(scopeOf(alpha), [
+          rowOf(ids[0] ?? '', 'all-or-nothing'),
+          rowOf(ids[1] ?? '', bravo.store.subdomain),
+        ]);
+        await expect(refused).rejects.toThrow('duplicate key');
+        expect(await addedRows()).toEqual([]);
+
+        await stores.insertAll(scopeOf(alpha), []);
+        await stores.insertAll(scopeOf(alpha), [rowOf(ids[0] ?? '', 'all-one'), rowOf(ids[1] ?? '', 'all-two')]);
+
+        expect(await addedRows()).toEqual(ids.map((id) => [id, alpha.business.id]));
+      });
     });
 
     it('updates nothing of another business and cannot move a row to one', async () => {
