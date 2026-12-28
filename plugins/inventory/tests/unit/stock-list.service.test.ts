@@ -14,6 +14,7 @@ const reachOf = (storeIds: readonly string[], priced: readonly string[]): StockR
 const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {}): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId, storeId: '5', title: `P${productId}`, name: `V${variantId}` },
   ...{ sku: '', onHand: 5, allocated: 2, damagedQty: 1, lowQuantity: 4, unitCost: 900, isLow: true, isOut: false },
+  shelfCounts: 0,
   ...more,
 });
 
@@ -27,6 +28,7 @@ const listing = (rows: readonly StockRow[], atCarrier: Readonly<Record<string, n
         return Promise.resolve([...new Set(rows.map(({ productId }) => productId))].slice(0, limit));
       },
       ofProducts: (_scope, _filter, ids) => Promise.resolve(rows.filter(({ productId }) => ids.includes(productId))),
+      ofStore: () => Promise.resolve(rows),
       standingOf: () => Promise.resolve({ lowCount: 0, outCount: 0 }),
     },
   });

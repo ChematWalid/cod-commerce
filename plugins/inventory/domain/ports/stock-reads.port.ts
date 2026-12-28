@@ -37,6 +37,7 @@ export interface StockRows {
     page: { readonly after?: string; readonly limit: number },
   ): Promise<readonly string[]>;
   ofProducts(scope: TenantScope, filter: StockFilter, productIds: readonly string[]): Promise<readonly StockRow[]>;
+  ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
   standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding>;
 }
 

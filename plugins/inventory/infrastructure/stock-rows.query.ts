@@ -65,6 +65,10 @@ export class StockRowsQuery implements StockRows {
     return this.rowsOf(scope, matching);
   }
 
+  ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]> {
+    return this.rowsOf(scope, this.matching(scope, { storeIds: [storeId] }).limit(limit));
+  }
+
   async standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding> {
     const standing = await this.matching(scope, { storeIds })
       .select(`COUNT(*) FILTER (WHERE ${IS_LOW})`, 'lowCount')
@@ -81,6 +85,7 @@ export class StockRowsQuery implements StockRows {
       .addSelect('item.damagedQty', 'damagedQty')
       .addSelect('item.lowQuantity', 'lowQuantity')
       .addSelect('item.unitCost', 'unitCost')
+      .addSelect('item.shelfCounts', 'shelfCounts')
       .addSelect('variant.productId', 'productId')
       .addSelect('variant.sku', 'sku')
       .addSelect('level.stockOnHand', 'onHand')

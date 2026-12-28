@@ -11,6 +11,8 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
   sweep: INVENTORY_SWEEP,
   grants: [
     'inventory.stock.view',
+    'inventory.stock.export',
+    'inventory.stock.import',
     'inventory.buy-prices',
     'inventory.stock.add',
     'inventory.stock.adjust',

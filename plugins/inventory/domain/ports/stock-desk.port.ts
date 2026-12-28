@@ -23,6 +23,7 @@ export interface StockItem {
   readonly damagedQty: number;
   readonly lowQuantity: number | null;
   readonly unitCost: number | null;
+  readonly shelfCounts: number;
 }
 
 export interface StockLevels {
@@ -30,15 +31,20 @@ export interface StockLevels {
   readonly allocated: number;
 }
 
+/** The variant a SKU names in a store, compared as catalog does. */
+export type SkuHolder = { readonly kind: 'one'; readonly variantId: string } | { readonly kind: 'none' | 'several' };
+
 /** A store's own products; ids of any other store are left out. */
 export interface StockProducts {
   variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>>;
+  ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>>;
   productsInPack(caller: StockCaller, packProductId: string): Promise<readonly PackedProduct[]>;
   lockToCount(caller: StockCaller, productId: string): Promise<void>;
 }
 
 export interface CountedShelf extends Shelf {
   lock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>>;
+  countedAmong(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>>;
   startCounting(scope: TenantScope, variantId: string): Promise<void>;
   stopCounting(scope: TenantScope, variantId: string): Promise<void>;
   levelsOf(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockLevels>>;

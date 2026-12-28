@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=19
+TRANSCRIPT_COUNT=23
 ev_stack_env
 
 trap on_exit EXIT
@@ -37,6 +37,11 @@ inventory_api
 . scripts/evidence/P6.S1-stock-reads.sh
 
 stock_reads_evidence
+
+# shellcheck source=P6.S1-stock-sheet.sh
+. scripts/evidence/P6.S1-stock-sheet.sh
+
+stock_sheet_evidence
 
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
@@ -61,9 +66,9 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, sold out follows stock, lost parcels, corrected ends)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends)
 
-Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\` and
+Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
 \`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:

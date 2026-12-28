@@ -1,6 +1,13 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { errorReportKey, exportFileKey, importSourceKey, isDownloadKey, labelFileKey } from '../../domain/object-keys';
+import {
+  errorReportKey,
+  exportFileKey,
+  importSourceKey,
+  isDownloadKey,
+  labelFileKey,
+  stockSheetKey,
+} from '../../domain/object-keys';
 
 const scope = { businessId: toBusinessId('11'), storeId: toStoreId('22') };
 
@@ -12,6 +19,14 @@ describe('object keys (D2208)', () => {
     // Assert
     expect(key).toBe('uploads/b/11/s/22/imports/7301/source');
     expect(isDownloadKey(key)).toBe(false);
+  });
+
+  it("a stock sheet is its store's own upload, never a download", () => {
+    const key = stockSheetKey(scope, '7304');
+
+    expect(key).toBe('uploads/b/11/s/22/stock/7304/source');
+    expect(isDownloadKey(key)).toBe(false);
+    expect(() => stockSheetKey(scope, '../7304')).toThrow();
   });
 
   it('export key is under exports/', () => {

@@ -11,6 +11,14 @@
     "inventory-order-being-sent": "{order} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order.",
     "inventory-shipment-unfinished": "{order} has an unfinished shipment. Contact support.",
     "inventory-total-too-large": "That is more units than can be counted.",
+    "inventory-sheet-not-found": "This file was not found. It may have been applied already, or have expired. Upload it again.",
+    "inventory-sheet-unreadable": "This file could not be read. Use an Excel (.xlsx) or CSV file.",
+    "inventory-sheet-too-large": "This file is too large.",
+    "inventory-sheet-too-long": "A sheet can have up to {max} rows. Split it and upload each part.",
+    "inventory-sheet-header-missing": "The sheet needs a “quantity” column, and a “variant_id” or “sku” column, each only once. Download your stock to get a sheet with the right columns.",
+    "inventory-sheet-changed": "This file changed after the preview. Preview it again.",
+    "inventory-sheet-price-forbidden": "This sheet has purchase prices you may not change. Remove the “price” column and upload it again.",
+    "inventory-sheet-low-level-forbidden": "This sheet changes low-stock alerts, which you may not do. Remove the “low_quantity” column and upload it again.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

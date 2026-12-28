@@ -9,5 +9,13 @@ export const INVENTORY_ERROR_CODES = {
   ORDER_BEING_SENT: 'inventory.order-being-sent',
   SHIPMENT_UNFINISHED: 'inventory.shipment-unfinished',
   TOTAL_TOO_LARGE: 'inventory.total-too-large',
+  SHEET_NOT_FOUND: 'inventory.sheet-not-found',
+  SHEET_UNREADABLE: 'inventory.sheet-unreadable',
+  SHEET_TOO_LARGE: 'inventory.sheet-too-large',
+  SHEET_TOO_LONG: 'inventory.sheet-too-long',
+  SHEET_HEADER_MISSING: 'inventory.sheet-header-missing',
+  SHEET_CHANGED: 'inventory.sheet-changed',
+  SHEET_PRICE_FORBIDDEN: 'inventory.sheet-price-forbidden',
+  SHEET_LOW_LEVEL_FORBIDDEN: 'inventory.sheet-low-level-forbidden',
   CONFLICT: 'inventory.conflict',
 } as const;
