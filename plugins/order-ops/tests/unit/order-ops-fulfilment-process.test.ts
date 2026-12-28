@@ -1,6 +1,7 @@
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import {
   defaultConfig,
+  defaultFulfillmentProcess,
   type FulfillmentTransitionData,
   getConfigurationFunction,
   type Injector,
@@ -78,14 +79,16 @@ describe('orderOpsFulfilmentProcess', () => {
 
 describe('two servers started from one configuration', () => {
   it('run each order-ops process once', async () => {
-    const config = mergeConfig(defaultConfig, {});
+    let config = defaultConfig;
 
     for (let started = 0; started < 2; started += 1) {
+      config = mergeConfig(config, {});
       await getConfigurationFunction(OrderIntakePlugin)?.(config);
       await getConfigurationFunction(OrderOpsPlugin)?.(config);
     }
 
-    expect(config.shippingOptions.process.filter((process) => process === orderOpsFulfilmentProcess)).toHaveLength(1);
-    expect(config.orderOptions.process.filter((process) => process === orderOpsProcess)).toHaveLength(1);
+    expect(config.shippingOptions.process).toEqual([defaultFulfillmentProcess, orderOpsFulfilmentProcess]);
+    expect(config.orderOptions.process).toHaveLength(3);
+    expect(config.orderOptions.process.at(-1)).toBe(orderOpsProcess);
   });
 });

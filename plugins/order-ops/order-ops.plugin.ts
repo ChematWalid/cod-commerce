@@ -88,7 +88,7 @@ import { SettingsActivityAdapter } from './infrastructure/settings-activity.adap
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
 import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
-import { appendOrderOpsFulfilmentProcess } from './infrastructure/vendure/order-ops-fulfilment-process';
+import { configureFulfilmentProcess } from './infrastructure/vendure/order-ops-fulfilment-process';
 import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
 
 /** Every REST controller of order-ops. */
@@ -216,8 +216,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderExportResolver,
     ],
   },
-  configuration: (config) =>
-    configureConsistencyCheck(appendOrderOpsFulfilmentProcess(configureOrderOpsProcess(config))),
+  configuration: (config) => configureConsistencyCheck(configureFulfilmentProcess(configureOrderOpsProcess(config))),
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

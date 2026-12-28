@@ -1,4 +1,10 @@
-import type { FulfillmentProcess, FulfillmentState, Injector, RuntimeVendureConfig } from '@vendure/core';
+import {
+  defaultFulfillmentProcess,
+  type FulfillmentProcess,
+  type FulfillmentState,
+  type Injector,
+  type RuntimeVendureConfig,
+} from '@vendure/core';
 import { FulfilmentStockQueue } from './fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './goods-move-recorder';
 import { SaleWithinHold } from './sale-within-hold';
@@ -34,10 +40,7 @@ export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
   },
 };
 
-export function appendOrderOpsFulfilmentProcess(config: RuntimeVendureConfig): RuntimeVendureConfig {
-  const { process } = config.shippingOptions;
-  if (!process.includes(orderOpsFulfilmentProcess)) {
-    config.shippingOptions.process = [...process, orderOpsFulfilmentProcess];
-  }
+export function configureFulfilmentProcess(config: RuntimeVendureConfig): RuntimeVendureConfig {
+  config.shippingOptions.process = [defaultFulfillmentProcess, orderOpsFulfilmentProcess];
   return config;
 }
