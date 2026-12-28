@@ -120,13 +120,10 @@ describe('the goods of a return that never happened', { timeout: TEST_TIMEOUT_MS
   it('go back out by exactly what it moved, once, also when they were sold meanwhile', async () => {
     const made = await returned('Never came back');
     const { variantId, order } = made;
-    await kit.hearReturns(order);
     const [history, rows] = [await kit.historyOf(order), await storedOf(order)];
     const sold = await kit.sentAndHeard(variantId, 3);
 
     await undo(made);
-    await kit.hearReversals(order);
-    await kit.hearReversals(order);
 
     expect(await kit.levelOf(variantId)).toEqual({ onHand: -2, allocated: 0 });
     expect(await kit.damagedOf(variantId)).toBe(0);
@@ -142,26 +139,12 @@ describe('the goods of a return that never happened', { timeout: TEST_TIMEOUT_MS
     await kit.expectBooksToAgree(variantId);
   });
 
-  it('move nothing when the reversal is heard before the return', async () => {
-    const made = await returned('Undone before it was heard');
-    const before = await kit.levelOf(made.variantId);
-    await undo(made);
-
-    await kit.hearReversals(made.order);
-    await kit.hearReturns(made.order);
-
-    expect(await kit.levelOf(made.variantId)).toEqual(before);
-    expect(await kit.returnMovesOf(made.order)).toEqual([]);
-  });
-
   it('are lost whole when the parcel turns out lost', async () => {
     const made = await returned('Lost after all');
     const start = await kit.atCarrier();
-    await kit.hearReturns(made.order);
     const lostAt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
 
     await kit.correctEnd(made.order, 'lost', { reason: 'Stolen', lostAt, reverseReturnIds: [made.returnId] });
-    await kit.hearReversals(made.order);
     await kit.consume(made.order);
 
     const lost = (await told(made.order)).filter(([reason]) => String(reason).startsWith('parcel_lost'));
@@ -180,18 +163,32 @@ describe('the goods of a return that never happened', { timeout: TEST_TIMEOUT_MS
       await kit.cameBack(order, 2, { arrived: 1 }),
       await kit.cameBack(order, 2, { arrived: 1 }),
     ];
-    await kit.hearReturns(order);
-    const { storeId, codOrderId } = order;
 
-    const recordedAt = new Date().toISOString();
-    await kit.tell({ returnId: first, codOrderId, storeId, endId: null, recordedAt }, kit.a(), 'return.reversed');
+    await kit.undoReturn(order, first);
 
     const live = await kit.sql(
       'SELECT "returnId"::text AS "returnId", "missingQty" FROM goods_back WHERE "codOrderId" = $1 AND "reversedAt" IS NULL',
-      [codOrderId],
+      [order.codOrderId],
     );
     expect(live).toEqual([{ returnId: second, missingQty: 1 }]);
     expect((await kit.levelOf(variantId)).onHand).toBe(2);
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it('two returns undone by one correction both leave the shelf', async () => {
+    const { variantId } = await kit.counted('Both undone');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 4);
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+    const reverseReturnIds = [
+      await kit.cameBack(order, 2, { arrived: 2 }),
+      await kit.cameBack(order, 1, { arrived: 1, damaged: 1 }),
+    ];
+    const whileBack = [(await kit.levelOf(variantId)).onHand, await kit.damagedOf(variantId)];
+
+    await kit.correctEnd(order, 'on_the_way', { reverseReturnIds });
+
+    expect(whileBack).toEqual([3, 1]);
+    expect([(await kit.levelOf(variantId)).onHand, await kit.damagedOf(variantId)]).toEqual([1, 0]);
     await kit.expectBooksToAgree(variantId);
   });
 });

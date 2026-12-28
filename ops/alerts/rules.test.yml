@@ -2189,7 +2189,7 @@ tests:
     input_series:
       - series: 'outbox_deliveries_total{consumer="inventory-orders", result="failed"}'
         values: '0x10 1x100'
-      - series: 'outbox_deliveries_total{consumer="inventory-returns", result="retry"}'
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="retry"}'
         values: '0+1x110'
       - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
         values: '0+1x110'

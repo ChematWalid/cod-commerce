@@ -144,6 +144,7 @@ export interface ReopenedOrders {
 export interface TrackedOrders {
   /** Takes the order's row lock. */
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
+  lockWithOriginals(scope: TenantScope, parcels: readonly TrackedParcel[]): Promise<void>;
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void>;
   statusOf(scope: TenantScope, parcel: TrackedParcel): Promise<CodOrderState | null>;
   finish(scope: TenantScope, parcel: TrackedParcel, to: ParcelEnd, by: EndedBy): Promise<void>;

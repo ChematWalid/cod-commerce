@@ -25,7 +25,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
     const { order, parcelId } = await kit.sentAndHeard(item.variantId, 4);
     await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
     const returnId = await kit.cameBack(order, 4, { arrived: 3, damaged: 1 });
-    await kit.hearReturns(order);
     return { ...item, order, parcelId, returnId };
   };
   const ask = async (order: ConfirmedOrder) => {
@@ -60,7 +59,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
 
     const refused = await ask(order);
     await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
-    await kit.hearReversals(order);
 
     const left = [{ name: 'Counted after the return', bucket: 'shelf' }];
     expect(refused.body['returns']).toMatchObject([{ id: returnId, countedSince: left }]);
@@ -87,7 +85,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
 
     for (const { order, returnId } of [mended, recounted]) {
       await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
-      await kit.hearReversals(order);
     }
 
     expect(await levelsOf()).toEqual([ofMended - 1, ofRecounted]);
@@ -107,7 +104,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
       for (const { order, parcelId } of sent) {
         await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
         back.push({ order, returnId: await kit.cameBack(order, 2, { arrived: 2, damaged: 2 }) });
-        await kit.hearReturns(order);
       }
       await stock.asOwnerOf(kit.a());
       await stock.adjust(itemId, { delta: 2, reason: 'damaged' });
@@ -118,8 +114,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
       const told: unknown[] = [];
       for (const { order, returnId } of turns.flatMap((turn) => back[turn] ?? [])) {
         await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
-        await kit.hearReversals(order);
-        await kit.hearReversals(order);
         told.push((await seenOf(order)).corrections[0]?.countedSince);
       }
 
@@ -135,7 +129,6 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
     await stock.counted({ variantId, quantity: 7 });
 
     await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
-    await kit.hearReversals(order);
 
     expect([(await kit.levelOf(variantId)).onHand, await kit.damagedOf(variantId)]).toEqual([7, 0]);
   });

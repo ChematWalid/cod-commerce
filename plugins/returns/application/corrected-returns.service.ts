@@ -9,6 +9,7 @@ import type {
   ReturnedOrders,
   ReturnJournal,
 } from '../domain/ports/returned-orders.port';
+import type { ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { isInProgress, PLANNED_BECOMES, returnOfExchange } from '../domain/return-state';
 import { totalsOf } from '../domain/split';
@@ -19,6 +20,7 @@ export interface CorrectedReturnsPorts {
   readonly returns: ReturnsStore;
   readonly journal: Pick<ReturnJournal, 'moved' | 'asked' | 'conflicted'>;
   readonly events: Pick<ReturnEvents, 'reversed'>;
+  readonly stock: Pick<ReturnedStock, 'reversed'>;
   readonly signals: Pick<OpenReturnSignals, 'conflicted' | 'reversed'>;
   readonly now: () => Date;
 }
@@ -37,11 +39,9 @@ export class CorrectedReturnsService {
   ) {}
 
   async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {
-    const { order, original } = await this.locked(tx, correction);
-    const returns = await this.ports.returns.ofOrder(tx, order.id);
-    const ofOriginal = original === null ? [] : await this.ports.returns.ofOrder(tx, original.id);
+    const returns = await this.returnsOf(tx, await this.locked(tx, correction));
     const contradicted: UndoneReturn[] = [];
-    for (const record of [...returns, ...ofOriginal]) {
+    for (const record of returns) {
       if (record.state !== 'processed' || !isContradicted(record, correction)) continue;
       const totals = totalsOf(await this.ports.returns.linesOf(tx, record.id));
       contradicted.push({ id: record.id, kind: record.kind, ...totals });
@@ -50,9 +50,29 @@ export class CorrectedReturnsService {
   }
 
   async settle(tx: TenantScope, correction: SettledCorrection): Promise<void> {
-    const { order, original } = await this.locked(tx, correction);
+    const locked = await this.locked(tx, correction);
+    const { order, original } = locked;
     if (original !== null) await this.settleExchange(tx, { order, original }, correction);
     await this.settleOwn(tx, order, correction);
+    if (correction.reverseReturnIds.length > 0) await this.takeBackStock(tx, locked, correction);
+  }
+
+  private async takeBackStock(
+    tx: TenantScope,
+    locked: CorrectedOrders,
+    { endId, reverseReturnIds }: SettledCorrection,
+  ): Promise<void> {
+    const at = this.ports.now();
+    const reversed = (await this.returnsOf(tx, locked)).filter(
+      ({ id, state }) => state === 'reversed' && reverseReturnIds.includes(id),
+    );
+    const goods = reversed.map(({ id, codOrderId, storeId }) => ({ returnId: id, codOrderId, storeId, endId, at }));
+    await this.ports.stock.reversed(tx, goods);
+  }
+
+  private async returnsOf(tx: TenantScope, { order, original }: CorrectedOrders): Promise<readonly ReturnRecord[]> {
+    const own = await this.ports.returns.ofOrder(tx, order.id);
+    return original === null ? own : [...own, ...(await this.ports.returns.ofOrder(tx, original.id))];
   }
 
   private async locked(tx: TenantScope, { codOrderId, storeId }: EndCorrection): Promise<CorrectedOrders> {

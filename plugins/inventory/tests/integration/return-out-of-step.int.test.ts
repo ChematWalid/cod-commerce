@@ -21,7 +21,6 @@ describe('a return of an order that did not follow its parcel', { timeout: TEST_
     await kit.hear(parcelId, 'returned');
     const returnId = await kit.cameBack(order, 2, { arrived: 2, damaged: 1 });
 
-    await kit.hearReturns(order);
     await kit.consume(order);
 
     expect(whileAway).toEqual({ onHand: 5, allocated: 0 });
@@ -44,9 +43,6 @@ describe('a return of an order that did not follow its parcel', { timeout: TEST_
     await kit.hear(parcelId, 'returned');
     const returnId = await kit.cameBack(order, 2, { arrived: 1 });
 
-    await kit.hearReturns(order);
-    await kit.hearReturns(order);
-
     const figures = { restockedQty: 1, damagedQty: 0, missingQty: 1, isMissing: true };
     expect(await kit.goodsBackOf(order)).toEqual([{ returnId, ...figures, shelfMoved: 1, damagedMoved: 0 }]);
     const sent = await kit.goodsOutOf(order);
@@ -67,9 +63,6 @@ describe('a return of an order that did not follow its parcel', { timeout: TEST_
     const whileAway = { row: await dispatching.orderRowOf(order), level: await kit.levelOf(variantId) };
     await kit.hear(parcelId, 'returned');
     await kit.cameBack(order, 2, { arrived: 2 });
-
-    await kit.hearReturns(order);
-    await kit.hearReturns(order);
 
     expect(whileAway).toMatchObject({ row: { status: 'Confirmed' }, level: { onHand: 3, allocated: 0 } });
     expect(await dispatching.orderRowOf(order)).toMatchObject({ status: 'Returned' });

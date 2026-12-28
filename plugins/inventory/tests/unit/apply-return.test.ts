@@ -43,7 +43,6 @@ const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBack => (
 
 class ReturnWorld {
   readonly calls: string[] = [];
-  readonly keys = new Set<string>();
   readonly out = new Map<string, GoodsOut>([['42', OUT]]);
   readonly back: GoodsBack[] = [];
   readonly journal: MovementDraft[] = [];
@@ -56,13 +55,6 @@ class ReturnWorld {
       sync: (_scope, _order, returned) => {
         this.heardBySync.forEach((goods, variantId) => this.out.set(variantId, goods));
         return this.called(`sync with ${returned.join()}`, undefined);
-      },
-    },
-    keys: {
-      claim: (_scope, storeId, key) => {
-        const isNew = !this.keys.has(key);
-        this.keys.add(key);
-        return this.called(`claim ${storeId} ${key}`, isNew);
       },
     },
     locks: {
@@ -100,7 +92,7 @@ class ReturnWorld {
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
   });
 
-  hear = (returnId: string, ...lines: ReturnLine[]) =>
+  arrived = (returnId: string, ...lines: ReturnLine[]) =>
     this.service.apply(scope, { codOrderId: '900', storeId: '5', returnId, parcelId: '71', at: AT, lines });
 
   told = () => this.journal.map(({ reason, direction, quantity }) => [reason, direction, quantity]);
@@ -115,7 +107,7 @@ describe('stock taking back a processed return', () => {
   it('records where the units went, at the price they left with, for the return and the parcel that brought them', async () => {
     const world = new ReturnWorld();
 
-    await world.hear('80', lineOf());
+    await world.arrived('80', lineOf());
 
     expect(world.told()).toEqual([
       ['return_restocked', 'in', 2],
@@ -135,12 +127,11 @@ describe('stock taking back a processed return', () => {
     expect(world.back).toEqual([back('80')]);
   });
 
-  it('counts a return once however often it is told, and another return of the order too', async () => {
+  it('counts each return of an order', async () => {
     const world = new ReturnWorld();
 
-    await world.hear('80', lineOf({ damagedQty: 0, missingQty: 0 }));
-    await world.hear('80', lineOf({ damagedQty: 0, missingQty: 0 }));
-    await world.hear('81', lineOf({ restockQty: 1, damagedQty: 0, missingQty: 1 }));
+    await world.arrived('80', lineOf({ damagedQty: 0, missingQty: 0 }));
+    await world.arrived('81', lineOf({ restockQty: 1, damagedQty: 0, missingQty: 1 }));
 
     expect(world.told()).toEqual([
       ['return_restocked', 'in', 2],
@@ -153,16 +144,14 @@ describe('stock taking back a processed return', () => {
     ]);
   });
 
-  it('follows the order first, then takes the event, then the stock', async () => {
+  it('follows the order first, then takes its locks in order, the stock last', async () => {
     const world = new ReturnWorld();
     world.out.clear();
     world.heardBySync = new Map([['42', OUT]]);
 
-    await world.hear('80', lineOf());
+    await world.arrived('80', lineOf());
 
-    expect(world.calls).toEqual([
-      ...['sync with 42', 'claim 5 return.processed:80', 'order', 'parcel', 'stock 42', 'settle back'],
-    ]);
+    expect(world.calls).toEqual(['sync with 42', 'order', 'parcel', 'stock 42', 'settle back']);
     expect(world.journal[0]?.unitCost).toBe(900);
   });
 
@@ -173,7 +162,7 @@ describe('stock taking back a processed return', () => {
     const world = new ReturnWorld();
     change(world);
 
-    await world.hear('80', lineOf());
+    await world.arrived('80', lineOf());
 
     expect([world.journal, world.back]).toEqual([
       [],
@@ -188,7 +177,7 @@ describe('stock taking back a processed return', () => {
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();
 
-    await world.hear('80', lineOf({ restockQty: 1, damagedQty: 1, missingQty: 0 }));
+    await world.arrived('80', lineOf({ restockQty: 1, damagedQty: 1, missingQty: 0 }));
 
     expect(world.told()).toEqual([
       ['return_restocked', 'out', 1],
@@ -203,7 +192,7 @@ describe('stock taking back a processed return', () => {
     const world = new ReturnWorld();
     world.out.clear();
 
-    await world.hear('80', lineOf({ damagedQty: 0, missingQty: 1 }));
+    await world.arrived('80', lineOf({ damagedQty: 0, missingQty: 1 }));
 
     expect(world.journal).toMatchObject([
       { reason: 'return_restocked', quantity: 2, unitCost: null },

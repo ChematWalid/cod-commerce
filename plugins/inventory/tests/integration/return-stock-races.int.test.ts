@@ -28,54 +28,6 @@ const refusalsOf = (handled: readonly PromiseSettledResult<unknown>[]) =>
     return message.startsWith('{') ? (JSON.parse(message) as { transitionError?: string }).transitionError : message;
   });
 
-describe('a return heard by two at once', { timeout: TEST_TIMEOUT_MS }, () => {
-  const aReturn = async (title: string, isDispatchHeard: boolean) => {
-    const { variantId } = await kit.counted(title);
-    const { order, parcelId } = await (isDispatchHeard ? kit.sentAndHeard : kit.sent)(variantId, 2);
-    await kit.hear(parcelId, 'returned');
-    await kit.cameBack(order, 2, { arrived: 2 });
-    const [told] = await kit.toldOf(order);
-    if (told === undefined) throw new Error('no return.processed');
-    return { variantId, order, tellReturn: () => kit.tell(told) };
-  };
-
-  it('counts once', async () => {
-    const { variantId, order, tellReturn } = await aReturn('Told twice at once', true);
-
-    const handled = await kit.whileHeld(LOCK_ORDER_SQL, order.orderId, [tellReturn, tellReturn]);
-
-    expect(refusalsOf(handled)).toEqual(['done', 'done']);
-    expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 2]]);
-    expect(await kit.goodsBackOf(order)).toHaveLength(1);
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
-    await kit.expectBooksToAgree(variantId);
-  });
-
-  it.each([
-    ['the return', ['return', 'dispatch']],
-    ['the dispatch', ['dispatch', 'return']],
-  ] as const)('with its dispatch, each counts once, %s first', async (first, turns) => {
-    const { variantId, order, tellReturn } = await aReturn(`Told with its dispatch, ${first}`, false);
-    const dispatch = (await kit.publishedOf(order)).find(({ topic }) => topic === 'order.dispatched');
-    if (dispatch === undefined) throw new Error('no order.dispatched');
-    const sides = { return: tellReturn, dispatch: () => kit.deliver(dispatch.topic, dispatch.payload) };
-
-    const handled = await kit.whileHeld(
-      LOCK_ORDER_SQL,
-      order.orderId,
-      turns.map((turn) => sides[turn]),
-    );
-
-    expect(refusalsOf(handled)).toEqual(['done', 'done']);
-    expect((await kit.historyOf(order)).map(({ reason, quantity }) => [reason, quantity])).toEqual([
-      ['order_dispatched', 2],
-      ['return_restocked', 2],
-    ]);
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
-    await kit.expectBooksToAgree(variantId);
-  });
-});
-
 describe('a return of an order edited to another product', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
     ['the return', ['return', 'dispatch'], '0550000801'],
@@ -86,10 +38,10 @@ describe('a return of an order edited to another product', { timeout: TEST_TIMEO
     const order = await kit.ordered(sold.variantId, 2);
     const { parcelId } = await kit.takenOver((lost) => kit.editedAndUnconfirmed(lost, returned.variantId), order);
     await kit.hear(parcelId, 'returned');
-    await kit.cameBack(order, 2, { arrived: 2 });
+    const returnId = await kit.opened(order, 2);
     const ofBoth = await orderOfOneUnitOf([returned.variantId, sold.variantId], phone);
     const sides = {
-      return: (): Promise<unknown> => kit.hearReturns(order),
+      return: (): Promise<unknown> => kit.process(order, returnId, { arrived: 2 }),
       dispatch: (): Promise<unknown> => kit.port.opened(kit.a(), ofBoth),
     };
 
@@ -125,7 +77,6 @@ describe("a fulfilment cancelled in Vendure's admin at the same moment", { timeo
       turns.map((turn) => sides[turn]),
     );
     await kit.consume(order);
-    await kit.hearReturns(order);
 
     expect(refusalsOf(handled)).toEqual(turns.map((turn) => (turn === 'process' ? 'done' : ARRIVED)));
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
@@ -150,7 +101,6 @@ describe("a fulfilment cancelled in Vendure's admin at the same moment", { timeo
     );
     await kit.consume(order);
     await kit.cameBack(order, 2, { arrived: 2 });
-    await kit.hearReturns(order);
 
     expect(refusalsOf(handled)).toEqual(turns.map((turn) => (turn === 'arrive' ? 'done' : refusal)));
     expect(await kit.returnMovesOf(order)).toEqual([['return_restocked', 'in', 2]]);
