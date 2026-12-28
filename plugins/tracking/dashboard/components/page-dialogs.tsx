@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import type { UnheardReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -7,7 +8,6 @@ import type { TrackingSearch } from '../model/tracking-search';
 import { ExportDialog } from './export-dialog';
 import { LabelStatusDialog } from './label-status-dialog';
 import { LabelsDialog } from './labels-dialog';
-import { Modal } from './modal';
 import { FinalMoveDialog, StatusDialog } from './move-dialogs';
 import { ResultsDialog } from './results-dialog';
 

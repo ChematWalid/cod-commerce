@@ -1,10 +1,10 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type Province, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { numberOf } from '../model/split';
-import { Day, ProductName, TapButton } from './atoms';
+import { Day, ProductName } from './atoms';
 
 export interface CellProps {
   readonly row: ReturnRow;

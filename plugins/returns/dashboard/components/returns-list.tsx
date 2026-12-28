@@ -1,9 +1,9 @@
 import type { Province, ReturnRow } from '@cod/shared';
+import { Fact } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ROW_TEST_ID } from '../constants';
-import { Fact } from './atoms';
 import { ActionCell, CustomerCell, DateCell, ItemsCell, OrderCell, ShipmentCell } from './cells';
 
 export interface ReturnsListProps {
