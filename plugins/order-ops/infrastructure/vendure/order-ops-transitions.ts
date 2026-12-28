@@ -72,10 +72,24 @@ export class OrderOpsTransitions {
     ) {
       return ORDER_OPS_ERROR_CODES.ORDER_ENDED;
     }
+    const holding = await this.shipmentRefusalOf(from, to, ctx, order);
+    if (holding !== undefined) return holding;
+    return from === 'Cancelled' && to === 'Pending' ? this.restoreRefusalOf(ctx, order) : undefined;
+  }
+
+  private async shipmentRefusalOf(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<string | undefined> {
     if (await this.parcelInDoubtHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
     if (await this.isReturnOfNothing(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING;
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
-    if (from !== 'Cancelled' || to !== 'Pending') return undefined;
+    return undefined;
+  }
+
+  private async restoreRefusalOf(ctx: RequestContext, order: Order): Promise<string | undefined> {
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
     if (await this.recorder.isExchange(ctx, order)) return ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
     return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
