@@ -19,7 +19,6 @@ export interface StudyView {
   readonly id: string;
   readonly name: string;
   readonly inputs: StudyInputs;
-  /** Worked out from `inputs` on every read (D6507). */
   readonly outputs: StudyResults;
   readonly createdAt: string;
   readonly updatedAt: string;

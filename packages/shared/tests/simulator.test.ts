@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateStudy, type StudyInputs, studyBodySchema, studyInputsSchema } from '../src';
 
-/** Scenario 1 of the plugin README: 20 orders a day, 6 delivered. */
 const profitable: StudyInputs = {
   buyPrice: 1000,
   salePrice: 3000,
@@ -116,6 +115,12 @@ describe('the study inputs', () => {
     { returnFee: 10_000_001 },
   ])('refuse %o', (changes) => {
     expect(refusedFields(changes)).toEqual(Object.keys(changes));
+  });
+
+  it('refuse a name Postgres cannot store or a list would show scrambled', () => {
+    for (const name of ['a\u0000b', 'a\nb', 'a\u202eb', 'a\ud800']) {
+      expect(studyBodySchema.safeParse({ name, inputs: profitable }).success).toBe(false);
+    }
   });
 
   it('need a name of 1 to 80 characters and nothing unknown', () => {
