@@ -45,6 +45,12 @@ describe('the goods places migration', () => {
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 
+  it('locks the journal last, as a consumer that follows an order does', () => {
+    const touchesJournal = statements.map((statement) => statement.includes('"inventory_movement"'));
+
+    expect(touchesJournal.indexOf(true)).toBe(statements.length - 2);
+  });
+
   it('makes the rule the plugin exports, that the places of a movement add up to its units', () => {
     expect(statements).toEqual(expect.arrayContaining([...MOVEMENT_PLACES_ADD_UP_SQL]));
   });

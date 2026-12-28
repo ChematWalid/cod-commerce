@@ -2,11 +2,11 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class GoodsPlaces1799610000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "locationId" bigint`);
-    await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "closedLocationId" bigint`);
     await this.createMovementPlaces(queryRunner);
     await this.createGoodsOutPlaces(queryRunner);
     await this.createParcelOrigins(queryRunner);
+    await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "locationId" bigint`);
+    await queryRunner.query(`ALTER TABLE "inventory_movement" ADD "closedLocationId" bigint`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
