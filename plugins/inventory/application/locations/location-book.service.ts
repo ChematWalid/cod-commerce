@@ -2,7 +2,8 @@ import { NotEnoughOnShelfError } from '../../domain/errors';
 import { LocationClosedError, LocationNotFoundError } from '../../domain/locations/errors';
 import { type StockLocation, unitsPerLocation } from '../../domain/locations/stock-location';
 import { totalAfter } from '../../domain/movement';
-import type { LocationPorts, StoreScope } from '../../domain/ports/locations.port';
+import type { LocationPorts } from '../../domain/ports/locations.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 
 const theOne = (locations: readonly StockLocation[], matches: (location: StockLocation) => boolean): StockLocation => {
   const location = locations.find(matches);

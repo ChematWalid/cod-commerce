@@ -7,8 +7,8 @@ import {
 } from '@cod/plugin-tenancy';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { StoreScope, UnitsAt, UnitsElsewhere } from '../../domain/ports/locations.port';
-import type { VariantPlaces } from '../../domain/ports/stock-desk.port';
+import type { UnitsAt, UnitsElsewhere } from '../../domain/ports/locations.port';
+import type { StoreScope, VariantPlaces } from '../../domain/ports/stock-desk.port';
 import { InventoryElsewhereEntity } from './inventory-elsewhere.entity';
 
 @Injectable()

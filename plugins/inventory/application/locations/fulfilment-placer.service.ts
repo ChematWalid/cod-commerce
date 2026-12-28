@@ -11,8 +11,9 @@ import {
   variantsLackedAt,
 } from '../../domain/locations/placed-units';
 import { type StorePlaces, storePlacesOf } from '../../domain/locations/store-places';
-import type { StoreLocations, StoreScope, UnitsElsewhere } from '../../domain/ports/locations.port';
+import type { StoreLocations, UnitsElsewhere } from '../../domain/ports/locations.port';
 import type { PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import type { LocationBook } from './location-book.service';
 import type { OriginStock } from './origin-stock';
 

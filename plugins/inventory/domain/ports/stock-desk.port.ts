@@ -9,6 +9,8 @@ export interface StockCaller {
   readonly actorId: number | null;
 }
 
+export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
+
 export interface StockVariant {
   readonly variantId: string;
   readonly productId: string;

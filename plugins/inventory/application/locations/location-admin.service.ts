@@ -8,8 +8,8 @@ import {
   assertRoomForAnother,
   type StockLocation,
 } from '../../domain/locations/stock-location';
-import type { LocationPorts, StoreScope } from '../../domain/ports/locations.port';
-import type { StockCaller, StockRequest } from '../../domain/ports/stock-desk.port';
+import type { LocationPorts } from '../../domain/ports/locations.port';
+import type { StockCaller, StockRequest, StoreScope } from '../../domain/ports/stock-desk.port';
 import { claimRequest } from '../repeated-request';
 
 type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'placed' | 'requests' | 'activity'>;

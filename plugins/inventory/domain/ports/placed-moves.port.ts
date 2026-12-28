@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import type { UnitsAtPlace } from '../locations/placed-units';
-import type { StoreScope } from './locations.port';
+import type { StoreScope } from './stock-desk.port';
 
 export interface PlacedMove {
   readonly movementId: string;

@@ -1,9 +1,7 @@
 import type { ActivityAction } from '@cod/shared';
 import type { LocationState, StockLocation } from '../locations/stock-location';
 import type { PlacedMoves } from './placed-moves.port';
-import type { CountedShelf, StockCaller, StockRequests } from './stock-desk.port';
-
-export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
+import type { CountedShelf, StockCaller, StockRequests, StoreScope } from './stock-desk.port';
 
 export type LocationLock = 'share' | 'update';
 

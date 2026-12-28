@@ -1,7 +1,8 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
 import type { LocationState, StockLocation } from '../../domain/locations/stock-location';
-import type { LocationLock, StoreLocations, StoreScope } from '../../domain/ports/locations.port';
+import type { LocationLock, StoreLocations } from '../../domain/ports/locations.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { InventoryLocationEntity } from './inventory-location.entity';
 
 const LOCKS = { share: 'pessimistic_read', update: 'pessimistic_write' } as const;

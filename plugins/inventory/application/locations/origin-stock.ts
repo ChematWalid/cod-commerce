@@ -1,6 +1,6 @@
 import type { PlacedStock } from '../../domain/locations/placed-units';
-import type { StoreScope } from '../../domain/ports/locations.port';
 import type { VariantTermsReader } from '../../domain/ports/placed-moves.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import type { LocationBook } from './location-book.service';
 
 export interface OriginStockPorts {

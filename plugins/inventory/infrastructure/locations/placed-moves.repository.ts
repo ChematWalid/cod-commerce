@@ -9,8 +9,8 @@ import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
-import type { StoreScope } from '../../domain/ports/locations.port';
 import type { PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
+import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { GoodsMoveEntity } from '../goods-move.entity';
 import { MovementPlaceEntity } from './movement-place.entity';
 
