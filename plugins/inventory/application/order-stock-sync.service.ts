@@ -4,8 +4,8 @@ import {
   type GoodsMove,
   type GoodsOut,
   goodsOutAfter,
-  lastRerouted,
   placesAfter,
+  reroutesSince,
 } from '../domain/goods-out';
 import { changesBetween, type PlaceUnits, type Rerouted } from '../domain/locations/placed-units';
 import { type Loss, lossOf, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
@@ -57,7 +57,7 @@ interface FollowedGoods {
 interface PlacedGoods {
   readonly told: PlaceUnits;
   readonly now: PlaceUnits;
-  readonly rerouted: Rerouted | null;
+  readonly reroutes: readonly Rerouted[];
 }
 
 const wasNeverOut = ({ outQty, journalledNet, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
@@ -103,11 +103,9 @@ export class OrderStockSync {
       const item = { storeId: order.storeId, variantId, name: row.names.get(variantId) ?? sku, sku };
       const loss = await this.lossOf(scope, locked, { item, sent, moves: ofVariant, back: ofReturns });
       const after = { ...sent, ...loss.goods };
-      const placed = {
-        told: told.get(variantId) ?? new Map<string, number>(),
-        now: placesAfter(ofVariant),
-        rerouted: lastRerouted(ofVariant),
-      };
+      const toldPlaces = told.get(variantId) ?? new Map<string, number>();
+      const reroutes = reroutesSince(toldPlaces, ofVariant);
+      const placed = { told: toldPlaces, now: placesAfter(ofVariant), reroutes };
       if (before === undefined && wasNeverOut(after) && placed.now.size === 0) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const followed = { item, before, after, loss };
@@ -136,11 +134,11 @@ export class OrderStockSync {
     scope: TenantScope,
     order: StockedOrder,
     goods: FollowedGoods,
-    { told, now, rerouted }: PlacedGoods,
+    { told, now, reroutes }: PlacedGoods,
   ): Promise<void> {
     for (const { locationId, units: left } of changesBetween(told, now)) {
-      const isRerouted = left < 0 && rerouted?.locationId === locationId;
-      const at = { locationId, ...(isRerouted ? { closedLocationId: rerouted.closedId } : {}) };
+      const rerouted = left < 0 ? reroutes.findLast((route) => route.locationId === locationId) : undefined;
+      const at = { locationId, ...(rerouted === undefined ? {} : { closedLocationId: rerouted.closedId }) };
       await this.recordLeft(scope, order, goods, left, at);
       await this.ports.places.save(scope, order, goods.item.variantId, {
         locationId,

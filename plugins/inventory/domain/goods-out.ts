@@ -1,4 +1,11 @@
-import { netPerPlace, type PlaceUnits, type Rerouted, reroutedIn, type UnitsAtPlace } from './locations/placed-units';
+import {
+  changesBetween,
+  netPerPlace,
+  type PlaceUnits,
+  type Rerouted,
+  reroutedIn,
+  type UnitsAtPlace,
+} from './locations/placed-units';
 
 export interface GoodsMove {
   readonly variantId: string;
@@ -55,12 +62,20 @@ const settledOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
 export const placesAfter = (moves: readonly GoodsMove[]): PlaceUnits =>
   netPerPlace(settledOf(moves).flatMap(({ places }) => places));
 
-export function lastRerouted(movesOldestFirst: readonly GoodsMove[]): Rerouted | null {
-  const lastBack = settledOf(movesOldestFirst)
-    .filter(({ units }) => units < 0)
-    .at(-1);
-  const ofFulfilment = movesOldestFirst.filter(({ fulfilmentId }) => fulfilmentId === lastBack?.fulfilmentId);
-  return reroutedIn(netPerPlace(ofFulfilment.flatMap(({ places }) => places)));
+function areAllTold(moves: readonly GoodsMove[], told: PlaceUnits): boolean {
+  const touched = new Set(moves.flatMap(({ places }) => places.map(({ locationId }) => locationId)));
+  const isEveryPlaceTouched = [...told.keys()].every((locationId) => touched.has(locationId));
+  return isEveryPlaceTouched && changesBetween(told, placesAfter(moves)).length === 0;
+}
+
+export function reroutesSince(told: PlaceUnits, movesOldestFirst: readonly GoodsMove[]): readonly Rerouted[] {
+  const settled = settledOf(movesOldestFirst);
+  const toldCount = settled.findIndex((_move, index) => areAllTold(settled.slice(0, index), told));
+  const untold = new Set(settled.slice(Math.max(0, toldCount)).map(({ fulfilmentId }) => fulfilmentId));
+  return [...untold].flatMap((untoldId) => {
+    const ofFulfilment = settled.filter(({ fulfilmentId }) => fulfilmentId === untoldId);
+    return reroutedIn(placesAfter(ofFulfilment)) ?? [];
+  });
 }
 
 export function goodsOutAfter(

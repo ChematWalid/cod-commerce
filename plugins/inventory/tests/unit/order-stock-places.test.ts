@@ -57,6 +57,30 @@ describe('stock following an order from its locations', () => {
     ]);
   });
 
+  it.each([
+    ['nothing of it was heard', []],
+    ['only the first departure was heard', [left(at('8', 2))]],
+  ])('names the closed location of an earlier trip heard together with a later one: %s', async (_when, heard) => {
+    const world = new OrderWorld();
+    const second = { fulfilmentId: '32' };
+    world.moves = heard;
+    await world.hear();
+    world.moves = [
+      left({ fulfilmentState: 'Cancelled', ...at('8', 2) }),
+      taken('5'),
+      left({ ...second, fulfilmentState: 'Cancelled', ...at('5', 2) }),
+      taken('5', second),
+    ];
+
+    await world.hear();
+    await world.hear();
+
+    expect(told(world)).toEqual([
+      ['order_dispatched', 2, '8', undefined],
+      ['dispatch_cancelled', 2, '5', '8'],
+    ]);
+  });
+
   it('tells both places when the units are taken back and sent from elsewhere before anybody heard', async () => {
     const world = new OrderWorld();
     world.moves = [left(at('8', 2))];
