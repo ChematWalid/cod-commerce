@@ -1,4 +1,4 @@
-import { StockRowLocks } from '@cod/plugin-order-intake';
+import { heldUnitsOfVariant, StockRowLocks, VariantStockRules } from '@cod/plugin-order-intake';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { GlobalFlag } from '@vendure/common/lib/generated-types';
@@ -8,34 +8,30 @@ import type { ShelfVariant } from '../domain/ports/movement-recorder.port';
 import type { CountedShelf, StockLevels } from '../domain/ports/stock-desk.port';
 import { contextOf } from './scope-context';
 
-const HELD_BY_ORDER_LINES_SQL = `
-  SELECT COALESCE(sum(line.held), 0)::int AS held FROM (
-    SELECT GREATEST(0, sum(CASE type WHEN 'RELEASE' THEN -quantity ELSE quantity END)) AS held
-    FROM stock_movement
-    WHERE "productVariantId" = $1 AND type IN ('ALLOCATION', 'RELEASE', 'SALE') AND "orderLineId" IS NOT NULL
-    GROUP BY "orderLineId"
-  ) line`;
-
-const isCounted = ({ trackInventory }: ProductVariant): boolean => trackInventory === GlobalFlag.TRUE;
-
 @Injectable()
 export class VendureShelf implements CountedShelf {
   constructor(
     private readonly connection: TransactionalConnection,
     private readonly variants: ProductVariantService,
     private readonly locks: StockRowLocks,
+    private readonly rules: VariantStockRules,
   ) {}
 
   async lock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>> {
-    const locked = await this.locks.lockForCounting(contextOf(scope), variantIds);
-    return new Set([...locked].filter(([, variant]) => isCounted(variant)).map(([variantId]) => variantId));
+    const ctx = contextOf(scope);
+    const counted = new Set<string>();
+    for (const [variantId, variant] of await this.locks.lockForCounting(ctx, variantIds)) {
+      if (await this.rules.isCounted(ctx, variant)) counted.add(variantId);
+    }
+    return counted;
   }
 
   async startCounting(scope: TenantScope, variantId: string): Promise<void> {
     const ctx = contextOf(scope);
+    const held = await heldUnitsOfVariant(this.connection, ctx, variantId);
+    const stockAllocated = [...held.values()].reduce((sum, units) => sum + Math.max(0, units), 0);
     const levels = this.connection.getRepository(ctx, StockLevel);
-    const [orders] = await levels.query<{ held: number }[]>(HELD_BY_ORDER_LINES_SQL, [variantId]);
-    await levels.update({ productVariantId: variantId }, { stockOnHand: 0, stockAllocated: orders?.held ?? 0 });
+    await levels.update({ productVariantId: variantId }, { stockOnHand: 0, stockAllocated });
     await this.variants.update(ctx, [{ id: variantId, trackInventory: GlobalFlag.TRUE }]);
   }
 
@@ -56,12 +52,14 @@ export class VendureShelf implements CountedShelf {
   }
 
   async variantOf(scope: TenantScope, variantId: string): Promise<ShelfVariant | null> {
-    const variant = await this.connection.getRepository(contextOf(scope), ProductVariant).findOne({
+    const ctx = contextOf(scope);
+    const variant = await this.connection.getRepository(ctx, ProductVariant).findOne({
       where: { id: variantId },
       select: { id: true, productId: true, trackInventory: true },
       loadEagerRelations: false,
     });
-    return variant === null ? null : { productId: String(variant.productId), isCounted: isCounted(variant) };
+    if (variant === null) return null;
+    return { productId: String(variant.productId), isCounted: await this.rules.isCounted(ctx, variant) };
   }
 
   async change(scope: TenantScope, variantId: string, change: number): Promise<void> {

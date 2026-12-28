@@ -1,4 +1,4 @@
-import { VariantStockRules } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, VariantStockRules } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import {
   type FulfillmentTransitionData,
@@ -8,7 +8,7 @@ import {
 } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { OrderMoveRefusedError } from '../../domain/errors';
-import { allocatedUnitsOf, soldUnitsOf, unitsOnLiveFulfilmentsOf, variantOf } from './vendure-order-rows';
+import { soldUnitsOf, unitsOnLiveFulfilmentsOf, variantOf } from './vendure-order-rows';
 
 @Injectable()
 export class SaleWithinHold {
@@ -30,7 +30,7 @@ export class SaleWithinHold {
   }
 
   private async wasHeld(ctx: RequestContext, line: OrderLine): Promise<boolean> {
-    const soldMoreThanHeld = (await allocatedUnitsOf(this.connection, ctx, line)) < 0;
+    const soldMoreThanHeld = ((await heldUnitsOfLines(this.connection, ctx, [line.id])).get(String(line.id)) ?? 0) < 0;
     if (soldMoreThanHeld) return false;
     const soldUnits = await soldUnitsOf(this.connection, ctx, line.id);
     return soldUnits >= (await unitsOnLiveFulfilmentsOf(this.connection, ctx, line.id));

@@ -1,6 +1,5 @@
 import type { VariantStockRules } from '@cod/plugin-order-intake';
 import {
-  Allocation,
   FulfillmentLine,
   type FulfillmentTransitionData,
   type RequestContext,
@@ -9,6 +8,7 @@ import {
 } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { everyLineHolds } from '../fakes/held-units';
 import { SaleWithinHold } from '../../infrastructure/vendure/sale-within-hold';
 
 interface AfterTheSale {
@@ -24,13 +24,10 @@ const fulfilmentOfTwo = {
 } as unknown as FulfillmentTransitionData;
 
 function checkAfter({ held, sold, isCounted = true }: AfterTheSale) {
-  const sums = new Map<unknown, number>([
-    [Allocation, held],
-    [Sale, -sold],
-  ]);
   const connection = {
     getRepository: (_ctx: unknown, entity: unknown) => ({
-      sum: () => Promise.resolve(sums.get(entity) ?? null),
+      query: everyLineHolds(held - sold),
+      sum: () => Promise.resolve(entity === Sale ? -sold : null),
       find: () => Promise.resolve(entity === FulfillmentLine ? [{ quantity: 2 }] : []),
       findOneOrFail: () => Promise.resolve({ id: 7 }),
     }),

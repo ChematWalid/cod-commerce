@@ -1,4 +1,4 @@
-import { SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import {
   type ID,
@@ -10,7 +10,6 @@ import {
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
-import { allocatedUnitsOf } from './vendure-order-rows';
 
 type UnheldLine = Pick<OrderLine, 'id' | 'productVariantId' | 'quantity'>;
 
@@ -53,12 +52,18 @@ export class OrderStockHold {
   }
 
   private async unheldLinesOf(ctx: RequestContext, order: Order): Promise<UnheldLine[]> {
-    const unheld: UnheldLine[] = [];
-    for (const line of order.lines) {
-      const quantity = line.quantity - (await allocatedUnitsOf(this.connection, ctx, line));
-      if (quantity > 0) unheld.push({ id: line.id, productVariantId: line.productVariantId, quantity });
-    }
-    return unheld;
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      order.lines.map(({ id }) => id),
+    );
+    return order.lines
+      .map(({ id, productVariantId, quantity }) => ({
+        id,
+        productVariantId,
+        quantity: quantity - (held.get(String(id)) ?? 0),
+      }))
+      .filter(({ quantity }) => quantity > 0);
   }
 
   private async hold(ctx: RequestContext, lines: readonly UnheldLine[]): Promise<void> {

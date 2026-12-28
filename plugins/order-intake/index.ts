@@ -40,6 +40,7 @@ export {
 } from './infrastructure/cod-order.reader';
 export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
 export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure/saleable-stock';
+export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastructure/vendure/held-units';
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';

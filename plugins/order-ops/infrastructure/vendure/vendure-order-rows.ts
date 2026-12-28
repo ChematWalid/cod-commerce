@@ -1,14 +1,11 @@
 import {
-  Allocation,
   Cancellation,
   Fulfillment,
   FulfillmentLine,
   type ID,
   Order,
-  type OrderLine,
   Payment,
   ProductVariant,
-  Release,
   type RequestContext,
   Sale,
   type TransactionalConnection,
@@ -38,23 +35,6 @@ export async function lockOrderRow(
     .setLock('pessimistic_write')
     .where('o.id = :orderId', { orderId })
     .getOne();
-}
-
-/**
- * The units a line holds allocated: its allocations less its releases (placement may have short-allocated) and less
- * its sales, which are negative. Opening a fulfilment sells the units, and cancelling it allocates them a second time,
- * so without the sales a released line would count twice.
- */
-export async function allocatedUnitsOf(
-  connection: TransactionalConnection,
-  ctx: RequestContext,
-  line: OrderLine,
-): Promise<number> {
-  const where = { orderLine: { id: line.id } };
-  const allocated = await connection.getRepository(ctx, Allocation).sum('quantity', where);
-  const released = await connection.getRepository(ctx, Release).sum('quantity', where);
-  const sold = await connection.getRepository(ctx, Sale).sum('quantity', where);
-  return (allocated ?? 0) - (released ?? 0) + (sold ?? 0);
 }
 
 export const variantOf = (

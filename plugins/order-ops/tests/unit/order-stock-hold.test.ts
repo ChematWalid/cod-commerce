@@ -1,6 +1,5 @@
 import type { SaleableStockCheck, StockShortage } from '@cod/plugin-order-intake';
 import {
-  Allocation,
   type Order,
   type RequestContext,
   type StockLevelService,
@@ -8,6 +7,7 @@ import {
   type TransactionalConnection,
 } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
+import { everyLineHolds } from '../fakes/held-units';
 import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 
 const ctx = {} as RequestContext;
@@ -31,7 +31,7 @@ function aHoldOnOneOfTwoUnits(
     },
   };
   const connection = {
-    getRepository: (_ctx: unknown, entity: unknown) => ({ sum: () => Promise.resolve(entity === Allocation ? 1 : 0) }),
+    getRepository: () => ({ query: everyLineHolds(1) }),
   };
   const stockLevels = {
     getLockedStockLevelsForVariant: () => Promise.resolve(levels),

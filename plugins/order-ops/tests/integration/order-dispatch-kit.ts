@@ -1,4 +1,4 @@
-import { CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, type CodOrderForDispatch, heldUnitsOfLines } from '@cod/plugin-order-intake';
 import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
@@ -18,7 +18,6 @@ import {
   type OrderDispatchPort,
   type ParcelMove,
 } from '../../application/dispatch/order-dispatch.port';
-import { allocatedUnitsOf } from '../../infrastructure/vendure/vendure-order-rows';
 import type { orderEditKit } from './order-edit-kit';
 import type { PlacedOrder } from './order-process-kit';
 
@@ -126,11 +125,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   const allocatedUnits = async (orderId: string): Promise<number> => {
     const connection = suite.app.get(TransactionalConnection);
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
-    let units = 0;
-    for (const line of await connection.getRepository(ctx, OrderLine).find({ where: { order: { id: orderId } } })) {
-      units += await allocatedUnitsOf(connection, ctx, line);
-    }
-    return units;
+    const lines = await connection.getRepository(ctx, OrderLine).find({ where: { order: { id: orderId } } });
+    const held = await heldUnitsOfLines(
+      connection,
+      ctx,
+      lines.map(({ id }) => id),
+    );
+    return [...held.values()].reduce((sum, units) => sum + units, 0);
   };
 
   /** A fulfilment moved as an admin moves it in Vendure's own screens, past our use cases. */

@@ -142,6 +142,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
   // start of counting finds none (D6102); all in the caller's transaction.
   '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
+  // Vendure's stock ledger rows of order lines or of a variant the caller already reached: ids and unit sums only.
+  '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
   // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
   // One insert in the sale's own transaction, from Vendure's stock ledger rows just written: the business and the store
@@ -172,7 +174,7 @@ export const RAW_DATA_ACCESS_FILES = [
   // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
   // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
-  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's sold
   // units, the COD payment's amount after an edit (P4.S3, D4302), a fulfilment's tracking code (P5.S1), and
   // its state set back to Shipped so that an order marked delivered by hand can follow its parcel (#636).
   '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',

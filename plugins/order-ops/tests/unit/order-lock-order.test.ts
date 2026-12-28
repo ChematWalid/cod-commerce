@@ -11,13 +11,13 @@ import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
 import { anEditableOrder, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { everyLineHolds } from '../fakes/held-units';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const caller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
 
-/** Every line holds its units allocated: nothing released or sold. */
-const allocated = (entity: unknown): Promise<number> => Promise.resolve(entity === Allocation ? 100 : 0);
+const held = everyLineHolds(100);
 
 /** The locks in the order a flow first took them: taking a lock the transaction already holds never waits. */
 const firstTaken = (locks: readonly OrderLock[]): OrderLock[] => [...new Set(locks)];
@@ -109,10 +109,9 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
   const connection = {
     getRepository: (_ctx: unknown, entity: unknown) => ({
       createQueryBuilder: () => query,
-      query: take('stock'),
+      query: entity === Allocation ? held : take('stock'),
       findOne: ({ where }: { where: { id: string } }) =>
         Promise.resolve(entity === ProductVariant ? { id: Number(where.id), trackInventory: 'TRUE' } : null),
-      sum: () => allocated(entity),
     }),
   };
   const stockLevels = {
@@ -161,10 +160,7 @@ async function dispatchRun(step: 'open' | 'release'): Promise<OrderLock[]> {
   const query = { select: () => query, setLock: () => query, where: () => query, getOne: take('orderRows') };
   const fulfilments = step === 'open' ? [] : [{ id: 5, state: 'Pending' }];
   const connection = {
-    getRepository: (_ctx: unknown, entity: unknown) => ({
-      createQueryBuilder: () => query,
-      sum: () => allocated(entity),
-    }),
+    getRepository: () => ({ createQueryBuilder: () => query, query: held }),
   };
   const stock = new OrderStockHold(
     { lockStockOf: take('stock'), shortagesOf: take('stock', []) } as never,

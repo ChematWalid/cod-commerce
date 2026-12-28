@@ -1,4 +1,4 @@
-import { StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, StockRowLocks, stockUnitsOf } from '@cod/plugin-order-intake';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
@@ -28,7 +28,7 @@ import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
-import { allocatedUnitsOf, lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
+import { lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
 
 /** Payment states that hold no money claim: the order's one COD payment is any other. */
 const DEAD_PAYMENT_STATES: ReadonlySet<string> = new Set(['Cancelled', 'Declined', 'Error']);
@@ -112,13 +112,15 @@ export class VendureOrderEditor implements OrderEditor {
     const live = order.lines.filter((line) => line.quantity > 0);
     const wanted = lineChangesOf(live.map(keyedOf), targets);
     await this.stockRows.lockForOrder(ctx, touchedVariantsOf(wanted));
-    const changes: LineChange[] = [];
-    for (const change of wanted) {
-      const line = live.find((held) => lineKeyOf(keyedOf(held)) === lineKeyOf(change));
-      const allocated = line === undefined ? 0 : await allocatedUnitsOf(this.connection, ctx, line);
-      changes.push(stockChangeOf(change, allocated));
-    }
-    return changes;
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      live.map(({ id }) => id),
+    );
+    return wanted.map((change) => {
+      const line = live.find((candidate) => lineKeyOf(keyedOf(candidate)) === lineKeyOf(change));
+      return stockChangeOf(change, line === undefined ? 0 : (held.get(String(line.id)) ?? 0));
+    });
   }
 
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
