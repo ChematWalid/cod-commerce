@@ -59,6 +59,7 @@ import { SettingsResolver } from './api/settings.resolver';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { VendureCancelResolver } from './api/vendure-cancel.resolver';
 import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
@@ -207,6 +208,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     resolvers: [
       SettingsResolver,
       OrderActionsResolver,
+      VendureCancelResolver,
       OrderNotesResolver,
       OrderDuplicatesResolver,
       CustomFieldsResolver,

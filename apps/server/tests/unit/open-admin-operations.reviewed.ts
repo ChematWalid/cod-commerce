@@ -18,6 +18,7 @@ export const REVIEWED_OPEN_OPERATIONS: Readonly<Record<string, string>> = {
   activeAdministrator: OWN_ACCOUNT,
   updateActiveAdministrator: `${OWN_ACCOUNT}; the auth plugin refuses an address change here`,
   setActiveAdministratorAvatar: `${OWN_ACCOUNT}; the photo is a system asset on no channel`,
+  cancelOrder: 'order-ops refuses it for everyone before anything is read (issue 782)',
   me: "the caller's user and the channels it holds a role on, whatever channel token is sent",
   confirmEmailChange: TOKEN_BEARER,
   verifyEmail: TOKEN_BEARER,
