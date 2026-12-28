@@ -152,11 +152,12 @@ export class TypeOrmOutboxStore implements OutboxStorePort {
     key: OutboxDeliveryKey,
     outcome: Parameters<OutboxStorePort['finishDelivery']>[2],
     at: Date,
-  ): Promise<void> {
-    await this.deliveries.update(
+  ): Promise<boolean> {
+    const ended = await this.deliveries.update(
       scope,
       { ...deliveryWhere(key), status: In(OPEN_STATUSES) as never },
       { status: outcome.status, lastError: outcome.lastError, updatedAt: at },
     );
+    return ended > 0;
   }
 }

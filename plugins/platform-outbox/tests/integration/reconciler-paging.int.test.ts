@@ -1,8 +1,9 @@
 import { PLUGIN_TEST_INITIAL_DATA, createTwoBusinesses, type TwoBusinesses } from '@cod/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OutboxReconcileSource } from '../../application/outbox-reconcile-source';
 import type { OutboxDueScanPort } from '../../application/ports';
 import { OUTBOX_DUE_SCAN } from '../../application/tokens';
+import { OtelOutboxDeliveryMeter } from '../../infrastructure/outbox-delivery.meter';
 import { createOutboxTestEnvironment, outboxKit } from './outbox-kit';
 
 const SNOWFLAKE_WORKER_ID = 1006;
@@ -80,5 +81,18 @@ describe('outbox delivery due scan paging', () => {
     // Assert
     expect(page1.map((job) => job.data.jobId)).toEqual([known1.jobId, known2.jobId]);
     expect(page2).toEqual([]);
+  });
+
+  it('counts a delivery it ends as failed once, though two runs found it', async () => {
+    await seed(BULK_CONSUMER);
+    const source = server.app.get(OutboxReconcileSource);
+    const found = await source.findDue(at(MINUTE_MS), 1);
+    const counted = vi.spyOn(OtelOutboxDeliveryMeter.prototype, 'delivered');
+
+    await source.markExhausted(found, at(MINUTE_MS));
+    await source.markExhausted(found, at(MINUTE_MS));
+
+    expect(counted.mock.calls).toEqual([[BULK_CONSUMER, 'failed']]);
+    counted.mockRestore();
   });
 });

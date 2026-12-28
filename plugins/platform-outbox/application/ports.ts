@@ -44,7 +44,7 @@ export interface OutboxStorePort {
   recordAttempt(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<number | null>;
   /** Moves `enqueuedAt` of a `pending` or `enqueued` delivery to `at` and marks it `enqueued`: its job was added again. */
   markReenqueued(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<void>;
-  /** Ends a delivery that is not terminal. `lastError` is already truncated and free of the payload. */
+  /** Ends a delivery that is not terminal; false when it had ended already. `lastError` is already truncated and free of the payload. */
   finishDelivery(
     scope: TenantScope,
     key: OutboxDeliveryKey,
@@ -53,7 +53,7 @@ export interface OutboxStorePort {
       readonly lastError: string | null;
     },
     at: Date,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 /** Runs work for one business, with or without a transaction. The scope carries whichever it opened. */
