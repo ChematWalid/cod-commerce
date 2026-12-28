@@ -14,6 +14,7 @@ import { GoodsMoveRecorder } from './vendure/goods-move-recorder';
 import { OrderMoveRecorder } from './vendure/order-move-recorder';
 import { OrderMoveUses } from './vendure/order-move-uses';
 import { OrderOpsTransitions } from './vendure/order-ops-transitions';
+import { SaleWithinHold } from './vendure/sale-within-hold';
 import { SoldUnitsGuard } from './vendure/sold-units-guard';
 
 /** The adapters of order-ops' store ports, the `order_event` retention registration and the process hooks. */
@@ -27,6 +28,7 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   OrderEventsBootstrap,
   OrderMoveRecorder,
   GoodsMoveRecorder,
+  SaleWithinHold,
   SoldUnitsGuard,
   OrderMoveUses,
   OrderOpsTransitions,

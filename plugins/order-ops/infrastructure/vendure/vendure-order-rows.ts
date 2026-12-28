@@ -7,6 +7,7 @@ import {
   Order,
   type OrderLine,
   Payment,
+  ProductVariant,
   Release,
   type RequestContext,
   Sale,
@@ -55,6 +56,13 @@ export async function allocatedUnitsOf(
   const sold = await connection.getRepository(ctx, Sale).sum('quantity', where);
   return (allocated ?? 0) - (released ?? 0) + (sold ?? 0);
 }
+
+export const variantOf = (
+  connection: TransactionalConnection,
+  ctx: RequestContext,
+  variantId: ID,
+): Promise<ProductVariant> =>
+  connection.getRepository(ctx, ProductVariant).findOneOrFail({ where: { id: variantId }, loadEagerRelations: false });
 
 export async function soldUnitsOf(
   connection: TransactionalConnection,

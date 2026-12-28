@@ -1,18 +1,28 @@
 import type { FulfillmentProcess, FulfillmentState, Injector, RuntimeVendureConfig } from '@vendure/core';
 import { GoodsMoveRecorder } from './goods-move-recorder';
+import { SaleWithinHold } from './sale-within-hold';
 
-let recorder: GoodsMoveRecorder | undefined;
+interface FulfilmentHooks {
+  readonly sales: SaleWithinHold;
+  readonly goods: GoodsMoveRecorder;
+}
 
-const recorderOfRunningServer = (): GoodsMoveRecorder => {
-  if (recorder === undefined) throw new Error('The order-ops fulfilment process ran before Vendure initialised it');
-  return recorder;
+let hooks: FulfilmentHooks | undefined;
+
+const hooksOfRunningServer = (): FulfilmentHooks => {
+  if (hooks === undefined) throw new Error('The order-ops fulfilment process ran before Vendure initialised it');
+  return hooks;
 };
 
 export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
   init(injector: Injector) {
-    recorder = injector.get(GoodsMoveRecorder);
+    hooks = { sales: injector.get(SaleWithinHold), goods: injector.get(GoodsMoveRecorder) };
   },
-  onTransitionEnd: (from, to, data) => recorderOfRunningServer().record(from, to, data),
+  async onTransitionEnd(from, to, data) {
+    const { sales, goods } = hooksOfRunningServer();
+    await sales.assertFor(from, to, data);
+    await goods.record(from, to, data);
+  },
 };
 
 export function appendOrderOpsFulfilmentProcess(config: RuntimeVendureConfig): RuntimeVendureConfig {

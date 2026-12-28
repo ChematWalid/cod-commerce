@@ -1,10 +1,21 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
-import { ItemsAlreadyFulfilledError, OrderService, ProductVariantService } from '@vendure/core';
-import gql from 'graphql-tag';
+import {
+  ItemsAlreadyFulfilledError,
+  manualFulfillmentHandler,
+  OrderService,
+  TransactionalConnection,
+} from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
-import { aTrackedVariant, aVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import {
+  aTrackedVariant,
+  aVariant,
+  orderOf,
+  storeContext,
+} from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
+import { dispatchStockKit } from './dispatch-stock-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit } from './order-edit-kit';
@@ -16,70 +27,14 @@ const suite = orderActionsSuite(998, 'test-dispatch-stock', {
 });
 const kit = orderEditKit(suite);
 const dispatch = orderDispatchKit(suite, kit);
+const { boughtAndGiftedUnitOf, cappedBesideRival, confirmedOf, orderOfOneUnitOf, recount, shownToOthers } =
+  dispatchStockKit(suite, kit, dispatch);
 
 const SHORT = { kind: 'refused', reason: 'stockShort' };
 
 describe('dispatching an order that holds fewer units than it sells (#635)', () => {
   const a = () => suite.fixtures.a;
   const store = (): StoreFixture => a().stores[0];
-
-  const confirmedOf = async (variantId: string, quantity: number) => {
-    const order = { ...(await orderProcessKit(suite).place(store(), variantId, quantity)), storeId: store().id };
-    await kit.move(store(), order.orderId, 'Confirmed');
-    return order;
-  };
-
-  type TokenLine = Parameters<typeof kit.placeToken>[1]['lines'][number];
-
-  const confirmedOrderOf = async (lines: readonly TokenLine[], phone: string) => {
-    const token = {
-      total: lines.reduce((sum, { quantity, unitPrice }) => sum + quantity * unitPrice, 500),
-      shipping: 500,
-      lines: [...lines],
-      addons: [],
-      discounts: [],
-      applied: [],
-      historyPriced: true,
-      delivery: 'resolved' as const,
-    };
-    const order = { ...(await kit.placeToken(store(), token, phone)), storeId: store().id };
-    await kit.move(store(), order.orderId, 'Confirmed');
-    return order;
-  };
-  const lineOf = (variantId: string): TokenLine => ({
-    variantId,
-    quantity: 1,
-    unitPrice: 900,
-    originalPrice: 900,
-    offerIds: [],
-  });
-
-  const orderOfOneUnitOf = (variantIds: readonly string[], phone: string) =>
-    confirmedOrderOf(variantIds.map(lineOf), phone);
-
-  const boughtAndGiftedUnitOf = (variantId: string, phone: string) => {
-    const line = lineOf(variantId);
-    const giftLine = { ...line, unitPrice: 0, offerIds: ['635'], giftOfferId: '635' };
-    return confirmedOrderOf([line, giftLine], phone);
-  };
-
-  const recount = (variantId: string, onHand: number) =>
-    kit.http().sql('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [variantId, onHand]);
-
-  /**
-   * `capped` asked for 2 units and was dispatched, `rival` holds 1, then a recount found the shelf empty: undispatched,
-   * `capped` brings its 2 units back but may hold only the one `rival` does not.
-   */
-  const cappedBesideRival = async (name: string) => {
-    const variantId = await aTrackedVariant(suite.app, store(), name, { listPrice: 900, stockOnHand: 3 });
-    const capped = await confirmedOf(variantId, 2);
-    const fulfilmentId = await dispatch.opened(a(), capped);
-    await dispatch.ship(a(), { ...capped, fulfilmentId });
-    const rival = await confirmedOf(variantId, 1);
-    await recount(variantId, 0);
-    await dispatch.undispatch(a(), { ...capped, fulfilmentId, actor: { actorKind: 'staff' } });
-    return { variantId, capped, rival };
-  };
 
   it("refuses to sell the units another order holds, and leaves them for that order's dispatch", async () => {
     // Arrange
@@ -166,6 +121,26 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     expect(await kit.stockOf(variantId)).toEqual({ onHand: 0, allocated: 1 });
   });
 
+  it("refuses a fulfilment made in Vendure's admin that would use another order's hold", async () => {
+    const { variantId, capped, rival } = await cappedBesideRival('Hand-made shawl');
+    const before = { stock: await kit.stockOf(variantId), moves: await dispatch.movementsOf(capped.orderId) };
+    const fulfilments = await dispatch.fulfilmentsOf(capped.orderId);
+    const admin = await storeContext(suite.app, store(), 'admin');
+
+    const selling = suite.app.get(TransactionalConnection).withTransaction(admin, async (ctx) => {
+      const { lines } = await orderOf(suite.app, ctx, capped.orderId);
+      return suite.app.get(OrderService).createFulfillment(ctx, {
+        lines: lines.map(({ id, quantity }) => ({ orderLineId: id, quantity })),
+        handler: { code: manualFulfillmentHandler.code, arguments: [{ name: 'method', value: 'by hand' }] },
+      });
+    });
+
+    await expect(selling).rejects.toMatchObject({ code: ORDER_OPS_ERROR_CODES.ORDER_OUT_OF_STOCK });
+    expect({ stock: await kit.stockOf(variantId), moves: await dispatch.movementsOf(capped.orderId) }).toEqual(before);
+    expect(await dispatch.fulfilmentsOf(capped.orderId)).toEqual(fulfilments);
+    expect(await dispatch.open(a(), rival)).toMatchObject({ kind: 'opened' });
+  });
+
   it('opens two lines of one variant for a parcel at the carrier, the shelf going below zero (D6109)', async () => {
     const stock = { listPrice: 900, stockOnHand: 5 };
     const variantId = await aTrackedVariant(suite.app, store(), 'Twice at the carrier', stock);
@@ -204,33 +179,6 @@ describe('dispatching an order that holds fewer units than it sells (#635)', () 
     expect(await dispatch.allocatedUnits(mixed.orderId)).toBe(2);
     expect(await kit.stockOf(taking)).toEqual({ onHand: -2, allocated: 1 });
   });
-
-  const shownToOthers = async (variantId: string) => {
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
-    const { productVariants } = await adminClient.query<{ productVariants: { items: unknown[] } }>(
-      gql`
-        query ListedStock($id: String!) {
-          productVariants(options: { filter: { id: { eq: $id } } }) {
-            items {
-              stockOnHand
-              stockAllocated
-            }
-          }
-        }
-      `,
-      { id: variantId },
-    );
-    const shopper = await storeContext(suite.app, store());
-    const variants = suite.app.get(ProductVariantService);
-    const variant = await variants.findOne(shopper, variantId);
-    if (variant === undefined) throw new Error(`variant ${variantId} is not on sale`);
-    return {
-      level: await kit.stockOf(variantId),
-      list: productVariants.items,
-      storefront: await variants.getDisplayStockLevel(shopper, variant),
-    };
-  };
 
   it('leaves no lent unit behind when Vendure refuses the sale', async () => {
     const { variantId, capped } = await cappedBesideRival('Refused shawl');
