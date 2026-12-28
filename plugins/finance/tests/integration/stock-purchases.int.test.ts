@@ -90,6 +90,17 @@ describe('stock received', () => {
     },
   );
 
+  it('leaves every wallet alone for goods already paid, also when it is told again', async () => {
+    const business = await newMerchant();
+    const delivery = deliveryOf(business, { isAlreadyPaid: true });
+
+    await hear(delivery);
+    await hear(delivery);
+
+    expect(await entriesIn(business)).toEqual([]);
+    expect(await sql('SELECT id FROM wallet WHERE "businessId" = $1', [business.businessId])).toEqual([]);
+  });
+
   it('is one entry when it is told again, one after the other and at the same time', async () => {
     const business = await newMerchant();
     const delivery = deliveryOf(business);

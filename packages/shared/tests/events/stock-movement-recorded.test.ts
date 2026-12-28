@@ -24,6 +24,7 @@ const movement: StockMovementRecordedPayload = {
   quantity: 0,
   unitCost: Number.MAX_SAFE_INTEGER,
   reason: 'missing_written_off',
+  isAlreadyPaid: false,
   codOrderId: ID as StockMovementRecordedPayload['codOrderId'],
   parcelId: ID as StockMovementRecordedPayload['parcelId'],
   returnId: ID as StockMovementRecordedPayload['returnId'],
@@ -45,6 +46,10 @@ describe('stock.movement_recorded (D6123)', () => {
     const bare = { productId: null, codOrderId: null, parcelId: null, returnId: null, unitCost: null };
 
     expect(stockMovementRecordedPayloadSchema.safeParse({ ...movement, ...bare }).success).toBe(true);
+  });
+
+  it('reads an event that does not say if the goods are already paid as not paid', () => {
+    expect(stockMovementRecordedPayloadSchema.parse({ ...movement, isAlreadyPaid: undefined })).toEqual(movement);
   });
 
   it('leaves out a field it does not know', () => {
