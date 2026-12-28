@@ -67,7 +67,7 @@ function useStudiesScreen(scope: StoreScope | null) {
     saved: (id) => {
       setEditing((current) => current && { ...current, id });
     },
-    lost: () => {
+    gone: () => {
       setEditing(null);
     },
     deleteSettled: () => {

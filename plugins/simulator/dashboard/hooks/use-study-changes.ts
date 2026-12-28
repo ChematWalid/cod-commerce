@@ -3,16 +3,16 @@ import type { StudyBody } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
 import { useState } from 'react';
-import { errorMessageIdOf, isStudyGone, isUnknownOutcome } from '../model/errors';
+import { failedChangeOf } from '../model/errors';
 import { type StudyWrite, useStudyWrite } from '../queries';
 
 interface ChangeHandlers {
   readonly saved: (id: string) => void;
-  readonly lost: () => void;
+  readonly gone: () => void;
   readonly deleteSettled: () => void;
 }
 
-export function useStudyChanges(scope: StoreScope | null, { saved, lost, deleteSettled }: ChangeHandlers) {
+export function useStudyChanges(scope: StoreScope | null, { saved, gone, deleteSettled }: ChangeHandlers) {
   const { i18n } = useLingui();
   const [mayHaveSaved, setMayHaveSaved] = useState(false);
   const write = useStudyWrite(scope);
@@ -24,10 +24,10 @@ export function useStudyChanges(scope: StoreScope | null, { saved, lost, deleteS
         if (change.kind === 'save' && study) saved(study.id);
       },
       onError: (error) => {
-        const unknown = isUnknownOutcome(error);
-        setMayHaveSaved(unknown);
-        if (!unknown) toast.error(i18n._(errorMessageIdOf(error)));
-        if (unknown || isStudyGone(error)) lost();
+        const failure = failedChangeOf(error);
+        setMayHaveSaved(failure.mayHaveSaved);
+        if (failure.toastId !== null) toast.error(i18n._(failure.toastId));
+        if (failure.closesEditor) gone();
       },
       onSettled: () => {
         if (change.kind === 'delete') deleteSettled();
