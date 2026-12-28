@@ -1262,3 +1262,15 @@ msgstr "No wilaya matches your search."
 #. js-lingui-explicit-id
 msgid "spam.rule.op.in_list.wilaya"
 msgstr "is one of"
+
+#. js-lingui-explicit-id
+msgid "spam.order-goods"
+msgstr "Products ordered"
+
+#. js-lingui-explicit-id
+msgid "spam.order-line"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "spam.product-removed"
+msgstr "Deleted product"

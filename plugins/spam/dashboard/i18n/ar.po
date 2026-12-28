@@ -1262,3 +1262,15 @@ msgstr "لا ولاية تطابق بحثك."
 #. js-lingui-explicit-id
 msgid "spam.rule.op.in_list.wilaya"
 msgstr "هي إحدى"
+
+#. js-lingui-explicit-id
+msgid "spam.order-goods"
+msgstr "المنتجات المطلوبة"
+
+#. js-lingui-explicit-id
+msgid "spam.order-line"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "spam.product-removed"
+msgstr "منتج محذوف"
