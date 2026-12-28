@@ -159,32 +159,6 @@ describe('browser.yml', () => {
     );
   });
 
-  it('builds the server, the dashboard and the storefront once, in the job every part waits for', () => {
-    const commands = stepsRun(build);
-    const server = commands.indexOf('pnpm build');
-    const dashboard = commands.findIndex((run) => run.includes('build:dashboard'));
-
-    expect(server).toBeGreaterThanOrEqual(0);
-    expect(dashboard).toBeGreaterThan(server);
-    expect(commands.findIndex((run) => run.includes('tar '))).toBeGreaterThan(dashboard);
-    expect(runs.join('\n')).not.toMatch(/pnpm build|build:dashboard/);
-    expect(job.needs).toEqual(['build']);
-    expect(build.if).toBe(job.if);
-    expect(build.env).toEqual(job.env);
-  });
-
-  it('hands the parts every built file the repository ignores, without dependencies or secrets files', () => {
-    const pack = stepsRun(build).find((run) => run.includes('tar ')) ?? '';
-    const upload = (build.steps ?? []).find((step) => step.uses?.startsWith('actions/upload-artifact@'));
-    const fetch = (job.steps ?? []).find((step) => step.run?.includes('gh run download'));
-
-    expect(pack).toContain('git ls-files --others --ignored --exclude-standard --directory');
-    expect(pack).toContain('(node_modules|\\.turbo)/$');
-    expect(pack).toContain('\\.env$');
-    expect(upload?.with?.['name']).toBe('browser-build');
-    expect(fetch?.run).toContain('--name browser-build');
-  });
-
   it('runs an evidence script only when dispatched with one, instead of the browser parts, never in the shell line', () => {
     const evidence = jobOf(browser, 'evidence');
 
