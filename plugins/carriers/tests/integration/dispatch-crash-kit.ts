@@ -7,7 +7,6 @@ import { CarrierAccounts } from '../../index';
 import { NO_HTTP } from '../fixtures/no-http';
 import { type dispatchKit, fakes } from './dispatch-kit';
 
-/** Where the worker dies: each is right after one commit (or, for the carrier's yes, right before the next). */
 export const CRASH_POINTS = [
   'after the lease',
   'after callStartedAt',
@@ -16,20 +15,18 @@ export const CRASH_POINTS = [
 ] as const;
 export type CrashPoint = (typeof CRASH_POINTS)[number];
 
-/** A step of a process that died: it never comes back, so nothing after it runs, no `catch` and no `finally`. */
-const died = (): Promise<never> => new Promise(() => undefined);
+const neverComesBack = (): Promise<never> => new Promise(() => undefined);
 
 export function crashKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {
-  /** Runs the work up to the create, which reaches the carrier's books or not, and never comes back. */
-  const dieInTheCall = (reached: () => void, made: boolean) =>
+  const dieDuringCreate = (reached: () => void, carrierMadeParcel: boolean) =>
     vi.spyOn(suite.app.get(CarrierCalls), 'call').mockImplementationOnce(async (scope, accountId, work) => {
       const view = await suite.app.get(CarrierAccounts).forCall(scope, accountId);
       const adapter = Object.values(fakes).find(({ system }) => system === view?.system);
       if (view === null || adapter === undefined) throw new Error('the account has no fake');
       adapter.script.push((_input, make) => {
-        if (made) make();
+        if (carrierMadeParcel) make();
         reached();
-        return died();
+        return neverComesBack();
       });
       const { signal } = new AbortController();
       return work(adapter, view, { signal, http: NO_HTTP(signal) }) as never;
@@ -37,14 +34,13 @@ export function crashKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>
 
   const crashes: Readonly<Record<CrashPoint, (reached: () => void) => unknown>> = {
     'after the lease': (reached) =>
-      vi.spyOn(suite.app.get(CarrierHandover), 'run').mockImplementationOnce(() => (reached(), died())),
-    'after callStartedAt': (reached) => dieInTheCall(reached, false),
-    "after the carrier's yes": (reached) => dieInTheCall(reached, true),
+      vi.spyOn(suite.app.get(CarrierHandover), 'run').mockImplementationOnce(() => (reached(), neverComesBack())),
+    'after callStartedAt': (reached) => dieDuringCreate(reached, false),
+    "after the carrier's yes": (reached) => dieDuringCreate(reached, true),
     'after the tracking number is saved': (reached) =>
-      vi.spyOn(suite.app.get(ParcelSettlement), 'ship').mockImplementationOnce(() => (reached(), died())),
+      vi.spyOn(suite.app.get(ParcelSettlement), 'ship').mockImplementationOnce(() => (reached(), neverComesBack())),
   };
 
-  /** One attempt that dies at `point`. */
   const crashAt = async (point: CrashPoint, parcelId: string): Promise<void> => {
     await new Promise<void>((resolve, reject) => {
       crashes[point](resolve);
