@@ -7,7 +7,7 @@ import { Quantity, type QuantityLabels } from '../client/quantity';
 import { assetUrlOf } from '../images/asset-url';
 import type { LineProblemTexts } from '../i18n/line-problem-texts';
 import { type CartLineView, lineTitle } from './cart-lines';
-import { CART_LINE_IMAGE_SIZE } from './constants';
+import { CART_LINE_IMAGE_SIZE, cartLineInfoId } from './constants';
 
 /** The labels of one cart line, in the store's language. */
 export interface CartLineRowLabels extends QuantityLabels {
@@ -49,6 +49,17 @@ function LineProblems({ problems, texts }: LineProblemsProps): ReactNode {
   ));
 }
 
+function LineInfo({ line, texts }: { readonly line: CartLineView; readonly texts: LineProblemTexts }): ReactNode {
+  const id = cartLineInfoId(line.variantId);
+  const refused = { id, role: 'group', 'aria-labelledby': id, tabIndex: -1 };
+  return (
+    <div className="cart-line-info" {...(line.problems.length === 0 ? {} : refused)}>
+      <span className="cart-line-name">{lineTitle(line)}</span>
+      <LineProblems problems={line.problems} texts={texts} />
+    </div>
+  );
+}
+
 /** One cart line: image, names, quantity stepper, the quote's price for it, and remove. */
 export function CartLineRow(props: CartLineRowProps): ReactNode {
   const { line, labels, assetBase, onQuantity, onRemove } = props;
@@ -63,10 +74,7 @@ export function CartLineRow(props: CartLineRowProps): ReactNode {
           sizes={`${String(CART_LINE_IMAGE_SIZE)}px`}
         />
       )}
-      <div className="cart-line-info">
-        <span className="cart-line-name">{lineTitle(line)}</span>
-        <LineProblems problems={line.problems} texts={labels.lineProblems} />
-      </div>
+      <LineInfo line={line} texts={labels.lineProblems} />
       <div className="cart-line-actions">
         <Quantity
           value={line.quantity}

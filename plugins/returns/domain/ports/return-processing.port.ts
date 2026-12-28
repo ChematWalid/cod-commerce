@@ -23,9 +23,16 @@ export interface ProcessedReturn {
   readonly at: Date;
 }
 
+export interface ReversedReturn {
+  readonly record: ReturnRecord;
+  readonly endId: string;
+  readonly at: Date;
+}
+
 /** Where a processed return is published, in the caller's transaction. */
 export interface ReturnEvents {
   processed(scope: TenantScope, processed: ProcessedReturn): Promise<void>;
+  reversed(scope: TenantScope, reversed: ReversedReturn): Promise<void>;
 }
 
 /** Whether a member processed one return by hand, or several at once. */

@@ -66,6 +66,12 @@ export class OrderOpsTransitions {
    * checks run in the confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
+    if (
+      (from === 'Delivered' || from === 'Returned') &&
+      currentOrderOpsAction(String(order.id)).reopensEnded !== true
+    ) {
+      return ORDER_OPS_ERROR_CODES.ORDER_ENDED;
+    }
     if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
     if (from !== 'Cancelled' || to !== 'Pending') return undefined;
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;

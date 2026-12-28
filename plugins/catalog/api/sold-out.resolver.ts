@@ -3,7 +3,11 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { withCatalogErrors } from './error-mapping';
 import { PRODUCT_PERMISSIONS } from './permissions';
-import { type CatalogSoldOutProductDto, type CatalogSoldOutProductListDto, SoldOutActions } from './sold-out-actions';
+import {
+  type CatalogSoldOutOrdersResultDto,
+  type CatalogSoldOutProductListDto,
+  SoldOutActions,
+} from './sold-out-actions';
 
 /** The active store's sold-out products and their order gating on the Admin API (AC6, D2108). */
 @Resolver()
@@ -26,7 +30,7 @@ export class SoldOutResolver {
   stopCatalogSoldOutOrders(
     @Ctx() ctx: RequestContext,
     @Args('input') input: unknown,
-  ): Promise<readonly CatalogSoldOutProductDto[]> {
+  ): Promise<CatalogSoldOutOrdersResultDto> {
     return withCatalogErrors(() => this.actions.stop(ctx, input));
   }
 
@@ -36,7 +40,7 @@ export class SoldOutResolver {
   resumeCatalogSoldOutOrders(
     @Ctx() ctx: RequestContext,
     @Args('input') input: unknown,
-  ): Promise<readonly CatalogSoldOutProductDto[]> {
+  ): Promise<CatalogSoldOutOrdersResultDto> {
     return withCatalogErrors(() => this.actions.resume(ctx, input));
   }
 }

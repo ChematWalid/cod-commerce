@@ -22,6 +22,7 @@ export class AdjustStockService {
     for (const movement of movementsOfAdjustment(adjustment)) {
       await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null });
     }
+    if (adjustment.delta === 0) await this.writer.counted(caller, variant, 'shelf');
     await this.writer.adjusted(caller, variant, adjustment.reason);
   }
 
@@ -30,6 +31,7 @@ export class AdjustStockService {
     await assertNoOpenShipment(this.ports, caller, [variant.variantId]);
     await this.ports.shelf.stopCounting(caller.scope, variant.variantId);
     await this.ports.items.change(caller, item.id, { damagedQty: 0 });
+    await this.writer.counted(caller, variant, 'damaged');
     await this.ports.storefront.changed(caller.scope, caller.storeId, variant.productId);
     await this.ports.activity.record(caller, {
       action: ACTIVITY_ACTIONS.STOCK_COUNTING_STOPPED,

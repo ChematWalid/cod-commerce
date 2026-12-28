@@ -9,6 +9,8 @@ export const DOMAIN_EVENT_NAMES = {
   OrderDelivered: 'order.delivered',
   OrderReturned: 'order.returned',
   ReturnProcessed: 'return.processed',
+  ReturnReversed: 'return.reversed',
+  ParcelEndCorrected: 'parcel.end_corrected',
   DeviceTrusted: 'device.trusted',
   SalaryPaid: 'salary.paid',
   ProductChanged: 'product.changed',

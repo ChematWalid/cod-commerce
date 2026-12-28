@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EDIT_PRODUCTS_KEY, VIEW_PRODUCTS_KEY } from '../../dashboard/constants';
 import { editorFormOf } from '../../dashboard/model/editor-form';
@@ -6,6 +8,7 @@ import {
   ORDERS_STOPPED_LABEL_ID,
   SOLD_OUT_LABEL_ID,
   soldOutBadgesOf,
+  soldOutOrdersMessageOf,
   soldOutOrdersOffered,
   soldOutSwitchOf,
 } from '../../dashboard/model/sold-out-view';
@@ -63,5 +66,48 @@ describe('sold-out marks in the product list (AC6)', () => {
     expect(soldOutOrdersOffered('sold-out', editor)).toBe(true);
     expect(soldOutOrdersOffered('sold-out', viewer)).toBe(false);
     expect(soldOutOrdersOffered('all', editor)).toBe(false);
+  });
+});
+
+describe('the message after Stop orders or Resume orders', () => {
+  const told = (command: 'stop' | 'resume', changed: number, skipped: number) =>
+    soldOutOrdersMessageOf(command, {
+      changed: Array.from({ length: changed }, (_, index) => ({ productId: String(index) })),
+      notSoldOut: Array.from({ length: skipped }, (_, index) => String(changed + index)),
+    });
+
+  it.each([
+    ['stop', 'catalog.orders-stopped-done'],
+    ['resume', 'catalog.orders-resumed-done'],
+  ] as const)('says how many products %s reached, and how many were left out', (command, id) => {
+    expect(told(command, 3, 0)).toEqual({ tone: 'success', id, values: { count: 3, skipped: 0 } });
+    expect(told(command, 3, 2)).toEqual({ tone: 'success', id, values: { count: 3, skipped: 2 } });
+  });
+
+  it.each(['stop', 'resume'] as const)('says plainly, not as a success, that %s changed nothing', (command) => {
+    const id = 'catalog.orders-nothing-changed';
+
+    expect(told(command, 0, 0)).toEqual({ tone: 'info', id, values: { count: 0, skipped: 0 } });
+    expect(told(command, 0, 2)).toEqual({ tone: 'info', id, values: { count: 0, skipped: 2 } });
+  });
+
+  it.each(
+    (['en', 'ar'] as const).flatMap((language) =>
+      [
+        ['catalog.orders-stopped-done', 'count'],
+        ['catalog.orders-stopped-done', 'skipped'],
+        ['catalog.orders-resumed-done', 'count'],
+        ['catalog.orders-resumed-done', 'skipped'],
+        ['catalog.orders-nothing-changed', 'skipped'],
+      ].map(([id = '', value = '']) => ({ language, id, value })),
+    ),
+  )('has every $language plural of $value in $id', ({ language, id, value }) => {
+    const catalogue = readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+    const message = catalogue.split(`msgid "${id}"\nmsgstr "`)[1]?.split('"\n')[0] ?? '';
+    const forms = message.split(`{${value}, plural, `)[1]?.split(', plural, ')[0] ?? '';
+
+    for (const form of new Intl.PluralRules(language).resolvedOptions().pluralCategories) {
+      expect(forms).toContain(`${form} {`);
+    }
   });
 });

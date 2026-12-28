@@ -14,6 +14,7 @@ export const STATUS_STYLES: Readonly<Record<TrackingStatus, { readonly labelId: 
     returning: { labelId: 'tracking.status-returning', tone: 'orange' },
     delivered: { labelId: 'tracking.status-delivered', tone: 'green' },
     returned: { labelId: 'tracking.status-returned', tone: 'orange' },
+    lost: { labelId: 'tracking.status-lost', tone: 'red' },
   };
 
 /** The dot of a colour, in theme tokens. */

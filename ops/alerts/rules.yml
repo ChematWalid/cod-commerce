@@ -779,6 +779,13 @@ groups:
         annotations:
           summary: Stock did not follow an order
           description: The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".
+      - alert: ParcelOrderNotReopened
+        expr: sum(increase(parcel_orders_not_reopened_total[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: An order did not follow its corrected parcel
+          description: The parcel is on its way again, its order still ended. See docs/ops/runbook.md "Tracking".
       - alert: ParcelLabelsFailing
         expr: sum(increase(parcel_labels_total{outcome="failed"}[30m])) > 2
         for: 5m

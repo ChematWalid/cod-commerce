@@ -1,5 +1,6 @@
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { ReturnsPlugin } from '@cod/plugin-returns';
+import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import { RequestTenantScope, type TenantEntity, TenantRepositoryFactory, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
@@ -14,8 +15,8 @@ import { InventoryMovementEntity } from '../../infrastructure/inventory-movement
 
 export const stockSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
-    after: [ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
-    partitionedSchemas: [INVENTORY_MOVEMENT_SCHEMA],
+    after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
+    partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA],
   });
 
 export function stockKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {

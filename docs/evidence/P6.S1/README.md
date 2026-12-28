@@ -1,17 +1,42 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock, lost parcels, corrected ends)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh` and
-`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic. One stock total is set by SQL to reach the largest countable figure.
+`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+
+Set by SQL, because a run can't wait for it:
+
+- one stock total, to reach the largest countable figure;
+- the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough.
+
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-5d016373`, last image-relevant commit `5d0163736bf16c0cb84d495167264028b3705a56`.
+- Image tagged `cod-platform:evidence-20ddc34b`, last image-relevant commit `20ddc34bd35da2c128aae1b3ce5c9f62b8c342aa`.
 
 ## Screens
 
 Sold out follows stock, in [`screens/`](screens/): the dashboard (ar, en) and the storefront (ar, fr, en), desktop and 390 px.
+
+Lost parcels and corrected ends, `screens/ends-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px. Nothing is saved while they are taken; the parcels were brought there by the transcripts.
+
+| Screen | What it shows |
+| --- | --- |
+| `possible-from` | An end the carrier reported, and the day from which staff may correct it |
+| `lost-dialog` | Marking a parcel lost |
+| `carrier-word` | The correction dialog of a silent carrier's end, with the carrier's word |
+| `counted-since` | The correction dialog after the server named the return to undo, and the shelf counted since |
+| `corrected` | The history of a parcel after its correction |
+| `lost-parcel` | A lost parcel, with the reason |
+| `orders-list` | "Returned, lost" in the orders list: a table on desktop, order cards on a phone |
+| `lost-order` | The page of the lost order |
+| `return-reversed` | The page of an order whose processed return was reversed |
+| `silence-days` | Status customization, with the days a carrier must be silent |
+| `member-ended`, `member-travelling` | The same drawers for a member without the keys: no button to correct or to mark lost |
+
+After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 
 ## API transcripts
 
@@ -20,8 +45,16 @@ Sold out follows stock, in [`screens/`](screens/): the dashboard (ar, en) and th
 | [`api/add.md`](api/add.md) | POST /inventory/add/:id |
 | [`api/adjust.md`](api/adjust.md) | POST /inventory/adjust/:id |
 | [`api/batch.md`](api/batch.md) | POST /inventory/batch |
+| [`api/correct-counted-since.md`](api/correct-counted-since.md) | POST /orders/tracking/:id/correct-end, stock counted since |
+| [`api/correct-delivered-on-the-way.md`](api/correct-delivered-on-the-way.md) | POST /orders/tracking/:id/correct-end, delivered to on the way |
+| [`api/correct-delivered-returned.md`](api/correct-delivered-returned.md) | POST /orders/tracking/:id/correct-end, delivered to returned |
+| [`api/correct-lost-delivered.md`](api/correct-lost-delivered.md) | POST /orders/tracking/:id/correct-end, lost to delivered |
+| [`api/correct-refused.md`](api/correct-refused.md) | POST /orders/tracking/:id/correct-end, refused |
+| [`api/correct-returned-delivered.md`](api/correct-returned-delivered.md) | POST /orders/tracking/:id/correct-end, returned to delivered |
 | [`api/edit.md`](api/edit.md) | PATCH /inventory/:id |
+| [`api/parcel-lost.md`](api/parcel-lost.md) | POST /orders/tracking/:id/lost |
 | [`api/sold-out.md`](api/sold-out.md) | GET /catalog/products/:id, sold out follows stock |
+| [`api/stop-orders.md`](api/stop-orders.md) | POST /catalog/sold-out-products/stop-orders and /resume-orders |
 | [`api/stop.md`](api/stop.md) | POST /inventory/untrack/:id |
 | [`api/stopped-order.md`](api/stopped-order.md) | POST /api/store/orders for a product whose orders are stopped |
 | [`api/switch-refused.md`](api/switch-refused.md) | PATCH /catalog/products/:id, the sold-out switch of a counted product |

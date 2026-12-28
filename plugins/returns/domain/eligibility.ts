@@ -13,7 +13,7 @@ export interface EarlierExchange {
 
 /** What decides whether an order can be exchanged (D5309). */
 export interface ExchangeStanding {
-  readonly order: Pick<ReturnedOrder, 'status' | 'deliveredAt' | 'returnedAt' | 'items'>;
+  readonly order: Pick<ReturnedOrder, 'status' | 'deliveredAt' | 'returnedAt' | 'lostAt' | 'items'>;
   /** The order's returns, once its planned one is settled. */
   readonly returns: readonly Pick<ReturnRecord, 'state' | 'items'>[];
   /** Null when no parcel of the order was delivered. */

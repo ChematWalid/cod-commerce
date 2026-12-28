@@ -41,21 +41,22 @@ const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
   );
 
 describe('the shape of a client history (D4305)', () => {
-  it('counts every order, a partial delivery as delivered, and keeps the latest as given', () => {
+  it('counts every order, a partial delivery as delivered, a lost parcel as no return, and keeps the latest as given', () => {
     // Act
     const history = clientHistoryOf(
       [
-        { status: 'Pending', count: 2 },
-        { status: 'Delivered', count: 3 },
-        { status: 'PartiallyDelivered', count: 1 },
-        { status: 'Returned', count: 1 },
-        { status: 'Cancelled', count: 4 },
+        { status: 'Pending', isLost: false, count: 2 },
+        { status: 'Delivered', isLost: false, count: 3 },
+        { status: 'PartiallyDelivered', isLost: false, count: 1 },
+        { status: 'Returned', isLost: false, count: 1 },
+        { status: 'Returned', isLost: true, count: 2 },
+        { status: 'Cancelled', isLost: false, count: 4 },
       ],
       [aLatest('1')],
     );
 
     // Assert
-    expect(history).toEqual({ orders: 11, delivered: 4, returned: 1, cancelled: 4, latest: [aLatest('1')] });
+    expect(history).toEqual({ orders: 13, delivered: 4, returned: 1, cancelled: 4, latest: [aLatest('1')] });
   });
 
   it('refuses a masked order', () => {
@@ -78,7 +79,7 @@ describe('ClientHistoryService', () => {
     history.byBusiness.set(A.businessId, {
       phoneE164: PHONE,
       isMasked: false,
-      byStatus: [{ status: 'Delivered', count: 2 }],
+      byStatus: [{ status: 'Delivered', isLost: false, count: 2 }],
       latest: [aLatest('1001')],
     });
     service = new ClientHistoryService({ orders, history });

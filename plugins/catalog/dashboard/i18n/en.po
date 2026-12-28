@@ -613,11 +613,15 @@ msgstr "For every sold-out product of this store:"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped-done"
-msgstr "Orders stopped for the sold-out products"
+msgstr "Orders stopped for {count, plural, one {# product} other {# products}}{skipped, plural, =0 {} one {; # not sold out} other {; # not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-resumed-done"
-msgstr "Orders resumed for the sold-out products"
+msgstr "Orders resumed for {count, plural, one {# product} other {# products}}{skipped, plural, =0 {} one {; # not sold out} other {; # not sold out}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.orders-nothing-changed"
+msgstr "Nothing changed: {skipped, plural, =0 {no product is sold out} one {# product is not sold out} other {# products are not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

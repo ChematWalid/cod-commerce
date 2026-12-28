@@ -68,7 +68,7 @@ describe('adjusting stock', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it.each([
     ['the reason of an event', { delta: -1, reason: 'order_dispatched' }, 422, 'inventory.invalid-input'],
-    ['nothing to change', { delta: 0, reason: 'correction' }, 422, 'inventory.invalid-input'],
+    ['nothing to change', { delta: 0, reason: 'damaged' }, 422, 'inventory.invalid-input'],
     ['receiving less than nothing', { delta: -1, reason: 'received' }, 422, 'inventory.invalid-input'],
     ['more than the shelf holds', { delta: -11, reason: 'correction' }, 409, 'inventory.not-enough-on-shelf'],
   ])('refuses %s and writes nothing', async (title, body, status, code) => {

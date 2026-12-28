@@ -1,4 +1,4 @@
-import { nameKey, type ParcelStatusEvent, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import { nameKey, type ParcelStatusEvent, CARRIER_TRACKING_STATUSES, type CarrierTrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import statusesData from '../data/statuses.json';
 import { historyStep, parcelHistory } from './answers';
@@ -8,7 +8,7 @@ const raws = z.array(z.string().min(1));
 /** Every status text the documents name (API-SOURCE.md); `draft` and `unmapped` ones have no equal of ours. */
 export const STATUS_TABLE = z
   .strictObject({
-    mapped: z.partialRecord(z.enum(TRACKING_STATUSES), raws),
+    mapped: z.partialRecord(z.enum(CARRIER_TRACKING_STATUSES), raws),
     cancelled: raws,
     draft: raws,
     unmapped: raws,
@@ -16,9 +16,9 @@ export const STATUS_TABLE = z
   .parse(statusesData);
 
 // By `nameKey`: the documents do not agree on accents, case and spaces.
-const STATUS_OF: ReadonlyMap<string, TrackingStatus> = new Map(
-  TRACKING_STATUSES.flatMap((status) =>
-    (STATUS_TABLE.mapped[status] ?? []).map((raw): [string, TrackingStatus] => [nameKey(raw), status]),
+const STATUS_OF: ReadonlyMap<string, CarrierTrackingStatus> = new Map(
+  CARRIER_TRACKING_STATUSES.flatMap((status) =>
+    (STATUS_TABLE.mapped[status] ?? []).map((raw): [string, CarrierTrackingStatus] => [nameKey(raw), status]),
   ),
 );
 const CANCELLED: ReadonlySet<string> = new Set(STATUS_TABLE.cancelled.map(nameKey));
@@ -28,7 +28,7 @@ const WITH_SELLER: ReadonlySet<string> = new Set(
 );
 
 /** Where a parcel with this carrier status is; null for one we do not map or do not know. */
-export const trackingStatusOf = (raw: string): TrackingStatus | null => STATUS_OF.get(nameKey(raw)) ?? null;
+export const trackingStatusOf = (raw: string): CarrierTrackingStatus | null => STATUS_OF.get(nameKey(raw)) ?? null;
 
 /** Whether the carrier calls the parcel cancelled; it stays in the seller's hands only when it never left them. */
 export const isCancelled = (raw: string): boolean => CANCELLED.has(nameKey(raw));

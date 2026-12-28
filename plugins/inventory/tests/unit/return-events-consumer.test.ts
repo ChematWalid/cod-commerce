@@ -2,7 +2,8 @@ import type { OutboxConsumerRegistry, OutboxDelivery } from '@cod/plugin-platfor
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApplyReturnService, ProcessedReturn } from '../../application/apply-return.service';
-import { ReturnProcessedConsumer } from '../../infrastructure/return-processed.consumer';
+import type { ReversedReturn, ReverseReturnService } from '../../application/reverse-return.service';
+import { ReturnEventsConsumer } from '../../infrastructure/return-events.consumer';
 
 const scope = { businessId: toBusinessId('7') };
 const AT = '2026-12-28T10:00:00.000Z';
@@ -18,12 +19,18 @@ const deliveryOf = (payload: OutboxDelivery['payload'] = PAYLOAD): OutboxDeliver
 function consumerOver(apply: ApplyReturnService['apply'] = () => Promise.resolve()) {
   const register = vi.fn();
   const failed = vi.fn();
-  const consumer = new ReturnProcessedConsumer(
+  const reversed: ReversedReturn[] = [];
+  const reverse: ReverseReturnService['apply'] = (_scope, asked) => {
+    reversed.push(asked);
+    return Promise.resolve();
+  };
+  const consumer = new ReturnEventsConsumer(
     { register } as unknown as OutboxConsumerRegistry,
     { apply } as unknown as ApplyReturnService,
+    { apply: reverse } as unknown as ReverseReturnService,
     { failed },
   );
-  return { consumer, register, failed };
+  return { consumer, register, failed, reversed };
 }
 
 describe('hearing that a return was processed', () => {
@@ -33,7 +40,11 @@ describe('hearing that a return was processed', () => {
     consumer.onModuleInit();
 
     expect(register).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'inventory-returns', topics: ['return.processed'], queue: 'order-effects' }),
+      expect.objectContaining({
+        name: 'inventory-returns',
+        topics: ['return.processed', 'return.reversed'],
+        queue: 'order-effects',
+      }),
     );
   });
 
@@ -53,6 +64,19 @@ describe('hearing that a return was processed', () => {
     const processed = { returnId: '80', codOrderId: '900', storeId: '5', parcelId: '71', at: new Date(AT), lines };
     expect(heard).toEqual([[scope, processed]]);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('hands over a return that never happened, and parks a malformed one', async () => {
+    const { consumer, reversed } = consumerOver();
+    const payload = { returnId: '80', codOrderId: '900', storeId: '5', endId: '6', recordedAt: AT };
+    const delivery = { ...deliveryOf(payload), topic: 'return.reversed' } as const;
+
+    await consumer.handle(delivery, scope);
+
+    expect(reversed).toEqual([{ returnId: '80', codOrderId: '900', storeId: '5', endId: '6', at: new Date(AT) }]);
+    await expect(consumer.handle({ ...delivery, payload: {} }, scope)).rejects.toMatchObject({
+      name: 'OutboxParkError',
+    });
   });
 
   it('parks a malformed delivery and counts it', async () => {

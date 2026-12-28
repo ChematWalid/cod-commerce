@@ -158,6 +158,25 @@ describe('sold out from stock', () => {
     expect([listed.items, among.items].map((items) => items.map(({ title }) => title))).toEqual([['Left'], ['Left']]);
   });
 
+  it('names an asked product restocked between the page and the click, decided under its lock', async () => {
+    const [lamp, shirt] = [await create({ title: 'Lamp' }), await create()];
+    count(lamp, 0);
+    count(shirt, 0);
+    vi.spyOn(world.products, 'lockForUpdate').mockImplementationOnce(() => {
+      count(lamp, 5);
+      return Promise.resolve(true);
+    });
+
+    const stopped = await new SoldOutService(world.ports).stopOrders(
+      ctx(),
+      scopeA,
+      soldOutOrdersInputSchema.parse({ productIds: [lamp.id, shirt.id] }),
+    );
+
+    expect(stopped.changed.map(({ productId }) => productId)).toEqual([shirt.id]);
+    expect(stopped.notSoldOut).toEqual([lamp.id]);
+  });
+
   it('stops orders of every sold-out product page by page, in id order, without skipping one restocked meanwhile', async () => {
     const products: ProductView[] = [];
     for (let index = 0; index < CATALOG_MAX_PAGE_SIZE + 2; index += 1) products.push(await create());
@@ -173,7 +192,8 @@ describe('sold out from stock', () => {
 
     const stopped = await service.stopOrders(ctx(), scopeA, soldOutOrdersInputSchema.parse({}));
 
-    expect(stopped.map(({ productId }) => productId)).toEqual(products.slice(1).map(({ id }) => id));
+    expect(stopped.changed.map(({ productId }) => productId)).toEqual(products.slice(1).map(({ id }) => id));
+    expect(stopped.notSoldOut).toEqual([]);
     expect(new Set(paging.mock.calls.map(([, { take }]) => take))).toEqual(new Set([CATALOG_MAX_PAGE_SIZE]));
     expect((await service.list(ctx(), scopeA, soldOutListQuerySchema.parse({}))).totalItems).toBe(products.length - 1);
   });

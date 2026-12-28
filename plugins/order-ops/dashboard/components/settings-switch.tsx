@@ -9,7 +9,7 @@ import { SwitchField } from './form-fields';
 
 interface SettingsSwitchProps {
   readonly scope: StoreScope | null;
-  readonly field: keyof OrderSettingsDto;
+  readonly field: 'requireCancelReason' | 'useLabelStatuses';
   /** The saved switches; the switch waits, disabled, until they are read. */
   readonly settings: OrderSettingsDto | undefined;
   readonly canEdit: boolean;

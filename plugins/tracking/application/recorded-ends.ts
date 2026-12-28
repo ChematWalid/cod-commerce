@@ -5,8 +5,8 @@ import type { HeardOfParcel, ParcelEnds, RecordedEnd } from '../domain/ports/par
 import type { ParcelEndSignals } from '../domain/ports/signals.port';
 
 export interface RecordedEndsPorts {
-  readonly ends: ParcelEnds;
-  readonly history: HeardOfParcel;
+  readonly ends: Pick<ParcelEnds, 'record' | 'presentOf'>;
+  readonly history: Pick<HeardOfParcel, 'inOrderHeard'>;
   readonly orders: Pick<TrackedOrders, 'copy'>;
   readonly signals: ParcelEndSignals;
 }
@@ -28,6 +28,6 @@ export class RecordedEnds {
     const endId = await this.ports.ends.record(tx, end);
     await this.ports.orders.copy(tx, parcel.codOrderId, { endId });
     this.ports.signals.endFromHistory(ref, 'recorded');
-    return { id: endId, source: end.source };
+    return { ...end, id: endId };
   }
 }

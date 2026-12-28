@@ -65,6 +65,7 @@ export * from './tracking';
 export * from './events/order-status';
 export * from './events/order-dispatched';
 export * from './events/return-processed';
+export * from './events/return-reversed';
 export * from './events/order-fulfilment-changed';
 export * from './events/stock-movement-recorded';
 export * from './inventory';

@@ -13,6 +13,7 @@ export interface OrderSample {
   readonly formMs: number | null;
   /** The order's status as the order intake names it (`Confirmed`, `Cancelled`...). */
   readonly status: string;
+  readonly lostAt: Date | null;
 }
 
 /** A store's recent orders (D4606): only the scope's business and the named store, never another's. */

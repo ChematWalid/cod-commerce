@@ -1,9 +1,12 @@
 import { NOT_SHIPPED_DETAIL, OUTDATED_DETAIL } from './constants';
 import type { ParcelRecord } from './parcel';
-import type { CodOrderState, ParcelCheck, TrackingStatus } from '@cod/shared';
+import { type CodOrderState, isParcelEnd, type ParcelCheck, type ParcelEnd } from '@cod/shared';
 
-/** The order status each final parcel stage should have brought. */
-const EXPECTED: Partial<Record<TrackingStatus, CodOrderState>> = { delivered: 'Delivered', returned: 'Returned' };
+const AGREEING: Readonly<Record<ParcelEnd, readonly CodOrderState[]>> = {
+  delivered: ['Delivered'],
+  returned: ['Returned'],
+  lost: ['Returned', 'Cancelled'],
+};
 
 /**
  * True when the parcel is final and the order did not follow, as after a hand move in Vendure (P5.S2), or when the
@@ -14,8 +17,8 @@ export function orderDisagrees(
   orderStatus: string | undefined,
 ): boolean {
   if (disputedAt !== null) return true;
-  const expected = trackingStatus === null ? undefined : EXPECTED[trackingStatus];
-  return expected !== undefined && orderStatus !== undefined && orderStatus !== expected;
+  if (orderStatus === undefined || trackingStatus === null || !isParcelEnd(trackingStatus)) return false;
+  return !AGREEING[trackingStatus].some((status) => status === orderStatus);
 }
 
 /** What a member must check on a dispatched parcel that was taken over (issue 662). */
