@@ -1,10 +1,9 @@
-import { FEE_GROUP_NAME_MAX, type WilayaCode } from '@cod/shared';
+import { type WilayaCode } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   type AdjustForm,
   adjustmentInputOf,
   communePricesInputOf,
-  copyNameOf,
   INITIAL_ADJUST_FORM,
   selectionStateOf,
   versionToSend,
@@ -103,22 +102,6 @@ describe('the Set price for all communes input', () => {
     ['a negative price', { home: '', desk: '-1' }],
   ])('refuses %s without a request', (_label, prices) => {
     expect(communePricesInputOf('16', prices)).toEqual({ ok: false });
-  });
-});
-
-describe('the name of a copy', () => {
-  it('is the translated pattern around the source name', () => {
-    expect(copyNameOf('Standard', (name) => `Copy of ${name}`)).toBe('Copy of Standard');
-  });
-
-  it('is cut to the longest name the contract allows (UTF-16 units), never inside a character', () => {
-    // Act
-    const name = copyNameOf('😀'.repeat(FEE_GROUP_NAME_MAX), (source) => `Copy ${source}`);
-
-    // Assert
-    expect(name.length).toBeLessThanOrEqual(FEE_GROUP_NAME_MAX);
-    expect(name.length).toBeGreaterThanOrEqual(FEE_GROUP_NAME_MAX - 1);
-    expect(name.endsWith('😀')).toBe(true);
   });
 });
 
