@@ -3,7 +3,17 @@ import { join } from 'node:path';
 import { formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page, type Response } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ADD_TO_CART, BUYER, digitsOf, fillForm, openOrderableProduct, urlOf } from './cod-form';
+import {
+  ADD_TO_CART,
+  BUYER,
+  digitsOf,
+  fillForm,
+  hasFocus,
+  openOrderableProduct,
+  refuseVariant,
+  soldOutQuoteOf,
+  urlOf,
+} from './cod-form';
 
 /** Where the screenshots go (`SCREENSHOT_DIR`): this package's git-ignored `test-results`. */
 const SCREENSHOT_DIR = process.env['SCREENSHOT_DIR'] ?? join(__dirname, '../../test-results');
@@ -37,26 +47,6 @@ function recordQuotes(page: Page): QuoteSeen[] {
   });
   return seen;
 }
-
-const soldOutQuoteOf = (quote: object, variantId: string) => ({
-  ...quote,
-  available: false,
-  quoteToken: null,
-  expiresAt: null,
-  lineProblems: [{ variantId, reason: 'sold-out' }],
-});
-
-async function refuseVariant(page: Page, variantId: string): Promise<void> {
-  await page.route(`**${STOREFRONT_RELAY_PATHS.cartQuote}`, async (route) => {
-    const response = await route.fetch();
-    const quote = (await response.json()) as object;
-    const isAsked = (route.request().postData() ?? '').includes(`"variantId":"${variantId}"`);
-    await route.fulfill({ response, json: isAsked ? soldOutQuoteOf(quote, variantId) : quote });
-  });
-}
-
-const hasFocus = (page: Page, selector: string): Promise<boolean> =>
-  page.evaluate((target) => document.activeElement === document.querySelector(target), selector);
 
 /** Waits two frames, so a screenshot is never taken before the first paint. */
 async function painted(page: Page): Promise<void> {

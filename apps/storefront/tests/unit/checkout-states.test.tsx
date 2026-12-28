@@ -22,7 +22,7 @@ describe('empty cart', () => {
   it('says the cart is empty and links back to the products, with no way to checkout', () => {
     // Act
     const html = renderToStaticMarkup(
-      <CartPage locale="en" labels={CART_LABELS} assetBase="https://assets.invalid" priced next={<a>Checkout</a>} />,
+      <CartPage locale="en" labels={CART_LABELS} assetBase="https://assets.invalid" priced checkoutLabel="Checkout" />,
     );
     // Assert
     expect(html).toContain('<div class="cart-empty"><p>Your cart is empty.</p>');

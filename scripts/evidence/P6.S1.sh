@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=8
+TRANSCRIPT_COUNT=9
 ev_stack_env
 
 trap on_exit EXIT

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { goToOrderForm, holdsFocus } from '../../src/client/order-form-focus';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cartLineInfoId } from '../../src/cart/constants';
+import { goToCartLine, goToOrderForm, holdsFocus } from '../../src/client/order-form-focus';
 
 const focusable = (field: object | null = null) => ({
   scrollIntoView: vi.fn(),
@@ -10,6 +11,14 @@ const focusable = (field: object | null = null) => ({
 function pageWith(form: object | null): void {
   vi.stubGlobal('document', { getElementById: () => form });
 }
+
+const buyerWantsLessMotion = (matches: boolean): void => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches }) });
+};
+
+beforeEach(() => {
+  buyerWantsLessMotion(false);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,6 +43,35 @@ describe('"Order now"', () => {
     goToOrderForm();
 
     expect(notice.focus).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the way there', () => {
+  it.each([
+    ['glides', false, 'smooth'],
+    ['jumps for a buyer who asked for less motion', true, 'instant'],
+  ])('%s', (_name, lessMotion, behavior) => {
+    const form = focusable();
+    pageWith(form);
+    buyerWantsLessMotion(lessMotion);
+
+    goToOrderForm();
+
+    expect(form.scrollIntoView).toHaveBeenCalledWith({ behavior, block: 'start' });
+  });
+});
+
+describe('a refused cart line', () => {
+  it('is brought into view and takes the focus', () => {
+    const line = focusable();
+    const getElementById = vi.fn(() => line);
+    vi.stubGlobal('document', { getElementById });
+
+    goToCartLine('6001');
+
+    expect(getElementById).toHaveBeenCalledWith(cartLineInfoId('6001'));
+    expect(line.scrollIntoView).toHaveBeenCalledOnce();
+    expect(line.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 });
 

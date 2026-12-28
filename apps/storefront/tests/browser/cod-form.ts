@@ -1,4 +1,4 @@
-import { formatMessage, type StorefrontLocale } from '@cod/shared';
+import { formatMessage, STOREFRONT_RELAY_PATHS, type StorefrontLocale } from '@cod/shared';
 import type { Page } from 'playwright-core';
 import { expect } from 'vitest';
 
@@ -73,3 +73,23 @@ export async function fillForm(page: Page, locale: StorefrontLocale): Promise<vo
   const address = page.locator('#cod-form input[name="address"]');
   if ((await address.count()) === 1) await address.fill(BUYER.address);
 }
+
+export const soldOutQuoteOf = (quote: object, variantId: string) => ({
+  ...quote,
+  available: false,
+  quoteToken: null,
+  expiresAt: null,
+  lineProblems: [{ variantId, reason: 'sold-out' }],
+});
+
+export async function refuseVariant(page: Page, variantId: string): Promise<void> {
+  await page.route(`**${STOREFRONT_RELAY_PATHS.cartQuote}`, async (route) => {
+    const response = await route.fetch();
+    const quote = (await response.json()) as object;
+    const isAsked = (route.request().postData() ?? '').includes(`"variantId":"${variantId}"`);
+    await route.fulfill({ response, json: isAsked ? soldOutQuoteOf(quote, variantId) : quote });
+  });
+}
+
+export const hasFocus = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((target) => document.activeElement === document.querySelector(target), selector);

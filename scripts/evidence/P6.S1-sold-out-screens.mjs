@@ -50,6 +50,31 @@ async function dashboardShots(browser, lang, vp) {
   await shoot(page, name('locked-switch'), lang, { outDir, whole: false });
 }
 
+const MESSAGES = {
+  nothing: { store: facts.nothingSoldOut, tone: 'info', id: 'catalog.orders-nothing-changed' },
+  changed: { store: facts.dashboard, tone: 'success', id: 'catalog.orders-stopped-done' },
+};
+
+async function messageShot(browser, kind, lang, vp) {
+  const { store, tone, id } = MESSAGES[kind];
+  const t = poCatalogue(lang, ['catalog']);
+  const { channelToken, storeId } = store;
+  const { page } = await signedIn(browser, { base: dashboard, lang, vp, email: facts.owner, channelToken });
+  if (vp === 'mobile') await page.setViewportSize(PHONE);
+  await page.goto(`${dashboard}/stores/${storeId}/products`, { waitUntil: 'networkidle' });
+  await visible(page.getByRole('tab', { name: t('catalog.tab-sold-out'), exact: true })).click();
+  const bar = byTestId(page, 'catalog-sold-out-orders');
+  await bar.getByRole('button', { name: t('catalog.stop-orders'), exact: true }).click();
+  const message = page.locator(`[aria-live="polite"] [data-sonner-toast][data-type="${tone}"][data-mounted="true"]`);
+  await message.waitFor();
+  await message.hover();
+  const told = await message.innerText();
+  const name = `dashboard-orders-${kind}-${lang}-${vp}`;
+  if (!told.includes(t(id).split('{')[0].trim()) || told.includes('{')) fail(`${name}: the message says "${told}"`);
+  await shoot(page, name, lang, { outDir, whole: false });
+  if (!(await message.isVisible())) fail(`${name}: the message left before the shot`);
+}
+
 async function until(page, url, ready, label) {
   const deadline = Date.now() + PROJECTION_WAIT_MS;
   for (;;) {
@@ -124,6 +149,7 @@ const chooseMiddle = (store) => async (page, soldOut) => {
   await page.waitForTimeout(RETRY_MS);
 };
 
+const lineOf = (page, product) => page.locator('.cart-line').filter({ hasText: product.title });
 const increase = (scope) => scope.locator('.quantity button').last();
 
 async function chooseTwoLarge(page, store) {
@@ -152,15 +178,34 @@ async function addToCart(page, store, product, { lines, choose }) {
   await until(page, urlOf(store, `/product/${encodeURIComponent(product.slug)}`), added, `${store.key} cart`);
 }
 
+async function pressedShot(page, store, file) {
+  const line = lineOf(page, store.sizes).locator('.cart-line-info');
+  await page.locator('.cart-page > a.button[aria-disabled="true"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    (element) =>
+      new Promise((resolve) => {
+        const from = window.scrollY;
+        const isSettled = () => document.activeElement === element && window.scrollY === from;
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve(isSettled())));
+      }),
+    await line.elementHandle(),
+    { timeout: STEP_TIMEOUT_MS },
+  );
+  if (!page.url().endsWith('/cart')) fail(`${file}: a refused cart led on to ${page.url()}`);
+  await shopShot(page, store, file);
+}
+
 async function cartShot(page, store, file) {
   await addToCart(page, store, store.plain, { lines: 1 });
   await addToCart(page, store, store.sizes, { lines: 2, choose: chooseTwoLarge });
   await page.goto(urlOf(store, '/cart'), { waitUntil: 'load', timeout: STEP_TIMEOUT_MS });
-  const lineOf = (product) => page.locator('.cart-line').filter({ hasText: product.title });
-  await increase(lineOf(store.sizes)).click();
-  const notice = lineOf(store.sizes).locator('.checkout-notice');
+  await increase(lineOf(page, store.sizes)).click();
+  const notice = lineOf(page, store.sizes).locator('.checkout-notice');
   await buyerIsTold(page, store, { notice, reason: 'too-few-left', file });
-  if ((await lineOf(store.plain).locator('.checkout-notice').count()) !== 0) fail(`${file}: a good line is refused`);
+  if ((await lineOf(page, store.plain).locator('.checkout-notice').count()) !== 0)
+    fail(`${file}: a good line is refused`);
+  await pressedShot(page, store, `${file}-pressed`);
 }
 
 async function listShot(page, store, shown, file) {
@@ -201,7 +246,8 @@ const browser = await chromium.launch();
 try {
   const [kind, lang, vp] = mode.split('-');
   if (kind === 'dashboard') await dashboardShots(browser, lang, vp);
-  for (const view of kind === 'dashboard' ? [] : Object.keys(SHOP_VIEWPORTS)) {
+  if (kind in MESSAGES) await messageShot(browser, kind, lang, vp);
+  for (const view of vp === undefined ? Object.keys(SHOP_VIEWPORTS) : []) {
     if (kind === 'stores') for (const store of facts.stores) await storeShots(browser, store, view);
     if (kind === 'hidden') {
       const store = facts.stores.find(({ key }) => key === 'en');
