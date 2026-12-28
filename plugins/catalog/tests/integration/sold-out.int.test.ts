@@ -6,18 +6,25 @@ import { catalogSuite, PRODUCT, PRODUCTS, type ProductResult, rawId, UPDATE_PROD
 
 const suite = catalogSuite(1022, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
 const FIELDS = 'productId title allowOutOfStockOrders';
+const OUTCOME = `changed { ${FIELDS} } notSoldOut`;
+const UNKNOWN_ID = 'T_999999';
+const STOP_REST = '/catalog/sold-out-products/stop-orders';
 const SOLD_OUT = `query ($options: CatalogSoldOutListInput) {
   catalogSoldOutProducts(options: $options) { totalItems items { ${FIELDS} } }
 }`;
 const ALL = { options: { take: CATALOG_MAX_PAGE_SIZE } };
 const SOLD_OUT_REST = `/catalog/sold-out-products?take=${String(CATALOG_MAX_PAGE_SIZE)}`;
-const STOP = `mutation ($input: CatalogSoldOutOrdersInput!) { stopCatalogSoldOutOrders(input: $input) { ${FIELDS} } }`;
-const RESUME = `mutation ($input: CatalogSoldOutOrdersInput!) { resumeCatalogSoldOutOrders(input: $input) { ${FIELDS} } }`;
+const STOP = `mutation ($input: CatalogSoldOutOrdersInput!) { stopCatalogSoldOutOrders(input: $input) { ${OUTCOME} } }`;
+const RESUME = `mutation ($input: CatalogSoldOutOrdersInput!) { resumeCatalogSoldOutOrders(input: $input) { ${OUTCOME} } }`;
 
 interface SoldOutRow {
   readonly productId: string;
   readonly title: string;
   readonly allowOutOfStockOrders: boolean;
+}
+interface OrdersOutcome {
+  readonly changed: readonly SoldOutRow[];
+  readonly notSoldOut: readonly string[];
 }
 interface SoldOutAnswer {
   readonly catalogSoldOutProducts: { readonly items: SoldOutRow[]; readonly totalItems: number };
@@ -33,6 +40,10 @@ async function productOf(title: string, soldOut = true): Promise<ProductResult> 
 const gatingOf = async (id: string): Promise<boolean> =>
   (await suite.kit.gql<{ catalogProduct: ProductResult }>(PRODUCT, { id })).catalogProduct.settings
     .allowOutOfStockOrders;
+
+const stop = async (productIds: readonly string[]): Promise<OrdersOutcome> =>
+  (await suite.kit.gql<{ stopCatalogSoldOutOrders: OrdersOutcome }>(STOP, { input: { productIds } }))
+    .stopCatalogSoldOutOrders;
 
 describe('sold-out products and stop / resume orders (AC6, D2108)', () => {
   it('lists the sold-out products of the active store over GraphQL and REST', async () => {
@@ -66,21 +77,38 @@ describe('sold-out products and stop / resume orders (AC6, D2108)', () => {
     const lamp = await productOf('Gated lamp');
 
     // Act
-    const stopped = await suite.kit.gql<{ stopCatalogSoldOutOrders: SoldOutRow[] }>(STOP, {
-      input: { productIds: [lamp.id] },
-    });
+    const stopped = await stop([lamp.id]);
     const afterStop = await gatingOf(lamp.id);
     const resumed = await suite.kit.rest('POST', '/catalog/sold-out-products/resume-orders', {
       productIds: [rawId(lamp.id)],
     });
 
     // Assert
-    expect(stopped.stopCatalogSoldOutOrders).toEqual([
-      { productId: lamp.id, title: 'Gated lamp', allowOutOfStockOrders: false },
-    ]);
+    expect(stopped).toEqual({
+      changed: [{ productId: lamp.id, title: 'Gated lamp', allowOutOfStockOrders: false }],
+      notSoldOut: [],
+    });
     expect(afterStop).toBe(false);
     expect(resumed.status).toBe(200);
+    expect(resumed.body).toEqual({
+      changed: [{ productId: rawId(lamp.id), title: 'Gated lamp', allowOutOfStockOrders: true }],
+      notSoldOut: [],
+    });
     expect(await gatingOf(lamp.id)).toBe(true);
+  });
+
+  it('names what it changed and the asked product that is not sold out, over GraphQL and REST', async () => {
+    await suite.kit.asOwner(suite.fixtures.a);
+    const lamp = await productOf('Asked lamp');
+    const chair = await productOf('Asked chair', false);
+
+    const stopped = await stop([lamp.id, chair.id]);
+    const again = await suite.kit.rest('POST', STOP_REST, { productIds: [lamp.id, chair.id].map(rawId) });
+
+    const row = { title: 'Asked lamp', allowOutOfStockOrders: false };
+    expect(stopped).toEqual({ changed: [{ productId: lamp.id, ...row }], notSoldOut: [chair.id] });
+    expect(again.body).toEqual({ changed: [{ productId: rawId(lamp.id), ...row }], notSoldOut: [rawId(chair.id)] });
+    expect(await gatingOf(chair.id)).toBe(true);
   });
 
   it('stop with no ids applies to every sold-out product of the active store only', async () => {
@@ -109,21 +137,20 @@ describe('sold-out products and stop / resume orders (AC6, D2108)', () => {
     // Arrange
     await suite.kit.asOwner(suite.fixtures.b);
     const foreign = await productOf('Foreign lamp');
+    const foreignInStock = await productOf('Foreign chair', false);
     await suite.kit.asOwner(suite.fixtures.a);
 
     // Act
     const listed = await suite.kit.gql<SoldOutAnswer>(SOLD_OUT, ALL);
-    const stopped = await suite.kit.gql<{ stopCatalogSoldOutOrders: SoldOutRow[] }>(STOP, {
-      input: { productIds: [foreign.id] },
-    });
-    const restStopped = await suite.kit.rest('POST', '/catalog/sold-out-products/stop-orders', {
-      productIds: [rawId(foreign.id)],
+    const stopped = await stop([foreign.id, foreignInStock.id, UNKNOWN_ID]);
+    const restStopped = await suite.kit.rest('POST', STOP_REST, {
+      productIds: [foreign.id, foreignInStock.id, UNKNOWN_ID].map(rawId),
     });
 
     // Assert
     expect(listed.catalogSoldOutProducts.items.map((row) => row.productId)).not.toContain(foreign.id);
-    expect(stopped.stopCatalogSoldOutOrders).toEqual([]);
-    expect(restStopped.body).toEqual([]);
+    expect(stopped).toEqual({ changed: [], notSoldOut: [] });
+    expect(restStopped.body).toEqual({ changed: [], notSoldOut: [] });
     await suite.kit.asOwner(suite.fixtures.b);
     expect(await gatingOf(foreign.id)).toBe(true);
   });

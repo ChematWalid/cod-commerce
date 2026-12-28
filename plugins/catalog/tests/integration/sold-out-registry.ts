@@ -20,7 +20,7 @@ export const SOLD_OUT_OPERATIONS: readonly OperationEntry[] = [
     access: EDIT,
     foreign: 'own-only',
     byId: false,
-    document: `mutation ($input: CatalogSoldOutOrdersInput!) { ${operation}(input: $input) { ${SOLD_OUT_FIELDS} } }`,
+    document: `mutation ($input: CatalogSoldOutOrdersInput!) { ${operation}(input: $input) { changed { ${SOLD_OUT_FIELDS} } notSoldOut } }`,
     variables: (ids) => ({ input: { productIds: [ids.productId] } }),
   })),
 ];

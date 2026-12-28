@@ -9,7 +9,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
+Idempotency-Key: 722539a7-8693-431d-bae3-0ca040b6faaf
 
 {
   "inventories": [
@@ -28,13 +28,13 @@ Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-WeY8HxAcPVOjOxWLhdWbqrENesQ"
-date: Mon, 28 Dec 2026 08:17:25 GMT
+etag: W/"105-6kgDTmAOIaGTXXMoJZ7B2FydmNg"
+date: Mon, 28 Dec 2026 10:01:01 GMT
 
 {
   "items": [
     {
-      "id": "263218771722768384",
+      "id": "263244843080220672",
       "variantId": "69",
       "onHand": 5,
       "allocated": 0,
@@ -44,7 +44,7 @@ date: Mon, 28 Dec 2026 08:17:25 GMT
       "price": 900
     },
     {
-      "id": "263218771844403200",
+      "id": "263244843180883968",
       "variantId": "70",
       "onHand": 0,
       "allocated": 0,
@@ -64,7 +64,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
+Idempotency-Key: 722539a7-8693-431d-bae3-0ca040b6faaf
 
 {
   "inventories": [
@@ -83,13 +83,13 @@ Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-WeY8HxAcPVOjOxWLhdWbqrENesQ"
-date: Mon, 28 Dec 2026 08:17:25 GMT
+etag: W/"105-6kgDTmAOIaGTXXMoJZ7B2FydmNg"
+date: Mon, 28 Dec 2026 10:01:01 GMT
 
 {
   "items": [
     {
-      "id": "263218771722768384",
+      "id": "263244843080220672",
       "variantId": "69",
       "onHand": 5,
       "allocated": 0,
@@ -99,7 +99,7 @@ date: Mon, 28 Dec 2026 08:17:25 GMT
       "price": 900
     },
     {
-      "id": "263218771844403200",
+      "id": "263244843180883968",
       "variantId": "70",
       "onHand": 0,
       "allocated": 0,
@@ -119,7 +119,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
+Idempotency-Key: 722539a7-8693-431d-bae3-0ca040b6faaf
 
 {
   "inventories": [
@@ -133,7 +133,7 @@ Idempotency-Key: 2c03dbe4-142a-424d-95de-c94ccc63bb89
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"96-3xZw5L1Yi20yP3j2LJUSgE4qZCs"
-date: Mon, 28 Dec 2026 08:17:25 GMT
+date: Mon, 28 Dec 2026 10:01:01 GMT
 
 {
   "statusCode": 422,
@@ -149,7 +149,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 05bbeb79-2095-4418-ace9-1d0d59a82739
+Idempotency-Key: 08d06d14-a168-4616-a069-4250bbae7170
 
 {
   "inventories": [
@@ -163,7 +163,7 @@ Idempotency-Key: 05bbeb79-2095-4418-ace9-1d0d59a82739
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"df-P+T0G2Ow7SF+mNpsiu439F9sml8"
-date: Mon, 28 Dec 2026 08:17:26 GMT
+date: Mon, 28 Dec 2026 10:01:01 GMT
 
 {
   "statusCode": 422,
@@ -189,7 +189,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 5afa94ca-58fb-40b8-8dcb-77bd21c25e41
+Idempotency-Key: e67ce1f4-6e86-4428-b29c-06301f513bfa
 
 {
   "inventories": [
@@ -203,7 +203,7 @@ Idempotency-Key: 5afa94ca-58fb-40b8-8dcb-77bd21c25e41
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"6b-gQ2rUf+WPo0NbDvBGU2VssavLkg"
-date: Mon, 28 Dec 2026 08:17:26 GMT
+date: Mon, 28 Dec 2026 10:01:01 GMT
 
 {
   "statusCode": 404,
@@ -219,7 +219,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: af147b8b-2135-4bd0-9421-8f14215dd811
+Idempotency-Key: eb251ab8-c4aa-4b61-af59-7e6055708191
 
 {
   "inventories": [
@@ -232,13 +232,13 @@ Idempotency-Key: af147b8b-2135-4bd0-9421-8f14215dd811
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7a-xz6lQaQKrRXwYSWBwgxY8G2srr4"
-date: Mon, 28 Dec 2026 08:17:28 GMT
+etag: W/"7a-AQK4l/5eYFz4CxyJRQXUPzaTvsg"
+date: Mon, 28 Dec 2026 10:01:04 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-28T08:17:28.452Z",
+  "timestamp": "2026-12-28T10:01:04.502Z",
   "path": "/inventory/batch"
 }
 ```
@@ -250,7 +250,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 0d78255b-fe2e-45a1-ac20-4393522a3da0
+Idempotency-Key: 47f4bcc0-eda5-4219-bc9e-f93f50e4ec03
 
 {
   "inventories": [
@@ -263,13 +263,13 @@ Idempotency-Key: 0d78255b-fe2e-45a1-ac20-4393522a3da0
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"38-FYS/leAkshDIQhPKtIuUgcwBBas"
-date: Mon, 28 Dec 2026 08:17:29 GMT
+etag: W/"38-SvWb9Yur640+Vd7e8QYm5aqvrcg"
+date: Mon, 28 Dec 2026 10:01:05 GMT
 
 {
   "items": [
     {
-      "id": "263218771722768384",
+      "id": "263244843080220672",
       "variantId": "69"
     }
   ]

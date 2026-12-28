@@ -12,7 +12,7 @@ import { restTargetOf } from '../catalog-operations';
 const FIELDS = 'productId title allowOutOfStockOrders';
 const LIST = `query { catalogSoldOutProducts(options: { take: ${String(CATALOG_MAX_PAGE_SIZE)} }) { totalItems items { ${FIELDS} } } }`;
 const ordersMutation = (name: string): string =>
-  `mutation ($input: CatalogSoldOutOrdersInput!) { ${name}(input: $input) { ${FIELDS} } }`;
+  `mutation ($input: CatalogSoldOutOrdersInput!) { ${name}(input: $input) { changed { ${FIELDS} } notSoldOut } }`;
 
 /** Stop or Resume orders as A's owner naming B's sold-out product: an empty answer. */
 function namingVictim(name: string, route: string): IsolationCase[] {

@@ -3,7 +3,11 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, UseFilters } 
 import { Ctx, type RequestContext } from '@vendure/core';
 import { CATALOG_REST_FILTERS, restCall } from './error-mapping';
 import { PRODUCT_PERMISSIONS } from './permissions';
-import { type CatalogSoldOutProductDto, type CatalogSoldOutProductListDto, SoldOutActions } from './sold-out-actions';
+import {
+  type CatalogSoldOutOrdersResultDto,
+  type CatalogSoldOutProductListDto,
+  SoldOutActions,
+} from './sold-out-actions';
 
 /**
  * The sold-out products and their order gating for clients that do not speak GraphQL (ADR 0017, D2102); the body of
@@ -21,19 +25,19 @@ export class SoldOutController {
     return restCall(() => this.actions.list(ctx, query));
   }
 
-  /** Stops orders of sold-out products (catalog.products.edit); answers the products it changed. */
+  /** Stops orders of sold-out products (catalog.products.edit); answers what it changed and what is not sold out. */
   @Post('stop-orders')
   @HttpCode(HttpStatus.OK)
   @requirePermission(PRODUCT_PERMISSIONS.edit)
-  stop(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<readonly CatalogSoldOutProductDto[]> {
+  stop(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CatalogSoldOutOrdersResultDto> {
     return restCall(() => this.actions.stop(ctx, body));
   }
 
-  /** Resumes orders of sold-out products (catalog.products.edit); answers the products it changed. */
+  /** Resumes orders of sold-out products (catalog.products.edit); answers what it changed and what is not sold out. */
   @Post('resume-orders')
   @HttpCode(HttpStatus.OK)
   @requirePermission(PRODUCT_PERMISSIONS.edit)
-  resume(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<readonly CatalogSoldOutProductDto[]> {
+  resume(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CatalogSoldOutOrdersResultDto> {
     return restCall(() => this.actions.resume(ctx, body));
   }
 }
