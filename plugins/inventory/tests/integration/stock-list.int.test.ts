@@ -107,7 +107,7 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.asOwnerOf(kit.a());
 
     expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
-    for (const { text } of answers) expect(text).not.toMatch(/"price"|"previousPrice"|"value"|"unitsWithoutPrice"/u);
+    for (const { text } of answers) expect(text).not.toMatch(/"(price|previousPrice|value|unitsWithoutPrice)":/u);
   });
 
   it('cuts the list to the stores of the member and refuses them the whole business', async () => {

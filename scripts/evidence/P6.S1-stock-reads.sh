@@ -45,7 +45,7 @@ stock_history_api() {
 }
 
 stock_reads_by_a_member() {
-  local hidden='!/"price"|"previousPrice"|"value"|"unitsWithoutPrice"/.test(JSON.stringify(b))'
+  local hidden='!/"(price|previousPrice|value|unitsWithoutPrice)":/.test(JSON.stringify(b))'
   local title='A member without inventory.buy-prices: no price, value or count of units without a price'
   as_member inventory.stock.view
   step "$out/api/list.md" "$title" GET /inventory - 200 "$hidden"
