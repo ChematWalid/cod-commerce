@@ -1,6 +1,6 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, sold out follows stock, lost parcels, corrected ends, short on stock)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock)
 
-Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh` and
+Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh`, `P6.S1-stock-reads.sh`, `P6.S1-stock-sheet.sh` and
 `P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
@@ -14,7 +14,7 @@ Set by SQL, because a run can't wait for it:
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-14b9171d`, last image-relevant commit `14b9171d70740c37dacae211544c07b078f7a598`.
+- Image tagged `cod-platform:evidence-48566cb9`, last image-relevant commit `48566cb9dfef1fc05c1b42fba1e97cbe271bac10`.
 
 ## Screens
 
@@ -65,6 +65,12 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/correct-returned-delivered.md`](api/correct-returned-delivered.md) | POST /orders/tracking/:id/correct-end, returned to delivered |
 | [`api/dispatch-short.md`](api/dispatch-short.md) | POST /orders/dispatch/preflight and /orders/dispatch, short on stock |
 | [`api/edit.md`](api/edit.md) | PATCH /inventory/:id |
+| [`api/export.md`](api/export.md) | GET /inventory/export |
+| [`api/history.md`](api/history.md) | GET /inventory/history |
+| [`api/import-confirm.md`](api/import-confirm.md) | POST /inventory/imports/:id/confirm |
+| [`api/import-preview.md`](api/import-preview.md) | POST /inventory/imports/:id/preview |
+| [`api/import-upload.md`](api/import-upload.md) | POST /inventory/imports |
+| [`api/list.md`](api/list.md) | GET /inventory |
 | [`api/order-list-short.md`](api/order-list-short.md) | GET /orders?stock=short |
 | [`api/order-stock.md`](api/order-stock.md) | GET /orders/:id/stock |
 | [`api/parcel-lost.md`](api/parcel-lost.md) | POST /orders/tracking/:id/lost |
@@ -72,4 +78,5 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/stop-orders.md`](api/stop-orders.md) | POST /catalog/sold-out-products/stop-orders and /resume-orders |
 | [`api/stop.md`](api/stop.md) | POST /inventory/untrack/:id |
 | [`api/stopped-order.md`](api/stopped-order.md) | POST /api/store/orders for a product whose orders are stopped |
+| [`api/summary.md`](api/summary.md) | GET /inventory/summary |
 | [`api/switch-refused.md`](api/switch-refused.md) | PATCH /catalog/products/:id, the sold-out switch of a counted product |
