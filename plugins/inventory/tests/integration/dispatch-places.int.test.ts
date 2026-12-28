@@ -81,11 +81,12 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
   it('keeps a store that is short as a whole apart from a location that is', async () => {
     const { variantId } = await kit.counted('Short everywhere');
     await kit.sellWhenOut(variantId, false);
-    const depot = await depotWith(variantId, 1);
+    const depot = await depotWith(variantId, 2);
     const order = await kit.ordered(variantId);
 
     const { parcelId, failures } = await asked(order, depot);
     await kit.sql('UPDATE stock_level SET "stockOnHand" = 1 WHERE "productVariantId" = $1', [variantId]);
+    await kit.sql('UPDATE inventory_elsewhere SET quantity = 1 WHERE "variantId" = $1', [variantId]);
     await dispatching.run(parcelId);
 
     expect(failures).toEqual([]);
