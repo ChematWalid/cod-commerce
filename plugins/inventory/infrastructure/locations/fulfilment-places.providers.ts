@@ -4,6 +4,7 @@ import { Inject, Injectable, type OnModuleInit, type Provider } from '@nestjs/co
 import { DispatchOriginsService } from '../../application/locations/dispatch-origins.service';
 import { FulfilmentPlacer } from '../../application/locations/fulfilment-placer.service';
 import { LocationBook } from '../../application/locations/location-book.service';
+import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
 import { OriginStock } from '../../application/locations/origin-stock';
 import { VendureShelf } from '../vendure-shelf';
 import { ParcelOriginRepository } from './parcel-origin.repository';
@@ -54,6 +55,12 @@ export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
     useFactory: (...[locations, stock, placed, origins]: OriginsDependencies) =>
       new DispatchOriginsService({ locations, stock, placed, origins }),
     inject: [StoreLocationsRepository, OriginStock, PlacedMovesRepository, ParcelOriginRepository],
+  },
+  {
+    provide: ShelfPlacer,
+    useFactory: (locations: StoreLocationsRepository, book: LocationBook, origins: ParcelOriginRepository) =>
+      new ShelfPlacer({ locations, book, origins }),
+    inject: [StoreLocationsRepository, LocationBook, ParcelOriginRepository],
   },
   FulfilmentPlacesRegistration,
 ];

@@ -50,6 +50,8 @@ export interface ReturnedOrders<C> {
   ): Promise<ReturnedOrder | null>;
   /** Whether the business's order `id` of `storeId` exchanges another one: one small row, no lines. */
   isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean>;
+  /** The stores where the caller of `ctx` holds `permission`. */
+  storesWith(ctx: C, permission: PermissionKey): Promise<ReadonlySet<string>>;
   /** The administrator behind the request; null for a platform administrator with no profile. */
   actorOf(scope: TenantScope): Promise<number | null>;
 }

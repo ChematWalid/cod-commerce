@@ -1,9 +1,12 @@
 import { type ReturnLine, toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
 import { ApplyReturnService } from '../../application/apply-return.service';
 import type { GoodsMove, GoodsOut } from '../../domain/goods-out';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { DEPOT, LocationWorld } from '../fakes/location-world';
+import { left } from '../fakes/order-world';
 
 const scope = { businessId: toBusinessId('7') };
 const AT = new Date('2026-12-28T10:00:00Z');
@@ -34,6 +37,7 @@ const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBack => (
   writtenOffQty: 0,
   missingSince: AT,
   shelfMoved: 2,
+  shelfPlaces: [{ locationId: '5', units: 2 }],
   damagedMoved: 1,
   shelfCounts: 3,
   damagedCounts: 1,
@@ -49,7 +53,15 @@ class ReturnWorld {
   readonly counted = new Set(['42']);
   moves: GoodsMove[] = [];
   heardBySync: ReadonlyMap<string, GoodsOut> = new Map();
+  readonly origins = new Map<string, string>();
+  readonly locationWorld = new LocationWorld();
+  readonly main = this.locationWorld.opened();
   private readonly service = new ApplyReturnService({
+    placer: new ShelfPlacer({
+      locations: this.locationWorld.stored,
+      book: this.locationWorld.book,
+      origins: { of: (_scope, parcelId) => Promise.resolve(this.origins.get(parcelId) ?? null) },
+    }),
     orders: {
       sync: (_scope, _order, returned) => {
         this.heardBySync.forEach((goods, variantId) => this.out.set(variantId, goods));
@@ -91,8 +103,15 @@ class ReturnWorld {
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
   });
 
-  arrived = (returnId: string, ...lines: ReturnLine[]) =>
-    this.service.apply(scope, { codOrderId: '900', storeId: '5', returnId, parcelId: '71', at: AT, lines });
+  arrived = (returnId: string, ...lines: ReturnLine[]) => this.arrivedAt(null, returnId, ...lines);
+
+  arrivedAt = (locationId: string | null, returnId: string, ...lines: ReturnLine[]) =>
+    this.service.apply(scope, { codOrderId: '900', storeId: '5', returnId, parcelId: '71', at: AT, lines, locationId });
+
+  broughtBack = (returnId: string, ...lines: ReturnLine[]) =>
+    this.service.apply(scope, { codOrderId: '900', storeId: '5', returnId, parcelId: null, at: AT, lines });
+
+  placed = () => this.journal.map(({ bucket, quantity, links }) => [bucket, quantity, links.locationId]);
 
   told = () => this.journal.map(({ reason, direction, quantity }) => [reason, direction, quantity]);
 
@@ -120,7 +139,7 @@ describe('stock taking back a processed return', () => {
       direction: 'in',
       quantity: 2,
       unitCost: 900,
-      links: { codOrderId: '900', parcelId: '71', returnId: '80' },
+      links: { codOrderId: '900', parcelId: '71', returnId: '80', locationId: '5' },
       actorId: null,
     });
     expect(world.back).toEqual([back('80')]);
@@ -139,7 +158,14 @@ describe('stock taking back a processed return', () => {
     ]);
     expect(world.back).toEqual([
       back('80', { damagedQty: 0, missingQty: 0, missingSince: null, damagedMoved: 0 }),
-      back('81', { restockedQty: 1, damagedQty: 0, missingQty: 1, shelfMoved: 1, damagedMoved: 0 }),
+      back('81', {
+        restockedQty: 1,
+        damagedQty: 0,
+        missingQty: 1,
+        shelfMoved: 1,
+        shelfPlaces: [{ locationId: '5', units: 1 }],
+        damagedMoved: 0,
+      }),
     ]);
   });
 
@@ -165,7 +191,7 @@ describe('stock taking back a processed return', () => {
 
     expect([world.journal, world.back]).toEqual([
       [],
-      [back('80', { shelfMoved: 0, damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 })],
+      [back('80', { shelfMoved: 0, shelfPlaces: [], damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 })],
     ]);
   });
 
@@ -204,7 +230,9 @@ describe('stock taking back a processed return', () => {
     ]);
     expect(world.out.get('42')).toMatchObject({ outQty: 0, unitCost: 900, parcelId: '70' });
     const figures = { restockedQty: 1, damagedQty: 1, missingQty: 0, missingSince: null };
-    expect(world.back).toEqual([back('80', { ...figures, shelfMoved: -1, damagedMoved: 1 })]);
+    expect(world.back).toEqual([
+      back('80', { ...figures, shelfMoved: -1, shelfPlaces: [{ locationId: '5', units: -1 }], damagedMoved: 1 }),
+    ]);
   });
 
   it('takes units of goods nobody saw leave to the shelf without a price, and keeps what each return moved', async () => {
@@ -219,5 +247,87 @@ describe('stock taking back a processed return', () => {
     ]);
     expect(world.out.get('42')).toMatchObject({ outQty: 0, isCounted: false, unitCost: null });
     expect(world.back).toEqual([back('80', { damagedQty: 0, damagedMoved: 0 })]);
+  });
+
+  describe('at a location', () => {
+    const allGood = lineOf({ damagedQty: 0, missingQty: 0 });
+
+    it('restocks the named one, else the one the parcel left from, else the default', async () => {
+      const world = new ReturnWorld();
+      const [named, origin] = [await world.locationWorld.added(DEPOT), await world.locationWorld.added(DEPOT)];
+
+      await world.arrived('80', allGood);
+      world.origins.set('71', origin);
+      await world.arrived('81', allGood);
+      await world.arrivedAt(named, '82', allGood);
+
+      expect(world.placed()).toEqual([
+        ['shelf', 2, world.main],
+        ['shelf', 2, origin],
+        ['shelf', 2, named],
+      ]);
+      expect(world.back.map(({ shelfPlaces }) => shelfPlaces)).toEqual(
+        [world.main, origin, named].map((locationId) => [{ locationId, units: 2 }]),
+      );
+    });
+
+    it('takes the parcel the goods left in for a return that no parcel brought', async () => {
+      const world = new ReturnWorld();
+      const origin = await world.locationWorld.added(DEPOT);
+      world.origins.set('70', origin);
+
+      await world.broughtBack('80', allGood);
+
+      expect(world.placed()).toEqual([['shelf', 2, origin]]);
+    });
+
+    it('falls back to the default when the location closed meanwhile, and says so', async () => {
+      const world = new ReturnWorld();
+      const closed = await world.locationWorld.added(DEPOT);
+      world.locationWorld.changeLocation(closed, { isOpen: false });
+
+      await world.arrivedAt(closed, '80', allGood);
+
+      expect(world.journal[0]?.links).toMatchObject({ locationId: world.main, closedLocationId: closed });
+    });
+
+    it('gives damaged and missing units no location', async () => {
+      const world = new ReturnWorld();
+
+      await world.arrived('80', lineOf());
+
+      expect(world.placed()).toEqual([
+        ['shelf', 2, world.main],
+        ['damaged', 1, undefined],
+        ['carrier', 1, undefined],
+      ]);
+    });
+
+    it('takes units Vendure had put back from where it put them, and the rest from what is left', async () => {
+      const world = new ReturnWorld();
+      const depot = await world.locationWorld.added(DEPOT);
+      world.locationWorld.onHand.set('42', 9);
+      world.locationWorld.unitsAt('42', depot, 1);
+      world.moves = [
+        left({ units: 3, fulfilmentState: 'Cancelled', shelfCounts: 3, places: [{ locationId: depot, units: 3 }] }),
+        left({ units: -3, fulfilmentState: 'Cancelled', shelfCounts: 3, places: [{ locationId: depot, units: -3 }] }),
+      ];
+      world.out.clear();
+
+      await world.arrived('80', lineOf({ restockQty: 0, damagedQty: 3, missingQty: 0 }));
+
+      expect(world.placed()).toEqual([
+        ['shelf', 1, depot],
+        ['shelf', 2, world.main],
+        ['damaged', 3, undefined],
+      ]);
+      expect(world.back[0]).toMatchObject({
+        shelfMoved: -3,
+        shelfPlaces: [
+          { locationId: depot, units: -1 },
+          { locationId: world.main, units: -2 },
+        ],
+      });
+    });
   });
 });

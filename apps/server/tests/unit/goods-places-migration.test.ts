@@ -2,12 +2,14 @@ import { InventoryPlugin, MOVEMENT_PLACES_ADD_UP_SQL } from '@cod/plugin-invento
 import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
+import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
 
 type EntityClass = abstract new (...args: never[]) => object;
 
-const TABLES = ['movement_place', 'parcel_origin'];
+const TABLES = ['movement_place', 'parcel_origin', 'goods_back_place'];
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];
+let statementsOfGoodsPlaces = 0;
 
 const tableOf = (target: unknown): string | undefined => {
   const registered = Reflect.getMetadata('entities', InventoryPlugin) as EntityClass[];
@@ -18,16 +20,18 @@ const tableOf = (target: unknown): string | undefined => {
 beforeAll(async () => {
   const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
   await new GoodsPlaces1799610000000().up(runner);
+  statementsOfGoodsPlaces = statements.length;
+  await new ReturnPlaces1799640000000().up(runner);
 });
 
-describe('the goods places migration', () => {
+describe('the goods places migrations', () => {
   it('makes every check of the entities as they write it', () => {
     const checks = storage.checks.flatMap(({ target, name, expression }) => {
       const table = tableOf(target);
       return table === undefined ? [] : [{ table, sql: `CONSTRAINT "${String(name)}" CHECK (${expression})` }];
     });
 
-    expect(checks).toHaveLength(3);
+    expect(checks).toHaveLength(5);
     for (const { table, sql } of checks) {
       expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}"`))).toContain(sql);
     }
@@ -41,14 +45,14 @@ describe('the goods places migration', () => {
       return [`CREATE ${kind} "${String(name)}" ON "${table}" (${columns.map((column) => `"${column}"`).join(', ')})`];
     });
 
-    expect(indexes).toHaveLength(4);
+    expect(indexes).toHaveLength(6);
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 
   it('locks the journal last, as a consumer that follows an order does', () => {
     const touchesJournal = statements.map((statement) => statement.includes('"inventory_movement"'));
 
-    expect(touchesJournal.indexOf(true)).toBe(statements.length - 2);
+    expect(touchesJournal.indexOf(true)).toBe(statementsOfGoodsPlaces - 2);
   });
 
   it('makes the rule the plugin exports, that the places of a movement add up to its units', () => {

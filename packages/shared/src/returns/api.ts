@@ -67,6 +67,8 @@ export const processReturnBodySchema = z.strictObject({
     .refine((products) => allDifferent(products.map(({ variantId }) => variantId)), { message: 'duplicate variants' }),
   /** Written as a comment of the order (D5304). */
   notes: orderCommentRequestSchema.shape.body.optional(),
+  /** The stock location of the good units; without it they go back where the parcel left from. */
+  locationId: idSchema.optional(),
 });
 export type ProcessReturnBody = z.output<typeof processReturnBodySchema>;
 
@@ -123,6 +125,12 @@ export const RETURN_ERROR_CODES = {
   UNITS_EXCEEDED: 'returns.units-exceeded',
   /** Only an open return that staff opened can be cancelled (409). */
   NOT_CANCELLABLE: 'returns.not-cancellable',
+  /** The member may not see the store's stock locations, so may not name one (403). */
+  LOCATION_FORBIDDEN: 'returns.location-forbidden',
+  /** The named stock location is not one of the order's store (422). */
+  LOCATION_NOT_FOUND: 'returns.location-not-found',
+  /** The named stock location is closed (422). */
+  LOCATION_CLOSED: 'returns.location-closed',
   /** A fault of the server on one return of a bulk; nothing of that return was written (500). */
   INTERNAL: 'returns.internal',
 } as const;

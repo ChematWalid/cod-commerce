@@ -14,7 +14,7 @@ const SOLD = {
 };
 const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => ({
   ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
-  ...{ writtenOffQty: 0, shelfMoved: 2, damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
+  ...{ writtenOffQty: 0, shelfMoved: 2, shelfPlaces: [], damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
   ...moved,
 });
 

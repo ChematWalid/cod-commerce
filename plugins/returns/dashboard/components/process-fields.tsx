@@ -13,9 +13,11 @@ export interface ProcessDraft {
   /** Whether "Didn't arrive" is asked; hidden, it counts nothing. */
   readonly asksMissing: boolean;
   readonly notes: string;
+  /** Where the good units go; null: where the parcel left from. */
+  readonly locationId: string | null;
 }
 
-export const EMPTY_DRAFT: ProcessDraft = { arrivals: {}, asksMissing: false, notes: '' };
+export const EMPTY_DRAFT: ProcessDraft = { arrivals: {}, asksMissing: false, notes: '', locationId: null };
 
 /** Where a unit that did not arrive stays counted: an undelivered parcel's with the carrier, delivered goods as sold. */
 const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
@@ -25,13 +27,14 @@ const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
 };
 
 interface FieldsProps {
+  readonly locations: ReactNode;
   readonly kind: ReturnRow['kind'];
   readonly products: readonly ExpectedProduct[];
   readonly draft: ProcessDraft;
   readonly onChange: (draft: ProcessDraft) => void;
 }
 
-type ProductFieldsProps = Omit<FieldsProps, 'products'> & { readonly product: ExpectedProduct };
+type ProductFieldsProps = Omit<FieldsProps, 'products' | 'locations'> & { readonly product: ExpectedProduct };
 
 function MissingField({ kind, product, draft, onChange }: ProductFieldsProps): ReactNode {
   const { i18n } = useLingui();
@@ -96,7 +99,7 @@ function LiveSplit({ products, draft }: Pick<FieldsProps, 'products' | 'draft'>)
 }
 
 /** What arrived of each product, how much is damaged, and the team's notes. */
-export function ProcessFields({ kind, products, draft, onChange }: FieldsProps): ReactNode {
+export function ProcessFields({ kind, products, draft, onChange, locations }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
   return (
@@ -115,6 +118,7 @@ export function ProcessFields({ kind, products, draft, onChange }: FieldsProps):
         {i18n._('returns.ask-missing')}
       </TapButton>
       <LiveSplit products={products} draft={draft} />
+      {locations}
       <div className="grid gap-1">
         <Label htmlFor={id}>{i18n._('returns.notes')}</Label>
         <Textarea

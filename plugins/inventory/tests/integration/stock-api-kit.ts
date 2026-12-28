@@ -97,6 +97,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
       elsewhere: await of('inventory_elsewhere', 'id'),
       placed: await of('movement_place', 'id'),
       origins: await of('parcel_origin', 'id'),
+      returned: await of('goods_back_place', 'id'),
       events: await kit
         .api()
         .sql('SELECT id, topic, payload FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),

@@ -6,13 +6,14 @@ import { ReturnsPlugin } from '../../returns.plugin';
 
 const TX = { businessId: toBusinessId('9') };
 const GOODS = { returnId: '1', codOrderId: '5', storeId: '2', at: new Date(0) };
-const ARRIVED = { ...GOODS, parcelId: null, lines: [] };
+const ARRIVED = { ...GOODS, parcelId: null, locationId: null, lines: [] };
 const UNDONE = [{ ...GOODS, endId: '700' }];
 
 function registryWith(work?: () => Promise<void>) {
   const stockFailed = vi.fn();
   const registry = new RegisteredReturnedStock({ stockFailed });
-  if (work !== undefined) registry.register({ processed: work, reversed: work });
+  if (work !== undefined)
+    registry.register({ processed: work, reversed: work, refusalOf: () => Promise.resolve(null) });
   return { registry, stockFailed };
 }
 
@@ -26,7 +27,11 @@ describe('what moves the stock of returns', () => {
 
   it('is asked in the transaction of the return, and registered once', async () => {
     const { registry, stockFailed } = registryWith();
-    const stock = { processed: vi.fn(() => Promise.resolve()), reversed: vi.fn(() => Promise.resolve()) };
+    const stock = {
+      processed: vi.fn(() => Promise.resolve()),
+      reversed: vi.fn(() => Promise.resolve()),
+      refusalOf: () => Promise.resolve(null),
+    };
     registry.register(stock);
 
     await registry.processed(TX, ARRIVED);

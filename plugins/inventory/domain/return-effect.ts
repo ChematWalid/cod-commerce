@@ -1,5 +1,6 @@
 import type { ReturnLine } from '@cod/shared';
 import type { GoodsMove } from './goods-out';
+import { netPerPlace, type PlaceUnits } from './locations/placed-units';
 import type { Movement } from './movement-types';
 
 export type ReturnedUnits = Pick<ReturnLine, 'restockQty' | 'damagedQty' | 'missingQty'>;
@@ -18,13 +19,24 @@ export interface ReturnEffect {
 
 export const NOTHING_MOVED: ReturnEffect = { shelfDelta: 0, damagedDelta: 0, missing: 0 };
 
+const lastCancellationIn = (movesOldestFirst: readonly GoodsMove[]): GoodsMove | undefined =>
+  movesOldestFirst.findLast(({ units }) => units < 0);
+
+export const putBackAt = (movesOldestFirst: readonly GoodsMove[]): PlaceUnits =>
+  netPerPlace(
+    (lastCancellationIn(movesOldestFirst)?.places ?? []).map(({ locationId, units }) => ({
+      locationId,
+      units: -units,
+    })),
+  );
+
 export function sentGoodsOf(
   outQty: number,
   backQty: number,
   movesOldestFirst: readonly GoodsMove[],
   shelfCounts: number,
 ): SentUnits {
-  const lastCancellation = movesOldestFirst.filter(({ units }) => units < 0).at(-1);
+  const lastCancellation = lastCancellationIn(movesOldestFirst);
   const isBackOnShelf = lastCancellation?.isCounted === true && lastCancellation.shelfCounts === shelfCounts;
   return { outQty, backQty, isBackOnShelf };
 }

@@ -24,6 +24,9 @@ export class LocationWorld {
   private readonly requests = new RequestKeys('1');
   private readonly ports: LocationPorts = this.portsOfWorld();
   readonly unitsElsewhere = this.ports.elsewhere;
+  readonly stored = this.rows.stored;
+  readonly unitsAt = this.rows.setUnits.bind(this.rows);
+  readonly changeLocation = this.rows.changeLocation.bind(this.rows);
   isSending = false;
   readonly admin = new LocationAdminService(this.ports, () => NOW);
   readonly book = new LocationBook(this.ports);

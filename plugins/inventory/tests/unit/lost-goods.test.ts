@@ -17,7 +17,7 @@ const out = (outQty: number, change: Partial<GoodsOut> = {}) => ({
 });
 const back = (change: Partial<GoodsBack>): GoodsBack => ({
   ...{ returnId: '80', variantId: '42', restockedQty: 0, damagedQty: 0, missingQty: 0, missingSince: null },
-  ...{ writtenOffQty: 0, shelfMoved: 0, damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 },
+  ...{ writtenOffQty: 0, shelfMoved: 0, shelfPlaces: [], damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 },
   ...change,
 });
 const figures = (journalledLost: number, journalledLostFromShelf = 0, lostEndId: string | null = '600') => ({

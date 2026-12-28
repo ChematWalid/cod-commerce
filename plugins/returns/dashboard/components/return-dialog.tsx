@@ -11,6 +11,7 @@ import { bodyOf, numberOf } from '../model/split';
 import { useReturn } from '../queries';
 import { CancelReturn } from './cancel-return';
 import { LoadError, LoadingRows } from './list-states';
+import { LocationField } from './location-field';
 import { EMPTY_DRAFT, type ProcessDraft, ProcessFields } from './process-fields';
 import { ReadOnlyReturn } from './read-only';
 
@@ -49,7 +50,21 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   return (
     <>
       {isOpen && actions.canProcess ? (
-        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} />
+        <ProcessFields
+          kind={row.kind}
+          products={row.items}
+          draft={draft}
+          onChange={onDraft}
+          locations={
+            <LocationField
+              scope={actions.scope}
+              value={draft.locationId}
+              onChoose={(locationId) => {
+                onDraft({ ...draft, locationId });
+              }}
+            />
+          }
+        />
       ) : (
         <ReadOnlyReturn row={row} />
       )}
@@ -99,7 +114,7 @@ export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row
     label: i18n._('returns.process-return'),
     pending: process.pending,
     onSubmit: () => {
-      process.submit(bodyOf(row.items, draft.arrivals, draft.notes));
+      process.submit(bodyOf(row.items, draft.arrivals, draft));
     },
   };
   return (
