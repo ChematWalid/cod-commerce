@@ -6,6 +6,7 @@ export interface SettledUnits {
   readonly outcome: SettlementOutcome;
   readonly quantity: number;
   readonly isCounted: boolean;
+  readonly journalledLost: number;
   readonly locationId: string | null;
   readonly shelfCounts: number;
   readonly damagedCounts: number;

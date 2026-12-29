@@ -1,14 +1,14 @@
 import type { SettlementOutcome } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { SettledUnits } from '../../domain/ports/return-stock.port';
-import { movementsOfReversal } from '../../domain/return-reversal';
+import { lossUndoneBy, movementsOfReversal } from '../../domain/return-reversal';
 import { countsAt, wholeCounts } from '../fakes/bucket-counts';
 
 const told = ({ movements }: ReturnType<typeof movementsOfReversal>) =>
   movements.map(({ reason, bucket, direction, quantity }) => [reason, bucket, direction, quantity]);
 const moved = (shelfMoved: number, damagedMoved: number, missingQty = 0) => ({
   ...{ shelfMoved, shelfPlaces: [], damagedMoved, missingQty, shelfCounts: 4, damagedCounts: 7 },
-  ...{ writtenOffQty: 0, settled: [] },
+  settled: [],
 });
 const now = (damagedQty: number, { shelf = 4, damaged = 7, mended = 0 } = {}) => ({
   ...{ damagedQty, mendedAt: mended === 0 ? [] : [{ locationId: '5', units: mended }] },
@@ -179,7 +179,7 @@ describe('undoing what a return moved', () => {
 
 describe('undoing what was settled since the return', () => {
   const settledAs = (outcome: SettlementOutcome, change: Partial<SettledUnits> = {}): SettledUnits => ({
-    ...{ outcome, quantity: 1, isCounted: true, shelfCounts: 4, damagedCounts: 7 },
+    ...{ outcome, quantity: 1, isCounted: true, journalledLost: 0, shelfCounts: 4, damagedCounts: 7 },
     locationId: outcome === 'restock' ? 'depot' : null,
     ...change,
   });
@@ -241,13 +241,14 @@ describe('undoing what was settled since the return', () => {
     expect(kinds(movementsOfReversal(settled, now(0, { mended: 1 })))).toEqual([['shelf', 'out', 1]]);
   });
 
-  it('gives units written off back to the carrier, apart from those still missing', () => {
-    const settled = { ...moved(0, 0, 2), writtenOffQty: 1, settled: [settledAs('written-off')] };
+  it('journals back the losses the settlements left in the journal, and no others', () => {
+    const lost = (journalledLost: number) => settledAs('written-off', { journalledLost });
 
-    expect(kinds(movementsOfReversal(settled, now(0)))).toEqual([
-      ['carrier', 'none', 2],
-      ['carrier', 'in', 1],
+    expect(lossUndoneBy({ settled: [lost(2), settledAs('restock', { journalledLost: -1 })] })).toEqual([
+      { reason: 'return_reversed', bucket: 'carrier', direction: 'in', quantity: 1 },
     ]);
+    expect(lossUndoneBy({ settled: [lost(1), settledAs('restock', { journalledLost: -1 })] })).toEqual([]);
+    expect(lossUndoneBy({ settled: [lost(0)] })).toEqual([]);
   });
 
   it('moves nothing for units settled while nobody counted the product', () => {

@@ -14,7 +14,7 @@ export class MissingWorld {
   readonly calls: string[] = [];
   goods: MissingGoods | null = {
     ...{ id: '300', storeId: '5', returnId: '80', codOrderId: '900', variantId: '42', parcelId: '71' },
-    ...{ restockedQty: 1, damagedQty: 0, missingQty: 2, writtenOffQty: 0 },
+    ...{ restockedQty: 1, damagedQty: 0, missingQty: 2, writtenOffQty: 0, journalledLost: 0 },
   };
   place: GoodsPlace = 'back';
   isCounted = true;

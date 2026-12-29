@@ -23,6 +23,11 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   transfer: 'inventory.reason-transfer',
 };
 
+export const reasonLabelIdOf = ({ reason, direction }: Pick<StockEntryView, 'reason' | 'direction'>): string =>
+  reason === 'missing_written_off' && direction === 'in'
+    ? 'inventory.reason-write-off-undone'
+    : REASON_LABEL_IDS[reason];
+
 export const STATUS_LABEL_IDS: Readonly<Record<StockStatus, string>> = {
   low: 'inventory.status-low',
   out: 'inventory.status-out',

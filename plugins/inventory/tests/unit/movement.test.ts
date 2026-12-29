@@ -58,7 +58,7 @@ describe('what a stock movement may touch', () => {
     ['parcel_lost_reversed', ['shelf in', 'shelf none', 'carrier in']],
     ['missing_found', ['shelf in']],
     ['missing_damaged', ['damaged in']],
-    ['missing_written_off', ['carrier out']],
+    ['missing_written_off', ['carrier in', 'carrier out']],
     ['transfer', ['shelf in', 'shelf out']],
   ])('%s: %j', (reason, expected) => {
     expect(allowedFor(reason)).toEqual(expected);

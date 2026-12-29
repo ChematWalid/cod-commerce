@@ -1,6 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
 import { IsNull } from 'typeorm';
+import { journalledLossOf } from '../domain/missing-units';
 import type { MissingGoods, MissingGoodsBook, MissingSettlement } from '../domain/ports/missing-units.port';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import { GoodsBackEntity } from './goods-back.entity';
@@ -24,8 +25,9 @@ export class MissingGoodsRepository implements MissingGoodsBook {
     if (row?.returnRecord === undefined) return null;
     const { returnId, codOrderId, variantId, restockedQty, damagedQty, missingQty, writtenOffQty } = row;
     const { parcelId } = row.returnRecord;
+    const settled = await this.settlements.find(scope, { where: { storeId, returnId, variantId } });
     return {
-      ...{ id, storeId, returnId, codOrderId, variantId, parcelId },
+      ...{ id, storeId, returnId, codOrderId, variantId, parcelId, journalledLost: journalledLossOf(settled) },
       ...{ restockedQty, damagedQty, missingQty, writtenOffQty },
     };
   }

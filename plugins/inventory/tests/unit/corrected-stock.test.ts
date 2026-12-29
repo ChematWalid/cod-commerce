@@ -104,6 +104,14 @@ describe('what a corrected parcel end leaves as it was counted', () => {
     expect(await correcting(counts, { isCounted: false }).undoing(scope, '5', ['80'])).toEqual([]);
   });
 
+  it.each([true, false])('names the units written off now, whether they are counted (%s) or not', async (isCounted) => {
+    const back = [{ ...returned, writtenOffQty: 2 }];
+    const [found] = await correcting(wholeCounts(0, 0), { back, isCounted }).undoing(scope, '5', ['80']);
+
+    expect(found?.moves.at(-1)).toEqual({ name: 'Kaftan', move: 'no-longer-written-off', quantity: 2 });
+    expect(found?.moves).toHaveLength(isCounted ? 4 : 1);
+  });
+
   it('tells afterwards what the journal noted', async () => {
     const service = correcting(wholeCounts(0, 0));
 

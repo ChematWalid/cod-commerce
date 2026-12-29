@@ -800,6 +800,10 @@ msgid "inventory.reason-missing-written-off"
 msgstr "شطب وحدات ناقصة"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-write-off-undone"
+msgstr "إلغاء شطب وحدات ناقصة"
+
+#. js-lingui-explicit-id
 msgid "inventory.error-generic"
 msgstr "حدث خطأ. أعد المحاولة بعد لحظات."
 

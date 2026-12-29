@@ -46,7 +46,7 @@ describe('the goods places migrations', () => {
       return table === undefined ? [] : [{ table, sql: `CONSTRAINT "${String(name)}" CHECK (${expression})` }];
     });
 
-    expect(checks).toHaveLength(15);
+    expect(checks).toHaveLength(16);
     for (const { table, sql } of checks) {
       expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}"`))).toContain(sql);
     }

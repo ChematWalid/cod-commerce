@@ -800,6 +800,10 @@ msgid "inventory.reason-missing-written-off"
 msgstr "Missing units written off"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-write-off-undone"
+msgstr "Write-off undone"
+
+#. js-lingui-explicit-id
 msgid "inventory.error-generic"
 msgstr "Something went wrong. Try again in a moment."
 

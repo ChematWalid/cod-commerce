@@ -2,20 +2,14 @@ import type { SettlementOutcome } from '@cod/shared';
 import { negated, netPerPlace, rowsOf, type UnitsAtPlace, type UnitsFor, unitsIn } from './locations/placed-units';
 import { isCountedAfter } from './locations/shelf-counts';
 import { atMost } from './locations/shelf-parts';
+import { journalledLossOf } from './missing-units';
 import { leftAlone, type Movement } from './movement-types';
 import type { BucketCounts, DamagedGoods } from './ports/movement-recorder.port';
 import type { GoodsBack, SettledUnits } from './ports/return-stock.port';
 
 export type ReturnMoves = Pick<
   GoodsBack,
-  | 'shelfMoved'
-  | 'shelfPlaces'
-  | 'damagedMoved'
-  | 'missingQty'
-  | 'writtenOffQty'
-  | 'shelfCounts'
-  | 'damagedCounts'
-  | 'settled'
+  'shelfMoved' | 'shelfPlaces' | 'damagedMoved' | 'missingQty' | 'shelfCounts' | 'damagedCounts' | 'settled'
 >;
 
 export interface StockNow extends DamagedGoods {
@@ -95,6 +89,11 @@ function damagedReversalOf(moved: ReturnMoves, { damagedQty, counts }: StockNow)
   return { taken, mended: units - taken, isAnyCounted: notCounted.length < broken.length };
 }
 
+export function lossUndoneBy({ settled }: Pick<GoodsBack, 'settled'>): readonly Movement[] {
+  const quantity = journalledLossOf(settled);
+  return quantity > 0 ? [{ reason: REASON, bucket: 'carrier', direction: 'in', quantity }] : [];
+}
+
 export function movementsOfReversal(moved: ReturnMoves, now: StockNow): Reversal {
   const { damagedQty, mendedAt, counts } = now;
   const damaged = damagedReversalOf(moved, now);
@@ -109,7 +108,6 @@ export function movementsOfReversal(moved: ReturnMoves, now: StockNow): Reversal
   const elsewhere: readonly Movement[] = [
     { reason: REASON, bucket: 'damaged', direction: 'out', quantity: damaged.taken },
     { reason: REASON, bucket: 'carrier', direction: 'none', quantity: moved.missingQty },
-    { reason: REASON, bucket: 'carrier', direction: 'in', quantity: moved.writtenOffQty },
   ];
   const movements = [
     ...onShelf.filter(isMoved),

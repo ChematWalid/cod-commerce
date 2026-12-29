@@ -1,6 +1,6 @@
 import type { MissingKind, SettlementOutcome } from '@cod/shared';
 import type { Movement } from './movement-types';
-import type { GoodsBack } from './ports/return-stock.port';
+import type { GoodsBack, SettledUnits } from './ports/return-stock.port';
 
 export type UnitsBack = Pick<GoodsBack, 'restockedQty' | 'damagedQty' | 'missingQty' | 'writtenOffQty'>;
 
@@ -38,7 +38,23 @@ export function unitsAfter(
   return { ...taken, [SETTLED[outcome]]: taken[SETTLED[outcome]] + quantity };
 }
 
-export const movementOfSettlement = ({ outcome, quantity }: UnitsToSettle): Movement => ({
-  ...MOVEMENTS[outcome],
+export const journalledLossOf = (settled: readonly Pick<SettledUnits, 'journalledLost'>[]): number =>
+  settled.reduce((sum, { journalledLost }) => sum + journalledLost, 0);
+
+export function lossChangeOf(
+  { from, outcome, quantity }: UnitsToSettle,
+  { journalledLost, isCounted }: Pick<SettledUnits, 'journalledLost' | 'isCounted'>,
+): number {
+  if (outcome === 'written-off') return isCounted ? quantity : 0;
+  return from === 'written-off' ? 0 - Math.min(quantity, journalledLost) : 0;
+}
+
+export function movementsOfSettlement({
+  outcome,
   quantity,
-});
+  journalledLost,
+  isCounted,
+}: Omit<SettledUnits, 'locationId' | 'shelfCounts' | 'damagedCounts'>): readonly Movement[] {
+  const lossBack: Movement = { ...MOVEMENTS['written-off'], direction: 'in', quantity: -journalledLost };
+  return [...(journalledLost < 0 ? [lossBack] : []), ...(isCounted ? [{ ...MOVEMENTS[outcome], quantity }] : [])];
+}

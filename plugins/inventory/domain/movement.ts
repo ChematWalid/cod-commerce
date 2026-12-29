@@ -22,7 +22,7 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   parcel_lost_reversed: { shelf: ['in', 'none'], carrier: ['in'] },
   missing_found: { shelf: ['in'] },
   missing_damaged: { damaged: ['in'] },
-  missing_written_off: { carrier: ['out'] },
+  missing_written_off: { carrier: ['in', 'out'] },
   transfer: { shelf: ['in', 'out'] },
 };
 

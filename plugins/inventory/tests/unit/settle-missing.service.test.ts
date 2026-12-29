@@ -50,6 +50,7 @@ describe('settling missing units', () => {
     expect(world.settlements).toEqual([
       {
         ...{ id: '61', from: 'missing', outcome, quantity: 1, isCounted: true, locationId: at ?? null },
+        journalledLost: outcome === 'written-off' ? 1 : 0,
         ...{ shelfCounts: 3, damagedCounts: 1, note: 'In the van', actorId: 1, settledAt: AT },
       },
     ]);
@@ -69,6 +70,93 @@ describe('settling missing units', () => {
       },
     ]);
     expect(world.calls).toEqual(['order', 'parcel', 'stock 42', 'settle back']);
+  });
+
+  const lossesOf = ({ journal }: MissingWorld): number =>
+    journal
+      .filter(({ reason }) => reason === 'missing_written_off')
+      .reduce((sum, { direction, quantity }) => sum + (direction === 'out' ? quantity : -quantity), 0);
+  const writtenOff = { outcome: 'written-off' } as const;
+  const found = (seen: number, quantity = 1) => ({ from: 'written-off', seen, quantity }) as const;
+
+  it.each([
+    [
+      'found whole',
+      [
+        [true, { ...writtenOff, quantity: 2 }],
+        [true, found(2, 2)],
+      ],
+      [2, 0],
+    ],
+    [
+      'found in parts',
+      [
+        [true, { ...writtenOff, quantity: 2 }],
+        [true, found(2)],
+        [true, found(1)],
+      ],
+      [2, 1, 0],
+    ],
+    [
+      'found while nobody counts',
+      [
+        [true, { ...writtenOff, quantity: 2 }],
+        [false, found(2)],
+      ],
+      [2, 1],
+    ],
+    [
+      'written off uncounted, found counted',
+      [
+        [false, { ...writtenOff, quantity: 2 }],
+        [true, found(2)],
+      ],
+      [0, 0],
+    ],
+    [
+      'written off twice, once uncounted',
+      [
+        [true, writtenOff],
+        [false, { ...writtenOff, seen: 1 }],
+        [true, found(2)],
+        [true, found(1)],
+      ],
+      [1, 1, 0, 0],
+    ],
+    [
+      'written off again after it was found damaged',
+      [
+        [true, writtenOff],
+        [true, { ...found(1), outcome: 'damaged' }],
+        [true, { ...writtenOff, seen: 1 }],
+      ],
+      [1, 0, 1],
+    ],
+  ] as const)('leaves as lost in the journal what is still written off of it: %s', async (_case, steps, losses) => {
+    const world = new MissingWorld();
+    const after: number[] = [];
+
+    for (const [isCounted, change] of steps) {
+      world.isCounted = isCounted;
+      await world.settle(change);
+      after.push(lossesOf(world));
+    }
+
+    expect(after).toEqual(losses);
+    expect(world.goods?.journalledLost).toBe(losses.at(-1));
+  });
+
+  it('journals the loss back beside the units found, at the same price', async () => {
+    const world = new MissingWorld();
+    await world.settle(writtenOff);
+
+    await world.settle(found(1));
+
+    expect(world.journal.slice(1)).toMatchObject([
+      { reason: 'missing_written_off', bucket: 'carrier', direction: 'in', quantity: 1, unitCost: 900 },
+      { reason: 'missing_found', bucket: 'shelf', direction: 'in', quantity: 1, unitCost: 900 },
+    ]);
+    expect(world.journal[1]?.links.locationId).toBeUndefined();
   });
 
   it('changes nothing when the same request comes again, and answers what is open', async () => {

@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, REASON_LABEL_IDS, signOf } from '../model/entry-view';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
@@ -77,7 +77,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <div className="grid justify-items-start gap-1">
-      <span>{i18n._(REASON_LABEL_IDS[entry.reason])}</span>
+      <span>{i18n._(reasonLabelIdOf(entry))}</span>
       {entry.isAlreadyPaid === true && (
         <span className="text-muted-foreground text-sm">{i18n._('inventory.already-paid')}</span>
       )}

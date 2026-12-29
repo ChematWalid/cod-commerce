@@ -12,6 +12,10 @@ import { InventoryLocationEntity } from './locations/inventory-location.entity';
 @Check('CHK_missing_settlement_moves_on', '"from" <> "outcome"')
 @Check('CHK_missing_settlement_quantity', '"quantity" > 0')
 @Check('CHK_missing_settlement_place', `("locationId" IS NOT NULL) = ("isCounted" AND "outcome" = 'restock')`)
+@Check(
+  'CHK_missing_settlement_loss',
+  `CASE WHEN "outcome" = 'written-off' THEN "journalledLost" = CASE WHEN "isCounted" THEN "quantity" ELSE 0 END WHEN "from" = 'written-off' THEN "journalledLost" BETWEEN -"quantity" AND 0 ELSE "journalledLost" = 0 END`,
+)
 @Index('missing_settlement_goods', ['businessId', 'storeId', 'returnId', 'variantId'])
 @Index('missing_settlement_location', ['businessId', 'storeId', 'locationId'])
 export class MissingSettlementEntity extends TenantEntity {
@@ -35,6 +39,9 @@ export class MissingSettlementEntity extends TenantEntity {
 
   @Column({ type: 'boolean' })
   isCounted!: boolean;
+
+  @Column({ type: 'integer' })
+  journalledLost!: number;
 
   @Column({ type: 'bigint', nullable: true })
   locationId!: string | null;

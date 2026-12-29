@@ -1,7 +1,7 @@
 import { ACTIVITY_ACTIONS, inOrderLockOrder, type SettleMissingBody, type TenantScope } from '@cod/shared';
 import { MissingParcelLostError, MissingUnitsChangedError, MissingUnitsNotFoundError } from '../domain/errors';
 import { movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
-import { movementOfSettlement, openUnitsOf, unitsAfter } from '../domain/missing-units';
+import { lossChangeOf, movementsOfSettlement, openUnitsOf, unitsAfter } from '../domain/missing-units';
 import type {
   MissingEvents,
   MissingGoods,
@@ -45,6 +45,12 @@ interface LockedMissing {
 interface Settled extends LockedMissing {
   readonly settlementId: string;
   readonly body: SettleMissingBody;
+}
+
+interface SettledStock {
+  readonly settlement: MissingSettlement;
+  readonly parts: readonly ShelfPart[];
+  readonly unitCost: number | null;
 }
 
 export class SettleMissingService {
@@ -94,9 +100,10 @@ export class SettleMissingService {
     const parts = await this.partsOf(caller, body, goods.parcelId ?? sent?.parcelId ?? null);
     const at = { counts, locationId: parts[0]?.locationId ?? null };
     const settlement = { ...settlementOf(settled, at), actorId, settledAt: this.ports.now() };
-    const after = { ...goods, ...unitsAfter(goods, body) };
+    const journalledLost = goods.journalledLost + settlement.journalledLost;
+    const after = { ...goods, ...unitsAfter(goods, body), journalledLost };
     await this.ports.missing.settle(caller, after, settlement);
-    if (counts !== null) await this.moveStock(caller, settled, { parts, unitCost: sent?.unitCost ?? null });
+    await this.moveStock(caller, settled, { settlement, parts, unitCost: sent?.unitCost ?? null });
     await this.ports.events.settled(scope, goods, settlement);
     await this.tell(caller, settled);
     await this.ports.settlement.settle(scope, goods, place);
@@ -117,11 +124,14 @@ export class SettleMissingService {
 
   private async moveStock(
     { scope, actorId }: StockCaller,
-    { goods: { codOrderId, parcelId, returnId }, item, body }: Settled,
-    { parts, unitCost }: { readonly parts: readonly ShelfPart[]; readonly unitCost: number | null },
+    { goods: { codOrderId, parcelId, returnId }, item }: Settled,
+    { settlement, parts, unitCost }: SettledStock,
   ): Promise<void> {
-    const { note = null } = body;
-    for (const { movement, at } of movementsAt(movementOfSettlement(body), parts)) {
+    const { note } = settlement;
+    const moved = movementsOfSettlement(settlement).flatMap((movement) =>
+      movementsAt(movement, movement.bucket === 'shelf' ? parts : []),
+    );
+    for (const { movement, at } of moved) {
       const links = { codOrderId, parcelId, returnId, ...at };
       await this.ports.movements.record(scope, { ...movement, item, unitCost, note, links, actorId });
     }
@@ -141,11 +151,13 @@ export class SettleMissingService {
 }
 
 function settlementOf(
-  { settlementId: id, body }: Settled,
+  { settlementId: id, goods: { journalledLost: lostSoFar }, body }: Settled,
   { counts, locationId }: { readonly counts: BucketCounts | null; readonly locationId: string | null },
 ): Omit<MissingSettlement, 'actorId' | 'settledAt'> {
   const { from, outcome, quantity, note = null } = body;
-  const settled = { id, from, outcome, quantity, note };
-  if (counts === null) return { ...settled, isCounted: false, locationId: null, shelfCounts: 0, damagedCounts: 0 };
-  return { ...settled, isCounted: true, locationId, shelfCounts: counts.shelf, damagedCounts: counts.damaged };
+  const isCounted = counts !== null;
+  const journalledLost = lossChangeOf(body, { journalledLost: lostSoFar, isCounted });
+  const settled = { id, from, outcome, quantity, note, isCounted, journalledLost };
+  if (counts === null) return { ...settled, locationId: null, shelfCounts: 0, damagedCounts: 0 };
+  return { ...settled, locationId, shelfCounts: counts.shelf, damagedCounts: counts.damaged };
 }

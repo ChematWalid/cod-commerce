@@ -9,6 +9,7 @@ export interface MissingGoods extends StockedOrder, UnitsBack {
   readonly returnId: string;
   readonly variantId: string;
   readonly parcelId: string | null;
+  readonly journalledLost: number;
 }
 
 export interface MissingSettlement extends UnitsToSettle, SettledUnits {

@@ -154,7 +154,12 @@ describe('stock undoing a return that never happened', () => {
 
   it('takes units found since the return off the shelf they were put on, and those written off are no longer', async () => {
     const found = { outcome: 'restock', quantity: 1, isCounted: true, locationId: '101' } as const;
-    const settled = [{ ...found, shelfCounts: 1, damagedCounts: 0 }];
+    const lost = { ...found, outcome: 'written-off', locationId: null } as const;
+    const counts = { shelfCounts: 1, damagedCounts: 0 };
+    const settled = [
+      { ...found, ...counts, journalledLost: 0 },
+      { ...lost, ...counts, journalledLost: 1 },
+    ];
     const moved = { restockedQty: 3, missingQty: 0, writtenOffQty: 1, settled };
     const world = reversalWorld({ shelfCounts: 1, moved });
     world.locationWorld.locations.set('101', { ...MAIN_LOCATION, id: '101', holdsRest: false, isDefault: false });
@@ -179,6 +184,16 @@ describe('stock undoing a return that never happened', () => {
     await undo('80');
 
     expect([journal, rowsNow().length]).toEqual([[], 1]);
+  });
+
+  it('journals back the loss of units written off while it was counted', async () => {
+    const lost = { outcome: 'written-off', quantity: 2, isCounted: true, journalledLost: 2, locationId: null } as const;
+    const settled = [{ ...lost, shelfCounts: 0, damagedCounts: 0 }];
+    const { undo, journal } = reversalWorld({ isCounted: false, moved: { writtenOffQty: 2, settled } });
+
+    await undo('80');
+
+    expect(journal).toMatchObject([{ reason: 'return_reversed', bucket: 'carrier', direction: 'in', quantity: 2 }]);
   });
 
   describe('at the locations it used', () => {
