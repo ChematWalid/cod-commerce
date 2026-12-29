@@ -1,4 +1,4 @@
-import { type CartLineFacts, withContentsOf } from '@cod/shared';
+import { type CartLineFacts, unitsTakenBy, type VariantQuantity, withContentsOf } from '@cod/shared';
 import type { TokenAddonLine, TokenCartLine, TokenLine, VerifiedQuoteToken } from './intake';
 import type { GoodsLine } from './order-goods';
 
@@ -26,3 +26,5 @@ export function placedLinesOf(
 }
 
 export const goodsLinesOf = ({ cart, addons }: PlacedLines): readonly GoodsLine[] => [...cart, ...addons];
+
+export const orderedUnitsOf = (lines: PlacedLines): readonly VariantQuantity[] => unitsTakenBy(goodsLinesOf(lines));

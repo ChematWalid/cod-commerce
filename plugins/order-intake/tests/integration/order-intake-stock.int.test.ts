@@ -1,4 +1,5 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { type CartLineFacts, type PublicOrderDraftInput, toBusinessId, toStoreId } from '@cod/shared';
+import { makePack } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { asOperationContext, DashboardOrderPlacer, HoldReview } from '../../index';
@@ -10,10 +11,12 @@ import {
   aQuotedDraft,
   codOrdersWhere,
   intakeSuite,
+  publicQuoteOf,
   quoteOf,
   submit,
 } from './order-intake-http-kit';
-import { aTrackedVariant, aVariant, stopOrdersOf, storeContext } from './order-mechanics-kit';
+import { aTrackedVariant, aVariant, sqlOf, stopOrdersOf, storeContext } from './order-mechanics-kit';
+import { packLines } from './packs-kit';
 
 const suite = intakeSuite(947, 'test-order-intake-stock');
 const LIST_PRICE = 2_400;
@@ -28,6 +31,26 @@ async function aStoppedCounted(name: string, stockOnHand: number): Promise<strin
   const variantId = await aTrackedVariant(suite.app, shop().store, name, { listPrice: LIST_PRICE, stockOnHand });
   await stopOrdersOf(suite.app, shop(), variantId);
   return variantId;
+}
+
+async function placedByStaff(line: CartLineFacts) {
+  const { orderClient } = aDraftOf({ variantId: line.variantId });
+  return suite.app.get(DashboardOrderPlacer).place(
+    await storeContext(suite.app, shop().store, 'admin'),
+    { businessId: shop().business.businessId, storeId: shop().store.id },
+    {
+      client: {
+        name: orderClient.name,
+        phone: '+213555777002',
+        wilayaCode: orderClient.provinceCode,
+        communeOns: orderClient.townOns,
+        address: null,
+        deliveryType: 'home',
+        note: null,
+      },
+      lines: [line],
+    },
+  );
 }
 
 describe("an order for what can't be ordered any more", () => {
@@ -69,23 +92,7 @@ describe("an order for what can't be ordered any more", () => {
     await stopOrdersOf(suite.app, shop(), variantId, true);
 
     const refused = await send(draft);
-    const { orderClient } = aDraftOf({ variantId });
-    const byStaff = await suite.app.get(DashboardOrderPlacer).place(
-      await storeContext(suite.app, shop().store, 'admin'),
-      { businessId: shop().business.businessId, storeId: shop().store.id },
-      {
-        client: {
-          name: orderClient.name,
-          phone: '+213555777002',
-          wilayaCode: orderClient.provinceCode,
-          communeOns: orderClient.townOns,
-          address: null,
-          deliveryType: 'home',
-          note: null,
-        },
-        lines: [{ variantId, quantity: 1, contents: null }],
-      },
-    );
+    const byStaff = await placedByStaff({ variantId, quantity: 1, contents: null });
 
     expect(refused.status).toBe(409);
     expect(quoteOf(refused).lineProblems).toEqual([{ variantId, reason: 'sold-out' }]);
@@ -109,5 +116,86 @@ describe("an order for what can't be ordered any more", () => {
 
     expect(held.track).toBeNull();
     expect(released.kind).toBe('released');
+  });
+});
+
+describe("an order for a pack that holds what can't be ordered any more", () => {
+  const placedOf = (draft: PublicOrderDraftInput) =>
+    codOrdersWhere(suite.app, '"quoteHash"', quoteHashOf(draft.quoteToken));
+
+  const packOf = async (name: string, ...variantIds: readonly string[]): Promise<string> => {
+    const pack = await aVariant(suite.app, shop().store, `${name} pack`, LIST_PRICE);
+    await makePack(sqlOf(suite.app), { ...shop(), packVariantId: pack }, [{ variantIds, quantity: 1 }]);
+    return pack;
+  };
+
+  const quotedLines = async (orderItems: PublicOrderDraftInput['orderItems']): Promise<PublicOrderDraftInput> => {
+    const draft = aDraftOf({ variantId: '1', extra: { orderItems } });
+    const { quoteToken } = await publicQuoteOf(suite.app, shop().business, shop().store, draft);
+    if (quoteToken === null) throw new Error('the pack got no token');
+    return { ...draft, quoteToken };
+  };
+
+  it.each([
+    ['chosen', false, 'pack-changed'],
+    ['pinned', true, 'sold-out'],
+  ])(
+    'refuses an uncounted dress stopped by hand, %s in it, and staff still order it',
+    async (how, isPinned, reason) => {
+      const red = await aVariant(suite.app, shop().store, `Dress ${how} red`, LIST_PRICE);
+      const blue = await aVariant(suite.app, shop().store, `Dress ${how} blue`, LIST_PRICE);
+      const pack = await packOf(`Dress ${how}`, ...(isPinned ? [red] : [red, blue]));
+      const draft = await quotedLines(packLines(pack, red));
+      await stopOrdersOf(suite.app, shop(), red, true);
+
+      const refused = await send(draft);
+      const byStaff = await placedByStaff({
+        variantId: pack,
+        quantity: 1,
+        contents: [{ variantId: red, quantity: 1 }],
+      });
+
+      expect(refused.status).toBe(409);
+      expect(quoteOf(refused).lineProblems).toEqual([{ variantId: pack, reason, line: 0 }]);
+      expect(JSON.stringify(refused.body)).not.toContain(`"${red}"`);
+      expect(await placedOf(draft)).toBe(0);
+      expect(byStaff.orderNumber).toMatch(/^#\d+$/);
+    },
+  );
+
+  it('refuses the colour that is out since the quote and places the other one', async () => {
+    const red = await aStoppedCounted('Colour out red', 1);
+    const blue = await aTrackedVariant(suite.app, shop().store, 'Colour out blue', {
+      listPrice: LIST_PRICE,
+      stockOnHand: 3,
+    });
+    const pack = await packOf('Colour out', red, blue);
+    const [late, other] = [await quotedLines(packLines(pack, red)), await quotedLines(packLines(pack, blue))];
+    const first = await quotedDraft(red, 1, OTHER_PHONE);
+
+    const taken = await send(first.draft);
+    const refused = await send(late);
+    const placed = await send(other);
+
+    expect([taken.status, refused.status, placed.status]).toEqual([201, 409, 201]);
+    expect(quoteOf(refused).lineProblems).toEqual([{ variantId: pack, reason: 'pack-changed', line: 0 }]);
+    expect(await placedOf(late)).toBe(0);
+  });
+
+  it('refuses one alone and one in a pack when a single unit is left', async () => {
+    const red = await aStoppedCounted('Last dress red', 2);
+    const pack = await packOf('Last dress', red);
+    const late = await quotedLines([{ variantId: red, quantity: 1 }, ...packLines(pack, red)]);
+    const first = await quotedDraft(red, 1, OTHER_PHONE);
+
+    const taken = await send(first.draft);
+    const refused = await send(late);
+
+    expect([taken.status, refused.status]).toEqual([201, 409]);
+    expect(quoteOf(refused).lineProblems).toEqual([
+      { variantId: red, reason: 'too-few-left' },
+      { variantId: pack, reason: 'too-few-left', line: 1 },
+    ]);
+    expect(await placedOf(late)).toBe(0);
   });
 });

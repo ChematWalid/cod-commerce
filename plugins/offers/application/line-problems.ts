@@ -1,5 +1,6 @@
-import { cartLineOf, type LineProblem, type QuoteRequest } from '@cod/shared';
-import { type AcceptedContents, packProblemsOf } from '../domain/pack-contents';
+import { cartLineOf, type LineProblem, type QuoteRequest, unitsTakenBy } from '@cod/shared';
+import { type AcceptedContents, packProblemsOf, type SentLine } from '../domain/pack-contents';
+import { packStockProblemsOf } from '../domain/pack-stock';
 import type { LineStockPort } from '../domain/ports/line-stock.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { LoadedCart } from '../domain/ports/pricing-snapshot-source.port';
@@ -27,18 +28,31 @@ export function refusedLinesOf(
 }
 
 export interface ProblemCheck {
+  readonly lines: QuoteRequest['lines'];
   readonly stock: LineStockPort;
   readonly orderedBy: 'buyer' | 'staff';
 }
 
+const isNamedIn = (problems: readonly LineProblem[], sent: SentLine): boolean =>
+  problems.some(({ variantId, line }) => variantId === sent.variantId && (line ?? sent.line) === sent.line);
+
 export async function lineProblemsOf(
   ctx: OperationContext,
   scope: StoreScope,
-  { priced, refusedLines }: EvaluatedCart,
-  { stock, orderedBy }: ProblemCheck,
+  { priced, refusedLines, packs }: EvaluatedCart,
+  { lines, stock, orderedBy }: ProblemCheck,
 ): Promise<LineProblem[]> {
-  const outOfStock = orderedBy === 'buyer' ? await stock.problemsOf(ctx, scope, priced.lines) : [];
-  return [...refusedLines, ...outOfStock];
+  if (orderedBy === 'staff') return [...refusedLines];
+  const priceable = new Set(priced.lines.map(({ variantId }) => variantId));
+  const cart = lines
+    .map((sent, line): SentLine => ({ ...cartLineOf(sent), line }))
+    .filter(({ variantId }) => priceable.has(variantId))
+    .map((sent) => (isNamedIn(refusedLines, sent) ? { ...sent, contents: null } : sent));
+  const addons = priced.tokenAddons.map(({ variantId, qty }) => ({ variantId, quantity: qty }));
+  const stockProblems = await stock.problemsOf(ctx, scope, unitsTakenBy([...cart, ...addons]));
+  const ofLines = stockProblems.filter(({ variantId }) => priceable.has(variantId));
+  const others = cart.filter((sent) => !isNamedIn(ofLines, sent));
+  return [...refusedLines, ...ofLines, ...packStockProblemsOf(others, packs, stockProblems)];
 }
 
 export function eachProblemOnce(problems: readonly LineProblem[]): LineProblem[] {

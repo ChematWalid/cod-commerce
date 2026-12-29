@@ -1,6 +1,6 @@
 import type { PackedUnits, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
+import { PUBLIC_QUOTE_OPTIONS, STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { scopeA } from '../support/offer-records';
 import { aRequest, setUpPricing } from '../support/pricing-service';
 
@@ -36,6 +36,20 @@ describe('PricingService: which priced pack lines it tells', () => {
     await service.quoteForScope(ctx, scopeA, mixed, options);
 
     expect(packLinesTold).toEqual(told);
+  });
+
+  it.each([
+    ['pack_changed', true],
+    ['sold_out', false],
+  ] as const)('a buyer refused for a packed product once, as %s', async (outcome, isOpen) => {
+    const { service, ctx, packs, stockProblems, packLinesTold } = setUpPacks();
+    const choices = isOpen ? [{ variantId: '31' }, { variantId: '32' }] : [{ variantId: '31' }];
+    packs.packs.set(PACK, [{ productId: '3', quantity: 1, isOpen, choices }]);
+    stockProblems.push({ variantId: '31', reason: 'sold-out' });
+
+    await service.quoteForScope(ctx, scopeA, cartOf(packLine(RED)), { ...PUBLIC_QUOTE_OPTIONS, packLines: 'refused' });
+
+    expect(packLinesTold).toEqual([[scopeA.storeId, PACK, outcome]]);
   });
 
   it('the refused ones of an order as it is changed, never those it has', async () => {

@@ -27,7 +27,7 @@ import type { OrderableProductsPort } from '../domain/ports/orderable-products.p
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import type { RowIdPort } from '../domain/ports/row-ids.port';
 import type { StoreCarrierPort } from '../domain/ports/store-carrier.port';
-import { goodsLinesOf, type PlacedLines, placedLinesOf } from '../domain/placed-lines';
+import { goodsLinesOf, orderedUnitsOf, type PlacedLines, placedLinesOf } from '../domain/placed-lines';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
 import type { OrderGoodsWriter } from './order-goods.writer';
 
@@ -164,12 +164,12 @@ export class IntakeTransaction {
     // A release places under its hold's hash, deleted just above: a claim still there is another release's order.
     if (claim !== null && released !== undefined) throw new HoldAlreadyHandledError();
     if (claim !== null) return { kind: 'claimed', claim };
-    await this.refuseLineProblems(tx.ctx, placement);
-    const carrierAccountId =
-      placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
     const lines = placedLinesOf(placement.token, placement.draft.orderItems.map(cartLineOf), () =>
       this.ports.ids.next(),
     );
+    await this.refuseLineProblems(tx.ctx, placement, lines);
+    const carrierAccountId =
+      placement.carrierAccountId ?? (await this.ports.carriers.defaultOf(tx.ctx, placement.scope));
     const built = await this.buildOrder(tx.ctx, placement, lines);
     const orderNumber = await this.allocateAndNumber(tx.ctx, placement, built.orderId);
     const codOrderId = await this.record(tx.ctx, { ...placement, lines, carrierAccountId }, built, orderNumber);
@@ -204,10 +204,10 @@ export class IntakeTransaction {
     return (await this.ports.holds.delete(tx.ctx, scope, claim.id)) ? null : claim;
   }
 
-  private async refuseLineProblems(ctx: OperationContext, placement: Placement): Promise<void> {
-    const { scope, token, channel, releasesHoldId } = placement;
+  private async refuseLineProblems(ctx: OperationContext, placement: Placement, lines: PlacedLines): Promise<void> {
+    const { scope, channel, releasesHoldId } = placement;
     if (channel !== STOREFRONT_INTAKE_CHANNEL || releasesHoldId !== undefined) return;
-    const [problem] = await this.ports.products.problemsOf(ctx, scope, orderLinesOf(token));
+    const [problem] = await this.ports.products.problemsOf(ctx, scope, orderedUnitsOf(lines));
     if (problem === undefined) return;
     throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${problem.variantId} is ${problem.reason}`);
   }

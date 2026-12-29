@@ -229,6 +229,7 @@ export class PricingService {
     });
     const { priced } = evaluated;
     const problems = await lineProblemsOf(ctx, scope, evaluated, {
+      lines: request.lines,
       stock: this.deps.stock,
       orderedBy: options.orderedBy,
     });

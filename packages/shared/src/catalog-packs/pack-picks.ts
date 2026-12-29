@@ -28,7 +28,7 @@ type Picked = PositionState<PositionFacts>;
 const sumOf = (units: readonly PackedUnits[]): number => units.reduce((sum, { quantity }) => sum + quantity, 0);
 
 /** Whether somebody has to choose: a position with one choice is packed as it is. */
-export const isAsked = ({ choices }: PositionFacts): boolean => choices.length > 1;
+export const isAsked = ({ choices }: { readonly choices: readonly unknown[] }): boolean => choices.length > 1;
 
 export const unitsPicked = ({ units }: Picked, variantId: string): number =>
   units.find((picked) => picked.variantId === variantId)?.quantity ?? 0;
