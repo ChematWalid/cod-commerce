@@ -5,16 +5,15 @@ export interface LiveParcels {
   hasLive(scope: TenantScope, codOrderId: string): Promise<boolean>;
   /** Whether nobody knows yet if the carrier has a parcel of the order. */
   hasInDoubt(scope: TenantScope, codOrderId: string): Promise<boolean>;
-  /** Like {@link hasInDoubt}, or the carrier was found to have it and the order does not follow it yet. */
+  /** Like {@link hasInDoubt}, or the carrier was found to have it and the order can still follow it. */
   hasUnsettled(scope: TenantScope, codOrderId: string): Promise<boolean>;
   /** Whether an unsettled parcel of the order was sent with the units of this fulfilment. */
   mayHaveLeftWith(scope: TenantScope, codOrderId: string, fulfilmentId: string): Promise<boolean>;
 }
 
-/** A member's word, given with a cancel, that parcels of the order in doubt were never sent. */
+/** Settles parcels in doubt that a cancel says were never sent; `settle` answers what to report once committed, or null. */
 export interface NeverSentParcels {
   lock(scope: TenantScope, parcelIds: readonly string[]): Promise<void>;
-  /** Saves it for every parcel and answers what to report once committed; null when one is no longer in doubt. */
   settle(scope: TenantScope, codOrderId: string, parcelIds: readonly string[]): Promise<(() => void) | null>;
 }
 

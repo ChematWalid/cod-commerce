@@ -2,7 +2,12 @@ import { CatalogPlugin } from '@cod/plugin-catalog';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OrderIntakePlugin, OrdersInDoubtRegistry } from '@cod/plugin-order-intake';
-import { LIVE_PARCEL_REGISTRAR, type LiveParcelRegistrar, OrderOpsPlugin } from '@cod/plugin-order-ops';
+import {
+  LIVE_PARCEL_REGISTRAR,
+  type LiveParcelRegistrar,
+  type LiveParcels,
+  OrderOpsPlugin,
+} from '@cod/plugin-order-ops';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -156,9 +161,16 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
     });
     this.adapters.register(PRIVATE_COURIER);
     this.ordersInDoubt.register(ordersInDoubtSql);
-    this.liveParcels.register(this.parcels, {
-      lock: (scope, parcelIds) => this.doubts.lock(scope, parcelIds),
-      settle: (scope, codOrderId, parcelIds) => this.doubts.settleWithCancel(scope, codOrderId, parcelIds),
+    const { parcels, doubts } = this;
+    const lookup: LiveParcels = {
+      hasLive: (scope, codOrderId) => parcels.hasLive(scope, codOrderId),
+      hasInDoubt: (scope, codOrderId) => parcels.hasInDoubt(scope, codOrderId),
+      hasUnsettled: (scope, codOrderId) => doubts.awaitsAnswer(scope, codOrderId),
+      mayHaveLeftWith: (scope, codOrderId, fulfilmentId) => parcels.mayHaveLeftWith(scope, codOrderId, fulfilmentId),
+    };
+    this.liveParcels.register(lookup, {
+      lock: (scope, parcelIds) => doubts.lock(scope, parcelIds),
+      settle: (scope, codOrderId, parcelIds) => doubts.settleWithCancel(scope, codOrderId, parcelIds),
     });
   }
 
