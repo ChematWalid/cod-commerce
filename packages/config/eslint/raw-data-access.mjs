@@ -162,6 +162,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // In the transaction of Vendure's own stock movement: what the variants it moved have left, with the business and store
   // of their one `inventory_item` row, never the caller's (D6106).
   '**/plugins/inventory/infrastructure/sold-out.watcher.ts',
+  // Asks the caller's context which transaction it is in, to count a transaction once; it reads no table (D6169).
+  '**/plugins/inventory/infrastructure/sold-out.signals.ts',
   // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
