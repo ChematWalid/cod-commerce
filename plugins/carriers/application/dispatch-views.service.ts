@@ -18,6 +18,7 @@ import type { DispatchOrigins, LocationSight } from '../domain/ports/dispatch-or
 import type { DispatchAccounts, DispatchBatches } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller, DispatchReach } from '../domain/ports/order-carrier.port';
 import { reachesOrder } from '../domain/reach';
+import type { ParcelDoubtViews } from './parcel-doubt-views';
 
 /** What {@link DispatchViewsService} reads. */
 export interface DispatchViewsPorts<Ctx> {
@@ -26,6 +27,7 @@ export interface DispatchViewsPorts<Ctx> {
   readonly parcels: Pick<OrderParcels, 'ofOrders' | 'byIds'>;
   readonly batches: Pick<DispatchBatches, 'find'>;
   readonly accounts: Pick<DispatchAccounts, 'list' | 'named'>;
+  readonly doubts: Pick<ParcelDoubtViews, 'of'>;
   readonly requesterOf: (ctx: Ctx) => Promise<string | null>;
   readonly origins: Pick<DispatchOrigins, 'openAt' | 'reroutedOf'>;
   readonly sightOf: (ctx: Ctx) => Promise<LocationSight>;
@@ -96,11 +98,13 @@ export class DispatchViewsService<Ctx> {
       if (!(await this.reachedOf(caller, [codOrderId])).has(codOrderId)) {
         throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
       }
-      const shown = shownParcelOf(await this.ports.parcels.ofOrders(caller.scope, [codOrderId]));
-      if (shown === undefined) return { parcel: null };
+      const ofOrder = await this.ports.parcels.ofOrders(caller.scope, [codOrderId]);
+      const shown = shownParcelOf(ofOrder);
+      if (shown === undefined) return { parcel: null, doubts: [] };
+      const doubts = await this.ports.doubts.of(caller.scope, ofOrder);
       const [order] = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, [codOrderId]);
       const rerouted = sight.locations.has(shown.storeId) ? await this.reroutedOf(caller.scope, shown) : null;
-      return { parcel: { ...(await this.viewOf(caller.scope, shown, order?.status)), rerouted } };
+      return { parcel: { ...(await this.viewOf(caller.scope, shown, order?.status)), rerouted }, doubts };
     });
   }
 
@@ -121,7 +125,7 @@ export class DispatchViewsService<Ctx> {
       reason,
       agent: agent ?? { id: carrierAccountId, name: '', system: '' },
       trackingNumber,
-      trackingStatus,
+      trackingStatus: state === 'failed' ? null : trackingStatus,
       openingAllowed,
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,

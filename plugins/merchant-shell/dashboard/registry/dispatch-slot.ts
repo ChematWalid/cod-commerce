@@ -29,6 +29,10 @@ export interface ShipmentCardProps {
 export interface OrderParcelNoticeProps {
   readonly scope: StoreScope | null;
   readonly orderId: string;
+  /** Opens the host's dispatch dialog; null when the order cannot be dispatched. */
+  readonly onDispatch: (() => void) | null;
+  /** Called after an answer changed the order. */
+  readonly onChanged: () => void;
 }
 
 /** What a member must check on a parcel, or null for nothing to say. */
@@ -49,7 +53,7 @@ let screens: DispatchScreens | undefined;
 /**
  * Registers the dispatch screens (carriers), so the order pages host them without importing carriers: a dashboard
  * imports no other plugin but this shell (D83). Called once at module load of the owning dashboard. The host shows them
- * only to holders of `orders.dispatch`.
+ * only to holders of `orders.dispatch`; the order's notice also to who may answer for a parcel in doubt.
  * @throws when they are registered already: two registrations would silently replace each other.
  */
 export function registerDispatch(registered: DispatchScreens): void {

@@ -876,6 +876,14 @@ msgid "inventory.code-order-being-sent-named"
 msgstr "الطلب {number} قيد الإرسال إلى شركة التوصيل. أعد المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتح الطلب."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt"
+msgstr "لم تؤكد شركة التوصيل طردًا لطلب فيه هذا المنتج. افتح ذلك الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt-named"
+msgstr "لم تؤكد شركة التوصيل طرد الطلب {number}. افتح الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
 msgstr "طلب لهذا المنتج له شحنة غير مكتملة. اتصل بالدعم."
 

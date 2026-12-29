@@ -78,9 +78,13 @@ export class PlatformGaugesService {
   private async dispatchReadings(): Promise<GaugeReading[]> {
     const { dispatch } = this.sources;
     const ageOf = (at: Date | null): number => (at === null ? 0 : ageSeconds(this.sources.now(), at.getTime()));
+    const inDoubt = await dispatch.parcelsInDoubt();
     return [
       reading(METRIC_NAMES.dispatchOldestAge, ageOf(await dispatch.oldestDispatchingAt())),
       reading(METRIC_NAMES.parcelActionOldestAge, ageOf(await dispatch.oldestOpenActionAt())),
+      reading(METRIC_NAMES.parcelsInDoubt, inDoubt.count),
+      reading(METRIC_NAMES.parcelInDoubtOldestAge, ageOf(inDoubt.oldestAt)),
+      reading(METRIC_NAMES.parcelsNotAdopted, await dispatch.parcelsNotAdopted()),
     ];
   }
 

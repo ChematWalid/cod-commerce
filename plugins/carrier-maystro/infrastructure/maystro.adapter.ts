@@ -79,6 +79,7 @@ export class MaystroAdapter implements CarrierAdapter {
     prices: false,
     supportsExchange: false,
     lateCreateSeconds: LATE_CREATE_SECONDS,
+    needsCarrierParcelId: true,
     pollBatchSize: POLL_BATCH_SIZE,
   };
 

@@ -68,7 +68,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([129, 97, 26, 20, 21, 3, 23]);
+    expect(sizes).toEqual([130, 98, 27, 20, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -97,11 +97,14 @@ describe('built-in roles', () => {
     expect(holders).toEqual(['owner']);
   });
 
-  it('lets the owner, the manager and the order manager mark a parcel lost', () => {
-    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('orders.parcels.mark-lost')).map((r) => r.key);
+  it.each(['orders.parcels.mark-lost', 'orders.parcels.settle-doubt'] as const)(
+    'gives %s to the owner, the manager and the order manager',
+    (key) => {
+      const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
 
-    expect(holders).toEqual(['owner', 'manager', 'order-manager']);
-  });
+      expect(holders).toEqual(['owner', 'manager', 'order-manager']);
+    },
+  );
 
   it('lets the owner, the manager and the order manager see which orders are short on stock', () => {
     const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('orders.stock-warnings.view')).map(

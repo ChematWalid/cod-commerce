@@ -44,8 +44,13 @@ export const refusedByVerdict = (
   { problem, column }: SheetVerdict & { readonly kind: 'refused' },
 ): StockSheetProblem => refusedRow(row, variant, problem, column === undefined ? {} : { column }).problem;
 
+const SHIPMENT_PROBLEMS: Readonly<Record<string, StockRowProblem>> = {
+  [INVENTORY_ERROR_CODES.ORDER_BEING_SENT]: 'order-being-sent',
+  [INVENTORY_ERROR_CODES.ORDER_IN_DOUBT]: 'order-in-doubt',
+};
+
 export function heldUp({ row, variant }: NamedRow, { code, shipment }: ShipmentOpenError): RefusedRow {
-  const problem = code === INVENTORY_ERROR_CODES.ORDER_BEING_SENT ? 'order-being-sent' : 'shipment-unfinished';
+  const problem = SHIPMENT_PROBLEMS[code] ?? 'shipment-unfinished';
   const { orderNumber } = shipment;
   return { kind: 'refused', problem: { ...namedRowOf(row, variant), problem, orderNumber } };
 }

@@ -8,6 +8,7 @@ import { DISPATCH_ORIGINS_REGISTRAR, RegisteredDispatchOrigins } from '../applic
 import { DispatchPlanner } from '../application/dispatch-plan';
 import { DispatchService } from '../application/dispatch.service';
 import { DispatchViewsService } from '../application/dispatch-views.service';
+import { ParcelDoubtViews } from '../application/parcel-doubt-views';
 import type { LocationSight } from '../domain/ports/dispatch-origins.port';
 import type { DispatchActivity } from '../domain/ports/dispatch-request.port';
 import type { DispatchReach } from '../domain/ports/order-carrier.port';
@@ -17,6 +18,7 @@ import { carrierSignals } from './carriers.signals';
 import { DispatchBatchRepository } from './dispatch-batch.repository';
 import { DispatchQueue } from './dispatch.queue';
 import { GeoPlaces } from './geo-places.adapter';
+import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelRepository } from './parcel.repository';
 
 const DISPATCH: PermissionKey = 'orders.dispatch';
@@ -67,7 +69,8 @@ const PLANNER: Provider = {
     places: GeoPlaces,
     stock: StockAvailability,
     origins: RegisteredDispatchOrigins,
-  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock, origins }),
+    units: OrderOpsFulfilments,
+  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock, origins, units }),
   inject: [
     CodOrderDispatchReader,
     ParcelRepository,
@@ -76,6 +79,7 @@ const PLANNER: Provider = {
     GeoPlaces,
     STOCK_AVAILABILITY,
     RegisteredDispatchOrigins,
+    OrderOpsFulfilments,
   ],
 };
 
@@ -125,6 +129,7 @@ const VIEWS: Provider = {
     parcels: ParcelRepository,
     batches: DispatchBatchRepository,
     accounts: CarrierAccountRepository,
+    doubts: ParcelDoubtViews,
     administrators: AdministratorService,
     origins: RegisteredDispatchOrigins,
   ) =>
@@ -134,6 +139,7 @@ const VIEWS: Provider = {
       parcels,
       batches,
       accounts,
+      doubts,
       requesterOf: requesterOf(administrators),
       origins,
       sightOf: sightOf(stores),
@@ -144,6 +150,7 @@ const VIEWS: Provider = {
     ParcelRepository,
     DispatchBatchRepository,
     CarrierAccountRepository,
+    ParcelDoubtViews,
     AdministratorService,
     RegisteredDispatchOrigins,
   ],

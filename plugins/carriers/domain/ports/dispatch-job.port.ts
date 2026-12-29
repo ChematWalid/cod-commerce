@@ -53,6 +53,10 @@ export interface OrderFulfilments {
     | { readonly kind: 'opened'; readonly fulfilmentId: string }
     | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' }
   >;
+  openAsSent(
+    scope: TenantScope,
+    order: OrderRef & { readonly fulfilmentId: string; readonly originId: string | null },
+  ): Promise<{ readonly kind: 'opened'; readonly fulfilmentId: string } | { readonly kind: 'refused' }>;
   /** Ships the order; one moved by hand only gets the number. */
   ship(
     scope: TenantScope,

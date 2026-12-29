@@ -137,6 +137,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
       record: () => Promise.resolve(),
       isMergedAway: () => Promise.resolve(false),
       isExchange: () => Promise.resolve(false),
+      hasParcelInDoubt: () => Promise.resolve(false),
     } as never,
     { move: take('counters') } as never,
     connection as never,
@@ -157,7 +158,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
 }
 
 async function dispatchRun(
-  step: 'open' | 'release',
+  step: 'open' | 'openAsSent' | 'release',
   fulfilments: readonly { id: number; state: string }[],
 ): Promise<OrderLock[]> {
   const locks: OrderLock[] = [];
@@ -217,6 +218,7 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
   it.each([
     ['opened', 'open', [], ['lock', 'read the shelf', 'sell']],
     ['opened again', 'open', [{ id: 5, state: 'Pending' }], ['lock']],
+    ['opened as sent', 'openAsSent', [{ id: 5, state: 'Cancelled' }], ['lock', 'read the shelf', 'sell']],
     ['released', 'release', [{ id: 5, state: 'Pending' }], ['lock', 'give back']],
   ] as const)(
     'a fulfilment %s locks the order row, then the stock once, then writes',

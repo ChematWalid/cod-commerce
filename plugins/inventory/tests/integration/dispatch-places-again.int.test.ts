@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { losing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
-import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
 import { dispatchPlacesKit, left } from './dispatch-places-kit';
@@ -19,28 +18,12 @@ const stock = stockApiKit(dispatching);
 const { inTransaction } = stockKit(suite, dispatching);
 const places = dispatchPlacesKit({ dispatching, kit, stock, inTransaction, bookOf: () => suite.app.get(LocationBook) });
 const { depotWith, placesOf, defaultId, asked, sent, stepsOf, expectPlacesToAddUp } = places;
-const { takenOver } = takeoverKit(suite, dispatching);
 
 describe('a parcel whose location changed since it was asked for', { timeout: TEST_TIMEOUT_MS }, () => {
   const expectBooks = async (variantId: string): Promise<void> => {
     await expectPlacesToAddUp(variantId);
     await kit.expectBooksToAgree(variantId);
   };
-
-  it('ships though the location is short, when the carrier turns out to have it', async () => {
-    const { variantId } = await kit.counted('Taken over while short');
-    await kit.sellWhenOut(variantId, false);
-    const depot = await depotWith(variantId, 2);
-    const main = await defaultId();
-    const order = await kit.ordered(variantId);
-
-    await takenOver(() => places.move(variantId, depot, -1), order, { locationId: depot });
-    await kit.consume(order);
-
-    expect(await stepsOf(order)).toEqual([left(depot, 1), left(main, 1)]);
-    expect(await placesOf(variantId)).toEqual({ [main]: 3 });
-    await expectBooks(variantId);
-  });
 
   it('moves the units an open fulfilment took elsewhere to its own location', async () => {
     const { variantId } = await kit.counted('Opened by hand elsewhere');

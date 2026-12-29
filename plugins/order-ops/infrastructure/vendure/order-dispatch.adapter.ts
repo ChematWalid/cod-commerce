@@ -16,11 +16,12 @@ import type {
   OrderDispatchPort,
   ParcelMove,
   ParcelMoveResult,
+  SentAgainOpening,
 } from '../../application/dispatch/order-dispatch.port';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
 import { type DispatchTarget, refusedBy } from './dispatch-target';
-import { FulfilmentOpening } from './fulfilment-opening';
+import { FulfilmentOpening, openingAt } from './fulfilment-opening';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { OrderCash } from './order-cash';
 import { OrderStockHold } from './order-stock-hold';
@@ -55,13 +56,31 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        if (held.state !== 'Confirmed') return;
-        const origin = { originId: order.originId ?? null, isAtCarrier: Boolean(order.trackingNumber) };
-        const store = { scope, storeId: order.storeId };
-        opening = await this.opening.open({ target, store, origin, openedId: order.fulfilmentId ?? null }, held);
+        if (held.state === 'Confirmed') opening = await this.opening.open(openingAt(target, scope, order), held);
       },
     });
     return opening;
+  }
+
+  async openAsSent(scope: TenantScope, { fulfilmentId, ...order }: OpenedOrder): Promise<SentAgainOpening> {
+    const target = await this.targetOf(scope, order);
+    let opening: SentAgainOpening = { kind: 'refused', reason: 'notConfirmed' };
+    await inOrderLockOrder({
+      orderRows: () => this.lockOrder(target),
+      stock: async () => {
+        const held = await this.orderOf(target);
+        const at = openingAt(target, scope, { ...order, fulfilmentId });
+        if (held.state === 'Confirmed')
+          opening = await this.opening.openAsSent({ ...at, openedId: fulfilmentId }, held);
+      },
+    });
+    return opening;
+  }
+
+  async isAsSent(scope: TenantScope, { fulfilmentId, ...order }: OpenedOrder): Promise<boolean> {
+    const target = await this.targetOf(scope, order);
+    const held = await this.orderOf(target);
+    return held.state === 'Confirmed' && (await this.opening.isAsSent(target, held, fulfilmentId));
   }
 
   async ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void> {
@@ -116,6 +135,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     if (held.state === 'Returned') await this.closePaymentsAs(target, move, 'cancel');
     const unshipped = held.state === 'Confirmed' ? await this.wholeLiveOf(target, held) : null;
     if (held.state !== 'Shipped' && unshipped === null) return 'left';
+    if (held.state === 'Shipped' && !(await this.hasLiveFulfilment(target))) return 'left';
     await withOrderOpsAction({ orderId: target.orderId, ...move.actor }, async () => {
       if (unshipped !== null) await this.shipWhole(target, unshipped);
       await this.moveOrder(target, 'Returned');
@@ -157,6 +177,10 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       },
     });
     return result;
+  }
+
+  private async hasLiveFulfilment(target: DispatchTarget): Promise<boolean> {
+    return (await this.fulfilmentsOf(target)).some(({ state }) => state !== 'Cancelled');
   }
 
   private async shipWhole(target: DispatchTarget, live: readonly Fulfillment[]): Promise<void> {

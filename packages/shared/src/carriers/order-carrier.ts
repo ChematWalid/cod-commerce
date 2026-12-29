@@ -18,6 +18,10 @@ export const DISPATCH_ROUTES = {
   batch: '/orders/dispatch/:batchId',
   /** GET, answers {@link OrderParcelView}. */
   parcel: '/orders/:id/parcel',
+  /** GET, answers {@link ParcelDoubtView}s to who may settle them. */
+  doubts: '/orders/:id/parcel-doubts',
+  /** POST `settleDoubtRequestSchema`, answers {@link SettledDoubtView}. */
+  settleDoubt: '/orders/:id/parcel-doubts/settle',
 } as const;
 
 /** The stable codes of the order carrier and dispatch routes, beside the account codes. */
@@ -33,6 +37,20 @@ export const ORDER_CARRIER_ERROR_CODES = {
   LOCATION_NOT_FOUND: 'carriers.location-not-found',
   LOCATION_UNAVAILABLE: 'carriers.location-unavailable',
   LOCATION_FORBIDDEN: 'carriers.location-forbidden',
+  /** The order has no such parcel (404). */
+  PARCEL_NOT_FOUND: 'carriers.parcel-not-found',
+  /** The parcel is not in doubt; the body's `answer` says how it was settled (409). */
+  PARCEL_ANSWERED: 'carriers.parcel-answered',
+  /** The carrier was found to have the parcel, so it was sent (409). */
+  PARCEL_FOUND: 'carriers.parcel-found',
+  /** No lookup found the parcel, so its number must be given (422). */
+  TRACKING_NUMBER_REQUIRED: 'carriers.tracking-number-required',
+  /** The carrier is asked about a parcel by its own id, which must be given too (422). */
+  CARRIER_PARCEL_ID_REQUIRED: 'carriers.carrier-parcel-id-required',
+  /** Another live parcel of the account has the number (409). */
+  TRACKING_NUMBER_TAKEN: 'carriers.tracking-number-taken',
+  /** The order changed since the parcel was sent, so it cannot follow it (409). */
+  ORDER_CANNOT_FOLLOW: 'carriers.order-cannot-follow',
 } as const;
 /** One of the {@link ORDER_CARRIER_ERROR_CODES}. */
 export type OrderCarrierErrorCode = (typeof ORDER_CARRIER_ERROR_CODES)[keyof typeof ORDER_CARRIER_ERROR_CODES];
@@ -80,8 +98,38 @@ export interface ReroutedUnits {
 /** Why a member must look at a dispatched parcel. */
 export type ParcelCheck = 'amountUnsure' | 'orderNotShipped';
 
+/** What a member may say of a parcel its carrier never confirmed (D6140). */
+export const DOUBT_ANSWERS = ['neverSent', 'carrierHasIt'] as const;
+export type DoubtAnswer = (typeof DOUBT_ANSWERS)[number];
+
+/** A parcel the carrier never confirmed: nobody knows whether it has it, or it was found and the order does not follow it. */
+export interface ParcelDoubtView {
+  readonly parcelId: string;
+  readonly state: 'inDoubt' | 'notAdopted';
+  readonly agent: DispatchAgentView;
+  /** ISO 8601. */
+  readonly sentAt: string;
+  readonly foundNumber: string | null;
+  /** When someone or the carrier said it was never sent, ISO 8601. */
+  readonly neverSentAt: string | null;
+  readonly isCarrierStillAsked: boolean;
+  /** The answers that can be given now; saying one needs `orders.parcels.settle-doubt`. */
+  readonly answers: readonly DoubtAnswer[];
+  /** What must come with `carrierHasIt`. */
+  readonly needsTrackingNumber: boolean;
+  readonly needsCarrierParcelId: boolean;
+}
+
+/** `shipped`: the order follows its parcel. `recorded`: it cannot, so the parcel is only shown. */
+export interface SettledDoubtView {
+  readonly outcome: 'neverSent' | 'shipped' | 'recorded';
+  /** The products the shelf did not have enough of when the order shipped, by name. */
+  readonly shortItems: readonly string[];
+}
+
 /** What `GET /orders/:id/parcel` answers: the order's newest parcel, or null before its first dispatch. */
 export interface OrderParcelView {
+  readonly doubts: readonly ParcelDoubtView[];
   readonly parcel: {
     readonly id: string;
     readonly state: ParcelState;

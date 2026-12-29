@@ -18,11 +18,12 @@ import type { DispatchOrigins, LocationSight, OrderOrigin } from '../domain/port
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller } from '../domain/ports/order-carrier.port';
 import type { StockAvailability } from '../domain/ports/stock-availability.port';
+import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import { type PreflightFacts, refusalOf } from '../domain/preflight';
 import { reachesOrder } from '../domain/reach';
-import { canReuse, unansweredOf } from '../domain/unanswered';
+import { canReuse, neverMakesASecond, unansweredOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
-import { requestedOrigins } from './requested-origins';
+import { requestedOrigins, withUnitsInDoubt } from './requested-origins';
 
 /** What {@link DispatchPlanner} reads; every port joins the caller's transaction. */
 export interface PlannerPorts {
@@ -32,7 +33,8 @@ export interface PlannerPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly places: Places;
   readonly stock: StockAvailability;
-  readonly origins: Pick<DispatchOrigins, 'resolve'>;
+  readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf'>;
+  readonly units: UnitsAsSent;
 }
 
 export interface PlanOptions {
@@ -42,7 +44,7 @@ export interface PlanOptions {
 
 /** A parcel to open; it takes over the reference of an unanswered one, with what is known of that call (B1). */
 export type PlannedParcel = Pick<NewParcel, 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId'> &
-  Partial<Pick<NewParcel, 'reference' | 'callStartedAt' | 'inputHash' | 'loginStamp'>>;
+  Partial<Pick<NewParcel, 'reference' | 'callStartedAt' | 'inputHash' | 'loginStamp' | 'fulfilmentId'>>;
 
 /** What a dispatch request comes to before any carrier is asked. */
 export interface DispatchPlan {
@@ -109,11 +111,12 @@ export class DispatchPlanner {
     const accounts = await this.accountsOf(scope, request, open);
     const confirmed = open.filter(({ status }) => status === 'Confirmed');
     const short = await this.ports.stock.shortOrdersOf(scope, confirmed);
-    const origins = await requestedOrigins(this.ports.origins, scope, {
+    const requested = await requestedOrigins(this.ports.origins, scope, {
       orders: confirmed,
       request,
       sight: options.sight,
     });
+    const origins = await withUnitsInDoubt(this.ports, scope, requested, parcelsOf);
     const exchanged = open.flatMap(({ exchange }) => (exchange === null ? [] : [exchange.originalId]));
     const originals = await this.ports.parcels.ofOrders(scope, exchanged);
     const shared: Shared = { scope, request, accounts, parcelsOf, originals, short, origins };
@@ -155,7 +158,7 @@ export class DispatchPlanner {
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
     const adapter = this.ports.adapters.find(account.system);
     const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
-    const reused = unanswered !== undefined && canReuse(unanswered, account, adapter) ? unanswered : undefined;
+    const reused = await this.reusedOf(shared, unanswered, { account, adapter, isExchange: exchange !== null });
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
     const refusal = refusalOf({
       status: order.status,
@@ -169,6 +172,23 @@ export class DispatchPlanner {
       unanswered: unanswered !== reused && request.retryUnanswered !== true,
     });
     return refusal ?? { codOrderId, orderId, storeId, carrierAccountId: account.id, ...takenOverOf(reused) };
+  }
+
+  private async reusedOf(
+    { scope, request: { retryUnanswered } }: Shared,
+    unanswered: ParcelRecord | undefined,
+    carrier: {
+      readonly account: CarrierAccountRecord;
+      readonly adapter: CarrierAdapter | undefined;
+      readonly isExchange: boolean;
+    },
+  ): Promise<ParcelRecord | undefined> {
+    const wantsASecond = retryUnanswered === true && !neverMakesASecond(carrier.adapter, carrier);
+    if (unanswered === undefined || wantsASecond) return undefined;
+    if (!canReuse(unanswered, carrier.account, carrier.adapter)) return undefined;
+    const { codOrderId, storeId, fulfilmentId } = unanswered;
+    if (fulfilmentId === null) return undefined;
+    return (await this.ports.units.stillHeld(scope, { codOrderId, storeId, fulfilmentId })) ? unanswered : undefined;
   }
 }
 
@@ -187,6 +207,6 @@ const stockFactsOf = (
 
 const takenOverOf = (reused: ParcelRecord | undefined): Partial<NewParcel> => {
   if (reused === undefined) return {};
-  const { reference, callStartedAt, inputHash, loginStamp } = reused;
-  return { reference, callStartedAt, inputHash, loginStamp };
+  const { reference, callStartedAt, inputHash, loginStamp, fulfilmentId } = reused;
+  return { reference, callStartedAt, inputHash, loginStamp, fulfilmentId };
 };

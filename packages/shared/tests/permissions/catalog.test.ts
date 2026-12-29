@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 27,
+  orders: 28,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -52,6 +52,7 @@ const SENSITIVE_KEYS = [
   'orders.cancel',
   'orders.returns.create',
   'orders.parcels.mark-lost',
+  'orders.parcels.settle-doubt',
   'orders.parcels.correct-end',
   'orders.returns.reverse',
   'orders.comments.delete',
@@ -86,11 +87,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 129 unique keys', () => {
+  it('holds exactly 130 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(129);
-    expect(new Set(keys).size).toBe(129);
+    expect(keys).toHaveLength(130);
+    expect(new Set(keys).size).toBe(130);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -173,7 +174,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(129);
+    expect(seen.size).toBe(130);
   });
 });
 
@@ -194,7 +195,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(129);
+    expect(new Set(names).size).toBe(130);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

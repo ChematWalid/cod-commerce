@@ -7,7 +7,7 @@ import { parcelsOf } from './dispatch-parcels';
 
 const suite = dispatchSuite(978);
 const kit = dispatchKit(suite);
-const { aParcel, expectReleased } = parcelsOf(kit);
+const { aParcel, expectInDoubt } = parcelsOf(kit);
 
 /** Dispatches the order and runs its job until it is settled; answers the parcel and what the POST refused. */
 async function dispatched(codOrderId: string, agentId: string, more: object = {}) {
@@ -174,6 +174,6 @@ describe('a carrier that is down before a parcel is asked of it', { timeout: TES
     expect(queued).toBe(1);
     expect(atCarrier()).toEqual({ creates: 2, parcels: 1 });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 2 });
-    await expectReleased(order);
+    await expectInDoubt(order);
   });
 });

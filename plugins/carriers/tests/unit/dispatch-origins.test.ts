@@ -53,6 +53,7 @@ function dispatchOf({ found = new Map(), orders = [orderOf('1')], sight = EVERYT
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
     origins,
+    units: { stillHeld: () => Promise.resolve(true) },
   });
   let lastId = 100;
   const service = new DispatchService<null>({

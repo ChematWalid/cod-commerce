@@ -9,7 +9,7 @@ import {
   type RecordedPack,
 } from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
+import { assertEditable, needsPricing, outOfReachCodeOf, touchesContact } from '../../domain/edit/edit-rules';
 import { EditedCartRefusedError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
@@ -94,7 +94,7 @@ export class OrderEditService {
   ): Promise<OrderEditPreview> {
     const loaded = await this.loadOf(caller, id, false, acceptedContents);
     const draft = await this.draftOf(caller, loaded, request);
-    assertEditable(draft.reach, draft.requested);
+    assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     return draft.preview;
   }
 
@@ -112,7 +112,7 @@ export class OrderEditService {
     const loaded = await this.loadOf(caller, id, false);
     return use(loaded.order, loaded.locked, async (input) => {
       const draft = await this.draftFrom(caller.scope, requestedEditOf(caller, loaded, input));
-      assertEditable(draft.reach, draft.requested);
+      assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
       return draft.preview;
     });
   }
@@ -135,7 +135,7 @@ export class OrderEditService {
     seen.kinds = editKindsOf(draft.requested);
     seen.drift = draft.priced === null ? null : Math.abs(draft.preview.drift);
     seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
-    assertEditable(draft.reach, draft.requested);
+    assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     if (draft.priced !== null) {
       if (!draft.locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
       assertDiscountWithinGoods(engineOf(draft.priced.after), draft.adjustment);

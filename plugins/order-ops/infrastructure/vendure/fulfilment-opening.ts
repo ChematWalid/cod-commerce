@@ -1,7 +1,8 @@
 import { stockUnitsOf } from '@cod/plugin-order-intake';
+import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type Fulfillment, FulfillmentService, isGraphQlErrorResult, Order, OrderService } from '@vendure/core';
-import type { DispatchOpening } from '../../application/dispatch/order-dispatch.port';
+import type { DispatchOpening, DispatchOrder, SentAgainOpening } from '../../application/dispatch/order-dispatch.port';
 import { SYSTEM_ACTION } from '../../domain/order-moves';
 import type { FulfilmentOrigin, FulfilmentStore } from '../../domain/ports/fulfilment-places.port';
 import { RegisteredFulfilmentPlaces } from '../fulfilment-places.registry';
@@ -16,6 +17,13 @@ interface OpeningAt {
   readonly origin: FulfilmentOrigin;
   readonly openedId: string | null;
 }
+
+export const openingAt = (target: DispatchTarget, scope: TenantScope, order: DispatchOrder): OpeningAt => ({
+  target,
+  store: { scope, storeId: order.storeId },
+  origin: { originId: order.originId ?? null, isAtCarrier: Boolean(order.trackingNumber) },
+  openedId: order.fulfilmentId ?? null,
+});
 
 const refused = (reason: Extract<DispatchOpening, { kind: 'refused' }>['reason']): DispatchOpening => ({
   kind: 'refused',
@@ -33,11 +41,9 @@ export class FulfilmentOpening {
   ) {}
 
   async open(at: OpeningAt, held: Order): Promise<DispatchOpening> {
-    const { onStore, orderId } = at.target;
+    const { onStore } = at.target;
     const variants = await this.stock.lock(onStore, held);
-    const live = (await this.orders.getOrderFulfillments(onStore, new Order({ id: orderId }))).filter(
-      (fulfilment) => fulfilment.state !== 'Cancelled',
-    );
+    const live = (await this.ofOrder(at.target)).filter(({ state }) => state !== 'Cancelled');
     const whole = await this.wholeOf(at.target, held, live);
     if (whole?.state === 'Pending') return this.openAgain(at, held, String(whole.id));
     if (live.length > 0) return refused('partlyFulfilled');
@@ -46,6 +52,22 @@ export class FulfilmentOpening {
     const sale = { order: held, variants, isAtCarrier, isShortAtOrigin };
     const sold = await this.stock.sellHeld(onStore, sale, () => this.sell(at, held));
     return typeof sold === 'string' ? refused(sold) : opened(String(sold.id));
+  }
+
+  async openAsSent(at: OpeningAt & { readonly openedId: string }, held: Order): Promise<SentAgainOpening> {
+    if (!(await this.isAsSent(at.target, held, at.openedId))) return { kind: 'refused', reason: 'unitsChanged' };
+    return this.open({ ...at, origin: { ...at.origin, isAtCarrier: true } }, held);
+  }
+
+  async isAsSent(target: DispatchTarget, held: Order, sentFulfilmentId: string): Promise<boolean> {
+    const ofOrder = await this.ofOrder(target);
+    const isInUse = ofOrder.some(({ state }) => state !== 'Cancelled' && state !== 'Pending');
+    const sent = ofOrder.filter(({ id }) => String(id) === sentFulfilmentId);
+    return !isInUse && (await this.wholeOf(target, held, sent)) !== undefined;
+  }
+
+  private ofOrder({ onStore, orderId }: DispatchTarget): Promise<Fulfillment[]> {
+    return this.orders.getOrderFulfillments(onStore, new Order({ id: orderId }));
   }
 
   private async openAgain(at: OpeningAt, held: Order, fulfilmentId: string): Promise<DispatchOpening> {

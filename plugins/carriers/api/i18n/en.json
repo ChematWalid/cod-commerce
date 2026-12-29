@@ -15,6 +15,14 @@
     "carriers-batch-not-found": "Dispatch not found.",
     "carriers-location-not-found": "This store has no such stock location.",
     "carriers-location-unavailable": "Parcels do not leave from this location: it is closed or does not ship. Choose another one.",
-    "carriers-location-forbidden": "You cannot choose a location: you may not see the stock locations of this store."
+    "carriers-location-forbidden": "You cannot choose a location: you may not see the stock locations of this store.",
+    "carriers-account-has-parcels-in-doubt": "{parcels, plural, one {# parcel} other {# parcels}} sent with this account {parcels, plural, one {is} other {are}} not confirmed by the delivery company. First answer on {parcels, plural, one {its order} other {their orders}} whether {parcels, plural, one {it was} other {they were}} sent, then delete the account.",
+    "carriers-parcel-not-found": "This order has no such parcel. Reload the page.",
+    "carriers-parcel-answered": "{answer, select, neverSent {It was already answered that this parcel was never sent.} carrierHasIt {The delivery company already has this parcel, and the order follows it.} other {This parcel is no longer waiting for an answer.}} Reload the page.",
+    "carriers-parcel-found": "The delivery company was found to have this parcel, so it was sent.",
+    "carriers-tracking-number-required": "Enter the parcel's tracking number.",
+    "carriers-carrier-parcel-id-required": "This delivery company also needs its own parcel number. Enter both.",
+    "carriers-tracking-number-taken": "Another parcel already has this tracking number. Check the number.",
+    "carriers-order-cannot-follow": "The order changed since this parcel was sent, or another parcel carries it, so it cannot follow this one."
   }
 }

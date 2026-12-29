@@ -23,9 +23,11 @@ import { CredentialThrottle } from './api/credential-throttle';
 import { CarriersTranslations } from './api/carriers-translations';
 import { DispatchController } from './api/dispatch.controller';
 import { OrderCarrierController } from './api/order-carrier.controller';
+import { ParcelDoubtController } from './api/parcel-doubt.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
-import { CARRIER_ADAPTER_REGISTRAR, type CarrierAdapterRegistrar } from './application/adapter-registry';
+import { CARRIER_ADAPTER_REGISTRAR, CarrierAdapterRegistry } from './application/adapter-registry';
 import { CarrierCalls } from './application/carrier-calls';
+import { DoubtSettlement } from './application/doubt-settlement';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
 import { ParcelTakeoverService } from './application/parcel-takeover.service';
@@ -47,6 +49,7 @@ import { DISPATCH_WORKER_PROVIDERS } from './infrastructure/dispatch-worker.prov
 import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.providers';
 import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
+import { PARCEL_DOUBT_PROVIDERS } from './infrastructure/parcel-doubt.providers';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { configureParcelTakeover } from './infrastructure/parcel-takeover.task';
 import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
@@ -58,7 +61,12 @@ import { carrierSignals } from './infrastructure/carriers.signals';
 import { startPriceSyncSeries } from './infrastructure/price-sync.signals';
 
 /** Every REST controller of carriers. */
-export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrierController, DispatchController];
+export const CARRIERS_REST_CONTROLLERS = [
+  CarrierAccountsController,
+  OrderCarrierController,
+  DispatchController,
+  ParcelDoubtController,
+];
 
 /**
  * Carriers (P5.S1): the delivery companies a business connected and the parcels it handed them (D5100). Tenancy asks it
@@ -89,6 +97,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ...ORDER_CARRIER_PROVIDERS,
     ...DISPATCH_REQUEST_PROVIDERS,
     ...DISPATCH_WORKER_PROVIDERS,
+    ...PARCEL_DOUBT_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
     CARRIER_CALLS_PROVIDER,
     CARRIER_PRICE_SYNC_PROVIDER,
@@ -116,6 +125,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
     ParcelActions,
     ParcelActionHandlers,
     ParcelTakeoverService,
+    DoubtSettlement,
   ],
   configuration: (config) => configureParcelTakeover(configurePriceSync(configureParcelActionPurge(config))),
   dashboard: './dashboard/index.tsx',
@@ -124,7 +134,7 @@ export const CARRIERS_REST_CONTROLLERS = [CarrierAccountsController, OrderCarrie
 export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBootstrap {
   constructor(
     @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
-    @Inject(CARRIER_ADAPTER_REGISTRAR) private readonly adapters: CarrierAdapterRegistrar,
+    @Inject(CarrierAdapterRegistry) private readonly adapters: CarrierAdapterRegistry,
     @Inject(LIVE_PARCEL_REGISTRAR) private readonly liveParcels: LiveParcelRegistrar,
     @Inject(ParcelRepository) private readonly parcels: ParcelRepository,
   ) {}
@@ -144,7 +154,7 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
   }
 
   onApplicationBootstrap(): void {
-    carrierSignals.start();
+    carrierSignals.start(this.adapters.systems());
     startPriceSyncSeries();
   }
 

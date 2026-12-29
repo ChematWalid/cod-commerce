@@ -46,6 +46,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.IDEMPOTENCY_KEY_REQUIRED]: 'inventory.code-form-expired',
   [C.IDEMPOTENCY_KEY_REUSED]: 'inventory.code-form-expired',
   [C.ORDER_BEING_SENT]: 'inventory.code-order-being-sent',
+  [C.ORDER_IN_DOUBT]: 'inventory.code-order-in-doubt',
   [C.SHIPMENT_UNFINISHED]: 'inventory.code-shipment-unfinished',
   [C.TOTAL_TOO_LARGE]: 'inventory.code-total-too-large',
   [C.SHEET_NOT_FOUND]: 'inventory.code-sheet-not-found',
@@ -78,6 +79,11 @@ export const beingSentWords = (orderNumber: string | null): Words =>
     ? { id: 'inventory.code-order-being-sent', values: { minutes } }
     : { id: 'inventory.code-order-being-sent-named', values: { minutes, number: isolateLtr(orderNumber) } };
 
+export const inDoubtWords = (orderNumber: string | null): Words =>
+  orderNumber === null
+    ? { id: 'inventory.code-order-in-doubt' }
+    : { id: 'inventory.code-order-in-doubt-named', values: { number: isolateLtr(orderNumber) } };
+
 export const unfinishedWords = (orderNumber: string | null): Words =>
   orderNumber === null
     ? { id: 'inventory.code-shipment-unfinished' }
@@ -90,6 +96,7 @@ export const packWords = (names: readonly string[], separator: string): Words =>
 
 function codeWordsOf({ code, details }: InventoryApiError, separator: string): Words {
   if (code === C.ORDER_BEING_SENT) return beingSentWords(details.orderNumber);
+  if (code === C.ORDER_IN_DOUBT) return inDoubtWords(details.orderNumber);
   if (code === C.SHIPMENT_UNFINISHED) return unfinishedWords(details.orderNumber);
   if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separator);
   if (code === C.SHEET_TOO_LONG) return { id: 'inventory.code-sheet-too-long', values: { max: STOCK_SHEET_MAX_ROWS } };

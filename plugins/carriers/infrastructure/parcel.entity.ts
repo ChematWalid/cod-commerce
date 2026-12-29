@@ -1,8 +1,10 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { type DispatchReason, PARCEL_STATES, type ParcelState, type TrackingStatus } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { LIVE_PARCEL_STATES } from '../domain/constants';
+import { LIVE_PARCEL_STATES, NEVER_SENT_BY, type NeverSentBy } from '../domain/constants';
 import { oneOf } from './checks';
+
+export const LIVE_TRACKING_INDEX = 'parcel_live_tracking';
 
 const LIVE = oneOf('state', LIVE_PARCEL_STATES);
 const STILL_ASKED = `"state" = 'dispatched' AND "carrierDeletedAt" IS NULL AND "checksStoppedAt" IS NULL`;
@@ -16,10 +18,12 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Entity('parcel')
 @Check('CHK_parcel_store', '"storeId" IS NOT NULL')
 @Check('CHK_parcel_state', oneOf('state', PARCEL_STATES))
+@Check('CHK_parcel_never_sent_by', oneOf('neverSentBy', NEVER_SENT_BY))
+@Check('CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)')
 // Decides two dispatches of one order at once (D5109).
 @Index('parcel_live_order', ['businessId', 'codOrderId'], { unique: true, where: LIVE })
 // Live only: a private courier's number is the order number, so a failed parcel must not block the next (D5120).
-@Index('parcel_live_tracking', ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
+@Index(LIVE_TRACKING_INDEX, ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
 // An order's parcels whatever their state: a dispatch reads the failed ones too, for an unanswered call (B1).
 @Index('parcel_order', ['businessId', 'codOrderId'])
 @Index('parcel_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
@@ -71,6 +75,12 @@ export class ParcelEntity extends TenantEntity {
   /** The number a lookup found for a `failed` parcel the carrier may have, so reports of others pass it by. */
   @Column({ type: 'text', nullable: true })
   foundNumber!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  neverSentAt!: Date | null;
+
+  @Column({ type: 'text', nullable: true })
+  neverSentBy!: NeverSentBy | null;
 
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })

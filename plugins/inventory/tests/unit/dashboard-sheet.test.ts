@@ -151,6 +151,13 @@ describe('the file of a stock sheet', () => {
 });
 
 describe('why a row is left out', () => {
+  it('names the order whose parcel is in doubt, but only to a member who may see it', () => {
+    const doubted = problem(2, 'order-in-doubt');
+
+    expect(leftOutWordsOf({ ...doubted, orderNumber: null }, 'en')).toEqual({ id: 'inventory.code-order-in-doubt' });
+    expect(leftOutWordsOf({ ...doubted, orderNumber: '#0010' }, 'en').id).toBe('inventory.code-order-in-doubt-named');
+  });
+
   it('names the order only when the server does', () => {
     const held = problem(2, 'order-being-sent');
 

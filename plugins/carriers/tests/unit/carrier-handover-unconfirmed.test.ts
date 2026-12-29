@@ -34,6 +34,35 @@ describe('CarrierHandover of an order that is no longer confirmed (R23)', () => 
     expect([adapter.finds, adapter.creates]).toEqual([1, []]);
   });
 
+  it.each(['finds', 'idempotent'] as const)(
+    'leaves an earlier call in doubt with a carrier that %s and proves nothing by "none"',
+    async (kind) => {
+      // Arrange
+      const row = asked(CARRIER_LIMITS.createGraceSeconds);
+      const { run, adapter } = handoverOf({ kind, isNoneProof: false, status: 'Cancelled', row });
+
+      // Act
+      const result = await run();
+
+      // Assert
+      expect(result).toMatchObject({ kind: 'failed', callStartedAt: row.callStartedAt });
+      expect(adapter.creates).toEqual([]);
+    },
+  );
+
+  it('makes no second parcel on a "none" that is no proof', async () => {
+    // Arrange
+    const row = asked(CARRIER_LIMITS.createGraceSeconds);
+    const { run, adapter } = handoverOf({ kind: 'finds', isNoneProof: false, row });
+
+    // Act
+    const result = await run();
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'failed', reason: 'carrierNoAnswer', callStartedAt: row.callStartedAt });
+    expect([adapter.finds, adapter.creates]).toEqual([1, []]);
+  });
+
   it('still waits for the word on an earlier call that may yet make the parcel', async () => {
     // Act
     const result = await handoverOf({ kind: 'finds', status: 'Cancelled', row: asked(35) }).run();

@@ -24,6 +24,8 @@ export const ORDER_OPS_ERROR_CODES = {
   VENDURE_STORE_DELETE_REFUSED: 'order-ops.vendure-store-delete-refused',
   GOODS_ARRIVED: 'order-ops.goods-arrived',
   PARCEL_LIVE: 'order-ops.parcel-live',
+  PARCEL_IN_DOUBT: 'order-ops.parcel-in-doubt',
+  SHIPMENT_MISSING: 'order-ops.shipment-missing',
   SHIPMENT_CHANGED: 'order-ops.shipment-changed',
   ORDER_ENDED: 'order-ops.order-ended',
   /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */

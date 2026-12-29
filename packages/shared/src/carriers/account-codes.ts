@@ -25,6 +25,8 @@ export const CARRIER_ACCOUNT_ERROR_CODES = {
   BUSY: 'carriers.account-busy',
   /** Parcels it sent are still on the road; the body's `parcels` says how many (409). */
   HAS_PARCELS: 'carriers.account-has-parcels',
+  /** Its carrier did not confirm parcels sent with it, and nobody answered for them; `parcels` says how many (409). */
+  HAS_PARCELS_IN_DOUBT: 'carriers.account-has-parcels-in-doubt',
   /** Someone else saved the account while the carrier checked these credentials (409). */
   CHANGED: 'carriers.account-changed',
 } as const;

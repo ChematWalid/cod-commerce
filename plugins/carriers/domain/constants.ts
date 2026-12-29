@@ -3,6 +3,9 @@ import { CARRIER_LIMITS, type ParcelState, QUEUES } from '@cod/shared';
 /** The states of a parcel that is, or may soon be, at the carrier: an order has one such parcel at most (D5109). */
 export const LIVE_PARCEL_STATES = ['dispatching', 'dispatched'] as const satisfies readonly ParcelState[];
 
+export const NEVER_SENT_BY = ['carrier', 'member'] as const;
+export type NeverSentBy = (typeof NEVER_SENT_BY)[number];
+
 /** A webhook key is 128 random bits: it alone names the account, across businesses. */
 export const WEBHOOK_KEY_BYTES = 16;
 /** A webhook key as it is written: those bytes in lower-case hex. */

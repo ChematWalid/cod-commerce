@@ -172,7 +172,7 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     expect(await paymentsAndTopicsOf(order)).toEqual({ payments: ['Settled'], outcome: ['order.delivered'] });
   });
 
-  it('commits without moving an order whose fulfilment was cancelled, and frees its units on a return', async () => {
+  it('leaves an order whose fulfilment was cancelled as it is, with its units held, whatever the carrier reports', async () => {
     // Arrange
     const before = await stock();
     const delivered = await shippedOrder();
@@ -184,7 +184,7 @@ describe('ORDER_DISPATCH: the moves a parcel makes (P5.S2)', () => {
     const results = [await dispatch.deliver(a(), delivered), await dispatch.takeBack(a(), returned)];
 
     // Assert
-    expect(results).toEqual(['left', 'moved']);
-    expect((await stock()).allocated).toBe(before.allocated + 2);
+    expect(results).toEqual(['left', 'left']);
+    expect((await stock()).allocated).toBe(before.allocated + 4);
   });
 });

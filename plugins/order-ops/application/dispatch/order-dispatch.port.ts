@@ -34,6 +34,8 @@ export type DispatchOpening =
   | { readonly kind: 'opened'; readonly fulfilmentId: string }
   | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' };
 
+export type SentAgainOpening = DispatchOpening | { readonly kind: 'refused'; readonly reason: 'unitsChanged' };
+
 /**
  * The only way to move an order through a fulfilment (D5111). Each call runs in the transaction `scope` carries, on the
  * order's store channel, whoever is signed in or nobody (a worker), and takes the order row lock first, so it never
@@ -53,6 +55,10 @@ export interface OrderDispatchPort {
    * Confirmed), refuses `partlyFulfilled`: shipping would send half the order, or one the buyer has.
    */
   open(scope: TenantScope, order: DispatchOrder): Promise<DispatchOpening>;
+  /** Like {@link open} for goods that may have left already: only while the order still holds exactly the units its `fulfilmentId` names, whatever the shelf holds. */
+  openAsSent(scope: TenantScope, order: OpenedOrder): Promise<SentAgainOpening>;
+  /** Whether {@link openAsSent} would open now; it locks nothing. */
+  isAsSent(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
   /**
    * Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one an admin shipped, delivered
    * or cancelled by hand only gets the number.

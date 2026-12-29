@@ -4,8 +4,20 @@ msgstr ""
 "Language: ar\n"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-at-carrier"
+msgstr "الطرد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-never-sent"
+msgstr "لم يُرسل الطرد قط"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "تخصيص الحالات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-in-doubt"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. أجيبوا أولًا في صفحة الطلب: هل أُرسل الطرد أم لا؟"
 
 #. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
