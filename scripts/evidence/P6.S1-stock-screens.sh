@@ -3,7 +3,7 @@
 STOCK_SCREEN_COUNT=104
 
 stock_screens_setup() {
-  local red blue green untouched
+  local red blue green
   as_owner
   reset_limits
   sold_product "$owner" "$demo" 'Synthetic rain jacket' Color '["Red","Blue","Green"]'
@@ -15,10 +15,8 @@ stock_screens_setup() {
   rest POST "/inventory/adjust/$(js "b.items.find((i)=>i.variantId==='$green').id" "$work/b")" \
     '{"delta":-2,"reason":"damaged","note":"Torn sleeve"}' "$owner" "$demo" "$(new_key)"
   expect_status "two damaged jackets" 200
-  untouched=$(store_field "$second_owner" second2 channelToken)
-  remember CHANNEL_SECOND_2 "$untouched"
-  printf '{"owner":"%s","member":"%s","otherOwner":"%s","demo":"%s","untouched":"%s","product":"Synthetic rain jacket","variants":{"red":"%s","blue":"%s","green":"%s"}}' \
-    "$OWNER" "$CLERK" "$SECOND_OWNER" "$demo" "$untouched" "$red" "$blue" "$green" >"$work/stock-pages.json"
+  printf '{"owner":"%s","member":"%s","otherOwner":"%s","demo":"%s","untouched":"second2","product":"Synthetic rain jacket","variants":{"red":"%s","blue":"%s","green":"%s"}}' \
+    "$OWNER" "$CLERK" "$SECOND_OWNER" "$demo" "$red" "$blue" "$green" >"$work/stock-pages.json"
 }
 
 stock_screens() {

@@ -187,8 +187,16 @@ async function movementsNoMatch(page) {
   await snap(page, 'movements-no-match');
 }
 
+async function chooseStore(page, subdomain) {
+  const switcher = byTestId(page, 'merchant-store-switcher');
+  await switcher.click();
+  await page.getByRole('menuitem', { name: new RegExp(`${subdomain}$`) }).click();
+  await switcher.getByText(subdomain, { exact: true }).waitFor();
+}
+
 async function empty(page) {
   await open(page, '/inventory');
+  await chooseStore(page, facts.untouched);
   await page.getByText(t('inventory.empty-title')).waitFor();
   await byTestId(page, 'inventory-tiles').waitFor();
   await snap(page, 'empty');
@@ -226,7 +234,7 @@ const OWNER_STEPS = [
 const RUNS = {
   owner: [
     [facts.owner, facts.demo, OWNER_STEPS],
-    [facts.otherOwner, facts.untouched, [empty, movementsEmpty]],
+    [facts.otherOwner, undefined, [empty, movementsEmpty]],
   ],
   'view-only': [[facts.member, facts.demo, [viewOnly]]],
   'no-key': [[facts.member, facts.demo, [noKey, movementsNoKey]]],
