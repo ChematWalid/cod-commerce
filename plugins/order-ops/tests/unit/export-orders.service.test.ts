@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { ExportOrdersService, type OrderExportRequest } from '../../application/export-orders.service';
 import { OrderExportTooManyRowsError } from '../../domain/errors';
-import type { OrderExportSource } from '../../domain/order-export';
+import { exportColumnsOf, type OrderExportSource, templateColumnsOf } from '../../domain/order-export';
 import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
 import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
 
@@ -19,6 +19,7 @@ const requestOf = (overrides: Partial<OrderExportRequest> = {}): OrderExportRequ
   storeId: STORE,
   scope: 'all',
   template: 'delivery-sheet',
+  columns: templateColumnsOf('delivery-sheet'),
   format: 'csv',
   query: orderListQuerySchema.parse({ tab: 'ready', after: 'cursor', limit: '20', storeIds: ['99'] }),
   script: 'fr',
@@ -138,6 +139,19 @@ describe('the orders export (D4209)', () => {
       query: { storeIds: [STORE], tab: 'ready', limit: ORDER_LIST_PAGE_MAX },
     });
     expect(enqueued).toEqual([{ storeId: STORE, exportId: '7700000000000000001' }]);
+  });
+
+  it('writes no payout column for a requester who may not see it, header and cells alike', async () => {
+    const tracking = { carrierAccountId: null, trackingStatus: 'delivered', payoutState: 'paid' as const };
+    const { service, files, jobs } = serviceOver([{ ...sourceOf(1), collect: 900, tracking }]);
+    const columns = exportColumnsOf('cash-reconciliation', false);
+
+    await service.export('ctx', requestOf({ template: 'cash-reconciliation', columns }));
+
+    expect(files.written?.header).not.toContain('[order-ops.export.payout-state]');
+    expect(files.written?.rows[0]).not.toContain('paid');
+    expect(files.written?.rows[0]).toHaveLength(columns.length);
+    expect(jobs.created[0]?.request.columns).toEqual(columns);
   });
 
   describe('signals', () => {

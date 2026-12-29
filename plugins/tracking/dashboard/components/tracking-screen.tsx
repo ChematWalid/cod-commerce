@@ -6,6 +6,7 @@ import { useParcelActions } from '../hooks/use-parcel-actions';
 import { usePlaceNames } from '../hooks/use-place-names';
 import { useSelection } from '../hooks/use-selection';
 import { type ChangeSearch, useTrackingSearch } from '../hooks/use-tracking-search';
+import { offersPayoutFilter } from '../model/payout';
 import { apiParamsOf, isNarrowed, type TrackingSearch } from '../model/tracking-search';
 import { useLabelStatuses, useTrackingList } from '../queries';
 import { BulkBar } from './bulk-bar';
@@ -77,7 +78,7 @@ interface ScreenState extends ReturnType<typeof useScreen> {
   readonly actions: ReturnType<typeof useParcelActions>;
 }
 
-function ScreenToolbar({ scope, search, change, held, pageIds, setDialog }: ScreenState): ReactNode {
+function ScreenToolbar({ scope, search, change, list, held, pageIds, setDialog }: ScreenState): ReactNode {
   const { i18n } = useLingui();
   return (
     <Toolbar
@@ -85,6 +86,7 @@ function ScreenToolbar({ scope, search, change, held, pageIds, setDialog }: Scre
       search={search}
       change={change}
       canFilterCarriers={held.has(DISPATCH_KEY)}
+      canFilterPayouts={offersPayoutFilter(list.data, search)}
       trailing={
         held.has(VIEW_ALL_KEY) &&
         held.has(ORDERS_VIEW_ALL_KEY) && (

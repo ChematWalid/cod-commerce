@@ -1,20 +1,22 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
-import type { ChargeEntry, NewCharge } from '../../domain/charges/charge';
+import { type ChargeEntry, type NewCharge, type OpenCharges, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
+import type { ChargesOnDay } from '../../domain/collections/settled-charges';
 import { walletWorld } from './wallet-world';
 
-interface FakeCarrier {
+export interface FakeCarrier {
+  readonly isDeleted: boolean;
   readonly home: number | null;
   readonly desk: number | null;
 }
 
-const NO_FEE: FakeCarrier = { home: null, desk: null };
+const NO_FEE: FakeCarrier = { isDeleted: false, home: null, desk: null };
 
 export function chargeWorld() {
   const wallets = walletWorld();
   const { nextId } = wallets.ports;
   const carriers = new Map<string, FakeCarrier>();
-  const entries: ChargeEntry[] = [];
+  const entries: (ChargeEntry & Pick<NewCharge, 'collectionId'>)[] = [];
   const locked: string[] = [];
   const settings = { id: '900', returnFee: FINANCE_DEFAULTS.returnFee };
 
@@ -35,11 +37,31 @@ export function chargeWorld() {
   const openOf = (carrierAccountId: string): bigint =>
     amountsOf(carrierAccountId).reduce((sum, amount) => sum + BigInt(amount), 0n);
 
+  const chargesOf = (carrierAccountId: string): OpenCharges => ({
+    ...{ amount: openOf(carrierAccountId), entryCount: amountsOf(carrierAccountId).length },
+  });
+  const onDay = (carrierAccountId: string, day: Date): ChargesOnDay => {
+    const sums = { position: 0, paidDownSince: 0, paidUpSince: 0 };
+    for (const entry of entries.filter((one) => one.carrierAccountId === carrierAccountId)) {
+      const undone = entry.kind === 'undo' ? entries.find(({ id }) => id === entry.aboutEntryId) : undefined;
+      const made = undone ?? entry;
+      if (made.occurredAt < day) sums.position += entry.amount;
+      else if (PAYING_CHARGE_KINDS.includes(made.kind)) {
+        sums[made.amount < 0 ? 'paidDownSince' : 'paidUpSince'] += entry.amount;
+      }
+    }
+    return sums;
+  };
+
   const ports: ChargePorts = {
     keys: wallets.ports.keys,
     ledger: wallets.ports.ledger,
     activity: wallets.ports.activity,
     carriers: {
+      named: (_scope, id) => {
+        const carrier = carriers.get(id);
+        return Promise.resolve(carrier === undefined ? null : { name: `C${id}`, isDeleted: carrier.isDeleted });
+      },
       exists: (_scope, id) => Promise.resolve(carriers.has(id)),
       returnFeeOf: (_scope, id, type) => Promise.resolve(carriers.get(id)?.[type] ?? null),
     },
@@ -51,7 +73,13 @@ export function chargeWorld() {
     },
     charges: {
       append: (_tx, charge) => Promise.resolve(append(charge)),
-      open: (_scope, id) => Promise.resolve(openOf(id)),
+      open: (_scope, id) => Promise.resolve(chargesOf(id)),
+      onDay: (_scope, id, day) => Promise.resolve(onDay(id, day)),
+      openByCarrier: () => Promise.resolve(new Map([...carriers.keys()].map((id) => [id, chargesOf(id)]))),
+      ofCollection: (_scope, id) =>
+        Promise.resolve(
+          entries.filter(({ collectionId, kind }) => collectionId === id && kind === 'settled-by-collection'),
+        ),
       find: (_scope, carrierAccountId, id) =>
         Promise.resolve(
           entries.find((entry) => entry.carrierAccountId === carrierAccountId && entry.id === id) ?? null,
@@ -77,5 +105,5 @@ export function chargeWorld() {
   const owes = (carrierAccountId: string, amount: number): string =>
     append({ carrierAccountId, kind: 'return-fee', amount, occurredAt: new Date('2026-12-20T10:00:00Z') });
 
-  return { wallets, ports, addCarrier, entries, openOf, owes, locked };
+  return { wallets, ports, addCarrier, entries, openOf, chargesOf, owes, locked };
 }

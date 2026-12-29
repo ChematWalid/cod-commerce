@@ -1,9 +1,10 @@
 import { RateLimitedError, RateLimiter } from '@cod/plugin-rate-limit';
-import { tenantOf } from '@cod/plugin-tenancy';
+import { EveryStorePermissions, tenantOf } from '@cod/plugin-tenancy';
 import {
   orderExportBodySchema,
   type OrderExportView,
   type OrderListQuery,
+  PAYOUT_PERMISSION,
   type PermissionKey,
   type TrackingListQuery,
   trackingExportBodySchema,
@@ -16,7 +17,7 @@ import { type OrderExportRequest, ExportOrdersService } from '../application/exp
 import { OrderExportStatusService } from '../application/order-export-status.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../domain/constants';
 import { OrderListRefusedError } from '../domain/errors';
-import type { PlaceNameScript } from '../domain/order-export';
+import { exportColumnsOf, type PlaceNameScript } from '../domain/order-export';
 import { ORDER_OPS_PERMISSIONS as P } from './permissions';
 import { parseInput } from './request-body';
 
@@ -48,11 +49,13 @@ const scriptOf = (ctx: RequestContext): PlaceNameScript =>
  */
 @Injectable()
 export class OrderExports {
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency of the handlers
   constructor(
     private readonly exports: ExportOrdersService<ExportContext<RequestContext>>,
     private readonly statuses: OrderExportStatusService<ExportContext<RequestContext>>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
     private readonly limiter: RateLimiter,
+    private readonly everyStore: EveryStorePermissions,
   ) {}
 
   /**
@@ -76,7 +79,7 @@ export class OrderExports {
 
   private async startIn(
     ctx: RequestContext,
-    order: Omit<OrderExportRequest, 'script' | 'label'>,
+    order: Omit<OrderExportRequest, 'columns' | 'script' | 'label'>,
     permission: PermissionKey,
   ): Promise<OrderExportView> {
     const stores = await this.wholeStoresOf(ctx, permission);
@@ -85,6 +88,7 @@ export class OrderExports {
     if (!spent.allowed) throw new RateLimitedError(spent.retryAfterSeconds);
     return this.exports.export(contextOf(ctx), {
       ...order,
+      columns: exportColumnsOf(order.template, await this.seesPayout(ctx)),
       script: scriptOf(ctx),
       label: (headerId) => ctx.translate(headerId),
     });
@@ -98,12 +102,15 @@ export class OrderExports {
   async status(ctx: RequestContext, id: unknown): Promise<OrderExportView> {
     const [orders, deliveries] = [await this.wholeStoresOf(ctx, P.viewAll), await this.wholeStoresOf(ctx, DELIVERIES)];
     const exportId = typeof id === 'string' ? id : '';
-    return this.statuses.status(
-      contextOf(ctx),
-      orders,
-      exportId,
-      deliveries.filter((store) => orders.includes(store)),
-    );
+    return this.statuses.status(contextOf(ctx), exportId, {
+      storeIds: orders,
+      deliveryStoreIds: deliveries.filter((store) => orders.includes(store)),
+      seesPayout: await this.seesPayout(ctx),
+    });
+  }
+
+  private async seesPayout(ctx: RequestContext): Promise<boolean> {
+    return (await this.everyStore.heldOf(ctx, [PAYOUT_PERMISSION])).has(PAYOUT_PERMISSION);
   }
 
   /** The stores where the caller holds `permission` and sees every order (`orders.view` and `orders.view-all`). */

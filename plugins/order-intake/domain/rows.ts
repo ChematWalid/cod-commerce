@@ -6,6 +6,7 @@ import type {
   IntakeHoldReason,
   IntakeSignalFlag,
   OrderChannel,
+  PayoutState,
   PublicOrderAccepted,
   PublicOrderDraft,
 } from '@cod/shared';
@@ -79,7 +80,7 @@ export interface CodOrderRow extends ReadModelScope {
   readonly rawTrackingStatus?: string | null;
   readonly trackingStatusSince?: Date | null;
   readonly lateSince?: Date | null;
-  readonly payoutState?: string | null;
+  readonly payoutState?: PayoutState | null;
   readonly hasCourierNotes?: boolean;
   readonly labelStatusId?: string | null;
   readonly deliveredAt?: Date | null;

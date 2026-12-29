@@ -30,6 +30,12 @@ const DECLARED_KEYS = {
   'POST /finance/carriers/:agentId/charges/payments': ['finance.carrier-charges.pay'],
   'POST /finance/carriers/:agentId/charges/:entryId/correction': ['finance.carrier-balance.correct'],
   'POST /finance/carriers/:agentId/charges/:entryId/undo': ['finance.collections.undo'],
+  'GET /finance/cashout/delivery/summary': ['finance.carrier-cash.view'],
+  'GET /finance/cashout/delivery/:agentId/orders': ['finance.carrier-cash.view'],
+  'GET /finance/cashout/delivery/payouts': ['finance.carrier-cash.view'],
+  'POST /finance/cashout/delivery': ['finance.collections.record'],
+  'POST /finance/cashout/delivery/opening-balance': ['finance.carrier-balance.correct'],
+  'POST /finance/cashout/delivery/:collectionId/undo': ['finance.collections.undo'],
   'GET /finance/settings': ['finance.carrier-cash.view'],
   'PUT /finance/settings': ['finance.settings.edit'],
 } as const;
@@ -48,7 +54,12 @@ describe('the finance isolation sweep', () => {
   it('gives every route that writes or names a row a foreign probe', () => {
     const unprobed = FINANCE_SWEEP.filter(({ foreign }) => foreign.length === 0);
 
-    expect(unprobed.map(sweptKey)).toEqual(['GET /finance/wallets', 'GET /finance/settings']);
+    expect(unprobed.map(sweptKey)).toEqual([
+      'GET /finance/wallets',
+      'GET /finance/cashout/delivery/summary',
+      'GET /finance/cashout/delivery/payouts',
+      'GET /finance/settings',
+    ]);
   });
 });
 

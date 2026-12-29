@@ -12,9 +12,10 @@ import {
   listCallerOf,
 } from '@cod/plugin-order-intake';
 import { ActionStores, LabelStatuses } from '@cod/plugin-order-ops';
-import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
+import { EveryStorePermissions, RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   idSchema,
+  PAYOUT_PERMISSION,
   type PermissionKey,
   type TenantScope,
   TRACKING_ERROR_CODES,
@@ -86,12 +87,13 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly labels: LabelStatuses,
     private readonly reach: ActionReachAdapter,
     private readonly ended: ShownEnds,
+    private readonly everyStore: EveryStorePermissions,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
     const { items, pageInfo } = await this.listed(ctx, search);
     const read = await this.beside(ctx, items);
-    return { items: items.map((item) => this.rowOf(item, read)), pageInfo };
+    return { items: items.map((item) => this.rowOf(item, read)), pageInfo, showsPayout: read.showsPayout };
   }
 
   async count(ctx: RequestContext, search: TrackedSearch, cap: number): Promise<number> {
@@ -184,6 +186,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       orders: new Map<string, CodOrderForDispatch>(found.map((order) => [order.id, order])),
       carriers: new Map<string, CarrierShipment | null>(carriers),
       labels: await this.labels.shown(scope),
+      showsPayout: (await this.everyStore.heldOf(ctx, [PAYOUT_PERMISSION])).has(PAYOUT_PERMISSION),
       goneAt: new Map(live.map(({ codOrderId, carrierDeletedAt }) => [codOrderId, carrierDeletedAt])),
     };
   }
@@ -191,6 +194,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
   private rowOf(item: CodOrderListPage['items'][number], read: Awaited<ReturnType<TrackingReadsAdapter['beside']>>) {
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
     const carrierDeletedAt = read.goneAt.get(item.id) ?? null;
-    return trackedRowOf(item, read.orders.get(item.id), { carrier, labels: read.labels, carrierDeletedAt });
+    const { labels, showsPayout } = read;
+    return trackedRowOf(item, read.orders.get(item.id), { carrier, labels, carrierDeletedAt, showsPayout });
   }
 }

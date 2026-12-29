@@ -1,4 +1,4 @@
-/** The finance routes under the Vendure server; `:id` is a wallet's, `:agentId` a carrier account's. */
+/** The finance routes under the Vendure server; `:id` is a wallet's, `:agentId` a carrier account's, `:collectionId` a payout's. */
 export const FINANCE_ROUTES = {
   wallets: '/finance/wallets',
   wallet: '/finance/wallets/:id',
@@ -10,5 +10,11 @@ export const FINANCE_ROUTES = {
   chargePayments: '/finance/carriers/:agentId/charges/payments',
   chargeCorrection: '/finance/carriers/:agentId/charges/:entryId/correction',
   chargeUndo: '/finance/carriers/:agentId/charges/:entryId/undo',
+  cashSummary: '/finance/cashout/delivery/summary',
+  heldOrders: '/finance/cashout/delivery/:agentId/orders',
+  collections: '/finance/cashout/delivery',
+  openingBalance: '/finance/cashout/delivery/opening-balance',
+  payouts: '/finance/cashout/delivery/payouts',
+  collectionUndo: '/finance/cashout/delivery/:collectionId/undo',
   settings: '/finance/settings',
 } as const;

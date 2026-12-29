@@ -22,6 +22,7 @@ export const DOMAIN_EVENT_NAMES = {
   SpamDailySummary: 'spam.daily-summary',
   StockMovementRecorded: 'stock.movement_recorded',
   OrderFulfilmentChanged: 'order.fulfilment_changed',
+  CarrierCollectionRecorded: 'carrier.collection_recorded',
 } as const;
 
 /** One of the {@link DOMAIN_EVENT_NAMES} values. */

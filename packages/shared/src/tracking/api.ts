@@ -5,6 +5,7 @@ import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import type { ExportJobStatus } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
+import type { PermissionKey } from '../permissions/catalog';
 import { CARRIER_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '../statuses/tracking-statuses';
 import { commaListOf } from '../text/comma-list';
 import views from './views.json';
@@ -31,9 +32,15 @@ export const TRACKING_ROUTES = {
 } as const;
 
 export const PAYOUT_AWAITING = 'awaiting';
+/** What a recorded payout leaves on an order: `withdrawn` when the money went into a wallet, else `paid`. */
+export const PAYOUT_STATES = ['paid', 'withdrawn'] as const;
+export type PayoutState = (typeof PAYOUT_STATES)[number];
 /** What the payment filter offers: only an order whose parcel ended with cash has a payment to follow (D5209). */
-export const PAYOUT_FILTERS = [PAYOUT_AWAITING, 'paid', 'withdrawn'] as const;
+export const PAYOUT_FILTERS = [PAYOUT_AWAITING, ...PAYOUT_STATES] as const;
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
+
+/** What the payout of an order needs, on every store of the business (D6342). */
+export const PAYOUT_PERMISSION = 'finance.carrier-cash.view' satisfies PermissionKey;
 
 /** Most values one filter takes. */
 const FILTER_MAX_VALUES = 50;
@@ -164,8 +171,8 @@ export interface TrackingRow {
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
-  /** One of {@link PAYOUT_FILTERS}; null while the carrier holds no cash of the order. */
-  readonly payoutState: string | null;
+  /** Null while the carrier holds no cash of the order; absent for who lacks {@link PAYOUT_PERMISSION}. */
+  readonly payoutState?: PayoutFilter | null;
   readonly hasCourierNotes: boolean;
   /** Since when the carrier no longer has the parcel, ISO 8601; null while it does. */
   readonly carrierDeletedAt: string | null;
@@ -175,6 +182,8 @@ export interface TrackingRow {
 
 export interface TrackingListPage {
   readonly items: readonly TrackingRow[];
+  /** Whether the caller holds {@link PAYOUT_PERMISSION} on every store, so the rows and the filter tell payouts. */
+  readonly showsPayout: boolean;
   readonly pageInfo: {
     readonly startCursor: string | null;
     readonly endCursor: string | null;

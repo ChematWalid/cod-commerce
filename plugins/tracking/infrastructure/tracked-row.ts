@@ -14,7 +14,6 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
     trackingStatusSince: null,
     dispatchedAt: null,
     lateSince: null,
-    payoutState: null,
     hasCourierNotes: false,
   };
   return {
@@ -24,7 +23,6 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
     trackingStatusSince: isoOf(facts.trackingStatusSince),
     dispatchedAt: isoOf(facts.dispatchedAt),
     late: Boolean(facts.lateSince),
-    payoutState: facts.payoutState ?? null,
     hasCourierNotes: facts.hasCourierNotes === true,
   };
 }
@@ -35,13 +33,14 @@ export interface ReadBeside {
   readonly labels: Awaited<ReturnType<LabelStatuses['shown']>>;
   /** When the carrier of the order's live parcel no longer had it. */
   readonly carrierDeletedAt: Date | null;
+  readonly showsPayout: boolean;
 }
 
 /** One list item of intake's, its parcel copies and the reads beside it, as the tracking page shows it. */
 export function trackedRowOf(
   item: CodOrderListItem,
   order: CodOrderForDispatch | undefined,
-  { carrier, labels, carrierDeletedAt }: ReadBeside,
+  { carrier, labels, carrierDeletedAt, showsPayout }: ReadBeside,
 ): TrackingRow {
   const label = labels.get(item.tracking?.labelStatusId ?? '');
   return {
@@ -58,6 +57,7 @@ export function trackedRowOf(
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
+    ...(showsPayout ? { payoutState: item.tracking?.payoutState ?? null } : {}),
     carrierDeletedAt: isoOf(carrierDeletedAt),
     labelStatus: label === undefined ? null : { id: label.id, name: label.name, color: label.color },
   };
