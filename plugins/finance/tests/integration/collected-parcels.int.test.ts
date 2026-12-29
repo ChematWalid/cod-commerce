@@ -29,6 +29,7 @@ import { acceptanceKit } from '../../../returns/tests/integration/acceptance-kit
 import { correctEndKit } from '../../../tracking/tests/integration/correct-end-kit';
 import { ReturnFeeConsumer } from '../../infrastructure/charges/return-fee.consumer';
 import { EndCorrectedConsumer } from '../../infrastructure/collections/end-corrected.consumer';
+import { LostParcelConsumer } from '../../infrastructure/dues/lost-parcel.consumer';
 import { FinancePlugin, WALLET_TRANSACTION_SCHEMA } from '../../index';
 
 const suite = dispatchSuite(955, {
@@ -54,7 +55,7 @@ const collected = async (carrierId: string): Promise<CollectionView> => {
   return answer.body as unknown as CollectionView;
 };
 
-type Consumer = typeof ReturnFeeConsumer | typeof EndCorrectedConsumer;
+type Consumer = typeof ReturnFeeConsumer | typeof EndCorrectedConsumer | typeof LostParcelConsumer;
 const heardBy = async (consumer: Consumer, topic: OutboxTopic, payload: OutboxDelivery['payload']): Promise<void> => {
   const scope = await kit.api().scopeOf(suite.fixtures.a);
   const ctx = requestContextOf(scope);
@@ -65,7 +66,7 @@ const heardBy = async (consumer: Consumer, topic: OutboxTopic, payload: OutboxDe
     .get(TenantTransaction)
     .run(ctx, scope, (tx) =>
       suite.app
-        .get<ReturnFeeConsumer | EndCorrectedConsumer>(consumer)
+        .get<ReturnFeeConsumer | EndCorrectedConsumer | LostParcelConsumer>(consumer)
         .handle(
           { ...event, topic, payload, consumer: 'finance', idempotencyKey: '1:finance', attempt: 1 },
           new RequestTenantScope(tx, businessId),
@@ -152,6 +153,44 @@ describe('the cash of parcels a carrier really carried', { timeout: TEST_TIMEOUT
     const occurredAt = new Date(returned.at);
     expect(charged).toEqual([{ kind: 'return-fee', amount: 200, occurredAt }]);
     expect(await chargesOf(carrierId)).toEqual([...charged, { kind: 'fee-reversed', amount: -200, occurredAt }]);
+  });
+
+  it('is none while a parcel is lost: not on the road, not held, no fee, one compensation; found and returned, one fee', async () => {
+    const made = await kit.ended('staff', 'lost');
+    const { codOrderId } = made.order;
+    const carrierId = await carrierOf(made);
+    const lost = parcelStatusChangedPayloadSchema.parse((await kit.topicsOf(made, 'parcel.status_changed')).at(-1));
+    const feesAndCompensations = async (topic: OutboxTopic, payload: OutboxDelivery['payload']) => {
+      for (const consumer of [ReturnFeeConsumer, LostParcelConsumer, LostParcelConsumer]) {
+        await heardBy(consumer, topic, payload);
+      }
+    };
+    const compensations = () =>
+      kit.api().sql(
+        `SELECT due."endId"::text, due."carrierAccountId"::text, array_remove(array_agg(entry.kind), NULL) AS entries
+           FROM finance_due due LEFT JOIN finance_due_entry entry ON entry."dueId" = due.id
+           WHERE due."codOrderId" = $1 GROUP BY due.id`,
+        [codOrderId],
+      );
+    await feesAndCompensations('parcel.status_changed', { ...lost, endId: null });
+    await feesAndCompensations('parcel.status_changed', lost);
+    const { status, tracking } = await kit.standingOf(made);
+    const whileLost = [await heldBy(carrierId), await chargesOf(carrierId), await compensations()];
+    expect((await kit.correct(made, 'returned')).status).toBe(201);
+    const corrected = await correctionOf(made);
+    const returned = parcelStatusChangedPayloadSchema.parse((await kit.topicsOf(made, 'parcel.status_changed')).at(-1));
+
+    await feesAndCompensations('parcel.status_changed', returned);
+    await heardBy(LostParcelConsumer, 'parcel.end_corrected', corrected);
+    await heardBy(EndCorrectedConsumer, 'parcel.end_corrected', corrected);
+
+    const compensation = { endId: lost.endId, carrierAccountId: carrierId };
+    expect([lost.to, returned.to]).toEqual(['lost', 'returned']);
+    expect([status, tracking]).toEqual(['Returned', 'lost']);
+    expect(await kit.topicsOf(made, 'order.returned')).not.toEqual([]);
+    expect(whileLost).toEqual([undefined, [], [{ ...compensation, entries: [] }]]);
+    expect(await chargesOf(carrierId)).toMatchObject([{ kind: 'return-fee', amount: 200 }]);
+    expect(await compensations()).toEqual([{ ...compensation, entries: ['reversed'] }]);
   });
 
   it('is the cash a returned parcel brought, owed back once it was delivered after all, and then the full price', async () => {
