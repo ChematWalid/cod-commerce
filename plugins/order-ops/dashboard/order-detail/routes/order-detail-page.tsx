@@ -185,8 +185,8 @@ export function OrderDetailPage(): ReactNode {
   const parsed = idSchema.safeParse(params[ORDER_ID_PARAM]);
   const detail = useOrderDetail(parsed.success ? parsed.data : undefined);
   if (!parsed.success) return <NotFound />;
-  if (detail.isError) {
-    if (codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && detail.data === undefined) {
     return (
       <LoadError
         onRetry={() => {
