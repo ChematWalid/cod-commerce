@@ -71,7 +71,7 @@ missing_setup() {
   parcel_comes_back screens 0
   parcel_comes_back settled 0
   buyer_keeps_a_unit kept 2
-  done=$(sql_one "UPDATE goods_back SET \"missingSince\" = now() - interval '$MISSING_FOR_DAYS days' WHERE id = ${MISSING_UNITS[screens]}")
+  done=$(sql_one "UPDATE goods_back SET \"missingSince\" = date_trunc('milliseconds', now()) - interval '$MISSING_FOR_DAYS days' WHERE id = ${MISSING_UNITS[screens]}")
   [[ "$done" == 'UPDATE 1' ]] || fail "make the units missing for $MISSING_FOR_DAYS days: $done"
 }
 
