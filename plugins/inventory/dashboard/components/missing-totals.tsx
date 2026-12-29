@@ -22,7 +22,7 @@ function TotalButton({ total, isChosen, onChoose }: TotalButtonProps): ReactNode
       data-testid={MISSING_TOTAL_TEST_ID}
       variant={isChosen ? 'default' : 'outline'}
       aria-pressed={isChosen}
-      className="grid h-auto w-full content-start justify-items-start gap-1 p-4 text-start whitespace-normal"
+      className="grid h-auto w-full content-start justify-start justify-items-start gap-1 p-4 text-start whitespace-normal"
       onClick={onChoose}
     >
       <span className="text-sm">
