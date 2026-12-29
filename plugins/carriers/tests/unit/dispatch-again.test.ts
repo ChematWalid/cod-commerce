@@ -66,7 +66,7 @@ const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, or
     units: { stillHeld: (_scope, { fulfilmentId }) => Promise.resolve(stillHeld && fulfilmentId === '70') },
     origins: {
       resolve: () => Promise.resolve(new Map([['1', { kind: 'from', originId: 'asked for' }]])),
-      originOf: (_scope, parcelId) => Promise.resolve(parcelId === '5' ? origin : 'of no parcel'),
+      originOf: (_scope, { id }) => Promise.resolve(id === '5' ? origin : 'of no parcel'),
       openAt: () => Promise.resolve(new Map([['11', LOCATIONS]])),
     },
   }).plan(

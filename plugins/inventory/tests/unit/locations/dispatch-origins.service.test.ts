@@ -22,15 +22,17 @@ const packOrder = (quantity: number) => ({
 describe('where an order can leave from', () => {
   let world: PlacedWorld;
   let service: DispatchOriginsService;
+  let remembered: string | null;
   beforeEach(() => {
     world = new PlacedWorld();
     world.inStore(5);
+    remembered = null;
     const all = () => Promise.resolve([...world.locationWorld.locations.values()]);
     service = new DispatchOriginsService({
       locations: { lock: all, ofStore: all },
       stock: world.stock,
       placed: world.placed,
-      origins: { insert: () => Promise.resolve(), of: () => Promise.resolve(null) },
+      origins: { insert: () => Promise.resolve(), of: () => Promise.resolve(remembered) },
     });
   });
 
@@ -93,6 +95,20 @@ describe('where an order can leave from', () => {
 
   it('is no location the store does not have', async () => {
     expect(await service.resolve(scope, [order(1)], '999')).toBe('unknownLocation');
+  });
+
+  it.each([
+    ['open', true],
+    ['closed since', false],
+  ])('is, for a parcel remembered at a location that is %s, where its units were taken', async (_case, isOpen) => {
+    const depot = await world.depotWith(0, { isOpen });
+    remembered = depot;
+
+    expect(await service.originOf(scope, { id: '5', storeId })).toBe(isOpen ? depot : world.rest);
+  });
+
+  it('is not known for a parcel nobody remembered', async () => {
+    expect(await service.originOf(scope, { id: '5', storeId })).toBeNull();
   });
 
   it('says which closed location the units of a parcel could not go back to', async () => {

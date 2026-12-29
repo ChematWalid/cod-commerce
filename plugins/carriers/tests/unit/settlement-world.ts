@@ -78,7 +78,7 @@ export function settlementWorld({
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
-    origins: { originOf: (_scope, parcelId) => Promise.resolve(`origin of ${parcelId}`) },
+    origins: { originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`) },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now: () => NOW,
   });

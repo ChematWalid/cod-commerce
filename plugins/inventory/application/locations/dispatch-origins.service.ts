@@ -8,6 +8,7 @@ import {
 } from '@cod/shared';
 import { netPerPlace, type PlacedStock, reroutedIn, variantsLackedAt } from '../../domain/locations/placed-units';
 import type { StockLocation } from '../../domain/locations/stock-location';
+import { storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations } from '../../domain/ports/locations.port';
 import type { ParcelOrigins, PlacedMoves, RememberedOrigin } from '../../domain/ports/placed-moves.port';
 import type { OriginStock } from './origin-stock';
@@ -98,8 +99,13 @@ export class DispatchOriginsService {
     for (const parcel of parcels) await this.ports.origins.insert(scope, parcel);
   }
 
-  originOf(scope: TenantScope, parcelId: string): Promise<string | null> {
-    return this.ports.origins.of(scope, parcelId);
+  async originOf(
+    scope: TenantScope,
+    { id, storeId }: { readonly id: string; readonly storeId: string },
+  ): Promise<string | null> {
+    const rememberedId = await this.ports.origins.of(scope, id);
+    if (rememberedId === null) return null;
+    return storePlacesOf(await this.ports.locations.ofStore({ scope, storeId })).openOrDefault(rememberedId);
   }
 
   async openAt(

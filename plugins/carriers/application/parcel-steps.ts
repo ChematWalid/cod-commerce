@@ -60,7 +60,7 @@ export class ParcelSteps {
   }
 
   async openAtOrigin(tx: TenantScope, parcel: ParcelRecord): ReturnType<OrderFulfilments['open']> {
-    const originId = await this.ports.origins.originOf(tx, parcel.id);
+    const originId = await this.ports.origins.originOf(tx, parcel);
     return this.ports.fulfilments.open(tx, { ...parcel, originId });
   }
 
@@ -68,7 +68,7 @@ export class ParcelSteps {
     tx: TenantScope,
     { id, codOrderId, storeId, fulfilmentId }: SentParcel,
   ): ReturnType<OrderFulfilments['openAsSent']> {
-    const originId = await this.ports.origins.originOf(tx, id);
+    const originId = await this.ports.origins.originOf(tx, { id, storeId });
     return this.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId, originId });
   }
 

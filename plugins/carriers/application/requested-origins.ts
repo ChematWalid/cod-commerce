@@ -58,11 +58,12 @@ async function defaultOf(
 async function originInDoubt(
   { origins }: InDoubtPorts,
   scope: TenantScope,
-  { id, storeId }: ParcelRecord,
+  parcel: ParcelRecord,
   locationId: string | undefined,
 ): Promise<PlannedOrigin | null> {
-  const originId = await origins.originOf(scope, id);
-  const isAnother = locationId !== undefined && locationId !== (originId ?? (await defaultOf(origins, scope, storeId)));
+  const originId = await origins.originOf(scope, parcel);
+  const isAnother =
+    locationId !== undefined && locationId !== (originId ?? (await defaultOf(origins, scope, parcel.storeId)));
   if (isAnother) return { kind: 'locationInDoubt' };
   return originId === null ? null : { kind: 'from', originId };
 }

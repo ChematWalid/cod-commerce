@@ -1,4 +1,5 @@
 import type { DispatchOriginView, ReroutedUnits, TenantScope, UnitsAtLocation } from '@cod/shared';
+import type { ParcelRecord } from '../parcel';
 import type { StockOrder } from './stock-availability.port';
 
 export type OrderOrigin =
@@ -24,8 +25,8 @@ export interface TakenBackParcel {
 export interface DispatchOrigins {
   resolve(scope: TenantScope, orders: readonly StockOrder[], requested: string | undefined): Promise<OriginsFound>;
   remember(scope: TenantScope, parcels: readonly ParcelOrigin[]): Promise<void>;
-  /** Null for a parcel nobody remembered: it leaves from the store's default. */
-  originOf(scope: TenantScope, parcelId: string): Promise<string | null>;
+  /** The store's default once the remembered location closed; null for a parcel nobody remembered. */
+  originOf(scope: TenantScope, parcel: Pick<ParcelRecord, 'id' | 'storeId'>): Promise<string | null>;
   openAt(scope: TenantScope, storeIds: readonly string[]): Promise<ReadonlyMap<string, readonly DispatchOriginView[]>>;
   reroutedOf(scope: TenantScope, parcel: TakenBackParcel): Promise<ReroutedUnits | null>;
 }
