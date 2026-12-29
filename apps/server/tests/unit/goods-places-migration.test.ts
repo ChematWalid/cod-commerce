@@ -5,10 +5,19 @@ import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goo
 import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
 import { LostPlaces1799650000000 } from '../../src/migrations/1799650000000-lost-places';
 import { CountsPerLocation1799660000000 } from '../../src/migrations/1799660000000-counts-per-location';
+import { MissingSettlements1799800000000 } from '../../src/migrations/1799800000000-missing-settlements';
+import { WrittenOffIndex1799800000001 } from '../../src/migrations/1799800000001-written-off-index';
 
 type EntityClass = abstract new (...args: never[]) => object;
 
-const TABLES = ['movement_place', 'parcel_origin', 'goods_back_place', 'goods_lost_place', 'shelf_count'];
+const TABLES = [
+  'movement_place',
+  'parcel_origin',
+  'goods_back_place',
+  'goods_lost_place',
+  'shelf_count',
+  'missing_settlement',
+];
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];
 let statementsOfGoodsPlaces = 0;
@@ -26,6 +35,8 @@ beforeAll(async () => {
   await new ReturnPlaces1799640000000().up(runner);
   await new LostPlaces1799650000000().up(runner);
   await new CountsPerLocation1799660000000().up(runner);
+  await new MissingSettlements1799800000000().up(runner);
+  await new WrittenOffIndex1799800000001().up(runner);
 });
 
 describe('the goods places migrations', () => {
@@ -35,7 +46,7 @@ describe('the goods places migrations', () => {
       return table === undefined ? [] : [{ table, sql: `CONSTRAINT "${String(name)}" CHECK (${expression})` }];
     });
 
-    expect(checks).toHaveLength(9);
+    expect(checks).toHaveLength(15);
     for (const { table, sql } of checks) {
       expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}"`))).toContain(sql);
     }
@@ -49,8 +60,26 @@ describe('the goods places migrations', () => {
       return [`CREATE ${kind} "${String(name)}" ON "${table}" (${columns.map((column) => `"${column}"`).join(', ')})`];
     });
 
-    expect(indexes).toHaveLength(9);
+    expect(indexes).toHaveLength(11);
     expect(statements).toEqual(expect.arrayContaining(indexes));
+  });
+
+  it.each(['CHK_goods_back_moved', 'CHK_goods_back_missing_since'])('writes %s again as the entity has it', (name) => {
+    const written = storage.checks.find((check) => check.name === name)?.expression;
+
+    expect(statements.join('\n')).toContain(
+      `DROP CONSTRAINT "${name}", ADD CONSTRAINT "${name}" CHECK (${String(written)}) NOT VALID`,
+    );
+    expect(statements).toContain(`ALTER TABLE "goods_back" VALIDATE CONSTRAINT "${name}"`);
+  });
+
+  it('indexes the units written off as the entity does', () => {
+    const { columns, where } = storage.indices.find(({ name }) => name === 'goods_back_written_off') ?? {};
+    const listed = (columns as string[]).map((column) => `"${column}"`).join(', ');
+
+    expect(statements).toContain(
+      `CREATE INDEX CONCURRENTLY "goods_back_written_off" ON "goods_back" (${listed}) WHERE ${String(where)}`,
+    );
   });
 
   it('locks the journal last, as a consumer that follows an order does', () => {
