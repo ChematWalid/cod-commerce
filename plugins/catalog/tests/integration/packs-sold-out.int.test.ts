@@ -1,9 +1,12 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type BusinessFixture, makePack, type PackPlaceFixture, type StoreFixture } from '@cod/testing';
+import { SelectQueryBuilder } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PackOptionEntity } from '../../infrastructure/pack-option.entity';
+import { PacksHoldingReader } from '../../infrastructure/packs-holding.reader';
 import { catalogSuite, type ProductResult, rawId } from './catalog-kit';
 import { CatalogReadProbePlugin } from './catalog-read-probe';
-import { type PlanNode, SoldOutKit } from './sold-out-kit';
+import { type PlanNode, scopeOf, SoldOutKit } from './sold-out-kit';
 
 const suite = catalogSuite(1021, {
   plugins: [RbacPlugin, CatalogReadProbePlugin],
@@ -14,25 +17,6 @@ const COLOURS = [{ name: 'Color', values: ['Red', 'Blue'] }];
 const SIZES = [{ name: 'Size', values: ['S', 'M'] }];
 const STOPPED = { allowOutOfStockOrders: false };
 const MANY_PACKS = 1_000;
-
-const MANY_PACKS_SQL = `
-  WITH made AS (
-    INSERT INTO product (enabled, "customFieldsType") SELECT true, 'pack' FROM generate_series(1, $6::int) RETURNING id
-  ), listed AS (
-    INSERT INTO product_channels_channel ("productId", "channelId") SELECT id, $1::int FROM made
-  ), packs AS (
-    INSERT INTO product_variant ("productId", sku, "trackInventory")
-    SELECT id, 'PACK-' || id, 'FALSE' FROM made RETURNING id, "productId"
-  ), shelves AS (
-    INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
-    SELECT packs.id, (SELECT min(id) FROM stock_location), 0, 0 FROM packs
-  )
-  INSERT INTO catalog_pack_option
-    ("businessId", "storeId", "packVariantId", "position", "packProductId", "productId", "variantId", "quantity")
-  SELECT $2::bigint, $3::bigint, packs.id, held."position", packs."productId", goods."productId", held."variantId", 1
-    FROM packs
-    CROSS JOIN (VALUES (0, $4::int, NULL::int), (1, $5::int, $5::int)) held ("position", "goodsId", "variantId")
-    JOIN product_variant goods ON goods.id = held."goodsId"`;
 
 const variantIdOf = (product: ProductResult, value?: string): string => {
   const variant = product.variants.find(({ optionValues }) => optionValues[0] === value);
@@ -56,6 +40,14 @@ async function aPackOf(places: readonly PackPlaceFixture[], title = 'Pack', stor
   const { a } = suite.fixtures;
   await makePack(query, { business: a, store: store ?? a.stores[0], packVariantId: variantIdOf(pack) }, places);
   return pack;
+}
+
+async function manyPacksIn(business: BusinessFixture, store: StoreFixture): Promise<void> {
+  await suite.kit.asOwner(business, store);
+  const [shirt, cap] = [await aShirt(), await suite.kit.createProduct({ title: 'Cap' })];
+  await stock.count(shirt, 0, 1);
+  await stock.count(cap, 1);
+  await stock.insertPacks({ business, store }, [variantIdOf(shirt, 'Red'), variantIdOf(cap)], MANY_PACKS);
 }
 
 const soldOutOf = async (product: ProductResult) => (await stock.viewOf(product)).soldOut;
@@ -202,16 +194,6 @@ describe('what the sold-out page reads of packs', () => {
       .filter((node) => node['Relation Name'] === table)
       .reduce((sum, node) => sum + (node['Actual Rows'] ?? 0) * (node['Actual Loops'] ?? 0), 0);
 
-  async function manyPacksIn(business: BusinessFixture, store: StoreFixture): Promise<void> {
-    await suite.kit.asOwner(business, store);
-    const [shirt, cap] = [await aShirt(), await suite.kit.createProduct({ title: 'Cap' })];
-    await stock.count(shirt, 0, 1);
-    await stock.count(cap, 1);
-    const { channelId } = await suite.kit.contextOf(store);
-    const goods = [variantIdOf(shirt, 'Red'), variantIdOf(cap)];
-    await query(MANY_PACKS_SQL, [channelId, business.businessId, store.id, ...goods, MANY_PACKS]);
-  }
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -251,5 +233,53 @@ describe('what the sold-out page reads of packs', () => {
     const countedVariants = 3;
     expect(rowsOf(reads, 'catalog_pack_option')).toBeLessThanOrEqual(2 * products);
     expect(rowsOf(reads, 'stock_level')).toBeLessThanOrEqual(countedVariants * (MANY_PACKS + 1));
+  });
+});
+
+describe('the most units a pack needs of a variant (D6715)', () => {
+  const unitsNeededIn = async (business: BusinessFixture, store: StoreFixture, variantIds: readonly string[]) => {
+    const reader = suite.kit.service(PacksHoldingReader);
+    return reader.unitsNeededOf(await suite.kit.contextOf(store), scopeOf(business, store), variantIds);
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is a position with what the others pin of it, over the packs of that store only', async () => {
+    const { a, b } = suite.fixtures;
+    await suite.kit.asOwner(a);
+    const [shirt, cap] = [await aShirt(), await suite.kit.createProduct({ title: 'Cap' })];
+    await aPackOf([pinnedTo(shirt, 'Red', 2), openTo(shirt, 3)], 'Big pack');
+    await aPackOf([openTo(shirt, 4)], 'Open pack');
+    const [red, blue] = [variantIdOf(shirt, 'Red'), variantIdOf(shirt, 'Blue')];
+    const asked = [red, blue, variantIdOf(cap)];
+
+    expect(await unitsNeededIn(a, a.stores[0], asked)).toEqual(
+      new Map([
+        [red, 5],
+        [blue, 4],
+      ]),
+    );
+    expect(await unitsNeededIn(a, a.stores[1], asked)).toEqual(new Map());
+    expect(await unitsNeededIn(b, b.stores[0], asked)).toEqual(new Map());
+  });
+
+  it('is read by index, with 1 000 packs in another store', async () => {
+    const { a, b } = suite.fixtures;
+    await manyPacksIn(b, b.stores[0]);
+    await suite.kit.asOwner(a);
+    const shirt = await aShirt();
+    await aPackOf([pinnedTo(shirt, 'Red'), openTo(shirt)]);
+    const built = vi.spyOn(SelectQueryBuilder.prototype, 'getRawMany');
+
+    await unitsNeededIn(a, a.stores[0], [variantIdOf(shirt, 'Red')]);
+
+    const read = built.mock.contexts.at(-1) as SelectQueryBuilder<PackOptionEntity>;
+    const reads = await stock.readsOf(...read.getQueryAndParameters());
+    expect(new Set(reads.map((node) => node['Relation Name']))).toEqual(
+      new Set(['product_variant', 'catalog_pack_option']),
+    );
+    expect(reads.filter((node) => node['Node Type'] === 'Seq Scan')).toEqual([]);
   });
 });

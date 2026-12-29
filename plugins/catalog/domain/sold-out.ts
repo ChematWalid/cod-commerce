@@ -33,6 +33,18 @@ export function stockProblemOf(product: ProductSaleState, variantId: string, qua
   return left !== undefined && left < quantity ? 'too-few-left' : null;
 }
 
+export interface StockChange {
+  readonly before: number;
+  readonly after: number;
+}
+
+const onSale = (units: number): number => Math.max(units, 0);
+
+export const movesUnitsOnSale = ({ before, after }: StockChange): boolean => onSale(before) !== onSale(after);
+
+export const matters = (change: StockChange, unitsNeeded = 1): boolean =>
+  movesUnitsOnSale(change) && Math.min(onSale(change.before), onSale(change.after)) < unitsNeeded;
+
 export type SoldOutOrdersAction = 'stop' | 'resume';
 
 export const allowsOrdersAfter = (action: SoldOutOrdersAction): boolean => action === 'resume';

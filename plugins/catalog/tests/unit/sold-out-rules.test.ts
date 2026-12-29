@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isVariantOrderable, isVariantSoldOut, stockProblemOf } from '../../domain/sold-out';
+import { isVariantOrderable, isVariantSoldOut, matters, stockProblemOf } from '../../domain/sold-out';
 import { aSaleState } from '../support/sale-states';
 
 describe('isVariantSoldOut', () => {
@@ -50,6 +50,22 @@ describe('a pack (D6714)', () => {
 
     expect([true, false].map((stored) => isVariantOrderable(empty, '7', stored))).toEqual([true, false]);
     expect(isVariantOrderable(aSaleState({}), '7', false)).toBe(true);
+  });
+});
+
+describe('a stock change matters to the shop (D6715)', () => {
+  it.each([
+    ['a pack that needs 4 falls short', [4, 3], 4, true],
+    ['it can be filled again', [3, 4], 4, true],
+    ['enough is left for it', [5, 4], 4, false],
+    ['it was short already', [3, 2], 4, true],
+    ['the last unit goes and no pack holds it', [1, 0], undefined, true],
+    ['some are left and no pack holds it', [2, 1], undefined, false],
+    ['orders past the shelf get fewer', [-2, -1], 4, false],
+    ['goods arrive for orders past the shelf', [-1, 3], undefined, true],
+    ['nothing moved', [1, 1], 4, false],
+  ] as const)('%s: %j', (_case, [before, after], unitsNeeded, expected) => {
+    expect(matters({ before, after }, unitsNeeded)).toBe(expected);
   });
 });
 

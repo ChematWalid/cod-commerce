@@ -1,9 +1,10 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
-import type { RequestContext } from '@vendure/core';
+import { ProductVariant, type RequestContext } from '@vendure/core';
 import { parseCoreId } from '../domain/core-id';
 import { asOperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
+import { pinnedElsewhereSql } from './pack-choices.sql';
 import { PackOptionEntity } from './pack-option.entity';
 import { requestScope } from './request-scope';
 import { soldOutSql } from './sold-out.sql';
@@ -16,12 +17,17 @@ const IS_SOLD_OUT = soldOutSql({
   channelId: ':channelId',
 });
 
+const MAY_FILL_THE_PLACE = `"variant"."productId" = "part"."productId"
+  AND ("part"."variantId" IS NULL OR "part"."variantId" = "variant"."id")`;
+
+const PINNED_ELSEWHERE = pinnedElsewhereSql({ held: '"part"', variant: '"variant"' }, '"catalog_pack_option"');
+
 export interface HoldingPack {
   readonly productId: string;
   readonly soldOut: boolean;
 }
 
-/** Answers the packs of a store that hold a product, each once, with whether each is sold out now. */
+/** Answers what the packs of a store hold: the packs of a product, and the units a pack needs of a variant. */
 @Injectable()
 export class PacksHoldingReader {
   private readonly options: TenantRepository<PackOptionEntity>;
@@ -47,5 +53,23 @@ export class PacksHoldingReader {
       .orderBy('part.packProductId')
       .getRawMany<{ productId: number; soldOut: boolean }>();
     return rows.map((row) => ({ productId: String(row.productId), soldOut: row.soldOut }));
+  }
+
+  async unitsNeededOf(
+    ctx: RequestContext,
+    scope: StoreScope,
+    variantIds: readonly string[],
+  ): Promise<ReadonlyMap<string, number>> {
+    const ids = variantIds.map(parseCoreId).filter((id) => id !== undefined);
+    if (ids.length === 0) return new Map();
+    const rows = await tenantQuery(requestScope(asOperationContext(ctx), scope), this.options, 'part')
+      .innerJoin(ProductVariant, 'variant', MAY_FILL_THE_PLACE)
+      .select('"variant"."id"', 'variantId')
+      .addSelect(`max("part"."quantity" + ${PINNED_ELSEWHERE})::int`, 'units')
+      .andWhere('part.storeId = :storeId', { storeId: scope.storeId })
+      .andWhere('"variant"."id" IN (:...ids)', { ids })
+      .groupBy('"variant"."id"')
+      .getRawMany<{ variantId: number; units: number }>();
+    return new Map(rows.map(({ variantId, units }) => [String(variantId), units]));
   }
 }

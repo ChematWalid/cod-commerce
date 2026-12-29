@@ -12,6 +12,25 @@ const LIST = `query ($options: CatalogProductListInput) {
 }`;
 const READ_BY_THE_RULE = ['product', 'product_variant', 'catalog_pack_option', 'stock_level'];
 
+const MANY_PACKS_SQL = `
+  WITH made AS (
+    INSERT INTO product (enabled, "customFieldsType") SELECT true, 'pack' FROM generate_series(1, $6::int) RETURNING id
+  ), listed AS (
+    INSERT INTO product_channels_channel ("productId", "channelId") SELECT id, $1::int FROM made
+  ), packs AS (
+    INSERT INTO product_variant ("productId", sku, "trackInventory")
+    SELECT id, 'PACK-' || id, 'FALSE' FROM made RETURNING id, "productId"
+  ), shelves AS (
+    INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
+    SELECT packs.id, (SELECT min(id) FROM stock_location), 0, 0 FROM packs
+  )
+  INSERT INTO catalog_pack_option
+    ("businessId", "storeId", "packVariantId", "position", "packProductId", "productId", "variantId", "quantity")
+  SELECT $2::bigint, $3::bigint, packs.id, held."position", packs."productId", goods."productId", held."variantId", 1
+    FROM packs
+    CROSS JOIN (VALUES (0, $4::int, NULL::int), (1, $5::int, $5::int)) held ("position", "goodsId", "variantId")
+    JOIN product_variant goods ON goods.id = held."goodsId"`;
+
 interface SaleView {
   readonly soldOut: boolean;
   readonly countedFromStock: boolean;
@@ -75,6 +94,16 @@ export class SoldOutKit {
     await this.suite.kit.query('UPDATE "store" SET "soldOutBehavior" = $1 WHERE id = $2', [behaviour, store.id]);
     const { body } = await this.suite.kit.rest('GET', '/test/catalog-read/list?context=listing');
     return new Map((body as ProbedProduct[]).map((product) => [product.title, product]));
+  }
+
+  async insertPacks(
+    { business, store }: { readonly business: BusinessFixture; readonly store: StoreFixture },
+    [openGoods, pinnedGoods]: readonly [string, string],
+    packs: number,
+  ): Promise<void> {
+    const { channelId } = await this.suite.kit.contextOf(store);
+    const values = [channelId, business.businessId, store.id, openGoods, pinnedGoods, packs];
+    await this.suite.kit.query(MANY_PACKS_SQL, values);
   }
 
   async readsOfSoldOutPage(business: BusinessFixture, store: StoreFixture): Promise<readonly PlanNode[]> {

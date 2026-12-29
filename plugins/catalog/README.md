@@ -49,7 +49,11 @@ another store's or business's product is left out.
 `PackValues.options`, written with the price. `PackOptionsReader.of(ctx, scope, variantIds)` answers the positions of
 each asked pack variant with the variants to pick from now and their price. An empty list means the pack cannot be
 packed. `PacksHoldingReader.of(ctx, scope, productId)` names the packs holding a product and
-whether each is sold out. Both need a context on the store's channel.
+whether each is sold out. Both need a context on the store's channel. `PacksHoldingReader.unitsNeededOf(ctx, scope,
+variantIds)` answers the most units any pack of the store needs of a variant, from any context.
+
+`CatalogProductNews.stockChanged(within, scope, changes)` takes what was left of variants before and after a stock
+change and sends `product.changed` once per product when the shop may show something else (D6715).
 
 A pack is sold out when a position cannot be filled from what is free of its products, or when the merchant switches it
 off (`infrastructure/sold-out.sql.ts`, D6714). It can still be ordered while every short product takes orders when out;
