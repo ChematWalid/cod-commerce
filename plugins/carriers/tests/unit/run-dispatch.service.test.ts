@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DispatchAgainError, RunDispatchService } from '../../application/run-dispatch.service';
+import { DispatchAgainError, QueueAwayError, RunDispatchService } from '../../application/run-dispatch.service';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { DispatchSignals } from '../../domain/ports/dispatch-job.port';
 import { SCOPE } from './accounts-world';
@@ -119,14 +119,45 @@ describe('RunDispatchService, a parcel that waited too long', () => {
   });
 });
 
-describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
-  it("frees the parcel, so the queue's own retry finds it", async () => {
-    // Arrange: a row that is only written by whoever holds it
-    let claimedUntil: Date | null = NOW;
+describe('RunDispatchService, how long a put-off is', () => {
+  it.each([
+    ['create_grace', 60_000],
+    ['bucket_empty', 120_000],
+  ])('spreads what waits for a turn, never the fixed time a carrier takes: %s', async (why, expected) => {
+    const delays: number[] = [];
     const service = new RunDispatchService({
       settlement: {
         claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-        endAfterError: () => Promise.resolve(null),
+        endInsteadOfPutOff: () => Promise.resolve(null),
+      } as never,
+      handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: NOW }) } as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: { updateHeld: () => Promise.resolve(true) },
+      queue: { later: (_job, delayMs) => Promise.resolve(void delays.push(delayMs)) },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        started: () => undefined,
+        putOff: () => undefined,
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 1,
+    });
+
+    await service.run(SCOPE, JOB);
+
+    expect(delays).toEqual([expected]);
+  });
+});
+
+describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
+  it("frees the parcel, so the queue's own retry finds it, and does not give it up", async () => {
+    // Arrange: a row that is only written by whoever holds it
+    let claimedUntil: Date | null = NOW;
+    let givenUp = 0;
+    const service = new RunDispatchService({
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+        endAfterError: () => Promise.resolve(((givenUp += 1), null)),
         endInsteadOfPutOff: () => Promise.resolve(null),
       } as never,
       handover: {
@@ -140,7 +171,7 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
           return Promise.resolve(true);
         },
       },
-      queue: { later: () => Promise.reject(new Error('queue away')) },
+      queue: { later: () => Promise.reject(new Error('Connection is closed.')) },
       signals: {
         parcel: (work: () => Promise<void>) => work(),
         started: () => undefined,
@@ -151,10 +182,11 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
     });
 
     // Act
-    await expect(service.run(SCOPE, JOB)).rejects.toThrow('queue away');
+    await expect(service.run(SCOPE, JOB)).rejects.toBeInstanceOf(QueueAwayError);
 
     // Assert
     expect(claimedUntil).toBeNull();
+    expect(givenUp).toBe(0);
   });
 });
 

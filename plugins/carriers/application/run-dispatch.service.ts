@@ -11,7 +11,7 @@ import type {
 } from '../domain/ports/dispatch-job.port';
 import { isTransientError } from '../domain/transient-error';
 import type { CarrierHandover } from './carrier-handover';
-import type { Handover } from './handover-ends';
+import { CREATE_GRACE, type Handover } from './handover-ends';
 import type { FailedParcel, ParcelClaim, ParcelFailure, ParcelSettlement } from './parcel-settlement';
 
 /** What {@link RunDispatchService} works with. */
@@ -35,6 +35,17 @@ export class DispatchAgainError extends Error {
     super(`Parcel ${parcelId} is asked for again: ${why}`);
   }
 }
+
+export class QueueAwayError extends Error {
+  override readonly name = 'QueueAwayError';
+
+  constructor(parcelId: string, cause: unknown) {
+    super(`The queue did not take the next job of parcel ${parcelId}`, { cause });
+  }
+}
+
+const saysNothingOfTheParcel = (error: unknown): boolean =>
+  error instanceof DispatchAgainError || error instanceof QueueAwayError || isTransientError(error);
 
 interface RunningAttempt {
   readonly job: DispatchJob;
@@ -76,8 +87,7 @@ export class RunDispatchService {
   run(scope: TenantScope, job: DispatchJob): Promise<void> {
     return this.ports.signals.parcel(() =>
       this.runParcel(scope, job).catch(async (error: unknown) => {
-        // A save that failed on our side, or a database that was away, says nothing of the parcel.
-        if (!(error instanceof DispatchAgainError) && !isTransientError(error)) await this.giveUp(scope, job.parcelId);
+        if (!saysNothingOfTheParcel(error)) await this.giveUp(scope, job.parcelId);
         throw error;
       }),
     );
@@ -156,7 +166,8 @@ export class RunDispatchService {
     { job, claim: { parcel, lease }, signal }: RunningAttempt,
     { why, delaySeconds, callStartedAt }: PutOff,
   ): Promise<void> {
-    const delayMs = Math.ceil(delaySeconds * SECOND_MS * (1 + this.ports.random()));
+    const spread = why === CREATE_GRACE ? 1 : 1 + this.ports.random();
+    const delayMs = Math.ceil(delaySeconds * SECOND_MS * spread);
     // Saved before the job is added, or the reconciler would take the waiting parcel for a lost one (B2).
     const nextAttemptAt = new Date(this.ports.now().getTime() + delayMs);
     const uncounted = UNCOUNTED_TRIES.get(why);
@@ -170,7 +181,7 @@ export class RunDispatchService {
     } catch (error: unknown) {
       // No job is coming for it, so the queue's retry of this one must find it free.
       await this.letGo(scope, { parcel, lease: claimedUntil }, error);
-      throw error;
+      throw new QueueAwayError(parcel.id, error);
     }
     this.ports.signals.putOff({ ...signal, why });
   }
