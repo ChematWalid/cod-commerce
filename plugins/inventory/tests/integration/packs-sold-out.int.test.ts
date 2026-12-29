@@ -49,6 +49,8 @@ describe('stock tells when a pack falls short (D6715)', { timeout: TEST_TIMEOUT_
     await stock.asOwnerOf(a());
   });
 
+  let buyers = 0;
+  const aBuyer = (): string => `055591${String((buyers += 1)).padStart(4, '0')}`;
   const countedShirt = async (name: string, quantity: number): Promise<Goods> => {
     const product = await stock.productOf(`${name} shirt`);
     const { id: itemId } = await stock.counted({ variantId: product.variantId, quantity });
@@ -132,7 +134,7 @@ describe('stock tells when a pack falls short (D6715)', { timeout: TEST_TIMEOUT_
     [
       'two buyers order',
       ({ variantId }: Goods): Promise<Take[]> =>
-        Promise.resolve([() => kit.ordered(variantId, 1), () => kit.ordered(variantId, 1)]),
+        Promise.resolve([aBuyer(), aBuyer()].map((phone) => () => kit.ordered(variantId, 1, a(), phone))),
     ],
   ] as const)('when %s at once', (way, takesOf) => {
     const bothAtOnce = async (goods: Goods): Promise<number> => {
