@@ -38,7 +38,7 @@ import { loadOffer, saveOffer } from './offer-access';
 import { type OfferCodesPorts, OfferCodesService } from './offer-codes.service';
 import { type OfferLifecyclePorts, OfferLifecycleService } from './offer-lifecycle.service';
 import { assertOnChannelOf } from './store-channel';
-import { assertTargetsInStore } from './target-check';
+import { assertNoPackAsAddon, assertTargetsInStore } from './target-check';
 
 /** Everything the admin use case reaches the outside through: the lifecycle's and the codes' ports, and variants. */
 export interface OfferAdminPorts extends OfferLifecyclePorts, OfferCodesPorts {
@@ -96,6 +96,7 @@ export class OfferAdminService {
     await assertOnChannelOf(this.ports.stores, ctx, scope);
     const { command, config } = this.parse(input);
     await assertTargetsInStore(this.ports.targets, ctx, scope, command.targets);
+    await assertNoPackAsAddon(this.ports.targets, ctx, command.targets);
     const offer = draftOf({ id: this.ports.ids.next(), command, config, now: this.ports.clock.now() });
     await this.ports.offers.create(ctx, scope, offer);
     return offer;
@@ -131,6 +132,7 @@ export class OfferAdminService {
     const edited = editedOffer(current, command, config, now);
     if (LIVE_STATUSES.has(current.status)) assertNoPublishProblems(edited, rules, now);
     await assertTargetsInStore(this.ports.targets, ctx, scope, addedTargets(current.targets, edited.targets));
+    await assertNoPackAsAddon(this.ports.targets, ctx, edited.targets);
     await this.assertCodesKeepTheirMethod(ctx, scope, current, edited);
     await saveOffer(this.ports, ctx, scope, { offer: edited, readVersion: current.version });
     return edited;

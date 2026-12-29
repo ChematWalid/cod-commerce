@@ -207,7 +207,7 @@ describe('OffersCartPricingAdapter (D3303)', () => {
     await new OffersCartPricingAdapter(service).quote(ctx, STORE_A, aParsedBody());
 
     // Assert
-    expect(options).toEqual([PUBLIC_QUOTE_OPTIONS]);
+    expect(options).toEqual([{ ...PUBLIC_QUOTE_OPTIONS, packLines: 'all' }]);
     expect(options[0]?.buyerHistory).toBe('assume_new_buyer');
   });
 

@@ -1,11 +1,13 @@
 import type { LineProblem, Quote } from '@cod/shared';
 import type { PricedQuote } from '../domain/engine/priced-quote';
+import type { PacksByVariant } from '../domain/ports/pack-options.port';
 import type { OrderFields } from './order-change';
 
-/** The engine's pricing of a cart and the variants the gate refused in it. */
+/** The engine's pricing of a cart and what the store refused of its lines. */
 export interface EvaluatedCart {
   readonly priced: PricedQuote;
-  readonly unavailableVariantIds: readonly string[];
+  readonly refusedLines: readonly LineProblem[];
+  readonly packs: PacksByVariant;
   /** The buyer's orders before the cart's order, as priced; null without a buyer. */
   readonly buyerOrdersBefore: number | null;
 }

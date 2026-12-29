@@ -4,7 +4,14 @@ import gql from 'graphql-tag';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PRODUCT_PERMISSIONS } from '../../api/permissions';
 import { catalogSuite } from './catalog-kit';
-import { type OperationEntry, OPERATION_REGISTRY, ROUTE_REGISTRY, type TargetIds } from './endpoint-registry';
+import {
+  type OperationEntry,
+  OPERATION_REGISTRY,
+  opensWith,
+  ROUTE_REGISTRY,
+  type RouteAccess,
+  type TargetIds,
+} from './endpoint-registry';
 import { createMedia, uploadEntry } from './media-kit';
 import { createTaxonomy } from './taxonomy-kit';
 
@@ -23,7 +30,7 @@ async function codesOf(entry: OperationEntry, ids: TargetIds): Promise<readonly 
 }
 
 /** Every product key but the one a handler requires: a role that can do everything else. */
-const allKeysBut = (access: string) => PRODUCT_KEYS.filter((key) => key !== access);
+const allKeysBut = (access: RouteAccess) => PRODUCT_KEYS.filter((key) => !opensWith(access, key));
 
 describe('catalog handlers refuse a role that lacks their key', () => {
   let ids: TargetIds;
@@ -66,7 +73,7 @@ describe('catalog handlers refuse a role that lacks their key', () => {
     expect(codes).toEqual([FORBIDDEN]);
   });
 
-  it.each(ROUTE_REGISTRY.filter((entry) => entry.access !== 'catalog.products.view'))(
+  it.each(ROUTE_REGISTRY.filter((entry) => !opensWith(entry.access, 'catalog.products.view')))(
     '$method $route answers 403 for a role holding only catalog.products.view',
     async (entry) => {
       // Arrange

@@ -1,54 +1,79 @@
-import type { LineProblemReason, PublicQuote, StorefrontCartQuoteBodyInput } from '@cod/shared';
+import {
+  asksToChooseAgain,
+  cartLineKeyOf,
+  DISPLAY_NAME_SEPARATOR,
+  type LineProblem,
+  type LineProblemReason,
+  type PublicQuote,
+  type StorefrontCartQuoteBodyInput,
+} from '@cod/shared';
 import type { LiveQuoteSnapshot } from '../checkout/live-quote';
 import type { CartLine } from '../client/cart-store';
+import type { ChosenPack } from '../client/pack-selection';
 import { isolated } from '../i18n/bidi';
-import { DISPLAY_NAME_SEPARATOR } from './constants';
+import type { PackedDisplay } from './line-display';
 
-/** A cart line as the cart page shows it: the snapshot's names and image, and the quote's price for it. */
 export interface CartLineView {
+  readonly key: string;
   readonly variantId: string;
   readonly quantity: number;
   readonly name: string;
   readonly variantLabel: string;
-  /** A storage path (D3209), or none. */
+  readonly packed: readonly PackedDisplay[];
   readonly image: string | null;
-  /** The quote line's `totalPrice`; none before a quote or when the quote does not price this variant. */
   readonly totalPrice: number | null;
+  readonly eachPrice: number | null;
   readonly problems: readonly LineProblemReason[];
 }
 
 type QuoteLine = PublicQuote['lines'][number];
+export type QuotedCart = Pick<LiveQuoteSnapshot, 'quote' | 'body'>;
 
-/** The line the buyer added for `variantId`: a gift or add-on line of the same variant is the offer's, not theirs. */
 function boughtLineOf(quote: PublicQuote | null, variantId: string): QuoteLine | undefined {
   return quote?.lines.find(
     (line) => line.variantId === variantId && line.giftOf === undefined && line.addonOf === undefined,
   );
 }
 
-const problemsOf = (quote: PublicQuote | null, variantId: string): LineProblemReason[] => [
-  ...new Set(quote?.lineProblems.filter((problem) => problem.variantId === variantId).map(({ reason }) => reason)),
+function isAbout(problem: LineProblem, line: CartLine, body: QuotedCart['body']): boolean {
+  const sent = typeof problem.line === 'number' ? body?.lines[problem.line] : undefined;
+  return sent === undefined ? problem.variantId === line.variantId : cartLineKeyOf(sent) === cartLineKeyOf(line);
+}
+
+const problemsOf = (line: CartLine, { quote, body }: QuotedCart): LineProblemReason[] => [
+  ...new Set(quote?.lineProblems.filter((problem) => isAbout(problem, line, body)).map(({ reason }) => reason)),
 ];
 
-/**
- * The cart lines with what the page shows for each. Every price is a quote field, read by variant id (ADR 0017); a
- * line stored without a snapshot shows `fallbackName`.
- */
-export function cartLineViews(
-  lines: readonly CartLine[],
-  quote: PublicQuote | null,
-  fallbackName: string,
-): CartLineView[] {
-  return lines.map(({ variantId, quantity, display }) => ({
-    variantId,
-    quantity,
-    name: display?.name ?? fallbackName,
-    variantLabel: display?.variantLabel ?? '',
-    image: display?.image ?? null,
-    totalPrice: boughtLineOf(quote, variantId)?.totalPrice ?? null,
-    problems: problemsOf(quote, variantId),
+type LinePrices = Pick<CartLineView, 'totalPrice' | 'eachPrice'>;
+
+function pricesOf(line: CartLine, lines: readonly CartLine[], quote: PublicQuote | null): LinePrices {
+  const bought = boughtLineOf(quote, line.variantId);
+  const isPartlyFree = quote?.lines.some((each) => each.variantId === line.variantId && each.giftOf !== undefined);
+  const isPricedAlone = lines.filter(({ variantId }) => variantId === line.variantId).length === 1;
+  return {
+    totalPrice: isPricedAlone ? (bought?.totalPrice ?? null) : null,
+    eachPrice: isPricedAlone || isPartlyFree === true ? null : (bought?.unitPrice ?? null),
+  };
+}
+
+export function cartLineViews(lines: readonly CartLine[], quoted: QuotedCart, fallbackName: string): CartLineView[] {
+  return lines.map((line) => ({
+    key: cartLineKeyOf(line),
+    variantId: line.variantId,
+    quantity: line.quantity,
+    name: line.display?.name ?? fallbackName,
+    variantLabel: line.display?.variantLabel ?? '',
+    packed: line.packed ?? [],
+    image: line.display?.image ?? null,
+    ...pricesOf(line, lines, quoted.quote),
+    problems: problemsOf(line, quoted),
   }));
 }
+
+export const keyOnceChosen = ({ variantId }: CartLineView, { contents }: ChosenPack): string =>
+  cartLineKeyOf({ variantId, contents });
+
+export const isToChooseAgain = ({ problems }: CartLineView): boolean => problems.some(asksToChooseAgain);
 
 export function blockingLineOf(
   views: readonly CartLineView[],
@@ -59,10 +84,6 @@ export function blockingLineOf(
   return isForThisCart ? views.find(({ problems }) => problems.length > 0) : undefined;
 }
 
-/**
- * A line's name as the cart and the summary write it ("Wool Scarf · Red"); the name alone without a variant label.
- * Each part is isolated, so a Latin name beside an Arabic option keeps the separator between them.
- */
 export function lineTitle({ name, variantLabel }: Pick<CartLineView, 'name' | 'variantLabel'>): string {
   return [name, variantLabel]
     .filter((part) => part !== '')
@@ -70,7 +91,6 @@ export function lineTitle({ name, variantLabel }: Pick<CartLineView, 'name' | 'v
     .join(DISPLAY_NAME_SEPARATOR);
 }
 
-/** The summary name of each cart line ("Wool Scarf · Red"), by variant id; `fallbackName` for a line without one. */
 export function lineNamesOf(lines: readonly CartLine[], fallbackName: string): Readonly<Record<string, string>> {
   const entries = lines.map(
     ({ variantId, display }) => [variantId, lineTitle(display ?? { name: fallbackName, variantLabel: '' })] as const,

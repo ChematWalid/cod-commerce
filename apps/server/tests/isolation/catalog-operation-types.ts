@@ -19,10 +19,10 @@ export interface CatalogTarget {
 }
 
 /** The field of {@link CatalogTarget} a by-id endpoint names. */
-export type TargetField = 'productId' | 'brandId' | 'tagId' | 'highlightId' | 'mediaId' | 'collectionId';
+export type TargetField = 'productId' | 'variantId' | 'brandId' | 'tagId' | 'highlightId' | 'mediaId' | 'collectionId';
 
 /** The fields that name a Vendure row: GraphQL takes them as `ID`, decoded by the entity id strategy first. */
-export const ENGINE_ID_FIELDS: ReadonlySet<TargetField> = new Set(['productId', 'collectionId']);
+export const ENGINE_ID_FIELDS: ReadonlySet<TargetField> = new Set(['productId', 'variantId', 'collectionId']);
 
 /** What a by-id endpoint answers for an id that is not a row of the caller's store. */
 export interface ById {

@@ -21,6 +21,9 @@ import { OrderStoreChannels } from './order-store-channels';
 /** The order-ops code of each intake refusal: `api/` maps order-ops errors only. */
 export const CODE_OF_REFUSAL: Readonly<Record<DashboardOrderRefusal, string>> = {
   out_of_stock: C.ORDER_OUT_OF_STOCK,
+  pack_refused: C.PACK_REFUSED,
+  too_many_units: C.TOO_MANY_UNITS,
+  too_many_products: C.TOO_MANY_PRODUCTS,
   delivery_unavailable: C.DELIVERY_UNAVAILABLE,
   race_lost: C.ORDER_CHANGED,
   store_unavailable: C.STORE_UNAVAILABLE,
@@ -51,7 +54,7 @@ export class MerchantOrders implements OrderCopyPort, OrderPlacerPort {
       total: quote.total,
       shipping: quote.delivery.price,
       discounts: quote.discountTotal,
-      unavailableVariantIds: quote.lineProblems.map(({ variantId }) => variantId),
+      lineProblems: quote.lineProblems,
       deliveryPriced: quote.delivery.resolved,
     };
   }
@@ -67,8 +70,7 @@ async function refused<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error: unknown) {
-    if (error instanceof DashboardOrderRefusedError)
-      throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason]);
-    throw error;
+    if (!(error instanceof DashboardOrderRefusedError)) throw error;
+    throw new OrderPlacementRefusedError(CODE_OF_REFUSAL[error.reason], error.lineProblems);
   }
 }

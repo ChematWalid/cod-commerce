@@ -8,7 +8,7 @@ import { RequestTenantScope } from '@cod/plugin-tenancy';
 import type { DashboardOrderClient, QuoteRequestInput, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { EditableOrder, EditedOrderFields, OrderEditProjection } from '../../application/edit/ports';
-import type { EditItem } from '../../domain/edit/cart';
+import type { NewEditItem, StoredEditItem } from '../../domain/edit/cart';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -49,7 +49,8 @@ const editableOf = (
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
   isExchange: row.isExchange,
-  items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
+  items: row.items.map((item): StoredEditItem => ({ ...item, kind: item.kind ?? null })),
+  recordedContents: row.recordedContents,
 });
 
 /** {@link OrderEditProjection} over intake's reader and projector (D4310), in the caller's transaction. */
@@ -73,7 +74,7 @@ export class CodOrderEditProjection implements OrderEditProjection {
     scope: TenantScope,
     id: string,
     fields: EditedOrderFields,
-    items: readonly EditItem[] | null,
+    items: readonly NewEditItem[] | null,
   ): Promise<void> {
     const { buyer, ...money } = fields;
     const tenant = new RequestTenantScope(actionContextOf(scope), scope.businessId);

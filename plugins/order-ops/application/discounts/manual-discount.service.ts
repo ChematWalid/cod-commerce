@@ -142,6 +142,7 @@ export class ManualDiscountService {
     const after = adjustedTotalsOf(engine, adjustment);
     await this.ports.editor.apply(caller.scope, order.storeId, order.orderId, {
       lines: order.items,
+      packs: null,
       quotedShipping: locked.quotedShipping,
       quoteDiscounts: quoteDiscountsWith(engineDiscountsOf(locked.quoteDiscounts), adjustment),
       expectedTotal: after.total,
@@ -187,11 +188,13 @@ export class ManualDiscountService {
   /** The timeline `edit` row (the manual sum and both totals, no buyer value) and `order.edited`. */
   private async record(scope: TenantScope, held: Held, total: number, manual: number): Promise<void> {
     const { order, locked, actorId } = held;
+    const cart = storedCartOf(order.items);
     const before: EditSnapshot = {
       total: order.total,
       shipping: locked.quotedShipping,
       shippingSource: order.shippingPriceSource,
-      quantities: quantitiesOf(storedCartOf(order.items)),
+      quantities: quantitiesOf(cart),
+      cart,
       buyer: order.buyer,
     };
     const { changedFields, payload } = buildEditDiff(before, { ...before, total }, manual);

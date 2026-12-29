@@ -54,6 +54,7 @@ const ORDER: OrderDetailDto = {
   allowedActions: ['confirm', 'edit', 'cancel'],
   editable: true,
   editReach: 'all',
+  paymentEditable: true,
   capabilities: { ban: false },
 };
 
@@ -245,7 +246,7 @@ describe('order page pills and timeline', () => {
           actorKind: 'staff',
           actorId: '7',
           changedFields: ['items', 'unknownField'],
-          diff: { totalBefore: 5000, totalAfter: 6000 },
+          diff: { totalBefore: 5000, totalAfter: 6000, contentsChanged: ['90'] },
           mergedWith: null,
         },
         {
@@ -268,7 +269,7 @@ describe('order page pills and timeline', () => {
       'order-ops.event-status',
     ]);
     expect(rows.map((row) => row.otherOrderId)).toEqual(['12', null, null]);
-    expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items']);
+    expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items', 'order-ops.changed-contents']);
     expect(rows[1]?.total).toEqual({ before: 5000, after: 6000 });
   });
 });

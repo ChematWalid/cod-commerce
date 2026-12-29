@@ -8,6 +8,7 @@ import type { MediaLockPort } from '../domain/ports/media-lock.port';
 import type { MediaRepositoryPort } from '../domain/ports/media-repository.port';
 import type { MediaStoragePort } from '../domain/ports/media-storage.port';
 import type { OrderManagerCheckSource } from '../domain/ports/order-manager-check.port';
+import type { PackOptionRepositoryPort } from '../domain/ports/pack-option-repository.port';
 import type { ProductCatalogPort } from '../domain/ports/product-catalog.port';
 import type { ProductEventsPort } from '../domain/ports/product-events.port';
 import type { ProductLookupPort } from '../domain/ports/product-lookup.port';
@@ -36,6 +37,7 @@ export interface ProductPorts {
   readonly highlights: HighlightRepositoryPort;
   readonly settings: ProductSettingsRepositoryPort;
   readonly sellPastStock: SellPastStockPort;
+  readonly packOptions: PackOptionRepositoryPort;
   readonly media: MediaRepositoryPort;
   /** The files behind the media library (D2113). */
   readonly storage: MediaStoragePort;

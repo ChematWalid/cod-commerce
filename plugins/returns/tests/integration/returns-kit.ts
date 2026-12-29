@@ -31,7 +31,6 @@ export const returnsSuite = (snowflakeWorkerId: number): IntakeSuite =>
     partitionedSchemas: [PARCEL_EVENT_SCHEMA],
   });
 
-/** A `return_record` row and the units it expects, by order line. */
 export interface StoredReturn {
   readonly id: string;
   readonly kind: string;
@@ -147,7 +146,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
   const returnsOf = (codOrderId: string): Promise<StoredReturn[]> =>
     api().sql<StoredReturn>(
       `SELECT r.id, r.kind, r.state, r."parcelId", r."exchangeOrderId", r."openedById", r."openedAt", r."conflictAt",
-         (SELECT json_object_agg(i."itemId", i.quantity) FROM return_record_item i WHERE i."returnId" = r.id) AS units
+         (SELECT json_object_agg(COALESCE(i."componentId", i."itemId"), i.quantity) FROM return_record_item i WHERE i."returnId" = r.id) AS units
        FROM return_record r WHERE r."codOrderId" = $1 ORDER BY r.id`,
       [codOrderId],
     );

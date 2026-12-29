@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payloadOf } from '../../domain/parcel-payload';
-import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
+import { packParcelOf, parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 const ROUTE = { wilayaId: 16, commune: 'Bab Ezzouar', postalCode: '1630' };
 
@@ -28,6 +28,10 @@ describe('payloadOf', () => {
     });
   });
 
+  it("names the products of a pack, and weighs the pack's own weight", () => {
+    expect(payloadOf(packParcelOf(), ROUTE)).toMatchObject({ produit: 'Cap x2, Shirt x4', weight: 3 });
+  });
+
   it('marks a desk parcel', () => {
     expect(payloadOf(parcelOf({ deliveryType: 'desk' }), ROUTE)).toMatchObject({ stop_desk: 1 });
   });
@@ -51,7 +55,10 @@ describe('payloadOf', () => {
     const exchangeOf = { reference: '8000', trackingNumber: 'ECO0', carrierParcelId: null };
 
     // Act
-    const described = payloadOf(parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0 }), ROUTE);
+    const described = payloadOf(
+      parcelOf({ exchangeOf, exchangeGoods: [{ label: 'Montre', quantity: 1 }], collect: 0 }),
+      ROUTE,
+    );
     const bare = payloadOf(parcelOf({ exchangeOf }), ROUTE);
 
     // Assert
@@ -67,11 +74,30 @@ describe('payloadOf', () => {
     const items = [{ variantId: '1', label: long, quantity: 1 }];
 
     // Act
-    const payload = payloadOf(parcelOf({ recipient, note: long, items, exchangeOf, exchangeGoods: long }), ROUTE);
+    const payload = payloadOf(parcelOf({ recipient, note: long, items, exchangeOf, exchangeGoods: items }), ROUTE);
 
     // Assert
     const { nom_client, adresse, remarque, produit, produit_a_recuperer } = payload;
-    expect(new Set([nom_client, adresse, remarque, produit, produit_a_recuperer])).toEqual(new Set(['x'.repeat(254)]));
+    expect(new Set([nom_client, adresse, remarque])).toEqual(new Set(['x'.repeat(254)]));
+    expect(new Set([produit, produit_a_recuperer])).toEqual(new Set([`${'x'.repeat(252)} x1`]));
+  });
+
+  it('counts the products it has no room for, and never cuts a quantity', () => {
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      variantId: String(index),
+      label: `Chemise en coton à manches longues ${String(index)}`,
+      quantity: 12,
+    }));
+
+    const exchangeOf = { reference: '8000', trackingNumber: 'ECO0', carrierParcelId: null };
+
+    const { produit, produit_a_recuperer } = payloadOf(parcelOf({ items, exchangeOf, exchangeGoods: items }), ROUTE);
+
+    const sixAndTheRest = `${items
+      .slice(0, 6)
+      .map(({ label }) => `${label} x12`)
+      .join(', ')}, +4`;
+    expect([produit, produit_a_recuperer]).toEqual([sixAndTheRest, sixAndTheRest]);
   });
 
   it('makes the buyer pay exactly what is to be collected, over 100 orders', () => {

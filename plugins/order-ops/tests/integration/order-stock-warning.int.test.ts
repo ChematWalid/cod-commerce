@@ -5,6 +5,7 @@ import type { PermissionKey } from '@cod/shared';
 import { StockLevel, TransactionalConnection } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aTrackedVariant, aVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { dispatchStockKit } from './dispatch-stock-kit';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderDispatchKit } from './order-dispatch-kit';
@@ -20,6 +21,7 @@ const kit = orderEditKit(suite);
 const buyers = orderProcessKit(suite);
 const dispatch = orderDispatchKit(suite, kit);
 const { recount } = dispatchStockKit(suite, kit, dispatch);
+const goods = packGoodsKit(suite);
 
 const SHORT = 'stock.short';
 const READS_ALL: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
@@ -84,6 +86,46 @@ describe('the stock warning of an order', () => {
 
     expect(rest.body).toEqual([{ id: orders[0].codOrderId, ok: true, warnings }]);
     expect(graphql.data?.['bulkSetCodOrderStatus']).toEqual([{ id: orders[1].codOrderId, ok: true, warnings }]);
+  });
+
+  it("an order is short when a product of its pack is short, and the pack's own line never makes it short", async () => {
+    const { pack, red, cap } = await goods.aShirtAndCap(store(), 'Short');
+    const codOrderId = await goods.place(store(), [packLine(pack, [red, cap], 2)]);
+    const order = { codOrderId, orderId: String((await kit.rowOf(codOrderId))['orderId']) };
+    await kit.http().asOwner(a());
+    const isListed = async (): Promise<boolean> => {
+      const { items } = fieldsOf(await get('/orders?tab=all&stock=short&limit=100')) as { items: { id: string }[] };
+      return items.some(({ id }) => id === codOrderId);
+    };
+    const seen = async () => ({
+      ahead: (await lookAhead(order)).body,
+      lines: (fieldsOf(await stockOf(order))['lines'] as { variantId: string; isShort: boolean }[]).map(
+        ({ variantId, isShort }) => [variantId, isShort],
+      ),
+      listed: await isListed(),
+    });
+
+    const enough = await seen();
+    await recount(cap, 1);
+    const short = await seen();
+
+    expect(await kit.stockOf(pack)).toEqual({ onHand: 0, allocated: 0 });
+    expect(enough.ahead).toEqual({ warnings: [] });
+    expect(enough.lines).toHaveLength(2);
+    expect(new Map(enough.lines as [string, boolean][])).toEqual(
+      new Map([
+        [red, false],
+        [cap, false],
+      ]),
+    );
+    expect(short.ahead).toEqual({ warnings: [warningOf(expect.stringContaining('Short cap') as string)] });
+    expect(new Map(short.lines as [string, boolean][])).toEqual(
+      new Map([
+        [red, false],
+        [cap, true],
+      ]),
+    );
+    expect([enough.listed, short.listed]).toEqual([false, true]);
   });
 
   it('takes no row lock: it answers while another transaction holds the stock row', async () => {

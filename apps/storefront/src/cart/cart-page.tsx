@@ -1,50 +1,44 @@
 'use client';
 
-import { formatMoney, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
+import { formatMoney, type PublicQuote, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
 import Link from 'next/link';
-import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { buildCartQuoteBody, type QuoteFormValues } from '../checkout/quote-request';
+import { useChangedPacks } from '../checkout/use-changed-packs';
 import { useLiveQuote } from '../checkout/use-live-quote';
 import {
   browserCartStorage,
   type CartLine,
   cartLinesOf,
   cartSnapshot,
+  choosePackAgain,
   removeFromCart,
   subscribeCart,
   updateQuantity,
 } from '../client/cart-store';
+import { goToCartLine } from '../client/order-form-focus';
+import type { ChosenPack } from '../client/pack-selection';
 import { CheckoutLink } from './checkout-link';
 import { CartLineRow, type CartLineRowLabels } from './cart-line-row';
-import { blockingLineOf, cartLineViews } from './cart-lines';
+import { blockingLineOf, type CartLineView, cartLineViews, keyOnceChosen } from './cart-lines';
 
-/** The cart page's labels in the store's language, written by the server. */
 export interface CartPageLabels extends CartLineRowLabels {
   readonly empty: string;
-  /** The empty cart's way back to the products. */
   readonly continueShopping: string;
   readonly subtotal: string;
-  /** The name of a line stored without a display snapshot. */
   readonly lineFallback: string;
 }
 
 export interface CartPageProps {
   readonly locale: StorefrontLocale;
   readonly labels: CartPageLabels;
-  /** The asset base the server read, for line images. */
   readonly assetBase: string;
-  /**
-   * Whether the page asks its own quote for line prices. The checkout page says no: its COD form's summary already
-   * prices the same lines with the destination, so a second quote would only cost a request.
-   */
   readonly priced: boolean;
   readonly checkoutLabel?: string | undefined;
 }
 
-/** The server renders the empty cart: the cart lives in the browser only. */
 const serverSnapshot = (): string | null => null;
 
-/** A lines-only quote: no destination and no phone, so it prices the lines and offers before the form is filled. */
 const NO_DESTINATION: QuoteFormValues = { phone: '', provinceCode: null, commune: null, deliveryType: 'home' };
 const NO_CODES: readonly string[] = [];
 
@@ -58,11 +52,27 @@ function editCart(edit: (storage: NonNullable<ReturnType<typeof browserCartStora
   if (storage !== null) edit(storage);
 }
 
-/**
- * The cart kept in this browser: each line with its snapshot name and image, a quantity stepper and remove; prices
- * and the subtotal are fields of a server quote (ADR 0017), never computed here. An empty cart says so and links back
- * to the products, with no way to checkout.
- */
+function useChooseAgain(
+  lines: readonly CartLine[],
+  askAgain: () => void,
+): (line: CartLineView, chosen: ChosenPack) => void {
+  const chosenLine = useRef<string | null>(null);
+  useEffect(() => {
+    if (chosenLine.current !== null) goToCartLine(chosenLine.current);
+    chosenLine.current = null;
+  }, [lines]);
+  return (line, chosen) => {
+    const key = keyOnceChosen(line, chosen);
+    if (key === line.key) {
+      askAgain();
+      goToCartLine(key);
+    } else {
+      chosenLine.current = key;
+    }
+    editCart((storage) => choosePackAgain(storage, line.key, chosen));
+  };
+}
+
 function EmptyCart({ labels }: { labels: CartPageLabels }): ReactNode {
   return (
     <div className="cart-empty">
@@ -74,41 +84,52 @@ function EmptyCart({ labels }: { labels: CartPageLabels }): ReactNode {
   );
 }
 
+interface CartSubtotalProps extends Pick<CartPageProps, 'locale' | 'labels'> {
+  readonly quote: PublicQuote | null;
+}
+
+function CartSubtotal({ locale, labels, quote }: CartSubtotalProps): ReactNode {
+  if (quote === null) return null;
+  return (
+    <p className="cart-subtotal">
+      {labels.subtotal}: <span data-testid="cart-subtotal">{formatMoney(locale, quote.subtotal, quote.currency)}</span>
+    </p>
+  );
+}
+
 export function CartPage({ locale, labels, assetBase, priced, checkoutLabel }: CartPageProps): ReactNode {
   const lines = useCartLines();
   const body = useMemo(() => (priced ? buildCartQuoteBody(NO_DESTINATION, lines, NO_CODES) : null), [priced, lines]);
-  const { snapshot } = useLiveQuote(body);
+  const { snapshot, askAgain } = useLiveQuote(body);
   const { quote } = snapshot;
+  useChangedPacks(quote);
+  const chooseAgain = useChooseAgain(lines, askAgain);
   if (lines.length === 0) return <EmptyCart labels={labels} />;
-  const views = cartLineViews(lines, quote, labels.lineFallback);
+  const views = cartLineViews(lines, snapshot, labels.lineFallback);
   return (
     <div className="cart-page">
       <ul className="cart-lines">
         {views.map((line) => (
           <CartLineRow
-            key={line.variantId}
+            key={line.key}
             locale={locale}
             line={line}
             currency={quote?.currency ?? null}
             assetBase={assetBase}
             labels={labels}
-            onQuantity={(variantId, quantity) => {
-              editCart((storage) => updateQuantity(storage, variantId, quantity));
+            onQuantity={(lineKey, quantity) => {
+              editCart((storage) => updateQuantity(storage, lineKey, quantity));
             }}
-            onRemove={(variantId) => {
-              editCart((storage) => removeFromCart(storage, variantId));
+            onRemove={(lineKey) => {
+              editCart((storage) => removeFromCart(storage, lineKey));
             }}
+            onChooseAgain={chooseAgain}
           />
         ))}
       </ul>
-      {quote === null ? null : (
-        <p className="cart-subtotal">
-          {labels.subtotal}:{' '}
-          <span data-testid="cart-subtotal">{formatMoney(locale, quote.subtotal, quote.currency)}</span>
-        </p>
-      )}
+      <CartSubtotal locale={locale} labels={labels} quote={quote} />
       {checkoutLabel === undefined ? null : (
-        <CheckoutLink label={checkoutLabel} blockedBy={blockingLineOf(views, snapshot, body)?.variantId} />
+        <CheckoutLink label={checkoutLabel} blockedBy={blockingLineOf(views, snapshot, body)?.key} />
       )}
     </div>
   );

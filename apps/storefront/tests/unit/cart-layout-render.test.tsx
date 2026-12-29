@@ -18,7 +18,10 @@ const noop = (): void => undefined;
 
 function rowHtml(line: Partial<CartLineView> = {}): string {
   const view: CartLineView = {
+    key: 'cart:6001',
     variantId: '6001',
+    packed: [],
+    eachPrice: null,
     quantity: 1,
     name: 'Wool Scarf',
     variantLabel: 'Red',
@@ -36,6 +39,7 @@ function rowHtml(line: Partial<CartLineView> = {}): string {
       labels={ROW_LABELS}
       onQuantity={noop}
       onRemove={noop}
+      onChooseAgain={noop}
     />,
   );
 }
@@ -58,12 +62,28 @@ describe('cart line row', () => {
   });
 
   it('names a refused line by its product and the reason, and lets it take the focus', () => {
-    const id = cartLineInfoId('6001');
+    const id = cartLineInfoId('cart:6001');
 
     expect(rowHtml({ problems: ['sold-out'] })).toContain(
       `<div class="cart-line-info" id="${id}" role="group" aria-labelledby="${id}" tabindex="-1">`,
     );
     expect(rowHtml()).not.toContain(id);
+  });
+
+  it('lists what is in a pack under its name, as one named group', () => {
+    const packed = [
+      { name: 'Cap', variantLabel: 'Red', quantity: 2 },
+      { name: 'Mug', variantLabel: '', quantity: 1 },
+    ];
+
+    const html = rowHtml({ packed });
+
+    expect(html).toContain('<li>\u2068Cap\u2069 · \u2068Red\u2069 ×2</li><li>\u2068Mug\u2069 ×1</li>');
+    expect(html).toContain('role="group"');
+  });
+
+  it('writes what one costs when the quote prices the line together with another', () => {
+    expect(rowHtml({ totalPrice: null, eachPrice: 2500 })).toContain('2,500\u00a0DA each</span>');
   });
 
   it('styles remove as a store button, not the browser default', () => {

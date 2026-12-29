@@ -39,7 +39,7 @@ describe('pricing reason lists', () => {
   });
 
   it('keeps add-on reject reasons free of duplicates', () => {
-    expect(ADDON_REJECT_REASONS).toEqual(['not_offered', 'not_eligible', 'unavailable']);
+    expect(ADDON_REJECT_REASONS).toEqual(['not_offered', 'not_eligible', 'unavailable', 'pack_unsupported']);
     expect(new Set(ADDON_REJECT_REASONS).size).toBe(ADDON_REJECT_REASONS.length);
   });
 

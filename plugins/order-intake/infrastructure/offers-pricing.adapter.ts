@@ -6,6 +6,7 @@ import {
   type QuotePayload,
   type QuoteVerification,
   type ScopedQuoteOptions,
+  contentsHeldBy,
   STAFF_QUOTE_OPTIONS,
 } from '@cod/plugin-offers';
 import { DomainError, PRICING_ERROR_CODES, type Quote, type QuoteRequestInput } from '@cod/shared';
@@ -37,10 +38,17 @@ async function translating<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Checkout's options read the buyer's history (`bh:1`); the public ones price every phone as new (`bh:0`, D3317). */
-const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, ScopedQuoteOptions>> = {
-  read: { addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'buyer' },
-  assume_new_buyer: PUBLIC_QUOTE_OPTIONS,
-  staff: STAFF_QUOTE_OPTIONS,
+const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, (request: QuoteRequestInput) => ScopedQuoteOptions>> = {
+  read: () => ({ addonPlacement: 'order_form', buyerHistory: 'read', stockCheck: 'checked', packLines: 'refused' }),
+  assume_new_buyer: () => PUBLIC_QUOTE_OPTIONS,
+  capture: () => ({ ...PUBLIC_QUOTE_OPTIONS, stockCheck: 'ignored' }),
+  staff: () => ({ ...STAFF_QUOTE_OPTIONS, packLines: 'all' }),
+  staff_order: () => ({ ...STAFF_QUOTE_OPTIONS, packLines: 'refused' }),
+  release_hold: ({ lines }) => ({
+    ...STAFF_QUOTE_OPTIONS,
+    packLines: 'refused',
+    acceptedContents: contentsHeldBy(lines),
+  }),
 };
 
 type PayloadLine = QuotePayload['l'][number];
@@ -127,6 +135,8 @@ export class OffersIntakePricing implements IntakePricingPort {
     request: QuoteRequestInput,
     mode: IntakePricingMode,
   ): Promise<Quote> {
-    return translating(() => this.pricing.quoteForScope(asOffersContext(ctx), scope, request, OPTIONS_OF_MODE[mode]));
+    return translating(() =>
+      this.pricing.quoteForScope(asOffersContext(ctx), scope, request, OPTIONS_OF_MODE[mode](request)),
+    );
   }
 }

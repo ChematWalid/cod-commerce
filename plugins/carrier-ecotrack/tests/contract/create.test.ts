@@ -54,7 +54,9 @@ describe('a create the carrier takes', () => {
     const exchangeOf = { reference: '8000', trackingNumber: 'ECO0', carrierParcelId: null };
 
     // Act
-    const outcomes = await create(parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0 }));
+    const outcomes = await create(
+      parcelOf({ exchangeOf, exchangeGoods: [{ label: 'Montre', quantity: 1 }], collect: 0 }),
+    );
 
     // Assert
     expect(outcomes).toEqual([accepted(true)]);

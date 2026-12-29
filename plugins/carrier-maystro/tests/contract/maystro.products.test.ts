@@ -13,6 +13,7 @@ import {
   world,
   yes,
 } from '../fixtures/fake-maystro';
+import { packParcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 
 const item = (variantId: string) => ({ variantId, label: `Article ${variantId}`, quantity: 1 });
 const TWO = parcelOf({ items: [item('1'), item('2')] });
@@ -33,6 +34,21 @@ describe('the product of an order line', () => {
     const made = site.asked.find(({ url, method }) => method === 'POST' && url.pathname === '/api/stores/product/');
     expect(made?.body).toEqual({ store_id: STORE, logistical_description: 'Montre' });
     expect(site.asked.at(-1)?.body).toMatchObject({ products: [{ product_id: productNumbered(1) }] });
+  });
+
+  it('is made for each product of a pack, never for the pack', async () => {
+    const { site, create, productsMade } = world();
+
+    const answer = await create(packParcelOf());
+
+    expect(answer).toEqual([yes]);
+    expect(productsMade()).toHaveLength(2);
+    expect(site.asked.at(-1)?.body).toMatchObject({
+      products: [
+        { product_id: productNumbered(1), quantity: 2, logistical_description: 'Cap' },
+        { product_id: productNumbered(2), quantity: 4, logistical_description: 'Shirt' },
+      ],
+    });
   });
 
   it('is made again for another account, whose store does not know the first', async () => {

@@ -16,7 +16,24 @@ export function goToOrderForm(): void {
   bringIntoView(form, form.querySelector<HTMLElement>('input, select, textarea') ?? form);
 }
 
-export function goToCartLine(variantId: string): void {
-  const line = document.getElementById(cartLineInfoId(variantId));
+export function goToCartLine(lineKey: string): void {
+  const line = document.getElementById(cartLineInfoId(lineKey));
   if (line !== null) bringIntoView(line, line);
+}
+
+const PACK_PLACES = ['[data-pack-open]', '[data-choose-again]', '[data-pack]'];
+
+export function goToPackChoice(within: ParentNode = document): void {
+  const place = PACK_PLACES.map((selector) => within.querySelector<HTMLElement>(selector)).find(
+    (found) => found !== null,
+  );
+  if (place) bringIntoView(place, place.querySelector<HTMLElement>('button[aria-pressed]') ?? place);
+}
+
+export function goPastChosenPack(chosen: Element | null): void {
+  const refused = [...document.querySelectorAll<HTMLElement>('[data-choose-again]')];
+  const next = refused.find((pack) => pack !== chosen);
+  const confirm = document.querySelector<HTMLElement>(`#${COD_FORM_ID} button[type="submit"]`);
+  const target = next ?? confirm;
+  if (target !== null) bringIntoView(target, target);
 }

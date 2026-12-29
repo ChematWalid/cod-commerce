@@ -1,4 +1,4 @@
-import type { OrderPlacedPayload } from '@cod/shared';
+import type { OrderChannel, OrderPlacedPayload } from '@cod/shared';
 import type { IntakeScope } from '../intake';
 import type { AppliedOfferRecord } from '../rows';
 import type { OperationContext } from './operation-context.port';
@@ -17,6 +17,10 @@ export interface OrderUses {
 /** The offers' total-use counters (D2510): `false` when an offer or code reached its total limit (a lost race). */
 export interface OfferUsagePort {
   recordOrderUses(ctx: OperationContext, scope: IntakeScope, uses: OrderUses): Promise<boolean>;
+}
+
+export interface PackOrdersPort {
+  placed(ctx: OperationContext, channel: OrderChannel): Promise<void>;
 }
 
 /** The `order.placed` outbox event, written in the intake transaction (ADR 0016). */

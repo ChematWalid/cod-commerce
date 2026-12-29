@@ -5,6 +5,7 @@ export * from './carrier-mock-server';
 export * from './carrier-test-call';
 export * from './create-plugin-test-environment';
 export * from './failure-of';
+export * from './pack-fixture';
 export * from './partitioned-schema';
 export * from './plugin-test-db-config';
 export * from './store-kit';

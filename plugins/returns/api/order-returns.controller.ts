@@ -30,7 +30,6 @@ export class OrderReturnsController {
     return this.returns.returnable(ctx, idOf(id));
   }
 
-  /** `{items: [{itemId, quantity}]}`: opens a return of these units; the order stays as it is and nothing is refunded. */
   @Post(R.open)
   @requirePermission(P.create)
   open(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<{ id: string }> {

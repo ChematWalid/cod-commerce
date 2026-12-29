@@ -3,9 +3,10 @@ import type { ComponentProduct } from './component-product';
 import { DRAFT_STATUS } from './constants';
 import { InvalidPackInputError } from './errors';
 import type { PackComponentLine, PackDefinition } from './pack';
+import { type PackOptions, packOptionsOf } from './pack-options';
 import { componentsSum, packPrice, type PricedComponent } from './pack-price';
 import { packWeight } from './pack-weight';
-import { sharedOptionMatrix } from './shared-option';
+import { type SharedMatrix, sharedOptionMatrix } from './shared-option';
 
 /** The price of one value of a shared-option pack, and its components' sum before the discount. */
 export interface SharedValuePrice {
@@ -24,6 +25,7 @@ export interface PackComputation {
   readonly originalPrice: number;
   readonly weightGrams: number;
   readonly sharedValues: readonly SharedValuePrice[];
+  readonly options: readonly PackOptions[];
 }
 
 /** The unit price of a line: its pinned variant's, else its product's (D2124 default). */
@@ -37,8 +39,11 @@ function valuePrice(definition: PackDefinition, priced: readonly PricedComponent
 }
 
 /** One priced value per common value of the shared option, each component priced by its variant of that value. */
-function sharedValuesOf(definition: PackDefinition, products: readonly ComponentProduct[]): SharedValuePrice[] {
-  const matrix = sharedOptionMatrix(definition.packSharedOption ?? '', products);
+function sharedValuesOf(
+  definition: PackDefinition,
+  products: readonly ComponentProduct[],
+  matrix: SharedMatrix,
+): SharedValuePrice[] {
   return matrix.values.map((value) => {
     const variantIds = matrix.variantsByValue.get(value) ?? [];
     const priced = products.map((product, index) => ({
@@ -74,10 +79,20 @@ export function computePack(definition: PackDefinition, products: readonly Compo
     definition,
     products.map((product, index) => ({ weightGrams: product.weight, quantity: lines[index]?.quantity ?? 0 })),
   );
-  const sharedValues = definition.packVariantMode === 'shared_option' ? sharedValuesOf(definition, products) : [];
+  const sizes =
+    definition.packVariantMode === 'shared_option'
+      ? sharedOptionMatrix(definition.packSharedOption ?? '', products)
+      : null;
+  const sharedValues = sizes === null ? [] : sharedValuesOf(definition, products, sizes);
   const head = sharedValues[0] ?? valuePrice(definition, priced, '');
   if (!fitsColumns(weightGrams, head, sharedValues)) throw new InvalidPackInputError();
-  return { price: head.price, originalPrice: head.originalPrice, weightGrams, sharedValues };
+  return {
+    price: head.price,
+    originalPrice: head.originalPrice,
+    weightGrams,
+    sharedValues,
+    options: packOptionsOf(definition, sizes),
+  };
 }
 
 /** True when every component is on sale: a draft component takes the pack out of pricing (stale, D2203). */

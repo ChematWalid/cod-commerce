@@ -1,4 +1,4 @@
-import { type CodOrderEditFields, type CodOrderEditItem, CodOrderProjector } from '@cod/plugin-order-intake';
+import { type CodOrderEditFields, type CodOrderNewItem, CodOrderProjector } from '@cod/plugin-order-intake';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { type BusinessFixture, type StoreFixture } from '@cod/testing';
 import { toBusinessId } from '@cod/shared';
@@ -64,12 +64,16 @@ const itemsOf = (codOrderId: string) =>
 const countersOf = (store: StoreFixture) =>
   sql(suite.app, 'SELECT "status", "count" FROM order_counter WHERE "storeId" = $1 ORDER BY "status"', [store.id]);
 
+let lastLineId = 8_900_000_000_000_000_000n;
+const aLineId = (): string => String((lastLineId += 1n));
+
 /** An edit of the seeded order: two cart units and a gift line of the same variant (D4310 lines stay distinct). */
-function anEdit(variantId: string): { fields: CodOrderEditFields; items: CodOrderEditItem[] } {
+function anEdit(variantId: string): { fields: CodOrderEditFields; items: CodOrderNewItem[] } {
   const line = { variantId, productId: null, offerIds: [], originalUnitPrice: 2_500, addonOfferId: null };
-  const items: CodOrderEditItem[] = [
+  const items: CodOrderNewItem[] = [
     {
       ...line,
+      id: aLineId(),
       quantity: 2,
       unitPrice: 2_500,
       totalPrice: 5_000,
@@ -77,7 +81,16 @@ function anEdit(variantId: string): { fields: CodOrderEditFields; items: CodOrde
       giftOfferId: null,
       parentVariantId: null,
     },
-    { ...line, quantity: 1, unitPrice: 0, totalPrice: 0, kind: 'gift', giftOfferId: '41', parentVariantId: null },
+    {
+      ...line,
+      id: aLineId(),
+      quantity: 1,
+      unitPrice: 0,
+      totalPrice: 0,
+      kind: 'gift',
+      giftOfferId: '41',
+      parentVariantId: null,
+    },
   ];
   const fields: CodOrderEditFields = {
     total: 5_200,

@@ -3,8 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { bodyOf, countOf, resultOf, setDamaged, setMissing, splitTotalsOf } from '../../dashboard/model/split';
 
 const products: ReturnRow['items'] = [
-  { productId: '1', variantId: '10', label: 'Tee / M', quantity: 3 },
-  { productId: null, variantId: '11', label: null, quantity: 1 },
+  {
+    productId: '1',
+    variantId: '10',
+    label: 'Tee / M',
+    quantity: 3,
+    packs: [{ variantId: '90', label: 'Summer pack', quantity: 2 }],
+  },
+  { productId: null, variantId: '11', label: null, quantity: 1, packs: [] },
 ];
 const [tee] = products;
 if (tee === undefined) throw new Error('no product');
@@ -58,11 +64,15 @@ describe('the live split', () => {
 });
 
 describe('a processed return', () => {
-  it('names each result line by the item it was', () => {
+  it('names each result line by the item it was, and the packs it came from', () => {
     const result = [{ productId: null, variantId: '11', restockQty: 0, damagedQty: 1, missingQty: 0 }];
 
     expect(resultOf({ items: products, result })).toEqual([
-      { variantId: '11', label: null, restockQty: 0, damagedQty: 1, missingQty: 0 },
+      { variantId: '11', label: null, packs: [], restockQty: 0, damagedQty: 1, missingQty: 0 },
+    ]);
+    const shirt = [{ productId: '1', variantId: '10', restockQty: 3, damagedQty: 0, missingQty: 0 }];
+    expect(resultOf({ items: products, result: shirt })).toMatchObject([
+      { label: 'Tee / M', packs: [{ variantId: '90', label: 'Summer pack', quantity: 2 }] },
     ]);
   });
 });

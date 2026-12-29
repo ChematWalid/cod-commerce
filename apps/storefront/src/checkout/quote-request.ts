@@ -2,17 +2,15 @@ import { logClientIssue } from '../log/client-issue';
 import {
   normalizeBuyerPhone,
   publicQuoteSchema,
+  quoteLineOf,
+  type SentCartLine,
   STOREFRONT_RELAY_PATHS,
   type StorefrontCartQuoteBodyInput,
 } from '@cod/shared';
 import type { FormValues } from './form-state';
 import type { QuoteAnswer } from './live-quote';
 
-/** One line to price: a variant and how many, never a price (ADR 0017). */
-export interface QuoteLine {
-  readonly variantId: string;
-  readonly quantity: number;
-}
+export type QuoteLine = SentCartLine;
 
 /** The form values a quote reads: where, how and who; name, address and note never reach a quote. */
 export type QuoteFormValues = Pick<FormValues, 'phone' | 'provinceCode' | 'commune' | 'deliveryType'>;
@@ -41,7 +39,7 @@ export function buildCartQuoteBody(
   if (lines.length === 0) return null;
   const phone = normalizeBuyerPhone(values.phone);
   return {
-    lines: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines: lines.map(quoteLineOf),
     ...destinationOf(values),
     ...(phone.ok && { phone: phone.e164 }),
     codes: [...codes],

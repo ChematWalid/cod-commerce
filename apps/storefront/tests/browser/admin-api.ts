@@ -94,3 +94,57 @@ export async function codOrdersOf(
   );
   return data.codOrders.items;
 }
+
+export interface MadeProduct {
+  readonly id: string;
+  readonly slug: string;
+  readonly variants: readonly { readonly id: string; readonly optionValues: readonly string[] }[];
+}
+
+export async function createProduct(
+  session: AdminSession,
+  input: Readonly<Record<string, unknown>>,
+): Promise<MadeProduct> {
+  const { data } = await adminCall<{ createCatalogProduct: { product: MadeProduct } }>(
+    session,
+    `mutation ($input: CreateCatalogProductInput!) {
+      createCatalogProduct(input: $input) { product { id slug variants { id optionValues } } }
+    }`,
+    { input: { status: 'active', ...input } },
+  );
+  return data.createCatalogProduct.product;
+}
+
+export async function updateProduct(
+  session: AdminSession,
+  id: string,
+  input: Readonly<Record<string, unknown>>,
+): Promise<void> {
+  await adminCall(
+    session,
+    'mutation ($id: ID!, $input: UpdateCatalogProductInput!) { updateCatalogProduct(id: $id, input: $input) { product { id } } }',
+    { id, input },
+  );
+}
+
+export interface PackedComponent {
+  readonly productId: string;
+  readonly variantId?: string;
+  readonly quantity: number;
+}
+
+export async function savePack(
+  session: AdminSession,
+  productId: string,
+  components: readonly PackedComponent[],
+): Promise<void> {
+  const input = {
+    ...{ packPricingMode: 'fixed', packFixedPrice: 2_400 },
+    ...{ packVariantMode: 'per_component', packWeightMode: 'components_sum', components },
+  };
+  await adminCall(
+    session,
+    'mutation ($productId: ID!, $input: CatalogPackInput!) { saveCatalogPack(productId: $productId, input: $input) { productId } }',
+    { productId, input },
+  );
+}

@@ -55,6 +55,9 @@ export const ORDER_OPS_ERROR_CODES = {
   COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
   /** A merchant's order has a line that is unavailable or short of stock (D4110, 422). */
   ORDER_OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  PACK_REFUSED: 'order-ops.pack-refused',
+  TOO_MANY_UNITS: 'order-ops.too-many-units',
+  TOO_MANY_PRODUCTS: 'order-ops.too-many-products',
   /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */
@@ -86,6 +89,7 @@ export const ORDER_OPS_ERROR_CODES = {
   MANUAL_DISCOUNT_NOT_FOUND: 'order-ops.manual-discount-not-found',
   /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
   DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
+  EDIT_PERMISSION_REQUIRED: 'order-ops.edit-permission-required',
   /** A client history asked for a phone that is not the order's, or of a masked order (D4305, 403). */
   CLIENT_HISTORY_REFUSED: 'order-ops.client-history-refused',
   /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */
@@ -162,6 +166,8 @@ export const CONSISTENCY_DRIFT_LOG_MAX = 100;
 /** The OTel counter of drifted orders found per run, on the platform meter. */
 export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
 export const CONSISTENCY_METER_NAME = 'cod-platform';
+export const PACK_UNITS_MISMATCH_METRIC = 'order_pack_units_mismatch_orders';
+export const PACK_UNITS_CHECK_STORES = 100;
 
 /** The note a customer block's cancel records (D4705). */
 export const BLOCK_CANCEL_NOTE = 'customer blocked';

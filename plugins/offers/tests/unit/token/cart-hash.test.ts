@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartHash, phoneKey, type CartHashInput } from '../../../domain/token/cart-hash';
+import { cartHash, phoneKey, type CartHashInput, type CartHashLine } from '../../../domain/token/cart-hash';
 import { syntheticSecret } from '../../support/quote-keys';
 
 const KEY = syntheticSecret('cart-hash');
@@ -163,6 +163,69 @@ describe('cartHash: add-ons (D2506)', () => {
 
     // Act
     const hashes = [cartHash(forward), cartHash(backward)];
+
+    // Assert
+    expect(hashes[0]).toBe(hashes[1]);
+  });
+});
+
+describe('cartHash: packs', () => {
+  const RED = [{ variantId: '31', quantity: 1 }];
+  const BLUE = [{ variantId: '32', quantity: 1 }];
+  const aPack = (contents: CartHashLine['contents'], quantity = 1): CartHashLine => ({
+    variantId: '90',
+    quantity,
+    contents,
+  });
+
+  it('keeps the hash a cart without packs had before packs were hashed', () => {
+    // Arrange
+    const cart = aHashInput({ codes: ['WELCOME'], addons: [{ offerId: '7001', variantId: '9', quantity: 1 }] });
+
+    // Act
+    const hash = cartHash(cart);
+
+    // Assert
+    expect(hash).toBe('0f816742d8e83106638d24a0eb04b266324c06297a9c9055c16a94e9fe28d405');
+  });
+
+  it('hashes a line that says it has no contents like one that says nothing', () => {
+    // Act
+    const hashes = [undefined, null].map((contents) => cartHash(aHashInput({ lines: [aPack(contents)] })));
+
+    // Assert
+    expect(hashes[0]).toBe(hashes[1]);
+  });
+
+  it('does not depend on the order of the lines or of what is in a pack', () => {
+    // Arrange
+    const contents = [
+      { variantId: '9', quantity: 2 },
+      { variantId: '31', quantity: 1 },
+    ];
+    const lines = [aPack(contents), aPack(BLUE), { variantId: '7', quantity: 1 }];
+
+    // Act
+    const hashes = [
+      cartHash(aHashInput({ lines })),
+      cartHash(aHashInput({ lines: [lines[1], aPack([...contents].reverse()), lines[2]].flatMap((l) => l ?? []) })),
+    ];
+
+    // Assert
+    expect(hashes[0]).toBe(hashes[1]);
+  });
+
+  it('tells a red pack, a blue one and one without a choice apart', () => {
+    // Act
+    const hashes = [RED, BLUE, null].map((contents) => cartHash(aHashInput({ lines: [aPack(contents)] })));
+
+    // Assert
+    expect(new Set(hashes).size).toBe(3);
+  });
+
+  it('hashes the same pack twice like one line of two', () => {
+    // Act
+    const hashes = [[aPack(RED), aPack(RED)], [aPack(RED, 2)]].map((lines) => cartHash(aHashInput({ lines })));
 
     // Assert
     expect(hashes[0]).toBe(hashes[1]);

@@ -13,6 +13,8 @@ export {
   type ForeignOutcome,
   type OperationEntry,
   operationKey,
+  opensWith,
+  type RouteAccess,
   type RouteEntry,
   routeKey,
   type TargetIdField,

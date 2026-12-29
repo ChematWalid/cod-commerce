@@ -3,6 +3,7 @@ import { ORDER_OPS_METER } from '../domain/ports/order-ops-meter.port';
 import { TypeOrmCancelReasonStore } from './cancel-reason.repository';
 import { TypeOrmCustomStatusStore } from './custom-status.repository';
 import { ConsistencyCheckReader } from './consistency-check.reader';
+import { PackUnitsReader } from './pack-units.reader';
 import { OtelOrderOpsMeter } from './order-ops.metrics';
 import { TypeOrmOrderCommentStore } from './order-comment.repository';
 import { TypeOrmOrderEventStore } from './order-event.repository';
@@ -40,5 +41,6 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   OrderMoveUses,
   OrderOpsTransitions,
   ConsistencyCheckReader,
+  PackUnitsReader,
   { provide: ORDER_OPS_METER, useClass: OtelOrderOpsMeter },
 ];

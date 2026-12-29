@@ -1,5 +1,14 @@
-import { BUSINESS_TIME_ZONE, dayOf, formatDzd } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayOf, formatDzd, hasPackedGoods } from '@cod/shared';
 import texts from './label-texts.json';
+
+export interface LabelGoods {
+  readonly label: string | null;
+  readonly quantity: number;
+}
+
+export interface LabelItem extends LabelGoods {
+  readonly components: readonly LabelGoods[];
+}
 
 /** What a parcel's label says. Buyer values are `cod_order`'s, edits included (issue 509). */
 export interface ParcelLabel {
@@ -16,7 +25,7 @@ export interface ParcelLabel {
   /** Cash to collect, whole DZD. */
   readonly collect: number;
   readonly openingAllowed: boolean;
-  readonly items: readonly { readonly label: string | null; readonly quantity: number }[];
+  readonly items: readonly LabelItem[];
 }
 
 /** The boxes of a label that have a heading. */
@@ -29,11 +38,40 @@ export const LABEL_HEADINGS: Readonly<Record<LabelField, { readonly fr: string; 
 /** What the page says that stands in for a carrier's label we could not print. */
 export const UNPRINTABLE_LABEL: { readonly fr: string; readonly ar: string } = texts.unprintable;
 
-/** The line that ends a list of items too long for the label: the packer must know some are missing. */
-export const moreItemsOf = (count: number): string =>
+export const moreTextOf = (count: number): string =>
   (count === 1 ? texts.moreItemsOne : texts.moreItems).replaceAll('{count}', String(count));
 
-/** What each box says; a line per item. */
+interface ItemLine {
+  readonly text: string;
+  readonly isPackName: boolean;
+}
+
+const goodsLineOf = ({ label, quantity }: LabelGoods): string =>
+  `${String(quantity)} × ${(label ?? texts.unnamedItem).replace(/\s+/g, ' ')}`;
+
+const packNameOf = (pack: LabelItem): string =>
+  pack.quantity > 1 ? `${goodsLineOf(pack)} (${texts.perPack})` : goodsLineOf(pack);
+
+const inOnePackOf = ({ quantity: packs, components }: LabelItem): LabelGoods[] =>
+  components.map(({ label, quantity }) => ({ label, quantity: quantity / packs }));
+
+const itemLinesOf = ({ items }: Pick<ParcelLabel, 'items'>): ItemLine[] =>
+  items.flatMap((item) =>
+    hasPackedGoods(item)
+      ? [
+          { text: packNameOf(item), isPackName: true },
+          ...inOnePackOf(item).map((packed) => ({ text: `- ${goodsLineOf(packed)}`, isPackName: false })),
+        ]
+      : [{ text: goodsLineOf(item), isPackName: false }],
+  );
+
+export const moreItemsOf = (label: ParcelLabel, hiddenLines: number): string =>
+  moreTextOf(
+    itemLinesOf(label)
+      .slice(-hiddenLines)
+      .filter(({ isPackName }) => !isPackName).length,
+  );
+
 export function labelTextsOf(label: ParcelLabel): Record<LabelField, string> {
   return {
     carrier: label.carrier,
@@ -45,8 +83,8 @@ export function labelTextsOf(label: ParcelLabel): Record<LabelField, string> {
     address: label.address ?? texts.none,
     collect: formatDzd('fr', label.collect),
     opening: label.openingAllowed ? texts.openingAllowed : texts.openingRefused,
-    items: label.items
-      .map((item) => `${String(item.quantity)} × ${(item.label ?? texts.unnamedItem).replace(/\s+/g, ' ')}`)
+    items: itemLinesOf(label)
+      .map(({ text }) => text)
       .join('\n'),
   };
 }

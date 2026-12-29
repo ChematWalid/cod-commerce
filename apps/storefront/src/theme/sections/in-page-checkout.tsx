@@ -56,6 +56,7 @@ function OrderForm({ data, settings }: { data: ThemePageData; settings: CodFormS
       labels={codFormLabelsOf(data.locale)}
       settings={settings}
       lineNames={product === undefined ? NO_LINE_NAMES : variantNamesOf(product)}
+      assetBase={assetBase()}
       challengeOrigin={turnstileChallenge()?.origin ?? null}
     />
   );

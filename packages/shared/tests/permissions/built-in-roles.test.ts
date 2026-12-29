@@ -68,7 +68,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([126, 94, 25, 17, 21, 3, 23]);
+    expect(sizes).toEqual([127, 95, 26, 17, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -83,6 +83,12 @@ describe('built-in roles', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());
+  });
+
+  it('lets the owner, the manager and the order manager change the products of an order', () => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes('orders.items.edit')).map((r) => r.key);
+
+    expect(holders).toEqual(['owner', 'manager', 'order-manager']);
   });
 
   it('lets only the owner archive stores', () => {

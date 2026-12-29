@@ -38,7 +38,8 @@ describe('SavePackService (D2202, D2203)', () => {
 
     // Assert
     expect(view).toMatchObject({ price: 3150, weightGrams: 800, pack: { productId: '20', status: 'ok' } });
-    expect(catalog.writes).toEqual([{ productId: '20', price: 3150, weight: 800, sharedOption: null }]);
+    const options = [{ packValue: null, positions: aDefinition().components }];
+    expect(catalog.writes).toEqual([{ productId: '20', price: 3150, weight: 800, sharedOption: null, options }]);
     expect(packs.all(SCOPE_A)).toHaveLength(1);
   });
 
@@ -77,6 +78,18 @@ describe('SavePackService (D2202, D2203)', () => {
 
     // Assert
     expect(view.pack.status).toBe('stale');
+  });
+
+  it('says that a save took the pack off sale, only when it was on sale before', async () => {
+    const { catalog, saving } = arranged();
+    const save = async () =>
+      (await saving.save(CTX, SCOPE_A, { productId: '20', definition: aDefinition() })).wentOffSale;
+
+    const first = await save();
+    catalog.put(SCOPE_A, aProduct({ id: '12', price: 2000, status: 'draft' }));
+    const answers = [first, await save(), await save()];
+
+    expect(answers).toEqual([false, true, false]);
   });
 
   it('refuses a product that is not a pack', async () => {

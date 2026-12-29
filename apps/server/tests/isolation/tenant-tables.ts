@@ -1,5 +1,6 @@
 import { BY_BUSINESS } from './by-business';
 import { FINANCE_TABLE_COUNTS } from './finance-tables';
+import { CARRIERS_TABLE_COUNTS, RETURNS_TABLE_COUNTS, TRACKING_TABLE_COUNTS } from './parcel-tables';
 
 /**
  * Every P1 table that holds one business's data, with the SQL that counts a business's rows in it. The census proves
@@ -41,6 +42,7 @@ export const CATALOG_TABLE_COUNTS = {
   catalog_product_settings: BY_BUSINESS('catalog_product_settings'),
   catalog_product_collection: BY_BUSINESS('catalog_product_collection'),
   catalog_media: BY_BUSINESS('catalog_media'),
+  catalog_pack_option: BY_BUSINESS('catalog_pack_option'),
 } as const;
 
 /** The offers tables (P2.S4, D2405): the P2 world seeds an offer with a target and a code in each business. */
@@ -105,6 +107,7 @@ export const STOREFRONT_TABLE_COUNTS = {
 export const ORDER_INTAKE_TABLE_COUNTS = {
   cod_order: BY_BUSINESS('cod_order'),
   cod_order_item: BY_BUSINESS('cod_order_item'),
+  cod_order_item_component: BY_BUSINESS('cod_order_item_component'),
   order_counter: BY_BUSINESS('order_counter'),
   intake_hold: BY_BUSINESS('intake_hold'),
   abandoned_checkout: BY_BUSINESS('abandoned_checkout'),
@@ -154,32 +157,6 @@ export const DISTRIBUTION_TABLE_COUNTS = {
 /** The customers projection (P4.S7, D4700): one row per buyer phone of a business, filled by its orders. */
 export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
-} as const;
-
-/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches, parcels and what is asked about them (P5.S2). Counted from P5 on. */
-export const CARRIERS_TABLE_COUNTS = {
-  carrier_account: BY_BUSINESS('carrier_account'),
-  dispatch_batch: BY_BUSINESS('dispatch_batch'),
-  parcel: BY_BUSINESS('parcel'),
-  parcel_action: BY_BUSINESS('parcel_action'),
-  // P5.S6: only a real Maystro dispatch fills it; carriers' own integration tests prove its isolation.
-  carrier_product: BY_BUSINESS('carrier_product'),
-} as const;
-
-/** The tracking tables (P5.S2): a parcel's history, the event keys already heard and the label PDFs asked for. */
-export const TRACKING_TABLE_COUNTS = {
-  parcel_event: BY_BUSINESS('parcel_event'),
-  parcel_event_key: BY_BUSINESS('parcel_event_key'),
-  parcel_end: BY_BUSINESS('parcel_end'),
-  parcel_end_correction: BY_BUSINESS('parcel_end_correction'),
-  parcel_label_job: BY_BUSINESS('parcel_label_job'),
-} as const;
-
-/** The returns tables (P5.S3): returns, the units they expect and what became of them. */
-export const RETURNS_TABLE_COUNTS = {
-  return_record: BY_BUSINESS('return_record'),
-  return_record_item: BY_BUSINESS('return_record_item'),
-  return_record_line: BY_BUSINESS('return_record_line'),
 } as const;
 
 export const INVENTORY_TABLE_COUNTS = {

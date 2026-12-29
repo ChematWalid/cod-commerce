@@ -1,10 +1,11 @@
 import { CarrierShipments, ParcelRepository } from '@cod/plugin-carriers';
 import { type ProductParcelFacts, ProductParcelFactsReader } from '@cod/plugin-catalog';
 import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
-import { CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
+import { type CodOrderDispatchGoods, CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
 import { nationalPhoneOf } from '@cod/plugin-order-ops';
-import { isWilayaCode, type TenantScope, WILAYAS } from '@cod/shared';
+import { isWilayaCode, linesAndPackedGoodsOf, type TenantScope, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import type { LabelGoods } from '../../domain/labels/label-model';
 import type { CarrierLabelRef, LabelledParcel, LabelReads } from '../../domain/ports/labels.port';
 
 type Parcel = Awaited<ReturnType<ParcelRepository['ofOrders']>>[number];
@@ -69,9 +70,9 @@ export class LabelReadsAdapter implements LabelReads {
         address: recipient.address,
         collect: order.collect,
         openingAllowed: parcel.openingAllowed,
-        items: order.items.map(({ productId, label, quantity }) => ({
-          label: facts.get(productId ?? '')?.nameInDelivery ?? label,
-          quantity,
+        items: order.items.map((item) => ({
+          ...labelGoodsOf(item, facts),
+          components: item.components.map((packed) => labelGoodsOf(packed, facts)),
         })),
       },
     };
@@ -88,7 +89,12 @@ export class LabelReadsAdapter implements LabelReads {
   }
 }
 
+const labelGoodsOf = ({ productId, label, quantity }: CodOrderDispatchGoods, facts: Facts): LabelGoods => ({
+  label: facts.get(productId ?? '')?.nameInDelivery ?? label,
+  quantity,
+});
+
 const productsIn = (orders: readonly CodOrderForDispatch[], storeId: string): string[] =>
   orders
     .filter((order) => order.storeId === storeId)
-    .flatMap(({ items }) => items.flatMap((item) => item.productId ?? []));
+    .flatMap(({ items }) => linesAndPackedGoodsOf(items).flatMap(({ productId }) => productId ?? []));

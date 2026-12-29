@@ -3,7 +3,7 @@ import { ReturnRefusalError } from './errors';
 import type { ExpectedUnits } from './units';
 
 /** Units of one variant that a return expects, over all the order's lines. */
-type ExpectedVariant = Omit<ExpectedUnits, 'itemId'>;
+type ExpectedVariant = Omit<ExpectedUnits, 'itemId' | 'componentId'>;
 
 /** The units of a processed return, by where they went. */
 export interface ReturnTotals {

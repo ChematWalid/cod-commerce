@@ -201,6 +201,17 @@ describe('the share of goods given back (D5319, D6344)', () => {
     expect(inTurn(paid, lines, parts)).toEqual(amounts);
   });
 
+  it('adds up to what was paid for packs and lines together, however they are split over returns', () => {
+    const lines = [item('s', 1, 1_600), item('c', 1, 800), item('m', 3, 100), item('1', 2, 2_002)];
+    const splits = [
+      [[unit('s')], [unit('m', 2), unit('1')], [unit('c')], [unit('m'), unit('1')]],
+      [[unit('m')], [unit('m')], [unit('m')], [unit('1', 2), unit('c')], [unit('s')]],
+    ];
+    for (const parts of splits) {
+      expect(inTurn(4_051, lines, parts).reduce((sum, amount) => sum + amount, 0)).toBe(4_051);
+    }
+  });
+
   it('tells one variant alone in a line from the same one inside a pack', () => {
     const lines = [
       { ...item('alone', 1, 1_000), variantId: '7' },
