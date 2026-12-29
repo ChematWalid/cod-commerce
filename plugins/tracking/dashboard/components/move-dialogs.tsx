@@ -2,7 +2,8 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, isParcelEnd, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useState } from 'react';
+import { useFocusOnceEnded } from '../hooks/use-focus-once-ended';
 import { STATUS_STYLES } from '../model/statuses';
 import { mayHaveSaved } from '../model/errors';
 import { useTrackingWrite } from '../queries';
@@ -86,21 +87,24 @@ const FINAL = {
 
 export type FinalMove = keyof typeof FINAL;
 
-export function FinalMoveDialog({
-  scope,
-  id,
-  number,
-  onClose,
-  move,
-}: MoveDialogProps & { readonly move: FinalMove }): ReactNode {
+interface FinalMoveDialogProps extends MoveDialogProps {
+  readonly move: FinalMove;
+  readonly heading: RefObject<HTMLElement | null>;
+}
+
+export function FinalMoveDialog({ scope, id, number, heading, onClose, move }: FinalMoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
+  const { finalFocus, markEnded } = useFocusOnceEnded(heading);
   const closeOnceSent = (_data: unknown, error: unknown) => {
-    if (mayHaveSaved(error)) onClose();
+    if (!mayHaveSaved(error)) return;
+    markEnded();
+    onClose();
   };
   const words = FINAL[move];
   return (
     <Modal
+      finalFocus={finalFocus}
       title={i18n._(words.title)}
       description={i18n._(words.body, { number: isolateLtr(number) })}
       closeLabel={i18n._('tracking.go-back')}

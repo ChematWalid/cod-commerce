@@ -13,6 +13,7 @@ import {
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  askKeptLabelIdOf,
   cashLabelIdOf,
   durationOf,
   isTakenBack,
@@ -48,6 +49,11 @@ describe('the cash beside the total', () => {
 });
 
 describe('the parcel drawer', () => {
+  it('asks what was kept of a delivered parcel, and only the cash of one that came back', () => {
+    expect(askKeptLabelIdOf({ trackingStatus: 'delivered' })).toBe('tracking.ask-kept');
+    expect(askKeptLabelIdOf({ trackingStatus: 'returned' })).toBe('tracking.ask-paid');
+  });
+
   it('places every status on the stepper', () => {
     for (const status of TRACKING_STATUSES) expect(STEPS[stepOf(status)], status).toBeDefined();
     expect(stepOf('awaiting-validation')).toBe(0);

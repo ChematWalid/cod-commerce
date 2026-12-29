@@ -2,7 +2,8 @@ import { Modal, SelectField, type StoreScope } from '@cod/plugin-merchant-shell/
 import { type CorrectedParcelEnd, isolateLtr, isolateName, TRACKING_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription } from '@vendure/dashboard';
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useState } from 'react';
+import { useFocusOnceEnded } from '../hooks/use-focus-once-ended';
 import {
   businessDayOf,
   type Contradiction,
@@ -217,12 +218,12 @@ function CorrectEndDialog(props: Ended): ReactNode {
 
 export function EndDialog({ heading, ...props }: EndDialogProps): ReactNode {
   const { end } = props.detail;
-  const hasEnded = useRef(false);
+  const { finalFocus, markEnded } = useFocusOnceEnded(heading);
   const chosen = {
     ...props,
-    finalFocus: () => (hasEnded.current ? (heading.current ?? true) : true),
+    finalFocus,
     onEnded: () => {
-      hasEnded.current = true;
+      markEnded();
       props.onClose();
     },
   };

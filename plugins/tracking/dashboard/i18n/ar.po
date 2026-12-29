@@ -966,3 +966,11 @@ msgstr "للتحصيل {amount}"
 #. js-lingui-explicit-id
 msgid "tracking.partly-accepted"
 msgstr "مقبول جزئيًا"
+
+#. js-lingui-explicit-id
+msgid "tracking.ask-kept"
+msgstr "بماذا احتفظ المشتري؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.ask-paid"
+msgstr "هل دفع المشتري شيئًا؟"

@@ -1,8 +1,11 @@
-import type { TrackingDetail } from '@cod/shared';
+import { ASK_KEPT_SEARCH, COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
+import { Link } from '@tanstack/react-router';
+import { buttonVariants, cn } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { ParcelActions } from '../hooks/use-parcel-actions';
+import { askKeptLabelIdOf } from '../model/parcel-view';
 import type { PageDialog } from './page-dialogs';
 import { numberOf } from './parcel-cells';
 
@@ -43,15 +46,31 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
   ].filter((button) => button.shown);
 }
 
+function AskKeptLink({ detail }: Pick<DrawerActionsProps, 'detail'>): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Link
+      to={COD_ORDER_ROUTES.detail}
+      params={{ orderId: detail.id }}
+      search={ASK_KEPT_SEARCH}
+      className={cn(buttonVariants(), 'h-auto min-h-11 whitespace-normal text-center')}
+    >
+      {i18n._(askKeptLabelIdOf(detail))}
+    </Link>
+  );
+}
+
 /** What may be done with this parcel. */
 export function DrawerActions(props: DrawerActionsProps): ReactNode {
   const { i18n } = useLingui();
+  const asksKept = props.detail.canRecordAcceptance;
   return (
     <>
+      {asksKept && <AskKeptLink detail={props.detail} />}
       {buttonsOf(props).map(({ labelId, run }, index) => (
         <TapButton
           key={labelId}
-          variant={index === 0 ? 'default' : 'outline'}
+          variant={index === 0 && !asksKept ? 'default' : 'outline'}
           disabled={props.actions.busy}
           onClick={run}
         >
