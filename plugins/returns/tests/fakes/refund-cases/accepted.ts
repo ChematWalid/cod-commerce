@@ -42,4 +42,20 @@ export const ACCEPTED: readonly RefundCase[] = [
     'the two units kept of three are worth 2 000, with the cash typed first',
     [{ orders: { order: TWO_OF_THREE }, returns: { kept: back({ C: 2 }, 10) }, owed: { kept: 2_000 } }],
   ],
+  [
+    'refused units that come back open no refund, and the two kept ones are owed in full after them',
+    [
+      {
+        orders: { order: TWO_OF_THREE },
+        returns: { refused: back({ C: 1 }, 10, { kind: 'refused', state: 'open' }) },
+        owed: {},
+      },
+      { orders: { order: TWO_OF_THREE }, returns: { refused: back({ C: 1 }, 10, { kind: 'refused' }) }, owed: {} },
+      {
+        orders: { order: TWO_OF_THREE },
+        returns: { refused: back({ C: 1 }, 10, { kind: 'refused' }), kept: back({ C: 2 }, 11) },
+        owed: { kept: 2_000 },
+      },
+    ],
+  ],
 ];

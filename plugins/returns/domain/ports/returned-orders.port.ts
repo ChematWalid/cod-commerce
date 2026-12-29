@@ -1,4 +1,4 @@
-import type { CashFacts, PaidItem, PermissionKey, ReturnKind, SoldPack, TenantScope } from '@cod/shared';
+import type { CashFacts, PaidItem, PayoutState, PermissionKey, ReturnKind, SoldPack, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedUnit } from '../units';
@@ -14,6 +14,11 @@ export interface ReturnedOrder extends CashFacts {
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
   readonly shippingPrice: number;
+  /** The end of the order's parcel; null without one. */
+  readonly endId: string | null;
+  /** What stands of a partial acceptance, or of cash on a parcel that came back; null for neither. */
+  readonly acceptanceId: string | null;
+  readonly payoutState: PayoutState | null;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
   readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: SoldPack | null }>)[];
 }

@@ -8,6 +8,11 @@ export interface ProjectionSource {
   readonly soldOut: boolean;
 }
 
+export interface HoldingPack {
+  readonly productId: string;
+  readonly soldOut: boolean;
+}
+
 /** One keyset page of a store's product ids and the cursor of the next, `null` after the last. */
 export interface ProductIdPage {
   readonly ids: readonly string[];
@@ -21,6 +26,10 @@ export interface ProductIdPage {
 export interface ProjectionSourcePort {
   /** The product `productId` of the context's store, or `undefined` when it is unknown, deleted or a draft. */
   productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined>;
+
+  isPacked(ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean>;
+
+  packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]>;
 
   /** One page of the store's live product ids, newest first, after `after` (`null` for the first page). */
   productIds(ctx: OperationContext, scope: StoreScope, after: string | null, take: number): Promise<ProductIdPage>;

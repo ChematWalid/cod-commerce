@@ -3,6 +3,7 @@ import { AB, back, BOTH, FULL, LOST, type RefundCase, sold, swapped } from './ca
 const TWO = sold({ C: { quantity: 2, total: 2_000 } });
 const SHORT_PAID = { ...AB, acceptedTotal: 1_700 };
 const PACK = sold({ P1: { quantity: 1, total: 1_600, pack: 'P' }, P2: { quantity: 3, total: 100, pack: 'P' } });
+const TWO_OF_THREE = sold({ C: { quantity: 3, total: 3_000 } }, { acceptedTotal: 2_500, accepted: { C: 2 } });
 const A_MISSING = { missing: { A: 1 } } as const;
 const A_FOUND = { ...A_MISSING, found: { A: 1 } } as const;
 
@@ -50,6 +51,21 @@ export const FOUND: readonly RefundCase[] = [
         orders: { order: { ...AB, acceptedTotal: 1_500, accepted: { A: 0, B: 1 } } },
         returns: { a: back({ A: 1 }, 10, { ...A_FOUND, refused: { A: 1 } }) },
         owed: {},
+      },
+    ],
+  ],
+  [
+    'of a refused and a paid unit in one return, the first to arrive is the refused one and the one found is owed',
+    [
+      {
+        orders: { order: TWO_OF_THREE },
+        returns: { a: back({ C: 2 }, 10, { refused: { C: 1 }, missing: { C: 1 } }) },
+        owed: {},
+      },
+      {
+        orders: { order: TWO_OF_THREE },
+        returns: { a: back({ C: 2 }, 10, { refused: { C: 1 }, missing: { C: 1 }, found: { C: 1 } }) },
+        owed: { a: 1_000 },
       },
     ],
   ],

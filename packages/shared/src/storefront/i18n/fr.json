@@ -45,7 +45,7 @@
   "cart.eachPrice": "{price} l'unité",
   "pack.contents": "Dans ce pack",
   "pack.contentsOf": "Dans ce pack : {pack}",
-  "pack.units": "{units} × {product}",
+  "pack.units": "{units} × {product}",
   "pack.chosen": { "one": "{chosen} sur {total} choisi", "other": "{chosen} sur {total} choisis" },
   "pack.allChosen": "{total} sur {total} choisis. Utilisez − et + pour changer.",
   "pack.stillToChoose": "Encore à choisir : {products}",

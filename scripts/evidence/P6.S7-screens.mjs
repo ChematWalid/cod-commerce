@@ -4,11 +4,11 @@ import { byTestId, chromium, poCatalogue, shoot, signedIn, visible } from './lib
 import { withOneCushionMore } from './lib/demo-pack.mjs';
 import { fail } from './lib/p3-s4-browser.mjs';
 
-const [base, outDir, factsFile, tag] = process.argv.slice(2);
+const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
 const { email, store, orders, arriving } = JSON.parse(readFileSync(factsFile, 'utf8'));
 const api = base.replace(/\/dashboard\/?$/, '');
 const [lang, vp] = tag.split('-');
-const t = poCatalogue(lang, ['order-ops', 'returns']);
+const t = poCatalogue(lang, ['order-ops', 'returns', 'catalog']);
 
 const snap = (page, name, options = {}) =>
   shoot(page, `dashboard-${name}-${tag}`, lang, { outDir, idle: false, ...options });
@@ -93,10 +93,35 @@ async function heldOrder(page) {
   await snap(page, 'held-order');
 }
 
+async function soldOutTab(page) {
+  await open(page, `/stores/${store.storeId}/products`);
+  await visible(page.getByRole('tab', { name: t('catalog.tab-sold-out'), exact: true })).click();
+  await page.getByRole('button', { name: t('catalog.stop-orders'), exact: true }).waitFor();
+  const row = page.locator(`[data-testid="catalog-product-row"][data-product-id="${store.pack.id}"]`);
+  await row.getByText(t('catalog.follows-its-products'), { exact: true }).waitFor();
+  if ((await row.innerText()).includes(t('catalog.orders-stopped'))) fail('the pack says its orders are stopped');
+  await snap(page, 'sold-out-tab');
+}
+
+async function packEditor(page) {
+  await open(page, `/stores/${store.storeId}/products/${store.pack.id}`);
+  const why = page.getByText(t('catalog.editor-pack-short'), { exact: true });
+  await why.waitFor();
+  const keepSelling = page.getByRole('switch', { name: t('catalog.editor-out-of-stock-orders'), exact: true });
+  if ((await keepSelling.count()) !== 0) fail('a pack has a switch to keep selling');
+  await why.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await snap(page, 'pack-editor', { whole: false });
+}
+
+const GROUPS = {
+  orders: [newOrder, orderPage, goodsBack, processReturn, heldOrder],
+  'sold-out': [soldOutTab, packEditor],
+};
+
 const browser = await chromium.launch();
 let failed = false;
 const { page } = await signedIn(browser, { base, lang, vp, email, channelToken: store.channelToken });
-for (const walk of [newOrder, orderPage, goodsBack, processReturn, heldOrder]) {
+for (const walk of GROUPS[group]) {
   try {
     await walk(page);
   } catch (error) {

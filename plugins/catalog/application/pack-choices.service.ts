@@ -1,6 +1,5 @@
 import { DISPLAY_NAME_SEPARATOR, type StorefrontPack } from '@cod/shared';
 import { toCoreId } from '../domain/core-id';
-import { ProductNotFoundError } from '../domain/errors';
 import type { PackPosition } from '../domain/pack-positions';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { PackOptionsPort } from '../domain/ports/pack-options.port';
@@ -35,19 +34,23 @@ function namedPositionOf(
   };
 }
 
-/** What may be put in a pack, as a buyer or staff may see it: named choices, never a price or a stock count. */
-export function packChoicesOf(positions: readonly PackPosition[], products: readonly PackedProduct[]): StorefrontPack {
+function packChoicesOf(positions: readonly PackPosition[], products: readonly PackedProduct[]): StorefrontPack {
   const named = positions.map((position) => namedPositionOf(position, products));
   return { positions: named.every(({ choices }) => choices.length > 0) ? named : [] };
 }
 
+/** Names what may be put in each asked pack variant now; never a price or a stock count. */
 export class PackChoicesService {
   constructor(private readonly ports: PackChoicesPorts) {}
 
-  async ofVariant(ctx: OperationContext, scope: StoreScope, variantId: string): Promise<StorefrontPack> {
-    const positions = (await this.ports.options.of(ctx, scope, [variantId])).get(variantId);
-    if (positions === undefined) throw new ProductNotFoundError();
-    const productIds = positions.map(({ productId }) => toCoreId(productId));
-    return packChoicesOf(positions, await this.ports.products.packedProducts(ctx, productIds));
+  async ofVariants(
+    ctx: OperationContext,
+    scope: StoreScope,
+    variantIds: readonly string[],
+  ): Promise<ReadonlyMap<string, StorefrontPack>> {
+    const packs = await this.ports.options.of(ctx, scope, variantIds);
+    const productIds = [...packs.values()].flat().map(({ productId }) => toCoreId(productId));
+    const products = await this.ports.products.packedProducts(ctx, productIds);
+    return new Map([...packs].map(([variantId, positions]) => [variantId, packChoicesOf(positions, products)]));
   }
 }

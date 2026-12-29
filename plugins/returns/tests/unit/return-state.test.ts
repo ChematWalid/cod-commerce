@@ -30,6 +30,7 @@ describe('the failed exchange whose goods may have come back anyway (D5323)', ()
       [past('1', 'exchange', 'void'), past('2', 'after-delivery', 'reversed')],
       '1',
     ],
+    ['it still, after its refused units came back', [past('1', 'exchange', 'void'), past('2', 'refused', 'open')], '1'],
     ['none for a delivered exchange', [past('1', 'exchange', 'open')], undefined],
   ])('is %s', (_case, returns, id) => {
     expect(lastFailedExchangeOf(returns)?.id).toBe(id);
@@ -48,7 +49,7 @@ it('finds the return that stands for an exchange, never the one undone', () => {
 });
 
 describe('whether a return can be cancelled (R2, R18)', () => {
-  const kinds = ['after-delivery', 'undelivered', 'exchange'] as const;
+  const kinds = ['after-delivery', 'undelivered', 'exchange', 'refused'] as const;
   const states = ['planned', 'open', 'processed', 'void', 'reversed'] as const;
   const places = ['back', 'delivered', 'away'] as const;
 

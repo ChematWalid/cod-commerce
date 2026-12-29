@@ -1,52 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ProjectionService } from '../../application/projection.service';
 import { asOperationContext } from '../../domain/ports/operation-context';
-import type { ProjectionSource } from '../../domain/ports/projection-source.port';
 import type { StoreScope } from '../../domain/store-scope';
-import { FakeProjectionLocks } from '../fakes/fake-projection-locks';
-import { FakeProjectionSource, FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
-import { InMemoryProjectionRepository } from '../fakes/in-memory-projection.repository';
-
-const WRITE_CTX = asOperationContext({ transaction: 'delivery' });
-
-const source = (
-  id: string,
-  overrides: Partial<ProjectionSource['product']> = {},
-  soldOut = false,
-): ProjectionSource => ({
-  product: {
-    id,
-    slug: `product-${id}`,
-    title: `Product ${id}`,
-    status: 'active',
-    price: 1000,
-    oldPrice: null,
-    variants: [],
-    imagePath: null,
-    createdAt: new Date(Number(id) * 1000),
-    ...overrides,
-  },
-  soldOut,
-});
-
-function setUp(behaviourA: 'keep' | 'hide' = 'keep') {
-  const stores = new FakeStorefrontStores().add(STORE_A, behaviourA).add(STORE_B);
-  const catalog = new FakeProjectionSource(stores);
-  const projection = new InMemoryProjectionRepository();
-  const locks = new FakeProjectionLocks(catalog.reads);
-  const service = new ProjectionService({ stores, source: catalog, projection, locks });
-  return { stores, catalog, projection, locks, service };
-}
-
-const ids = (projection: InMemoryProjectionRepository, scope: StoreScope): string[] => [
-  ...projection.rowsOf(scope).keys(),
-];
+import { STORE_A, STORE_B } from '../fakes/fake-storefront';
+import { ids, projectionWorld, sourceOf, WRITE_CTX } from '../support/projection-world';
 
 describe('ProjectionService.refreshProduct', () => {
   it('writes the row of an active product of the store', async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
 
     // Act
     const skip = await service.refreshProduct(WRITE_CTX, STORE_A, '7');
@@ -58,11 +20,11 @@ describe('ProjectionService.refreshProduct', () => {
 
   it('drops the row of a product that became a draft or is gone', async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7')).put(STORE_A, source('8'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7')).put(STORE_A, sourceOf('8'));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     await service.refreshProduct(WRITE_CTX, STORE_A, '8');
-    catalog.put(STORE_A, source('7', { status: 'draft' }));
+    catalog.put(STORE_A, sourceOf('7', { status: 'draft' }));
     catalog.drop(STORE_A, '8');
 
     // Act
@@ -75,8 +37,8 @@ describe('ProjectionService.refreshProduct', () => {
 
   it("never writes when the scope's business does not own the store", async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
     const forged: StoreScope = { businessId: STORE_B.businessId, storeId: STORE_A.storeId };
 
     // Act
@@ -90,7 +52,7 @@ describe('ProjectionService.refreshProduct', () => {
 
   it('skips a store that is unknown or inactive', async () => {
     // Arrange
-    const { service, projection } = setUp();
+    const { service, projection } = projectionWorld();
     const gone: StoreScope = { ...STORE_A, storeId: STORE_B.storeId.replace('2', '9') as StoreScope['storeId'] };
 
     // Act / Assert
@@ -102,8 +64,8 @@ describe('ProjectionService.refreshProduct', () => {
 describe('ProjectionService.relistStore', () => {
   it("applies the store's current sold-out behaviour to its rows in one relist, reading no product", async () => {
     // Arrange
-    const { stores, catalog, projection, service } = setUp('keep');
-    catalog.put(STORE_A, source('7', {}, true));
+    const { stores, catalog, projection, service } = projectionWorld('keep');
+    catalog.put(STORE_A, sourceOf('7', {}, true));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     stores.add(STORE_A, 'hide');
     const readsBefore = catalog.reads.length;
@@ -121,10 +83,10 @@ describe('ProjectionService.relistStore', () => {
 describe('ProjectionService.backfillIfEmpty', () => {
   it("builds every live product's row of an empty store, page by page, and leaves B alone", async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    for (let id = 1; id <= 205; id += 1) catalog.put(STORE_A, source(String(id)));
-    catalog.put(STORE_A, source('300', { status: 'draft' }));
-    catalog.put(STORE_B, source('999'));
+    const { catalog, projection, service } = projectionWorld();
+    for (let id = 1; id <= 205; id += 1) catalog.put(STORE_A, sourceOf(String(id)));
+    catalog.put(STORE_A, sourceOf('300', { status: 'draft' }));
+    catalog.put(STORE_B, sourceOf('999'));
 
     // Act
     const read = await service.backfillIfEmpty(WRITE_CTX, STORE_A);
@@ -137,8 +99,8 @@ describe('ProjectionService.backfillIfEmpty', () => {
 
   it('reads nothing for a store that already has rows', async () => {
     // Arrange
-    const { catalog, service } = setUp();
-    catalog.put(STORE_A, source('7')).put(STORE_A, source('8'));
+    const { catalog, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7')).put(STORE_A, sourceOf('8'));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     const readsBefore = catalog.reads.length;
 
@@ -154,9 +116,9 @@ describe('ProjectionService.backfillIfEmpty', () => {
 describe('ProjectionService.rebuildStore', () => {
   it('drops the rows of products the catalog walk no longer finds, and leaves B alone', async () => {
     // Arrange: product 8's `deleted` delivery was missed, so its row outlived it.
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7')).put(STORE_A, source('8'));
-    catalog.put(STORE_B, source('8'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7')).put(STORE_A, sourceOf('8'));
+    catalog.put(STORE_B, sourceOf('8'));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     await service.refreshProduct(WRITE_CTX, STORE_A, '8');
     await service.refreshProduct(WRITE_CTX, STORE_B, '8');
@@ -173,8 +135,8 @@ describe('ProjectionService.rebuildStore', () => {
 
   it('drops every row of a store whose catalog is now empty', async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     catalog.drop(STORE_A, '7');
 
@@ -188,8 +150,8 @@ describe('ProjectionService.rebuildStore', () => {
 
   it('drops no row of a store it cannot read', async () => {
     // Arrange
-    const { catalog, projection, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, projection, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
     catalog.drop(STORE_A, '7');
 
@@ -205,8 +167,8 @@ describe('ProjectionService.rebuildStore', () => {
 describe('ProjectionService locks (#362)', () => {
   it('locks the product before it reads it, and locks it again to drop a deleted one', async () => {
     // Arrange
-    const { catalog, locks, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, locks, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
 
     // Act
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
@@ -222,8 +184,8 @@ describe('ProjectionService locks (#362)', () => {
 
   it('locks the store before a rebuild walks the catalog (waiting unbounded) and before a relist (bounded)', async () => {
     // Arrange
-    const { catalog, locks, service } = setUp();
-    catalog.put(STORE_A, source('7'));
+    const { catalog, locks, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
 
     // Act
     await service.rebuildStore(WRITE_CTX, STORE_A);
@@ -239,14 +201,14 @@ describe('ProjectionService locks (#362)', () => {
 
   it('lets the newest catalog state win when an older read would have committed last', async () => {
     // Arrange: delivery 1 read the product at 2900 and has not written yet; then the merchant saved it at 2500.
-    const { catalog, projection, locks, service } = setUp();
-    catalog.put(STORE_A, source('7', { price: 2900 }));
+    const { catalog, projection, locks, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7', { price: 2900 }));
     const first = asOperationContext({ transaction: 'delivery-1' });
     const second = asOperationContext({ transaction: 'delivery-2' });
     const gate = catalog.holdNextRead();
     const firstDelivery = service.refreshProduct(first, STORE_A, '7');
     await gate.reached;
-    catalog.put(STORE_A, source('7', { price: 2500 }));
+    catalog.put(STORE_A, sourceOf('7', { price: 2500 }));
 
     // Act: delivery 2 starts while delivery 1 still holds the product, then delivery 1 writes and commits.
     const secondDelivery = service.refreshProduct(second, STORE_A, '7');

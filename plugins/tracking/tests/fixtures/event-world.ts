@@ -77,6 +77,7 @@ export interface Known {
   readonly corrected?: readonly string[];
   readonly history?: readonly ParcelHistoryRow[];
   readonly contradicted?: readonly UndoneReturn[];
+  readonly isPartlyAccepted?: boolean;
   readonly silenceDays?: number;
   readonly undoing?: Awaited<ReturnType<CorrectedStock['undoing']>>;
 }
@@ -166,7 +167,8 @@ export function eventWorld(known: Known = {}) {
   };
   const events = { statusChanged, endCorrected };
   const activity = { markedLost: wrote.markedLost, corrected: wrote.corrected };
-  const returns = { contradictedBy, settle };
+  const needsPerson = () => Promise.resolve(known.isPartlyAccepted ?? false);
+  const returns = { contradictedBy, needsPerson, settle };
   const recordedEnds = new RecordedEnds({ ends: recorded, history: heard, orders, signals });
   const written = { parcels, orders, history: heard, ends: recorded, events, activity, signals };
   const mover = new ParcelMover(written);

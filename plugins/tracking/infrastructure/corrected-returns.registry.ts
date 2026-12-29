@@ -16,6 +16,10 @@ export class RegisteredCorrectedReturns implements CorrectedReturns, CorrectedRe
     this.returns = returns;
   }
 
+  async needsPerson(tx: TenantScope, order: Pick<EndCorrection, 'codOrderId' | 'storeId'>): Promise<boolean> {
+    return (await this.returns?.needsPerson(tx, order)) ?? false;
+  }
+
   async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {
     return (await this.returns?.contradictedBy(tx, correction)) ?? [];
   }

@@ -22,6 +22,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   // A processed return and a placed exchange (P5.S3); the timeline row names the other order.
   'return',
   'exchange',
+  'acceptance',
   'parcelEnd',
   'parcelNeverSent',
   'parcelAtCarrier',

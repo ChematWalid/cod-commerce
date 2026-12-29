@@ -14,8 +14,8 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S7 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=3
-TRANSCRIPT_COUNT=12
-SCREEN_COUNT=59
+TRANSCRIPT_COUNT=13
+SCREEN_COUNT=75
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -73,7 +73,9 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 ## Screenshots
 
 \`screens/shop-<name>-{ar,en,fr}-{desktop,mobile}.png\` (1280 and 390 wide), \`screens/dashboard-<name>-{ar,en}-{desktop,mobile}.png\`
-(1280 and 375 wide) and \`screens/label.png\`, the printed label of a parcel with packs.
+(1280 and 375 wide) and \`screens/label.png\`, the printed label of a parcel with packs. \`pack-sold-out\`,
+\`pack-card-sold-out\`, \`sold-out-tab\` and \`pack-editor\` show the demo pack while every dress is taken off the shelf
+through the inventory API; the dresses are put back before the next pictures.
 
 ## Findings printed by the run (not failures)
 

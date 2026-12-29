@@ -108,7 +108,12 @@ describe('the opening balance of a carrier', () => {
     const old = DELIVERED.replace('2026-12-10', '2026-11-20');
     const ids = [
       await order(a(), carrier, 2_000, old),
-      await order(a(), carrier, 4_000, `${RETURNED.replace('2026-12-10', '2026-11-21')}, "returnedCash" = 500`),
+      await order(
+        a(),
+        carrier,
+        4_000,
+        `${RETURNED.replace('2026-12-10', '2026-11-21')}, "acceptanceId" = 1, "returnedCash" = 500`,
+      ),
       await order(a(), carrier, 3_000),
     ];
     await fee(a(), carrier, 200, '2026-11-21T10:00:00Z');

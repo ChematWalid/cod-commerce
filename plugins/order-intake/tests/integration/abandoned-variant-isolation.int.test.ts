@@ -4,7 +4,7 @@ import type { StoreFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { intakeSuite, signedPost, sql } from './order-intake-http-kit';
 import { aVariant, stopOrdersOf } from './order-mechanics-kit';
-import { aPackOfShirts, packLines } from './packs-kit';
+import { aPackOfShirts, packLines } from './pack-goods-kit';
 
 /*
  * #340: `POST /store/abandoned-checkouts` keeps only the variants the signed store's own channel sells, so a forged

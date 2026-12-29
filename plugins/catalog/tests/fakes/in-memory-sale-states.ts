@@ -1,3 +1,4 @@
+import { PACK_PRODUCT_TYPE } from '../../domain/constants';
 import type { CoreId } from '../../domain/core-id';
 import type { OperationContext } from '../../domain/ports/operation-context';
 import type { SaleStatesPort } from '../../domain/ports/sale-states.port';
@@ -10,6 +11,8 @@ import { inStore } from './store-rows';
 
 export class InMemorySaleStates implements SaleStatesPort {
   readonly unitsLeft = new Map<string, number>();
+  readonly shortPacks = new Set<string>();
+  readonly stoppedPacks = new Set<string>();
   reads = 0;
 
   constructor(
@@ -29,7 +32,7 @@ export class InMemorySaleStates implements SaleStatesPort {
     return new Map(items.map((record) => [record.id, this.stateOf(scope, record)]));
   }
 
-  private stateOf(scope: StoreScope, { id, variants }: ProductRecord): ProductSaleState {
+  private stateOf(scope: StoreScope, { id, type, variants }: ProductRecord): ProductSaleState {
     const visible = variants.filter(({ isHidden }) => !isHidden);
     const unitsLeft = new Map(
       variants.flatMap((variant) => {
@@ -38,10 +41,18 @@ export class InMemorySaleStates implements SaleStatesPort {
       }),
     );
     const countedFromStock = visible.length > 0 && visible.every((variant) => this.unitsLeft.has(variant.id));
-    const isSwitchedOff = this.settings.rows.some((row) => inStore(scope, row) && row.productId === id && row.soldOut);
-    const soldOut = countedFromStock
-      ? visible.every((variant) => (unitsLeft.get(variant.id) ?? 1) <= 0)
-      : isSwitchedOff;
-    return { countedFromStock, soldOut, unitsLeft };
+    const isMarked = this.settings.rows.some((row) => inStore(scope, row) && row.productId === id && row.soldOut);
+    const isSwitchedOff = isMarked && !countedFromStock;
+    const isShort = visible.length > 0 && visible.every((variant) => this.shortPacks.has(variant.id));
+    const isEmpty = countedFromStock && visible.every((variant) => (unitsLeft.get(variant.id) ?? 1) <= 0);
+    return {
+      isPack: type === PACK_PRODUCT_TYPE,
+      countedFromStock,
+      isSwitchedOff,
+      soldOut: isSwitchedOff || isEmpty || isShort,
+      unitsLeft,
+      shortPacks: this.shortPacks,
+      stoppedPacks: this.stoppedPacks,
+    };
   }
 }

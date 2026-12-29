@@ -52,7 +52,7 @@ CF-Connecting-IP: 203.0.113.81
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 02:11:07 GMT
+date: Tue, 29 Dec 2026 09:04:08 GMT
 
 {
   "id": "<ORDER_FIRST>",
@@ -90,14 +90,14 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7e9-E6pgrXS3hwcVUvgOCEbZrGc6ryM"
-date: Tue, 29 Dec 2026 02:11:07 GMT
+etag: W/"7e9-T9QXEO8U7A2Zjh3POO19LBAblQk"
+date: Tue, 29 Dec 2026 09:04:09 GMT
 
 {
   "id": "<ORDER_FIRST>",
   "storeId": "<STORE_DEMO>",
   "orderNumber": "#00000001",
-  "createdAt": "2026-12-29T02:11:07.095Z",
+  "createdAt": "2026-12-29T09:04:08.498Z",
   "status": "pending",
   "customStatus": null,
   "isSpam": false,
@@ -187,7 +187,7 @@ date: Tue, 29 Dec 2026 02:11:07 GMT
   "standing": {
     "isBanned": false,
     "banReason": null,
-    "customerId": "263488977699344384"
+    "customerId": "263592917803728896"
   },
   "capabilities": {
     "ban": true

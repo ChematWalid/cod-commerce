@@ -1,9 +1,8 @@
-import { productInputSchema } from '@cod/shared';
+import { productInputSchema, type ProductType } from '@cod/shared';
 import type { ProductVariantService, RequestContext } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { CreateProductService } from '../../application/create-product.service';
 import { ProductNotFoundError } from '../../domain/errors';
-import { DEFAULT_PRODUCT_SETTINGS } from '../../domain/product-settings';
 import { CatalogSellPastStock } from '../../infrastructure/catalog-sell-past-stock';
 import type { CatalogStoreContexts } from '../../infrastructure/store-context';
 import { ProductWorld } from '../fakes/product-world';
@@ -14,13 +13,22 @@ interface Threshold {
   readonly useGlobalOutOfStockThreshold: boolean;
 }
 
-async function productWhose(allowOutOfStockOrders: boolean) {
+async function productWhose(allowOutOfStockOrders: boolean, type: ProductType = 'physical') {
   const world = new ProductWorld();
   const input = productInputSchema.parse({
     title: 'Shirt',
     status: 'active',
     price: 2500,
-    settings: { ...DEFAULT_PRODUCT_SETTINGS, allowOutOfStockOrders, orderManagerIds: [], customAttributes: [] },
+    type,
+    ...(type !== 'pack' && {
+      settings: {
+        isFragile: false,
+        allowParcelOpening: false,
+        soldOut: false,
+        quantityRules: { enabled: false, min: 1, step: 1 },
+        allowOutOfStockOrders,
+      },
+    }),
   });
   const { product } = await new CreateProductService(world.ports).create(world.ctxOf(scopeA), scopeA, input);
   const stored = new Map<unknown, Threshold>(
@@ -53,6 +61,14 @@ describe('telling Vendure whether a product sells past its stock', () => {
     await apply();
 
     expect(writes).toEqual([{ id: variantId, outOfStockThreshold: threshold, useGlobalOutOfStockThreshold: false }]);
+  });
+
+  it('never makes a pack stop at its own stock: its products decide', async () => {
+    const { apply, writes, variantId } = await productWhose(false, 'pack');
+
+    await apply();
+
+    expect(writes).toEqual([{ id: variantId, outOfStockThreshold: -1_000_000, useGlobalOutOfStockThreshold: false }]);
   });
 
   it('refuses a product the store does not have', async () => {

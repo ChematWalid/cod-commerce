@@ -102,7 +102,7 @@ export interface ProductResult {
     isHidden: boolean;
     optionValues: string[];
   }[];
-  readonly settings: { soldOut: boolean; allowOutOfStockOrders: boolean; orderManagerIds: string[] };
+  readonly settings: { soldOut: boolean; allowOutOfStockOrders: boolean | null; orderManagerIds: string[] };
 }
 
 /** A REST answer. */

@@ -53,8 +53,14 @@ export interface Shelf {
   change(scope: TenantScope, variantId: string, change: number): Promise<SellableChange>;
 }
 
+export interface VariantStockChange extends SellableChange {
+  readonly productId: string;
+  readonly variantId: string;
+}
+
 export interface StorefrontNews {
   changed(scope: TenantScope, storeId: string, productId: string): Promise<void>;
+  stockChanged(scope: TenantScope, storeId: string, changes: readonly VariantStockChange[]): Promise<void>;
 }
 
 export type CountedBucket = Exclude<StockBucket, 'carrier'>;

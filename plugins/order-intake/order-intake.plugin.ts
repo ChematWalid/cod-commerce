@@ -23,6 +23,7 @@ import { CodOrderCarrierWriter } from './infrastructure/cod-order-carrier.writer
 import { CodOrderCashReader } from './infrastructure/cod-order-cash.reader';
 import { CodOrderGoodsWriter } from './infrastructure/cod-order-goods.writer';
 import { CodOrderLocks } from './infrastructure/cod-order-locks';
+import { CodOrderAcceptanceWriter } from './infrastructure/cod-order-acceptance.writer';
 import { CodOrderRefundsReader } from './infrastructure/cod-order-refunds.reader';
 import { CodOrderPayoutWriter } from './infrastructure/cod-order-payout.writer';
 import { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
@@ -122,6 +123,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderLocks,
     CodOrderRefundsReader,
     CodOrderCashReader,
+    CodOrderAcceptanceWriter,
     CodOrderPayoutWriter,
     CodOrderReturnsWriter,
     BuyerOrders,

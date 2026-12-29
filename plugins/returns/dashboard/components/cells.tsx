@@ -15,6 +15,7 @@ const KIND_LABEL_IDS: Readonly<Record<ReturnRow['kind'], string | null>> = {
   undelivered: null,
   'after-delivery': 'returns.kind-after-delivery',
   exchange: 'returns.kind-exchange',
+  refused: 'returns.kind-refused',
 };
 
 export function OrderCell({ row }: CellProps): ReactNode {

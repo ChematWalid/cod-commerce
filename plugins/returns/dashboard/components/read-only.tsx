@@ -21,6 +21,11 @@ export function ReadOnlyReturn({ row }: { readonly row: ReturnRow }): ReactNode 
             {i18n._('returns.split', { restock: line.restockQty, damaged: line.damagedQty })}
             {line.missingQty > 0 && ` · ${i18n._('returns.split-missing', { missing: line.missingQty })}`}
           </span>
+          {line.short !== undefined && (
+            <span className="text-muted-foreground">
+              {i18n._('returns.short', { refused: line.short.countedAsRefused, paid: line.short.paidAwaited })}
+            </span>
+          )}
         </li>
       ))}
     </ul>

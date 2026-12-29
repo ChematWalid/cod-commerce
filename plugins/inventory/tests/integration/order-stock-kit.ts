@@ -85,9 +85,9 @@ export function orderStockKit(
     expect(saved.status, saved.text).toBe(200);
   };
 
-  const ordered = async (variantId: string, quantity = 2, business = a()): Promise<ConfirmedOrder> => {
+  const ordered = async (variantId: string, quantity = 2, business = a(), phone?: string): Promise<ConfirmedOrder> => {
     const store = storeOf(business);
-    const order = await buyers.place(store, variantId, quantity);
+    const order = await buyers.place(store, variantId, quantity, phone);
     await buyers.move(store, order.orderId, 'Confirmed');
     return { ...order, storeId: store.id };
   };
