@@ -1,6 +1,6 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
-import type { ChargeEntry, NewCharge } from '../../domain/charges/charge';
+import { type ChargeEntry, type NewCharge, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
 import { walletWorld } from './wallet-world';
 
 export interface FakeCarrier {
@@ -36,6 +36,12 @@ export function chargeWorld() {
   const openOf = (carrierAccountId: string): bigint =>
     amountsOf(carrierAccountId).reduce((sum, amount) => sum + BigInt(amount), 0n);
 
+  const countsBefore = (entry: ChargeEntry, day: Date): boolean => {
+    const { kind, occurredAt } =
+      (entry.kind === 'undo' ? entries.find(({ id }) => id === entry.aboutEntryId) : undefined) ?? entry;
+    return PAYING_CHARGE_KINDS.includes(kind) || occurredAt < day;
+  };
+
   const ports: ChargePorts = {
     keys: wallets.ports.keys,
     ledger: wallets.ports.ledger,
@@ -60,7 +66,7 @@ export function chargeWorld() {
       openBefore: (_scope, id, day) =>
         Promise.resolve(
           entries
-            .filter((entry) => entry.carrierAccountId === id && entry.occurredAt < day)
+            .filter((entry) => entry.carrierAccountId === id && countsBefore(entry, day))
             .reduce((sum, { amount }) => sum + BigInt(amount), 0n),
         ),
       openByCarrier: () =>

@@ -19,6 +19,8 @@ export interface NewCharge {
   readonly note?: string;
 }
 
+export const PAYING_CHARGE_KINDS: readonly CarrierChargeKind[] = ['settled-by-collection', 'paid-in-cash'];
+
 export interface ReturnedParcel {
   readonly endId: string;
   readonly parcelId: string;

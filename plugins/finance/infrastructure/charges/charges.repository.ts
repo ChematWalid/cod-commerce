@@ -8,7 +8,7 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { Any, type SelectQueryBuilder } from 'typeorm';
-import type { ChargeEntry, NewCharge } from '../../domain/charges/charge';
+import { type ChargeEntry, type NewCharge, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
 import type { Charges } from '../../domain/ports/charges.port';
@@ -30,6 +30,9 @@ const entryOf = (row: CarrierChargeEntryEntity): ChargeEntry => ({
   actorId: row.actorId === null ? null : String(row.actorId),
   note: row.note,
 });
+
+const COUNTS_BEFORE_DAY_SQL = `(COALESCE(undone."kind", entry."kind") = ANY(:paying)
+  OR COALESCE(undone."occurredAt", entry."occurredAt") < :day)`;
 
 interface Sum {
   readonly open: string;
@@ -62,7 +65,12 @@ export class ChargesRepository implements Charges {
 
   async openBefore(scope: TenantScope, carrierAccountId: string, day: Date): Promise<bigint> {
     const sum = await this.summed(scope, carrierAccountId)
-      .andWhere('entry.occurredAt < :day', { day })
+      .leftJoin(
+        CarrierChargeEntryEntity,
+        'undone',
+        `undone."businessId" = entry."businessId" AND undone.id = entry."aboutEntryId" AND entry.kind = 'undo'`,
+      )
+      .andWhere(COUNTS_BEFORE_DAY_SQL, { paying: PAYING_CHARGE_KINDS, day })
       .getRawOne<Sum>();
     return BigInt(sum?.open ?? 0);
   }
