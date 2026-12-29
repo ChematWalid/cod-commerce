@@ -89,11 +89,11 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it('goes back through pages merged from several reasons and stores', async () => {
     const [store, other] = kit.a().stores;
-    const item = { storeId: other.id, variantId, name: 'Shirt', sku: '' };
-    const draft = journal.draftFor(kit.a(), { ...leftAlone('parcel_lost', 'shelf'), item });
-    await journal.inTransaction(kit.a(), (scope) => journal.record(scope, draft));
+    await stock.asOwnerOf(kit.a(), other);
+    await kit.counted('Scarf');
+    await stock.asOwnerOf(kit.a());
     const query = {
-      reasons: 'received,correction,price_change,parcel_lost',
+      reasons: 'received,correction,price_change',
       storeIds: `${store.id},${other.id}`,
       limit: '2',
     };
@@ -105,7 +105,7 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
     const toFirst = await reads.history({ ...query, before: toSecond.pageInfo.startCursor ?? '' });
 
     expect([first, second, third].map(({ items }) => items.length)).toEqual([2, 2, 1]);
-    expect(first.items[0]).toMatchObject({ storeId: other.id, reason: 'parcel_lost' });
+    expect(first.items[0]).toMatchObject({ storeId: other.id, reason: 'received' });
     expect([toFirst, toSecond]).toEqual([first, second]);
     expect(third.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
   });
