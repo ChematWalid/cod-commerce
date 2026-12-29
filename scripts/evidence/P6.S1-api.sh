@@ -109,7 +109,7 @@ add_api() {
   key=$(new_key)
   step "$f" "Receive 3" POST "$path" '{"quantity":3}' 200 'b.onHand===8&&b.price===900' "$key"
   repeats "$f" "$path" '{"quantity":3}' '{"quantity":4}' "$key" 'b.onHand===8'
-  step "$f" "Receive 2 that were already paid for" POST "/inventory/add/$owned_item" '{"quantity":2,"isAlreadyPaid":true}' 200 \
+  step "$f" "Receive 2 that were already paid for, at the saved price" POST "/inventory/add/$owned_item" '{"quantity":2,"isAlreadyPaid":true}' 200 \
     'b.onHand===6&&b.price===700' "$(new_key)"
   step "$f" "More units than can be counted: 422" POST "/inventory/add/$full_item" '{"quantity":1}' 422 \
     'b.code==="inventory.total-too-large"' "$(new_key)"

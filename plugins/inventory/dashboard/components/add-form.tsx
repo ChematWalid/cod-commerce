@@ -15,7 +15,7 @@ import {
   appliedToAll,
   fieldsOf,
   NO_FIELDS,
-  takesCost,
+  receivesUnits,
 } from '../model/add-form';
 import type { PickedProduct } from '../queries';
 import { AddFieldsRow } from './add-fields';
@@ -148,7 +148,7 @@ export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactN
           }}
         />
       ))}
-      {takesCost(form) && <WalletSwitch {...wallet} />}
+      {receivesUnits(form) && held.has(STOCK_KEYS.viewPrices) && <WalletSwitch {...wallet} />}
       <FormEnd isEmpty={isEmpty} isSaving={isSaving} error={error} onSubmit={submit} />
     </div>
   );

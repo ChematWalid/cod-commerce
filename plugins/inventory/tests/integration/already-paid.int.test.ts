@@ -109,6 +109,15 @@ describe('goods the merchant already paid for', { timeout: TEST_TIMEOUT_MS }, ()
     expect(await storedAndTold({ id: '', variantId: other?.variantId ?? '' })).toEqual([[true, true]]);
   });
 
+  it.each(ROUTES)('%s: counts the saved price when the request brings none', async (name, send) => {
+    const item = await anItem(`Saved price: ${name}`);
+
+    await send(item, PAID);
+
+    expect((await storedAndTold(item)).at(-1)).toEqual([true, true]);
+    expect((await stock.journalOf(item.variantId)).at(-1)).toMatchObject({ quantity: 2, unitCost: 900 });
+  });
+
   it.each(ROUTES)('%s: stores no choice where no price would be booked', async (name, send) => {
     const item = await anItem(`No price: ${name}`, {});
 

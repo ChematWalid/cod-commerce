@@ -137,9 +137,9 @@ describe('the stock pages', () => {
     const panel = page.getByTestId('inventory-add');
     await panel.getByLabel(WORDS.en.searchProduct).fill(`Owned ${runId}`);
     await panel.getByRole('button', { name: `Owned ${runId}` }).click();
-    await panel.getByLabel(WORDS.en.quantity).fill('4');
-    const switchesBeforeAPrice = await wallet.count();
     await panel.getByLabel('Buy price (DZD)').fill('700');
+    const switchesBeforeUnits = await wallet.count();
+    await panel.getByLabel(WORDS.en.quantity).fill('4');
     await wallet.click();
     await panel.getByRole('button', { name: WORDS.en.add, exact: true }).click();
     await panel.waitFor({ state: 'detached' });
@@ -160,7 +160,7 @@ describe('the stock pages', () => {
     );
     const paid = shown(page, 'inventory-movement').filter({ hasText: 'Already paid for' });
     await expect.poll(() => paid.count()).toBe(2);
-    expect([switchesBeforeAPrice, isOnAgain]).toEqual([0, true]);
+    expect([switchesBeforeUnits, isOnAgain]).toEqual([0, true]);
   });
 
   it('keeps the filters in the URL and shows only the sizes that match', async () => {

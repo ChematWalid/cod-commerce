@@ -1,6 +1,13 @@
 import { MANUAL_STOCK_REASONS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { addBodyOf, addErrorsOf, addRowsOf, appliedToAll, NO_FIELDS, takesCost } from '../../dashboard/model/add-form';
+import {
+  addBodyOf,
+  addErrorsOf,
+  addRowsOf,
+  appliedToAll,
+  NO_FIELDS,
+  receivesUnits,
+} from '../../dashboard/model/add-form';
 import {
   adjustBodyOf,
   asksWhoPays,
@@ -36,14 +43,14 @@ describe('adding stock', () => {
     ]);
   });
 
-  it('asks about the wallet once a price is typed on any variant, and leaves the wallet alone only then', () => {
-    const unpriced = { '1': fields({ quantity: '5' }), '2': fields({ quantity: '1', price: '0' }) };
-    const priced = { ...unpriced, '3': fields({ quantity: '5', price: '900' }) };
+  it('asks about the wallet once units are typed on any variant, with or without a price', () => {
+    const none = { '1': fields({ quantity: '0', price: '900' }), '2': fields({ price: '900' }) };
+    const some = { ...none, '3': fields({ quantity: '5' }) };
 
-    expect([takesCost({}), takesCost(unpriced), takesCost(priced)]).toEqual([false, false, true]);
-    expect(addBodyOf(priced, true)).toEqual({ inventories: addRowsOf(priced), isAlreadyPaid: false });
-    expect(addBodyOf(priced, false).isAlreadyPaid).toBe(true);
-    expect(addBodyOf(unpriced, false).isAlreadyPaid).toBe(false);
+    expect([receivesUnits({}), receivesUnits(none), receivesUnits(some)]).toEqual([false, false, true]);
+    expect(addBodyOf(some, true)).toEqual({ inventories: addRowsOf(some), isAlreadyPaid: false });
+    expect(addBodyOf(some, false).isAlreadyPaid).toBe(true);
+    expect(addBodyOf(none, false).isAlreadyPaid).toBe(false);
   });
 
   it('never drops a price or a level typed without a quantity', () => {

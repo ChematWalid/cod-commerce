@@ -47,10 +47,10 @@ export const addRowsOf = (form: AddForm): AddStockRow[] =>
     return [{ variantId, quantity, price, lowQuantity }];
   });
 
-export const takesCost = (form: AddForm): boolean =>
-  Object.values(form).some(({ price }) => (typedNumberOf(price, MONEY_MAX_DZD) ?? 0) > 0);
+export const receivesUnits = (form: AddForm): boolean =>
+  Object.values(form).some(({ quantity }) => (typedNumberOf(quantity) ?? 0) > 0);
 
 export const addBodyOf = (form: AddForm, isFromWallet: boolean): AddStockBatchBody => ({
   inventories: addRowsOf(form),
-  isAlreadyPaid: !isFromWallet && takesCost(form),
+  isAlreadyPaid: !isFromWallet && receivesUnits(form),
 });

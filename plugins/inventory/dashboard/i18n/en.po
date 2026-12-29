@@ -429,7 +429,7 @@ msgstr "Take the cost from a wallet"
 
 #. js-lingui-explicit-id
 msgid "inventory.from-wallet-hint"
-msgstr "Turn this off for goods you already owned or already paid for. The buy price is kept either way."
+msgstr "Turn this off for goods you already owned or already paid for. The buy price is kept either way. Without a new buy price, the saved one counts."
 
 #. js-lingui-explicit-id
 msgid "inventory.already-paid"
