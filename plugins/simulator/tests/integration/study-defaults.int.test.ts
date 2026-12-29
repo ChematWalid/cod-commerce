@@ -50,9 +50,12 @@ describe('the return fee a new study starts with', () => {
 
   it('is the product default for a reader who sees carrier cash on one store of two', async () => {
     const member = await kit.asMember(businesses.a, [STUDIES]);
-    await kit.grantOnStore(member, businesses.a.stores[0], CARRIER_CASH);
+    const [first, ...others] = businesses.a.stores;
+    await kit.grantOnStore(member, first, CARRIER_CASH);
+    const onOneStore = await prefilled();
+    for (const store of others) await kit.grantOnStore(member, store, CARRIER_CASH);
 
-    expect(await prefilled()).toBe(OF_PRODUCT);
+    expect([onOneStore, await prefilled()]).toEqual([OF_PRODUCT, OF_BUSINESS]);
   });
 
   it("is never another business's", async () => {
