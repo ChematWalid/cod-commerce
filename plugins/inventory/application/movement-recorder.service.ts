@@ -9,7 +9,6 @@ import {
   leavesCountsAlone,
   shelfChangeOf,
 } from '../domain/movement';
-import { flipsSoldOut } from '../domain/sellable';
 import type { CountReach, MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
 
 const ONE_LOCATION: CountReach = { countsEveryLocation: false };
@@ -40,9 +39,11 @@ export class MovementRecorder {
     if (shelfChange !== 0) {
       const { item, links } = draft;
       if (links.locationId === undefined) throw new MovementPlaceRequiredError();
-      const sellable = await this.ports.shelf.change(scope, item.variantId, shelfChange);
+      const left = await this.ports.shelf.change(scope, item.variantId, shelfChange);
       await this.ports.places.change({ scope, storeId: item.storeId }, item.variantId, links.locationId, shelfChange);
-      if (flipsSoldOut(sellable)) await this.ports.storefront.changed(scope, draft.item.storeId, productId);
+      await this.ports.storefront.stockChanged(scope, item.storeId, [
+        { productId, variantId: item.variantId, ...left },
+      ]);
     }
     if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
   }

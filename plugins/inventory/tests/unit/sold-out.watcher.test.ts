@@ -17,6 +17,7 @@ import { SoldOutWatcher } from '../../infrastructure/sold-out.watcher';
 
 const shirt = { businessId: '7', storeId: '5', productId: '1', variantId: '42' };
 const cap = { businessId: '8', storeId: '6', productId: '2', variantId: '43' };
+const SHIRT = { productId: '1', variantId: '42' };
 const productVariant = new ProductVariant({ id: 42 });
 
 function watcherOver(...left: readonly (typeof shirt & { readonly sellable: number })[]) {
@@ -37,8 +38,9 @@ function watcherOver(...left: readonly (typeof shirt & { readonly sellable: numb
     }),
   };
   new SoldOutWatcher(bus as unknown as EventBus, connection as unknown as TransactionalConnection, {
-    changed: ({ businessId }: TenantScope, storeId, productId) => {
-      told.push([businessId, storeId, productId]);
+    changed: () => Promise.reject(new Error('a movement neither starts nor stops counting')),
+    stockChanged: ({ businessId }: TenantScope, storeId, changes) => {
+      told.push([businessId, storeId, changes]);
       return Promise.resolve();
     },
   }).onModuleInit();
@@ -46,39 +48,27 @@ function watcherOver(...left: readonly (typeof shirt & { readonly sellable: numb
   return { move, told, asked };
 }
 
-describe('telling the storefront that an order took or gave back the last unit', () => {
+describe('telling the storefront what an order took or gave back', () => {
   it.each([
-    ['a hold of the last units', new Allocation({ quantity: 2, productVariant }), 0],
-    ['a hold past the shelf', new Allocation({ quantity: 3, productVariant }), -1],
-    ['a release of the last units', new Release({ quantity: 2, productVariant }), 2],
-    ['a cancelled sale', new Cancellation({ quantity: 1, productVariant }), 1],
-    ['an adjustment to nothing', new StockAdjustment({ quantity: -4, productVariant }), 0],
-  ])('tells once, in the scope of the item: %s', async (_case, movement, sellable) => {
-    const { move, told } = watcherOver({ ...shirt, sellable });
+    ['a hold', new Allocation({ quantity: 2, productVariant }), 1, { before: 3, after: 1 }],
+    ['a hold past the shelf', new Allocation({ quantity: 3, productVariant }), -1, { before: 2, after: -1 }],
+    ['a release', new Release({ quantity: 2, productVariant }), 2, { before: 0, after: 2 }],
+    ['a cancelled sale', new Cancellation({ quantity: 1, productVariant }), 1, { before: 0, after: 1 }],
+    ['an adjustment', new StockAdjustment({ quantity: -4, productVariant }), 0, { before: 4, after: 0 }],
+  ])('passes on what was left before and after, in the scope of the item: %s', async (_case, movement, left, units) => {
+    const { move, told } = watcherOver({ ...shirt, sellable: left });
 
     await move(movement);
 
-    expect(told).toEqual([['7', '5', '1']]);
+    expect(told).toEqual([['7', '5', [{ ...SHIRT, ...units }]]]);
   });
 
-  it.each([
-    ['a hold that leaves some', new Allocation({ quantity: 2, productVariant }), 1],
-    ['a hold of what was out already', new Allocation({ quantity: 2, productVariant }), -2],
-    ['a release that leaves it out', new Release({ quantity: 2, productVariant }), 0],
-  ])('tells nothing: %s', async (_case, movement, sellable) => {
-    const { move, told } = watcherOver({ ...shirt, sellable });
-
-    await move(movement);
-
-    expect(told).toEqual([]);
-  });
-
-  it('reads nothing for a sale, which takes what the order already held', async () => {
-    const { move, asked } = watcherOver({ ...shirt, sellable: 0 });
+  it('reads and tells nothing for a sale, which takes what the order already held', async () => {
+    const { move, asked, told } = watcherOver({ ...shirt, sellable: 0 });
 
     await move(new Sale({ quantity: -2, productVariant }));
 
-    expect(asked).toEqual([]);
+    expect([asked, told]).toEqual([[], []]);
   });
 
   it('adds up two lines of one variant, and leaves an uncounted one out', async () => {
@@ -91,19 +81,26 @@ describe('telling the storefront that an order took or gave back the last unit',
       new Allocation({ quantity: 9, productVariant: uncounted }),
     );
 
-    expect(told).toEqual([['7', '5', '1']]);
+    expect(told).toEqual([['7', '5', [{ ...SHIRT, before: 3, after: 0 }]]]);
   });
 
-  it('tells each product in its own store, one event for two sizes of one', async () => {
+  it('tells each store once, of its own variants only', async () => {
     const small = { ...shirt, variantId: '41', sellable: 0 };
-    const { move, told } = watcherOver(small, { ...shirt, sellable: 0 }, { ...cap, sellable: 0 });
+    const { move, told } = watcherOver(small, { ...shirt, sellable: 1 }, { ...cap, sellable: 0 });
     const holdOf = (id: number) => new Allocation({ quantity: 1, productVariant: new ProductVariant({ id }) });
 
     await move(holdOf(41), holdOf(42), holdOf(43));
 
     expect(told).toEqual([
-      ['7', '5', '1'],
-      ['8', '6', '2'],
+      [
+        '7',
+        '5',
+        [
+          { ...SHIRT, variantId: '41', before: 1, after: 0 },
+          { ...SHIRT, before: 2, after: 1 },
+        ],
+      ],
+      ['8', '6', [{ productId: '2', variantId: '43', before: 1, after: 0 }]],
     ]);
   });
 });
