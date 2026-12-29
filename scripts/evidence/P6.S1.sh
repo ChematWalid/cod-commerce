@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=30
+TRANSCRIPT_COUNT=34
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -97,7 +97,7 @@ Set by SQL, because a run can't wait for it:
 - the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough;
 - the number a carrier found for one parcel, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for four. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for five. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
@@ -144,6 +144,10 @@ Parcels in doubt, \`screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png\`, deskt
 | \`never-sent\`, \`has-it\` | The two answers' dialogs, the second asking for the missing number |
 | \`found\` | A parcel the carrier has although it was said never sent |
 | \`no-key\` | The first page for a member who may not answer |
+| \`cancel-question\`, \`cancel-form\` | Cancelling that order: was the parcel sent, then the cancel form after "never sent" |
+| \`cancel-needs-answer\` | The same cancel for a member who may not answer |
+| \`filter\` | The orders list filtered to the parcels in doubt |
+| \`stock\` | The stock page, with the unit the carrier may have |
 
 The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
 

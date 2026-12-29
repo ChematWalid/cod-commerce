@@ -1,12 +1,14 @@
 # shellcheck shell=bash
 
-DOUBT_SCREEN_COUNT=20
+DOUBT_SCREEN_COUNT=40
 DOUBT_KEYS='orders.parcels.settle-doubt'
 UNANSWERED='carrierNoAnswer'
 declare -A DOUBT_PARCELS=()
 
 doubts_path() { printf '/orders/%s/parcel-doubts' "${IDS[$1]}"; }
 settle_path() { printf '/orders/%s/parcel-doubts/settle' "${IDS[$1]}"; }
+cancel_path() { printf '/orders/cancel/%s' "${IDS[$1]}"; }
+never_sent_body() { vars "{neverSentParcelIds:['${DOUBT_PARCELS[$1]}']}"; }
 settle_body() { vars "{parcelId:'${DOUBT_PARCELS[$1]}',answer:'$2'${3:+,trackingNumber:'$3'}}"; }
 
 doubt_dispatch() {
@@ -43,13 +45,14 @@ doubt_setup() {
   ends_order unsure 'Mounir Amrani' 'Synthetic lamp'
   ends_order taken 'Mounir Cherif' 'Synthetic stool'
   ends_order foundlate 'Mounir Haddad' 'Synthetic tray'
+  ends_order calledoff 'Mounir Slimani' 'Synthetic stand'
   reset_limits
   new_product 'Synthetic uncounted pot'
   ar_variant=$VARIANT_ID doubt_variant=$VARIANT_ID
   parcel_order uncounted 'Mounir Kaci' '1 Rue Didouche Mourad'
   remember_id ORDER_UNCOUNTED "${IDS[uncounted]}"
-  doubt_dispatch unsure taken foundlate uncounted
-  for key in unsure taken foundlate; do doubt_parcel_of "$key"; done
+  doubt_dispatch unsure taken foundlate calledoff uncounted
+  for key in unsure taken foundlate calledoff; do doubt_parcel_of "$key"; done
   found_after_all foundlate
 }
 
@@ -94,6 +97,45 @@ doubt_figures() {
   emit_cli "$1" "$2" "select the order and its product's stock" "$now"
 }
 
+in_doubt_reads_api() {
+  local f="$out/api/order-list-in-doubt.md"
+  begin "$f" "GET /orders?parcel=in-doubt" "The orders whose parcel the carrier never confirmed, or has although the order does not follow it. Needs \`orders.view\`, like the list."
+  as_owner
+  step "$f" "Every such order of the business" GET '/orders?tab=all&parcel=in-doubt&limit=100' - 200 \
+    "['${IDS[unsure]}','${IDS[foundlate]}','${IDS[calledoff]}'].every((id)=>b.items.some((order)=>order.id===id))"
+  as_other_business
+  step "$f" "Another business: none" GET '/orders?tab=all&parcel=in-doubt&limit=100' - 200 'b.items.length===0'
+  f="$out/api/units-in-doubt.md"
+  begin "$f" "GET /inventory, a product with a unit in doubt" "\`inDoubt\` names the units off the shelf that the carrier may have, so that nobody counts them."
+  as_owner
+  step "$f" "One unit, and its order" GET '/inventory?q=Synthetic%20lamp' - 200 \
+    "b.items[0].variants[0].inDoubt[0].units===1&&b.items[0].variants[0].inDoubt[0].orderNumber==='${NUMBERS[unsure]}'"
+}
+
+send_again_api() {
+  local f="$out/api/dispatch-again-in-doubt.md"
+  begin "$f" "POST /orders/dispatch, again while a parcel is in doubt" "A second parcel may double the first one, so \`retryUnanswered\` also needs \`orders.parcels.settle-doubt\`."
+  as_doubt_member
+  step "$f" "A member who dispatches, without that key: the order is refused" POST /orders/dispatch \
+    "$(vars "{ids:['${IDS[unsure]}'],agentId:'$doubt_account',retryUnanswered:true}")" 202 \
+    'b.preflightFailures.length===1&&b.preflightFailures[0].reason==="resendNotAllowed"'
+}
+
+cancel_in_doubt_api() {
+  local f="$out/api/cancel-in-doubt.md"
+  begin "$f" "POST /orders/cancel/:id, its parcel in doubt" "\`neverSentParcelIds\` says that the parcels were never sent: they are settled and the order is cancelled together. Needs \`orders.cancel\` and \`orders.parcels.settle-doubt\`."
+  as_doubt_member orders.cancel
+  step "$f" "A member who cancels, without the key to answer: 403" POST "$(cancel_path calledoff)" "$(never_sent_body calledoff)" 403 \
+    'b.code==="order-ops.parcel-answer-forbidden"'
+  as_other_business
+  step "$f" "Another business: 404" POST "$(cancel_path calledoff)" "$(never_sent_body calledoff)" 404 \
+    'b.code==="order-ops.order-not-found"'
+  doubt_figures "$f" "Nothing changed" calledoff 'Confirmed' 4 0
+  as_doubt_member orders.cancel "$DOUBT_KEYS"
+  step "$f" "Never sent, and cancelled" POST "$(cancel_path calledoff)" "$(never_sent_body calledoff)" 200 'b.status==="canceled"'
+  doubt_figures "$f" "Its unit is back on the shelf, reserved for nobody" calledoff 'Cancelled' 5 0
+}
+
 settle_api() {
   local f="$out/api/settle-doubt.md"
   begin "$f" "POST /orders/:id/parcel-doubts/settle" "A member says what became of the parcel. Needs \`orders.parcels.settle-doubt\`."
@@ -133,10 +175,13 @@ in_doubt_evidence() {
   local shots
   doubt_setup
   doubt_screens owner
-  as_doubt_member
+  as_doubt_member orders.cancel
   doubt_screens member
   doubts_api
   held_back_api
+  in_doubt_reads_api
+  send_again_api
+  cancel_in_doubt_api
   settle_api
   shots=$(command ls "$work/doubt-shots" | command wc -l)
   ((shots == DOUBT_SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots of parcels in doubt, wanted $DOUBT_SCREEN_COUNT")

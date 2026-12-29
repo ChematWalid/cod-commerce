@@ -7,7 +7,7 @@ const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
 const [lang, vp] = tag.split('-');
 const PHONE = { width: 390, height: 844 };
-const t = poCatalogue(lang, ['carriers']);
+const t = poCatalogue(lang, ['carriers', 'order-ops']);
 
 const snap = (page, screen) => shoot(page, `doubt-${screen}-${tag}`, lang, { outDir, idle: false });
 const button = (scope, id) => scope.getByRole('button', { name: t(id), exact: true });
@@ -61,9 +61,49 @@ async function withoutTheKey(page) {
   await snap(page, 'no-key');
 }
 
+async function cancelling(page, titleId) {
+  await noticeOf(page, 'unsure');
+  await byTestId(page, 'order-detail-more-actions').click();
+  await page.getByRole('menuitem', { name: t('order-ops.action-cancel'), exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: t(titleId), exact: true });
+  await dialog.waitFor();
+  return dialog;
+}
+
+async function cancelQuestion(page) {
+  const dialog = await cancelling(page, 'carriers.cancel-question-title');
+  await button(dialog, 'carriers.cancel-question-yes').waitFor();
+  await snap(page, 'cancel-question');
+}
+
+async function cancelForm(page) {
+  const dialog = await cancelling(page, 'carriers.cancel-question-title');
+  await dialog.getByTestId('carriers-cancel-never-sent').click();
+  await byTestId(page, 'order-detail-cancel-dialog').waitFor();
+  await snap(page, 'cancel-form');
+}
+
+async function cancelNeedsAnswer(page) {
+  await cancelling(page, 'carriers.cancel-needs-answer-title');
+  await snap(page, 'cancel-needs-answer');
+}
+
+async function filter(page) {
+  await page.goto(`${base}/cod-orders?tab=all&parcel=in-doubt`, { waitUntil: 'domcontentloaded' });
+  await visible(byTestId(page, 'order-ops-filter-chip')).waitFor();
+  await visible(byTestId(page, 'order-ops-order-row')).waitFor();
+  await snap(page, 'filter');
+}
+
+async function stock(page) {
+  await page.goto(`${base}/inventory?q=${encodeURIComponent('Synthetic lamp')}`, { waitUntil: 'domcontentloaded' });
+  await visible(byTestId(page, 'inventory-units-in-doubt')).waitFor();
+  await snap(page, 'stock');
+}
+
 const RUNS = {
-  owner: [facts.owner, [choices, neverSent, carrierHasIt, found]],
-  member: [facts.member, [withoutTheKey]],
+  owner: [facts.owner, [choices, neverSent, carrierHasIt, found, cancelQuestion, cancelForm, filter, stock]],
+  member: [facts.member, [withoutTheKey, cancelNeedsAnswer]],
 };
 
 const browser = await chromium.launch();
