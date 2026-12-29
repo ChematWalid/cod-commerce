@@ -12,6 +12,7 @@ const IS_SOLD_OUT = soldOutSql({
   productId: '"product"."id"',
   businessId: ':soldOutBusinessId',
   storeId: ':soldOutStoreId',
+  channelId: ':soldOutChannelId',
 });
 
 @Injectable()
@@ -43,6 +44,7 @@ export class VendureProductPages {
       isSoldOut: is,
       soldOutBusinessId: scope.businessId,
       soldOutStoreId: scope.storeId,
+      soldOutChannelId: ctx.channelId,
     });
   }
 }

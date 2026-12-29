@@ -1,8 +1,7 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
-import { packGoodsKit } from '../../../order-intake/tests/integration/pack-goods-kit';
-import { aPackOfShirts, packLines } from '../../../order-intake/tests/integration/packs-kit';
+import { aPackOfShirts, packGoodsKit, packLines } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { keyed, orderActionsSuite } from './order-actions-kit';
 import { orderEditKit } from './order-edit-kit';

@@ -1,4 +1,4 @@
-import { type HoldingPack, PackOptionsReader } from '@cod/plugin-catalog';
+import { PackOptionsReader } from '@cod/plugin-catalog';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { rawTestId } from '@cod/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -36,14 +36,14 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
         productId: rawTestId(shirt.id),
         quantity: 1,
         isOpen: true,
-        choices: [red, blue].map((id) => ({ variantId: rawTestId(id), unitsNeeded: 1, listPrice: 2000 })),
+        choices: [red, blue].map((id) => ({ variantId: rawTestId(id), listPrice: 2000 })),
       },
       {
         position: 1,
         productId: rawTestId(cap.id),
         quantity: 2,
         isOpen: false,
-        choices: [{ variantId: rawTestId(variantOf(cap)), unitsNeeded: 2, listPrice: 500 }],
+        choices: [{ variantId: rawTestId(variantOf(cap)), listPrice: 500 }],
       },
     ]);
   });
@@ -116,7 +116,7 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
     expect(whileDisabled).toEqual([]);
   });
 
-  it('pinned red ×1 and an open shirt ×1: red needs 2 units, blue 1', async () => {
+  it('a pinned red shirt leaves red among the choices of an open shirt', async () => {
     // Arrange
     const components = [
       { productId: shirt.id, variantId: red, quantity: 1 },
@@ -128,11 +128,8 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
 
     // Assert
     const [pinned, open] = await packs.positionsOf(pack);
-    expect(pinned?.choices).toMatchObject([{ variantId: rawTestId(red), unitsNeeded: 1 }]);
-    expect(open?.choices).toMatchObject([
-      { variantId: rawTestId(red), unitsNeeded: 2 },
-      { variantId: rawTestId(blue), unitsNeeded: 1 },
-    ]);
+    expect(pinned?.choices).toMatchObject([{ variantId: rawTestId(red) }]);
+    expect(open?.choices).toMatchObject([{ variantId: rawTestId(red) }, { variantId: rawTestId(blue) }]);
   });
 
   it('a pack never composed answers an empty list, and a product that is no pack is not in the answer', async () => {
@@ -143,10 +140,10 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
     expect([...options]).toEqual([[rawTestId(variantOf(pack)), []]]);
   });
 
-  it('names the packs a variant can go into, whether pinned or open, each once', async () => {
+  it('names the packs holding a product, whether pinned or open, each once, and which are sold out', async () => {
     // Arrange
     const components = [
-      { productId: shirt.id, variantId: red, quantity: 1 },
+      { productId: shirt.id, variantId: blue, quantity: 1 },
       { productId: shirt.id, quantity: 1 },
       { productId: cap.id, variantId: variantOf(cap), quantity: 1 },
     ];
@@ -161,17 +158,20 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
         ],
       }),
     );
-    const holding = (product: ProductResult): HoldingPack => ({
-      packVariantId: rawTestId(variantOf(product)),
-      productId: rawTestId(product.id),
-    });
+    const redVariant = [Number(rawTestId(red))];
+    await suite.kit.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, redVariant);
+    await suite.kit.query('DELETE FROM stock_level WHERE "productVariantId" = $1', redVariant);
 
     // Act
-    const [ofRed, ofBlue] = [await packs.packsHolding(red), await packs.packsHolding(blue)];
+    const [ofShirt, ofPack] = [await packs.packsHolding(shirt), await packs.packsHolding(pack)];
 
     // Assert
-    expect(ofRed).toEqual([holding(pack), holding(onlyRed)]);
-    expect(ofBlue).toEqual([holding(pack)]);
+    expect(ofShirt).toEqual([
+      { productId: rawTestId(pack.id), soldOut: false },
+      { productId: rawTestId(onlyRed.id), soldOut: true },
+    ]);
+    expect(ofPack).toEqual([]);
+    expect([await packs.isHeld(shirt), await packs.isHeld(pack)]).toEqual([true, false]);
   });
 
   it("business B, and A's other store, read nothing of A's packs", async () => {
@@ -183,12 +183,13 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
     // Act
     const byB = await packs.optionsOf([variantId], b);
     const byOtherStore = await packs.optionsOf([variantId], a, a.stores[1]);
-    const holdingByB = await packs.packsHolding(red, b);
+    const holdingByB = await packs.packsHolding(shirt, b);
 
     // Assert
     expect([byB.size, byOtherStore.size]).toEqual([0, 0]);
     expect(holdingByB).toEqual([]);
-    expect(await packs.packsHolding(red)).toHaveLength(1);
+    expect(await packs.isHeld(shirt, b)).toBe(false);
+    expect(await packs.packsHolding(shirt)).toHaveLength(1);
   });
 
   it("refuses A's scope on a context of B's channel", async () => {

@@ -1,7 +1,6 @@
 import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord } from '../domain/product';
 import type { ProductSettingsValues } from '../domain/product-settings';
-import { isOrderable } from '../domain/sold-out';
 import type { ProductSaleView, ProductView, VariantView } from './product-view';
 
 /** An image as a buyer's page shows it: its asset id and its preview storage path (never a URL, D3209). */
@@ -15,7 +14,6 @@ export type ImagePreviews = ReadonlyMap<CoreId, string>;
 
 /** A variant a buyer may pick: its barcode and hidden flag are the merchant's. */
 export interface VisibleVariant extends Omit<VariantView, 'barcode' | 'isHidden'> {
-  readonly orderable: boolean;
   /** The preview path of its own image; `null` without one or once the image is gone. */
   readonly featuredAssetPreview: string | null;
 }
@@ -40,7 +38,6 @@ export interface VisibleProduct extends Omit<ProductView, 'barcode' | 'variants'
   /** The gallery images still stored, in gallery order. */
   readonly assets: readonly VisibleImage[];
   readonly settings: VisibleProductSettings;
-  /** Not sold out, or its orders stay open while sold out (D2108). */
   readonly orderable: boolean;
 }
 
@@ -60,11 +57,7 @@ const imageOf = (id: CoreId | null, previews: ImagePreviews): VisibleImage | nul
   return id === null || preview === null ? null : { id, preview };
 };
 
-const visibleVariantOf = (
-  variant: VariantView,
-  { allowOutOfStockOrders }: ProductView['settings'],
-  previews: ImagePreviews,
-): VisibleVariant => ({
+const visibleVariantOf = (variant: VariantView, previews: ImagePreviews): VisibleVariant => ({
   id: variant.id,
   name: variant.name,
   sku: variant.sku,
@@ -74,7 +67,7 @@ const visibleVariantOf = (
   featuredAssetId: variant.featuredAssetId,
   featuredAssetPreview: previewOf(variant.featuredAssetId, previews),
   soldOut: variant.soldOut,
-  orderable: isOrderable({ soldOut: variant.soldOut, allowOutOfStockOrders }),
+  orderable: variant.orderable,
 });
 
 /**
@@ -140,12 +133,12 @@ export function visibleProductOf(view: ProductView, previews: ImagePreviews): Vi
   const shown = view.variants.filter((variant) => !variant.isHidden);
   return {
     ...productFieldsOf(view),
-    variants: shown.map((variant) => visibleVariantOf(variant, settings, previews)),
+    variants: shown.map((variant) => visibleVariantOf(variant, previews)),
     optionGroups: usedOptionGroups(view.optionGroups, shown),
     featuredAsset: imageOf(view.featuredAssetId, previews),
     assets: view.assetIds.flatMap((id) => imageOf(id, previews) ?? []),
     settings: { quantityRules: settings.quantityRules, customAttributes: settings.customAttributes },
-    orderable: isOrderable({ soldOut: view.soldOut, allowOutOfStockOrders: settings.allowOutOfStockOrders }),
+    orderable: shown.some((variant) => variant.orderable),
   };
 }
 
@@ -153,11 +146,7 @@ export const packedProductOf = (view: ProductSaleView, previews: ImagePreviews):
   id: view.id,
   title: view.title,
   variants: view.variants.map((variant) => {
-    const { id, optionValues, featuredAssetPreview, soldOut, orderable } = visibleVariantOf(
-      variant,
-      view.settings,
-      previews,
-    );
+    const { id, optionValues, featuredAssetPreview, soldOut, orderable } = visibleVariantOf(variant, previews);
     return { id, optionValues, featuredAssetPreview, soldOut, orderable };
   }),
 });

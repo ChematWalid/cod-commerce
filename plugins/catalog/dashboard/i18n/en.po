@@ -532,6 +532,10 @@ msgid "catalog.editor-counted-from-stock"
 msgstr "Counted from stock. Change the stock to change this."
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "Sold out now: a product in this pack is out"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "Accept orders while sold out"
 
@@ -600,6 +604,10 @@ msgid "catalog.orders-stopped"
 msgstr "Orders stopped"
 
 #. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "Follows its products"
+
+#. js-lingui-explicit-id
 msgid "catalog.stop-orders"
 msgstr "Stop orders"
 
@@ -621,7 +629,7 @@ msgstr "Orders resumed for {count, plural, one {# product} other {# products}}{s
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-nothing-changed"
-msgstr "Nothing changed: {skipped, plural, =0 {no product is sold out} one {# product is not sold out} other {# products are not sold out}}"
+msgstr "Nothing changed: {skipped, plural, =0 {no sold-out product to change. Packs follow their products.} one {# product is not sold out} other {# products are not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

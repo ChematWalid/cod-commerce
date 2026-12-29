@@ -19,8 +19,7 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
-import { packGoodsKit } from './pack-goods-kit';
-import { aPackOfShirts, packLines, type PackOfShirts } from './packs-kit';
+import { aPackOfShirts, packGoodsKit, packLines, type PackOfShirts } from './pack-goods-kit';
 
 const APP_ENV = 'test-order-intake-packs';
 const challenge = challengeStub();

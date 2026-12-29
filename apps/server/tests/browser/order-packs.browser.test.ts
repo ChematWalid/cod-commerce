@@ -43,7 +43,7 @@ const SCREENS: readonly Screen[] = [
 const REFUSED_EN =
   "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable. Choose its products again.";
 
-const plain = (text: string): string => text.replace(/[\u2066-\u2069]/gu, '');
+const plain = (text: string): string => text.replace(/[\u2066-\u2069]/gu, '').replaceAll('\u00a0', ' ');
 const textOf = async (locator: Locator): Promise<string> => plain(await locator.innerText());
 const overflowsSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

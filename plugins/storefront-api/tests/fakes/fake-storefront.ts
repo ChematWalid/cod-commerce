@@ -8,7 +8,12 @@ import {
   toStoreId,
 } from '@cod/shared';
 import { asOperationContext, type OperationContext } from '../../domain/ports/operation-context';
-import type { ProductIdPage, ProjectionSource, ProjectionSourcePort } from '../../domain/ports/projection-source.port';
+import type {
+  HoldingPack,
+  ProductIdPage,
+  ProjectionSource,
+  ProjectionSourcePort,
+} from '../../domain/ports/projection-source.port';
 import type { StorefrontReadsPort } from '../../domain/ports/storefront-reads.port';
 import type { StorefrontStore, StorefrontStorePort } from '../../domain/ports/storefront-store.port';
 import type { StoreScope } from '../../domain/store-scope';
@@ -58,6 +63,9 @@ export class FakeProjectionSource implements ProjectionSourcePort {
   private readonly products = new Map<string, Map<string, ProjectionSource>>();
   /** Every product read, as `storeId/productId`. */
   readonly reads: string[] = [];
+  private readonly packs = new Map<string, readonly HoldingPack[]>();
+  readonly packReads: string[] = [];
+  readonly packedAsks: string[] = [];
   private gate: PendingGate | undefined;
 
   constructor(private readonly stores: FakeStorefrontStores) {}
@@ -71,6 +79,23 @@ export class FakeProjectionSource implements ProjectionSourcePort {
 
   drop(scope: StoreScope, productId: string): void {
     this.products.get(scope.storeId)?.delete(productId);
+  }
+
+  putPacks(scope: StoreScope, productId: string, packs: readonly HoldingPack[]): this {
+    this.packs.set(`${scope.storeId}/${productId}`, packs);
+    return this;
+  }
+
+  isPacked(_ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean> {
+    const key = `${scope.storeId}/${productId}`;
+    this.packedAsks.push(key);
+    return Promise.resolve((this.packs.get(key) ?? []).length > 0);
+  }
+
+  packsHolding(_ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {
+    const key = `${scope.storeId}/${productId}`;
+    this.packReads.push(key);
+    return Promise.resolve(this.packs.get(key) ?? []);
   }
 
   /** Makes the next product read take its value at once, then wait for the test before answering. */

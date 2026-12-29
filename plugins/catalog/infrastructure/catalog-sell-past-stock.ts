@@ -8,7 +8,6 @@ import { asOperationContext, type OperationContext } from '../domain/ports/opera
 import type { ProductCatalogPort } from '../domain/ports/product-catalog.port';
 import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
 import type { SellPastStockPort } from '../domain/ports/sell-past-stock.port';
-import { DEFAULT_PRODUCT_SETTINGS } from '../domain/product-settings';
 import type { StoreScope } from '../domain/store-scope';
 import { toRequestContext } from './request-scope';
 import { CatalogStoreContexts } from './store-context';
@@ -34,8 +33,8 @@ export class CatalogSellPastStock implements SellPastStockPort {
 
   async follow(operation: OperationContext, scope: StoreScope, id: CoreId): Promise<void> {
     const ctx = toRequestContext(operation);
-    const settings = (await this.settings.findByProduct(operation, scope, id)) ?? DEFAULT_PRODUCT_SETTINGS;
-    const threshold = settings.allowOutOfStockOrders ? SELLS_PAST_STOCK_THRESHOLD : STOPS_AT_STOCK_THRESHOLD;
+    const settings = await this.settings.findByProduct(operation, scope, id);
+    const threshold = settings?.allowOutOfStockOrders === false ? STOPS_AT_STOCK_THRESHOLD : SELLS_PAST_STOCK_THRESHOLD;
     const record = await this.products.findOne(operation, id);
     const variantIds = record?.variants.map((variant) => variant.id) ?? [];
     const outdated = (await this.variants.findByIds(ctx, variantIds)).filter((variant) => !obeys(variant, threshold));

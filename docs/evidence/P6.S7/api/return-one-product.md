@@ -11,16 +11,16 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6a4-PDbkAvR9R7eJDu0B1UqqEexBDhE"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+etag: W/"6a4-4Y08HcFNCsxrusjwckxJYHGPH/8"
+date: Tue, 29 Dec 2026 09:04:12 GMT
 
 {
   "status": "ok",
   "takesAll": false,
   "items": [
     {
-      "itemId": "263488975799320576",
-      "componentId": "263488976252305408",
+      "itemId": "263592916461555712",
+      "componentId": "263592916880986112",
       "productId": "7",
       "variantId": "10",
       "label": "فستان صيفي تجريبي - أسود",
@@ -51,8 +51,8 @@ date: Tue, 29 Dec 2026 02:11:12 GMT
       "suggested": 0
     },
     {
-      "itemId": "263488975799320576",
-      "componentId": "263488976256499712",
+      "itemId": "263592916461555712",
+      "componentId": "263592916885180416",
       "productId": "10",
       "variantId": "16",
       "label": "وسادة مطرزة تجريبية - أحمر",
@@ -83,8 +83,8 @@ date: Tue, 29 Dec 2026 02:11:12 GMT
       "suggested": 0
     },
     {
-      "itemId": "263488975799320576",
-      "componentId": "263488976260694016",
+      "itemId": "263592916461555712",
+      "componentId": "263592916889374720",
       "productId": "10",
       "variantId": "17",
       "label": "وسادة مطرزة تجريبية - بيج",
@@ -129,7 +129,7 @@ Content-Type: application/json
 {
   "items": [
     {
-      "itemId": "263488975799320576",
+      "itemId": "263592916461555712",
       "quantity": 1
     }
   ]
@@ -138,7 +138,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"8b-05jtul3iL44oI5g8dBQIhV9j7JE"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+date: Tue, 29 Dec 2026 09:04:12 GMT
 
 {
   "statusCode": 422,
@@ -158,8 +158,8 @@ Content-Type: application/json
 {
   "items": [
     {
-      "itemId": "263488975799320576",
-      "componentId": "263488976256499712",
+      "itemId": "263592916461555712",
+      "componentId": "263592916885180416",
       "quantity": 1
     }
   ]
@@ -167,8 +167,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"1b-ni9qrwgG77XkVl+ZiaHWmO4boCU"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+etag: W/"1b-Rz49PZW5ztKy3uKCUXe2CPdT9s0"
+date: Tue, 29 Dec 2026 09:04:13 GMT
 
 {
   "id": "<RETURN>"
@@ -184,15 +184,15 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"25d-W4v8CG7aeLbBvyDGk04XYJgOXJ0"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+etag: W/"25d-+dTs6S/093IU3P6MoH7rz3g45EA"
+date: Tue, 29 Dec 2026 09:04:13 GMT
 
 {
   "id": "<RETURN>",
   "codOrderId": "<ORDER_FIRST>",
   "storeId": "<STORE_DEMO>",
   "kind": "after-delivery",
-  "openedAt": "2026-12-29T02:11:12.310Z",
+  "openedAt": "2026-12-29T09:04:13.072Z",
   "processedAt": null,
   "trackingNumber": "#00000001",
   "cancellable": true,
@@ -243,8 +243,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"76-6mmdP/o6cGXeEkCw1G3RAqV14l0"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+etag: W/"76-Qt1A2Y9dGJNaj/nHqxCzST96nO4"
+date: Tue, 29 Dec 2026 09:04:13 GMT
 
 {
   "id": "<RETURN>",

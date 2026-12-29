@@ -99,6 +99,15 @@ describe('pack refresh of the product editor', () => {
     expect(next?.saved.variants).toEqual(editorFormOf(repriced).variants);
   });
 
+  it('shows that a product of the pack ran out since the editor opened', () => {
+    const opened = editorFormOf(composedPack);
+    const current = { form: { ...opened, title: 'Typed' }, saved: opened };
+
+    const next = packRefreshOf(current, editorFormOf({ ...composedPack, soldOut: true }));
+
+    expect(next?.form).toMatchObject({ title: 'Typed', stock: { soldOut: true, isShortPack: true } });
+  });
+
   it('changes nothing when the fresh read computes the same values', () => {
     // Arrange
     const opened = stateOf(openedPack);

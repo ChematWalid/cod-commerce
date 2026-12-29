@@ -1,5 +1,5 @@
-import type { BusinessId, Snowflake, StoreId } from '@cod/shared';
-import { MIN_ORDER_QUANTITY } from './constants';
+import type { BusinessId, ProductType, Snowflake, StoreId } from '@cod/shared';
+import { MIN_ORDER_QUANTITY, PACK_PRODUCT_TYPE } from './constants';
 import type { CoreId } from './core-id';
 import { QuantityRules, type QuantityRulesInput } from './quantity-rules';
 import type { StoreScope } from './store-scope';
@@ -20,8 +20,8 @@ export interface ProductSettings {
   readonly nameInDelivery: string | null;
   readonly isFragile: boolean;
   readonly allowParcelOpening: boolean;
-  /** Orders stay open while the product is sold out; "stop orders" turns it off (D2108). */
-  readonly allowOutOfStockOrders: boolean;
+  /** Orders stay open while the product is sold out (D2108); null for a pack, whose products decide (D6729). */
+  readonly allowOutOfStockOrders: boolean | null;
   readonly soldOut: boolean;
   readonly quantityRules: QuantityRulesInput;
   /** Team-member ids, never administrator ids (D2114). */
@@ -54,16 +54,20 @@ export const DEFAULT_PRODUCT_SETTINGS: ProductSettingsValues = {
   customAttributes: [],
 };
 
+export const defaultSettingsOf = (type: ProductType): ProductSettingsValues =>
+  type === PACK_PRODUCT_TYPE ? { ...DEFAULT_PRODUCT_SETTINGS, allowOutOfStockOrders: null } : DEFAULT_PRODUCT_SETTINGS;
+
 /** The identity of one product's settings row: its id, business, store, product and the time of the save. */
 export interface SettingsIdentity {
   readonly id: Snowflake;
   readonly scope: StoreScope;
   readonly productId: CoreId;
+  readonly type: ProductType;
   readonly now: Date;
 }
 
 /**
- * The settings of a product after `change`, on top of `current` (or of {@link DEFAULT_PRODUCT_SETTINGS} when none was
+ * The settings of a product after `change`, on top of `current` (or of {@link defaultSettingsOf} its type when none was
  * saved). The quantity rules are checked whole.
  *
  * @throws {InvalidCatalogInputError} when the resulting quantity rules are out of bounds.
@@ -73,11 +77,10 @@ export function settingsAfter(
   change: ProductSettingsChange,
   identity: SettingsIdentity,
 ): ProductSettings {
-  const base = current ?? DEFAULT_PRODUCT_SETTINGS;
+  const base = current ?? defaultSettingsOf(identity.type);
   const { quantityRules: rulesChange, ...rest } = change;
   const quantityRules = QuantityRules.create({ ...base.quantityRules, ...withoutUndefined(rulesChange ?? {}) });
   return {
-    ...DEFAULT_PRODUCT_SETTINGS,
     ...settingsValuesOf(base),
     ...withoutUndefined(rest),
     quantityRules: { enabled: quantityRules.enabled, min: quantityRules.min, step: quantityRules.step },

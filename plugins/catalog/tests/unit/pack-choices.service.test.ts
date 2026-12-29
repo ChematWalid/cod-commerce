@@ -1,15 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PackedProduct } from '../../application/catalog-read.service';
 import { PackChoicesService } from '../../application/pack-choices.service';
 import { toCoreId } from '../../domain/core-id';
-import { ProductNotFoundError } from '../../domain/errors';
 import type { PackPosition } from '../../domain/pack-positions';
 import { asOperationContext } from '../../domain/ports/operation-context';
 import { scopeA } from '../support/builders';
 
 const CTX = asOperationContext({});
 const PACK = '90';
-const choice = (variantId: string) => ({ variantId, unitsNeeded: 1, listPrice: 2000 });
+const choice = (variantId: string) => ({ variantId, listPrice: 2000 });
 const variant = (id: string, optionValues: readonly string[], soldOut = false) => ({
   id: toCoreId(id),
   optionValues,
@@ -32,17 +31,24 @@ const position = (over: Partial<PackPosition> = {}): PackPosition => ({
   ...over,
 });
 
-const serviceOver = (positions: readonly PackPosition[], products: readonly PackedProduct[] = [SHIRT]) =>
-  new PackChoicesService({
-    options: { of: () => Promise.resolve(new Map([[PACK, positions]])) },
-    products: { packedProducts: () => Promise.resolve(products) },
-  });
+const CAP: PackedProduct = { id: toCoreId('6'), title: 'Cap', variants: [variant('61', [])] };
 
-describe('what staff may put in a pack', () => {
+function setUp(options: ReadonlyMap<string, readonly PackPosition[]>, products: readonly PackedProduct[] = [SHIRT]) {
+  const ports = {
+    options: { of: vi.fn(() => Promise.resolve(options)) },
+    products: { packedProducts: vi.fn(() => Promise.resolve(products)) },
+  };
+  return { ports, service: new PackChoicesService(ports) };
+}
+
+const packOf = async (positions: readonly PackPosition[], products?: readonly PackedProduct[]) =>
+  (await setUp(new Map([[PACK, positions]]), products).service.ofVariants(CTX, scopeA, [PACK])).get(PACK);
+
+describe('what may be put in a pack', () => {
   it('names each allowed choice and says what is sold out, never what a product costs', async () => {
-    const pack = await serviceOver([position()]).ofVariant(CTX, scopeA, PACK);
+    const pack = await packOf([position()]);
 
-    expect(pack.positions).toEqual([
+    expect(pack?.positions).toEqual([
       {
         position: 0,
         productName: 'Shirt',
@@ -56,14 +62,37 @@ describe('what staff may put in a pack', () => {
     expect(JSON.stringify(pack)).not.toMatch(/price/i);
   });
 
-  it('answers not found for a variant that is no pack of the store', async () => {
-    await expect(serviceOver([]).ofVariant(CTX, scopeA, '31')).rejects.toBeInstanceOf(ProductNotFoundError);
+  it('leaves out a variant that is no pack of the store', async () => {
+    const packs = await setUp(new Map()).service.ofVariants(CTX, scopeA, ['31']);
+
+    expect([...packs]).toEqual([]);
   });
 
   it('answers a pack that cannot be packed now without positions', async () => {
-    const unpackable = await serviceOver([]).ofVariant(CTX, scopeA, PACK);
-    const productGone = await serviceOver([position()], []).ofVariant(CTX, scopeA, PACK);
+    const unpackable = await packOf([]);
+    const oneProductGone = await packOf([
+      position(),
+      position({ position: 1, productId: '6', choices: [choice('61')] }),
+    ]);
 
-    expect([unpackable, productGone]).toEqual([{ positions: [] }, { positions: [] }]);
+    expect([unpackable, oneProductGone]).toEqual([{ positions: [] }, { positions: [] }]);
+  });
+
+  it('reads the options once and the products once for two packs', async () => {
+    const caps = position({ productId: '6', quantity: 1, choices: [choice('61')] });
+    const options = new Map([
+      [PACK, [position()]],
+      ['91', [caps]],
+    ]);
+    const { ports, service } = setUp(options, [SHIRT, CAP]);
+
+    const packs = await service.ofVariants(CTX, scopeA, [PACK, '91']);
+
+    expect([...packs].map(([id, { positions }]) => [id, positions.map(({ productName }) => productName)])).toEqual([
+      [PACK, ['Shirt']],
+      ['91', ['Cap']],
+    ]);
+    expect(ports.options.of.mock.calls).toEqual([[CTX, scopeA, [PACK, '91']]]);
+    expect(ports.products.packedProducts.mock.calls).toEqual([[CTX, [toCoreId('5'), toCoreId('6')]]]);
   });
 });

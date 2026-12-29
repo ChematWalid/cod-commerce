@@ -16,7 +16,7 @@ import {
   submit,
 } from './order-intake-http-kit';
 import { aTrackedVariant, aVariant, sqlOf, stopOrdersOf, storeContext } from './order-mechanics-kit';
-import { packLines } from './packs-kit';
+import { packLines } from './pack-goods-kit';
 
 const suite = intakeSuite(947, 'test-order-intake-stock');
 const LIST_PRICE = 2_400;
@@ -137,31 +137,28 @@ describe("an order for a pack that holds what can't be ordered any more", () => 
   };
 
   it.each([
-    ['chosen', false, 'pack-changed'],
-    ['pinned', true, 'sold-out'],
-  ])(
-    'refuses an uncounted dress stopped by hand, %s in it, and staff still order it',
-    async (how, isPinned, reason) => {
-      const red = await aVariant(suite.app, shop().store, `Dress ${how} red`, LIST_PRICE);
-      const blue = await aVariant(suite.app, shop().store, `Dress ${how} blue`, LIST_PRICE);
-      const pack = await packOf(`Dress ${how}`, ...(isPinned ? [red] : [red, blue]));
-      const draft = await quotedLines(packLines(pack, red));
-      await stopOrdersOf(suite.app, shop(), red, true);
+    ['chosen', false],
+    ['pinned', true],
+  ])('refuses an uncounted dress stopped by hand, %s in it, and staff still order it', async (how, isPinned) => {
+    const red = await aVariant(suite.app, shop().store, `Dress ${how} red`, LIST_PRICE);
+    const blue = await aVariant(suite.app, shop().store, `Dress ${how} blue`, LIST_PRICE);
+    const pack = await packOf(`Dress ${how}`, ...(isPinned ? [red] : [red, blue]));
+    const draft = await quotedLines(packLines(pack, red));
+    await stopOrdersOf(suite.app, shop(), red, true);
 
-      const refused = await send(draft);
-      const byStaff = await placedByStaff({
-        variantId: pack,
-        quantity: 1,
-        contents: [{ variantId: red, quantity: 1 }],
-      });
+    const refused = await send(draft);
+    const byStaff = await placedByStaff({
+      variantId: pack,
+      quantity: 1,
+      contents: [{ variantId: red, quantity: 1 }],
+    });
 
-      expect(refused.status).toBe(409);
-      expect(quoteOf(refused).lineProblems).toEqual([{ variantId: pack, reason, line: 0 }]);
-      expect(JSON.stringify(refused.body)).not.toContain(`"${red}"`);
-      expect(await placedOf(draft)).toBe(0);
-      expect(byStaff.orderNumber).toMatch(/^#\d+$/);
-    },
-  );
+    expect(refused.status).toBe(409);
+    expect(quoteOf(refused).lineProblems).toEqual([{ variantId: pack, reason: 'sold-out' }]);
+    expect(JSON.stringify(refused.body)).not.toContain(`"${red}"`);
+    expect(await placedOf(draft)).toBe(0);
+    expect(byStaff.orderNumber).toMatch(/^#\d+$/);
+  });
 
   it('refuses the colour that is out since the quote and places the other one', async () => {
     const red = await aStoppedCounted('Colour out red', 1);
