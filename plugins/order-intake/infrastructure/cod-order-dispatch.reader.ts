@@ -71,7 +71,8 @@ export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
 type StoredLine = StoredGoods & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredGoods[] };
 
-const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
+/** The key of a variant in what `CodOrderDispatchReader.variantsOf` answers. */
+export const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
   `${String(storeId)}:${variantId}`;
 
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');

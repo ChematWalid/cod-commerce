@@ -76,6 +76,7 @@ export {
   CodOrderDispatchReader,
   type CodOrderForDispatch,
   type CodOrderPlace,
+  variantKeyOf,
 } from './infrastructure/cod-order-dispatch.reader';
 // Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';
