@@ -1,11 +1,12 @@
 import { DomainError, quietly } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { type Counter, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
+import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { INVENTORY_METER_NAME, INVENTORY_METRICS, INVENTORY_SPANS } from '../../domain/constants';
 import type { LocationTelemetry } from '../../domain/ports/location-telemetry.port';
 import type { LocationActivity, LocationActivityLog } from '../../domain/ports/locations.port';
 import { contextOf } from '../scope-context';
+import { traced } from '../traced';
 
 const LOG_CONTEXT = 'Inventory';
 
@@ -21,18 +22,6 @@ class LocationChangedEvent extends VendureEvent {
 const info = (event: string, facts: object): void => {
   Logger.info(JSON.stringify({ event, ...facts }), LOG_CONTEXT);
 };
-
-const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
-  trace.getTracer(INVENTORY_METER_NAME).startActiveSpan(name, async (span) => {
-    try {
-      return await work();
-    } catch (error: unknown) {
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      throw error;
-    } finally {
-      span.end();
-    }
-  });
 
 @Injectable()
 export class LocationSignals implements LocationTelemetry, OnApplicationBootstrap {
