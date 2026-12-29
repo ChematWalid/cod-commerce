@@ -33,7 +33,14 @@ describe('hearing that a refund may have changed', () => {
     expect(register).toHaveBeenCalledWith(
       expect.objectContaining({
         ...{ name: 'finance-refund-due', queue: 'order-effects' },
-        topics: [...topics, 'return.processed', 'return.reversed', 'return.standing_changed', 'return.missing_settled'],
+        topics: [
+          ...topics,
+          'return.processed',
+          'return.reversed',
+          'return.standing_changed',
+          'return.missing_settled',
+          'order.acceptance_changed',
+        ],
       }),
     );
   });
@@ -44,6 +51,7 @@ describe('hearing that a refund may have changed', () => {
     ['return.processed', { kind: 'refused' }],
     ['return.reversed', { endId: null }],
     ['return.standing_changed', {}],
+    ['order.acceptance_changed', { changeId: '81', acceptanceId: null }],
     ['parcel.end_corrected', { to: 'on_the_way' }],
     ['parcel.status_changed', { to: 'delivered' }],
     ['parcel.status_changed', { to: 'returned' }],
