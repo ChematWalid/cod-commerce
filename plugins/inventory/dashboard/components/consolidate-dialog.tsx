@@ -14,7 +14,7 @@ interface ConsolidateDialogProps {
 
 export function ConsolidateDialog({ scope, location, onClose }: ConsolidateDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const { start, left, isRunning, error } = useConsolidate(scope, location.id, onClose);
+  const { start, remaining, isRunning, error } = useConsolidate(scope, location.id, onClose);
   return (
     <Modal
       testId={DIALOG_TEST_ID}
@@ -25,7 +25,7 @@ export function ConsolidateDialog({ scope, location, onClose }: ConsolidateDialo
       onClose={onClose}
     >
       <p aria-live="polite" className="text-sm">
-        {left !== null && left > 0 && i18n._('inventory.consolidate-left', { count: left })}
+        {remaining !== null && remaining > 0 && i18n._('inventory.consolidate-left', { count: remaining })}
       </p>
       <Problem error={error} />
     </Modal>

@@ -10,7 +10,7 @@ import { useIsShown } from './use-is-shown';
 import { useWords } from './use-words';
 
 export function useConsolidate(scope: StoreScope | null, toLocationId: string, onDone: () => void) {
-  const [left, setLeft] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
   const refresh = useRefreshInventory();
   const { say, sayError } = useWords();
   const isShown = useIsShown();
@@ -18,7 +18,7 @@ export function useConsolidate(scope: StoreScope | null, toLocationId: string, o
     mutationFn: () =>
       runConsolidate(
         () => writeFor<ConsolidateStockView>(scope, { path: LOCATION_ROUTES.consolidate, body: { toLocationId } }),
-        setLeft,
+        setRemaining,
       ),
     networkMode: 'always',
     onSuccess: () => {
@@ -33,5 +33,5 @@ export function useConsolidate(scope: StoreScope | null, toLocationId: string, o
   const start = (): void => {
     if (!run.isPending) run.mutate();
   };
-  return { start, left, isRunning: run.isPending, error: run.error };
+  return { start, remaining, isRunning: run.isPending, error: run.error };
 }
