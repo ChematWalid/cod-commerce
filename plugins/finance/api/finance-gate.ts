@@ -6,6 +6,7 @@ import { SEES_BALANCES } from './permissions';
 
 export interface FinanceAccess {
   readonly seesBalances: boolean;
+  readonly holds: (key: PermissionKey) => boolean;
 }
 
 @Injectable()
@@ -29,7 +30,7 @@ export class FinanceGate {
     const holds = (key: PermissionKey): boolean => held.has(key);
     if (!isEnough(holds)) throw new ForbiddenError();
     await requireFinance(ctx);
-    return { seesBalances: SEES_BALANCES.every(holds) };
+    return { seesBalances: SEES_BALANCES.every(holds), holds };
   }
 }
 

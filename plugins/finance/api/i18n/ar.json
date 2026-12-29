@@ -32,6 +32,16 @@
     "finance-refund-above-proposal": "لا يمكن أن يتجاوز المبلغ المسترد المبلغ المحسوب له.",
     "finance-refund-changed": "تغيّر المبلغ المحسوب لهذا الاسترداد. راجعه قبل الحفظ.",
     "finance-refund-below-paid": "لا يمكن أن يقل المبلغ المسترد عما دفعتموه. صحّحوا الدفعة أولًا.",
+    "finance-date-in-future": "هذا التاريخ لم يحن بعد. اختاروا الوقت الذي انتقل فيه المال فعلًا.",
+    "finance-compensation-not-found": "لم نجد هذا التعويض.",
+    "finance-compensation-entry-not-found": "لم نجد هذه الحركة ضمن هذا التعويض، أو لا يمكن تصحيحها.",
+    "finance-compensation-changed": "تغيّر المبلغ المنتظر عن هذا الطرد. راجعوه قبل الحفظ.",
+    "finance-compensation-note-required": "أضيفوا ملاحظة توضّح سبب خفض المبلغ المنتظر.",
+    "finance-compensation-reversed": "هذا الطرد ليس ضائعًا، فلا يُنتظر عنه أي تعويض.",
+    "finance-compensation-not-reversed": "ما زال هذا الطرد مسجّلًا كضائع، فلا يوجد ما يُعاد أو يُحتفظ به.",
+    "finance-more-than-to-answer": "هذا أكثر مما بقي من المال الذي استلمتموه عن هذا الطرد. أعيدوا تحميل الصفحة لرؤية المبلغ.",
+    "finance-compensation-answered": "سبق أن أُعيد جزء من هذه الدفعة أو احتُفظ به. صحّحوا تلك الحركة أولًا.",
+    "finance-correction-above-entry": "لا يمكن خصم أكثر مما بقي في هذه الحركة.",
     "finance-idempotency-key-reused": "استُعمل هذا النموذج من قبل لعملية أخرى. أعيدوا تحميل الصفحة وحاولوا من جديد.",
     "finance-conflict": "يغيّر شخص آخر هذه البيانات الآن. أعيدوا المحاولة."
   }

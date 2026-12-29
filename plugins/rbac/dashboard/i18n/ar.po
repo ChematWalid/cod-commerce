@@ -256,6 +256,10 @@ msgid "rbac.target-refund-entry"
 msgstr "استرداد لمشترٍ"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-compensation-entry"
+msgstr "تعويض عن طرد ضائع"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "إعدادات المالية"
 
@@ -606,6 +610,26 @@ msgstr "تصحيح دفعة مبلغ مسترد"
 #. js-lingui-explicit-id
 msgid "finance.refund.amount-changed"
 msgstr "تغيير قيمة مبلغ مسترد"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.amount-changed"
+msgstr "تغيير التعويض المنتظر عن طرد ضائع"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.received"
+msgstr "استلام تعويض عن طرد ضائع"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.given-back"
+msgstr "إعادة تعويض إلى شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.kept"
+msgstr "الاحتفاظ بتعويض عن طرد تبيّن أنه غير ضائع"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.corrected"
+msgstr "تصحيح حركة تعويض"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

@@ -79,6 +79,31 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.REFUND_ENTRY,
     summary: 'Amount of a refund changed',
   },
+  'compensation-amount-changed': {
+    action: A.COMPENSATION_AMOUNT_CHANGED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Expected compensation for a lost parcel changed',
+  },
+  'compensation-received': {
+    action: A.COMPENSATION_RECEIVED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation for a lost parcel received',
+  },
+  'compensation-given-back': {
+    action: A.COMPENSATION_GIVEN_BACK,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation given back to a delivery company',
+  },
+  'compensation-kept': {
+    action: A.COMPENSATION_KEPT,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation kept for a parcel that is not lost',
+  },
+  'compensation-corrected': {
+    action: A.COMPENSATION_CORRECTED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Entry of a compensation corrected',
+  },
   'return-fee-changed': {
     action: A.RETURN_FEE_CHANGED,
     entityType: T.FINANCE_SETTINGS,

@@ -83,3 +83,11 @@ export class DueMissingError extends DomainError {
     super('A refund or compensation that was just opened cannot be read');
   }
 }
+
+export class DateInFutureError extends DomainError {
+  readonly code = C.DATE_IN_FUTURE;
+
+  constructor() {
+    super('Money moves now at the latest');
+  }
+}

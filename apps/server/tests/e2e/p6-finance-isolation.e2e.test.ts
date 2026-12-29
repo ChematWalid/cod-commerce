@@ -3,6 +3,7 @@ import {
   type CarrierCashSummaryView,
   type CarrierChargesView,
   type CollectionsView,
+  type CompensationsView,
   FINANCE_ROUTES as R,
   type LedgerPageView,
   type RefundsView,
@@ -45,6 +46,16 @@ async function seedRefund(sql: Sql, businessId: string, storeId: string, carrier
   return refundId;
 }
 
+async function seedCompensation(sql: Sql, businessId: string, storeId: string, carrierId: string): Promise<string> {
+  const compensationId = String(BigInt(carrierId) + 4n);
+  await sql(
+    `INSERT INTO finance_due ("businessId", "storeId", id, kind, "codOrderId", "parcelId", "endId", "carrierAccountId",
+       "dueAt", "createdAt") VALUES ($1, $2, $3, 'carrier-compensation', $3, $3, $3, $4, now(), now())`,
+    [businessId, storeId, compensationId, carrierId],
+  );
+  return compensationId;
+}
+
 describeP5Sweep<FinanceRows>(
   'P6 isolation: wallets, their entries and the charges of carriers stay inside their business',
   {
@@ -66,6 +77,8 @@ describeP5Sweep<FinanceRows>(
       'finance.refunds.view',
       'finance.refunds.record',
       'finance.refunds.correct',
+      'finance.compensations.record',
+      'finance.compensations.correct',
       'inventory.buy-prices',
     ],
     unknownRows: UNKNOWN_FINANCE_ROWS,
@@ -105,6 +118,7 @@ describeP5Sweep<FinanceRows>(
         ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
         collectionId,
         refundId: await seedRefund(sql, businessId, business.stores[0].id, carrierId),
+        compensationId: await seedCompensation(sql, businessId, business.stores[0].id, carrierId),
       };
     },
     ownReads: async ({ http, business, own }) => {
@@ -122,6 +136,13 @@ describeP5Sweep<FinanceRows>(
       expect(payouts.rows).toMatchObject([{ id: own.collectionId, receivedAmount: 70, walletId: own.walletId }]);
       const refunds = (await asOwner(http, business, 'GET', { path: R.refunds })) as unknown as RefundsView;
       expect(refunds).toMatchObject({ rows: [{ id: own.refundId, proposed: 500, left: 500 }], total: '500' });
+      const compensations = (await asOwner(http, business, 'GET', {
+        path: R.compensations,
+      })) as unknown as CompensationsView;
+      expect(compensations).toMatchObject({
+        rows: [{ id: own.compensationId, carrierAccountId: own.carrierId, amount: null, goodsCost: null }],
+        total: '0',
+      });
       const cash = (await asOwner(http, business, 'GET', {
         path: R.cashSummary,
       })) as unknown as CarrierCashSummaryView;

@@ -45,6 +45,11 @@ export function compensationStandingOf(entries: readonly Counted[]): Compensatio
   return { state: stateOf(isReversed, left), isReversed, amount, received, givenBack, kept, left };
 }
 
+export type AmountChange = 'raised' | 'lowered';
+
+export const amountChangeOf = (last: number | null, amount: number): AmountChange =>
+  amount === 0 || (last !== null && amount < last) ? 'lowered' : 'raised';
+
 export interface DispatchedGoods {
   readonly dispatchedQty: number;
   readonly unitCost: number | null;

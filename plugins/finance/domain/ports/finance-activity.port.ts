@@ -19,6 +19,11 @@ export type FinanceChange =
   | 'refund-paid'
   | 'refund-payment-corrected'
   | 'refund-amount-changed'
+  | 'compensation-amount-changed'
+  | 'compensation-received'
+  | 'compensation-given-back'
+  | 'compensation-kept'
+  | 'compensation-corrected'
   | 'return-fee-changed';
 
 export interface FinanceActivityLog {

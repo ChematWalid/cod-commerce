@@ -16,7 +16,7 @@ export function chargeWorld() {
   const wallets = walletWorld();
   const { nextId } = wallets.ports;
   const carriers = new Map<string, FakeCarrier>();
-  const entries: (ChargeEntry & Pick<NewCharge, 'collectionId' | 'coverageId'>)[] = [];
+  const entries: (ChargeEntry & Pick<NewCharge, 'collectionId' | 'coverageId' | 'dueEntryId'>)[] = [];
   const locked: string[] = [];
   const settings = { id: '900', returnFee: FINANCE_DEFAULTS.returnFee };
 
@@ -81,6 +81,7 @@ export function chargeWorld() {
         Promise.resolve(
           entries.find((entry) => entry.carrierAccountId === carrierAccountId && entry.id === id) ?? null,
         ),
+      ofDueEntry: (_scope, id) => Promise.resolve(entries.find(({ dueEntryId }) => dueEntryId === id) ?? null),
       about: (_scope, id) => Promise.resolve(entries.filter(({ aboutEntryId }) => aboutEntryId === id)),
       newestFirst: (_scope, id, { limit }) =>
         Promise.resolve(

@@ -11,6 +11,7 @@ import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
 import { CollectionsController } from './api/collections/collections.controller';
+import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
 import { FinanceSettingsController } from './api/finance-settings.controller';
 import { FinanceDesk } from './api/finance-desk';
@@ -49,6 +50,7 @@ const CONTROLLERS = [
   ChargesController,
   CollectionsController,
   RefundsController,
+  CompensationsController,
   FinanceSettingsController,
 ];
 

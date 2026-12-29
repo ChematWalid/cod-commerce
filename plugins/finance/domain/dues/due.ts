@@ -28,7 +28,7 @@ export interface NewDueEntry {
   readonly kind: DueEntryKind;
   readonly amount: number | null;
   readonly occurredAt: Date;
-  readonly walletId?: string;
+  readonly walletId?: string | null;
   readonly method?: DueMethod;
   readonly correctsId?: string;
   readonly actorId?: number;

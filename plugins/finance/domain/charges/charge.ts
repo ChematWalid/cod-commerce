@@ -16,6 +16,7 @@ export interface NewCharge {
   readonly parcelId?: string | null;
   readonly collectionId?: string;
   readonly coverageId?: string;
+  readonly dueEntryId?: string;
   readonly aboutEntryId?: string;
   readonly actorId?: number;
   readonly note?: string;

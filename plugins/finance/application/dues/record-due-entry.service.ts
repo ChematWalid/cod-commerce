@@ -1,4 +1,4 @@
-import { type DueMethod, PLATFORM_CURRENCY_CODE, type RefundView } from '@cod/shared';
+import type { RefundView } from '@cod/shared';
 import { type Due, type DueEntry, dueStateOf, heldBy, proposedIn } from '../../domain/dues/due';
 import {
   CorrectionAbovePaymentError,
@@ -9,49 +9,27 @@ import {
   RefundNotFoundError,
   RefundPaymentNotFoundError,
 } from '../../domain/dues/due-errors';
-import { FinanceInputInvalidError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
-import type { FinanceChange } from '../../domain/ports/finance-activity.port';
-import { once, type Operation, type OperationRequest } from '../once';
+import type { Operation, OperationRequest } from '../once';
+import {
+  type DueCorrection,
+  type DuePayment,
+  type DueWrite,
+  type LockedDue,
+  moveWallet,
+  recordDueEntry,
+  requireNotInFuture,
+} from './due-entry';
 import { listedRefundOf } from './due-list.service';
 import type { DuePorts } from './due-ports';
 import { refundView } from './refund-view';
 
-export interface RefundPayment {
-  readonly amount: number;
-  readonly walletId: string;
-  readonly method: DueMethod;
-  readonly occurredAt: Date;
-  readonly note?: string;
-}
-
-export interface RefundCorrection {
-  readonly correctsId: string;
-  readonly amount: number;
-  readonly note: string;
-}
+const LEDGER_TYPE = 'buyer-refund';
 
 export interface RefundAmount {
   readonly amount: number;
   readonly seen: number;
   readonly note: string;
-}
-
-interface LockedRefund {
-  readonly due: Due;
-  readonly entries: readonly DueEntry[];
-}
-
-interface EntryWrite {
-  readonly change: FinanceChange;
-  readonly write: (refund: LockedRefund) => Promise<string>;
-}
-
-interface WalletMove {
-  readonly walletId: string;
-  readonly amount: number;
-  readonly occurredAt: Date;
-  readonly note?: string;
 }
 
 function correctedPaymentOf(entries: readonly DueEntry[], id: string) {
@@ -63,9 +41,9 @@ function correctedPaymentOf(entries: readonly DueEntry[], id: string) {
 export class RecordDueEntryService {
   constructor(private readonly ports: DuePorts) {}
 
-  pay(caller: FinanceCaller, refundId: string, payment: RefundPayment, request: OperationRequest): Promise<Operation> {
-    const write = async ({ due, entries }: LockedRefund) => {
-      if (payment.occurredAt > new Date()) throw new FinanceInputInvalidError();
+  pay(caller: FinanceCaller, refundId: string, payment: DuePayment, request: OperationRequest): Promise<Operation> {
+    const write = async ({ due, entries }: LockedDue<Due>) => {
+      requireNotInFuture(payment.occurredAt);
       if (payment.amount > dueStateOf(entries).left) throw new MoreThanOwedError();
       const id = await this.ports.dues.append(caller.scope, due, {
         ...payment,
@@ -73,7 +51,14 @@ export class RecordDueEntryService {
         actorId: caller.actorId,
       });
       const { walletId, amount, occurredAt, note } = payment;
-      await this.move(caller, due, id, { walletId, amount: -amount, occurredAt, note });
+      await moveWallet(this.ports, caller, due, {
+        type: LEDGER_TYPE,
+        groupId: id,
+        walletId,
+        amount: -amount,
+        occurredAt,
+        note,
+      });
       return id;
     };
     return this.recorded(caller, refundId, request, { change: 'refund-paid', write });
@@ -82,10 +67,10 @@ export class RecordDueEntryService {
   correct(
     caller: FinanceCaller,
     refundId: string,
-    { correctsId, amount, note }: RefundCorrection,
+    { correctsId, amount, note }: DueCorrection,
     request: OperationRequest,
   ): Promise<Operation> {
-    const write = async ({ due, entries }: LockedRefund) => {
+    const write = async ({ due, entries }: LockedDue<Due>) => {
       const payment = correctedPaymentOf(entries, correctsId);
       if (amount > heldBy(payment, entries)) throw new CorrectionAbovePaymentError();
       const { walletId, occurredAt } = payment;
@@ -93,7 +78,7 @@ export class RecordDueEntryService {
       const id = await this.ports.dues.append(caller.scope, due, {
         ...{ ...corrected, kind: 'correction', correctsId, actorId: caller.actorId },
       });
-      await this.move(caller, due, id, { ...corrected, walletId });
+      await moveWallet(this.ports, caller, due, { ...corrected, type: LEDGER_TYPE, groupId: id, walletId });
       return id;
     };
     return this.recorded(caller, refundId, request, { change: 'refund-payment-corrected', write });
@@ -105,7 +90,7 @@ export class RecordDueEntryService {
     { amount, seen, note }: RefundAmount,
     request: OperationRequest,
   ): Promise<Operation> {
-    const write = async ({ due, entries }: LockedRefund) => {
+    const write = async ({ due, entries }: LockedDue<Due>) => {
       const proposed = proposedIn(entries) ?? 0;
       if (seen !== proposed) throw new RefundChangedError(await this.viewOf(caller, { due, entries }));
       if (amount > proposed) throw new RefundAboveProposalError();
@@ -123,27 +108,17 @@ export class RecordDueEntryService {
     caller: FinanceCaller,
     refundId: string,
     request: OperationRequest,
-    { change, write }: EntryWrite,
+    entry: DueWrite<Due>,
   ): Promise<Operation> {
-    const { dues, keys, activity } = this.ports;
-    return once(keys, caller.scope, request, async () => {
-      const due = await dues.lockRefund(caller.scope, refundId);
+    const lock = async (): Promise<Due> => {
+      const due = await this.ports.dues.lockRefund(caller.scope, refundId);
       if (due === null) throw new RefundNotFoundError();
-      const id = await write({ due, entries: await dues.entriesOf(caller.scope, refundId) });
-      await activity.record(caller, change, id, due.storeId);
-      return id;
-    });
+      return due;
+    };
+    return recordDueEntry(this.ports, caller, request, { ...entry, lock });
   }
 
-  private async viewOf({ scope }: FinanceCaller, { due, entries }: LockedRefund): Promise<RefundView> {
+  private async viewOf({ scope }: FinanceCaller, { due, entries }: LockedDue<Due>): Promise<RefundView> {
     return refundView(listedRefundOf(due, entries, await this.ports.sources.orderNumbersOf(scope, [due.codOrderId])));
-  }
-
-  private async move({ scope, actorId }: FinanceCaller, due: Due, groupId: string, moved: WalletMove): Promise<void> {
-    const { storeId, codOrderId } = due;
-    await this.ports.ledger.postToOpenWallet(scope, {
-      ...{ ...moved, type: 'buyer-refund', currency: PLATFORM_CURRENCY_CODE },
-      ...{ groupId, storeId, codOrderId, actorId },
-    });
   }
 }
