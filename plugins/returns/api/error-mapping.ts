@@ -1,5 +1,8 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
+  ACCEPTANCE_ERROR_CODES as A,
+  ACCEPTANCE_BLOCKS,
+  acceptanceBlockCodeOf,
   DomainError,
   EXCHANGE_REASONS,
   exchangeErrorCodeOf,
@@ -12,6 +15,7 @@ import {
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { AcceptanceContradictedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'ReturnsApi';
 
@@ -29,6 +33,15 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.PACK_PRODUCT_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_CANCELLABLE, HttpStatus.CONFLICT],
   [C.INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
+  [A.FORBIDDEN, HttpStatus.FORBIDDEN],
+  [A.EVERYTHING, HttpStatus.UNPROCESSABLE_ENTITY],
+  [A.NOTHING, HttpStatus.UNPROCESSABLE_ENTITY],
+  [A.UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [A.CASH, HttpStatus.UNPROCESSABLE_ENTITY],
+  [A.REASON, HttpStatus.UNPROCESSABLE_ENTITY],
+  [A.CHANGED, HttpStatus.CONFLICT],
+  [A.CONTRADICTED, HttpStatus.CONFLICT],
+  ...ACCEPTANCE_BLOCKS.map((block) => [acceptanceBlockCodeOf(block), HttpStatus.CONFLICT] as const),
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
   [ORDER_COMMENT_LIMIT_CODE, HttpStatus.UNPROCESSABLE_ENTITY],
   ...EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), HttpStatus.CONFLICT] as const),
@@ -54,10 +67,12 @@ const variablesOf = ({ code }: DomainError): Record<string, string> => {
   return max === undefined ? {} : { max: String(max) };
 };
 
-const detailsOf = (error: DomainError): Record<string, unknown> =>
-  'lineProblems' in error && Array.isArray(error.lineProblems) && error.lineProblems.length > 0
+const detailsOf = (error: DomainError): Record<string, unknown> => {
+  if (error instanceof AcceptanceContradictedError) return { returns: error.returns, mayReverse: error.mayReverse };
+  return 'lineProblems' in error && Array.isArray(error.lineProblems) && error.lineProblems.length > 0
     ? { lineProblems: error.lineProblems }
     : {};
+};
 
 /** Returns' one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()

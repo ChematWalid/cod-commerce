@@ -8,6 +8,6 @@ export function isContradicted(
   const { to } = corrected;
   if (exchangeOrderId === corrected.codOrderId) return to !== 'delivered';
   if (codOrderId !== corrected.codOrderId) return false;
-  if (kind === 'undelivered') return to !== 'returned';
+  if (kind === 'undelivered' || kind === 'refused') return to !== 'returned';
   return to === 'on_the_way' || to === 'lost';
 }

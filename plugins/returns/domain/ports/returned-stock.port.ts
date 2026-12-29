@@ -13,7 +13,8 @@ export interface ArrivedGoods extends StockedReturn {
 }
 
 export interface UndoneGoods extends StockedReturn {
-  readonly endId: string;
+  /** Null when it was undone because what the buyer kept was corrected. */
+  readonly endId: string | null;
 }
 
 /** What moves the stock of returns, in the transaction that processes or reverses them; the order rows are held. */

@@ -27,7 +27,11 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 // Backs the order lock: never two returns of one order in progress (D5301).
 @Index('return_record_in_progress', ['businessId', 'codOrderId'], {
   unique: true,
-  where: oneOf('state', RETURNS_IN_PROGRESS),
+  where: `"kind" <> 'refused' AND ${oneOf('state', RETURNS_IN_PROGRESS)}`,
+})
+@Index('return_record_refused', ['businessId', 'codOrderId'], {
+  unique: true,
+  where: `"kind" = 'refused' AND "state" = 'open'`,
 })
 @Index('return_record_live_undelivered', ['businessId', 'codOrderId'], {
   unique: true,
