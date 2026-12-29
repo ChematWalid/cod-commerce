@@ -2,9 +2,14 @@ import { inOrderLockOrder, type TenantScope } from '@cod/shared';
 import type { GoodsOut } from '../domain/goods-out';
 import type { DamagedGoods, ItemRef, MovementDraft, StockItems } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
+import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
-import { movementsOfReversal } from '../domain/return-reversal';
+import { isPlaced, netPerPlace } from '../domain/locations/placed-units';
+import { type MovementAt, movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
+import type { Movement } from '../domain/movement-types';
+import { movementsOfReversal, type Reversal } from '../domain/return-reversal';
 import { type CountedPorts, countsNow } from './counts-now';
+import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ReversedReturn extends HeardOrder {
@@ -21,6 +26,7 @@ export interface ReverseReturnPorts extends CountedPorts {
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'reverse'>;
   readonly items: CountedPorts['items'] &
     Pick<StockItems, 'mended'> & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
+  readonly placer: Pick<ShelfPlacer, 'give' | 'take'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
@@ -77,22 +83,39 @@ export class ReverseReturnService {
 
   private async moveStock(
     scope: TenantScope,
-    { codOrderId, returnId, endId }: ReversedReturn,
+    { codOrderId, storeId, returnId, endId }: ReversedReturn,
     { item, row, sent }: { readonly item: ItemRef; readonly row: GoodsBack; readonly sent: GoodsOut | undefined },
   ): Promise<void> {
     const counts = await countsNow(this.ports, scope, item);
     if (counts === null) return;
     const damaged = await this.ports.items.damagedOf(scope, item);
-    const { movements, mendedTaken } = movementsOfReversal(row, { ...damaged, counts });
-    if (mendedTaken > 0) await this.ports.items.mended(scope, item, -mendedTaken);
-    for (const movement of movements) {
+    const reversal = movementsOfReversal(row, { ...damaged, counts });
+    for (const { locationId, units } of reversal.mendedTaken) {
+      await this.ports.items.mended(scope, item, { locationId, units: -units });
+    }
+    const placed: MovementAt[] = [];
+    for (const movement of reversal.movements) {
+      const parts = await this.partsOf({ scope, storeId }, movement, { variantId: item.variantId, ...reversal });
+      placed.push(...movementsAt(movement, parts));
+    }
+    for (const { movement, at } of placed) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,
         unitCost: sent?.unitCost ?? null,
-        links: { codOrderId, parcelId: sent?.parcelId ?? null, returnId, endId },
+        links: { codOrderId, parcelId: sent?.parcelId ?? null, returnId, endId, ...at },
         actorId: null,
       });
     }
+  }
+
+  private async partsOf(
+    store: StoreScope,
+    { bucket, direction, quantity }: Movement,
+    { variantId, backOnShelf, offShelf }: Pick<Reversal, 'backOnShelf' | 'offShelf'> & Pick<ItemRef, 'variantId'>,
+  ): Promise<readonly ShelfPart[]> {
+    if (bucket !== 'shelf' || quantity === 0) return [];
+    if (direction === 'in') return this.ports.placer.give(store, backOnShelf);
+    return this.ports.placer.take(store, { variantId, units: quantity, from: netPerPlace(offShelf.filter(isPlaced)) });
   }
 }

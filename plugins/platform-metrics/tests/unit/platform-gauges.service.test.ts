@@ -262,3 +262,13 @@ describe('the inbound webhook gateway', () => {
     expect(valueOf(readings, 'webhooks_kill_switch_state')).toBeUndefined();
   });
 });
+
+describe('PlatformGaugesService, stock locations', () => {
+  it('reports how many variants are below 0 at the resting location', async () => {
+    const sources = fakeSources({ locations: { countShort: () => Promise.resolve(3) } });
+
+    const readings = await new PlatformGaugesService(sources).read();
+
+    expect(valueOf(readings, 'inventory_locations_short')).toBe(3);
+  });
+});

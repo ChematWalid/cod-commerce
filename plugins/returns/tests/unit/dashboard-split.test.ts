@@ -53,13 +53,20 @@ describe('the live split', () => {
   it('names every variant once in the body, with what arrived, and leaves blank notes out', () => {
     const draft = setMissing(setDamaged({}, tee, 1), tee, 1);
 
-    expect(bodyOf(products, draft, '  ')).toEqual({
+    expect(bodyOf(products, draft, { notes: '  ', locationId: null })).toEqual({
       products: [
         { variantId: '10', totalQuantity: 2, damageQuantity: 1 },
         { variantId: '11', totalQuantity: 1, damageQuantity: 0 },
       ],
     });
-    expect(bodyOf(products, {}, ' torn box ').notes).toBe('torn box');
+    expect(bodyOf(products, {}, { notes: ' torn box ', locationId: null }).notes).toBe('torn box');
+  });
+
+  it('names the location staff chose, and none when the goods go back where the parcel left from', () => {
+    const at = (locationId: string | null) => bodyOf(products, {}, { notes: '', locationId });
+
+    expect(at('9007199254740905')).toMatchObject({ locationId: '9007199254740905' });
+    expect(at(null)).not.toHaveProperty('locationId');
   });
 });
 

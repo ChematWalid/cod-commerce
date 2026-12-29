@@ -2,7 +2,7 @@ import type { TenantScope, UndoneStock } from '@cod/shared';
 import type { DispatchedParcel, GoodsOut } from '../domain/goods-out';
 import { lossOf } from '../domain/lost-goods';
 import type { CountedBucket, DamagedGoods, ItemRef } from '../domain/ports/movement-recorder.port';
-import type { GoodsBook, StockedOrder } from '../domain/ports/order-stock.port';
+import type { GoodsBook, LostPlaces, StockedOrder } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { movementsOfReversal, type StockNow } from '../domain/return-reversal';
 import { undoneStockOf } from '../domain/undone-stock';
@@ -22,6 +22,7 @@ export interface CorrectedStockPorts extends CountedPorts {
   readonly orders: OrderInSight;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'ofReturns'>;
+  readonly lost: Pick<LostPlaces, 'of'>;
   readonly items: CountedPorts['items'] & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
   readonly journal: {
     leftAsCounted(
@@ -92,7 +93,9 @@ export class CorrectedStockService {
     const parcel = await this.ports.orders.parcelOf(scope, order);
     const counts = await countsNow(this.ports, scope, item);
     const ofVariant = back.filter((row) => row.variantId === variantId);
-    const { isShelfLeftAlone } = lossOf(goods, { moves, back: ofVariant, parcel, lostEndId: null, counts });
+    const lostPlaces = await this.ports.lost.of(scope, order, variantId);
+    const found = { moves, back: ofVariant, parcel, lostEndId: null, lostPlaces, counts };
+    const { isShelfLeftAlone } = lossOf(goods, found);
     return isShelfLeftAlone ? [{ name, bucket: 'shelf' } as const] : [];
   }
 }

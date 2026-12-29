@@ -5,6 +5,7 @@ import type {
   ReturnedStock,
   ReturnedStockRegistrar,
   ReturnedStockSignals,
+  ReturnPlaceRefusal,
   StockedReturn,
   StockMove,
   UndoneGoods,
@@ -28,6 +29,10 @@ export class RegisteredReturnedStock implements ReturnedStock, ReturnedStockRegi
 
   async reversed(tx: TenantScope, goods: readonly UndoneGoods[]): Promise<void> {
     await this.told(tx, 'reversed', goods, () => this.registered().reversed(tx, goods));
+  }
+
+  refusalOf(...asked: Parameters<ReturnedStock['refusalOf']>): Promise<ReturnPlaceRefusal | null> {
+    return this.registered().refusalOf(...asked);
   }
 
   private async told(

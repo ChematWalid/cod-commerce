@@ -8,6 +8,7 @@ import type { StockedOrder } from '../domain/ports/order-stock.port';
 import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { LostPlacesRepository } from './locations/lost-places.repository';
 import { MovementJournalRepository } from './movement-journal.repository';
 import { namesOfGoods } from './names-of-goods';
 import { VendureShelf } from './vendure-shelf';
@@ -48,14 +49,15 @@ type Dependencies = [
   InventoryItemRepository,
   VendureShelf,
   MovementJournalRepository,
+  LostPlacesRepository,
 ];
 
 export const CORRECTED_STOCK_PROVIDERS: Provider[] = [
   OrderInSightAdapter,
   {
     provide: CorrectedStockService,
-    useFactory: (...[orders, goods, back, items, shelf, journal]: Dependencies) =>
-      new CorrectedStockService({ orders, goods, back, items, shelf, journal }),
+    useFactory: (...[orders, goods, back, items, shelf, journal, lost]: Dependencies) =>
+      new CorrectedStockService({ orders, goods, back, items, shelf, journal, lost }),
     inject: [
       OrderInSightAdapter,
       GoodsBookRepository,
@@ -63,6 +65,7 @@ export const CORRECTED_STOCK_PROVIDERS: Provider[] = [
       InventoryItemRepository,
       VendureShelf,
       MovementJournalRepository,
+      LostPlacesRepository,
     ],
   },
   CorrectedStockRegistration,

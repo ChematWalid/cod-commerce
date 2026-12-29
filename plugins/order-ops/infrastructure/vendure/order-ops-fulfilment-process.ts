@@ -6,6 +6,7 @@ import {
   type RuntimeVendureConfig,
 } from '@vendure/core';
 import { FulfilmentCancelGuard } from './fulfilment-cancel-guard';
+import { FulfilmentPlacing } from './fulfilment-placing';
 import { FulfilmentStockQueue } from './fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './goods-move-recorder';
 import { SaleWithinHold } from './sale-within-hold';
@@ -15,6 +16,7 @@ interface FulfilmentHooks {
   readonly stockQueue: FulfilmentStockQueue;
   readonly sales: SaleWithinHold;
   readonly goods: GoodsMoveRecorder;
+  readonly placing: FulfilmentPlacing;
 }
 
 let hooks: FulfilmentHooks | undefined;
@@ -31,6 +33,7 @@ export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
       stockQueue: injector.get(FulfilmentStockQueue),
       sales: injector.get(SaleWithinHold),
       goods: injector.get(GoodsMoveRecorder),
+      placing: injector.get(FulfilmentPlacing),
     };
   },
   async onTransitionStart(_from, to, data) {
@@ -41,9 +44,10 @@ export const orderOpsFulfilmentProcess: FulfillmentProcess<FulfillmentState> = {
     return undefined;
   },
   async onTransitionEnd(from, to, data) {
-    const { sales, goods } = hooksOfRunningServer();
+    const { sales, goods, placing } = hooksOfRunningServer();
     await sales.assertFor(from, to, data);
     await goods.record(from, to, data);
+    await placing.placeFor(to, data);
   },
 };
 

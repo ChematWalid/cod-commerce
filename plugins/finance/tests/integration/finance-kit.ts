@@ -1,5 +1,10 @@
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
-import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin } from '@cod/plugin-inventory';
+import {
+  INVENTORY_MOVEMENT_SCHEMA,
+  InventoryPlugin,
+  MOVEMENT_PLACES_ADD_UP_SQL,
+  STORE_FIRST_LOCATION_SQL,
+} from '@cod/plugin-inventory';
 import { ReturnsPlugin } from '@cod/plugin-returns';
 import {
   MemberContexts,
@@ -65,6 +70,8 @@ export function financeKit(snowflakeWorkerId: number) {
       WALLET_TRANSACTION_WALLET_FK_SQL,
       ...CARRIER_CHARGE_GUARDS_SQL,
       ...FINANCE_DUE_GUARDS_SQL,
+      ...STORE_FIRST_LOCATION_SQL,
+      ...MOVEMENT_PLACES_ADD_UP_SQL,
     ]) {
       await rawConnection.query(statement);
     }

@@ -10,19 +10,25 @@ export interface StockedReturn {
 export interface ArrivedGoods extends StockedReturn {
   readonly parcelId: string | null;
   readonly lines: readonly ReturnLine[];
+  /** Where staff put the good units; null: where the parcel left from. */
+  readonly locationId: string | null;
 }
 
 export interface UndoneGoods extends StockedReturn {
   readonly endId: string;
 }
 
+export type ReturnPlaceRefusal = 'unknownLocation' | 'locationClosed';
+
 /** What moves the stock of returns, in the transaction that processes or reverses them; the order rows are held. */
 export interface ReturnedStock {
   processed(tx: TenantScope, goods: ArrivedGoods): Promise<void>;
   reversed(tx: TenantScope, goods: readonly UndoneGoods[]): Promise<void>;
+  /** Why goods cannot be put at a location staff named, or null. */
+  refusalOf(scope: TenantScope, storeId: string, locationId: string): Promise<ReturnPlaceRefusal | null>;
 }
 
-export type StockMove = keyof ReturnedStock;
+export type StockMove = Exclude<keyof ReturnedStock, 'refusalOf'>;
 
 export interface ReturnedStockSignals {
   stockFailed(tx: TenantScope, move: StockMove, goods: readonly StockedReturn[], error: unknown): void;

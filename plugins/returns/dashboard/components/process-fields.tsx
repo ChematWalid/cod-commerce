@@ -1,10 +1,11 @@
 import { ORDER_COMMENT_MAX_LENGTH, type ReturnRow } from '@cod/shared';
-import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Label, Textarea } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { arrivalOf, type Draft, type ExpectedProduct, setDamaged, setMissing, splitTotalsOf } from '../model/split';
 import { FromPacks, ProductName } from './atoms';
+import { LocationField } from './location-field';
 import { QuantityField } from './quantity-field';
 
 /** What staff have filled in of a return so far. */
@@ -13,9 +14,11 @@ export interface ProcessDraft {
   /** Whether "Didn't arrive" is asked; hidden, it counts nothing. */
   readonly asksMissing: boolean;
   readonly notes: string;
+  /** Where the good units go; null: where the parcel left from. */
+  readonly locationId: string | null;
 }
 
-export const EMPTY_DRAFT: ProcessDraft = { arrivals: {}, asksMissing: false, notes: '' };
+export const EMPTY_DRAFT: ProcessDraft = { arrivals: {}, asksMissing: false, notes: '', locationId: null };
 
 /** Where a unit that did not arrive stays counted: an undelivered parcel's with the carrier, delivered goods as sold. */
 const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
@@ -25,13 +28,14 @@ const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
 };
 
 interface FieldsProps {
+  readonly scope: StoreScope | null;
   readonly kind: ReturnRow['kind'];
   readonly products: readonly ExpectedProduct[];
   readonly draft: ProcessDraft;
   readonly onChange: (draft: ProcessDraft) => void;
 }
 
-type ProductFieldsProps = Omit<FieldsProps, 'products'> & { readonly product: ExpectedProduct };
+type ProductFieldsProps = Omit<FieldsProps, 'products' | 'scope'> & { readonly product: ExpectedProduct };
 
 function MissingField({ kind, product, draft, onChange }: ProductFieldsProps): ReactNode {
   const { i18n } = useLingui();
@@ -96,10 +100,31 @@ function LiveSplit({ products, draft }: Pick<FieldsProps, 'products' | 'draft'>)
   );
 }
 
-/** What arrived of each product, how much is damaged, and the team's notes. */
-export function ProcessFields({ kind, products, draft, onChange }: FieldsProps): ReactNode {
+function NotesField({ draft, onChange }: Pick<FieldsProps, 'draft' | 'onChange'>): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  return (
+    <div className="grid gap-1">
+      <Label htmlFor={id}>{i18n._('returns.notes')}</Label>
+      <Textarea
+        id={id}
+        aria-describedby={`${id}-hint`}
+        maxLength={ORDER_COMMENT_MAX_LENGTH}
+        value={draft.notes}
+        onChange={(event) => {
+          onChange({ ...draft, notes: event.target.value });
+        }}
+      />
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+        {i18n._('returns.notes-hint')}
+      </p>
+    </div>
+  );
+}
+
+/** What arrived of each product, how much is damaged, and the team's notes. */
+export function ProcessFields({ kind, products, draft, onChange, scope }: FieldsProps): ReactNode {
+  const { i18n } = useLingui();
   return (
     <div className="grid gap-3">
       {products.map((product) => (
@@ -116,21 +141,14 @@ export function ProcessFields({ kind, products, draft, onChange }: FieldsProps):
         {i18n._('returns.ask-missing')}
       </TapButton>
       <LiveSplit products={products} draft={draft} />
-      <div className="grid gap-1">
-        <Label htmlFor={id}>{i18n._('returns.notes')}</Label>
-        <Textarea
-          id={id}
-          aria-describedby={`${id}-hint`}
-          maxLength={ORDER_COMMENT_MAX_LENGTH}
-          value={draft.notes}
-          onChange={(event) => {
-            onChange({ ...draft, notes: event.target.value });
-          }}
-        />
-        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
-          {i18n._('returns.notes-hint')}
-        </p>
-      </div>
+      <LocationField
+        scope={scope}
+        value={draft.locationId}
+        onChoose={(locationId) => {
+          onChange({ ...draft, locationId });
+        }}
+      />
+      <NotesField draft={draft} onChange={onChange} />
     </div>
   );
 }

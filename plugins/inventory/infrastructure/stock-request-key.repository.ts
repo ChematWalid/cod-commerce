@@ -6,7 +6,7 @@ import {
   TenantRepositoryFactory,
 } from '@cod/plugin-tenancy';
 import { Inject, Injectable } from '@nestjs/common';
-import type { RequestClaim, StockCaller, StockRequest, StockRequests } from '../domain/ports/stock-desk.port';
+import type { ClaimedKey, StockCaller, StockRequest, StockRequests } from '../domain/ports/stock-desk.port';
 import { InventoryEventKeyEntity } from './inventory-event-key.entity';
 
 @Injectable()
@@ -20,11 +20,12 @@ export class StockRequestKeyRepository implements StockRequests {
     this.keys = repositories.for(InventoryEventKeyEntity);
   }
 
-  async claim({ scope, storeId }: StockCaller, { key, target, body }: StockRequest): Promise<RequestClaim> {
+  async claim({ scope, storeId }: StockCaller, { key, target, body }: StockRequest): Promise<ClaimedKey> {
     const [id, eventKey, bodyHash] = [this.ids.next(), `request:${key}`, bodyHashOf(`${storeId}:${target}`, body)];
     await this.keys.insertAbsent(scope, [{ id, storeId, eventKey, bodyHash, receivedAt: new Date() }]);
     const claimed = await this.keys.findOne(scope, { eventKey });
-    if (claimed?.id === id) return 'first';
-    return claimed?.bodyHash === bodyHash ? 'repeated' : 'reused';
+    if (claimed === null) throw new Error(`The claim of ${eventKey} is gone`);
+    if (claimed.id === id) return { id, claim: 'first' };
+    return { id: claimed.id, claim: claimed.bodyHash === bodyHash ? 'repeated' : 'reused' };
   }
 }

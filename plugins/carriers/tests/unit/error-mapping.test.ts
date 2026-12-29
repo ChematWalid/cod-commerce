@@ -1,8 +1,11 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, ORDER_CARRIER_ERROR_CODES as O } from '@cod/shared';
 import { HttpStatus } from '@nestjs/common';
 import { type ConfigService, Logger } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { CarriersRestErrorFilter, restStatusOf } from '../../api/error-mapping';
+import ar from '../../api/i18n/ar.json';
+import en from '../../api/i18n/en.json';
+import { OrderCarrierRefusalError } from '../../domain/errors';
 
 /** The refusal order-ops' `ActionStores` throws when Postgres aborts an order action on a lock conflict. */
 class MoveConflict extends DomainError {
@@ -10,6 +13,15 @@ class MoveConflict extends DomainError {
 }
 
 describe("carriers' REST error mapping", () => {
+  it.each([
+    [O.LOCATION_NOT_FOUND, HttpStatus.NOT_FOUND],
+    [O.LOCATION_UNAVAILABLE, HttpStatus.CONFLICT],
+    [O.LOCATION_FORBIDDEN, HttpStatus.FORBIDDEN],
+  ])('answers %s with %d, in Arabic and in English', (code, status) => {
+    expect(restStatusOf(new OrderCarrierRefusalError(code))).toBe(status);
+    for (const texts of [ar, en]) expect(texts.error).toHaveProperty([code.replace('.', '-')]);
+  });
+
   it("answers 409 for order-ops' move conflict (#607, M10)", () => {
     // Act
     const status = restStatusOf(new MoveConflict('lost'));

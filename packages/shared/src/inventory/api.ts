@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from '../catalog/money';
-import { coreIdSchema } from '../ids/id-schema';
+import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { STOCK_BATCH_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
 import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
@@ -21,6 +21,8 @@ export const INVENTORY_ROUTES = {
 } as const;
 
 const unitsSchema = z.int().min(0).max(STOCK_QUANTITY_MAX);
+/** Where the units are; the store's default location when it is not named. */
+const atLocation = { locationId: idSchema.optional() };
 const receivedGoods = {
   quantity: unitsSchema,
   lowQuantity: unitsSchema.optional(),
@@ -35,6 +37,7 @@ const namesEachVariantOnce = (rows: readonly { readonly variantId: string }[]): 
 
 export const addStockBatchBodySchema = z.strictObject({
   inventories: z.array(stockRowSchema).min(1).max(STOCK_BATCH_MAX).refine(namesEachVariantOnce),
+  ...atLocation,
   isAlreadyPaid: alreadyPaidSchema,
 });
 export type AddStockBatchBody = z.output<typeof addStockBatchBodySchema>;
@@ -43,6 +46,7 @@ export type AddStockRow = z.output<typeof stockRowSchema>;
 export const addStockBodySchema = z.strictObject({
   ...receivedGoods,
   quantity: unitsSchema.min(1),
+  ...atLocation,
   isAlreadyPaid: alreadyPaidSchema,
 });
 
@@ -51,6 +55,7 @@ export const adjustStockBodySchema = z
     delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
     reason: z.enum(MANUAL_STOCK_REASONS),
     note: z.string().trim().min(1).max(STOCK_NOTE_MAX).optional(),
+    ...atLocation,
     isAlreadyPaid: alreadyPaidSchema,
   })
   .refine(({ delta, reason }) => delta !== 0 || isCountReason(reason))

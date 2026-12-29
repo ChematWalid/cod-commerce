@@ -1,23 +1,28 @@
 import type { ReturnLine, TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
+import { isPlaced, netPerPlace } from '../domain/locations/placed-units';
+import { netParts, type ShelfPart } from '../domain/locations/shelf-parts';
 import type { BucketCounts, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, LockedOrderRow, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
+  lastPutBack,
   movementsOfReturn,
   NOTHING_MOVED,
   type ReturnEffect,
   returnEffectOf,
-  sentGoodsOf,
+  shelfMovesOf,
 } from '../domain/return-effect';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
+import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
 
 export interface ProcessedReturn extends HeardOrder {
   readonly returnId: string;
   readonly parcelId: string | null;
   readonly lines: readonly ReturnLine[];
+  readonly locationId?: string | null;
 }
 
 export interface ApplyReturnPorts extends CountedPorts {
@@ -27,6 +32,7 @@ export interface ApplyReturnPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
   readonly goods: Pick<GoodsBook, 'movesOf' | 'outOf' | 'start'>;
   readonly back: Pick<GoodsBackBook, 'ofOrder' | 'add'>;
+  readonly placer: Pick<ShelfPlacer, 'give' | 'take' | 'originOf'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
 }
@@ -37,6 +43,11 @@ interface ReturnedVariant {
   readonly moves: readonly GoodsMove[];
   readonly sent: GoodsOut;
   readonly earlier: readonly GoodsBack[];
+}
+
+interface PlacedEffect extends ReturnEffect {
+  readonly parts: readonly ShelfPart[];
+  readonly counts: BucketCounts | null;
 }
 
 const variantIdsOf = ({ lines }: ProcessedReturn): string[] => lines.map(({ variantId }) => variantId);
@@ -57,8 +68,9 @@ export class ApplyReturnService {
     for (const variant of await this.returnedVariants(scope, processed, names)) {
       const counts = await countsNow(this.ports, scope, variant.item);
       const effect = this.effectOf(variant, counts);
-      await this.keepFigures(scope, processed, variant.line, { ...effect, counts });
-      await this.moveStock(scope, processed, variant, effect);
+      const parts = counts === null ? [] : await this.partsOf(scope, processed, variant, { ...effect, counts });
+      await this.keepFigures(scope, processed, variant.line, { ...effect, counts, parts });
+      await this.moveStock(scope, processed, variant, { ...effect, counts, parts });
     }
     await this.ports.settlement.settle(scope, processed, place);
   }
@@ -95,14 +107,33 @@ export class ApplyReturnService {
 
   private effectOf({ line, moves, sent, earlier }: ReturnedVariant, counts: BucketCounts | null): ReturnEffect {
     if (counts === null) return NOTHING_MOVED;
-    return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves, counts.shelf), line);
+    const putBack = lastPutBack(moves, counts.lastShelfCounts);
+    return returnEffectOf({ outQty: sent.outQty, backQty: unitsOf(earlier), putBack }, line);
+  }
+
+  private async partsOf(
+    scope: TenantScope,
+    { storeId, locationId = null, parcelId }: ProcessedReturn,
+    { item: { variantId }, moves, sent, earlier }: ReturnedVariant,
+    { counts, ...effect }: ReturnEffect & { readonly counts: BucketCounts },
+  ): Promise<readonly ShelfPart[]> {
+    const { placer } = this.ports;
+    const store = { scope, storeId };
+    const { offQty, ontoQty } = shelfMovesOf(effect, locationId !== null);
+    const putBack = lastPutBack(moves, counts.lastShelfCounts).onShelf.filter(isPlaced);
+    const takenEarlier = earlier.flatMap(({ shelfPlaces }) => shelfPlaces.filter(({ units }) => units < 0));
+    const from = netPerPlace([...putBack, ...takenEarlier]);
+    const taken = offQty === 0 ? [] : await placer.take(store, { variantId, units: offQty, from });
+    if (ontoQty === 0) return netParts([], taken);
+    const wantedId = locationId ?? (await placer.originOf(scope, parcelId ?? sent.parcelId));
+    return netParts(await placer.give(store, [{ locationId: wantedId, units: ontoQty }]), taken);
   }
 
   private keepFigures(
     scope: TenantScope,
     processed: ProcessedReturn,
     { variantId, restockQty: restockedQty, damagedQty, missingQty }: ReturnLine,
-    { shelfDelta: shelfMoved, damagedDelta: damagedMoved, counts }: ReturnEffect & { counts: BucketCounts | null },
+    { shelfDelta: shelfMoved, damagedDelta: damagedMoved, counts, parts }: PlacedEffect,
   ): Promise<void> {
     return this.ports.back.add(scope, processed, {
       returnId: processed.returnId,
@@ -113,6 +144,7 @@ export class ApplyReturnService {
       missingSince: missingQty > 0 ? processed.at : null,
       writtenOffQty: 0,
       shelfMoved,
+      shelfPlaces: parts.map(({ locationId, units }) => ({ locationId, units })),
       damagedMoved,
       shelfCounts: counts?.shelf ?? 0,
       damagedCounts: counts?.damaged ?? 0,
@@ -123,14 +155,14 @@ export class ApplyReturnService {
     scope: TenantScope,
     { codOrderId, parcelId, returnId }: ProcessedReturn,
     { item, sent }: ReturnedVariant,
-    effect: ReturnEffect,
+    { parts, ...effect }: PlacedEffect,
   ): Promise<void> {
-    for (const movement of movementsOfReturn(effect)) {
+    for (const { movement, at } of movementsOfReturn(effect, parts)) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,
         unitCost: sent.unitCost,
-        links: { codOrderId, parcelId, returnId },
+        links: { codOrderId, parcelId, returnId, ...at },
         actorId: null,
       });
     }

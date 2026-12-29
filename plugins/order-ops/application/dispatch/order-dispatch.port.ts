@@ -6,6 +6,10 @@ export interface DispatchOrder {
   readonly storeId: string;
   /** Set once a carrier has the parcel: the goods have left, so a short hold refuses nothing. */
   readonly trackingNumber?: string | null;
+  /** The stock location the parcel leaves from; the store's default when nobody named one. */
+  readonly originId?: string | null;
+  /** The fulfilment this dispatch opened in an earlier attempt: it keeps the units it took, wherever from. */
+  readonly fulfilmentId?: string | null;
 }
 
 /** An order whose fulfilment is open. */
@@ -28,7 +32,7 @@ export type ParcelMoveResult = 'moved' | 'left';
 /** What opening a fulfilment answers; a refusal wrote nothing. */
 export type DispatchOpening =
   | { readonly kind: 'opened'; readonly fulfilmentId: string }
-  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' };
+  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' };
 
 export type SentAgainOpening = DispatchOpening | { readonly kind: 'refused'; readonly reason: 'unitsChanged' };
 
