@@ -90,6 +90,30 @@ function VariantLegend({ name, sku }: { readonly name: string; readonly sku: str
   );
 }
 
+interface FormEndProps {
+  readonly isEmpty: boolean;
+  readonly isSaving: boolean;
+  readonly error: Error | null;
+  readonly onSubmit: () => void;
+}
+
+function FormEnd({ isEmpty, isSaving, error, onSubmit }: FormEndProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      <p role="alert" className="text-destructive text-sm empty:hidden">
+        {isEmpty ? i18n._('inventory.nothing-to-add') : ''}
+      </p>
+      <Problem error={error} />
+      <div>
+        <TapButton disabled={isSaving} aria-busy={isSaving} onClick={onSubmit}>
+          {i18n._('inventory.add')}
+        </TapButton>
+      </div>
+    </>
+  );
+}
+
 interface AddFormProps {
   readonly scope: StoreScope | null;
   readonly held: ReadonlySet<string>;
@@ -98,7 +122,6 @@ interface AddFormProps {
 }
 
 export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactNode {
-  const { i18n } = useLingui();
   const { form, setForm, wallet, errors, isEmpty, isSaving, error, submit } = useAddStock(scope, onSaved);
   const shown = shownFields(held);
   const { variants } = product;
@@ -126,15 +149,7 @@ export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactN
         />
       ))}
       {takesCost(form) && <WalletSwitch {...wallet} />}
-      <p role="alert" className="text-destructive text-sm empty:hidden">
-        {isEmpty ? i18n._('inventory.nothing-to-add') : ''}
-      </p>
-      <Problem error={error} />
-      <div>
-        <TapButton disabled={isSaving} aria-busy={isSaving} onClick={submit}>
-          {i18n._('inventory.add')}
-        </TapButton>
-      </div>
+      <FormEnd isEmpty={isEmpty} isSaving={isSaving} error={error} onSubmit={submit} />
     </div>
   );
 }
