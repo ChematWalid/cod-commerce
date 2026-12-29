@@ -97,7 +97,7 @@ msgstr "إبقاء الطلب"
 
 #. js-lingui-explicit-id
 msgid "carriers.cancel-question-no"
-msgstr "{count, plural, one {لا، لم يُرسل قط} two {لا، لم يُرسل أيّ منهما} other {لا، لم يُرسل أيّ منها}}"
+msgstr "{count, plural, zero {لا، لم يُرسل أيّ منها} one {لا، لم يُرسل قط} two {لا، لم يُرسل أيّ منهما} few {لا، لم يُرسل أيّ منها} many {لا، لم يُرسل أيّ منها} other {لا، لم يُرسل أيّ منها}}"
 
 #. js-lingui-explicit-id
 msgid "carriers.cancel-question-yes"
