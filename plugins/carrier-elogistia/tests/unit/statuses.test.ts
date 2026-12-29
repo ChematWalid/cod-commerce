@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { eventsOf, isCancelled, STATUS_TABLE, trackingStatusOf } from '../../domain/statuses';
+import {
+  eventsOf,
+  hasLeftSeller,
+  isCancelled,
+  isPartlyAccepted,
+  STATUS_TABLE,
+  trackingStatusOf,
+} from '../../domain/statuses';
 
 const step = (Statut: string, Date = '2023-04-17 12:19:43') => ({ logtext: 'x', Statut, Date, Tentative: '0' });
 const read = (...historique: unknown[]) => eventsOf([{ tracking: 'L-1', historique }], '+01:00');
@@ -32,14 +39,31 @@ describe("the carrier's statuses", () => {
 
   it('knows the statuses it does not map', () => {
     // Act
-    const mapped = [...STATUS_TABLE.unmapped, ...STATUS_TABLE.draft, ...STATUS_TABLE.cancelled, 'Nouveau'].map(
-      trackingStatusOf,
-    );
+    const { unmapped, partlyAccepted, draft, cancelled } = STATUS_TABLE;
+    const mapped = [...unmapped, ...partlyAccepted, ...draft, ...cancelled, 'Nouveau'].map(trackingStatusOf);
 
     // Assert
     expect(new Set(mapped)).toEqual(new Set([null]));
     expect(isCancelled('annulee')).toBe(true);
     expect(isCancelled('Retour')).toBe(false);
+  });
+});
+
+describe('a parcel the buyer kept part of', () => {
+  it.each(['Partiel', 'Partiel remis', ' PARTIEL '])('is what %s says, and the carrier has had it', (raw) => {
+    // Act and assert
+    expect(isPartlyAccepted(raw)).toBe(true);
+    expect(trackingStatusOf(raw)).toBeNull();
+    expect(hasLeftSeller(read(step(raw)).events)).toBe(true);
+  });
+
+  it('is said by no other word', () => {
+    // Arrange
+    const { mapped, unmapped, draft, cancelled } = STATUS_TABLE;
+    const others = [...Object.values(mapped).flat(), ...unmapped, ...draft, ...cancelled, 'Nouveau', ''];
+
+    // Act and assert
+    expect(others.filter(isPartlyAccepted)).toEqual([]);
   });
 });
 

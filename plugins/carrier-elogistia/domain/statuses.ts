@@ -5,12 +5,13 @@ import { historyStep, parcelHistory } from './answers';
 
 const raws = z.array(z.string().min(1));
 
-/** Every status text the documents name (API-SOURCE.md); `draft` and `unmapped` ones have no equal of ours. */
+/** Every status text the documents name (API-SOURCE.md); only `mapped` ones have an equal of ours. */
 export const STATUS_TABLE = z
   .strictObject({
     mapped: z.partialRecord(z.enum(CARRIER_TRACKING_STATUSES), raws),
     cancelled: raws,
     draft: raws,
+    partlyAccepted: raws,
     unmapped: raws,
   })
   .parse(statusesData);
@@ -22,6 +23,7 @@ const STATUS_OF: ReadonlyMap<string, CarrierTrackingStatus> = new Map(
   ),
 );
 const CANCELLED: ReadonlySet<string> = new Set(STATUS_TABLE.cancelled.map(nameKey));
+const PARTLY_ACCEPTED: ReadonlySet<string> = new Set(STATUS_TABLE.partlyAccepted.map(nameKey));
 /** What a parcel is called while the seller still has it. */
 const WITH_SELLER: ReadonlySet<string> = new Set(
   [...STATUS_TABLE.draft, ...STATUS_TABLE.cancelled, ...(STATUS_TABLE.mapped['to-desk'] ?? [])].map(nameKey),
@@ -32,6 +34,8 @@ export const trackingStatusOf = (raw: string): CarrierTrackingStatus | null => S
 
 /** Whether the carrier calls the parcel cancelled; it stays in the seller's hands only when it never left them. */
 export const isCancelled = (raw: string): boolean => CANCELLED.has(nameKey(raw));
+
+export const isPartlyAccepted = (raw: string): boolean => PARTLY_ACCEPTED.has(nameKey(raw));
 
 /** Whether the carrier ever had the parcel: any word we do not know to be from before the pickup says so. */
 export const hasLeftSeller = (events: readonly ParcelStatusEvent[]): boolean =>
