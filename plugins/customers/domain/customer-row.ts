@@ -26,6 +26,9 @@ export interface BuyerOrder {
   readonly createdAt: Date;
   readonly itemCount: number;
   readonly total: number;
+  /** The cash really collected, where it is not the total. */
+  readonly collected?: number;
+  readonly isPartlyAccepted?: true;
 }
 
 /** Which of a buyer's orders to page: newest first, optionally only `states`. */
