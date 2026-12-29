@@ -141,6 +141,24 @@ describe('recording what a carrier paid', () => {
     ],
     ['a fee was charged', ({ owes }) => owes(200)],
     [
+      'the end of an order was corrected',
+      ({ orders }, held) => {
+        orders.delete(held);
+      },
+    ],
+    [
+      'an order was corrected and delivered again on another day',
+      ({ change }, held) => {
+        change(held, { endedAt: new Date('2026-11-20T10:00:00Z') });
+      },
+    ],
+    [
+      'the carrier contradicted a delivery',
+      ({ change }, held) => {
+        change(held, { isDisputed: true });
+      },
+    ],
+    [
       'one order was swapped for another of the same cash',
       ({ deliver, change }, held) => {
         change(held, { payoutState: 'paid' });
@@ -218,15 +236,42 @@ describe('recording what a carrier paid', () => {
     expect(covered.get(id)?.orders.map(({ endId }) => endId)).toEqual([`8${old}`, `8${older}`]);
   });
 
-  it('books nothing for an order without an ended parcel, and says so in the new figures too', async () => {
-    const { deliver, record, stateOf, collected } = desk();
-    const [unknown] = [deliver(1_000, { endId: null, hasEndedParcel: false }), deliver(2_000)];
+  it('is refused, naming every order whose end is not known, until they are left out', async () => {
+    const { deliver, record, stateOf, collected, saved } = desk();
+    const unknown = [
+      deliver(1_000, { endId: null, isEndKnown: false }),
+      deliver(900, { endId: null, isEndKnown: false }),
+    ];
+    deliver(2_000);
 
-    await expect(record({ heldKey: 'stale' })).rejects.toMatchObject({
-      details: { held: { held: '3000', uncollectable: { amount: '1000', orderCount: 1 } } },
+    await expect(record()).rejects.toMatchObject({
+      code: C.PARCEL_END_UNKNOWN,
+      details: { orders: unknown.map((id) => ({ id, orderNumber: `N${id}` })) },
     });
-    const { id } = await record();
+    expect(saved.size).toBe(0);
+    const { id } = await record({ leaveOutOrderIds: unknown });
 
-    expect([stateOf(unknown), collected(id)?.coveredAmount]).toEqual([null, 2_000]);
+    expect(unknown.map(stateOf)).toEqual([null, null]);
+    expect(collected(id)?.coveredAmount).toBe(2_000);
+  });
+
+  it('never leaves an order out silently when its end was found but its row has none', async () => {
+    const { deliver, record, ports, saved } = desk();
+    deliver(1_000, { endId: null });
+    ports.ends.giveIds = () => Promise.resolve();
+
+    await expect(record()).rejects.toMatchObject({ code: 'finance.held-order-without-end' });
+    expect(saved.size).toBe(0);
+  });
+
+  it('still saves when only the id of an end was filled in since', async () => {
+    const { deliver, record, change, keyOf, carrierAccountId, collected } = desk();
+    const old = deliver(2_000, { endId: null });
+    const heldKey = keyOf(carrierAccountId);
+    change(old, { endId: '77' });
+
+    const { id } = await record({ heldKey });
+
+    expect(collected(id)?.coveredAmount).toBe(2_000);
   });
 });

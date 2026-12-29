@@ -20,6 +20,5 @@ export interface CollectionFacts {
 export interface CollectionSignals {
   traced<T>(step: CollectionStep, work: () => Promise<T>): Promise<T>;
   done(tx: TenantScope, outcome: CollectionOutcome, facts: CollectionFacts): Promise<void>;
-  parcelEndUnknown(scope: TenantScope, codOrderId: string): void;
   heldChanged(scope: TenantScope, carrierAccountId: string): void;
 }

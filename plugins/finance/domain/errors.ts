@@ -152,13 +152,26 @@ export class HeldChangedError extends DetailedError {
   }
 }
 
+interface NamedOrder {
+  readonly id: string;
+  readonly orderNumber: string | null;
+}
+
 export class ParcelEndUnknownError extends DetailedError {
   readonly code = C.PARCEL_END_UNKNOWN;
-  readonly details: { readonly order: { readonly id: string; readonly orderNumber: string | null } };
+  readonly details: { readonly orders: readonly NamedOrder[] };
 
-  constructor({ id, orderNumber }: { readonly id: string; readonly orderNumber: string | null }) {
-    super(`The history of the parcel of order ${id} does not tell how it ended`);
-    this.details = { order: { id, orderNumber } };
+  constructor(orders: readonly NamedOrder[]) {
+    super(`It is not known how the parcels of ${String(orders.length)} orders ended`);
+    this.details = { orders: orders.map(({ id, orderNumber }) => ({ id, orderNumber })) };
+  }
+}
+
+export class HeldOrderWithoutEndError extends DomainError {
+  readonly code = 'finance.held-order-without-end';
+
+  constructor(codOrderId: string) {
+    super(`The end of order ${codOrderId} was found, but its locked row has none`);
   }
 }
 

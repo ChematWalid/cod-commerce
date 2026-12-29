@@ -62,10 +62,10 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
     );
   }
 
-  parcelEndUnknown({ businessId }: TenantScope, codOrderId: string): void {
+  parcelEndUnknown({ businessId }: TenantScope, codOrderIds: readonly string[]): void {
     this.count('parcel-end-unknown');
     Logger.warn(
-      JSON.stringify({ event: 'finance.collection.parcel-end-unknown', businessId, codOrderId }),
+      JSON.stringify({ event: 'finance.collection.parcel-end-unknown', businessId, codOrderIds }),
       LOG_CONTEXT,
     );
   }

@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 export interface HeldOrder {
   readonly id: string;
   readonly storeId: string;
@@ -11,10 +9,14 @@ export interface HeldOrder {
   readonly endId: string | null;
 }
 
-export const heldFingerprintOf = (inIdOrder: readonly Pick<HeldOrder, 'id' | 'amount'>[]): string =>
-  createHash('sha256')
-    .update(inIdOrder.map(({ id, amount }) => `${id}:${String(amount)}`).join(','))
-    .digest('hex');
+export interface HeldOrderSql {
+  readonly id: string;
+  readonly amount: string;
+  readonly endedAt: string;
+  readonly isDisputed: string;
+}
 
-export const heldFingerprintSql = (idSql: string, amountSql: string): string =>
-  `encode(sha256(convert_to(COALESCE(string_agg(${idSql} || ':' || (${amountSql}), ',' ORDER BY ${idSql}), ''), 'UTF8')), 'hex')`;
+export const heldFingerprintSql = ({ id, amount, endedAt, isDisputed }: HeldOrderSql): string => {
+  const shown = [id, amount, `(EXTRACT(EPOCH FROM ${endedAt}) * 1000000)::bigint`, isDisputed].join(` || ':' || `);
+  return `encode(sha256(convert_to(COALESCE(string_agg(${shown}, ',' ORDER BY ${id}), ''), 'UTF8')), 'hex')`;
+};

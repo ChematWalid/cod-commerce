@@ -553,7 +553,7 @@ msgstr "التراجع عن دفعة من شركة توصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.carrier-collection.opening-balance-recorded"
-msgstr "تسجيل رصيد البداية مع شركة توصيل"
+msgstr "تسجيل الرصيد الافتتاحي مع شركة توصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

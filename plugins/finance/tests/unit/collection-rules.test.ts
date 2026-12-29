@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cashOf, coveredAmong, type CoveredOrder, heldKeyOf, periodOf } from '../../domain/collections/coverage';
+import { cashOf, covered, type CoveredOrder, heldKeyOf, periodOf } from '../../domain/collections/coverage';
 import { type DifferenceLine, differenceKindOf, explained } from '../../domain/collections/difference';
 import { chargesBefore, chargesTaken } from '../../domain/collections/settled-charges';
-import { ChargesOutOfRangeError, DifferenceUnexplainedError } from '../../domain/errors';
+import { ChargesOutOfRangeError, DifferenceUnexplainedError, HeldOrderWithoutEndError } from '../../domain/errors';
 
 const order = (id: string, amount: number, day = '2026-12-10'): CoveredOrder => ({
   ...{ id, amount, storeId: '5', orderNumber: null, endId: `9${id}`, endedAt: new Date(`${day}T10:00:00Z`) },
@@ -114,19 +114,13 @@ describe('the lines of a difference (D6314)', () => {
 });
 
 describe('the orders a payout covers', () => {
-  it('are those included whose end is known, with their cash and period', () => {
-    const held = [
-      order('1', 2_000, '2026-12-12'),
-      order('2', 5_000, '2026-12-03'),
-      { ...order('3', 900), endId: null },
-    ];
+  it('have their cash and their period, and an end with an id', () => {
+    const held = [order('1', 2_000, '2026-12-12'), order('2', 5_000, '2026-12-03')];
 
-    const covered = coveredAmong(held, () => true);
-
-    expect(covered.map(({ id }) => id)).toEqual(['1', '2']);
-    expect(coveredAmong(held, ({ id }) => id !== '1').map(({ id }) => id)).toEqual(['2']);
-    expect(cashOf(covered)).toBe(7_000);
-    expect(periodOf(covered)).toEqual({
+    expect(held.map(covered)).toEqual(held);
+    expect(() => covered({ ...order('3', 900), endId: null })).toThrow(HeldOrderWithoutEndError);
+    expect(cashOf(held)).toBe(7_000);
+    expect(periodOf(held)).toEqual({
       startDate: new Date('2026-12-03T10:00:00Z'),
       endDate: new Date('2026-12-12T10:00:00Z'),
     });

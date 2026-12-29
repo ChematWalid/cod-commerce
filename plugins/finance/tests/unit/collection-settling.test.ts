@@ -1,5 +1,6 @@
-import { FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayOf, daysAfter, dayStartIn, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { HeldCashService } from '../../application/collections/held-cash.service';
 import { DECEMBER, desk } from '../fakes/collection-desk';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
@@ -42,6 +43,84 @@ describe('the opening balance of a carrier', () => {
 
     expect(collected(id)).toMatchObject({ coveredAmount: 0, charges: 200, receivedAmount: -200, orderCount: 0 });
     expect(state().open).toBe(0);
+  });
+
+  const NOVEMBER = new Date('2026-11-10T10:00:00Z');
+  const ON_5_DECEMBER = new Date('2026-12-05T10:00:00Z');
+  const ON_12_DECEMBER = new Date('2026-12-12T10:00:00Z');
+  const settledBy = async (work: (world: ReturnType<typeof desk>) => Promise<unknown>) => {
+    const world = desk();
+    const { deliver, open, collected, ports, carrierAccountId } = world;
+    deliver(2_000, OLD);
+    await work(world);
+    const shown = await new HeldCashService(ports).orders(CALLER.scope, carrierAccountId, {
+      ...{ endedBefore: DECEMBER, limit: 20 },
+    });
+    const { id } = await open();
+    return [Number(shown.charges), collected(id)?.charges];
+  };
+
+  it('settles nothing of a later fee when the earlier one was already settled', async () => {
+    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
+      const fee = { carrierAccountId, kind: 'return-fee' } as const;
+      await charges.append(CALLER.scope, { ...fee, amount: 500, occurredAt: NOVEMBER });
+      const paid = { carrierAccountId, kind: 'settled-by-collection', amount: -500 } as const;
+      await charges.append(CALLER.scope, { ...paid, occurredAt: ON_5_DECEMBER });
+      await charges.append(CALLER.scope, { ...fee, amount: 300, occurredAt: ON_12_DECEMBER });
+    });
+
+    expect(settled).toEqual([0, 0]);
+  });
+
+  it('settles an earlier fee whose payment was undone after the day', async () => {
+    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
+      const fee = { carrierAccountId, kind: 'return-fee', amount: 500, occurredAt: NOVEMBER } as const;
+      await charges.append(CALLER.scope, fee);
+      const paid = { carrierAccountId, kind: 'paid-in-cash', amount: -500, occurredAt: NOVEMBER } as const;
+      const aboutEntryId = await charges.append(CALLER.scope, paid);
+      const undone = { carrierAccountId, kind: 'undo', amount: 500, occurredAt: ON_5_DECEMBER } as const;
+      await charges.append(CALLER.scope, { ...undone, aboutEntryId });
+    });
+
+    expect(settled).toEqual([500, 500]);
+  });
+
+  it('dates the undo of a charge like that charge', async () => {
+    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
+      const owed = { carrierAccountId, kind: 'payout-owed-back', occurredAt: ON_5_DECEMBER } as const;
+      await charges.append(CALLER.scope, {
+        ...{ carrierAccountId, kind: 'return-fee', amount: 500, occurredAt: NOVEMBER },
+      });
+      const aboutEntryId = await charges.append(CALLER.scope, { ...owed, amount: 200 });
+      const undone = { carrierAccountId, kind: 'undo', amount: -200, occurredAt: NOVEMBER } as const;
+      await charges.append(CALLER.scope, { ...undone, aboutEntryId });
+    });
+
+    expect(settled).toEqual([500, 500]);
+  });
+
+  it('is refused for a day after today, and taken for today', async () => {
+    const { deliver, open } = desk();
+    deliver(2_000, OLD);
+    const today = dayOf(new Date(), BUSINESS_TIME_ZONE);
+
+    await expect(open(dayStartIn(daysAfter(today, 1), BUSINESS_TIME_ZONE))).rejects.toMatchObject({
+      code: C.INVALID_INPUT,
+    });
+    await expect(open(dayStartIn(today, BUSINESS_TIME_ZONE))).resolves.toMatchObject({ isNew: true });
+  });
+
+  it('is refused by name for an order whose end is not known, which stays held once left out', async () => {
+    const { deliver, open, stateOf, collected, state } = desk();
+    const [unknown, known] = [deliver(1_000, { ...OLD, endId: null, isEndKnown: false }), deliver(2_000, OLD)];
+
+    await expect(open()).rejects.toMatchObject({
+      ...{ code: C.PARCEL_END_UNKNOWN, details: { orders: [{ id: unknown, orderNumber: `N${unknown}` }] } },
+    });
+    const { id } = await open(DECEMBER, { leaveOutOrderIds: [unknown, '1'] });
+
+    expect([stateOf(unknown), stateOf(known), state().held]).toEqual([null, 'paid', 1]);
+    expect(collected(id)).toMatchObject({ coveredAmount: 2_000, orderCount: 1 });
   });
 
   it('asks how a parcel ended only for the orders from before the day', async () => {

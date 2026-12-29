@@ -26,10 +26,10 @@ export class RecordCollectionService {
   }
 
   private async saved(caller: FinanceCaller, payout: Payout): Promise<string> {
-    const { carrierAccountId, walletId, heldKey, amount, differences = [], note } = payout;
-    const leftOut = new Set(payout.leaveOutOrderIds);
-    const read = { carrierAccountId, heldKey, isIncluded: ({ id }: { id: string }) => !leftOut.has(id) };
-    const { orders, open } = await lockHeldAsRead(this.ports, caller.scope, read);
+    const { carrierAccountId, walletId, amount, differences = [], note } = payout;
+    const { orders, open } = await lockHeldAsRead(this.ports, caller.scope, {
+      ...{ carrierAccountId, heldKey: payout.heldKey, leaveOutOrderIds: payout.leaveOutOrderIds },
+    });
     const coveredAmount = cashOf(orders);
     const charges = chargesTaken({ open, covered: coveredAmount, asked: payout.charges });
     const expectedAmount = coveredAmount - charges;

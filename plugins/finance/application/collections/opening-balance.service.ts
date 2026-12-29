@@ -1,6 +1,7 @@
+import { BUSINESS_TIME_ZONE, dayOf, dayStartIn } from '@cod/shared';
 import { cashOf } from '../../domain/collections/coverage';
 import { chargesBefore } from '../../domain/collections/settled-charges';
-import { OpeningBalanceRecordedError } from '../../domain/errors';
+import { FinanceInputInvalidError, OpeningBalanceRecordedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { once, type Operation, type OperationRequest } from '../once';
 import { type CollectionPorts, lockHeldAsRead } from './collection-ports';
@@ -10,8 +11,11 @@ export interface OpeningBalance {
   readonly carrierAccountId: string;
   readonly heldKey: string;
   readonly endedBefore: Date;
+  readonly leaveOutOrderIds?: readonly string[];
   readonly note: string;
 }
+
+const startOfToday = (): Date => dayStartIn(dayOf(new Date(), BUSINESS_TIME_ZONE), BUSINESS_TIME_ZONE);
 
 export class OpeningBalanceService {
   constructor(private readonly ports: CollectionPorts) {}
@@ -21,14 +25,12 @@ export class OpeningBalanceService {
     return signals.traced('openingBalance', () => once(keys, caller.scope, request, () => this.saved(caller, opening)));
   }
 
-  private async saved(
-    caller: FinanceCaller,
-    { carrierAccountId, heldKey, endedBefore, note }: OpeningBalance,
-  ): Promise<string> {
+  private async saved(caller: FinanceCaller, opening: OpeningBalance): Promise<string> {
     const { scope } = caller;
+    const { carrierAccountId, endedBefore, note } = opening;
     const { collections, charges: entries } = this.ports;
-    const isIncluded = ({ endedAt }: { endedAt: Date }) => endedAt < endedBefore;
-    const { orders, open } = await lockHeldAsRead(this.ports, scope, { carrierAccountId, heldKey, isIncluded });
+    if (endedBefore > startOfToday()) throw new FinanceInputInvalidError();
+    const { orders, open } = await lockHeldAsRead(this.ports, scope, opening);
     if (await collections.hasOpeningBalance(scope, carrierAccountId)) throw new OpeningBalanceRecordedError();
     const madeBefore = Number(await entries.openBefore(scope, carrierAccountId, endedBefore));
     const [coveredAmount, charges] = [cashOf(orders), chargesBefore(madeBefore, open)];

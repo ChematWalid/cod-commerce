@@ -33,16 +33,6 @@ describe('what a carrier holds', () => {
     expect((await cashOf(returned))?.balance).toBe('300');
   });
 
-  it('is not held while the parcel is lost, and is once it is not lost and delivered', async () => {
-    const carrier = await newCarrier();
-    const id = await order(a(), carrier, 2_000, `status = 'Returned', "lostAt" = now()`);
-    const whileLost = await cashOf(carrier);
-    await kit.sql(`UPDATE cod_order SET "lostAt" = NULL, ${DELIVERED} WHERE id = $1`, [id]);
-
-    expect(whileLost).toBeUndefined();
-    expect(await collected(carrier)).toMatchObject({ coveredAmount: 2_000, orderCount: 1 });
-  });
-
   it('shows a delivery the carrier contradicts apart, and suggests leaving it out unless a part was accepted', async () => {
     const { businessId, stores } = a();
     const carrier = await newCarrier();
@@ -69,17 +59,9 @@ describe('what a carrier holds', () => {
     ]);
     expect(amount).toBe('4500');
     expect(await cashOf(carrier)).toMatchObject({ held: '4500', disputed: { amount: '2000', orderCount: 1 } });
-  });
-
-  it('tells an order without an ended parcel apart, which no payout covers', async () => {
-    const carrier = await newCarrier();
-    const id = await order(a(), carrier, 1_000, DELIVERED.replace('"endId" = 1', '"endId" = NULL'));
-    await order(a(), carrier, 2_000);
-    const uncollectable = { amount: '1000', orderCount: 1 };
-
-    expect(await cashOf(carrier)).toMatchObject({ held: '3000', uncollectable, balance: '2000' });
-    expect(await ordersOf(carrier)).toMatchObject({ uncollectable, rows: [{ id, isCollectable: false }, {}] });
-    expect(await collected(carrier)).toMatchObject({ coveredAmount: 2_000, difference: 0 });
+    const leaveOutOrderIds = rows.filter(({ suggestLeaveOut }) => suggestLeaveOut).map(({ id }) => id);
+    expect(await collected(carrier, { leaveOutOrderIds })).toMatchObject({ coveredAmount: 2_500, orderCount: 1 });
+    expect(await Promise.all([disputed, partly].map(kit.payoutStateOf))).toEqual([null, 'paid']);
   });
 
   it('comes page by page with the sum of all', async () => {

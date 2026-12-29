@@ -1,3 +1,5 @@
+import { HeldOrderWithoutEndError } from '../errors';
+
 export interface HeldOrder {
   readonly id: string;
   readonly storeId: string;
@@ -9,12 +11,10 @@ export interface HeldOrder {
 
 export type CoveredOrder = HeldOrder & { readonly endId: string };
 
-const hasKnownEnd = (order: HeldOrder): order is CoveredOrder => order.endId !== null;
-
-export const coveredAmong = (
-  held: readonly HeldOrder[],
-  isIncluded: (order: HeldOrder) => boolean,
-): readonly CoveredOrder[] => held.filter(hasKnownEnd).filter(isIncluded);
+export const covered = ({ endId, ...order }: HeldOrder): CoveredOrder => {
+  if (endId === null) throw new HeldOrderWithoutEndError(order.id);
+  return { ...order, endId };
+};
 
 export const cashOf = (orders: readonly Pick<HeldOrder, 'amount'>[]): number =>
   orders.reduce((sum, { amount }) => sum + amount, 0);

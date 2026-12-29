@@ -1,4 +1,11 @@
-import { type CollectionsView, type CollectionView, FINANCE_ERROR_CODES as C } from '@cod/shared';
+import {
+  BUSINESS_TIME_ZONE,
+  type CollectionsView,
+  type CollectionView,
+  dayOf,
+  daysAfter,
+  FINANCE_ERROR_CODES as C,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { collectionsKit, refusalOf } from './collections-kit';
 import { DELIVERED, RETURNED } from './held-orders-kit';
@@ -6,6 +13,7 @@ import { DELIVERED, RETURNED } from './held-orders-kit';
 const kit = collectionsKit(954);
 const {
   a,
+  b,
   cashOf,
   chargesOf,
   collected,
@@ -117,6 +125,67 @@ describe('the opening balance of a carrier', () => {
     ]);
     await undoCollection((opened.body as CollectionView).id);
     expect((await kit.openBalance({ ...body, heldKey: await keyOf(carrier) })).status).toBe(201);
+  });
+});
+
+describe('what an opening balance settles', () => {
+  const DAY = { deliveredBefore: '2026-12-01' };
+  const opened = async (carrier: string, change: object = {}) => {
+    const { heldKey, charges } = await ordersOf(carrier, DAY);
+    const body = { deliveryAgentId: carrier, ...DAY, heldKey, note: 'before we began', ...change };
+    return { shown: Number(charges), answer: await kit.openBalance(body) };
+  };
+  const chargesSettled = async (carrier: string) => {
+    const { shown, answer } = await opened(carrier);
+    expect(answer.status, answer.text).toBe(201);
+    return [shown, (answer.body as CollectionView).charges];
+  };
+  const OLD = DELIVERED.replace('2026-12-10', '2026-11-20');
+
+  it('leaves a later fee alone when the earlier one was already settled by a payout', async () => {
+    const carrier = await newCarrier();
+    await fee(a(), carrier, 500, '2026-11-10T10:00:00Z');
+    await order(a(), carrier, 500);
+    await collected(carrier);
+    await order(a(), carrier, 2_000, OLD);
+    await fee(a(), carrier, 300, '2026-12-12T10:00:00Z');
+
+    expect(await chargesSettled(carrier)).toEqual([0, 0]);
+  });
+
+  it('takes an earlier fee whose payment in cash was undone since', async () => {
+    const carrier = await newCarrier();
+    await fee(a(), carrier, 500, '2026-11-10T10:00:00Z');
+    const paid = await kit.payCharges(carrier, { walletId: await made(), amount: 500 });
+    expect(paid.status, paid.text).toBe(201);
+    const [payment] = (await chargesOf(carrier)).rows;
+    expect((await kit.undoPayment(carrier, payment?.id ?? '', { note: 'not paid' })).status).toBe(201);
+
+    expect(await chargesSettled(carrier)).toEqual([500, 500]);
+  });
+
+  it('leaves out by name, keeps held what was left out, and ignores an order of another business', async () => {
+    const carrier = await newCarrier();
+    const unknown = await order(a(), carrier, 1_000, OLD.replace('"endId" = 1', '"endId" = NULL'));
+    const known = await order(a(), carrier, 2_000, OLD);
+    const theirs = await order(b(), await kit.makeCarrier(b().businessId), 700, OLD);
+
+    const refused = (await opened(carrier)).answer;
+    const { answer } = await opened(carrier, { leaveOutOrderIds: [unknown, theirs] });
+
+    expect(refusalOf(refused)).toEqual([409, C.PARCEL_END_UNKNOWN]);
+    expect(refused.body).toMatchObject({ orders: [{ id: unknown }] });
+    expect(answer.body).toMatchObject({ coveredAmount: 2_000, orderCount: 1 });
+    expect(await Promise.all([unknown, known, theirs].map(payoutStateOf))).toEqual([null, 'paid', null]);
+    expect((await ordersOf(carrier)).rows.map(({ id }) => id)).toEqual([unknown]);
+  });
+
+  it('is refused for a day after today', async () => {
+    const carrier = await newCarrier();
+    await order(a(), carrier, 2_000);
+    const tomorrow = daysAfter(dayOf(new Date(), BUSINESS_TIME_ZONE), 1);
+
+    expect(refusalOf((await opened(carrier, { deliveredBefore: tomorrow })).answer)).toEqual([422, C.INVALID_INPUT]);
   });
 });
 

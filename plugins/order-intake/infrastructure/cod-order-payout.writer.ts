@@ -5,7 +5,7 @@ import { Any } from 'typeorm';
 import type { HeldOrder } from '../domain/held-cash';
 import { CodOrderEntity } from './cod-order.entity';
 import { requireTransaction } from './cod-order-locks';
-import { heldQuery, selectHeldOrders } from './held-orders.sql';
+import { lockedHeldOrders } from './held-orders.sql';
 
 /** The one writer of `cod_order.payoutState`, in the caller's transaction (D6312). */
 @Injectable()
@@ -18,11 +18,7 @@ export class CodOrderPayoutWriter {
 
   async lockAllHeldByIdAscending(tx: TenantScope, carrierAccountId: string): Promise<readonly HeldOrder[]> {
     requireTransaction(this.orders, tx);
-    return selectHeldOrders(
-      heldQuery(tx, this.orders)
-        .andWhere('held."carrierAccountId" = :carrierAccountId', { carrierAccountId })
-        .setLock('pessimistic_write'),
-    );
+    return lockedHeldOrders(tx, this.orders, carrierAccountId).getRawMany<HeldOrder>();
   }
 
   async mark(tx: TenantScope, codOrderIds: readonly string[], state: PayoutState | null): Promise<void> {

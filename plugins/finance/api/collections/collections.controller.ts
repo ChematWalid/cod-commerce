@@ -93,9 +93,11 @@ export class CollectionsController {
   async open(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
     await this.gate.require(ctx, K.correctCarrierBalance, K.viewCarrierCash);
     const { input, request } = keyedRequestOf(openingBalanceBodySchema, 'opening-balance', body);
-    const { deliveryAgentId: carrierAccountId, deliveredBefore, heldKey, note } = input;
-    const opening = { carrierAccountId, heldKey, note, endedBefore: startOf(deliveredBefore) };
-    const { id } = await this.desk.run(ctx, (caller) => this.openings.record(caller, opening, request));
+    const { deliveryAgentId: carrierAccountId, deliveredBefore, ...opening } = input;
+    const endedBefore = startOf(deliveredBefore);
+    const { id } = await this.desk.run(ctx, (caller) =>
+      this.openings.record(caller, { carrierAccountId, endedBefore, ...opening }, request),
+    );
     return this.viewOf(ctx, id);
   }
 

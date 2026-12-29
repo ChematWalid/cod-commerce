@@ -1,10 +1,14 @@
 import { ParcelRepository } from '@cod/plugin-carriers';
-import { CodOrderCashReader, CodOrderLocks, CodOrderPayoutWriter, heldFingerprintOf } from '@cod/plugin-order-intake';
+import {
+  CodOrderCashReader,
+  CodOrderLocks,
+  CodOrderPayoutWriter,
+  type HeldTotalsWindow,
+} from '@cod/plugin-order-intake';
 import type { PayoutState, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type {
   CarrierHeld,
-  DisputedOrder,
   HeldCash,
   HeldPage,
   HeldTotals,
@@ -22,40 +26,27 @@ export class HeldCashAdapter implements HeldCash {
     private readonly parcels: ParcelRepository,
   ) {}
 
-  heldByCarrier(scope: TenantScope): Promise<readonly CarrierHeld[]> {
-    return this.reader.heldByCarrier(scope);
+  async heldByCarrier(scope: TenantScope): Promise<readonly CarrierHeld[]> {
+    return this.reader.heldByCarrier(scope, await this.parcels.disputedOrders(scope));
   }
 
   heldBy(scope: TenantScope, carrierAccountId: string, endedBefore?: Date): Promise<HeldTotals> {
-    return this.reader.heldBy(scope, carrierAccountId, endedBefore);
+    return this.totalsOf(scope, carrierAccountId, { endedBefore });
   }
 
-  heldOrders(scope: TenantScope, carrierAccountId: string, window: HeldWindow): Promise<HeldPage> {
-    return this.reader.heldOrders(scope, carrierAccountId, window);
-  }
-
-  async disputed(scope: TenantScope, carrierAccountId?: string): Promise<readonly DisputedOrder[]> {
-    return this.reader.disputedAmong(scope, await this.parcels.disputedOrders(scope, carrierAccountId));
+  async heldOrders(scope: TenantScope, carrierAccountId: string, window: HeldWindow): Promise<HeldPage> {
+    const disputedIds = await this.parcels.disputedOrders(scope, carrierAccountId);
+    return this.reader.heldOrders(scope, carrierAccountId, { ...window, disputedIds });
   }
 
   heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly OrderWithoutEnd[]> {
     return this.reader.heldWithoutEnd(scope, carrierAccountId);
   }
 
-  async uncollectable(scope: TenantScope, carrierAccountId?: string): Promise<readonly OrderWithoutEnd[]> {
-    const orders = await this.reader.heldWithoutEnd(scope, carrierAccountId);
-    const ended = new Set(
-      await this.parcels.endedOrders(
-        scope,
-        orders.map(({ id }) => id),
-      ),
-    );
-    return orders.filter(({ id }) => !ended.has(id));
-  }
-
   async lockAllHeld(tx: TenantScope, carrierAccountId: string): Promise<LockedHeld> {
     const orders = await this.writer.lockAllHeldByIdAscending(tx, carrierAccountId);
-    return { orders, fingerprint: heldFingerprintOf(orders) };
+    const amongIds = orders.map(({ id }) => id);
+    return { orders, totals: await this.totalsOf(tx, carrierAccountId, { amongIds }) };
   }
 
   lockOrders(tx: TenantScope, codOrderIds: readonly string[]): Promise<void> {
@@ -64,5 +55,14 @@ export class HeldCashAdapter implements HeldCash {
 
   mark(tx: TenantScope, codOrderIds: readonly string[], state: PayoutState | null): Promise<void> {
     return this.writer.mark(tx, codOrderIds, state);
+  }
+
+  private async totalsOf(
+    scope: TenantScope,
+    carrierAccountId: string,
+    window: Omit<HeldTotalsWindow, 'disputedIds'>,
+  ): Promise<HeldTotals> {
+    const disputedIds = await this.parcels.disputedOrders(scope, carrierAccountId);
+    return this.reader.heldBy(scope, carrierAccountId, { ...window, disputedIds });
   }
 }

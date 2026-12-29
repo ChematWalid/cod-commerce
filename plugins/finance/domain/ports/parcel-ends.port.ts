@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
-import type { HeldOrder } from '../collections/coverage';
+import type { OrderWithoutEnd } from './held-cash.port';
 
 export interface ParcelEnds {
-  endIdOf(tx: TenantScope, order: Pick<HeldOrder, 'id' | 'orderNumber'>): Promise<string | null>;
+  giveIds(tx: TenantScope, inIdOrder: readonly OrderWithoutEnd[]): Promise<void>;
 }

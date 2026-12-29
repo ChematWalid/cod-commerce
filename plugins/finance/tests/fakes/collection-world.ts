@@ -1,6 +1,7 @@
 import type { CollectionPorts } from '../../application/collections/collection-ports';
 import type { Collection, NewCollection } from '../../domain/collections/collection';
 import { cashOf, heldKeyOf, type HeldOrder, periodOf } from '../../domain/collections/coverage';
+import { ParcelEndUnknownError } from '../../domain/errors';
 import type { CollectionOutcome } from '../../domain/ports/collection-events.port';
 import { chargeWorld } from './charge-world';
 
@@ -8,13 +9,14 @@ export interface FakeHeld extends HeldOrder {
   readonly carrierAccountId: string;
   readonly payoutState: string | null;
   readonly isDisputed: boolean;
-  readonly hasEndedParcel: boolean;
+  readonly isEndKnown: boolean;
 }
 
-const fingerprintOf = (orders: readonly HeldOrder[]): string =>
-  orders.map(({ id, amount }) => `${id}:${String(amount)}`).join() || 'none';
+const fingerprintOf = (orders: readonly FakeHeld[]): string =>
+  orders.map(({ id, amount, endedAt, isDisputed }) => [id, amount, endedAt.getTime(), isDisputed].join(':')).join() ||
+  'none';
 
-const totalsOf = (orders: readonly HeldOrder[], all = orders) => ({
+const totalsOf = (orders: readonly FakeHeld[], all = orders) => ({
   ...{ amount: cashOf(orders), orderCount: orders.length, fingerprint: fingerprintOf(all) },
 });
 
@@ -38,7 +40,7 @@ export function collectionWorld() {
       ...plain,
       payoutState: null,
       isDisputed: false,
-      hasEndedParcel: true,
+      isEndKnown: true,
       ...change,
     });
     return id;
@@ -61,6 +63,7 @@ export function collectionWorld() {
           .map((id) => ({
             ...{ carrierAccountId: id, ...totalsOf(heldOf(id)) },
             oldestAt: periodOf(heldOf(id)).startDate ?? new Date(0),
+            disputed: totalsOf(heldOf(id).filter(({ isDisputed }) => isDisputed)),
           })),
       ),
     heldBy: (_scope, id, before) => {
@@ -74,26 +77,10 @@ export function collectionWorld() {
           .slice(0, limit),
         nextAfterId: null,
       }),
-    disputed: (_scope, id) =>
-      Promise.resolve(
-        [...orders.values()].filter(
-          (held) =>
-            held.isDisputed && held.payoutState === null && (id ?? held.carrierAccountId) === held.carrierAccountId,
-        ),
-      ),
     heldWithoutEnd: (_scope, id) => Promise.resolve(heldOf(id).filter(({ endId }) => endId === null)),
-    uncollectable: (_scope, id) =>
-      Promise.resolve(
-        [...orders.values()].filter(
-          (held) =>
-            !held.hasEndedParcel &&
-            held.payoutState === null &&
-            (id ?? held.carrierAccountId) === held.carrierAccountId,
-        ),
-      ),
     lockAllHeld: (_tx, id) => {
       steps.push('orders');
-      return Promise.resolve({ orders: heldOf(id), fingerprint: fingerprintOf(heldOf(id)) });
+      return Promise.resolve({ orders: heldOf(id), totals: totalsOf(heldOf(id)) });
     },
     lockOrders: (_tx, ids) => Promise.resolve(void steps.push(`orders ${ids.join()}`)),
     mark: (_tx, ids, payoutState) => {
@@ -164,18 +151,18 @@ export function collectionWorld() {
       },
     },
     ends: {
-      endIdOf: (_tx, { id }) => {
-        steps.push(`end ${id}`);
-        if (orders.get(id)?.hasEndedParcel === false) return Promise.resolve(null);
-        change(id, { endId: `8${id}` });
-        return Promise.resolve(`8${id}`);
+      giveIds: (_tx, inIdOrder) => {
+        steps.push(...inIdOrder.map(({ id }) => `end ${id}`));
+        const unknown = inIdOrder.filter(({ id }) => orders.get(id)?.isEndKnown === false);
+        if (unknown.length > 0) return Promise.reject(new ParcelEndUnknownError(unknown));
+        for (const { id } of inIdOrder) change(id, { endId: `8${id}` });
+        return Promise.resolve();
       },
     },
     events: { recorded: (_tx, id, collection) => Promise.resolve(void events.push([id, collection])) },
     signals: {
       traced: (_step, work) => work(),
       done: (_tx, outcome) => Promise.resolve(void outcomes.push(outcome)),
-      parcelEndUnknown: () => undefined,
       heldChanged: () => void outcomes.push('held-changed'),
     },
   };

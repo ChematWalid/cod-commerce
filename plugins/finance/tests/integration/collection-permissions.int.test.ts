@@ -1,4 +1,6 @@
 import {
+  type CarrierCashSummaryView,
+  type CollectionsView,
   type CollectionView,
   FINANCE_ERROR_CODES as C,
   FINANCE_ROUTES as R,
@@ -146,9 +148,14 @@ describe('who may use a route of carrier cash', () => {
   it("shows none of another business's cash or payouts", async () => {
     await store().asOwner(a());
 
-    const shown = `${(await cashSummary()).text}${(await payouts()).text}`;
+    const { carriers } = (await cashSummary()).body as CarrierCashSummaryView;
+    const { rows: collections } = (await payouts({ limit: '100' })).body as CollectionsView;
+    const shown = [
+      ...carriers.map(({ carrierAccountId }) => carrierAccountId),
+      ...collections.flatMap(({ id, carrierAccountId, walletId }) => [id, carrierAccountId, walletId]),
+    ];
 
-    expect(shown).toContain(rows.collection);
+    expect(shown).toEqual(expect.arrayContaining([rows.carrier, rows.collection, rows.wallet]));
     for (const theirs of [rowsOfB.carrier, rowsOfB.collection, rowsOfB.wallet]) expect(shown).not.toContain(theirs);
   });
 

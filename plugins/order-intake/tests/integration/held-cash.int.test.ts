@@ -1,12 +1,13 @@
-import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
+import { RequestTenantScope, TenantRepositoryFactory, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { RequestContextService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { heldFingerprintOf } from '../../domain/held-cash';
+import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
 import { CodOrderCashReader } from '../../infrastructure/cod-order-cash.reader';
 import { CodOrderLocks } from '../../infrastructure/cod-order-locks';
 import { CodOrderPayoutWriter } from '../../infrastructure/cod-order-payout.writer';
+import { lockedHeldOrders } from '../../infrastructure/held-orders.sql';
 import { projectionKit } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 
@@ -62,19 +63,38 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 900, `${DELIVERED}, "payoutState" = 'paid'`);
     await seeded(carrier, 900, DELIVERED, fixtures.b);
 
-    const ofCarrier = (await reader().heldByCarrier(await scope())).find(
+    const ofCarrier = (await reader().heldByCarrier(await scope(), [held[2] ?? ''])).find(
       ({ carrierAccountId }) => carrierAccountId === carrier,
     );
+    const { fingerprint } = await reader().heldBy(await scope(), carrier, { disputedIds: held.slice(2) });
 
-    const fingerprint = heldFingerprintOf([3_500, 1_500, 2_000].map((amount, at) => ({ id: held[at] ?? '', amount })));
     expect(ofCarrier).toEqual({
       ...{ carrierAccountId: carrier, amount: 7_000, orderCount: 3, fingerprint },
-      oldestAt: new Date('2026-12-05T10:00:00Z'),
+      ...{ disputed: { amount: 2_000, orderCount: 1 }, oldestAt: new Date('2026-12-05T10:00:00Z') },
     });
-    expect(await reader().heldBy(await scope(), carrier)).toEqual({ amount: 7_000, orderCount: 3, fingerprint });
     const locked = await inTransaction((tx) => writer().lockAllHeldByIdAscending(tx, carrier));
     expect(locked.map(({ id }) => id)).toEqual(held);
-    expect(heldFingerprintOf(locked)).toBe(fingerprint);
+  });
+
+  it('has a fingerprint of the cash, the time and the dispute of each order, and not of the id of its end', async () => {
+    const carrier = newCarrier();
+    const [first, second] = [await seeded(carrier, 1_000, DELIVERED), await seeded(carrier, 2_000, DELIVERED)];
+    const none = { disputedIds: [] };
+    const now = async (window: Parameters<CodOrderCashReader['heldBy']>[2] = none) =>
+      (await reader().heldBy(await scope(), carrier, window)).fingerprint;
+    const change = (columns: string) => kit.sql(`UPDATE cod_order SET ${columns} WHERE id = $1`, [first]);
+    const before = await now();
+
+    expect(await now({ disputedIds: [], amongIds: [first, second] })).toBe(before);
+    await change('"endId" = 2');
+    expect(await now()).toBe(before);
+    const others = [await now({ disputedIds: [first] }), await now({ disputedIds: [], amongIds: [second] })];
+    for (const columns of [`total = 1500`, `total = 1000, "deliveredAt" = '2026-12-10T10:00:00.001Z'`]) {
+      await change(columns);
+      others.push(await now());
+    }
+
+    expect(new Set([before, ...others]).size).toBe(5);
   });
 
   it('counts a part accepted and what a returned parcel brought', async () => {
@@ -82,14 +102,20 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 5_000, `${DELIVERED}, "acceptedTotal" = 2500`);
     await seeded(carrier, 4_000, `status = 'Returned', "returnedAt" = now(), "returnedCash" = 500`);
 
-    expect(await reader().heldBy(await scope(), carrier)).toMatchObject({ amount: 3_000, orderCount: 2 });
+    expect(await reader().heldBy(await scope(), carrier, { disputedIds: [] })).toMatchObject({
+      amount: 3_000,
+      orderCount: 2,
+    });
   });
 
   it('stays the same when delivered goods come back later', async () => {
     const carrier = newCarrier();
     await seeded(carrier, 3_500, `${DELIVERED}, "returnedAt" = now()`);
 
-    expect(await reader().heldBy(await scope(), carrier)).toMatchObject({ amount: 3_500, orderCount: 1 });
+    expect(await reader().heldBy(await scope(), carrier, { disputedIds: [] })).toMatchObject({
+      amount: 3_500,
+      orderCount: 1,
+    });
   });
 
   it('is summed before a day, while the fingerprint stays that of everything held', async () => {
@@ -97,9 +123,11 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 1_000, `"deliveredAt" = '2026-11-20T10:00:00Z'`);
     await seeded(carrier, 4_000, `status = 'Returned', "returnedAt" = '2026-11-21T10:00:00Z', "returnedCash" = 500`);
     await seeded(carrier, 2_000, `"deliveredAt" = '2026-12-02T10:00:00Z'`);
-    const all = await reader().heldBy(await scope(), carrier);
+    const all = await reader().heldBy(await scope(), carrier, { disputedIds: [] });
 
-    const before = await reader().heldBy(await scope(), carrier, new Date('2026-12-01T00:00:00Z'));
+    const before = await reader().heldBy(await scope(), carrier, {
+      ...{ disputedIds: [], endedBefore: new Date('2026-12-01T00:00:00Z') },
+    });
 
     expect(before).toEqual({ amount: 1_500, orderCount: 2, fingerprint: all.fingerprint });
     expect(all).toMatchObject({ amount: 3_500, orderCount: 3 });
@@ -109,32 +137,43 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     const carrier = newCarrier();
     const ids = [await seeded(carrier, 1_000, DELIVERED), await seeded(carrier, 2_000, DELIVERED)];
 
-    const first = await reader().heldOrders(await scope(), carrier, { limit: 1 });
-    const second = await reader().heldOrders(await scope(), carrier, { limit: 1, afterId: first.nextAfterId ?? '' });
+    const first = await reader().heldOrders(await scope(), carrier, { disputedIds: [], limit: 1 });
+    const second = await reader().heldOrders(await scope(), carrier, {
+      disputedIds: [],
+      limit: 1,
+      afterId: first.nextAfterId ?? '',
+    });
 
     expect(first).toMatchObject({ orders: [{ id: ids[0], amount: 1_000, endId: '1' }], nextAfterId: ids[0] });
     expect(second).toMatchObject({ orders: [{ id: ids[1], storeId: fixtures.a.stores[0].id }], nextAfterId: null });
   });
 
-  it('leaves partly accepted orders and those of another business out of the disputed ones', async () => {
+  it('marks as disputed only orders due whole, of its own business', async () => {
     const carrier = newCarrier();
     const whole = await seeded(carrier, 1_000, DELIVERED);
     const partly = await seeded(carrier, 1_000, `${DELIVERED}, "acceptedTotal" = 500`);
+    const plain = await seeded(carrier, 1_000, DELIVERED);
     const theirs = await seeded(carrier, 1_000, DELIVERED, fixtures.b);
 
-    expect(await reader().disputedAmong(await scope(), [whole, partly, theirs])).toEqual([
-      { id: whole, carrierAccountId: carrier, amount: 1_000 },
+    const { orders } = await reader().heldOrders(await scope(), carrier, {
+      ...{ disputedIds: [whole, partly, theirs], limit: 10 },
+    });
+
+    expect(orders.map(({ id, isDisputed }) => [id, isDisputed])).toEqual([
+      [whole, true],
+      [partly, false],
+      [plain, false],
     ]);
   });
 
   it('names the held orders whose end has no id yet', async () => {
     const carrier = newCarrier();
     await seeded(carrier, 1_000, DELIVERED);
-    const old = await seeded(carrier, 1_000, `${DELIVERED}, "endId" = NULL`);
+    const old = await seeded(carrier, 1_000, DELIVERED.replace(`"endId" = 1`, `"endId" = NULL`));
 
-    const named = { id: old, carrierAccountId: carrier, amount: 1_000, endedAt: new Date('2026-12-10T10:00:00Z') };
-    expect(await reader().heldWithoutEnd(await scope(), carrier)).toMatchObject([named]);
-    expect(await reader().heldWithoutEnd(await scope())).toMatchObject([named]);
+    expect(await reader().heldWithoutEnd(await scope(), carrier)).toMatchObject([
+      { id: old, endedAt: new Date('2026-12-10T10:00:00Z') },
+    ]);
   });
 
   it('is on the road while a dispatched order has not ended, at what its courier collects', async () => {
@@ -146,6 +185,7 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 9_000, `status = 'Confirmed'`);
     for (const end of ['deliveredAt', 'returnedAt', 'lostAt'])
       await seeded(carrier, 9_000, `${SENT}, "${end}" = now()`);
+    await seeded(carrier, 9_000, `${SENT}, status = 'Returned'`.replace(`status = 'Shipped', `, ''));
     await seeded(carrier, 9_000, SENT, fixtures.b);
 
     const after = await reader().onTheRoad(await scope());
@@ -156,7 +196,7 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
   it('ends for the marked orders and comes back when the mark is taken off', async () => {
     const carrier = newCarrier();
     const ids = [await seeded(carrier, 1_000, DELIVERED), await seeded(carrier, 2_000, DELIVERED)];
-    const heldNow = async () => (await reader().heldBy(await scope(), carrier)).amount;
+    const heldNow = async () => (await reader().heldBy(await scope(), carrier, { disputedIds: [] })).amount;
 
     await inTransaction((tx) => writer().mark(tx, ids, 'withdrawn'));
     const covered = await heldNow();
@@ -203,12 +243,11 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await kit.sql('ANALYZE cod_order');
 
     const locked = await inTransaction((tx) => writer().lockAllHeldByIdAscending(tx, carrier));
-    const plan = await kit.sql<{ 'QUERY PLAN': string }>(
-      `EXPLAIN SELECT id FROM cod_order held WHERE "businessId" = $1 AND "carrierAccountId" = $2
-         AND "payoutState" IS NULL AND ("deliveredAt" IS NOT NULL OR "returnedCash" IS NOT NULL)
-         ORDER BY id FOR UPDATE`,
-      [fixtures.a.businessId, carrier],
-    );
+    const plan = await inTransaction((tx) => {
+      const orders = server.app.get(TenantRepositoryFactory).for(CodOrderEntity);
+      const [statement, parameters] = lockedHeldOrders(tx, orders, carrier).getQueryAndParameters();
+      return kit.sql<{ 'QUERY PLAN': string }>(`EXPLAIN ${statement}`, parameters);
+    });
 
     expect(locked).toHaveLength(MANY + 1);
     expect(plan.map((line) => line['QUERY PLAN']).join('\n')).toContain('cod_order_held_cash');

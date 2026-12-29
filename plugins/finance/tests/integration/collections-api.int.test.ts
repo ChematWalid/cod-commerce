@@ -57,7 +57,11 @@ describe('recording what a carrier paid', () => {
     ]);
     expect((await chargesOf(carrier)).open).toBe('0');
     expect(await toldOf(collection.id)).toEqual([
-      expect.objectContaining({ collectionId: collection.id, receivedAmount: 6_800, charges: 200, orderCount: 3 }),
+      {
+        ...{ collectionId: collection.id, carrierAccountId: carrier, walletId, coveredAmount: 7_000, charges: 200 },
+        ...{ expectedAmount: 6_800, receivedAmount: 6_800, difference: 0, differenceCategory: null, orderCount: 3 },
+        ...{ isOpeningBalance: false, recordedAt: collection.createdAt },
+      },
     ]);
     expect(await cashOf(carrier)).toMatchObject({
       ...{ held: '0', balance: '0', paidToday: '6800' },
@@ -138,6 +142,45 @@ describe('recording what a carrier paid', () => {
     expect(await kit.writtenIn(a())).toEqual(written);
   });
 
+  it('names every order whose end is not known, writes nothing, and takes the rest once they are left out', async () => {
+    const carrier = await newCarrier();
+    const WITHOUT_END = DELIVERED.replace('"endId" = 1', '"endId" = NULL');
+    const unknown = [await order(a(), carrier, 1_000, WITHOUT_END), await order(a(), carrier, 900, WITHOUT_END)];
+    await order(a(), carrier, 2_000);
+    const payout = { deliveryAgentId: carrier, walletId: null, heldKey: await keyOf(carrier) };
+    const written = await kit.writtenIn(a());
+
+    const refused = await collect(payout);
+
+    expect(refusalOf(refused)).toEqual([409, C.PARCEL_END_UNKNOWN]);
+    expect((refused.body as { orders: { id: string }[] }).orders.map(({ id }) => id)).toEqual(unknown);
+    expect(await kit.writtenIn(a())).toEqual(written);
+    expect(await collected(carrier, { leaveOutOrderIds: unknown })).toMatchObject({ coveredAmount: 2_000 });
+  });
+
+  it.each([
+    ['ended at another time', `"deliveredAt" = '2026-11-20T10:00:00Z'`],
+    ['was corrected', `"deliveredAt" = NULL, status = 'Shipped'`],
+  ])('is refused when an order %s since it was read', async (_case, change) => {
+    const carrier = await newCarrier();
+    const id = await order(a(), carrier, 2_000);
+    const heldKey = await keyOf(carrier);
+    await kit.sql(`UPDATE cod_order SET ${change} WHERE id = $1`, [id]);
+
+    expect(refusalOf(await collect({ deliveryAgentId: carrier, walletId: null, heldKey }))).toEqual([
+      ...[409, C.HELD_CHANGED],
+    ]);
+  });
+
+  it('still saves when only the id of an end was filled in since', async () => {
+    const carrier = await newCarrier();
+    const id = await order(a(), carrier, 2_000, DELIVERED.replace('"endId" = 1', '"endId" = NULL'));
+    const heldKey = await keyOf(carrier);
+    await kit.sql('UPDATE cod_order SET "endId" = 1 WHERE id = $1', [id]);
+
+    expect(await collected(carrier, { heldKey })).toMatchObject({ coveredAmount: 2_000 });
+  });
+
   it('refuses what does not add up, a wallet in dollars and unknown rows, and writes nothing', async () => {
     const carrier = await newCarrier();
     await order(a(), carrier, 2_000);
@@ -199,7 +242,7 @@ describe('a carrier that holds thousands of orders', () => {
     const id = await order(a(), carrier, 1_000);
     const names = await kit.sql<{ name: string }>(
       `SELECT quote_ident(column_name) AS name FROM information_schema.columns
-         WHERE table_name = 'cod_order' AND column_name NOT IN ('id', 'orderId')`,
+         WHERE table_name = 'cod_order' AND column_name NOT IN ('id', 'orderId', 'orderNumber', 'quoteHash')`,
     );
     const columns = names.map(({ name }) => name).join(', ');
     await kit.sql(
@@ -208,7 +251,10 @@ describe('a carrier that holds thousands of orders', () => {
       [id],
     );
 
-    const collection = await collected(carrier);
+    const heldKey = await keyOf(carrier);
+    const start = performance.now();
+    const collection = await collected(carrier, { heldKey });
+    process.stdout.write(`5000 held orders collected in ${String(Math.round(performance.now() - start))} ms\n`);
 
     expect(collection).toMatchObject({ orderCount: 5_000, receivedAmount: 5_000_000 });
     expect(await coverageOf(collection.id)).toHaveLength(5_000);
