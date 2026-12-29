@@ -44,6 +44,10 @@ export class ReturnRepository implements ReturnsStore {
     return this.withItems(scope, await this.records.find(scope, { where: { codOrderId }, order: { id: 'ASC' } }));
   }
 
+  async ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<readonly ReturnRecord[]> {
+    return this.withItems(scope, await this.records.find(scope, { where: { exchangeOrderId }, order: { id: 'ASC' } }));
+  }
+
   async insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord> {
     const { items: expected, ...record } = draft;
     const items = expected.map((units) => ({ ...units, refusedQuantity: 0 }));

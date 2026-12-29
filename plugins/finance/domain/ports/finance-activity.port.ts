@@ -15,8 +15,11 @@ export type FinanceChange =
   | 'collection-recorded'
   | 'collection-undone'
   | 'opening-balance-recorded'
+  | 'refund-paid'
+  | 'refund-payment-corrected'
+  | 'refund-amount-changed'
   | 'return-fee-changed';
 
 export interface FinanceActivityLog {
-  record(caller: FinanceCaller, change: FinanceChange, changedId: string): Promise<void>;
+  record(caller: FinanceCaller, change: FinanceChange, changedId: string, storeId?: string): Promise<void>;
 }

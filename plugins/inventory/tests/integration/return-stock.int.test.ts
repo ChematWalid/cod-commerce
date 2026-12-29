@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { ReturnedStockRegistration } from '../../infrastructure/return-stock.providers';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 import { stockApiKit } from './stock-api-kit';
@@ -209,6 +210,30 @@ describe('returned goods that are not counted', { timeout: TEST_TIMEOUT_MS }, ()
       { reason: 'return_damaged', quantity: 1, unitCost: null },
     ]);
     await kit.expectBooksToAgree(variantId);
+  });
+});
+
+describe('missing units that turn up', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('are told until their return is reversed, never those written off, and only to their business', async () => {
+    const { variantId } = await kit.counted('Found later');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 3);
+    await kit.hear(parcelId, 'delivered');
+    const returnId = await kit.cameBack(order, 3, { arrived: 1 });
+    const goodsAwaited = { returnId, storeId: order.storeId, lines: [{ variantId, missingQty: 2 }] };
+    const foundBy = async (business = kit.a()) =>
+      (
+        await suite.app.get(ReturnedStockRegistration).foundOf(await dispatching.api().scopeOf(business), goodsAwaited)
+      ).get(variantId) ?? 0;
+    const settle = (change: string) => kit.sql(`UPDATE goods_back SET ${change} WHERE "returnId" = $1`, [returnId]);
+
+    const atFirst = await foundBy();
+    await settle('"missingQty" = 1, "writtenOffQty" = 1');
+    const writtenOff = await foundBy();
+    await settle('"missingQty" = 0, "restockedQty" = 2');
+    const found = [await foundBy(), await foundBy(kit.b())];
+    await kit.undoReturn(order, returnId);
+
+    expect([atFirst, writtenOff, found, await foundBy()]).toEqual([0, 0, [1, 0], 0]);
   });
 });
 

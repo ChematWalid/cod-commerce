@@ -48,6 +48,7 @@ const acceptanceServiceOf = (...deps: AcceptanceDeps): AcceptanceService<Request
 type ArrivedFirstDeps = [
   ReturnedOrdersAdapter,
   ReturnRepository,
+  RegisteredReturnedStock,
   OrderAcceptanceOutbox,
   ReturnsSignals,
   SnowflakeIdGeneratorPort,
@@ -99,12 +100,19 @@ export const ACCEPTANCE_PROVIDERS: Provider[] = [
   },
   {
     provide: ArrivedFirstService,
-    useFactory: (...[orders, returns, events, signals, ids]: ArrivedFirstDeps) => {
+    useFactory: (...[orders, returns, stock, events, signals, ids]: ArrivedFirstDeps) => {
       const nextId = (): string => ids.next();
       return new ArrivedFirstService<RequestContext>({
-        ...{ orders, returns, journal: orders, events, signals, nextId, now },
+        ...{ orders, returns, stock, journal: orders, events, signals, nextId, now },
       });
     },
-    inject: [ReturnedOrdersAdapter, ReturnRepository, OrderAcceptanceOutbox, ReturnsSignals, SNOWFLAKE_ID_GENERATOR],
+    inject: [
+      ReturnedOrdersAdapter,
+      ReturnRepository,
+      RegisteredReturnedStock,
+      OrderAcceptanceOutbox,
+      ReturnsSignals,
+      SNOWFLAKE_ID_GENERATOR,
+    ],
   },
 ];

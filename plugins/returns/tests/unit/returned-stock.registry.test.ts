@@ -7,13 +7,16 @@ import { ReturnsPlugin } from '../../returns.plugin';
 const TX = { businessId: toBusinessId('9') };
 const GOODS = { returnId: '1', codOrderId: '5', storeId: '2', at: new Date(0) };
 const ARRIVED = { ...GOODS, parcelId: null, locationId: null, lines: [] };
+const AWAITED = { returnId: '1', storeId: '2', lines: [{ variantId: '7', missingQty: 1 }] };
 const UNDONE = [{ ...GOODS, endId: '700' }];
 
 function registryWith(work?: () => Promise<void>) {
   const stockFailed = vi.fn();
   const registry = new RegisteredReturnedStock({ stockFailed });
-  if (work !== undefined)
-    registry.register({ processed: work, reversed: work, refusalOf: () => Promise.resolve(null) });
+  if (work !== undefined) {
+    const answers = { refusalOf: () => Promise.resolve(null), foundOf: () => Promise.resolve(new Map()) };
+    registry.register({ processed: work, reversed: work, ...answers });
+  }
   return { registry, stockFailed };
 }
 
@@ -31,6 +34,7 @@ describe('what moves the stock of returns', () => {
       processed: vi.fn(() => Promise.resolve()),
       reversed: vi.fn(() => Promise.resolve()),
       refusalOf: () => Promise.resolve(null),
+      foundOf: () => Promise.resolve(new Map()),
     };
     registry.register(stock);
 
@@ -65,6 +69,22 @@ describe('what moves the stock of returns', () => {
     await expect(registry.reversed(TX, UNDONE)).rejects.toBe(conflict);
 
     expect(stockFailed).not.toHaveBeenCalled();
+  });
+
+  it('says which missing units turned up, and never guesses when nothing is registered', async () => {
+    const { registry } = registryWith();
+    const foundOf = vi.fn(() => Promise.resolve(new Map([['7', 1]])));
+
+    expect(() => registry.foundOf(TX, AWAITED)).toThrow('Nothing is registered');
+    registry.register({
+      processed: () => Promise.resolve(),
+      reversed: () => Promise.resolve(),
+      refusalOf: () => Promise.resolve(null),
+      foundOf,
+    });
+
+    expect(await registry.foundOf(TX, AWAITED)).toEqual(new Map([['7', 1]]));
+    expect(foundOf).toHaveBeenCalledExactlyOnceWith(TX, AWAITED);
   });
 
   it('is open to the plugin that keeps the stock', () => {

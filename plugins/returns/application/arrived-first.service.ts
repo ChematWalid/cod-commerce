@@ -1,15 +1,17 @@
 import { type ArrivedFirstBody, RETURN_ERROR_CODES as C } from '@cod/shared';
-import { canChooseFirst } from '../domain/arrived';
+import { canChooseFirst, withFound } from '../domain/arrived';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type { AcceptanceEvents } from '../domain/ports/acceptance.port';
 import type { ArrivedFirstSignals } from '../domain/ports/return-processing.port';
 import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import type { ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { reachedOrder } from './reached-order';
 
 export interface ArrivedFirstPorts<Ctx> {
   readonly orders: Pick<ReturnedOrders<Ctx>, 'run' | 'find' | 'actorOf'>;
   readonly returns: Pick<ReturnsStore, 'find' | 'linesOf' | 'choose'>;
+  readonly stock: Pick<ReturnedStock, 'foundOf'>;
   readonly journal: Pick<ReturnJournal, 'chosen'>;
   readonly events: AcceptanceEvents;
   readonly signals: ArrivedFirstSignals<Ctx>;
@@ -39,12 +41,15 @@ export class ArrivedFirstService<Ctx> {
 
   private async chooseAs(caller: ReturnCaller, returnId: string, body: ArrivedFirstBody) {
     const { scope } = caller;
-    const { returns } = this.ports;
+    const { returns, stock } = this.ports;
     const { codOrderId } = await this.returnOf(caller, returnId);
     const order = await reachedOrder(this.ports.orders, caller, codOrderId, { lock: true });
     const record = await this.returnOf(caller, returnId);
-    const line = (await returns.linesOf(scope, returnId)).find(({ variantId }) => variantId === body.variantId);
-    if (record.state !== 'processed' || line === undefined || !canChooseFirst(record.items, line)) {
+    const lines = await returns.linesOf(scope, returnId);
+    const line = lines.find(({ variantId }) => variantId === body.variantId);
+    if (record.state !== 'processed' || line === undefined) throw new ReturnRefusalError(C.NOTHING_TO_CHOOSE);
+    const found = await stock.foundOf(scope, { returnId, storeId: order.storeId, lines });
+    if (!canChooseFirst(record.items, withFound(line, found))) {
       throw new ReturnRefusalError(C.NOTHING_TO_CHOOSE);
     }
     const isPaidFirst = body.first === 'paid';

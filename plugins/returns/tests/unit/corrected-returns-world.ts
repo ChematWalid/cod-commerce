@@ -23,6 +23,7 @@ export const ITEM = {
 export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): ReturnedOrder => ({
   id,
   orderId: `v${id}`,
+  createdAt: NOW,
   storeId: '2',
   assigneeId: null,
   status: 'Shipped',
@@ -61,6 +62,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
   const records = given.map((record) => ({ ...record }));
   const locked: string[] = [];
   const told: string[] = [];
+  const standingChanged: string[] = [];
   const tell = (what: string) =>
     vi.fn((_tx: unknown, { id, state }: ReturnRecord) => {
       told.push(`${what} ${id} ${state}`);
@@ -68,6 +70,9 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     });
   const ports = {
     orders: {
+      run: (_ctx: unknown, _permission: unknown, work: (caller: object) => Promise<unknown>) =>
+        work({ scope: TX, storeIds: ['2'] }),
+      actorOf: () => Promise.resolve(STAFF.actorId),
       find: (_tx: unknown, _stores: unknown, id: string, options?: { lock?: boolean }) => {
         if (options?.lock === true) locked.push(id);
         return Promise.resolve(orders.find((order) => order.id === id) ?? null);
@@ -76,7 +81,10 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         Promise.resolve(orders.some((order) => order.id === id && order.exchangeOfOrderId !== null)),
     },
     returns: {
-      ofOrder: (_tx: unknown, id: string) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
+      find: (_tx: unknown, id: string) =>
+        Promise.resolve(structuredClone(records.find((record) => record.id === id) ?? null)),
+      ofOrder: (_tx: unknown, id: string) =>
+        Promise.resolve(structuredClone(records.filter(({ codOrderId }) => codOrderId === id))),
       insert: (_tx: unknown, draft: object) => {
         const placed = {
           ...draft,
@@ -85,7 +93,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
           conflictAt: null,
         } as ReturnRecord;
         records.push(placed);
-        return Promise.resolve(placed);
+        return Promise.resolve(structuredClone(placed));
       },
       change: (_tx: unknown, id: string, from: ReturnState, patch: object) => {
         const found = records.find((record) => record.id === id && record.state === from);
@@ -101,13 +109,17 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     journal: { moved: tell('moved'), asked: tell('asked'), conflicted: tell('conflict') },
     events: {
       reversed: vi.fn(() => Promise.resolve()),
+      standingChanged: (_tx: unknown, { id }: ReturnRecord) => {
+        standingChanged.push(id);
+        return Promise.resolve();
+      },
     },
     stock: { reversed: vi.fn(() => Promise.resolve()) },
-    signals: { conflicted: () => Promise.resolve(), reversed: () => Promise.resolve() },
+    signals: { openFailed: () => undefined, conflicted: () => Promise.resolve(), reversed: () => Promise.resolve() },
     now: () => NOW,
   };
   const settlement = new ReturnSettlement(ports as never);
-  const service = new CorrectedReturnsService(ports as never, settlement);
+  const service = new CorrectedReturnsService(ports, settlement);
   const opening = new OpenReturnService(ports as never, settlement);
   const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
   return {
@@ -117,6 +129,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     states,
     locked,
     told,
+    standingChanged,
     reversed: ports.events.reversed,
     stock: ports.stock.reversed,
   };

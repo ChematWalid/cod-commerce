@@ -1,6 +1,7 @@
 export * from './charges';
 export * from './collections';
 export * from './currencies';
+export * from './dues';
 export * from './finance-defaults';
 export * from './error-codes';
 export * from './ledger';

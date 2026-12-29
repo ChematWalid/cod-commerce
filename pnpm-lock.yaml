@@ -1769,6 +1769,9 @@ importers:
       '@cod/plugin-rbac':
         specifier: workspace:*
         version: link:../rbac
+      '@cod/plugin-returns':
+        specifier: workspace:*
+        version: link:../returns
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
@@ -1800,9 +1803,6 @@ importers:
       '@cod/plugin-catalog-packs':
         specifier: workspace:*
         version: link:../catalog-packs
-      '@cod/plugin-returns':
-        specifier: workspace:*
-        version: link:../returns
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

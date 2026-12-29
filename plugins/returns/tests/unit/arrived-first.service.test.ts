@@ -10,6 +10,7 @@ function choosingWorld() {
   const state = {
     record: aReturn('after-delivery', 'processed', { items: [{ ...ITEM, refusedQuantity: 1 }] }),
     line: { productId: '3', variantId: '7', restockQty: 1, damagedQty: 0, missingQty: 1, isPaidFirst: false },
+    found: new Map<string, number>(),
     whileWaiting: (): void => undefined,
   };
   const order = anOrder('5', { status: 'Delivered', deliveredAt: NOW, acceptanceId: '71' });
@@ -32,6 +33,7 @@ function choosingWorld() {
         return Promise.resolve();
       },
     },
+    stock: { foundOf: () => Promise.resolve(state.found) },
     journal: {
       chosen: (_tx, { id }, choice) => Promise.resolve(void told.push({ id, ...choice })),
     },
@@ -64,6 +66,18 @@ describe('saying which unit arrived (issue 838)', () => {
       { id: '1', variantId: '7', first: 'paid', actorId: 11 },
       { changeId: '90', acceptanceId: '71' },
     ]);
+  });
+
+  it('counts a missing unit that was found later as arrived', async () => {
+    world.state.line = { ...world.state.line, restockQty: 0, missingQty: 2 };
+    await expect(world.choose('paid')).rejects.toMatchObject(nothingToChoose);
+
+    world.state.found = new Map([['7', 1]]);
+    await world.choose('paid');
+    expect(world.state.line.isPaidFirst).toBe(true);
+
+    world.state.found = new Map([['7', 2]]);
+    await expect(world.choose('refused')).rejects.toMatchObject(nothingToChoose);
   });
 
   it('writes nothing for the choice that stands, and takes one back', async () => {

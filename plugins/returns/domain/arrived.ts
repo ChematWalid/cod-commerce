@@ -37,6 +37,11 @@ export const canChooseFirst = (expected: readonly ReturnedUnits[], line: Counted
 export const paidFirstOf = (expected: readonly ReturnedUnits[], line: CountedLine): PaidFirstCounts | undefined =>
   line.isPaidFirst && canChooseFirst(expected, line) ? countsOf(expected, line) : undefined;
 
+export const withFound = (line: CountedLine, found: ReadonlyMap<string, number>): CountedLine => ({
+  ...line,
+  restockQty: line.restockQty + (found.get(line.variantId) ?? 0),
+});
+
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],
   expected: readonly ReturnedUnits[],

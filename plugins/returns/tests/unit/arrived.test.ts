@@ -1,6 +1,6 @@
 import { type ArrivedUnits, paidUnitsOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { arrivedUnitsOf, canChooseFirst, paidFirstOf, shortOf } from '../../domain/arrived';
+import { arrivedUnitsOf, canChooseFirst, paidFirstOf, shortOf, withFound } from '../../domain/arrived';
 
 const line = (id: string, variantId: string, quantity: number, total: number) => ({
   ...{ id, variantId, quantity, total, acceptedQuantity: null },
@@ -77,6 +77,29 @@ describe('the units of a return that arrived, by order line (D6323)', () => {
       ['3', 1],
       ['2', 0],
       ['1', 1],
+    ]);
+  });
+
+  it('gives a unit found later to the dearer of two lines still waiting for one', () => {
+    const ordered = [line('91', '7', 1, 1_000), line('8', '7', 1, 2_000)];
+    const expected = [packedUnits('91', '7', 1), units('8', '7', 1)];
+    const lines = [
+      withFound({ variantId: '7', restockQty: 0, damagedQty: 0, isPaidFirst: false }, new Map([['7', 1]])),
+    ];
+
+    expect(arrivedUnitsOf(ordered, expected, lines).map(({ id, quantity }) => [id, quantity])).toEqual([
+      ['8', 1],
+      ['91', 0],
+    ]);
+  });
+
+  it('keeps what staff said about the unit that arrived when another turns up later', () => {
+    const ordered = [line('1', '7', 3, 3_000)];
+    const expected = [{ ...units('1', '7', 3), refusedQuantity: 1 }];
+    const said = { variantId: '7', restockQty: 1, damagedQty: 0, isPaidFirst: true };
+
+    expect(arrivedUnitsOf(ordered, expected, [withFound(said, new Map([['7', 1]]))])).toEqual([
+      { id: '1', quantity: 2, refusedQuantity: 0 },
     ]);
   });
 
