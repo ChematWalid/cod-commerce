@@ -122,15 +122,17 @@ describe('the list of missing units', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
   });
 
-  it('walks its pages both ways, longest missing first', async () => {
+  it('walks its pages both ways without repeating or missing a row, also when all went missing at once', async () => {
+    await kit.sql(`UPDATE goods_back SET "missingSince" = '2026-12-01T10:00:00Z' WHERE "missingQty" > 0`);
+    const whole = (await reads.missing({ limit: '100' })).items;
     const query = { limit: '2' };
     const first = await reads.missing(query);
     const second = await reads.missing({ ...query, after: first.pageInfo.endCursor ?? '' });
     const back = await reads.missing({ ...query, before: second.pageInfo.startCursor ?? '' });
 
-    const since = [...first.items, ...second.items].map((item) => item.since);
-    expect(since).toEqual([...since].sort());
-    expect(new Set([...first.items, ...second.items].map(({ id }) => id)).size).toBe(4);
+    expect(new Set(whole.map(({ since }) => since)).size).toBe(1);
+    expect([...first.items, ...second.items]).toEqual(whole.slice(0, 4));
+    expect(second.items).toHaveLength(2);
     expect(back.items).toEqual(first.items);
   });
 
