@@ -1,5 +1,5 @@
 import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
-import { assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
+import { assertReceivedIfPaid, assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
 import { assertNoOpenShipment } from './no-open-shipment';
@@ -13,15 +13,17 @@ export class AdjustStockService {
   ) {}
 
   async adjust(caller: StockCaller, itemId: string, adjustment: AdjustStockBody, request: StockRequest): Promise<void> {
+    assertReceivedIfPaid(adjustment);
     if (await isRepeated(this.ports, caller, request)) return;
     const counted = await lockCountedItem(this.ports, caller, itemId);
     const { variant } = counted;
+    const { note = null, isAlreadyPaid } = adjustment;
     const { id: locationId } = await this.ports.places.openAt(caller, adjustment.locationId);
     const units = await this.ports.places.unitsAt(caller, [variant.variantId], locationId);
     assertShelfHolds(units.get(variant.variantId) ?? 0, adjustment.delta);
 
     for (const movement of movementsOfAdjustment(adjustment)) {
-      await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null, locationId });
+      await this.writer.record(caller, counted, movement, { note, isAlreadyPaid, locationId });
     }
     if (adjustment.delta === 0) await this.writer.counted(caller, variant, { locationId });
     await this.writer.adjusted(caller, variant, adjustment.reason);

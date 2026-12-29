@@ -1,4 +1,4 @@
-import { type AddStockRow, toBusinessId, toSnowflake } from '@cod/shared';
+import { type AddStockRow, type AdjustStockBody, toBusinessId, toSnowflake } from '@cod/shared';
 import { AdjustStockService } from '../../application/adjust-stock.service';
 import { CountStockService } from '../../application/count-stock.service';
 import { LocationBook } from '../../application/locations/location-book.service';
@@ -74,11 +74,15 @@ export class StockWorld {
   }
 
   addOnce(request: StockRequest, ...inventories: readonly AddStockRow[]): Promise<void> {
-    return this.counting.addAll(CALLER, { inventories: [...inventories] }, request);
+    return this.counting.addAll(CALLER, { inventories: [...inventories], isAlreadyPaid: false }, request);
+  }
+
+  addPaid(...inventories: readonly AddStockRow[]): Promise<void> {
+    return this.counting.addAll(CALLER, { inventories: [...inventories], isAlreadyPaid: true }, this.requests.fresh());
   }
 
   addAt(locationId: string, ...inventories: readonly AddStockRow[]): Promise<void> {
-    const batch = { inventories: [...inventories], locationId: toSnowflake(locationId) };
+    const batch = { inventories: [...inventories], locationId: toSnowflake(locationId), isAlreadyPaid: false };
     return this.counting.addAll(CALLER, batch, this.requests.fresh());
   }
 
@@ -101,10 +105,10 @@ export class StockWorld {
 
   adjust(
     itemId: string,
-    body: Parameters<AdjustStockService['adjust']>[2],
+    body: Omit<AdjustStockBody, 'isAlreadyPaid'> & Partial<Pick<AdjustStockBody, 'isAlreadyPaid'>>,
     request = this.requests.fresh(),
   ): Promise<void> {
-    return this.adjusting.adjust(CALLER, itemId, body, request);
+    return this.adjusting.adjust(CALLER, itemId, { isAlreadyPaid: false, ...body }, request);
   }
 
   stop(itemId: string): Promise<void> {

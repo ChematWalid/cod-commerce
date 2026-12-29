@@ -1,4 +1,8 @@
-import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { type CarrierHeldView, DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+
+export abstract class DetailedError extends DomainError {
+  abstract readonly details: Readonly<Record<string, unknown>>;
+}
 
 export class FinanceInputInvalidError extends DomainError {
   readonly code = C.INVALID_INPUT;
@@ -32,11 +36,13 @@ export class WalletNotFoundError extends DomainError {
   }
 }
 
-export class WalletArchivedError extends DomainError {
+export class WalletArchivedError extends DetailedError {
   readonly code = C.WALLET_ARCHIVED;
+  readonly details: { readonly wallet: { readonly id: string; readonly name: string | null } };
 
-  constructor() {
+  constructor({ id, name }: { readonly id: string; readonly name: string | null }) {
     super('An archived wallet takes no entry');
+    this.details = { wallet: { id, name } };
   }
 }
 
@@ -133,6 +139,87 @@ export class ChargeNotAFeeError extends DomainError {
 
   constructor() {
     super('Only a return fee is corrected');
+  }
+}
+
+export class HeldChangedError extends DetailedError {
+  readonly code = C.HELD_CHANGED;
+  readonly details: { readonly held: CarrierHeldView };
+
+  constructor(held: CarrierHeldView) {
+    super('What the carrier holds or is owed changed since it was read');
+    this.details = { held };
+  }
+}
+
+interface NamedOrder {
+  readonly id: string;
+  readonly orderNumber: string | null;
+}
+
+export class ParcelEndUnknownError extends DetailedError {
+  readonly code = C.PARCEL_END_UNKNOWN;
+  readonly details: { readonly orders: readonly NamedOrder[] };
+
+  constructor(orders: readonly NamedOrder[]) {
+    super(`It is not known how the parcels of ${String(orders.length)} orders ended`);
+    this.details = { orders: orders.map(({ id, orderNumber }) => ({ id, orderNumber })) };
+  }
+}
+
+export class HeldOrderWithoutEndError extends DomainError {
+  readonly code = 'finance.held-order-without-end';
+
+  constructor(codOrderId: string) {
+    super(`The end of order ${codOrderId} was found, but its locked row has none`);
+  }
+}
+
+export class ChargesOutOfRangeError extends DomainError {
+  readonly code = C.CHARGES_OUT_OF_RANGE;
+
+  constructor() {
+    super('A payout settles charges that are open, at most the cash it covers');
+  }
+}
+
+export class DifferenceUnexplainedError extends DomainError {
+  readonly code = C.DIFFERENCE_UNEXPLAINED;
+
+  constructor() {
+    super('The lines of a difference add up to it, each with its own sign and once');
+  }
+}
+
+export class NothingToCollectError extends DomainError {
+  readonly code = C.NOTHING_TO_COLLECT;
+
+  constructor() {
+    super('A payout covers an order, settles a charge or brings money');
+  }
+}
+
+export class OpeningBalanceRecordedError extends DomainError {
+  readonly code = C.OPENING_BALANCE_RECORDED;
+
+  constructor() {
+    super('A carrier has one opening balance');
+  }
+}
+
+export class CollectionNotFoundError extends DomainError {
+  readonly code = C.COLLECTION_NOT_FOUND;
+
+  constructor() {
+    super('The business has no such payout');
+  }
+}
+
+export class CollectionAlreadyUndoneError extends DomainError {
+  readonly code = C.COLLECTION_ALREADY_UNDONE;
+
+  constructor() {
+    super('A payout is undone once');
   }
 }
 

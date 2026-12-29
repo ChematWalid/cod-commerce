@@ -36,6 +36,15 @@ export function financeApiKit(snowflakeWorkerId: number) {
       once('POST', ofCarrier(R.chargeCorrection, carrierId, entryId), body),
     undoPayment: (carrierId: string, entryId: string, body: Body) =>
       once('POST', ofCarrier(R.chargeUndo, carrierId, entryId), body),
+    cashSummary: () => store.rest('GET', R.cashSummary),
+    heldOrders: (carrierId: string, query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${ofCarrier(R.heldOrders, carrierId)}?${new URLSearchParams(query).toString()}`),
+    collect: (body: Body) => once('POST', R.collections, body),
+    openBalance: (body: Body) => once('POST', R.openingBalance, body),
+    payouts: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.payouts}?${new URLSearchParams(query).toString()}`),
+    undoCollection: (id: string, body: Body = { note: 'counted twice' }) =>
+      once('POST', R.collectionUndo.replace(':collectionId', id), body),
     settings: () => store.rest('GET', R.settings),
     changeSettings: (body: Body) => once('PUT', R.settings, body),
   };
@@ -72,6 +81,12 @@ export function financeApiKit(snowflakeWorkerId: number) {
       entries: await all('wallet_transaction', '"recordedAt", id'),
       keys: await all('finance_key', 'id'),
       charges: await all('carrier_charge_entry', 'id'),
+      collections: await all('carrier_collection', 'id'),
+      differences: await all('carrier_collection_difference', 'id'),
+      coverage: await all('carrier_collection_order', 'id'),
+      payoutStates: await kit.sql(`SELECT id, "payoutState" FROM cod_order WHERE "businessId" = $1 ORDER BY id`, [
+        businessId,
+      ]),
       settings: await all('finance_settings', 'id'),
       activity: await all('activity_log', 'id'),
     };

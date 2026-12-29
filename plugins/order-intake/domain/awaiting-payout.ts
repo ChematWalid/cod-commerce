@@ -1,13 +1,20 @@
-import { type CollectedCashFacts, collectedCashOf, collectedCashSql, PAYOUT_AWAITING } from '@cod/shared';
+import {
+  type CollectedCashFacts,
+  collectedCashOf,
+  collectedCashSql,
+  PAYOUT_AWAITING,
+  type PayoutFilter,
+  type PayoutState,
+} from '@cod/shared';
 
 interface PayoutFacts extends CollectedCashFacts {
-  readonly payoutState: string | null;
+  readonly payoutState: PayoutState | null;
 }
 
 const isCashWithCarrier = (order: PayoutFacts): boolean =>
   (order.deliveredAt !== null || order.returnedCash !== null) && collectedCashOf(order) > 0;
 
-export const payoutStateOf = (order: PayoutFacts): string | null =>
+export const payoutStateOf = (order: PayoutFacts): PayoutFilter | null =>
   order.payoutState ?? (isCashWithCarrier(order) ? PAYOUT_AWAITING : null);
 
 export const awaitsPayoutSql = (alias: string): string =>

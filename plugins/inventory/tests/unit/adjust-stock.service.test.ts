@@ -1,6 +1,11 @@
 import { ACTIVITY_ACTIONS as A, STOCK_TOTAL_MAX, toSnowflake } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NotEnoughOnShelfError, StockItemNotFoundError, StockTotalTooLargeError } from '../../domain/errors';
+import {
+  AlreadyPaidNotReceivedError,
+  NotEnoughOnShelfError,
+  StockItemNotFoundError,
+  StockTotalTooLargeError,
+} from '../../domain/errors';
 import { LocationClosedError, LocationNotFoundError } from '../../domain/locations/errors';
 import { damagedAfter } from '../../domain/movement';
 import { StockWorld } from '../fakes/stock-world';
@@ -186,6 +191,24 @@ describe('adjusting stock', () => {
       expect(await world.placesOf(variantId)).toEqual({ 5: 6, [depot]: 5 });
       expect(await world.placesOf(fresh)).toEqual({ 5: 0, [depot]: 6 });
     });
+
+    it('keeps both the location and that the goods were already paid for', async () => {
+      const depot = world.depot();
+
+      await world.adjust(itemId, { delta: 2, reason: 'received', isAlreadyPaid: true, ...at(depot) });
+
+      expect(await world.placesOf(variantId)).toEqual({ 5: 5, [depot]: 2 });
+      expect(world.movements).toMatchObject([{ isAlreadyPaid: true, links: { locationId: depot } }]);
+    });
+  });
+
+  it('keeps that received goods were already paid for, and refuses it for any other reason', async () => {
+    await world.adjust(itemId, { delta: 1, reason: 'received', isAlreadyPaid: true });
+    await world.adjust(itemId, { delta: 1, reason: 'received' });
+    const refused = world.adjust(itemId, { delta: 1, reason: 'correction', isAlreadyPaid: true });
+
+    await expect(refused).rejects.toBeInstanceOf(AlreadyPaidNotReceivedError);
+    expect(world.movements.map(({ isAlreadyPaid }) => isAlreadyPaid)).toEqual([true, false]);
   });
 
   it('names the reason in the activity entry', async () => {

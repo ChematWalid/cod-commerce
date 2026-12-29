@@ -37,6 +37,15 @@ describe('the body that adds stock', () => {
     expect(takes(addStockBatchBodySchema, { inventories })).toBe(false);
   });
 
+  it('takes goods as unpaid unless the request says otherwise, once for all its variants', () => {
+    const body = { inventories: [row('7'), row('8')] };
+
+    expect(addStockBatchBodySchema.parse(body).isAlreadyPaid).toBe(false);
+    expect(addStockBatchBodySchema.parse({ ...body, isAlreadyPaid: true }).isAlreadyPaid).toBe(true);
+    expect(takes(addStockBatchBodySchema, { inventories: [row('7', { isAlreadyPaid: true })] })).toBe(false);
+    expect(takes(addStockBodySchema, { quantity: 1, isAlreadyPaid: null })).toBe(false);
+  });
+
   it('takes at least one unit for an item that is counted already', () => {
     expect([1, 0].map((quantity) => takes(addStockBodySchema, { quantity }))).toEqual([true, false]);
   });

@@ -1,5 +1,5 @@
 import type { AdjustStockBody } from '@cod/shared';
-import { NotEnoughOnShelfError } from './errors';
+import { AlreadyPaidNotReceivedError, NotEnoughOnShelfError } from './errors';
 import type { Movement } from './movement-types';
 
 export function movementsOfAdjustment({ delta, reason }: AdjustStockBody): readonly Movement[] {
@@ -9,6 +9,10 @@ export function movementsOfAdjustment({ delta, reason }: AdjustStockBody): reado
   const shelf: Movement = { reason, bucket: 'shelf', direction: isAdded ? 'in' : 'out', quantity };
   if (reason !== 'damaged') return [shelf];
   return [shelf, { reason, bucket: 'damaged', direction: isAdded ? 'out' : 'in', quantity }];
+}
+
+export function assertReceivedIfPaid({ reason, isAlreadyPaid }: AdjustStockBody): void {
+  if (isAlreadyPaid && reason !== 'received') throw new AlreadyPaidNotReceivedError();
 }
 
 export function assertShelfHolds(unitsThere: number, delta: number): void {

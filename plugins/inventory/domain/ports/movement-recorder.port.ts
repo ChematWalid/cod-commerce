@@ -26,6 +26,7 @@ export interface MovementDraft extends Movement {
   readonly item: ItemRef;
   readonly unitCost: number | null;
   readonly previousUnitCost?: number | null;
+  readonly isAlreadyPaid?: boolean;
   readonly note?: string | null;
   readonly links: MovementLinks;
   readonly actorId: number | null;
@@ -36,6 +37,7 @@ export interface CountReach {
 }
 
 export interface RecordedMovement extends MovementDraft {
+  readonly isAlreadyPaid: boolean;
   readonly id: string;
   readonly productId: string;
   readonly recordedAt: Date;

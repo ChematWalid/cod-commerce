@@ -28,7 +28,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     rest('POST', path, body, { [IDEMPOTENCY_KEY_HEADER]: key });
 
   const calls = {
-    batch: (inventories: Rows, key?: string, at: object = {}) => once(R.batch, { inventories, ...at }, key),
+    batch: (inventories: Rows, key?: string, more: object = {}) => once(R.batch, { inventories, ...more }, key),
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),

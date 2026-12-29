@@ -1,4 +1,4 @@
-import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, CodOrderLocks, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
 import { type CodOrderState, compareLockIds, type ParcelEnd, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -21,6 +21,7 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
     private readonly reader: CodOrderDispatchReader,
+    private readonly rowLocks: CodOrderLocks,
   ) {}
 
   async statusOf(scope: TenantScope, { codOrderId, storeId }: TrackedParcel): Promise<CodOrderState | null> {
@@ -44,6 +45,10 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     );
     const orders = [...originals, ...parcels].sort((left, right) => compareLockIds(left.orderId, right.orderId));
     for (const order of orders) await this.orders.lock(scope, order);
+    await this.rowLocks.byIdAscending(
+      scope,
+      orders.map(({ codOrderId }) => codOrderId),
+    );
   }
 
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void> {

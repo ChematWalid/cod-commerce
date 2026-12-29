@@ -24,6 +24,7 @@ interface ToolbarProps {
   readonly change: ChangeSearch;
   /** Whether the caller may read the carrier accounts the filter offers. */
   readonly canFilterCarriers: boolean;
+  readonly canFilterPayouts: boolean;
   readonly trailing?: ReactNode;
 }
 
@@ -110,7 +111,7 @@ function LateToggle({ search, change }: ToolbarProps): ReactNode {
   );
 }
 
-function FilterSelects({ scope, search, change, canFilterCarriers }: ToolbarProps): ReactNode {
+function FilterSelects({ scope, search, change, canFilterCarriers, canFilterPayouts }: ToolbarProps): ReactNode {
   const { i18n } = useLingui();
   const carriers = useCarrierOptions(scope, canFilterCarriers);
   const any = { value: ANY_VALUE, label: i18n._('tracking.any') };
@@ -127,14 +128,16 @@ function FilterSelects({ scope, search, change, canFilterCarriers }: ToolbarProp
           }}
         />
       )}
-      <SelectField
-        label={i18n._('tracking.filter-payout')}
-        value={search.payout ?? ANY_VALUE}
-        choices={[any, ...PAYOUT_FILTERS.map((value) => ({ value, label: i18n._(PAYOUT_LABEL_IDS[value]) }))]}
-        onChange={(value) => {
-          change({ payout: parseTrackingSearch({ payout: value }).payout });
-        }}
-      />
+      {canFilterPayouts && (
+        <SelectField
+          label={i18n._('tracking.filter-payout')}
+          value={search.payout ?? ANY_VALUE}
+          choices={[any, ...PAYOUT_FILTERS.map((value) => ({ value, label: i18n._(PAYOUT_LABEL_IDS[value]) }))]}
+          onChange={(value) => {
+            change({ payout: parseTrackingSearch({ payout: value }).payout });
+          }}
+        />
+      )}
     </>
   );
 }

@@ -20,7 +20,10 @@ import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
 import { CodOrderReturnsReader } from './cod-order-returns.reader';
+import { CodOrderCashReader } from './cod-order-cash.reader';
 import { CodOrderGoodsWriter } from './cod-order-goods.writer';
+import { CodOrderLocks } from './cod-order-locks';
+import { CodOrderPayoutWriter } from './cod-order-payout.writer';
 import { CodOrderReturnsWriter } from './cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
@@ -102,6 +105,9 @@ const ADAPTERS: Provider[] = [
   CodPayments,
   CodOrderReturnsReader,
   CodOrderGoodsWriter,
+  CodOrderLocks,
+  CodOrderCashReader,
+  CodOrderPayoutWriter,
   CodOrderReturnsWriter,
   CodOrderCopyReader,
   CodOrderDispatchReader,

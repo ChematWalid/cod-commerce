@@ -9,7 +9,7 @@ export class MovementRecordedOutbox implements MovementEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}
 
   async recorded(scope: TenantScope, movement: RecordedMovement): Promise<void> {
-    const { item, links, bucket, direction, quantity, unitCost, reason, productId } = movement;
+    const { item, links, bucket, direction, quantity, unitCost, reason, isAlreadyPaid, productId } = movement;
     const payload = stockMovementRecordedPayloadSchema.parse({
       movementId: movement.id,
       storeId: item.storeId,
@@ -22,6 +22,7 @@ export class MovementRecordedOutbox implements MovementEvents {
       quantity,
       unitCost,
       reason,
+      isAlreadyPaid,
       codOrderId: links.codOrderId ?? null,
       parcelId: links.parcelId ?? null,
       returnId: links.returnId ?? null,

@@ -14,6 +14,7 @@ export interface GoodsReceived {
   readonly price?: number;
   readonly lowQuantity?: number | null;
   readonly reason?: 'received' | 'stock_count';
+  readonly isAlreadyPaid?: boolean;
   readonly locationId?: string | undefined;
   readonly countsEveryLocation?: boolean;
 }
@@ -21,6 +22,7 @@ export interface GoodsReceived {
 interface MoreOnMovement {
   readonly note: string | null;
   readonly previousUnitCost?: number | null;
+  readonly isAlreadyPaid?: boolean;
   readonly locationId: string | undefined;
   readonly countsEveryLocation?: boolean;
 }
@@ -44,6 +46,7 @@ export class StockItemWriter {
       locationId: goods.locationId,
       countsEveryLocation: goods.countsEveryLocation ?? false,
       previousUnitCost: isPriceChanged ? counted.item.unitCost : null,
+      isAlreadyPaid: goods.isAlreadyPaid ?? false,
     });
     if (movement.reason === 'received') {
       await this.log(caller, counted, ACTIVITY_ACTIONS.STOCK_ADDED, 'Stock added');

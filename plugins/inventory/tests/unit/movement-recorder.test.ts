@@ -97,7 +97,7 @@ describe('recording a stock movement', () => {
 
     await recorder.record(scope, received);
 
-    const movement: RecordedMovement = { ...received, id: '99', productId: '8', recordedAt: NOW };
+    const movement: RecordedMovement = { ...received, isAlreadyPaid: false, id: '99', productId: '8', recordedAt: NOW };
     expect(writes).toEqual([
       ['shelf', '42', 3],
       ['place', '42', '5', 3],
@@ -106,6 +106,27 @@ describe('recording a stock movement', () => {
       ['signal', movement],
     ]);
   });
+
+  it.each([
+    ['received at a price', {}, true],
+    ['received without a price', { unitCost: null }, false],
+    ['received for nothing', { unitCost: 0 }, false],
+    ['a first count of 0', { quantity: 0, direction: 'none' }, false],
+    ['a stock count', { reason: 'stock_count' }, false],
+  ] as const)(
+    'keeps that goods were already paid for only where a purchase would be booked: %s',
+    async (_case, change, isKept) => {
+      const { recorder, writes } = recorderOver();
+
+      await recorder.record(scope, { ...received, isAlreadyPaid: true, ...change });
+
+      const written = writes.filter((write) => ['journal', 'event'].includes((write as [string])[0]));
+      expect(written).toEqual([
+        ['journal', expect.objectContaining({ isAlreadyPaid: isKept })],
+        ['event', expect.objectContaining({ isAlreadyPaid: isKept })],
+      ]);
+    },
+  );
 
   it.each([
     ['the last units leave', 3, { direction: 'out', reason: 'theft_or_loss' }, 1],

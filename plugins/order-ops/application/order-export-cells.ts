@@ -2,13 +2,13 @@ import type { OrderListQuery, TrackingListQuery } from '@cod/shared';
 import { deliveryExportRowOf } from '../domain/delivery-export-row';
 import {
   cellsOf,
+  type ExportColumnKey,
   type ExportTemplateId,
   isDeliveryTemplate,
   type OrderExportCell,
   orderExportRowOf,
   type OrderExportSource,
   type PlaceNameScript,
-  templateColumnsOf,
 } from '../domain/order-export';
 import type { OrderExportReadsPort } from '../domain/ports/order-export.port';
 
@@ -17,6 +17,7 @@ export interface ExportWalk {
   readonly query: OrderListQuery;
   readonly tracking?: TrackingListQuery;
   readonly template: ExportTemplateId;
+  readonly columns: readonly ExportColumnKey[];
   readonly script: PlaceNameScript;
   readonly single: boolean;
   /** Reading stops once more rows than this were read, so the caller can tell the export is too large. */
@@ -26,10 +27,9 @@ export interface ExportWalk {
 async function cellsOfPage<C>(
   reads: OrderExportReadsPort<C>,
   ctx: C,
-  template: ExportTemplateId,
+  { template, columns }: Pick<ExportWalk, 'template' | 'columns'>,
   rows: readonly OrderExportSource[],
 ): Promise<OrderExportCell[][]> {
-  const columns = templateColumnsOf(template);
   if (!isDeliveryTemplate(template)) {
     return rows.map((source) => cellsOf(orderExportRowOf(source), columns));
   }
@@ -52,7 +52,7 @@ export async function readExportCells<C>(
   let after = walk.query.after;
   for (;;) {
     const page = await reads.page(ctx, { ...walk.query, after }, walk.script, walk.tracking);
-    cells.push(...(await cellsOfPage(reads, ctx, walk.template, page.rows)));
+    cells.push(...(await cellsOfPage(reads, ctx, walk, page.rows)));
     if (walk.single || cells.length > walk.max || !page.hasNextPage || page.endCursor === null) return cells;
     after = page.endCursor;
   }

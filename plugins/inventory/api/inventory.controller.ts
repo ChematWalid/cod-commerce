@@ -38,11 +38,12 @@ export class InventoryController {
     @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
     @Body() body: unknown,
   ): Promise<{ items: readonly StockItemView[] }> {
-    const batch = parsed(addStockBatchBodySchema, body);
-    this.desk.assertMaySet(ctx, [batch, ...batch.inventories]);
-    const request = stockRequestOf(key, 'batch', batch);
-    const variantIds = batch.inventories.map(({ variantId }) => variantId);
-    const items = await this.desk.changedAll(ctx, variantIds, (caller) => this.counting.addAll(caller, batch, request));
+    const goods = parsed(addStockBatchBodySchema, body);
+    const { inventories } = goods;
+    this.desk.assertMaySet(ctx, [goods, ...inventories]);
+    const request = stockRequestOf(key, 'batch', goods);
+    const variantIds = inventories.map(({ variantId }) => variantId);
+    const items = await this.desk.changedAll(ctx, variantIds, (caller) => this.counting.addAll(caller, goods, request));
     return { items };
   }
 

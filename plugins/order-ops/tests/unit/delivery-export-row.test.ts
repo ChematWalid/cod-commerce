@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { deliveryExportRowOf } from '../../domain/delivery-export-row';
 import {
   cellsOf,
+  exportColumnsOf,
   exportPermissionsOf,
   headerIdsOf,
+  orderExportJobRequestSchema,
+  tellsPayout,
   templateColumnsOf,
   withoutIdleCollect,
 } from '../../domain/order-export';
@@ -66,8 +69,12 @@ describe('the deliveries export rows', () => {
     expect(cellsFor('cash-reconciliation', { trackingStatus: 'delivered', payoutState: null }).at(-1)).toBe('');
   });
 
+  it.each(['paid', 'withdrawn'])('says that the payment of an order was %s', (payoutState) => {
+    expect(cellsFor('cash-reconciliation', { trackingStatus: 'delivered', payoutState }).at(-1)).toBe(payoutState);
+  });
+
   it('shows the cash of a returned order whose buyer paid the delivery, and that it awaits its payout', () => {
-    const tracking = { ...PARCEL, trackingStatus: 'returned', payoutState: 'awaiting' };
+    const tracking = { ...PARCEL, trackingStatus: 'returned', payoutState: 'awaiting' as const };
     const returned = { ...sourceOf(1), collect: 500, tracking };
 
     expect(deliveryExportRowOf(returned, 'Noest', NOW)).toMatchObject({ collect: 500, payoutState: 'awaiting' });
@@ -77,12 +84,34 @@ describe('the deliveries export rows', () => {
     const columns = templateColumnsOf('cash-reconciliation');
     const exchange = { ...sourceOf(1), collect: 900, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
 
-    const { header, rows } = withoutIdleCollect('cash-reconciliation', {
+    const { header, rows } = withoutIdleCollect(columns, {
       header: headerIdsOf(columns),
       rows: [cellsOf(deliveryExportRowOf(exchange, 'Noest', NOW), columns)],
     });
 
     expect(rows[0]?.[header.indexOf('order-ops.export.collect')]).toBe(900);
+  });
+
+  it('leaves out the payout, and nothing else, for who may not see it', () => {
+    const all = templateColumnsOf('cash-reconciliation');
+
+    expect(exportColumnsOf('cash-reconciliation', true)).toEqual(all);
+    expect(exportColumnsOf('cash-reconciliation', false)).toEqual(all.filter((key) => key !== 'payoutState'));
+  });
+
+  it('tells the payout by its column or by the filter that found its orders', () => {
+    const columns = exportColumnsOf('cash-reconciliation', false);
+
+    expect(tellsPayout({ columns })).toBe(false);
+    expect(tellsPayout({ columns, tracking: {} })).toBe(false);
+    expect(tellsPayout({ columns, tracking: { payout: 'paid' } })).toBe(true);
+    expect(tellsPayout({ columns: templateColumnsOf('cash-reconciliation') })).toBe(true);
+  });
+
+  it('reads a job stored without its columns as one with every column of its template', () => {
+    const stored = { template: 'cash-reconciliation', query: {}, header: [], script: 'fr' };
+
+    expect(orderExportJobRequestSchema.parse(stored).columns).toEqual(templateColumnsOf('cash-reconciliation'));
   });
 
   it('asks for the stock warnings to export the orders that are short on stock', () => {

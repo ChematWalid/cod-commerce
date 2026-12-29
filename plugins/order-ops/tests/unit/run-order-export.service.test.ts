@@ -1,6 +1,7 @@
 import { CATALOG_IMPORT_JOB_ERROR_CODES, ORDER_EXPORT_MAX_ROWS, orderListQuerySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { RunOrderExportService } from '../../application/run-order-export.service';
+import { exportColumnsOf, headerIdsOf, templateColumnsOf } from '../../domain/order-export';
 import type { OrderExportJob } from '../../domain/ports/order-export.port';
 import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
 import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
@@ -16,12 +17,14 @@ const queued: OrderExportJob = {
   format: 'csv',
   request: {
     template: 'accounting',
+    columns: [...templateColumnsOf('accounting')],
     query: orderListQuerySchema.parse({ storeIds: [STORE], tab: 'ready', limit: 100 }),
     header: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
     script: 'fr',
   },
   rowCount: 0,
   errorCode: null,
+  isCallers: false,
 };
 
 function runnerOver(rows: number, stored: readonly OrderExportJob[] = [queued]) {
@@ -77,6 +80,27 @@ describe('the queued orders export worker (D4207)', () => {
     expect(jobs.moves).toEqual([`running:${ID}`, `failed:${ID}:order-ops.export-too-many-rows`]);
   });
 
+  it.each([true, false])('writes the columns the export was asked with, payout included: %s', async (seesPayout) => {
+    const columns = [...exportColumnsOf('cash-reconciliation', seesPayout)];
+    const request = {
+      template: 'cash-reconciliation' as const,
+      columns,
+      query: orderListQuerySchema.parse({ storeIds: [STORE], limit: 100 }),
+      header: [...headerIdsOf(columns)],
+      script: 'fr' as const,
+    };
+    const { runner, files, reads } = runnerOver(0, [{ ...queued, request }]);
+    const tracking = { carrierAccountId: null, trackingStatus: 'delivered', payoutState: 'paid' as const };
+    reads.page = () =>
+      Promise.resolve({ rows: [{ ...sourceOf(1), collect: 900, tracking }], endCursor: null, hasNextPage: false });
+
+    await runner.run('ctx', ID);
+
+    expect(files.written?.header).toEqual(headerIdsOf(columns));
+    expect(files.written?.rows[0]).toHaveLength(columns.length);
+    expect(files.written?.rows[0]?.includes('paid')).toBe(seesPayout);
+  });
+
   it('leaves a row that is gone or already over alone', async () => {
     // Arrange
     const gone = runnerOver(3, []);
@@ -90,10 +114,10 @@ describe('the queued orders export worker (D4207)', () => {
     expect([gone.jobs.moves, over.jobs.moves, gone.reads.pages, over.reads.pages]).toEqual([[], [], [], []]);
   });
 
-  it('fails the row as refused, reading nothing, when its actor no longer sees every order of the store', async () => {
+  it('fails the row as refused, reading nothing, when its actor lost a key the export needs', async () => {
     // Arrange
     const { runner, reads, files, jobs } = runnerOver(3);
-    reads.wholeStore = false;
+    reads.stillAllowed = false;
 
     // Act
     await runner.run('ctx', ID);

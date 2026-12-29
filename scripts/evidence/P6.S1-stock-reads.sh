@@ -42,6 +42,8 @@ stock_history_api() {
   begin "$f" "GET /inventory/history" "Every movement, newest first. Needs \`inventory.stock.view\`; prices also \`inventory.buy-prices\`; the order is named only to a member who may see it."
   step "$f" "Of one variant" GET "/inventory/history?variantId=$shirt" - 200 \
     'b.items.length>2&&b.items.some((e)=>e.kind==="price"&&e.quantity===null)&&b.items.every((e)=>"price" in e)'
+  step "$f" "Of goods that were already paid for" GET "/inventory/history?variantId=$owned" - 200 \
+    'b.items.length===3&&b.items.every((e)=>e.isAlreadyPaid===true&&e.price===700)'
   step "$f" "A page" GET '/inventory/history?limit=2' - 200 'b.items.length===2&&b.pageInfo.hasNextPage&&!b.pageInfo.hasPreviousPage'
   first=$(js 'JSON.stringify(b.items)' "$work/b")
   step "$f" "The next page" GET "/inventory/history?limit=2&after=$(js 'b.pageInfo.endCursor' "$work/b")" - 200 'b.items.length===2'
@@ -55,7 +57,7 @@ stock_history_api() {
 }
 
 stock_reads_by_a_member() {
-  local hidden='!/"(price|previousPrice|value|unitsWithoutPrice)":/.test(JSON.stringify(b))'
+  local hidden='!/"(price|previousPrice|isAlreadyPaid|value|unitsWithoutPrice)":/.test(JSON.stringify(b))'
   local title='A member without inventory.buy-prices: no price, value or count of units without a price'
   as_member inventory.stock.view
   step "$out/api/list.md" "$title" GET /inventory - 200 "$hidden"

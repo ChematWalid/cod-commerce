@@ -5,6 +5,8 @@ import {
   collectedAtSql,
   collectedCashOf,
   collectedCashSql,
+  goodsPlaceOf,
+  goodsPlaceSql,
   orderListQuerySchema,
   paidSplitOf,
   paidSplitSql,
@@ -102,8 +104,8 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
 
   const literalRowsInSql = (rows: readonly Row[]) => {
     const { goods, delivery } = paidSplitSql('o', 'o."keptGoods"');
-    return kit.sql<{ reached: boolean; cash: number; goods: number; delivery: number; at: Date }>(
-      `${literalRowsSql(rows)} SELECT ${reachedBuyerSql('o')} AS reached, (${collectedCashSql('o')})::int AS cash,
+    return kit.sql<{ place: string; reached: boolean; cash: number; goods: number; delivery: number; at: Date }>(
+      `${literalRowsSql(rows)} SELECT ${goodsPlaceSql('o')} AS place, ${reachedBuyerSql('o')} AS reached, (${collectedCashSql('o')})::int AS cash,
          (${goods})::int AS goods, (${delivery})::int AS delivery, ${collectedAtSql('o')} AS at FROM o ORDER BY o."id"`,
     );
   };
@@ -113,8 +115,13 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
     const answers = await literalRowsInSql(EVERY_ROW);
 
     // Assert
-    expect(answers.map(({ reached, cash, goods, delivery }) => ({ reached, cash, goods, delivery }))).toEqual(
-      EVERY_ROW.map((row) => ({ reached: reachedBuyer(row), cash: collectedCashOf(row), ...splitOf(row) })),
+    expect(
+      answers.map(({ place, reached, cash, goods, delivery }) => ({ place, reached, cash, goods, delivery })),
+    ).toEqual(
+      EVERY_ROW.map((row) => ({
+        ...{ place: goodsPlaceOf(row), reached: reachedBuyer(row), cash: collectedCashOf(row) },
+        ...splitOf(row),
+      })),
     );
     expect(answers.filter(({ cash, goods, delivery }) => goods + delivery !== cash)).toEqual([]);
   });

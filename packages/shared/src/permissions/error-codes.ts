@@ -112,6 +112,9 @@ export const ACTIVITY_ACTIONS = {
   CARRIER_CHARGE_PAID: 'finance.carrier-charge.paid',
   CARRIER_CHARGE_CORRECTED: 'finance.carrier-charge.corrected',
   CARRIER_CHARGE_PAYMENT_UNDONE: 'finance.carrier-charge.payment-undone',
+  CARRIER_COLLECTION_RECORDED: 'finance.carrier-collection.recorded',
+  CARRIER_COLLECTION_UNDONE: 'finance.carrier-collection.undone',
+  CARRIER_OPENING_BALANCE_RECORDED: 'finance.carrier-collection.opening-balance-recorded',
   RETURN_FEE_CHANGED: 'finance.return-fee.changed',
 } as const;
 
@@ -147,6 +150,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   WALLET_ENTRY: 'wallet-entry',
   WALLET_TRANSFER: 'wallet-transfer',
   CARRIER_CHARGE: 'carrier-charge',
+  CARRIER_COLLECTION: 'carrier-collection',
   FINANCE_SETTINGS: 'finance-settings',
 } as const;
 
@@ -159,6 +163,7 @@ const ALL_STORES_ONLY_PREFIXES = [
   'finance.cash.',
   'finance.capital.',
   'finance.carrier-charge.',
+  'finance.carrier-collection.',
   'finance.return-fee.',
 ] as const;
 

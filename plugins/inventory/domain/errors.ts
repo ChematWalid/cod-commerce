@@ -73,6 +73,14 @@ export class StockTotalTooLargeError extends DomainError {
   }
 }
 
+export class AlreadyPaidNotReceivedError extends DomainError {
+  readonly code = C.ALREADY_PAID_NOT_RECEIVED;
+
+  constructor() {
+    super('Only received goods can be already paid for');
+  }
+}
+
 export class IdempotencyKeyRequiredError extends DomainError {
   readonly code = C.IDEMPOTENCY_KEY_REQUIRED;
 

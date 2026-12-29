@@ -248,6 +248,10 @@ msgid "rbac.target-carrier-charge"
 msgstr "Delivery company charge"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-collection"
+msgstr "Delivery company payout"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "Finance settings"
 
@@ -570,6 +574,18 @@ msgstr "Billed return fee corrected"
 #. js-lingui-explicit-id
 msgid "finance.carrier-charge.payment-undone"
 msgstr "Payment of delivery company charges undone"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.recorded"
+msgstr "Delivery company payout recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.undone"
+msgstr "Delivery company payout undone"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.opening-balance-recorded"
+msgstr "Delivery company opening balance recorded"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

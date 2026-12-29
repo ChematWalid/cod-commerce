@@ -18,6 +18,7 @@ const SENT: HistoryEntry = {
   direction: 'out',
   quantity: 2,
   unitCost: 900,
+  isAlreadyPaid: false,
   previousUnitCost: null,
   note: null,
   actorId: 3,
@@ -73,6 +74,7 @@ describe('a page of the stock history', () => {
         order: { id: '70', orderNumber: '1001', parcelId: '80', returnId: null },
         price: 900,
         previousPrice: null,
+        isAlreadyPaid: false,
       }),
     ]);
     expect(pageInfo.hasNextPage).toBe(false);
@@ -82,7 +84,7 @@ describe('a page of the stock history', () => {
     const answer = await pageOf([entryOf('1')], { visible: [], priced: [] });
 
     expect(answer.items[0]?.order).toBeNull();
-    expect(JSON.stringify(answer)).not.toMatch(/900|1001|"70"|"80"|rice/u);
+    expect(JSON.stringify(answer)).not.toMatch(/900|1001|"70"|"80"|rice|lreadyPaid/u);
   });
 
   it('goes on from its last entry', async () => {

@@ -1,4 +1,4 @@
-import { type AddStockBatch, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
+import { type AddStockBatchBody, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
@@ -17,7 +17,7 @@ export class CountStockService {
 
   async addAll(
     caller: StockCaller,
-    { inventories: rows, locationId }: AddStockBatch,
+    { inventories: rows, locationId, isAlreadyPaid }: AddStockBatchBody,
     request: StockRequest,
   ): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
@@ -35,7 +35,7 @@ export class CountStockService {
 
     const { id: at } = await this.ports.places.openAt(caller, locationId);
     for (const { variantId, ...received } of rows) {
-      const goods = { ...received, locationId: at };
+      const goods = { ...received, locationId: at, isAlreadyPaid };
       const variant = variantIn(variants, variantId);
       const item = known.get(variantId);
       if (item !== undefined && counted.has(variantId)) await this.writer.write(caller, { item, variant }, goods);

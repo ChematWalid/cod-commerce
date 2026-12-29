@@ -34,6 +34,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "parcelId" bigint,
     "returnId" bigint,
     "endId" bigint,
+    "isAlreadyPaid" boolean NOT NULL DEFAULT false,
     "locationId" bigint,
     "closedLocationId" bigint,
     "transferId" bigint,
@@ -46,6 +47,9 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     CONSTRAINT "CHK_inventory_movement_quantity" CHECK (
       ("quantity" = 0 AND "direction" = 'none')
       OR ("quantity" > 0 AND ("direction" <> 'none' OR "bucket" = 'carrier'))
+    ),
+    CONSTRAINT "CHK_inventory_movement_already_paid" CHECK (
+      NOT "isAlreadyPaid" OR ("reason" = 'received' AND "direction" = 'in' AND COALESCE("unitCost", 0) > 0)
     ),
     CONSTRAINT "CHK_inventory_movement_transfer" CHECK (
       ("reason" = 'transfer') = ("transferId" IS NOT NULL) AND ("reason" <> 'transfer' OR "locationId" IS NOT NULL)

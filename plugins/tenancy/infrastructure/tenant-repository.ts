@@ -38,6 +38,12 @@ export class TenantRepository<T extends TenantEntity> {
     await this.repository(scope).insert({ ...row, businessId: scope.businessId });
   }
 
+  /** Inserts every row under the scope's business in one statement; a row a unique index refuses fails them all. */
+  async insertAll(scope: TenantScope, rows: readonly QueryDeepPartialEntity<T>[]): Promise<void> {
+    if (rows.length === 0) return;
+    await this.repository(scope).insert(rows.map((row) => ({ ...row, businessId: scope.businessId })));
+  }
+
   /**
    * Inserts `rows` under the scope's business in one statement, leaving out those a unique index refuses (`ON CONFLICT
    * DO NOTHING`), so a lost race never aborts the caller's transaction; read the winners after it.

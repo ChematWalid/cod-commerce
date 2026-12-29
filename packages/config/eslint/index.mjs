@@ -116,7 +116,9 @@ const boundaryPolicies = [
   // Distribution's and carriers' tests boot the whole order chain and make real members (P4.S4, P5.S1): intake's orders, order-ops' chain,
   // team's members and roles, through those plugins' test kits; carriers' queue runs on platform-jobs' real BullMQ kit.
   {
-    from: { element: { type: 'tests', captured: { plugin: '{distribution,carriers,tracking,returns,inventory}' } } },
+    from: {
+      element: { type: 'tests', captured: { plugin: '{distribution,carriers,tracking,returns,inventory,finance}' } },
+    },
     allow: { to: { element: { type: 'tests', captured: { plugin: '{order-intake,order-ops,team}' } } } },
   },
   {
@@ -130,7 +132,7 @@ const boundaryPolicies = [
   },
   // A returned parcel is one tracking moved (P5.S3).
   {
-    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory}' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory,finance}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
   },
   {

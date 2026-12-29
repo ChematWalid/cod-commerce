@@ -5,6 +5,7 @@ import {
   countsTheShelf,
   damagedChangeOf,
   isMended,
+  isPurchase,
   leavesCountsAlone,
   shelfChangeOf,
 } from '../domain/movement';
@@ -26,7 +27,8 @@ export class MovementRecorder {
 
     await this.changeQuantities(scope, draft, variant.productId);
     await this.keepCounts(scope, draft, reach);
-    const movement = { ...draft, id: nextId(), productId: variant.productId, recordedAt: now() };
+    const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
+    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt: now() };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
     await signals.recorded(scope, movement);

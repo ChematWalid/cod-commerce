@@ -424,6 +424,18 @@ msgid "inventory.units-or-zero"
 msgstr "اكتب عدد الوحدات بالأرقام فقط، مثل 1000. اكتب 0 إن كان العدد صحيحًا."
 
 #. js-lingui-explicit-id
+msgid "inventory.from-wallet"
+msgstr "خصم التكلفة من المحفظة"
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet-hint"
+msgstr "أوقف هذا الخيار لبضاعة كانت عندك من قبل أو سبق أن دفعت ثمنها. يُحفظ سعر الشراء في الحالتين. إذا لم تكتب سعر شراء جديدًا، يُحسب السعر المحفوظ."
+
+#. js-lingui-explicit-id
+msgid "inventory.already-paid"
+msgstr "ثمنها مدفوع من قبل"
+
+#. js-lingui-explicit-id
 msgid "inventory.note"
 msgstr "ملاحظة (اختيارية)"
 
@@ -842,6 +854,10 @@ msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات ا
 #. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "لا يوجد هذا العدد من الوحدات على الرف."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-already-paid-not-received"
+msgstr "يمكن تحديد البضاعة المستلمة فقط على أن ثمنها مدفوع من قبل."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-not-enough-damaged"

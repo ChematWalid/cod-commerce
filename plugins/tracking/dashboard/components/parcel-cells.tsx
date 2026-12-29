@@ -1,11 +1,11 @@
 import { CopyIcon, LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { formatDzdAmount, PAYOUT_FILTERS, type TrackingRow } from '@cod/shared';
+import { formatDzdAmount, type TrackingRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
 import { goneSince } from '../model/parcel-view';
-import { PAYOUT_LABEL_IDS } from '../model/statuses';
+import { payoutLabelIdOf } from '../model/payout';
 import { StatusBadge, When } from './atoms';
 
 export interface CellProps {
@@ -129,7 +129,7 @@ function GoneMark({ since }: { readonly since: string | null }): ReactNode {
 /** The status, with only what is unusual under it: late, gone, the carrier's own words, labels and courier notes. */
 export function StatusCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
-  const payout = PAYOUT_FILTERS.find((state) => state === row.payoutState);
+  const payoutLabelId = payoutLabelIdOf(row);
   return (
     <div className="grid justify-items-start gap-1">
       {row.trackingStatus !== null && <StatusBadge status={row.trackingStatus} />}
@@ -144,9 +144,7 @@ export function StatusCell({ row }: CellProps): ReactNode {
         </Badge>
       )}
       {row.hasCourierNotes && <span className="text-xs">{i18n._('tracking.has-notes')}</span>}
-      {payout !== undefined && (
-        <span className="text-muted-foreground text-xs">{i18n._(PAYOUT_LABEL_IDS[payout])}</span>
-      )}
+      {payoutLabelId !== null && <span className="text-muted-foreground text-xs">{i18n._(payoutLabelId)}</span>}
     </div>
   );
 }

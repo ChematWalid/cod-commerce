@@ -12,6 +12,9 @@ export type FinanceChange =
   | 'charge-paid'
   | 'charge-corrected'
   | 'charge-payment-undone'
+  | 'collection-recorded'
+  | 'collection-undone'
+  | 'opening-balance-recorded'
   | 'return-fee-changed';
 
 export interface FinanceActivityLog {
