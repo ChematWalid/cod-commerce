@@ -13,6 +13,15 @@ const PNG_MAX_BYTES = 300 * 1024;
 export const orderUrl = ({ id }: PlacedOrder): string => `${DASHBOARD_URL}/cod-orders/${id}`;
 export const formUrl = ({ id }: PlacedOrder): string => `${DASHBOARD_URL}/cod-orders/create?exchange=${id}`;
 
+/** Opens the exchange form and says that the buyer paid for everything, in either language. */
+export async function openForm(page: Page, order: PlacedOrder): Promise<Locator> {
+  await page.goto(formUrl(order), { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /^(Yes, everything was paid|نعم، دُفع كل شيء)$/ }).click();
+  const returned = page.getByTestId('order-form-exchange-returned');
+  await returned.waitFor();
+  return returned;
+}
+
 /** Takes `units` of `back` and drops it from what goes out; independent of the display language. */
 export async function fill(page: Page, back: DemoItem, units: number): Promise<void> {
   const returned = page.getByTestId('order-form-exchange-returned').locator('li').filter({ hasText: back.title });
