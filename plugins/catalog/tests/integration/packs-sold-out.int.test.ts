@@ -1,8 +1,9 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type BusinessFixture, makePack, type PackPlaceFixture, type StoreFixture } from '@cod/testing';
-import { SelectQueryBuilder } from 'typeorm';
+import { Collection, TransactionalConnection } from '@vendure/core';
+import { type ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PackOptionEntity } from '../../infrastructure/pack-option.entity';
+import { PackOptionEntity } from '../../infrastructure/pack-option.entity';
 import { PacksHoldingReader } from '../../infrastructure/packs-holding.reader';
 import { catalogSuite, type ProductResult, rawId } from './catalog-kit';
 import { CatalogReadProbePlugin } from './catalog-read-probe';
@@ -242,6 +243,15 @@ describe('the most units a pack needs of a variant (D6715)', () => {
     return reader.unitsNeededOf(await suite.kit.contextOf(store), scopeOf(business, store), variantIds);
   };
 
+  const collectionsReadByVendure = () =>
+    suite.kit
+      .service(TransactionalConnection)
+      .rawConnection.createQueryBuilder(Collection, 'collection')
+      .select('collection.id', 'id')
+      .getRawMany();
+  const readsPackOptions = ({ expressionMap: { mainAlias } }: SelectQueryBuilder<ObjectLiteral>): boolean =>
+    mainAlias?.hasMetadata === true && mainAlias.metadata.target === PackOptionEntity;
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -265,7 +275,7 @@ describe('the most units a pack needs of a variant (D6715)', () => {
     expect(await unitsNeededIn(b, b.stores[0], asked)).toEqual(new Map());
   });
 
-  it('is read by index, with 1 000 packs in another store', async () => {
+  it('is read by index, with 1 000 packs in another store, whatever else the server reads', async () => {
     const { a, b } = suite.fixtures;
     await manyPacksIn(b, b.stores[0]);
     await suite.kit.asOwner(a);
@@ -274,9 +284,12 @@ describe('the most units a pack needs of a variant (D6715)', () => {
     const built = vi.spyOn(SelectQueryBuilder.prototype, 'getRawMany');
 
     await unitsNeededIn(a, a.stores[0], [variantIdOf(shirt, 'Red')]);
+    await collectionsReadByVendure();
 
-    const read = built.mock.contexts.at(-1) as SelectQueryBuilder<PackOptionEntity>;
+    const [read, ...others] = (built.mock.contexts as SelectQueryBuilder<ObjectLiteral>[]).filter(readsPackOptions);
+    if (read === undefined) throw new Error('the pack options were not read');
     const reads = await stock.readsOf(...read.getQueryAndParameters());
+    expect(others).toEqual([]);
     expect(new Set(reads.map((node) => node['Relation Name']))).toEqual(
       new Set(['product_variant', 'catalog_pack_option']),
     );
