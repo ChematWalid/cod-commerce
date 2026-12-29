@@ -88,7 +88,9 @@ wait_for_answer() {
 }
 
 return_of() {
-  wait_for_answer "the return of $1" "/orders/returns?q=${NUMBERS[$1]}" 'b.items.length===1'
+  local number
+  number=$(node -p 'encodeURIComponent(process.argv[1])' "${NUMBERS[$1]}")
+  wait_for_answer "the return of $1" "/orders/returns?q=$number" 'b.items.length===1'
   js 'b.items[0].id' "$work/b"
 }
 
