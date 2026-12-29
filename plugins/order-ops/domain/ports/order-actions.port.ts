@@ -15,12 +15,9 @@ export interface ActionOrderLine {
   readonly quantity: number;
 }
 
-/** What an order whose parcel ended brought in, and what was recorded of its buyer (P6.S6). */
 export interface ParcelOutcome {
-  /** The cash really collected, whole DZD; null while the parcel is out. */
   readonly collected: number | null;
   readonly acceptance: OrderDetailAcceptance | null;
-  /** Whether staff can say what the buyer kept or paid. */
   readonly takesAcceptance: boolean;
 }
 

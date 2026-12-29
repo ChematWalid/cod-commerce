@@ -11,7 +11,6 @@ const SNOWFLAKE_WORKER_ID = 905;
 const PHONE = '+213661000035';
 const PARTLY_ACCEPTED = `"deliveredAt" = now(), "acceptanceId" = 77, "acceptedTotal" = 2500`;
 
-/** What the readers of `cod_order` say once a parcel ended (P6.S6, issue 811), on a real Postgres. */
 describe('the readers of an ended order', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-acceptance-readers');
   let fixtures: TwoBusinesses;

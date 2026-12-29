@@ -29,13 +29,15 @@ Every use of an order's `total`, `itemCount`, `items`, `collect` and `quantity` 
 | `order-ops/dashboard/order-detail/` totals and exchange money | The money on the page | Follows, changed here | Cash collected beside the total; an exchange that came back says what the buyer paid |
 | `order-intake/infrastructure/cod-order-list.repository.ts` `collect` | The list's, the tracking list's and the export's cash | Follows | From `cashToCollectOf`; the mark `isPartlyAccepted` is new |
 | `order-intake/infrastructure/cod-order-list.repository.ts` `total`, `itemCount`; list filters on item count | What was ordered | Stays | The cash stands beside it |
+| `order-intake/api/schema.ts` `codOrders` (`CodOrderRow`) | `total` and `itemCount` of the Admin API's plain order list | Stays | What was ordered; `codOrderList` is the one with the cash and the mark |
 | `order-intake/infrastructure/cod-order.reader.ts` `exportFactsOf` | Subtotal and offers of an export row | Stays; `refusedUnits` changed here | Ordered values stay ordered |
 | `order-ops/domain/order-export.ts`, `delivery-export-row.ts` | The columns of a file | Follows, changed here | `collect` followed; `refusedUnits` is new; item count, subtotal and total stay |
 | `order-intake/infrastructure/buyer-orders.reader.ts` `statsOf` | A customer's "spent" | Follows | `collectedCashSql` |
 | `order-intake/infrastructure/buyer-orders.reader.ts` `ordersOf`, `customers/domain/customer-row.ts`, `packages/shared/src/customers/detail.ts` | A customer's orders | Follows, changed here | `collected` and the mark beside the ordered total |
 | `order-intake/infrastructure/cod-order.reader.ts` `phoneHistoryOf`, `packages/shared/src/order-edit/client-history.ts` | The latest orders of a phone | Stays | Says what each order was worth; no screen shows this amount |
 | `tracking/infrastructure/tracked-row.ts` `total` | The cash of a tracking row | Follows | It is the list's `collect` |
-| `tracking/infrastructure/tracked-row.ts` `products` | What the parcel holds | Stays | What was sent; the mark says that a part came back |
+| `tracking/infrastructure/tracked-row.ts` `orderTotal`, `isPartlyAccepted` | What was ordered, and the mark | Follows, changed here | The list and the drawer show the mark, and the cash beside the total where the two differ |
+| `tracking/infrastructure/tracked-row.ts` `products` | What the parcel holds | Stays | What was sent; the mark beside it says that the buyer kept only a part |
 
 ## Parcels and carriers
 
@@ -72,4 +74,4 @@ Every use of an order's `total`, `itemCount`, `items`, `collect` and `quantity` 
 ## Open
 
 `plugins/offers/domain/performance.ts` adds up `total` as `deliveredRevenue`. No source feeds it yet, so nothing is
-wrong today: whoever connects it reads the cash collected instead.
+wrong today: issue 812 has whoever connects it read the cash collected instead.

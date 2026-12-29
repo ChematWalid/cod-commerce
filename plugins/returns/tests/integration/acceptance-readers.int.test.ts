@@ -25,6 +25,9 @@ const KEYS: readonly PermissionKey[] = [
   ...(['orders.acceptance.record', 'orders.acceptance.correct'] as const),
 ];
 
+const CASH_HEADER = 'Cash at delivery';
+const REFUSED_HEADER = 'Refused products (packs counted by product)';
+
 interface Cash {
   readonly page: unknown;
   readonly list: unknown;
@@ -33,7 +36,6 @@ interface Cash {
   readonly exported: unknown;
 }
 
-/** Every screen that shows an order's cash says the same amount (issue 811). */
 describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeAll(() => kit.api().sql('CREATE EXTENSION IF NOT EXISTS pg_trgm'));
   beforeEach(() => kit.api().asOwner(suite.fixtures.a));
@@ -66,7 +68,7 @@ describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, ()
     list: (await rowIn('/orders', codOrderId))?.['collect'],
     tracking: (await rowIn(TRACKING_ROUTES.list, codOrderId))?.['total'],
     customer: (await customerRowOf(codOrderId))?.collected,
-    exported: Number((await exportedOf(codOrderId))['To collect']),
+    exported: Number((await exportedOf(codOrderId))[CASH_HEADER]),
   });
   const everywhere = (cash: number): Cash => ({
     ...{ page: cash, list: cash, tracking: cash, customer: cash, exported: cash },
@@ -99,8 +101,11 @@ describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, ()
       totals: { itemCount: 3 },
     });
     expect(await rowIn('/orders', codOrderId)).toMatchObject({ isPartlyAccepted: true, itemCount: 3 });
+    expect(await rowIn(TRACKING_ROUTES.list, codOrderId)).toMatchObject({
+      ...{ isPartlyAccepted: true, orderTotal: (await totalsOf(codOrderId)).total },
+    });
     expect(await customerRowOf(codOrderId)).toMatchObject({ isPartlyAccepted: true, itemCount: 3 });
-    expect(await exportedOf(codOrderId)).toMatchObject({ 'Refused units': '1', Items: '3' });
+    expect(await exportedOf(codOrderId)).toMatchObject({ [REFUSED_HEADER]: '1', Items: '3' });
   });
 
   it('shows the cash paid on an exchange that came back, and on no other order of it', async () => {
@@ -130,7 +135,7 @@ describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, ()
 
     expect(await cashOf(back.codOrderId)).toEqual(everywhere(0));
     expect(await cashOf(lost.codOrderId)).toEqual(everywhere(0));
-    expect(await exportedOf(back.codOrderId)).not.toHaveProperty('Refused units');
+    expect(await exportedOf(back.codOrderId)).not.toHaveProperty([REFUSED_HEADER]);
   });
 
   it('says nothing new of an order paid in full', async () => {
@@ -143,10 +148,11 @@ describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, ()
     expect(page['totals']).not.toHaveProperty('collected');
     expect((page['items'] as object[])[0]).not.toHaveProperty('refusedQuantity');
     expect(await rowIn('/orders', codOrderId)).not.toHaveProperty('isPartlyAccepted');
+    expect(await rowIn(TRACKING_ROUTES.list, codOrderId)).not.toHaveProperty('isPartlyAccepted');
     expect(await customerRowOf(codOrderId)).not.toHaveProperty('collected');
-    expect(Object.keys(await exportedOf(codOrderId))).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/To collect|Refused units/)]),
-    );
+    const headers = Object.keys(await exportedOf(codOrderId));
+    expect(headers).toContain('Items');
+    expect(headers.filter((name) => name === CASH_HEADER || name === REFUSED_HEADER)).toEqual([]);
   });
 
   it('lists the kept units on a label printed again, and offers only those for a return or an exchange', async () => {
@@ -161,6 +167,29 @@ describe('who reads what a buyer kept or paid', { timeout: TEST_TIMEOUT_MS }, ()
     expect(await kit.leftOf(codOrderId)).toEqual({ status: 'ok', left: [2] });
     expect(form).toMatchObject({ eligible: true, returnable: [{ itemId, quantity: 2 }] });
     expect(amounts.credit).toBe(2_500);
+  });
+
+  it('offers to record on the order page and in tracking alike, by where the parcel is', async () => {
+    const delivered = await kit.aDelivered(1);
+    const back = await cameBack();
+    const travelling = await kit.confirmed(undefined, 1);
+    await kit.dispatched(travelling);
+    await kit.set(travelling.codOrderId, `status = 'Delivered'`);
+    const lost = await kit.confirmed(undefined, 1);
+    await kit.markLost(await kit.dispatched(lost));
+    await kit.api().asOwner(suite.fixtures.a);
+    const offeredOn = async ({ codOrderId }: { readonly codOrderId: string }) => {
+      const parcel = await kit.ask('GET', TRACKING_ROUTES.parcel.replace(':id', codOrderId), { expected: 200 });
+      return [
+        ((await kit.detailOf(codOrderId))['allowedActions'] as string[]).includes('record_acceptance'),
+        fieldsOf(parcel)['canRecordAcceptance'],
+      ];
+    };
+
+    expect(await offeredOn(delivered)).toEqual([true, true]);
+    expect(await offeredOn(back)).toEqual([true, true]);
+    expect(await offeredOn(travelling)).toEqual([false, false]);
+    expect(await offeredOn(lost)).toEqual([false, false]);
   });
 
   it('lists the action the member’s key and the order allow, the same whether a collection holds it (D6606)', async () => {

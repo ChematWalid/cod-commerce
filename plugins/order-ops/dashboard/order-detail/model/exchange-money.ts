@@ -1,9 +1,9 @@
 import type { ExchangeAmounts, SettlementState } from '@cod/shared';
+import type { OrderDetailDto } from '../dto';
 
 /** The server's money of an exchange: a quote's amounts are `pending`. */
 export interface ExchangeMoneyView extends ExchangeAmounts {
   readonly state: SettlementState;
-  /** What the buyer paid on an exchange that came back; null for nothing. */
   readonly paidOnReturn?: number | null;
 }
 
@@ -25,6 +25,12 @@ const OWED_LABEL_IDS = {
   pending: 'order-ops.exchange-owed-pending',
   due: 'order-ops.exchange-owed-due',
 } as const;
+
+export const orderExchangeMoneyOf = ({
+  exchange,
+  acceptance,
+}: Pick<OrderDetailDto, 'exchange' | 'acceptance'>): ExchangeMoneyView | null =>
+  exchange?.money ? { ...exchange.money, paidOnReturn: acceptance?.cash ?? null } : null;
 
 /** Words the server's amounts; it works nothing out. "To give back" shows only when something is owed. */
 export function exchangeMoneyLinesOf(money: ExchangeMoneyView): ExchangeMoneyLines {

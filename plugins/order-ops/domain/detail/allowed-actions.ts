@@ -21,7 +21,6 @@ export interface ActionFlags {
   readonly editReach: OrderEditReach;
   /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
   readonly paymentEditable: boolean;
-  /** The parcel ended in a way that lets staff say what the buyer kept or paid (P6.S6). */
   readonly takesAcceptance: boolean;
   readonly hasAcceptance: boolean;
 }

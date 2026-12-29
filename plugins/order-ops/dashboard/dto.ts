@@ -56,7 +56,6 @@ export interface OrderListRowDto {
   readonly collect: number;
   /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
-  /** The buyer kept only a part of the parcel; absent on any other order. */
   readonly isPartlyAccepted?: boolean;
   readonly createdAt: string;
   readonly scheduledAt: string | null;

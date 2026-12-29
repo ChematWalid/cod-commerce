@@ -185,15 +185,10 @@ export interface OrderDetailExchange extends OrderExchange {
   conflictWith: string | null;
 }
 
-/**
- * What staff recorded once the parcel ended (P6.S6): the buyer kept only a part of it, or paid something on one that
- * came back.
- */
+/** What staff recorded once the parcel ended: the buyer kept only a part of it, or paid on one that came back. */
 export interface OrderDetailAcceptance {
-  /** Names what stands; a correction sends it back as `seen`. */
   acceptanceId: string;
   kind: 'partly-accepted' | 'paid-on-return';
-  /** What the courier took, whole DZD. */
   cash: number;
 }
 

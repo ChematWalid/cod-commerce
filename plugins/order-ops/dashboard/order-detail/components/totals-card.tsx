@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import type { OrderDetailDiscountDto, OrderDetailDto } from '../dto';
 import { useOrderWrite } from '../hooks/use-order-write';
 import { collectedLineOf } from '../model/collected-cash';
+import { orderExchangeMoneyOf } from '../model/exchange-money';
 import { removeOrderDiscount } from '../writes';
 import { Money } from './atoms';
 import { ExchangeMoneyList } from './exchange-money';
@@ -149,7 +150,7 @@ export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode 
   const removal = useRemoveDiscount(scope, order.id, order.totals.total);
   const canRemove = ready && order.allowedActions.includes('discount');
   const { totals } = order;
-  const money = order.exchange?.money;
+  const money = orderExchangeMoneyOf(order);
   const collected = collectedLineOf(order);
   const manualShipping =
     totals.shippingPriceSource === 'manual' ? (
@@ -176,7 +177,7 @@ export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode 
         />
       </div>
       {collected && <MoneyLine strong labelId={collected.labelId} amount={collected.amount} />}
-      {money && <ExchangeMoneyList money={{ ...money, paidOnReturn: order.totals.collected }} />}
+      {money && <ExchangeMoneyList money={money} />}
       <RemoveDialog removal={removal} />
     </div>
   );

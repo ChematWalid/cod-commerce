@@ -14,7 +14,6 @@ interface OrdersTableProps {
   readonly paging?: { readonly page: number; readonly onPage: (page: number) => void };
 }
 
-/** The order's total, with the cash really collected under it when the two differ. */
 function TotalCell({ order, locale }: { readonly order: CustomerOrderView; readonly locale: string }): ReactNode {
   const { i18n } = useLingui();
   const { total, collected } = order;

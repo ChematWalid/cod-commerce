@@ -100,7 +100,6 @@ export interface OrderExportSource {
   readonly total: number;
   /** What the courier collects, or really collected once the parcel ended. */
   readonly collect: number;
-  /** Units the buyer refused of a parcel they kept a part of. */
   readonly refusedUnits: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
@@ -160,10 +159,8 @@ export function templateColumnsOf(template: ExportTemplateId): readonly ExportCo
   return TEMPLATES.find((known) => known.id === template)?.columns ?? [];
 }
 
-/** The columns templates gained while jobs stored a header only, the latest first. */
 const LATER_COLUMNS: readonly ExportColumnKey[] = ['refusedUnits', 'collect'];
 
-/** The columns a job's stored header was written for, when it was queued before jobs stored their columns. */
 function columnsOfHeader({
   template,
   header,
@@ -206,13 +203,11 @@ export interface ExportTable {
 
 type Cell = OrderExportCell | undefined;
 
-/** When a cell adds nothing to its row; a column whose cells all say nothing is left out of the file. */
 const SAYS_NOTHING: Readonly<Partial<Record<ExportColumnKey, (cell: Cell, total: Cell) => boolean>>> = {
   collect: (cell, total) => cell === total,
   refusedUnits: (cell) => cell === 0,
 };
 
-/** `table` without the columns that say nothing of any of its orders. */
 export function withoutIdleColumns(columns: readonly ExportColumnKey[], { header, rows }: ExportTable): ExportTable {
   const total = columns.indexOf('total');
   const says = columns.map((column, index) => {

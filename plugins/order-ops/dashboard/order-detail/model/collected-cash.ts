@@ -6,7 +6,6 @@ interface CollectedLine {
   readonly amount: number;
 }
 
-/** The cash an ended order brought in, beside its total; null when it is the total, or an exchange's money tells it. */
 export function collectedLineOf({
   acceptance,
   exchange,

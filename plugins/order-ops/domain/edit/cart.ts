@@ -37,7 +37,6 @@ export interface PackedShare extends PackedUnits {
 }
 
 interface Refusable {
-  /** Units the buyer refused, of all the packs together for a packed product; absent when none was. */
   readonly refusedQuantity?: number;
 }
 
