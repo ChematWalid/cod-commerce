@@ -42,6 +42,7 @@ describe('the stock pages', () => {
   let storeId = '';
   const added: Partial<Record<Language, CreatedProduct>> = {};
   let shelf: CreatedProduct;
+  let owned: CreatedProduct;
 
   beforeAll(async () => {
     browser = await chromium.launch();
@@ -53,6 +54,7 @@ describe('the stock pages', () => {
       ]);
     }
     shelf = await createProduct(setup, `Shelf ${runId}`, [{ name: 'Model', values: ['Red', 'Blue', 'Green'] }]);
+    owned = await createProduct(setup, `Owned ${runId}`);
     const [red, blue, green] = shelf.variants;
     if (!red || !blue || !green) throw new Error('A product was created without its sizes');
     await countStock(setup, [
@@ -128,6 +130,38 @@ describe('the stock pages', () => {
     },
     120_000,
   );
+
+  it('leaves the wallet alone for goods already paid for, asks anew each time, and says so in the movements', async () => {
+    const wallet = page.getByRole('switch', { name: 'Take the cost from a wallet' });
+    await openStock('?panel=add');
+    const panel = page.getByTestId('inventory-add');
+    await panel.getByLabel(WORDS.en.searchProduct).fill(`Owned ${runId}`);
+    await panel.getByRole('button', { name: `Owned ${runId}` }).click();
+    await panel.getByLabel(WORDS.en.quantity).fill('4');
+    const switchesBeforeAPrice = await wallet.count();
+    await panel.getByLabel('Buy price (DZD)').fill('700');
+    await wallet.click();
+    await panel.getByRole('button', { name: WORDS.en.add, exact: true }).click();
+    await panel.waitFor({ state: 'detached' });
+
+    await openStock(`?q=${encodeURIComponent(`Owned ${runId}`)}`);
+    await variantRow(page, `Owned ${runId}`).getByRole('button', { name: WORDS.en.adjust }).click();
+    const dialog = page.getByTestId('inventory-dialog');
+    await dialog.getByLabel(WORDS.en.units, { exact: true }).fill('2');
+    const isOnAgain = await wallet.isChecked();
+    await wallet.click();
+    await dialog.getByRole('button', { name: WORDS.en.save, exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+
+    await openPage(
+      page,
+      `/inventory/movements?variantId=${owned.variants[0]?.id ?? ''}`,
+      INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+    );
+    const paid = shown(page, 'inventory-movement').filter({ hasText: 'Already paid for' });
+    await expect.poll(() => paid.count()).toBe(2);
+    expect([switchesBeforeAPrice, isOnAgain]).toEqual([0, true]);
+  });
 
   it('keeps the filters in the URL and shows only the sizes that match', async () => {
     await openStock();

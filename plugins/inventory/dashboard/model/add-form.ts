@@ -1,4 +1,4 @@
-import { type AddStockRow, MONEY_MAX_DZD } from '@cod/shared';
+import { type AddStockBatchBody, type AddStockRow, MONEY_MAX_DZD } from '@cod/shared';
 import { typedNumberOf } from './numbers';
 
 export const ADD_FIELDS = ['quantity', 'price', 'lowQuantity'] as const;
@@ -38,7 +38,7 @@ export function addErrorsOf(form: AddForm): AddErrors {
   return Object.fromEntries(wrong);
 }
 
-export const addRowsOf = (form: AddForm): readonly AddStockRow[] =>
+export const addRowsOf = (form: AddForm): AddStockRow[] =>
   Object.entries(form).flatMap(([variantId, fields]) => {
     const quantity = typedNumberOf(fields.quantity);
     if (typeof quantity !== 'number') return [];
@@ -46,3 +46,11 @@ export const addRowsOf = (form: AddForm): readonly AddStockRow[] =>
     const lowQuantity = typedNumberOf(fields.lowQuantity) ?? undefined;
     return [{ variantId, quantity, price, lowQuantity }];
   });
+
+export const takesCost = (form: AddForm): boolean =>
+  Object.values(form).some(({ price }) => (typedNumberOf(price, MONEY_MAX_DZD) ?? 0) > 0);
+
+export const addBodyOf = (form: AddForm, isFromWallet: boolean): AddStockBatchBody => ({
+  inventories: addRowsOf(form),
+  isAlreadyPaid: !isFromWallet && takesCost(form),
+});

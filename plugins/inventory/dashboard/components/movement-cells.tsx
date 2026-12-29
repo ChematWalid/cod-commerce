@@ -78,6 +78,9 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
   return (
     <div className="grid justify-items-start gap-1">
       <span>{i18n._(REASON_LABEL_IDS[entry.reason])}</span>
+      {entry.isAlreadyPaid === true && (
+        <span className="text-muted-foreground text-sm">{i18n._('inventory.already-paid')}</span>
+      )}
       {entry.note !== null && (
         <span className="text-muted-foreground text-sm">
           <ItemName>{entry.note}</ItemName>

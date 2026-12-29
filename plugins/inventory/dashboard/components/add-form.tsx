@@ -6,19 +6,21 @@ import { STOCK_KEYS } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
 import { useRequestKey } from '../hooks/use-request-key';
 import {
+  addBodyOf,
   type AddErrors,
   addErrorsOf,
   type AddField,
   type AddFields,
   type AddForm as AddFormState,
-  addRowsOf,
   appliedToAll,
   fieldsOf,
   NO_FIELDS,
+  takesCost,
 } from '../model/add-form';
 import type { PickedProduct } from '../queries';
 import { AddFieldsRow } from './add-fields';
 import { ItemName, Problem, Sku } from './atoms';
+import { WalletSwitch } from './wallet-switch';
 
 const NO_ERRORS = {};
 
@@ -63,19 +65,21 @@ function useAddStock(scope: StoreScope | null, onSaved: () => void) {
   const keyOf = useRequestKey();
   const [form, setForm] = useState<AddFormState>({});
   const [errors, setErrors] = useState<AddErrors>({});
+  const [isFromWallet, setIsFromWallet] = useState(true);
   const [isEmpty, setIsEmpty] = useState(false);
   const { save, isSaving, error } = useItemWrite(scope, 'inventory.added', onSaved);
   const submit = (): void => {
     const found = addErrorsOf(form);
-    const inventories = addRowsOf(form);
+    const body = addBodyOf(form, isFromWallet);
+    const isNothing = body.inventories.length === 0;
     const hasErrors = Object.keys(found).length > 0;
     setErrors(found);
-    setIsEmpty(!hasErrors && inventories.length === 0);
-    if (hasErrors || inventories.length === 0) return;
-    const body = { inventories };
+    setIsEmpty(!hasErrors && isNothing);
+    if (hasErrors || isNothing) return;
     save({ path: INVENTORY_ROUTES.batch, body, idempotencyKey: keyOf(body) });
   };
-  return { form, setForm, errors, isEmpty, isSaving, error, submit };
+  const wallet = { isOn: isFromWallet, onChange: setIsFromWallet };
+  return { form, setForm, wallet, errors, isEmpty, isSaving, error, submit };
 }
 
 function VariantLegend({ name, sku }: { readonly name: string; readonly sku: string }): ReactNode {
@@ -95,7 +99,7 @@ interface AddFormProps {
 
 export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactNode {
   const { i18n } = useLingui();
-  const { form, setForm, errors, isEmpty, isSaving, error, submit } = useAddStock(scope, onSaved);
+  const { form, setForm, wallet, errors, isEmpty, isSaving, error, submit } = useAddStock(scope, onSaved);
   const shown = shownFields(held);
   const { variants } = product;
   const variantIds = variants.map(({ id }) => id);
@@ -121,6 +125,7 @@ export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactN
           }}
         />
       ))}
+      {takesCost(form) && <WalletSwitch {...wallet} />}
       <p role="alert" className="text-destructive text-sm empty:hidden">
         {isEmpty ? i18n._('inventory.nothing-to-add') : ''}
       </p>

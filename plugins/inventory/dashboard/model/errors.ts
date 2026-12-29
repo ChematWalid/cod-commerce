@@ -42,6 +42,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.PACK_NOT_COUNTED]: 'inventory.code-pack-not-counted',
   [C.NOT_ENOUGH_ON_SHELF]: 'inventory.code-not-enough-on-shelf',
   [C.NOT_ENOUGH_DAMAGED]: 'inventory.code-not-enough-damaged',
+  [C.ALREADY_PAID_NOT_RECEIVED]: 'inventory.code-already-paid-not-received',
   [C.IDEMPOTENCY_KEY_REQUIRED]: 'inventory.code-form-expired',
   [C.IDEMPOTENCY_KEY_REUSED]: 'inventory.code-form-expired',
   [C.ORDER_BEING_SENT]: 'inventory.code-order-being-sent',

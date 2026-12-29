@@ -5,6 +5,7 @@ import {
   countsTheShelf,
   damagedChangeOf,
   isMended,
+  isPurchase,
   leavesCountsAlone,
   shelfChangeOf,
 } from '../domain/movement';
@@ -23,7 +24,8 @@ export class MovementRecorder {
     if (!variant.isCounted && !leavesCountsAlone(draft)) throw new StockItemNotFoundError();
 
     await this.changeCounts(scope, draft, variant.productId);
-    const movement = { ...draft, id: nextId(), productId: variant.productId, recordedAt: now() };
+    const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
+    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt: now() };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
     await signals.recorded(scope, movement);

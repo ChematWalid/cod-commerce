@@ -43,7 +43,7 @@ export interface StockEntryOrder {
   readonly returnId: string | null;
 }
 
-/** `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices need `inventory.buy-prices`. */
+/** `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
 export interface StockEntryView {
   readonly id: string;
   readonly recordedAt: string;
@@ -62,6 +62,7 @@ export interface StockEntryView {
   readonly order: StockEntryOrder | null;
   readonly price?: number | null;
   readonly previousPrice?: number | null;
+  readonly isAlreadyPaid?: boolean;
 }
 
 export interface StockHistoryPage {

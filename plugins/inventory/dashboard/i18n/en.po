@@ -424,6 +424,18 @@ msgid "inventory.units-or-zero"
 msgstr "Enter how many units, with digits only, like 1000. Enter 0 if the count is right."
 
 #. js-lingui-explicit-id
+msgid "inventory.from-wallet"
+msgstr "Take the cost from a wallet"
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet-hint"
+msgstr "Turn this off for goods you already owned or already paid for. The buy price is kept either way."
+
+#. js-lingui-explicit-id
+msgid "inventory.already-paid"
+msgstr "Already paid for"
+
+#. js-lingui-explicit-id
 msgid "inventory.note"
 msgstr "Note (optional)"
 
@@ -842,6 +854,10 @@ msgstr "A pack has no stock of its own. Count the products in it: {products}."
 #. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "There are not that many units on the shelf."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-already-paid-not-received"
+msgstr "Only goods you received can be marked as already paid for."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-not-enough-damaged"

@@ -95,6 +95,22 @@ async function adjust(page) {
   await snap(page, 'adjust');
 }
 
+async function switchWalletOff(scope) {
+  const wallet = scope.getByRole('switch', { name: t('inventory.from-wallet'), exact: true });
+  await wallet.click();
+  if (await wallet.isChecked()) fail('the wallet switch stays on');
+}
+
+async function adjustPaid(page) {
+  await openJackets(page);
+  await rowOf(page, 'Blue')
+    .getByRole('button', { name: beginning('inventory.adjust-of') })
+    .click();
+  await dialogOf(page).getByLabel(t('inventory.units'), { exact: true }).fill('5');
+  await switchWalletOff(dialogOf(page));
+  await snap(page, 'adjust-paid');
+}
+
 async function adjustRefused(page) {
   await openJackets(page);
   await rowOf(page, 'Red')
@@ -138,6 +154,8 @@ async function add(page) {
   await all.getByLabel(t('inventory.price')).fill('1900');
   await button(all, 'inventory.apply-to-all').click();
   await snap(page, 'add');
+  await switchWalletOff(panel);
+  await snap(page, 'add-paid');
 }
 
 function sheetFile() {
@@ -181,6 +199,12 @@ async function movementsOfOne(page) {
   await snap(page, 'movements-of-one');
 }
 
+async function movementsPaid(page) {
+  await open(page, `/inventory/movements?variantId=${facts.variants.blue}`);
+  await visible(byTestId(page, 'inventory-movement').filter({ hasText: t('inventory.already-paid') })).waitFor();
+  await snap(page, 'movements-paid');
+}
+
 async function movementsNoMatch(page) {
   await open(page, '/inventory/movements?reason=promotion_or_gift&from=2020-01-01&to=2020-01-02');
   await page.getByText(t('inventory.no-match-title')).waitFor();
@@ -220,8 +244,8 @@ const noKey = (page) => refused(page, '/inventory', 'no-key');
 const movementsNoKey = (page) => refused(page, '/inventory/movements', 'movements-no-key');
 
 const OWNER_STEPS = [
-  ...[list, sizes, soldOut, noMatch, loading, failed, menu, adjust, adjustRefused, edit, stop, add, sheet],
-  ...[movements, movementsOfOne, movementsNoMatch],
+  ...[list, sizes, soldOut, noMatch, loading, failed, menu, adjust, adjustPaid, adjustRefused, edit, stop, add, sheet],
+  ...[movements, movementsOfOne, movementsPaid, movementsNoMatch],
 ];
 const RUNS = {
   owner: [
