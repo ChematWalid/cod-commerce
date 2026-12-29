@@ -10,6 +10,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { CHARGE_TEST_ID } from '../constants';
 import type { ChangeSearch } from '../hooks/use-finance-search';
+import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import {
   billAnotherOf,
@@ -22,7 +23,7 @@ import {
 import type { EntrySpec } from '../model/entry';
 import { membersOf, usePages } from '../queries';
 import { ActionButton } from './action-button';
-import { CARRIER_CHARGES, Day, Money, Name, OrderLink, SignedMoney } from './atoms';
+import { CARRIER_CHARGES, Day, Name, OrderLink, SignedMoney } from './atoms';
 import { Loaded, NothingHere, Section, ShowMore } from './list-states';
 import { Member } from './member';
 import { RowList } from './row-list';
@@ -43,13 +44,12 @@ interface ChargeProps extends ChargeListProps {
 
 function ChargeWords({ charge, members }: Pick<ChargeProps, 'charge' | 'members'>): ReactNode {
   const { i18n } = useLingui();
+  const { money } = useWords();
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">{i18n._(CHARGE_KIND_IDS[charge.kind])}</span>
       {charge.kind === 'payout-owed-back' && (
-        <span className="text-sm">
-          {i18n._('finance.carrier-paid-you')} <Money amount={charge.amount} /> {i18n._('finance.comes-off-next')}
-        </span>
+        <span className="text-sm">{i18n._('finance.paid-for-undelivered', { amount: money(charge.amount) })}</span>
       )}
       {charge.note !== null && (
         <span className="text-muted-foreground text-sm">

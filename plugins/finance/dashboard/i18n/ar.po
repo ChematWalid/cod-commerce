@@ -680,14 +680,6 @@ msgid "finance.charge-paid-in-cash"
 msgstr "دُفعت نقدًا"
 
 #. js-lingui-explicit-id
-msgid "finance.carrier-paid-you"
-msgstr "دفعت لك شركة التوصيل"
-
-#. js-lingui-explicit-id
-msgid "finance.comes-off-next"
-msgstr "عنه. سيُخصم من الدفعة القادمة."
-
-#. js-lingui-explicit-id
 msgid "finance.see-lost-parcel"
 msgstr "عرض الطرد المفقود"
 
@@ -966,6 +958,178 @@ msgstr "الرسوم قبل ذلك اليوم"
 #. js-lingui-explicit-id
 msgid "finance.opening-orders-hint"
 msgstr "أزل تحديد أي طلب لم يُسوَّ بعد. يبقى لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-for-undelivered"
+msgstr "دفعت لك شركة التوصيل {amount} عنه. سيُخصم من الدفعة القادمة."
+
+#. js-lingui-explicit-id
+msgid "finance.entry-worked-out"
+msgstr "المبلغ المحسوب:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-set-to"
+msgstr "حُدّد بـ"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-no-reduction"
+msgstr "أُعيد إلى المبلغ المحسوب"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-paid"
+msgstr "دُفع"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-corrected"
+msgstr "تصحيح، خُصم:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-not-lost"
+msgstr "هذا الطرد ليس مفقودًا"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-given-back"
+msgstr "أُعيد"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-kept"
+msgstr "احتُفظ بـ"
+
+#. js-lingui-explicit-id
+msgid "finance.from-next-payout"
+msgstr "تقتطعه الشركة من الدفعة القادمة"
+
+#. js-lingui-explicit-id
+msgid "finance.history"
+msgstr "السجل"
+
+#. js-lingui-explicit-id
+msgid "finance.correct"
+msgstr "تصحيح"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry"
+msgstr "تصحيح هذه الحركة"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry-body"
+msgstr "أدخل المبلغ الذي تريد خصمه منها. يحمل التصحيح التاريخ نفسه، وتبقى الحركة الأولى في السجل."
+
+#. js-lingui-explicit-id
+msgid "finance.take-off"
+msgstr "المبلغ المخصوم"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-put-right"
+msgstr "صُحّحت الحركة"
+
+#. js-lingui-explicit-id
+msgid "finance.worked-out"
+msgstr "المبلغ المحسوب"
+
+#. js-lingui-explicit-id
+msgid "finance.for-exchange"
+msgstr "عن استبدال"
+
+#. js-lingui-explicit-id
+msgid "finance.for-return"
+msgstr "عن سلع مرتجعة"
+
+#. js-lingui-explicit-id
+msgid "finance.paid-too-much"
+msgstr "دُفع زيادة:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-refund"
+msgstr "المبلغ المسترد"
+
+#. js-lingui-explicit-id
+msgid "finance.col-paid"
+msgstr "المدفوع"
+
+#. js-lingui-explicit-id
+msgid "finance.col-left"
+msgstr "الباقي"
+
+#. js-lingui-explicit-id
+msgid "finance.total"
+msgstr "المجموع:"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-to-refund"
+msgstr "المبلغ الواجب إرجاعه"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund"
+msgstr "دفع"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-of"
+msgstr "دفع المبلغ المسترد للطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-body"
+msgstr "سجّل المال الذي تعيده إلى المشتري."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-paid"
+msgstr "سُجّل المبلغ المسترد"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount"
+msgstr "تغيير المبلغ"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-of"
+msgstr "تغيير المبلغ المسترد للطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-body"
+msgstr "يمكنك خفضه أو إعادة رفعه حتى المبلغ المحسوب، دون تجاوزه. لا يمكن أن يقل عما دفعته."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-changed"
+msgstr "تغيّر المبلغ المسترد"
+
+#. js-lingui-explicit-id
+msgid "finance.refund-states"
+msgstr "المبالغ المستردة حسب الحالة"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-owed"
+msgstr "للدفع"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-overpaid"
+msgstr "مدفوعة زيادة"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-settled"
+msgstr "مسوّاة"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-to-review"
+msgstr "للمراجعة"
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-owed"
+msgstr "لا تدين لأي مشترٍ بمبلغ مسترد."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-overpaid"
+msgstr "لم يُدفع لأي مشترٍ أكثر مما يستحق."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-settled"
+msgstr "لا مبالغ مستردة مسوّاة بعد."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-to-review"
+msgstr "لا شيء للمراجعة."
+
+#. js-lingui-explicit-id
+msgid "finance.ceiling"
+msgstr "المبلغ المحسوب {proposed}، وحدّده {member} بـ {amount} في {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.code-invalid-input"

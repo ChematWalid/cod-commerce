@@ -680,14 +680,6 @@ msgid "finance.charge-paid-in-cash"
 msgstr "Paid in cash"
 
 #. js-lingui-explicit-id
-msgid "finance.carrier-paid-you"
-msgstr "The delivery company paid you"
-
-#. js-lingui-explicit-id
-msgid "finance.comes-off-next"
-msgstr "for it. It comes off the next payout."
-
-#. js-lingui-explicit-id
 msgid "finance.see-lost-parcel"
 msgstr "See the lost parcel"
 
@@ -966,6 +958,178 @@ msgstr "Charges before that day"
 #. js-lingui-explicit-id
 msgid "finance.opening-orders-hint"
 msgstr "Untick an order that is not settled yet. It stays with the delivery company."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-for-undelivered"
+msgstr "The delivery company paid you {amount} for it. It comes off the next payout."
+
+#. js-lingui-explicit-id
+msgid "finance.entry-worked-out"
+msgstr "Worked out:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-set-to"
+msgstr "Set to"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-no-reduction"
+msgstr "Set back to the worked-out amount"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-paid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-corrected"
+msgstr "Corrected, taken off:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-not-lost"
+msgstr "This parcel isn't lost"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-given-back"
+msgstr "Given back"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-kept"
+msgstr "Kept"
+
+#. js-lingui-explicit-id
+msgid "finance.from-next-payout"
+msgstr "The carrier takes it from the next payout"
+
+#. js-lingui-explicit-id
+msgid "finance.history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "finance.correct"
+msgstr "Correct"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry"
+msgstr "Correct this entry"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry-body"
+msgstr "Enter how much to take off it. The correction is dated the same day, and the first entry stays in the history."
+
+#. js-lingui-explicit-id
+msgid "finance.take-off"
+msgstr "Take off"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-put-right"
+msgstr "Entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.worked-out"
+msgstr "Worked out"
+
+#. js-lingui-explicit-id
+msgid "finance.for-exchange"
+msgstr "For an exchange"
+
+#. js-lingui-explicit-id
+msgid "finance.for-return"
+msgstr "For returned goods"
+
+#. js-lingui-explicit-id
+msgid "finance.paid-too-much"
+msgstr "Paid too much:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-refund"
+msgstr "Refund"
+
+#. js-lingui-explicit-id
+msgid "finance.col-paid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "finance.col-left"
+msgstr "Left"
+
+#. js-lingui-explicit-id
+msgid "finance.total"
+msgstr "Total:"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-to-refund"
+msgstr "To refund"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund"
+msgstr "Pay"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-of"
+msgstr "Pay the refund of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-body"
+msgstr "Record the money you give back to the buyer."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-paid"
+msgstr "Refund recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount"
+msgstr "Change the amount"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-of"
+msgstr "Change the refund of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-body"
+msgstr "You can lower it, or raise it back up to the amount worked out, never above. It can't be less than what you already paid."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-changed"
+msgstr "Refund changed"
+
+#. js-lingui-explicit-id
+msgid "finance.refund-states"
+msgstr "Refunds by state"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-owed"
+msgstr "To pay"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-overpaid"
+msgstr "Paid too much"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-settled"
+msgstr "Settled"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-to-review"
+msgstr "To review"
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-owed"
+msgstr "You owe no buyer a refund."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-overpaid"
+msgstr "No buyer was paid too much."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-settled"
+msgstr "No refund settled yet."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-to-review"
+msgstr "Nothing to review."
+
+#. js-lingui-explicit-id
+msgid "finance.ceiling"
+msgstr "Worked out {proposed}, set to {amount} by {member}, {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.code-invalid-input"

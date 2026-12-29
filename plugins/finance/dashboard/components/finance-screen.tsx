@@ -8,6 +8,7 @@ import { type Access, accessOf, FINANCE_TABS, type FinanceTab, tabShown, tabsFor
 import { CarrierTab } from './carrier-tab';
 import { Quiet } from './list-states';
 import { MoneyMap } from './money-map';
+import { RefundsTab } from './refunds-tab';
 import { WalletsTab } from './wallets-tab';
 
 export interface TabProps extends SearchState {
@@ -25,6 +26,7 @@ const TAB_LABEL_IDS: Readonly<Record<FinanceTab, string>> = {
 const SCREENS: Partial<Readonly<Record<FinanceTab, ComponentType<TabProps>>>> = {
   wallets: WalletsTab,
   'carrier-cash': CarrierTab,
+  'to-give-back': RefundsTab,
 };
 
 function FinanceTabs(props: TabProps): ReactNode {
