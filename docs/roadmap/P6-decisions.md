@@ -65,7 +65,7 @@
 | D6509 | Create and duplicate need an `Idempotency-Key` header (a uuid, 400 `simulation.idempotency-key-required` without), as orders do (D4300). The key and a hash of the request are columns of the study, unique per business and looked up under the business lock of D6506. A repeated key answers 201 with the first study as it stands now: no second study, activity entry, counter or place in the 200, also when the list is full or a copy's source is gone. The same key for another request is 422 `simulation.idempotency-key-reused`. After a save with no answer the editor stays open; saving again repeats the first request with its key, then updates that study if the values changed since. The notice says trying again is safe. Update needs no key: repeating it writes the same values (and one more activity entry). | A timed-out save cost the draft or made a second study. Columns, not a claim table: the lock already serialises writers. | A deleted study frees its key, so a very late repeat creates it again; a separate key table would prevent that. |
 
 ## P6.S7
-D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text of D6700 to D6729 is in `docs/roadmap/plans/P6.S7-plan.md`.
+D6714 and D6729 are **not built yet** (Task 7, second PR). The full text of D6700 to D6729 is in `docs/roadmap/plans/P6.S7-plan.md`.
 
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
@@ -84,7 +84,7 @@ D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text 
 | D6712 | Choices are every live, enabled, not hidden variant; a pinned one may be hidden. | A new or deleted size counts at once. | — |
 | D6713 | A pack that cannot be packed is `not-available`. | Nobody can send it. | — |
 | D6714 | **Not built.** A pack is sold out when one of its positions cannot be filled. | One rule for products and packs. | See D6729. |
-| D6715 | **Not built.** Inventory tells the storefront about the packs holding a variant whose sold-out answer flips. | A pack can be short when its product is not. | — |
+| D6715 | A stock change sends the product's `product.changed` when its units above 0 moved and the lower side is under the most units any pack needs of it, at least 1. Units are the total over the store's locations. | A pack can be short when its product is not. | More cache refreshes for products in big packs. |
 | D6716 | A placed or held order keeps its contents. A variant no longer live answers `pack-changed` when the pack can still be filled, else `not-available` (amended in review). | Later pack changes change no order. | A wording change. |
 | D6717 | A duplicate or exchange is checked against today's pack. | New goods leave the shelf now. | — |
 | D6718 | A pack cannot be an add-on; saving such an offer is 422 (issue 779). | No add-on screen takes a choice. | A merchant waits. |
