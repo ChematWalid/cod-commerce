@@ -64,7 +64,6 @@ export async function chooseAction(page: Page, id: string, name: string): Promis
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
-/** The amount the server quotes for what is kept, as digits to type. */
 export async function quotedCash(dialog: Locator, words: string): Promise<string> {
   const hint = dialog.getByText(words);
   await hint.waitFor();

@@ -13,7 +13,6 @@ const PNG_MAX_BYTES = 300 * 1024;
 export const orderUrl = ({ id }: PlacedOrder): string => `${DASHBOARD_URL}/cod-orders/${id}`;
 export const formUrl = ({ id }: PlacedOrder): string => `${DASHBOARD_URL}/cod-orders/create?exchange=${id}`;
 
-/** Opens the exchange form and says that the buyer paid for everything, in either language. */
 export async function openForm(page: Page, order: PlacedOrder): Promise<Locator> {
   await page.goto(formUrl(order), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^(Yes, everything was paid|نعم، دُفع كل شيء)$/ }).click();
