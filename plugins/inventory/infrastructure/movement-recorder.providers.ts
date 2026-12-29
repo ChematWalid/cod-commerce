@@ -8,6 +8,7 @@ import { InventoryItemRepository } from './inventory-item.repository';
 import { ShelfCountRepository } from './locations/shelf-count.repository';
 import { MovementJournalRepository } from './movement-journal.repository';
 import { MovementRecordedOutbox } from './movement-recorded.outbox';
+import { SoldOutSignals } from './sold-out.signals';
 import { VendureShelf } from './vendure-shelf';
 
 type RecorderDependencies = [
@@ -28,6 +29,7 @@ export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
   MovementJournalRepository,
   MovementRecordedOutbox,
   InventorySignals,
+  SoldOutSignals,
   CatalogStorefrontNews,
   {
     provide: MovementRecorder,

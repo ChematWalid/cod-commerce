@@ -13,6 +13,7 @@ import { ApplySheetService, type SeenStock } from '../application/sheet/apply-sh
 import { ReviewSheetService } from '../application/sheet/review-sheet.service';
 import type { NamedRow, SheetOutcome } from '../application/sheet/sheet-outcome';
 import { appliedIn, partOf, resultOf } from '../application/sheet/sheet-part';
+import { SheetTelemetry } from '../domain/ports/sheet-telemetry.port';
 import type { StockCaller } from '../domain/ports/stock-desk.port';
 import {
   type OpenedSheet,
@@ -44,6 +45,7 @@ export class StockSheetDesk {
     private readonly desk: StockDesk,
     private readonly reviews: ReviewSheetService,
     private readonly sheets: ApplySheetService,
+    private readonly telemetry: SheetTelemetry,
     @Inject(SHEET_FILES) private readonly files: SheetFiles,
     @Inject(SHEET_ACTIVITY_LOG) private readonly activity: SheetActivityLog,
   ) {}
@@ -52,7 +54,17 @@ export class StockSheetDesk {
     return this.files.invite(ownerOf(ctx), upload);
   }
 
-  async preview(ctx: RequestContext, importId: string): Promise<StockSheetPreview> {
+  preview(ctx: RequestContext, importId: string): Promise<StockSheetPreview> {
+    return this.telemetry.previewing(() => this.reviewed(ctx, importId));
+  }
+
+  confirm(ctx: RequestContext, importId: string, body: ConfirmStockSheetBody): Promise<StockSheetResult> {
+    const { businessId, activeStoreId: storeId } = tenantOf(ctx);
+    const sheet = { businessId, storeId, sheetId: importId };
+    return this.telemetry.confirming(sheet, () => this.confirmed(ctx, importId, body));
+  }
+
+  private async reviewed(ctx: RequestContext, importId: string): Promise<StockSheetPreview> {
     const { sheet, rows, rights } = await this.open(ctx, importId);
     const review = await this.desk.run(ctx, (caller) => this.reviews.review(caller, rows, rights));
     const { changes, problems, unchangedRows, keptLowQuantityCount } = review;
@@ -66,7 +78,7 @@ export class StockSheetDesk {
     };
   }
 
-  async confirm(
+  private async confirmed(
     ctx: RequestContext,
     importId: string,
     { etag, seen: versions, after }: ConfirmStockSheetBody,
