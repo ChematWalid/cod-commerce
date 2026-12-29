@@ -168,6 +168,8 @@ export interface TrackingRow {
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly rawTrackingStatus: string | null;
+  /** The carrier's present word is that the buyer kept only part, and what they kept is not recorded yet. */
+  readonly saysPartlyAccepted: boolean;
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
@@ -207,6 +209,9 @@ export interface TrackingDetail extends TrackingRow {
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
   readonly canMarkLost: boolean;
+  readonly canRecordAcceptance: boolean;
+  /** The cash collected once what the buyer kept or paid is recorded, whole DZD; null before. */
+  readonly acceptance: { readonly cash: number } | null;
   readonly end: ParcelEndView | null;
   readonly corrections: readonly ParcelEndCorrectionView[];
   readonly isEndRepeated: boolean;

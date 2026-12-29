@@ -26,6 +26,7 @@ import type { ParcelEventSignals } from '../domain/ports/signals.port';
 import {
   type HeardEvent,
   type Held,
+  newWordOf,
   NO_LONGER_REOPENED,
   type ParcelMover,
   rawCopyOf,
@@ -179,12 +180,12 @@ export class ApplyParcelEventService {
 
   private async notByHand(
     tx: TenantScope,
-    { carrierAccountId, carrierDeletedAt, reopenedAt }: TrackedParcel,
+    parcel: TrackedParcel,
     status: TrackingStatus,
   ): Promise<ParcelEventOutcome | null> {
-    const carrier = await this.ports.accounts.of(tx, carrierAccountId);
-    if (movesByHand(carrier, carrierDeletedAt, status)) return null;
-    return reopenedAt !== null && isParcelEnd(status) ? null : 'not-manual';
+    const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
+    if (movesByHand(carrier, parcel, status)) return null;
+    return parcel.reopenedAt !== null && isParcelEnd(status) ? null : 'not-manual';
   }
 
   private async judged(held: Held): Promise<ParcelEventOutcome> {
@@ -225,20 +226,23 @@ export class ApplyParcelEventService {
     return true;
   }
 
-  private async enact(held: Held, verdict: ParcelEventJudgement): Promise<ParcelEventOutcome> {
-    const { tx, parcel, input } = held;
+  private async enact(heard: Held, verdict: ParcelEventJudgement): Promise<ParcelEventOutcome> {
+    const { tx, parcel, input } = heard;
     const { outcome, at } = verdict;
+    const held = { ...heard, isOldWord: input.source === 'carrier' && (await this.isLate(heard)) };
+    const isNewWord = newWordOf(held) !== null;
     if (outcome === 'applied') await this.ports.mover.move(held, verdict);
     if (outcome === 'unchanged') {
-      await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...NO_LONGER_REOPENED, ...rawOf(input) });
-      if (input.rawStatus !== null) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
+      await this.ports.parcels.update(tx, parcel.id, { lastEventAt: at, ...NO_LONGER_REOPENED, ...rawOf(held) });
+      if (isNewWord) await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(held));
     }
     if (outcome === 'after-terminal') return this.ports.afterEnd.hear(held, at);
     // An unmapped word never moves `lastEventAt`: an earlier-stamped real stage must still apply.
     if (outcome === 'raw-only' && input.rawStatus !== null) {
-      await this.ports.parcels.update(tx, parcel.id, rawOf(input));
       await this.ports.history.append(tx, rowOf(held, { status: null, at }, null));
-      await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(input));
+      if (!isNewWord) return outcome;
+      await this.ports.parcels.update(tx, parcel.id, rawOf(held));
+      await this.ports.orders.copy(tx, parcel.codOrderId, rawCopyOf(held));
     }
     return outcome;
   }

@@ -40,7 +40,10 @@ export const PARCEL: TrackedParcel = {
   reopenedAt: null,
 };
 
-const REPORTING: HandMoves = { manualStatus: false, loginRefused: false, accountDeleted: false };
+export const REPORTING: HandMoves = {
+  ...{ manualStatus: false, loginRefused: false, accountDeleted: false },
+  readsAsPartlyAccepted: () => false,
+};
 
 export const heardRow = (row: Partial<ParcelHistoryRow>): ParcelHistoryRow => ({
   parcelId: PARCEL.id,
@@ -162,6 +165,7 @@ export function eventWorld(known: Known = {}) {
     presentOf: () => Promise.resolve(ends.find(({ id }) => !correctedIds.has(id)) ?? null),
     memberOverruledCarrier: () =>
       Promise.resolve(ends.some(({ id, source }) => source === 'carrier' && byMember.has(id))),
+    lastCorrectedEndAt: () => Promise.resolve(ends.findLast(({ id }) => correctedIds.has(id))?.endedAt ?? null),
     correctedWithWord: (_tx: TenantScope, _id: string, word: string) =>
       Promise.resolve(ends.findLast(({ id, rawStatus }) => correctedIds.has(id) && rawStatus === word) ?? null),
   };
@@ -174,7 +178,7 @@ export function eventWorld(known: Known = {}) {
   const mover = new ParcelMover(written);
   const corrections = new EndCorrection({ ...written, returns, now }, mover);
   const afterEnd = new WordAfterEnd(
-    { parcels, orders, history: heard, recordedEnds, ends: recorded, returns },
+    { parcels, accounts, orders, history: heard, recordedEnds, ends: recorded, returns },
     corrections,
   );
   const service = new ApplyParcelEventService({

@@ -34,16 +34,21 @@ function asksOf({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   };
 }
 
+const NO_PARCEL = { carrierDeletedAt: null, reopenedAt: null, rawStatus: null } as const;
+
 function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   const { trackingStatus } = row;
   if (trackingStatus === null || isParcelEnd(trackingStatus))
     return { mayMove: () => false, isOpen: false, unheard: null };
-  const carrierDeletedAt = parcel?.carrierDeletedAt ?? null;
-  const isReopened = (parcel?.reopenedAt ?? null) !== null;
+  const { carrierDeletedAt, reopenedAt, rawStatus } = parcel ?? NO_PARCEL;
+  const isReopened = reopenedAt !== null;
   const mayMove = (to: TrackingStatus): boolean =>
-    movesByHand(capabilities, carrierDeletedAt, to) || (isReopened && isParcelEnd(to));
+    movesByHand(capabilities, { carrierDeletedAt, rawStatus }, to) || (isReopened && isParcelEnd(to));
   return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
 }
+
+const mayHoldAcceptance = ({ row: { status, trackingStatus }, acceptance }: TrackedOrder): boolean =>
+  acceptance === null && (status === 'Delivered' || trackingStatus === 'delivered' || trackingStatus === 'returned');
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers(order: TrackedOrder, grants: TrackingGrants) {
@@ -55,6 +60,7 @@ function offers(order: TrackedOrder, grants: TrackingGrants) {
     canReturn: mayMove('returned') && grants.update,
     canMarkLost: isOpen && grants.markLost && (row.status === 'Shipped' || row.status === 'Cancelled'),
     unheard,
+    canRecordAcceptance: grants.recordAcceptance && mayHoldAcceptance(order),
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canPrint: grants.print,
     ...asksOf(order, grants),
@@ -93,6 +99,7 @@ export class TrackingListService<Ctx> {
       ...found.row,
       ...found.text,
       check: found.check,
+      acceptance: found.acceptance,
       history: historyOf(history),
       notes: notesOf(history),
       end: endViewOf(found, ends, grants),

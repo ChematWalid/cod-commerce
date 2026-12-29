@@ -2,6 +2,7 @@ import type { CarrierShipment } from '@cod/plugin-carriers';
 import type { CodOrderForDispatch, CodOrderListItem } from '@cod/plugin-order-intake';
 import type { LabelStatuses } from '@cod/plugin-order-ops';
 import type { TrackingRow, TrackingStatus } from '@cod/shared';
+import { saysPartlyAccepted } from '../domain/partly-accepted';
 
 const isoOf = (at: Date | null | undefined): string | null => at?.toISOString() ?? null;
 
@@ -26,6 +27,12 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
     hasCourierNotes: facts.hasCourierNotes === true,
   };
 }
+
+export const acceptanceOf = ({ tracking, collect }: CodOrderListItem): { readonly cash: number } | null =>
+  (tracking?.acceptanceId ?? null) === null ? null : { cash: collect };
+
+const asksWhatWasKept = (item: CodOrderListItem, carrier: CarrierShipment | null): boolean =>
+  acceptanceOf(item) === null && saysPartlyAccepted(carrier, item.tracking?.rawTrackingStatus ?? null);
 
 /** What is read beside the order of a row. */
 export interface ReadBeside {
@@ -57,6 +64,7 @@ export function trackedRowOf(
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
+    saysPartlyAccepted: asksWhatWasKept(item, carrier),
     ...(showsPayout ? { payoutState: item.tracking?.payoutState ?? null } : {}),
     carrierDeletedAt: isoOf(carrierDeletedAt),
     labelStatus: label === undefined ? null : { id: label.id, name: label.name, color: label.color },

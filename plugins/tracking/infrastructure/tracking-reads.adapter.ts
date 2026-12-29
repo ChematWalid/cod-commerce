@@ -29,7 +29,7 @@ import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '..
 import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { ShownEnds } from './shown-ends';
-import { trackedRowOf } from './tracked-row';
+import { acceptanceOf, trackedRowOf } from './tracked-row';
 
 const PERMISSIONS = { view: 'tracking.view', viewAll: 'tracking.view-all' } as const;
 const ACTIONS: readonly PermissionKey[] = [
@@ -38,6 +38,7 @@ const ACTIONS: readonly PermissionKey[] = [
   'orders.parcels.mark-lost',
   'orders.parcels.correct-end',
   'orders.returns.reverse',
+  'orders.acceptance.record',
   'orders.dispatch',
   'orders.print-labels',
   'tracking.view',
@@ -68,6 +69,7 @@ const NO_CARRIER: TrackedOrder['capabilities'] = {
   manualStatus: false,
   loginRefused: false,
   accountDeleted: false,
+  readsAsPartlyAccepted: () => false,
   validation: false,
   undispatch: false,
 };
@@ -116,6 +118,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       text: textOf(order),
       check: live === undefined ? null : parcelCheckOf(live),
       parcel: live ?? null,
+      acceptance: acceptanceOf(item),
       capabilities: carrier ?? NO_CARRIER,
     };
   }
@@ -145,6 +148,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       deliver: can('orders.mark-delivered'),
       markLost: reached && can('orders.parcels.mark-lost'),
       correctEnd: reached && can('orders.parcels.correct-end'),
+      recordAcceptance: reached && can('orders.acceptance.record'),
       reverseReturns: reached && can('orders.returns.reverse'),
       dispatch: reached && can('orders.dispatch'),
       print: reached && can('orders.print-labels'),

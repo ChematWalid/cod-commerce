@@ -328,6 +328,10 @@ msgid "tracking.corrected-from-to"
 msgstr "{from}, corrected to: {to}"
 
 #. js-lingui-explicit-id
+msgid "tracking.says-partly-accepted"
+msgstr "The carrier says the buyer kept only part of it"
+
+#. js-lingui-explicit-id
 msgid "tracking.gone"
 msgstr "No longer at the delivery company"
 

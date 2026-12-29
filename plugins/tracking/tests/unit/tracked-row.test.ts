@@ -1,6 +1,7 @@
 import type { CodOrderListItem } from '@cod/plugin-order-intake';
 import { describe, expect, it } from 'vitest';
 import { trackedRowOf } from '../../infrastructure/tracked-row';
+import { REPORTING } from '../fixtures/event-world';
 
 const BESIDE = { carrier: null, labels: new Map(), carrierDeletedAt: null, showsPayout: true };
 const ITEM = { id: '1', storeId: '11', deliveryType: 'home', total: 5_000, collect: 5_000 } as CodOrderListItem;
@@ -14,6 +15,18 @@ describe('trackedRowOf', () => {
     const row = trackedRowOf({ ...ITEM, collect }, undefined, BESIDE);
 
     expect(row.total).toBe(collect);
+  });
+
+  it.each([
+    ['its carrier says so', 'Partiel', null, true],
+    ['its carrier says another word', 'Livrée', null, false],
+    ['its carrier said nothing', null, null, false],
+    ['what they kept is recorded', 'Partiel', '900', false],
+  ])('asks what the buyer kept when %s: %s, %s → %s', (_case, rawTrackingStatus, acceptanceId, asks) => {
+    const carrier = { ...REPORTING, readsAsPartlyAccepted: (word: string) => word === 'Partiel' };
+    const item = { ...ITEM, tracking: { rawTrackingStatus, acceptanceId } } as CodOrderListItem;
+
+    expect(trackedRowOf(item, undefined, { ...BESIDE, carrier: carrier as never }).saysPartlyAccepted).toBe(asks);
   });
 
   it.each(['awaiting', 'paid', 'withdrawn', null] as const)(

@@ -57,9 +57,16 @@ export class ParcelEndRepository implements ParcelEnds {
   }
 
   async correctedWithWord(scope: TenantScope, parcelId: string, rawStatus: string): Promise<{ endedAt: Date } | null> {
+    return (await this.correctedEndsOf(scope, parcelId)).findLast((end) => end.rawStatus === rawStatus) ?? null;
+  }
+
+  async lastCorrectedEndAt(scope: TenantScope, parcelId: string): Promise<Date | null> {
+    return (await this.correctedEndsOf(scope, parcelId)).at(-1)?.endedAt ?? null;
+  }
+
+  private async correctedEndsOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity[]> {
     const corrected = new Set((await this.madeTo(scope, parcelId)).map(({ endId }) => endId));
-    const told = (await this.endsOf(scope, parcelId)).filter((end) => end.rawStatus === rawStatus);
-    return told.findLast(({ id }) => corrected.has(id)) ?? null;
+    return (await this.endsOf(scope, parcelId)).filter(({ id }) => corrected.has(id));
   }
 
   private endsOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity[]> {

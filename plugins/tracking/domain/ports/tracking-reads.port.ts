@@ -4,6 +4,7 @@ import type {
   OrderListQuery,
   ParcelCheck,
   ParcelEventOutcome,
+  TrackingDetail,
   TrackingListPage,
   TrackingRow,
   TrackingStatus,
@@ -42,7 +43,11 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
-  readonly parcel: Pick<TrackedParcel, 'carrierDeletedAt' | 'lastReportedAt' | 'disputedAt' | 'reopenedAt'> | null;
+  readonly parcel: Pick<
+    TrackedParcel,
+    'carrierDeletedAt' | 'lastReportedAt' | 'disputedAt' | 'reopenedAt' | 'rawStatus'
+  > | null;
+  readonly acceptance: TrackingDetail['acceptance'];
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 
@@ -64,6 +69,7 @@ export interface TrackingGrants {
   readonly deliver: boolean;
   readonly markLost: boolean;
   readonly correctEnd: boolean;
+  readonly recordAcceptance: boolean;
   readonly reverseReturns: boolean;
   readonly dispatch: boolean;
   readonly print: boolean;

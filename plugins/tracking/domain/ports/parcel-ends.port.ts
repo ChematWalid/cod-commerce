@@ -40,6 +40,7 @@ export interface ParcelEnds {
   correct(scope: TenantScope, correction: NewEndCorrection): Promise<void>;
   correctionsOf(scope: TenantScope, parcelId: string): Promise<readonly RecordedCorrection[]>;
   memberOverruledCarrier(scope: TenantScope, parcelId: string): Promise<boolean>;
+  lastCorrectedEndAt(scope: TenantScope, parcelId: string): Promise<Date | null>;
   correctedWithWord(
     scope: TenantScope,
     parcelId: string,

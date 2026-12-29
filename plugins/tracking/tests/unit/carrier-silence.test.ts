@@ -3,9 +3,8 @@ import type { TrackingGrants } from '../../domain/ports/tracking-reads.port';
 import { describe, expect, it } from 'vitest';
 import { endViewOf } from '../../application/parcel-end-view';
 import { correctionRuleOf } from '../../domain/end-correction';
-import { eventWorld, heardRow, NOW, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
+import { eventWorld, heardRow, NOW, PARCEL, recordedEnd, REPORTING, SCOPE } from '../fixtures/event-world';
 
-const REPORTING = { manualStatus: false, loginRefused: false, accountDeleted: false };
 const word: ParcelEventInput = {
   ...{ parcelId: PARCEL.id, occurredAt: NOW, eventKey: 'k', source: 'carrier' },
   ...{ status: 'in-transit', rawStatus: 'En transit' },

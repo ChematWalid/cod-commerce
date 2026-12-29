@@ -2,12 +2,12 @@ import { CarrierCalls } from '@cod/plugin-carriers';
 import { ProvinceReadService } from '@cod/plugin-geo';
 import { FlagAdminService, FlagSeedService } from '@cod/plugin-platform-flags';
 import { CarrierEventsService, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
-import { CARRIER_ROUTES, FLAG_KEYS } from '@cod/shared';
+import { CARRIER_ROUTES, FLAG_KEYS, TRACKING_ROUTES } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { Logger } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeCarrierSite } from '../../../carriers/tests/fixtures/adapter-kit/fake-carrier-site';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { insertParcel } from '../../../carriers/tests/integration/parcel-seed';
 import { CarrierElogistiaPlugin } from '../../carrier-elogistia.plugin';
@@ -118,6 +118,24 @@ describe('Elogistia from dispatch to delivery (P5.S7)', { timeout: TEST_TIMEOUT_
       ]);
     expect(events.map(({ rawStatus }) => rawStatus)).toEqual(['Ramassée', 'En transit', 'Livrée']);
     expect(await kit.orderRowOf(parcel.order)).toMatchObject({ status: 'Delivered', trackingStatus: 'delivered' });
+  });
+
+  it('asks staff what the buyer kept on "Partiel", moves nothing, and asks no more after "Livrée"', async () => {
+    // Arrange
+    const parcel = await shipped('a', 'ELO-part');
+    const shown = async () =>
+      (await kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, parcel.order.codOrderId))).body;
+    site.on(TRACK, { json: [history('ELO-part', 'En transit', 'Partiel')] });
+
+    // Act
+    await poll(parcel, 'ELO-part');
+    const asked = await shown();
+    site.on(TRACK, { json: [history('ELO-part', 'En transit', 'Partiel', 'Livrée')] });
+    await poll(parcel, 'ELO-part');
+
+    // Assert
+    expect(asked).toMatchObject({ saysPartlyAccepted: true, canDeliver: true, trackingStatus: 'in-transit' });
+    expect(await shown()).toMatchObject({ saysPartlyAccepted: false, trackingStatus: 'delivered' });
   });
 
   it("moves only its own business's parcel when both have the same tracking number", async () => {

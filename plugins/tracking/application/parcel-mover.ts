@@ -39,6 +39,7 @@ export interface Held {
   readonly tx: TenantScope;
   readonly parcel: TrackedParcel;
   readonly input: HeardEvent;
+  readonly isOldWord?: boolean;
 }
 
 export const rowOf = (
@@ -73,8 +74,16 @@ const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParce
 });
 
 export const NO_LONGER_REOPENED = { reopenedAt: null, disputedAt: null } as const;
-export const rawOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawStatus });
-export const rawCopyOf = ({ rawStatus }: HeardEvent) => (rawStatus === null ? {} : { rawTrackingStatus: rawStatus });
+export const newWordOf = ({ input: { rawStatus }, isOldWord }: Held): string | null =>
+  isOldWord === true ? null : rawStatus;
+export const rawOf = (held: Held) => {
+  const rawStatus = newWordOf(held);
+  return rawStatus === null ? {} : { rawStatus };
+};
+export const rawCopyOf = (held: Held) => {
+  const rawTrackingStatus = newWordOf(held);
+  return rawTrackingStatus === null ? {} : { rawTrackingStatus };
+};
 
 const endCopyOf = (end: ParcelEnd, at: Date, endId: string): TrackedOrderCopy =>
   ({
@@ -89,12 +98,12 @@ export class ParcelMover {
   async move(held: Held, { status, at }: Pick<ParcelEventJudgement, 'status' | 'at'>): Promise<void> {
     const { tx, parcel, input } = held;
     const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, ...NO_LONGER_REOPENED };
-    await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(input) });
+    await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(held) });
     await this.ports.history.append(tx, rowOf(held, { status, at }, null));
     const endId = isParcelEnd(status) ? await this.ports.ends.record(tx, endOf(held, status, at)) : null;
     const ended = isParcelEnd(status) && endId !== null ? endCopyOf(status, at, endId) : {};
-    const copy = { trackingStatus: status, trackingStatusSince: at, lateSince: null, ...ended, ...rawCopyOf(input) };
-    await this.ports.orders.copy(tx, parcel.codOrderId, copy);
+    const copy = { trackingStatus: status, trackingStatusSince: at, lateSince: null, ...ended };
+    await this.ports.orders.copy(tx, parcel.codOrderId, { ...copy, ...rawCopyOf(held) });
     if (isParcelEnd(status)) {
       await this.ports.orders.finish(tx, parcel, status, { source: input.source, actorId: input.actorId ?? null });
     }

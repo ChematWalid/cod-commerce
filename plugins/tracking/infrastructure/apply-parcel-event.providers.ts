@@ -48,6 +48,7 @@ type WordDeps = [
   RecordedEnds,
   RegisteredCorrectedReturns,
   ParcelEndRepository,
+  CarrierShipments,
 ];
 type ApplyDeps = [
   TenantTransaction,
@@ -131,8 +132,8 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   },
   {
     provide: WordAfterEnd,
-    useFactory: (...[corrections, parcels, orders, history, recordedEnds, returns, ends]: WordDeps) =>
-      new WordAfterEnd({ parcels, orders, history, recordedEnds, returns, ends }, corrections),
+    useFactory: (...[corrections, parcels, orders, history, recordedEnds, returns, ends, accounts]: WordDeps) =>
+      new WordAfterEnd({ parcels, accounts, orders, history, recordedEnds, returns, ends }, corrections),
     inject: [
       EndCorrection,
       ParcelRepository,
@@ -141,6 +142,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RecordedEnds,
       RegisteredCorrectedReturns,
       ParcelEndRepository,
+      CarrierShipments,
     ],
   },
   {

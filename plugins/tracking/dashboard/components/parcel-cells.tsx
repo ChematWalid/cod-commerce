@@ -138,6 +138,11 @@ export function StatusCell({ row }: CellProps): ReactNode {
       {row.rawTrackingStatus !== null && (
         <bdi className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{row.rawTrackingStatus}</bdi>
       )}
+      {row.saysPartlyAccepted && (
+        <Badge variant="outline" className="h-auto whitespace-normal text-start">
+          {i18n._('tracking.says-partly-accepted')}
+        </Badge>
+      )}
       {row.labelStatus !== null && (
         <Badge variant="outline" className="whitespace-normal">
           <bdi>{row.labelStatus.name}</bdi>

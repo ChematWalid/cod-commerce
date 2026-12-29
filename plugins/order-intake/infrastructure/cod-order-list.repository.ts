@@ -53,6 +53,7 @@ const trackingOf = (row: CodOrderEntity): CodOrderListItem['tracking'] => ({
   hasCourierNotes: row.hasCourierNotes,
   labelStatusId: row.labelStatusId,
   deliveredAt: row.deliveredAt,
+  acceptanceId: row.acceptanceId,
 });
 
 const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
