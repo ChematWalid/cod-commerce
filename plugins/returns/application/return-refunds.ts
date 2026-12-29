@@ -1,9 +1,9 @@
-import type { TenantScope } from '@cod/shared';
-import { holdsOldGoods } from '../domain/credit-use';
+import type { ReturnKind, TenantScope } from '@cod/shared';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
 import type { ReturnsStore } from '../domain/ports/returns-store.port';
-import { unitsLeftOf } from '../domain/units';
 import { proposalsOf, RefundFactsReader } from './refund-facts';
+
+const GIVEN_BACK: readonly ReturnKind[] = ['after-delivery', 'exchange'];
 
 export interface ReturnRefund {
   readonly returnId: string;
@@ -28,19 +28,19 @@ export class ReturnRefunds {
     const order = await this.orderOf(scope, first.storeId, codOrderId);
     const proposals = proposalsOf(await this.facts.of(scope, order, returns));
     return returns.flatMap(({ id, kind, processedAt }) =>
-      kind === 'after-delivery' && processedAt !== null
+      GIVEN_BACK.includes(kind) && processedAt !== null
         ? [{ returnId: id, processedAt, amount: proposals.get(id) ?? 0 }]
         : [],
     );
   }
 
   async creditStands(scope: TenantScope, exchangeOrderId: string): Promise<boolean> {
-    const record = await this.returns.ofExchange(scope, exchangeOrderId);
-    if (record === null) throw new Error(`No return was planned for the exchange ${exchangeOrderId}`);
-    const { storeId, codOrderId } = record;
-    if (!(await this.facts.isCreditPaid(scope, await this.orderOf(scope, storeId, exchangeOrderId)))) return false;
+    const [planned] = await this.returns.ofExchange(scope, exchangeOrderId);
+    if (planned === undefined) throw new Error(`No return was planned for the exchange ${exchangeOrderId}`);
+    const { storeId, codOrderId } = planned;
     const original = await this.orderOf(scope, storeId, codOrderId);
-    return holdsOldGoods(record, unitsLeftOf(original.items, await this.returns.ofOrder(scope, codOrderId)));
+    const exchanged = await this.facts.exchangedOf(scope, original, await this.returns.ofOrder(scope, codOrderId));
+    return exchanged.some(({ exchange, use }) => exchange.id === exchangeOrderId && use === 'standing');
   }
 
   private async orderOf(scope: TenantScope, storeId: string, id: string): Promise<ReturnedOrder> {

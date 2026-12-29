@@ -6,7 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, Not } from 'typeorm';
+import { In } from 'typeorm';
 import type { NewReturn, ProcessClaim, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
@@ -37,9 +37,8 @@ export class ReturnRepository implements ReturnsStore {
     return this.withItems(scope, await this.records.find(scope, { where: { codOrderId }, order: { id: 'ASC' } }));
   }
 
-  async ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<ReturnRecord | null> {
-    const row = await this.records.findOne(scope, { exchangeOrderId, state: Not('reversed') });
-    return row === null ? null : ((await this.withItems(scope, [row]))[0] ?? null);
+  async ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<readonly ReturnRecord[]> {
+    return this.withItems(scope, await this.records.find(scope, { where: { exchangeOrderId }, order: { id: 'ASC' } }));
   }
 
   async insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord> {

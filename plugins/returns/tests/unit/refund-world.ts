@@ -2,7 +2,7 @@ import type { ReturnLine } from '@cod/shared';
 import { ReturnRefunds } from '../../application/return-refunds';
 import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../../domain/ports/returns-store.port';
-import { caseDay, type CaseOrder, type CaseReturn, type Goods, type RefundStep } from '../fixtures/refund-cases';
+import { caseDay, type CaseOrder, type CaseReturn, type Goods, type RefundStep } from '../fakes/refund-cases';
 import { anOrder } from './corrected-returns-world';
 
 const idsOf = (keys: readonly string[], from: number): ReadonlyMap<string, string> =>
@@ -84,8 +84,7 @@ export function refundWorld({ orders, returns }: RefundStep) {
     { find: (_scope, _stores, id) => Promise.resolve(rows.find((row) => row.id === id) ?? null) },
     {
       ofOrder: (_scope, id) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
-      ofExchange: (_scope, id) =>
-        Promise.resolve(records.find((one) => one.exchangeOrderId === id && one.state !== 'reversed') ?? null),
+      ofExchange: (_scope, id) => Promise.resolve(records.filter(({ exchangeOrderId }) => exchangeOrderId === id)),
       linesOf: (_scope, id) =>
         Promise.resolve(
           Object.entries(returns).flatMap(([key, came]) => (idIn(returnIds, key) === id ? linesOf(came) : [])),

@@ -1,6 +1,6 @@
 import { settlementOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { REFUND_CASES, type RefundStep } from '../fixtures/refund-cases';
+import { REFUND_CASES, type RefundStep } from '../fakes/refund-cases';
 import { TX } from './corrected-returns-world';
 import { refundWorld } from './refund-world';
 

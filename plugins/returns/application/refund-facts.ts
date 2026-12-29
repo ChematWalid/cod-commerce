@@ -1,5 +1,6 @@
 import {
   acceptedTotalOf,
+  exchangeOutcomeOf,
   goodsPaidOf,
   type PaidItem,
   type PaidUnits,
@@ -11,16 +12,22 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { arrivedUnitsOf } from '../domain/arrived';
-import { creditUseOf } from '../domain/credit-use';
+import { type CreditUse, creditUsesOf } from '../domain/credit-use';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { type ChosenUnits, unitsLeftOf } from '../domain/units';
+import type { ChosenUnits } from '../domain/units';
 
 export interface RefundFacts {
   readonly goodsPaid: number;
   readonly items: readonly PaidItem[];
   readonly refundable: readonly RefundableReturn[];
   readonly credits: { readonly standing: readonly StandingCredit[]; readonly spentElsewhere: number };
+}
+
+export interface ExchangedReturn {
+  readonly record: ReturnRecord;
+  readonly exchange: ReturnedOrder;
+  readonly use: CreditUse;
 }
 
 export const paidUnitsOfChosen = (units: ChosenUnits): PaidUnits => ({
@@ -31,6 +38,30 @@ export const paidUnitsOfChosen = (units: ChosenUnits): PaidUnits => ({
 export const proposalsOf = ({ goodsPaid, items, refundable, credits }: RefundFacts): ReadonlyMap<string, number> =>
   refundProposalsOf(goodsPaid, items, refundable, credits);
 
+const returnsToRefund = (
+  returns: readonly ReturnRecord[],
+  exchanged: readonly ExchangedReturn[],
+): readonly ReturnRecord[] => {
+  const failed = exchanged.filter(({ exchange }) => exchangeOutcomeOf(exchange) === 'void').map(({ record }) => record);
+  return returns.filter(
+    (record) => record.state === 'processed' && (record.kind === 'after-delivery' || failed.includes(record)),
+  );
+};
+
+function creditsOf(exchanged: readonly ExchangedReturn[]): RefundFacts['credits'] {
+  const standing: StandingCredit[] = [];
+  let spentElsewhere = 0;
+  for (const { record, exchange, use } of exchanged) {
+    const credit = exchange.exchangeCredit ?? 0;
+    if (use === 'standing') {
+      standing.push({ at: exchange.createdAt, units: record.items.map(paidUnitsOfChosen), amount: credit });
+    } else if (use === 'spent-elsewhere') {
+      spentElsewhere += Math.min(credit, exchange.acceptedTotal ?? exchange.total);
+    }
+  }
+  return { standing, spentElsewhere };
+}
+
 export class RefundFactsReader {
   constructor(
     private readonly orders: Pick<ReturnedOrders<never>, 'find'>,
@@ -40,15 +71,31 @@ export class RefundFactsReader {
   async of(scope: TenantScope, order: ReturnedOrder, returns: readonly ReturnRecord[]): Promise<RefundFacts> {
     const isCreditPaid = await this.isCreditPaid(scope, order);
     const keptGoods = acceptedTotalOf(order, order.items) - order.shippingPrice;
+    const exchanged = await this.exchangedOf(scope, order, returns);
     return {
       goodsPaid: goodsPaidOf({ ...order, keptGoods, isCreditPaid }),
       items: order.items,
-      refundable: await this.refundableOf(scope, order, returns),
-      credits: await this.creditsOf(scope, order, returns, reachedBuyer(order) && isCreditPaid),
+      refundable: await this.refundableOf(scope, order, returnsToRefund(returns, exchanged)),
+      credits: creditsOf(exchanged),
     };
   }
 
-  async isCreditPaid(scope: TenantScope, { id, storeId, exchangeOfOrderId }: ReturnedOrder): Promise<boolean> {
+  async exchangedOf(
+    scope: TenantScope,
+    order: ReturnedOrder,
+    returns: readonly ReturnRecord[],
+  ): Promise<readonly ExchangedReturn[]> {
+    const { items, storeId } = order;
+    const found: Omit<ExchangedReturn, 'use'>[] = [];
+    for (const record of returns) {
+      if (record.exchangeOrderId === null || record.state === 'reversed') continue;
+      found.push({ record, exchange: await this.exchangeOf(scope, storeId, record.exchangeOrderId) });
+    }
+    const isCreditPaid = reachedBuyer(order) && (await this.isCreditPaid(scope, order));
+    return creditUsesOf({ items, isCreditPaid }, returns, found);
+  }
+
+  private async isCreditPaid(scope: TenantScope, { id, storeId, exchangeOfOrderId }: ReturnedOrder): Promise<boolean> {
     let originalId = exchangeOfOrderId;
     while (originalId !== null) {
       const original = await this.orders.find(scope, [storeId], originalId);
@@ -65,8 +112,7 @@ export class RefundFactsReader {
     returns: readonly ReturnRecord[],
   ): Promise<readonly RefundableReturn[]> {
     const refundable: RefundableReturn[] = [];
-    for (const { id, kind, state, processedAt, items: expected } of returns) {
-      if (kind !== 'after-delivery' || state !== 'processed') continue;
+    for (const { id, processedAt, items: expected } of returns) {
       if (processedAt === null) throw new Error(`Processed return ${id} has no date`);
       refundable.push({
         id,
@@ -75,29 +121,6 @@ export class RefundFactsReader {
       });
     }
     return refundable;
-  }
-
-  private async creditsOf(
-    scope: TenantScope,
-    { items, storeId }: ReturnedOrder,
-    returns: readonly ReturnRecord[],
-    isCreditPaid: boolean,
-  ): Promise<RefundFacts['credits']> {
-    const left = unitsLeftOf(items, returns);
-    const standing: StandingCredit[] = [];
-    let spentElsewhere = 0;
-    for (const record of returns) {
-      if (record.exchangeOrderId === null || record.state === 'reversed') continue;
-      const exchange = await this.exchangeOf(scope, storeId, record.exchangeOrderId);
-      const credit = exchange.exchangeCredit ?? 0;
-      const use = creditUseOf(record, exchange, { isCreditPaid, left });
-      if (use === 'standing') {
-        standing.push({ at: exchange.createdAt, units: record.items.map(paidUnitsOfChosen), amount: credit });
-      } else if (use === 'spent-elsewhere') {
-        spentElsewhere += Math.min(credit, exchange.acceptedTotal ?? exchange.total);
-      }
-    }
-    return { standing, spentElsewhere };
   }
 
   private async exchangeOf(scope: TenantScope, storeId: string, id: string): Promise<ReturnedOrder> {

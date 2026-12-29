@@ -1,7 +1,7 @@
 import type { TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { REFUND_CASES } from '../../../returns/tests/fixtures/refund-cases';
+import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
 import { dueStateOf } from '../../domain/dues/due';
 import { DueRepository } from '../../infrastructure/dues/due.repository';

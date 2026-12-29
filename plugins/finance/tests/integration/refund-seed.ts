@@ -5,7 +5,7 @@ import {
   type CaseReturn,
   type Goods,
   type RefundStep,
-} from '../../../returns/tests/fixtures/refund-cases';
+} from '../../../returns/tests/fakes/refund-cases';
 import type { FinanceKit } from './finance-kit';
 import type { HeldOrdersKit } from './held-orders-kit';
 
