@@ -53,7 +53,7 @@ whether each is sold out. Both need a context on the store's channel.
 
 A pack is sold out when a position cannot be filled from what is free of its products, or when the merchant switches it
 off (`infrastructure/sold-out.sql.ts`, D6714). It can still be ordered while every short product takes orders when out;
-the pack's own stored `allowOutOfStockOrders` is not read.
+a pack has no `allowOutOfStockOrders` of its own: it is null, and writing it is refused (D6747).
 
 `CatalogPackUpkeep` is for the platform's own upkeep of packs (the `migrate` role, the recompute consumer), never on a member's behalf: it also
 reaches the stores of a suspended business, which `CatalogProductCommands` refuses.

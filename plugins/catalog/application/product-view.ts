@@ -4,7 +4,7 @@ import type { OperationContext } from '../domain/ports/operation-context';
 import { priceWarningsOf } from '../domain/price-warnings';
 import type { ProductRecord, VariantRecord } from '../domain/product';
 import {
-  DEFAULT_PRODUCT_SETTINGS,
+  defaultSettingsOf,
   type ProductSettingsChange,
   type ProductSettingsValues,
   settingsValuesOf,
@@ -48,7 +48,7 @@ export async function saleViewsOf(
   const states = await ports.saleStates.of(ctx, scope, ids);
   return Promise.all(
     records.map(async (record) => {
-      const settings = await settingsOf({ ports, ctx, scope }, record.id);
+      const settings = await settingsOf({ ports, ctx, scope }, record);
       const variants = variantViewsOf(record, stateOf(states, record.id), settings);
       return { id: record.id, title: record.title, variants };
     }),
@@ -99,9 +99,12 @@ const variantViewsOf = (
     orderable: isVariantOrderable(state, variant.id, allowOutOfStockOrders),
   }));
 
-async function settingsOf({ ports, ctx, scope }: ViewSource, id: CoreId): Promise<ProductSettingsValues> {
+async function settingsOf(
+  { ports, ctx, scope }: ViewSource,
+  { id, type }: ProductRecord,
+): Promise<ProductSettingsValues> {
   const settings = await ports.settings.findByProduct(ctx, scope, id);
-  return settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings);
+  return settings === undefined ? defaultSettingsOf(type) : settingsValuesOf(settings);
 }
 
 async function viewWith(
@@ -115,7 +118,7 @@ async function viewWith(
     ports.tags.tagIdsOf(ctx, scope, record.id),
     ports.highlights.highlightIdsOf(ctx, scope, record.id),
     ports.collections.collectionIdsOf(ctx, scope, record.id),
-    settingsOf(source, record.id),
+    settingsOf(source, record),
   ]);
   return {
     ...record,

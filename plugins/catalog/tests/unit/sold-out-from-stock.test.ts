@@ -97,7 +97,6 @@ describe('sold out from stock', () => {
   it('sells out a pack with its products and keeps its orders open only while they do', async () => {
     const pack = await create({ title: 'Pack', slug: 'shirt', type: 'pack', price: 0 });
     const packVariantId = pack.variants[0]?.id ?? '';
-    await save(pack, { settings: { allowOutOfStockOrders: false } });
 
     world.saleStates.shortPacks.add(packVariantId);
     const [editor, keepsSelling] = [await opened(pack), await bought()];
@@ -111,6 +110,14 @@ describe('sold out from stock', () => {
       variants: [{ soldOut: true, orderable: true }],
     });
     expect(stopped).toMatchObject({ soldOut: true, orderable: false, variants: [{ soldOut: true, orderable: false }] });
+  });
+
+  it('a pack switched off by hand cannot be ordered, though its products keep selling', async () => {
+    const pack = await create({ title: 'Pack', slug: 'shirt', type: 'pack', price: 0 });
+
+    await save(pack, { settings: { soldOut: true } });
+
+    expect(await bought()).toMatchObject({ soldOut: true, orderable: false, variants: [{ orderable: false }] });
   });
 
   it('refuses the switch of a fully counted product and writes nothing', async () => {

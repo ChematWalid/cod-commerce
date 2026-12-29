@@ -15,7 +15,7 @@ import { scopeOf } from './store-scope-of';
 export interface CatalogSoldOutProductDto {
   readonly productId: string;
   readonly title: string;
-  readonly allowOutOfStockOrders: boolean;
+  readonly allowOutOfStockOrders: boolean | null;
 }
 
 /** One page of the sold-out products (`CatalogSoldOutProductList`). */

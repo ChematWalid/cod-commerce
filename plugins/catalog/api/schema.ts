@@ -58,7 +58,7 @@ const productAdminApiSchema = gql`
     nameInDelivery: String
     isFragile: Boolean!
     allowParcelOpening: Boolean!
-    allowOutOfStockOrders: Boolean!
+    allowOutOfStockOrders: Boolean
     soldOut: Boolean!
     quantityRules: CatalogQuantityRules!
     orderManagerIds: [String!]!
