@@ -8,6 +8,11 @@ import { holdingUnitsOf } from '../domain/unanswered';
 
 export type PlannedOrigin = OrderOrigin | { readonly kind: 'locationInDoubt' };
 
+export interface PlannedOrigins {
+  readonly origins: ReadonlyMap<string, PlannedOrigin>;
+  readonly heldFulfilments: ReadonlyMap<string, string>;
+}
+
 interface OriginsAsked {
   readonly orders: readonly StockOrder[];
   readonly request: Pick<DispatchRequest, 'locationId'>;
@@ -37,11 +42,11 @@ async function holderOf(
   { units }: InDoubtPorts,
   scope: TenantScope,
   ofOrder: readonly ParcelRecord[],
-): Promise<ParcelRecord | undefined> {
+): Promise<(ParcelRecord & { readonly fulfilmentId: string }) | undefined> {
   for (const parcel of holdingUnitsOf(ofOrder)) {
     const { codOrderId, storeId, fulfilmentId } = parcel;
     if (fulfilmentId === null) continue;
-    if (await units.stillHeld(scope, { codOrderId, storeId, fulfilmentId })) return parcel;
+    if (await units.stillHeld(scope, { codOrderId, storeId, fulfilmentId })) return { ...parcel, fulfilmentId };
   }
   return undefined;
 }
@@ -73,14 +78,16 @@ export async function plannedOrigins(
   ports: InDoubtPorts,
   scope: TenantScope,
   { parcelsOf, ...asked }: OriginsAsked & { readonly parcelsOf: ReadonlyMap<string, readonly ParcelRecord[]> },
-): Promise<ReadonlyMap<string, PlannedOrigin>> {
+): Promise<PlannedOrigins> {
   const planned = new Map<string, PlannedOrigin>(await requestedOrigins(ports.origins, scope, asked));
+  const heldFulfilments = new Map<string, string>();
   for (const orderId of planned.keys()) {
     const holder = await holderOf(ports, scope, parcelsOf.get(orderId) ?? []);
     if (holder === undefined) continue;
+    heldFulfilments.set(orderId, holder.fulfilmentId);
     const origin = await originInDoubt(ports, scope, holder, asked.request.locationId);
     if (origin === null) planned.delete(orderId);
     else planned.set(orderId, origin);
   }
-  return planned;
+  return { origins: planned, heldFulfilments };
 }

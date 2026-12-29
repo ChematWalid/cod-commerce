@@ -94,6 +94,13 @@ describe('dispatching an order whose earlier parcel got no answer', () => {
     },
   );
 
+  it('opens a second parcel on the units the one in doubt holds', async () => {
+    const plan = await planOf({ retryUnanswered: true });
+
+    expect(plan.parcels).toMatchObject([{ fulfilmentId: '70' }]);
+    expect(plan.parcels[0]?.reference).toBeUndefined();
+  });
+
   it.each([false, true])('refuses another location by name (new reference: %s)', async (retryUnanswered) => {
     const plan = await planOf({ retryUnanswered, locationId: 'shop' });
 
@@ -133,17 +140,18 @@ describe('dispatching an order whose earlier parcel got no answer', () => {
     expect(plan.origins.get('1')).toBe('asked for');
   });
 
-  it.each<[string, Given]>([
-    ['the carrier was found to have that parcel', { row: { foundNumber: 'T-1' } }],
-    ['the order holds other units since', { stillHeld: false }],
-    ['the parcel names no units', { row: { fulfilmentId: null } }],
-  ])('asks the member when %s, and sends again only under a new reference', async (_name, given) => {
+  it.each<[string, Given, string | null]>([
+    ['the carrier was found to have that parcel', { row: { foundNumber: 'T-1' } }, '70'],
+    ['the order holds other units since', { stillHeld: false }, null],
+    ['the parcel names no units', { row: { fulfilmentId: null } }, null],
+  ])('asks the member when %s, and sends again only under a new reference', async (_name, given, fulfilmentId) => {
     const asked = await planOf(given);
     const again = await planOf({ ...given, retryUnanswered: true });
 
     expect(asked.parcels).toEqual([]);
     expect(asked.failures).toMatchObject([{ codOrderId: '1', reason: 'carrierNoAnswer' }]);
     expect(again.failures).toEqual([]);
-    expect(again.parcels).toEqual([{ codOrderId: '1', orderId: '51', storeId: '11', carrierAccountId: '9' }]);
+    const parcel = { codOrderId: '1', orderId: '51', storeId: '11', carrierAccountId: '9', fulfilmentId };
+    expect(again.parcels).toEqual([parcel]);
   });
 });

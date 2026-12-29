@@ -51,6 +51,24 @@ describe('the location of the units of an unanswered dispatch', { timeout: TEST_
     expect(await places.placesOf(lost.variantId)).toEqual({ [lost.main]: 3 });
   });
 
+  it('keeps them for a second parcel though the location alone could not give them any more', async () => {
+    const { variantId } = await kit.counted('In doubt from two locations');
+    await kit.sellWhenOut(variantId, true);
+    const depot = await places.depotWith(variantId, 1);
+    const main = await places.defaultId();
+    const { order } = await unconfirmed(true, await kit.ordered(variantId), { locationId: depot });
+    await kit.sellWhenOut(variantId, false);
+
+    const second = await sendAgain(order);
+    await dispatching.run(second);
+    await kit.consume(order);
+
+    expect(await dispatching.rowOf(second)).toMatchObject({ state: 'dispatched' });
+    expect(await places.placesOf(variantId)).toEqual({ [main]: 3 });
+    await places.expectPlacesToAddUp(variantId);
+    await kit.expectBooksToAgree(variantId);
+  });
+
   it('refuses another one until it is answered that the parcel was never sent', async () => {
     const { order, parcelId, variantId, depot, main } = await inDoubtFromDepot('Another location while in doubt');
     const other = await kit.ordered((await kit.counted('Beside an order in doubt')).variantId);
