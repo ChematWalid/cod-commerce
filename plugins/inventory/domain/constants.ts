@@ -13,11 +13,17 @@ export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
   holdMismatches: 'inventory_hold_mismatch_items',
+  soldOutChanged: 'sold_out_changed_total',
+  sheetRows: 'stock_sheet_rows_total',
+  sheetDuration: 'stock_sheet_duration_seconds',
 } as const;
 export const INVENTORY_SPANS = {
   transfer: 'inventory.transfer',
   consolidate: 'inventory.consolidate',
+  sync: 'inventory.sync',
+  sheet: 'inventory.sheet',
 } as const;
+export const SHEET_DURATION_BUCKETS_S = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30];
 
 export const HOLD_CHECK_TASK_ID = 'inventory-hold-check';
 export const HOLD_CHECK_SCHEDULE = '0 4 * * *';
