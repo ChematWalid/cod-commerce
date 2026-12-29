@@ -1,13 +1,14 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { SelectQueryBuilder } from 'typeorm';
+import { In, type SelectQueryBuilder } from 'typeorm';
 import type {
   EntryPosition,
   HistoryEntry,
   HistoryFilter,
   PageWindow,
   StockHistory,
+  TransferSide,
 } from '../domain/ports/stock-reads.port';
 import { InventoryMovementEntity } from './inventory-movement.entity';
 
@@ -38,6 +39,9 @@ const COLUMNS = [
   'codOrderId',
   'parcelId',
   'returnId',
+  'locationId',
+  'closedLocationId',
+  'transferId',
 ] as const satisfies readonly (keyof InventoryMovementEntity)[];
 
 const byNewest = (one: HistoryEntry, other: HistoryEntry): number =>
@@ -72,6 +76,17 @@ export class StockHistoryQuery implements StockHistory {
     return window.before === undefined ? newestFirst.slice(0, window.limit) : newestFirst.slice(-window.limit);
   }
 
+  sidesOf(scope: TenantScope, entries: readonly HistoryEntry[]): Promise<readonly TransferSide[]> {
+    if (entries.length === 0) return Promise.resolve([]);
+    return this.movements.find(scope, {
+      where: {
+        storeId: In(entries.map(({ storeId }) => storeId)),
+        variantId: In(entries.map(({ variantId }) => variantId)),
+        transferId: In(entries.map(({ transferId }) => transferId)),
+      },
+    });
+  }
+
   ofStoreSelect(scope: TenantScope, filter: StoreFilter, { after, before, limit }: HistoryWindow): Movements {
     const [direction, beyond] = before === undefined ? (['DESC', '<'] as const) : (['ASC', '>'] as const);
     const position = after ?? before;
@@ -96,13 +111,14 @@ export class StockHistoryQuery implements StockHistory {
 
   private matching(
     scope: TenantScope,
-    { storeId, productId, variantId, reasons, direction, from, before }: StoreFilter,
+    { storeId, productId, variantId, locationId, reasons, direction, from, before }: StoreFilter,
   ): Movements {
     const matching = tenantQuery(scope, this.movements, 'movement').andWhere('movement.storeId = :storeId', {
       storeId,
     });
     if (productId !== undefined) matching.andWhere('movement.productId = :productId', { productId });
     if (variantId !== undefined) matching.andWhere('movement.variantId = :variantId', { variantId });
+    if (locationId !== undefined) matching.andWhere('movement.locationId = :locationId', { locationId });
     if (reasons?.length === 1) matching.andWhere('movement.reason = :reason', { reason: reasons[0] });
     else if (reasons !== undefined) matching.andWhere('movement.reason = ANY(:reasons)', { reasons: [...reasons] });
     if (direction !== undefined) matching.andWhere('movement.direction = :direction', { direction });

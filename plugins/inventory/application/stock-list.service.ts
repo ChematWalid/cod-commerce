@@ -1,9 +1,10 @@
 import type { StockListPage, StockListQuery, StockProductView, StockVariantView, TenantScope } from '@cod/shared';
 import type { GoodsAtCarriers, StockFilter, StockReach, StockRow, StockRows } from '../domain/ports/stock-reads.port';
+import { type ListLocationPorts, placesInList } from './list-locations';
 import { pageWithin } from './page-within';
 import { stockItemViewOf } from './stock-item-views';
 
-export interface StockListPorts {
+export interface StockListPorts extends ListLocationPorts {
   readonly rows: StockRows;
   readonly goods: GoodsAtCarriers;
 }
@@ -23,8 +24,14 @@ export class StockListService {
       cursorOf: (productId) => productId,
     });
     const rows = await this.ports.rows.ofProducts(scope, filter, productIds);
+    const places = await placesInList(this.ports, scope, rows, reach.placedStoreIds);
+    const viewOf = (row: StockRow): StockVariantView => {
+      const view = variantViewOf(row, reach, atCarrier);
+      const held = places.get(row.variantId);
+      return held === undefined ? view : { ...view, places: held };
+    };
     return {
-      items: productsOf(rows, (row) => variantViewOf(row, reach, atCarrier)),
+      items: productsOf(rows, viewOf),
       pageInfo,
     };
   }

@@ -18,6 +18,13 @@ export class StockReaches {
     return within(await this.reachOf(ctx), named);
   }
 
+  async locating(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
+    const reach = await this.listing(ctx, named);
+    const storeIds = reach.storeIds.filter((storeId) => reach.placedStoreIds.has(storeId));
+    if (storeIds.length === 0) throw new StoreStockForbiddenError();
+    return { ...reach, storeIds };
+  }
+
   async counting(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
     const reach = await this.reachOf(ctx);
     if (named === undefined && !reach.isEveryStore) throw new EveryStoreNeededError();
@@ -33,11 +40,17 @@ export class StockReaches {
       return live.filter(({ channelId }) => channels.has(String(channelId))).map(({ id }) => id);
     };
     const storeIds = holding(K.view);
-    return { storeIds, pricedStoreIds: new Set(holding(K.viewPrices)), isEveryStore: storeIds.length === live.length };
+    return {
+      storeIds,
+      pricedStoreIds: new Set(holding(K.viewPrices)),
+      placedStoreIds: new Set(holding(K.viewLocations)),
+      isEveryStore: storeIds.length === live.length,
+    };
   }
 }
 
-function within({ storeIds, pricedStoreIds }: MemberReach, named: readonly string[] | undefined): StockReach {
+function within(reach: MemberReach, named: readonly string[] | undefined): StockReach {
+  const { storeIds, pricedStoreIds, placedStoreIds } = reach;
   if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new StoreStockForbiddenError();
-  return { storeIds: named === undefined ? storeIds : [...new Set(named)], pricedStoreIds };
+  return { storeIds: named === undefined ? storeIds : [...new Set(named)], pricedStoreIds, placedStoreIds };
 }

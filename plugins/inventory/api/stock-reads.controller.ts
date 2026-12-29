@@ -55,6 +55,10 @@ export class StockReadsController {
     const { storeIds, after, before, limit, from, to, ...asked } = parsed(stockHistoryQuerySchema, query);
     const filter = { ...asked, ...dayRangeIn(from, to, BUSINESS_TIME_ZONE) };
     const window = { after, before, limit };
-    return this.movements.page(scopeOf(ctx), await this.reaches.listing(ctx, storeIds), filter, window);
+    const reach =
+      asked.locationId === undefined
+        ? await this.reaches.listing(ctx, storeIds)
+        : await this.reaches.locating(ctx, storeIds);
+    return this.movements.page(scopeOf(ctx), reach, filter, window);
   }
 }
