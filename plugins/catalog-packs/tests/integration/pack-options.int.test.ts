@@ -171,6 +171,7 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
       { productId: rawTestId(onlyRed.id), soldOut: true },
     ]);
     expect(ofPack).toEqual([]);
+    expect([await packs.isHeld(shirt), await packs.isHeld(pack)]).toEqual([true, false]);
   });
 
   it("business B, and A's other store, read nothing of A's packs", async () => {
@@ -187,6 +188,7 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
     // Assert
     expect([byB.size, byOtherStore.size]).toEqual([0, 0]);
     expect(holdingByB).toEqual([]);
+    expect(await packs.isHeld(shirt, b)).toBe(false);
     expect(await packs.packsHolding(shirt)).toHaveLength(1);
   });
 

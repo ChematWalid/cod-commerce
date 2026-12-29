@@ -63,6 +63,10 @@ export class GatedProjectionSource implements ProjectionSourcePort {
     return gate;
   }
 
+  isPacked(ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean> {
+    return this.inner.isPacked(ctx, scope, productId);
+  }
+
   async packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {
     const packs = await this.inner.packsHolding(ctx, scope, productId);
     const gate = this.packsGate;

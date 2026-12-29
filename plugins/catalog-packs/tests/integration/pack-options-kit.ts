@@ -59,6 +59,12 @@ export class PackOptionsKit {
     return reader.of(await this.contextOn(store.channelToken), scopeOf(business, store), rawTestId(product.id));
   }
 
+  async isHeld(product: ProductResult, business = this.suite.fixtures.a): Promise<boolean> {
+    const [store] = business.stores;
+    const reader = this.suite.kit.app.get(PacksHoldingReader);
+    return reader.isHeld(await this.contextOn(store.channelToken), scopeOf(business, store), rawTestId(product.id));
+  }
+
   async positionsOf(pack: ProductResult): Promise<readonly PackPosition[]> {
     const variantId = variantOf(await this.fresh(pack));
     return (await this.optionsOf([variantId])).get(rawTestId(variantId)) ?? [];

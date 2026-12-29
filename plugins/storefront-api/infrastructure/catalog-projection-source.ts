@@ -59,6 +59,10 @@ export class CatalogProjectionSource implements ProjectionSourcePort {
     return { product: projectedProductOf(product), soldOut: product.soldOut };
   }
 
+  isPacked(ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean> {
+    return this.packs.isHeld(toRequestContext(ctx), scope, productId);
+  }
+
   packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {
     return this.packs.of(toRequestContext(ctx), scope, productId);
   }

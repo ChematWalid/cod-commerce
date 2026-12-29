@@ -27,6 +27,8 @@ export interface ProjectionSourcePort {
   /** The product `productId` of the context's store, or `undefined` when it is unknown, deleted or a draft. */
   productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined>;
 
+  isPacked(ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean>;
+
   packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]>;
 
   /** One page of the store's live product ids, newest first, after `after` (`null` for the first page). */

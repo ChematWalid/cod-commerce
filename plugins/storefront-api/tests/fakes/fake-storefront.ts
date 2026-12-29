@@ -65,6 +65,7 @@ export class FakeProjectionSource implements ProjectionSourcePort {
   readonly reads: string[] = [];
   private readonly packs = new Map<string, readonly HoldingPack[]>();
   readonly packReads: string[] = [];
+  readonly packedAsks: string[] = [];
   private gate: PendingGate | undefined;
 
   constructor(private readonly stores: FakeStorefrontStores) {}
@@ -83,6 +84,12 @@ export class FakeProjectionSource implements ProjectionSourcePort {
   putPacks(scope: StoreScope, productId: string, packs: readonly HoldingPack[]): this {
     this.packs.set(`${scope.storeId}/${productId}`, packs);
     return this;
+  }
+
+  isPacked(_ctx: OperationContext, scope: StoreScope, productId: string): Promise<boolean> {
+    const key = `${scope.storeId}/${productId}`;
+    this.packedAsks.push(key);
+    return Promise.resolve((this.packs.get(key) ?? []).length > 0);
   }
 
   packsHolding(_ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {

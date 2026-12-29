@@ -22,6 +22,7 @@ describe('ProjectionService.refreshProduct of a product inside packs (D6745)', (
     world.locks.taken.length = 0;
     world.catalog.reads.length = 0;
     world.catalog.packReads.length = 0;
+    world.catalog.packedAsks.length = 0;
     return world;
   }
 
@@ -37,7 +38,8 @@ describe('ProjectionService.refreshProduct of a product inside packs (D6745)', (
     await service.refreshProduct(WRITE_CTX, STORE_A, '7');
 
     expect(locks.taken).toEqual([{ key: `product:${STORE_A.storeId}/7`, readsBefore: 0, wait: 'bounded' }]);
-    expect(catalog.packReads).toHaveLength(1);
+    expect(catalog.packedAsks).toHaveLength(1);
+    expect(catalog.packReads).toEqual([]);
     expect(projection.marks).toEqual([]);
   });
 
@@ -49,7 +51,8 @@ describe('ProjectionService.refreshProduct of a product inside packs (D6745)', (
 
     expect(locks.taken).toEqual([{ key: `store:${STORE_A.storeId}`, readsBefore: 0, wait: 'bounded' }]);
     expect(catalog.reads).toEqual([`${STORE_A.storeId}/7`]);
-    expect(catalog.packReads).toHaveLength(2);
+    expect(catalog.packedAsks).toHaveLength(1);
+    expect(catalog.packReads).toHaveLength(1);
     expect(projection.marks).toEqual([
       { productIds: ['20', '22'], soldOut: true, soldOutBehavior: 'keep' },
       { productIds: ['21'], soldOut: false, soldOutBehavior: 'keep' },

@@ -43,7 +43,7 @@ export class ProjectionService {
   ): Promise<ProjectionSkip | undefined> {
     const readable = await this.storeFor(scope);
     if (readable === undefined) return 'store-unavailable';
-    const isPacked = (await this.ports.source.packsHolding(readable.ctx, scope, productId)).length > 0;
+    const isPacked = await this.ports.source.isPacked(readable.ctx, scope, productId);
     if (isPacked) await this.ports.locks.lockStore(writeCtx, scope, 'bounded');
     else await this.ports.locks.lockProduct(writeCtx, scope, productId);
     const store = await this.storeFor(scope);

@@ -55,6 +55,16 @@ export class PacksHoldingReader {
     return rows.map((row) => ({ productId: String(row.productId), soldOut: row.soldOut }));
   }
 
+  async isHeld(ctx: RequestContext, scope: StoreScope, productId: string): Promise<boolean> {
+    await this.contexts.assertScope(ctx, scope);
+    const id = parseCoreId(productId);
+    if (id === undefined) return false;
+    return tenantQuery(requestScope(asOperationContext(ctx), scope), this.options, 'part')
+      .andWhere('part.storeId = :storeId', { storeId: scope.storeId })
+      .andWhere('part.productId = :productId', { productId: id })
+      .getExists();
+  }
+
   async unitsNeededOf(
     ctx: RequestContext,
     scope: StoreScope,
