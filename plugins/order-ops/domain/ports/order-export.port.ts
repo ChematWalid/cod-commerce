@@ -33,10 +33,10 @@ export interface OrderExportReadsPort<C> {
   /** The name of each carrier account; a deliveries export only. */
   carrierNames(ctx: C, accountIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   /**
-   * Whether the worker's actor still holds what `request` needs on the job's store (D4203): the request checked it
-   * at enqueue time, and a role can change before the job runs.
+   * Whether the worker's actor still holds what `request` needs on the job's store (D4203), and on every store when it
+   * tells the payout (D6342): the request checked it at enqueue time, and a role can change before the job runs.
    */
-  holdsWholeStore(ctx: C, request: OrderExportJobRequest): Promise<boolean>;
+  mayStillExport(ctx: C, request: OrderExportJobRequest): Promise<boolean>;
 }
 
 /** A written export file and how it downloads. */
@@ -107,6 +107,8 @@ export interface OrderExportJob {
   readonly errorCode: string | null;
   /** A deliveries export, read from the stored request even when the rest no longer reads. */
   readonly deliveries?: boolean;
+  /** Whether the caller of this read asked for the export; never for a worker, which has no session. */
+  readonly isCallers: boolean;
 }
 
 /**

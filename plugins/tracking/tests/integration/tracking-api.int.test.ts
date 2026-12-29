@@ -182,4 +182,61 @@ describe('the tracking page API (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
     await dispatched();
     expect((await get(`${TRACKING_ROUTES.list}?status=flying`)).status).toBe(422);
   });
+
+  describe('the payout of an order (D6342)', () => {
+    const TRACKER = ['orders.view', 'orders.view-all', 'tracking.view', 'tracking.view-all'] as const;
+    const paidOrder = async () => {
+      const { order } = await dispatched();
+      await kit.api().sql(`UPDATE cod_order SET "payoutState" = 'paid' WHERE id = $1`, [order.codOrderId]);
+      return order.codOrderId;
+    };
+    const answersFor = async (id: string) => {
+      const list = (await get(`${TRACKING_ROUTES.list}?limit=100`)).body as TrackingListPage;
+      const detail = (await get(pathOf(TRACKING_ROUTES.parcel, id))).body as TrackingDetail;
+      const [order] = await kit
+        .api()
+        .sql<{ number: string }>('SELECT "orderNumber" AS number FROM cod_order WHERE id = $1', [id]);
+      const one = `payout=paid&q=${encodeURIComponent(order?.number ?? '')}`;
+      const filtered = await Promise.all(
+        [
+          `${TRACKING_ROUTES.list}?payout=paid`,
+          `${TRACKING_ROUTES.counts}?payout=paid`,
+          `${TRACKING_ROUTES.counts}?${one}`,
+        ].map(get),
+      );
+      return {
+        showsPayout: list.showsPayout,
+        row: list.items.find((item) => item.id === id),
+        detail,
+        statuses: filtered.map(({ status }) => status),
+      };
+    };
+
+    it('shows, and filters by, it for who sees the carrier cash of every store', async () => {
+      const id = await paidOrder();
+      await kit.api().asMember(suite.fixtures.a, [...TRACKER, 'finance.carrier-cash.view']);
+
+      const { showsPayout, row, detail, statuses } = await answersFor(id);
+
+      expect([showsPayout, row?.payoutState, detail.payoutState]).toEqual([true, 'paid', 'paid']);
+      expect(statuses).toEqual([200, 200, 200]);
+      expect(await idsOf('payout=paid')).toContain(id);
+    });
+
+    it.each([
+      ['an order tracker', [...TRACKER], undefined],
+      ['a member with the key on one of two stores', [...TRACKER, 'finance.carrier-cash.view'], 1],
+    ] as const)('leaves it out of every answer, and refuses its filter, for %s', async (_who, grants, stores) => {
+      const id = await paidOrder();
+      const { a } = suite.fixtures;
+      await kit.api().asMember(a, grants, stores === undefined ? undefined : a.stores.slice(0, stores));
+
+      const { showsPayout, row, detail, statuses } = await answersFor(id);
+
+      expect([showsPayout, row?.id, detail.id]).toEqual([false, id, id]);
+      expect(row).not.toHaveProperty('payoutState');
+      expect(detail).not.toHaveProperty('payoutState');
+      expect(statuses).toEqual([403, 403, 403]);
+    });
+  });
 });

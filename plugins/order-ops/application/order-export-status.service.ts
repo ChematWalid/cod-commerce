@@ -1,13 +1,28 @@
 import { isSnowflake, type OrderExportView } from '@cod/shared';
 import { OrderExportNotFoundError } from '../domain/errors';
-import { downloadNameOf } from '../domain/order-export';
-import type { OrderExportFilesPort, OrderExportJobsPort } from '../domain/ports/order-export.port';
+import { downloadNameOf, tellsPayout } from '../domain/order-export';
+import type { OrderExportFilesPort, OrderExportJob, OrderExportJobsPort } from '../domain/ports/order-export.port';
 
 /** What {@link OrderExportStatusService} reads through. */
 export interface OrderExportStatusDeps<C> {
   readonly jobs: Pick<OrderExportJobsPort<C>, 'byId'>;
   readonly files: Pick<OrderExportFilesPort<C>, 'downloadUrl'>;
   readonly now?: () => Date;
+}
+
+/** What the caller may read back: the stores they see whole, and whether they see the payout of an order. */
+export interface OrderExportReach {
+  readonly storeIds: readonly string[];
+  readonly deliveryStoreIds: readonly string[];
+  readonly seesPayout: boolean;
+}
+
+/** A deliveries export whose request no longer reads may hold the payout, so it counts as telling it. */
+function isReadable(job: OrderExportJob, reach: OrderExportReach): boolean {
+  const deliveries = job.deliveries === true;
+  const isTelling = job.request === null ? deliveries : tellsPayout(job.request);
+  if (isTelling && !(job.isCallers && reach.seesPayout)) return false;
+  return (deliveries ? reach.deliveryStoreIds : reach.storeIds).includes(job.storeId);
 }
 
 /**
@@ -22,18 +37,13 @@ export class OrderExportStatusService<C> {
   }
 
   /**
-   * The export `id`, if it belongs to one of `storeIds`, or, a deliveries export, to one of `deliveryStoreIds`.
+   * The export `id`, if it belongs to one of the reach's `storeIds`, or, a deliveries export, `deliveryStoreIds`; one
+   * that tells the payout only for its requester, while they still see it (D6342).
    * @throws {@link OrderExportNotFoundError} for another store's, another business's, a missing or a malformed id
    */
-  async status(
-    ctx: C,
-    storeIds: readonly string[],
-    id: string,
-    deliveryStoreIds: readonly string[] = [],
-  ): Promise<OrderExportView> {
+  async status(ctx: C, id: string, reach: OrderExportReach): Promise<OrderExportView> {
     const job = isSnowflake(id) ? await this.deps.jobs.byId(ctx, id) : undefined;
-    const allowed = job?.deliveries === true ? deliveryStoreIds : storeIds;
-    if (job === undefined || !allowed.includes(job.storeId)) throw new OrderExportNotFoundError();
+    if (job === undefined || !isReadable(job, reach)) throw new OrderExportNotFoundError();
     const { format } = job;
     const downloadUrl =
       job.status === 'done'

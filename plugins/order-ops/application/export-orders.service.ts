@@ -13,12 +13,12 @@ import type { OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { endedBy, settled } from './order-export-signals';
 import {
   downloadNameOf,
+  type ExportColumnKey,
   type ExportTemplateId,
   isDeliveryTemplate,
   headerIdsOf,
   type OrderExportJobRequest,
   type PlaceNameScript,
-  templateColumnsOf,
   withoutIdleCollect,
 } from '../domain/order-export';
 import type {
@@ -38,6 +38,8 @@ export interface OrderExportRequest {
   /** `all`: every order the query finds; `page`: the orders the page shows, named in `query.ids`. */
   readonly scope: 'all' | 'page';
   readonly template: ExportTemplateId;
+  /** The template's columns its requester may see, kept with the job. */
+  readonly columns: readonly ExportColumnKey[];
   readonly format: ImportFormat;
   readonly query: OrderListQuery;
   /** The tracking page's filters; a deliveries export only. */
@@ -103,13 +105,13 @@ export class ExportOrdersService<C> {
    */
   async export(ctx: C, request: OrderExportRequest): Promise<OrderExportView> {
     const query = exportQueryOf(request);
-    const { template, script, format, storeId, tracking } = request;
-    const header = headerIdsOf(templateColumnsOf(template)).map(request.label);
+    const { template, columns, script, format, storeId, tracking } = request;
+    const header = headerIdsOf(columns).map(request.label);
     const order: ExportOrder = {
       id: this.deps.ids.next(),
       storeId,
       format,
-      request: { template, query, tracking, header, script },
+      request: { template, columns, query, tracking, header, script },
     };
     const queued = request.scope === 'all' && (await this.isLarge(ctx, order));
     return queued ? this.queue(ctx, order) : this.writeNow(ctx, order, request.scope === 'page');
@@ -142,7 +144,7 @@ export class ExportOrdersService<C> {
     const walk = { ...request, single, max: ORDER_EXPORT_MAX_ROWS };
     const rows = await readExportCells(this.deps.reads, ctx, walk);
     const ref = { storeId: order.storeId, exportId: order.id };
-    const table = withoutIdleCollect(request.template, { header: request.header, rows });
+    const table = withoutIdleCollect(request.columns, { header: request.header, rows });
     await this.deps.files.store(ctx, ref, await this.deps.files.write(order.format, table.header, table.rows));
     await this.deps.units.run(ctx, async (tx) => {
       await this.deps.jobs.create(tx, this.jobOf(order, 'done', rows.length));

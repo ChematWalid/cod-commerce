@@ -15,6 +15,7 @@ import { DeliveryExportController } from './api/delivery-export.controller';
 import { LabelsController } from './api/labels.controller';
 import { ParcelActionsController } from './api/parcel-actions.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { TrackingQueries } from './api/tracking-queries';
 import { TrackingTranslations } from './api/tracking-translations';
 import { TrackingController } from './api/tracking.controller';
 import { ApplyParcelEventService } from './application/apply-parcel-event.service';
@@ -66,6 +67,7 @@ export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVen
   providers: [
     ParcelEventsBootstrap,
     TrackingTranslations,
+    TrackingQueries,
     ...APPLY_PARCEL_EVENT_PROVIDERS,
     ...TRACKING_LIST_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
