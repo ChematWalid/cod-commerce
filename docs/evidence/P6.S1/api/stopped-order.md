@@ -29,7 +29,7 @@ CF-Connecting-IP: 203.0.113.41
   },
   "orderItems": [
     {
-      "variantId": "76",
+      "variantId": "77",
       "quantity": 1
     }
   ]
@@ -38,10 +38,10 @@ CF-Connecting-IP: 203.0.113.41
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:30:12 GMT
+date: Tue, 29 Dec 2026 00:55:09 GMT
 
 {
-  "id": "263463580769193984",
+  "id": "263469859235434496",
   "status": "pending",
   "total": 3000,
   "shippingPrice": 500,
@@ -57,7 +57,7 @@ date: Tue, 29 Dec 2026 00:30:12 GMT
   },
   "orderItems": [
     {
-      "variantId": "76",
+      "variantId": "77",
       "quantity": 1,
       "unitPrice": 2500,
       "totalPrice": 2500
@@ -94,94 +94,6 @@ CF-Connecting-IP: 203.0.113.42
   },
   "orderItems": [
     {
-      "variantId": "76",
-      "quantity": 1
-    }
-  ]
-}
-
-HTTP/1.1 409 Conflict
-cache-control: private, no-store
-content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:30:13 GMT
-
-{
-  "code": "QUOTE_MISMATCH",
-  "quote": {
-    "currency": "DZD",
-    "lines": [
-      {
-        "key": "76",
-        "productId": "48",
-        "variantId": "76",
-        "quantity": 1,
-        "originalPrice": 2500,
-        "unitPrice": 2500,
-        "totalPrice": 2500,
-        "discounts": []
-      }
-    ],
-    "discounts": [],
-    "subtotal": 2500,
-    "discountTotal": 0,
-    "delivery": {
-      "resolved": true,
-      "fee": 500,
-      "overweightFee": 0,
-      "waived": false,
-      "price": 500,
-      "freeShipping": false,
-      "speed": "standard"
-    },
-    "total": 3000,
-    "savings": 0,
-    "nudge": null,
-    "applied": [],
-    "skipped": [],
-    "rejectedCodes": [],
-    "rejectedAddons": [],
-    "suggestions": [],
-    "quoteToken": null,
-    "expiresAt": null,
-    "available": false,
-    "orderPricingMode": "quote",
-    "lineProblems": [
-      {
-        "variantId": "76",
-        "reason": "sold-out"
-      }
-    ]
-  }
-}
-```
-
-### Counted, stopped, the last unit just gone: refused
-
-```http
-POST http://127.0.0.1:23001/api/store/orders
-Host: demo.localhost
-Origin: http://demo.localhost
-Content-Type: application/json
-CF-Connecting-IP: 203.0.113.43
-
-{
-  "quoteToken": "[REDACTED]",
-  "stopdesk": false,
-  "codes": [],
-  "deviceId": "00000000-0000-4000-8000-000000000093",
-  "pageMs": 42000,
-  "formMs": 31000,
-  "overweightFeeShown": 0,
-  "turnstileToken": "[REDACTED]",
-  "orderClient": {
-    "name": "Amina Buyer",
-    "phone": "0555020003",
-    "provinceCode": "16",
-    "townOns": "1601",
-    "address": "Rue de test 1"
-  },
-  "orderItems": [
-    {
       "variantId": "77",
       "quantity": 1
     }
@@ -191,7 +103,7 @@ CF-Connecting-IP: 203.0.113.43
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:30:14 GMT
+date: Tue, 29 Dec 2026 00:55:10 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -243,6 +155,94 @@ date: Tue, 29 Dec 2026 00:30:14 GMT
 }
 ```
 
+### Counted, stopped, the last unit just gone: refused
+
+```http
+POST http://127.0.0.1:23001/api/store/orders
+Host: demo.localhost
+Origin: http://demo.localhost
+Content-Type: application/json
+CF-Connecting-IP: 203.0.113.43
+
+{
+  "quoteToken": "[REDACTED]",
+  "stopdesk": false,
+  "codes": [],
+  "deviceId": "00000000-0000-4000-8000-000000000093",
+  "pageMs": 42000,
+  "formMs": 31000,
+  "overweightFeeShown": 0,
+  "turnstileToken": "[REDACTED]",
+  "orderClient": {
+    "name": "Amina Buyer",
+    "phone": "0555020003",
+    "provinceCode": "16",
+    "townOns": "1601",
+    "address": "Rue de test 1"
+  },
+  "orderItems": [
+    {
+      "variantId": "78",
+      "quantity": 1
+    }
+  ]
+}
+
+HTTP/1.1 409 Conflict
+cache-control: private, no-store
+content-type: application/json; charset=utf-8
+date: Tue, 29 Dec 2026 00:55:11 GMT
+
+{
+  "code": "QUOTE_MISMATCH",
+  "quote": {
+    "currency": "DZD",
+    "lines": [
+      {
+        "key": "78",
+        "productId": "50",
+        "variantId": "78",
+        "quantity": 1,
+        "originalPrice": 2500,
+        "unitPrice": 2500,
+        "totalPrice": 2500,
+        "discounts": []
+      }
+    ],
+    "discounts": [],
+    "subtotal": 2500,
+    "discountTotal": 0,
+    "delivery": {
+      "resolved": true,
+      "fee": 500,
+      "overweightFee": 0,
+      "waived": false,
+      "price": 500,
+      "freeShipping": false,
+      "speed": "standard"
+    },
+    "total": 3000,
+    "savings": 0,
+    "nudge": null,
+    "applied": [],
+    "skipped": [],
+    "rejectedCodes": [],
+    "rejectedAddons": [],
+    "suggestions": [],
+    "quoteToken": null,
+    "expiresAt": null,
+    "available": false,
+    "orderPricingMode": "quote",
+    "lineProblems": [
+      {
+        "variantId": "78",
+        "reason": "sold-out"
+      }
+    ]
+  }
+}
+```
+
 ### Counted, stopped, one unit left of the two asked: refused
 
 ```http
@@ -270,7 +270,7 @@ CF-Connecting-IP: 203.0.113.44
   },
   "orderItems": [
     {
-      "variantId": "78",
+      "variantId": "79",
       "quantity": 2
     }
   ]
@@ -279,7 +279,7 @@ CF-Connecting-IP: 203.0.113.44
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:30:16 GMT
+date: Tue, 29 Dec 2026 00:55:13 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -287,9 +287,9 @@ date: Tue, 29 Dec 2026 00:30:16 GMT
     "currency": "DZD",
     "lines": [
       {
-        "key": "78",
-        "productId": "50",
-        "variantId": "78",
+        "key": "79",
+        "productId": "51",
+        "variantId": "79",
         "quantity": 2,
         "originalPrice": 2500,
         "unitPrice": 2500,
@@ -323,7 +323,7 @@ date: Tue, 29 Dec 2026 00:30:16 GMT
     "orderPricingMode": "quote",
     "lineProblems": [
       {
-        "variantId": "78",
+        "variantId": "79",
         "reason": "too-few-left"
       }
     ]

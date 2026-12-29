@@ -16,6 +16,7 @@ import { useRequestKey } from '../hooks/use-request-key';
 import {
   adjustBodyOf,
   type AdjustForm,
+  asksWhoPays,
   directionsOf,
   FIRST_ADJUST_FORM,
   type ManualReason,
@@ -27,6 +28,7 @@ import { REASON_LABEL_IDS } from '../model/entry-view';
 import type { Direction } from '../model/movements-search';
 import { Problem, Units } from './atoms';
 import type { ItemDialogProps } from './dialog-props';
+import { WalletSwitch } from './wallet-switch';
 
 const REASON_HINT_IDS: Readonly<Record<ManualReason, string>> = {
   received: 'inventory.hint-received',
@@ -156,6 +158,14 @@ export function AdjustDialog({ scope, item, onClose }: ItemDialogProps): ReactNo
         <ReasonFields {...fields} />
         <UnitsField {...fields} />
         <ShelfNow item={item} form={form} />
+        {asksWhoPays(form, item.price) && (
+          <WalletSwitch
+            isOn={form.isFromWallet}
+            onChange={(isFromWallet) => {
+              setForm({ ...form, isFromWallet });
+            }}
+          />
+        )}
         <NoteField {...fields} />
         <Problem error={error} />
       </div>

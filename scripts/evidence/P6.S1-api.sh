@@ -62,6 +62,7 @@ seed_stock() {
   new_product 'Synthetic shirt'; shirt=$VARIANT_ID shirt_product=$PRODUCT_ID
   new_product 'Synthetic cap'; cap=$VARIANT_ID cap_product=$PRODUCT_ID
   new_product 'Synthetic scarf'; scarf=$VARIANT_ID
+  new_product 'Synthetic owned goods'; owned=$VARIANT_ID
   new_product 'Synthetic full shelf'; full=$VARIANT_ID
   make_pack "[{\"productId\":\"$shirt_product\",\"quantity\":1},{\"productId\":\"$cap_product\",\"quantity\":1}]"
   pack=$VARIANT_ID
@@ -91,6 +92,10 @@ batch_api() {
   step "$f" "A pack has no stock of its own: 422, the products in it are named" POST /inventory/batch \
     "{\"inventories\":[{\"variantId\":\"$pack\",\"quantity\":1}]}" 422 \
     'b.code==="inventory.pack-not-counted"&&b.products.length===2' "$(new_key)"
+  step "$f" "Goods already paid for: the price is kept, no wallet pays" POST /inventory/batch \
+    "{\"inventories\":[{\"variantId\":\"$owned\",\"quantity\":4,\"price\":700}],\"isAlreadyPaid\":true}" 200 \
+    'b.items[0].onHand===4&&b.items[0].price===700' "$(new_key)"
+  owned_item=$(js 'b.items[0].id' "$work/b")
   as_other_business
   step "$f" "Another business names the variant: 404" POST /inventory/batch \
     "{\"inventories\":[{\"variantId\":\"$shirt\",\"quantity\":1}]}" 404 'b.code==="inventory.item-not-found"' "$(new_key)"
@@ -104,6 +109,8 @@ add_api() {
   key=$(new_key)
   step "$f" "Receive 3" POST "$path" '{"quantity":3}' 200 'b.onHand===8&&b.price===900' "$key"
   repeats "$f" "$path" '{"quantity":3}' '{"quantity":4}' "$key" 'b.onHand===8'
+  step "$f" "Receive 2 that were already paid for, at the saved price" POST "/inventory/add/$owned_item" '{"quantity":2,"isAlreadyPaid":true}' 200 \
+    'b.onHand===6&&b.price===700' "$(new_key)"
   step "$f" "More units than can be counted: 422" POST "/inventory/add/$full_item" '{"quantity":1}' 422 \
     'b.code==="inventory.total-too-large"' "$(new_key)"
   as_other_business
@@ -119,6 +126,10 @@ adjust_api() {
   key=$(new_key)
   step "$f" "Take 2 off the shelf" POST "$path" "$body" 200 'b.onHand===6' "$key"
   repeats "$f" "$path" "$body" '{"delta":-1,"reason":"correction"}' "$key" 'b.onHand===6'
+  step "$f" "Receive 1 that was already paid for" POST "/inventory/adjust/$owned_item" \
+    '{"delta":1,"reason":"received","isAlreadyPaid":true}' 200 'b.onHand===7' "$(new_key)"
+  step "$f" "Already paid for, without receiving anything: 422" POST "/inventory/adjust/$owned_item" \
+    '{"delta":1,"reason":"correction","isAlreadyPaid":true}' 422 'b.code==="inventory.already-paid-not-received"' "$(new_key)"
   step "$f" "More units than can be counted: 422" POST "/inventory/adjust/$full_item" '{"delta":1,"reason":"correction"}' \
     422 'b.code==="inventory.total-too-large"' "$(new_key)"
   as_other_business

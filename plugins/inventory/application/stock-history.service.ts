@@ -70,9 +70,15 @@ function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds }: K
     quantity: kind === 'units' ? entry.quantity : null,
     member: actorId === null ? null : { id: String(actorId), name: names.get(actorId) ?? null },
     order: orderOf(entry, orderIds),
-    ...(pricedStoreIds.has(storeId) ? { price: entry.unitCost, previousPrice: entry.previousUnitCost } : {}),
+    ...(pricedStoreIds.has(storeId) ? pricesOf(entry) : {}),
   };
 }
+
+const pricesOf = ({ unitCost, previousUnitCost, isAlreadyPaid }: HistoryEntry) => ({
+  price: unitCost,
+  previousPrice: previousUnitCost,
+  isAlreadyPaid,
+});
 
 const orderOf = (
   { codOrderId, orderNumber, parcelId, returnId }: HistoryEntry,

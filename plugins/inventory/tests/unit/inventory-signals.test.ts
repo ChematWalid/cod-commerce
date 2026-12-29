@@ -18,6 +18,7 @@ const MOVEMENT: RecordedMovement = {
   direction: 'in',
   quantity: 3,
   unitCost: 900,
+  isAlreadyPaid: false,
   previousUnitCost: 800,
   note: 'from Sara',
   links: {},
