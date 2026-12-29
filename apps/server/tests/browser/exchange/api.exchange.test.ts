@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AcceptanceForm,
+  type AcceptanceQuote,
   type CarrierAccountDetails,
   CARRIER_ROUTES,
   type ExchangeableItem,
   IDEMPOTENCY_KEY_HEADER,
   ORDER_PLACEMENT_CODES,
   RETURN_ERROR_CODES as C,
+  type RecordedAcceptance,
   type ReturnableOrderView,
 } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
@@ -66,6 +69,26 @@ describe('the returns API, recorded', () => {
   };
 
   const counted = () => ({ products: [{ variantId: shop.tee.variantId, totalQuantity: 1, damageQuantity: 0 }] });
+
+  it(
+    'records what a buyer kept, and takes it back',
+    async () => {
+      const id = shop.first.id;
+      const form = await api.call<AcceptanceForm>(page, {
+        ...{ route: 'acceptance', title: 'What the buyer kept, before anybody says', id, status: 200 },
+      });
+      const kept = form.units.map(({ itemId, componentId, ordered }) => ({ itemId, componentId, quantity: ordered }));
+      kept.splice(0, 1, ...kept.slice(0, 1).map((unit) => ({ ...unit, quantity: unit.quantity - 1 })));
+      const quoted = { route: 'acceptanceQuote', title: 'What the kept units come to', id, body: { kept } } as const;
+      const { expected: cash } = await api.call<AcceptanceQuote>(page, { ...quoted, status: 200 });
+      const put = { route: 'acceptance', method: 'PUT', id, body: { kept, cash, seen: form.acceptanceId } } as const;
+      const recorded = { ...put, title: 'One unit refused at the door', status: 200 };
+      const { acceptanceId: seen } = await api.call<RecordedAcceptance>(page, recorded);
+      const undone = { route: 'acceptanceUndo', title: 'The buyer took everything', id } as const;
+      await api.call(page, { ...undone, body: { seen, reason: 'Counted again' }, status: 200 });
+    },
+    TIMEOUT,
+  );
 
   it(
     'opens, reads, cancels and processes returns',
