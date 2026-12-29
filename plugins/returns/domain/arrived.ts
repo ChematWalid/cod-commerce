@@ -1,13 +1,35 @@
-import { type ArrivedUnits, compareLockIds, type PaidItem, returnedUnitIdOf, type ReturnLine } from '@cod/shared';
+import {
+  type ArrivedUnits,
+  compareLockIds,
+  type PaidItem,
+  returnedUnitIdOf,
+  type ReturnLine,
+  type ReturnResultLine,
+} from '@cod/shared';
 import type { ReturnedUnits } from './units';
 
 const byDearer = (left: PaidItem, right: PaidItem): number =>
   right.total * left.quantity - left.total * right.quantity || compareLockIds(left.id, right.id);
 
+type ArrivedLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty'>;
+
+export function shortOf(
+  expected: readonly ReturnedUnits[],
+  { variantId, restockQty, damagedQty }: ArrivedLine,
+): ReturnResultLine['short'] {
+  const units = expected.filter((back) => back.variantId === variantId);
+  const refused = units.reduce((sum, { refusedQuantity }) => sum + refusedQuantity, 0);
+  const paid = units.reduce((sum, { quantity }) => sum + quantity, 0) - refused;
+  const arrived = restockQty + damagedQty;
+  const countedAsRefused = Math.min(arrived, refused);
+  const paidAwaited = paid - (arrived - countedAsRefused);
+  return countedAsRefused > 0 && paidAwaited > 0 ? { countedAsRefused, paidAwaited } : undefined;
+}
+
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],
   expected: readonly ReturnedUnits[],
-  lines: readonly Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty'>[],
+  lines: readonly ArrivedLine[],
 ): ArrivedUnits[] {
   const left = new Map(lines.map(({ variantId, restockQty, damagedQty }) => [variantId, restockQty + damagedQty]));
   const taken = (variantId: string, wanted: number): number => {

@@ -268,6 +268,10 @@ msgid "returns.split-missing"
 msgstr "لم تصل {missing}"
 
 #. js-lingui-explicit-id
+msgid "returns.short"
+msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يستحق المشتري استرداد ما دفعه عند وصوله."
+
+#. js-lingui-explicit-id
 msgid "returns.notes"
 msgstr "ملاحظات الفريق"
 

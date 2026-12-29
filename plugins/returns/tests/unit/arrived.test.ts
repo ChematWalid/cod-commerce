@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedUnitsOf } from '../../domain/arrived';
+import { arrivedUnitsOf, shortOf } from '../../domain/arrived';
 
 const line = (id: string, variantId: string, quantity: number, total: number) => ({
   ...{ id, variantId, quantity, total, acceptedQuantity: null },
@@ -82,5 +82,21 @@ describe('the units of a return that arrived, by order line (D6323)', () => {
     expect(arrivedUnitsOf(ordered, [units('2', '8', 1)], [{ variantId: '8', restockQty: 1, damagedQty: 0 }])).toEqual([
       { id: '2', quantity: 1, refusedQuantity: 0 },
     ]);
+  });
+});
+
+describe('a return where a paid unit is awaited and another counted as refused (D6622)', () => {
+  it.each([
+    ['one of a refused and a paid one arrived', { refused: 1, paid: 1, arrived: 1 }, [1, 1]],
+    ['both arrived', { refused: 1, paid: 1, arrived: 2 }, null],
+    ['nothing arrived', { refused: 1, paid: 1, arrived: 0 }, null],
+    ['no unit was refused', { refused: 0, paid: 2, arrived: 1 }, null],
+    ['two of one refused and two paid ones arrived', { refused: 1, paid: 2, arrived: 2 }, [1, 1]],
+  ])('says so, or nothing, when %s', (_case, { refused, paid, arrived }, told) => {
+    const expected = [units('1', '7', refused, refused), units('2', '7', paid), units('3', '8', 5)];
+
+    const short = shortOf(expected, { variantId: '7', restockQty: arrived, damagedQty: 0 });
+
+    expect(short === undefined ? null : [short.countedAsRefused, short.paidAwaited]).toEqual(told);
   });
 });
