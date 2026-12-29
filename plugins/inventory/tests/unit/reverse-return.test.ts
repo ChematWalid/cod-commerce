@@ -20,6 +20,7 @@ const SOLD = {
 const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => ({
   ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
   ...{ writtenOffQty: 0, shelfMoved: 2, shelfPlaces: [], damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
+  settled: [],
   ...moved,
 });
 
@@ -149,6 +150,27 @@ describe('stock undoing a return that never happened', () => {
       [second, 'shelf', 'none', 0],
     ]);
     expect(world.calls.filter((call) => call.startsWith('mended'))).toEqual(['mended -2']);
+  });
+
+  it('takes units found since the return off the shelf they were put on, and those written off are no longer', async () => {
+    const found = { outcome: 'restock', quantity: 1, isCounted: true, locationId: '101' } as const;
+    const settled = [{ ...found, shelfCounts: 1, damagedCounts: 0 }];
+    const moved = { restockedQty: 3, missingQty: 0, writtenOffQty: 1, settled };
+    const world = reversalWorld({ shelfCounts: 1, moved });
+    world.locationWorld.locations.set('101', { ...MAIN_LOCATION, id: '101', holdsRest: false, isDefault: false });
+    world.locationWorld.onHand.set('42', 9);
+    world.locationWorld.unitsAt('42', '101', 1);
+
+    await world.undo('80');
+
+    expect(
+      world.journal.map(({ bucket, direction, quantity, links }) => [bucket, direction, quantity, links.locationId]),
+    ).toEqual([
+      ['shelf', 'out', 1, '101'],
+      ['shelf', 'none', 0, undefined],
+      ['damaged', 'out', 1, undefined],
+      ['carrier', 'in', 1, undefined],
+    ]);
   });
 
   it('moves no stock of a variant that is no longer counted', async () => {

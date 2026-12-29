@@ -1,4 +1,6 @@
+import type { SettlementOutcome } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { SettledUnits } from '../../domain/ports/return-stock.port';
 import { movementsOfReversal } from '../../domain/return-reversal';
 import { countsAt, wholeCounts } from '../fakes/bucket-counts';
 
@@ -6,6 +8,7 @@ const told = ({ movements }: ReturnType<typeof movementsOfReversal>) =>
   movements.map(({ reason, bucket, direction, quantity }) => [reason, bucket, direction, quantity]);
 const moved = (shelfMoved: number, damagedMoved: number, missingQty = 0) => ({
   ...{ shelfMoved, shelfPlaces: [], damagedMoved, missingQty, shelfCounts: 4, damagedCounts: 7 },
+  ...{ writtenOffQty: 0, settled: [] },
 });
 const now = (damagedQty: number, { shelf = 4, damaged = 7, mended = 0 } = {}) => ({
   ...{ damagedQty, mendedAt: mended === 0 ? [] : [{ locationId: '5', units: mended }] },
@@ -172,4 +175,85 @@ describe('undoing what a return moved', () => {
       expect({ backOnShelf, offShelf }).toEqual(expected);
     },
   );
+});
+
+describe('undoing what was settled since the return', () => {
+  const settledAs = (outcome: SettlementOutcome, change: Partial<SettledUnits> = {}): SettledUnits => ({
+    ...{ outcome, quantity: 1, isCounted: true, shelfCounts: 4, damagedCounts: 7 },
+    locationId: outcome === 'restock' ? 'depot' : null,
+    ...change,
+  });
+  const withSettled = (...settled: readonly SettledUnits[]) => ({ ...moved(2, 1), settled });
+  const kinds = (reversal: ReturnType<typeof movementsOfReversal>) => told(reversal).map(([, ...rest]) => rest);
+
+  it('takes found units off the shelf and broken ones off damaged, with those of the return', () => {
+    const reversal = movementsOfReversal(withSettled(settledAs('restock'), settledAs('damaged')), now(5));
+
+    expect(kinds(reversal)).toEqual([
+      ['shelf', 'out', 3],
+      ['damaged', 'out', 2],
+    ]);
+    expect(reversal.offShelf).toEqual([
+      { locationId: null, units: 2 },
+      { locationId: 'depot', units: 1 },
+    ]);
+  });
+
+  it('still takes units off that were settled after the count that keeps what the return moved', () => {
+    const later = { shelfCounts: 5, damagedCounts: 8 };
+    const settled = withSettled(settledAs('restock', later), settledAs('damaged', later));
+
+    expect(kinds(movementsOfReversal(settled, now(5, { shelf: 5, damaged: 8 })))).toEqual([
+      ['shelf', 'out', 1],
+      ['shelf', 'none', 0],
+      ['damaged', 'none', 0],
+      ['damaged', 'out', 1],
+    ]);
+  });
+
+  it('leaves both as counted, and says so once, when the count came after the settlement', () => {
+    const settled = withSettled(settledAs('restock'), settledAs('restock'), settledAs('damaged'));
+
+    expect(kinds(movementsOfReversal(settled, now(5, { shelf: 5, damaged: 8 })))).toEqual([
+      ['shelf', 'none', 0],
+      ['damaged', 'none', 0],
+    ]);
+  });
+
+  it('looks at a count of the location the found units went to only', () => {
+    const found = { ...moved(0, 0), settled: [settledAs('restock'), settledAs('restock', { locationId: 'shop' })] };
+
+    expect(movementsOfReversal(found, countedAt('depot')).offShelf).toEqual([{ locationId: 'shop', units: 1 }]);
+  });
+
+  it('puts units it once took off the shelf back, less those found since', () => {
+    const takenOff = { ...moved(0, 0), shelfPlaces: [{ locationId: 'depot', units: -2 }] };
+    const settled = [settledAs('restock')];
+
+    expect(movementsOfReversal({ ...takenOff, settled }, now(0)).backOnShelf).toEqual([
+      { locationId: 'depot', units: 1 },
+    ]);
+  });
+
+  it('takes a broken unit that was mended since off the shelf', () => {
+    const settled = { ...moved(0, 0), settled: [settledAs('damaged')] };
+
+    expect(kinds(movementsOfReversal(settled, now(0, { mended: 1 })))).toEqual([['shelf', 'out', 1]]);
+  });
+
+  it('gives units written off back to the carrier, apart from those still missing', () => {
+    const settled = { ...moved(0, 0, 2), writtenOffQty: 1, settled: [settledAs('written-off')] };
+
+    expect(kinds(movementsOfReversal(settled, now(0)))).toEqual([
+      ['carrier', 'none', 2],
+      ['carrier', 'in', 1],
+    ]);
+  });
+
+  it('moves nothing for units settled while nobody counted the product', () => {
+    const uncounted = { isCounted: false, locationId: null };
+    const settled = [settledAs('restock', uncounted), settledAs('damaged', uncounted)];
+
+    expect(told(movementsOfReversal({ ...moved(0, 0), settled }, now(5)))).toEqual([]);
+  });
 });

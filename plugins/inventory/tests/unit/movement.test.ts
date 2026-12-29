@@ -49,7 +49,10 @@ describe('what a stock movement may touch', () => {
     ['return_restocked', ['shelf in', 'shelf out']],
     ['return_damaged', ['damaged in']],
     ['return_missing', ['carrier none']],
-    ['return_reversed', ['shelf in', 'shelf out', 'shelf none', 'damaged out', 'damaged none', 'carrier none']],
+    [
+      'return_reversed',
+      ['shelf in', 'shelf out', 'shelf none', 'damaged out', 'damaged none', 'carrier in', 'carrier none'],
+    ],
     ['price_change', ['shelf none']],
     ['parcel_lost', ['shelf out', 'shelf none', 'carrier out']],
     ['parcel_lost_reversed', ['shelf in', 'shelf none', 'carrier in']],

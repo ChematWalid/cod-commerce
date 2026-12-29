@@ -14,6 +14,7 @@ const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 const returned: GoodsBack = {
   ...{ returnId: '80', variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
   ...{ writtenOffQty: 0, shelfMoved: 2, shelfPlaces: [], damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
+  settled: [],
 };
 const putBack: GoodsMove = {
   ...{ variantId: '42', fulfilmentId: '31', units: -3, isCounted: true, unitCost: 900 },

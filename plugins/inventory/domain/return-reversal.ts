@@ -1,13 +1,21 @@
+import type { SettlementOutcome } from '@cod/shared';
 import { negated, netPerPlace, rowsOf, type UnitsAtPlace, type UnitsFor, unitsIn } from './locations/placed-units';
-import { isCountedAfter, type LastShelfCounts } from './locations/shelf-counts';
+import { isCountedAfter } from './locations/shelf-counts';
 import { atMost } from './locations/shelf-parts';
 import { leftAlone, type Movement } from './movement-types';
 import type { BucketCounts, DamagedGoods } from './ports/movement-recorder.port';
-import type { GoodsBack } from './ports/return-stock.port';
+import type { GoodsBack, SettledUnits } from './ports/return-stock.port';
 
 export type ReturnMoves = Pick<
   GoodsBack,
-  'shelfMoved' | 'shelfPlaces' | 'damagedMoved' | 'missingQty' | 'shelfCounts' | 'damagedCounts'
+  | 'shelfMoved'
+  | 'shelfPlaces'
+  | 'damagedMoved'
+  | 'missingQty'
+  | 'writtenOffQty'
+  | 'shelfCounts'
+  | 'damagedCounts'
+  | 'settled'
 >;
 
 export interface StockNow extends DamagedGoods {
@@ -42,42 +50,74 @@ const withoutCarried = (places: readonly UnitsFor[]): readonly UnitsFor[] => {
     .filter(({ units }) => units !== 0);
 };
 
-function shelfReversalOf(moved: ReturnMoves, mendedTaken: readonly UnitsAtPlace[], lastCounts: LastShelfCounts) {
+const settledAs = ({ settled }: ReturnMoves, outcome: SettlementOutcome): readonly SettledUnits[] =>
+  settled.filter((units) => units.isCounted && units.outcome === outcome);
+
+interface OntoShelf {
+  readonly notCounted: readonly UnitsFor[];
+  readonly isAnyCounted: boolean;
+}
+
+function returnedToShelf(moved: ReturnMoves, { lastShelfCounts }: BucketCounts): OntoShelf {
   const onShelf = movedOnShelf(moved);
-  const isCounted = ({ locationId }: UnitsFor): boolean => isCountedAfter(lastCounts, locationId, moved.shelfCounts);
+  const isCounted = ({ locationId }: UnitsFor): boolean =>
+    isCountedAfter(lastShelfCounts, locationId, moved.shelfCounts);
   const isAnyCounted = onShelf.some(isCounted);
   const notCounted = (isAnyCounted ? withoutCarried(onShelf) : onShelf).filter((places) => !isCounted(places));
+  return { notCounted, isAnyCounted };
+}
+
+function foundSince(moved: ReturnMoves, { lastShelfCounts }: BucketCounts): OntoShelf {
+  const found = settledAs(moved, 'restock');
+  const notCounted = found
+    .filter(({ locationId, shelfCounts }) => !isCountedAfter(lastShelfCounts, locationId, shelfCounts))
+    .map(({ locationId, quantity: units }) => ({ locationId, units }));
+  return { notCounted, isAnyCounted: notCounted.length < found.length };
+}
+
+function shelfReversalOf(moved: ReturnMoves, mendedTaken: readonly UnitsAtPlace[], counts: BucketCounts) {
+  const [returned, found] = [returnedToShelf(moved, counts), foundSince(moved, counts)];
+  const notCounted = [...returned.notCounted, ...found.notCounted];
   const net = rowsOf(netPerPlace<string | null>([...notCounted, ...mendedTaken]));
   return {
     backOnShelf: negated(net.filter(({ units }) => units < 0)),
     offShelf: net.filter(({ units }) => units > 0),
-    isAnyCounted,
+    isAnyCounted: returned.isAnyCounted || found.isAnyCounted,
   };
 }
 
-export function movementsOfReversal(moved: ReturnMoves, { damagedQty, mendedAt, counts }: StockNow): Reversal {
-  const isDamagedCounted = moved.damagedCounts !== counts.damaged;
-  const damagedTaken = isDamagedCounted ? 0 : Math.min(moved.damagedMoved, damagedQty);
-  const mended = isDamagedCounted ? 0 : moved.damagedMoved - damagedTaken;
-  const mendedTaken = atMost(mended, mendedAt);
-  const { backOnShelf, offShelf, isAnyCounted } = shelfReversalOf(moved, mendedTaken, counts.lastShelfCounts);
-  const isShelfLeftAlone = isAnyCounted || unitsIn(mendedTaken) < mended;
+function damagedReversalOf(moved: ReturnMoves, { damagedQty, counts }: StockNow) {
+  const own = { quantity: moved.damagedMoved, damagedCounts: moved.damagedCounts };
+  const broken = [own, ...settledAs(moved, 'damaged')].filter(({ quantity }) => quantity > 0);
+  const notCounted = broken.filter(({ damagedCounts }) => damagedCounts === counts.damaged);
+  const units = notCounted.reduce((sum, { quantity }) => sum + quantity, 0);
+  const taken = Math.min(units, damagedQty);
+  return { taken, mended: units - taken, isAnyCounted: notCounted.length < broken.length };
+}
+
+export function movementsOfReversal(moved: ReturnMoves, now: StockNow): Reversal {
+  const { damagedQty, mendedAt, counts } = now;
+  const damaged = damagedReversalOf(moved, now);
+  const mendedTaken = atMost(damaged.mended, mendedAt);
+  const { backOnShelf, offShelf, isAnyCounted } = shelfReversalOf(moved, mendedTaken, counts);
+  const isShelfLeftAlone = isAnyCounted || unitsIn(mendedTaken) < damaged.mended;
   const isMoved = ({ quantity }: Movement): boolean => quantity > 0;
   const onShelf: readonly Movement[] = [
     { reason: REASON, bucket: 'shelf', direction: 'in', quantity: unitsIn(backOnShelf) },
     { reason: REASON, bucket: 'shelf', direction: 'out', quantity: unitsIn(offShelf) },
   ];
   const elsewhere: readonly Movement[] = [
-    { reason: REASON, bucket: 'damaged', direction: 'out', quantity: damagedTaken },
+    { reason: REASON, bucket: 'damaged', direction: 'out', quantity: damaged.taken },
     { reason: REASON, bucket: 'carrier', direction: 'none', quantity: moved.missingQty },
+    { reason: REASON, bucket: 'carrier', direction: 'in', quantity: moved.writtenOffQty },
   ];
   const movements = [
     ...onShelf.filter(isMoved),
     ...(isShelfLeftAlone ? [leftAlone(REASON, 'shelf')] : []),
-    ...(isDamagedCounted && moved.damagedMoved > 0 ? [leftAlone(REASON, 'damaged')] : []),
+    ...(damaged.isAnyCounted ? [leftAlone(REASON, 'damaged')] : []),
     ...elsewhere.filter(isMoved),
   ];
   const mendedLeft = rowsOf(netPerPlace([...mendedAt, ...negated(mendedTaken)]));
-  const stockAfter = { damagedQty: damagedQty - damagedTaken, mendedAt: mendedLeft, counts };
+  const stockAfter = { damagedQty: damagedQty - damaged.taken, mendedAt: mendedLeft, counts };
   return { movements, backOnShelf, offShelf, mendedTaken, stockAfter };
 }

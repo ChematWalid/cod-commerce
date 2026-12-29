@@ -4,7 +4,7 @@ import { isLeftAlone, type Movement } from './movement-types';
 const MOVES: Readonly<Record<Movement['bucket'], Readonly<Record<Movement['direction'], UndoneStockMove | null>>>> = {
   shelf: { in: 'back-on-shelf', out: 'off-shelf', none: null },
   damaged: { in: null, out: 'off-damaged', none: null },
-  carrier: { in: null, out: null, none: 'no-longer-missing' },
+  carrier: { in: 'no-longer-written-off', out: null, none: 'no-longer-missing' },
 };
 
 export function undoneStockOf(name: string, movements: readonly Movement[]): UndoneStock {
