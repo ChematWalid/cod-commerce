@@ -37,7 +37,7 @@ function fakes(
   const events = { append: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(true) };
   const outbox = { add: vi.fn() };
   const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), isExchange: vi.fn().mockResolvedValue(true) };
-  const parcels = { hasInDoubt: vi.fn().mockResolvedValue(true) };
+  const parcels = { hasInDoubt: vi.fn().mockResolvedValue(true), hasUnsettled: vi.fn().mockResolvedValue(true) };
   const recorder = new OrderMoveRecorder(
     hydrator as unknown as EntityHydrator,
     projector as unknown as CodOrderProjector,

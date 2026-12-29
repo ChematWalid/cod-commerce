@@ -25,6 +25,7 @@ export function fakes(
   mergedAway = false,
   exchange = false,
   parcelInDoubt = false,
+  unsettledParcel = false,
 ) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
   const check = { isSaleable: vi.fn().mockResolvedValue(saleable), lockStockOf: vi.fn() };
@@ -34,6 +35,7 @@ export function fakes(
     isMergedAway: vi.fn().mockResolvedValue(mergedAway),
     isExchange: vi.fn().mockResolvedValue(exchange),
     hasParcelInDoubt: vi.fn().mockResolvedValue(parcelInDoubt),
+    hasUnsettledParcel: vi.fn().mockResolvedValue(unsettledParcel),
   };
   const steps: string[] = [];
   stock.createReleasesForOrderLines.mockImplementation(() => steps.push('stock'));

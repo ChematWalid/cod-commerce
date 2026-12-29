@@ -54,11 +54,23 @@ export class OrderMoveRecorder {
     return tenant !== null && this.reader.isExchange(tenant, String(order.id));
   }
 
-  async hasParcelInDoubt(ctx: RequestContext, order: Order): Promise<boolean> {
+  hasParcelInDoubt(ctx: RequestContext, order: Order): Promise<boolean> {
+    return this.askParcels('hasInDoubt', ctx, order);
+  }
+
+  hasUnsettledParcel(ctx: RequestContext, order: Order): Promise<boolean> {
+    return this.askParcels('hasUnsettled', ctx, order);
+  }
+
+  private async askParcels(
+    question: 'hasInDoubt' | 'hasUnsettled',
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<boolean> {
     const tenant = await this.tenantOf(ctx, order);
     if (tenant === null) return false;
     const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
-    return codOrderId !== null && this.parcels.hasInDoubt(tenant, codOrderId);
+    return codOrderId !== null && this.parcels[question](tenant, codOrderId);
   }
 
   private async tenantOf(ctx: RequestContext, order: Order): Promise<TenantScope | null> {

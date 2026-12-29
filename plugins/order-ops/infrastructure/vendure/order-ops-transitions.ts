@@ -85,8 +85,10 @@ export class OrderOpsTransitions {
   ): Promise<string | undefined> {
     if (await this.parcelInDoubtHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
     if (await this.isReturnOfNothing(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING;
-    if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
-    return undefined;
+    const holding = await this.holdingStatesOf(from, to, ctx, order);
+    if (holding.length === 0) return undefined;
+    const isOfParcel = holding.includes('Pending') && (await this.recorder.hasUnsettledParcel(ctx, order));
+    return isOfParcel ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT : ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
   }
 
   private async restoreRefusalOf(ctx: RequestContext, order: Order): Promise<string | undefined> {
@@ -122,17 +124,22 @@ export class OrderOpsTransitions {
   }
 
   /**
-   * True when the move would release or keep allocated units a live fulfilment already sold: Vendure records the sale
+   * The live fulfilments' states when the move would release or keep allocated units a live fulfilment already sold: Vendure records the sale
    * when the fulfilment goes `Pending` (the order stays `Confirmed`), and our release does not net it out. Cancelling
    * the fulfilment first restores the allocation, after which the move is correct. A Vendure-native cancel zeroed the
    * lines and netted the stock itself, so it is let through.
    */
-  private async fulfilmentHolds(from: OrderState, to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
+  private async holdingStatesOf(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<readonly string[]> {
     const cancels = to === 'Cancelled' && isCodOrderState(from) && heldLinesOf(order).length > 0;
     const unconfirms = from === 'Confirmed' && to === 'Pending';
-    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return false;
+    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return [];
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
-    return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
+    return fulfilments.map(({ state }) => state).filter((state) => state !== 'Cancelled');
   }
 
   private async parcelInDoubtHolds(

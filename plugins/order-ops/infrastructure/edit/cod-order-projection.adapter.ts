@@ -23,7 +23,11 @@ const PRICING_CHANNEL_OF: Readonly<Record<CodOrderEditSource['channel'], QuoteRe
   integration: 'dashboard',
 };
 
-const editableOf = (row: CodOrderEditSource, hasParcelInDoubt: boolean): EditableOrder => ({
+const editableOf = (
+  row: CodOrderEditSource,
+  parcels: Pick<EditableOrder, 'hasParcelInDoubt' | 'hasUnsettledParcel'>,
+): EditableOrder => ({
+  ...parcels,
   id: row.id,
   orderId: row.orderId,
   storeId: row.storeId,
@@ -44,7 +48,6 @@ const editableOf = (row: CodOrderEditSource, hasParcelInDoubt: boolean): Editabl
   appliedOffers: row.appliedOffers,
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
-  hasParcelInDoubt,
   isExchange: row.isExchange,
   items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
 });
@@ -61,7 +64,9 @@ export class CodOrderEditProjection implements OrderEditProjection {
 
   async find(scope: TenantScope, id: string): Promise<EditableOrder | null> {
     const row = await this.reader.findForEdit(scope, id);
-    return row === null ? null : editableOf(row, await this.parcels.hasInDoubt(scope, id));
+    if (row === null) return null;
+    const hasParcelInDoubt = await this.parcels.hasInDoubt(scope, id);
+    return editableOf(row, { hasParcelInDoubt, hasUnsettledParcel: await this.parcels.hasUnsettled(scope, id) });
   }
 
   async save(

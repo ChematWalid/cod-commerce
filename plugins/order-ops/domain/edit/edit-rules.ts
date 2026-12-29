@@ -39,6 +39,7 @@ export interface EditedOrderState {
   readonly status: CodOrderState;
   readonly hasFixedLines: boolean;
   readonly hasParcelInDoubt: boolean;
+  readonly hasUnsettledParcel: boolean;
 }
 
 /**
@@ -59,8 +60,13 @@ export function editReachOf(
 const reaches = (reach: EditReach, field: string): boolean =>
   reach === 'all' || field === EDIT_FIELDS.note || (reach === 'contact' && CONTACT_FIELDS.has(field));
 
-export const outOfReachCodeOf = ({ hasParcelInDoubt }: Pick<EditedOrderState, 'hasParcelInDoubt'>): string =>
-  hasParcelInDoubt ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT : ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE;
+export const outOfReachCodeOf = ({
+  status,
+  hasUnsettledParcel,
+}: Pick<EditedOrderState, 'status' | 'hasUnsettledParcel'>): string =>
+  hasUnsettledParcel && FULLY_EDITABLE.has(status)
+    ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT
+    : ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE;
 
 /**
  * Checks an edit's requested fields against its reach.
