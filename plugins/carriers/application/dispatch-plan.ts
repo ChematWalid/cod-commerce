@@ -14,7 +14,7 @@ import { isLiveParcel, type NewParcel, type ParcelRecord } from '../domain/parce
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
 import type { DispatchOrderFacts, DispatchOrders, Places } from '../domain/ports/dispatch-orders.port';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrigins, LocationSight, OrderOrigin } from '../domain/ports/dispatch-origins.port';
+import type { DispatchOrigins, LocationSight } from '../domain/ports/dispatch-origins.port';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller } from '../domain/ports/order-carrier.port';
 import type { StockAvailability } from '../domain/ports/stock-availability.port';
@@ -23,7 +23,7 @@ import { type PreflightFacts, refusalOf } from '../domain/preflight';
 import { reachesOrder } from '../domain/reach';
 import { canReuse, neverMakesASecond, unansweredOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
-import { requestedOrigins, withUnitsInDoubt } from './requested-origins';
+import { type PlannedOrigin, plannedOrigins } from './requested-origins';
 
 /** What {@link DispatchPlanner} reads; every port joins the caller's transaction. */
 export interface PlannerPorts {
@@ -33,7 +33,7 @@ export interface PlannerPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly places: Places;
   readonly stock: StockAvailability;
-  readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf'>;
+  readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf' | 'openAt'>;
   readonly units: UnitsAsSent;
 }
 
@@ -65,7 +65,7 @@ interface Shared {
   /** The parcels of the orders that exchanges among them give back. */
   readonly originals: readonly ParcelRecord[];
   readonly short: ReadonlySet<string>;
-  readonly origins: ReadonlyMap<string, OrderOrigin>;
+  readonly origins: ReadonlyMap<string, PlannedOrigin>;
 }
 
 const failureOf = (codOrderId: string, reason: DispatchReason): DispatchFailure => ({
@@ -74,13 +74,13 @@ const failureOf = (codOrderId: string, reason: DispatchReason): DispatchFailure 
   detail: null,
 });
 
-const originIdsOf = (origins: ReadonlyMap<string, OrderOrigin>): ReadonlyMap<string, string> =>
+const originIdsOf = (origins: ReadonlyMap<string, PlannedOrigin>): ReadonlyMap<string, string> =>
   new Map([...origins].flatMap(([id, origin]) => (origin.kind === 'from' ? [[id, origin.originId]] : [])));
 
 function whereUnitsAre(
   reason: DispatchReason,
   { id, storeId }: DispatchOrderFacts,
-  origins: ReadonlyMap<string, OrderOrigin>,
+  origins: ReadonlyMap<string, PlannedOrigin>,
   sight: LocationSight,
 ): Pick<DispatchFailure, 'unitsAt'> {
   const origin = origins.get(id);
@@ -111,12 +111,8 @@ export class DispatchPlanner {
     const accounts = await this.accountsOf(scope, request, open);
     const confirmed = open.filter(({ status }) => status === 'Confirmed');
     const short = await this.ports.stock.shortOrdersOf(scope, confirmed);
-    const requested = await requestedOrigins(this.ports.origins, scope, {
-      orders: confirmed,
-      request,
-      sight: options.sight,
-    });
-    const origins = await withUnitsInDoubt(this.ports, scope, requested, parcelsOf);
+    const { sight } = options;
+    const origins = await plannedOrigins(this.ports, scope, { orders: confirmed, request, sight, parcelsOf });
     const exchanged = open.flatMap(({ exchange }) => (exchange === null ? [] : [exchange.originalId]));
     const originals = await this.ports.parcels.ofOrders(scope, exchanged);
     const shared: Shared = { scope, request, accounts, parcelsOf, originals, short, origins };
@@ -125,7 +121,7 @@ export class DispatchPlanner {
     for (const order of open) {
       const decided = await this.decide(shared, order);
       if (typeof decided === 'string')
-        failures.push({ ...failureOf(order.id, decided), ...whereUnitsAre(decided, order, origins, options.sight) });
+        failures.push({ ...failureOf(order.id, decided), ...whereUnitsAre(decided, order, origins, sight) });
       else planned.push(decided);
     }
     return {
@@ -200,9 +196,10 @@ const adapterFactsOf = (adapter: CarrierAdapter | undefined): Pick<PreflightFact
 const stockFactsOf = (
   { short, origins }: Shared,
   id: string,
-): Pick<PreflightFacts, 'stockShort' | 'locationShort'> => ({
+): Pick<PreflightFacts, 'stockShort' | 'locationShort' | 'locationInDoubt'> => ({
   stockShort: short.has(id),
   locationShort: origins.get(id)?.kind === 'locationShort',
+  locationInDoubt: origins.get(id)?.kind === 'locationInDoubt',
 });
 
 const takenOverOf = (reused: ParcelRecord | undefined): Partial<NewParcel> => {

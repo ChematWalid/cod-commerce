@@ -23,6 +23,7 @@ export const DISPATCH_REASONS = [
   'carrierNoAnswer',
   'stockShort',
   'locationShort',
+  'locationInDoubt',
   'notConfirmed',
   'notFound',
   /** The order names no carrier account that still exists: one must be chosen. */

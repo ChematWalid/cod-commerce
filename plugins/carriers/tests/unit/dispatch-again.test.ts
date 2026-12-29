@@ -42,13 +42,20 @@ const UNANSWERED = {
 
 const EVERYTHING = { locations: new Set(['11']), units: new Set(['11']) };
 
+const LOCATIONS = [
+  { id: 'depot', name: 'Depot', isDefault: false },
+  { id: 'shop', name: 'Shop', isDefault: true },
+];
+
 interface Given {
   readonly row?: Partial<ParcelRecord>;
   readonly stillHeld?: boolean;
   readonly retryUnanswered?: boolean;
+  readonly locationId?: string;
+  readonly origin?: string | null;
 }
 
-const planOf = ({ row, stillHeld = true, retryUnanswered = false }: Given) =>
+const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, origin = 'depot' }: Given) =>
   new DispatchPlanner({
     orders: { placesOf: () => Promise.resolve([ORDER]), findForDispatch: () => Promise.resolve([ORDER]) },
     parcels: { ofOrders: (_scope, ids) => Promise.resolve(ids.length === 0 ? [] : [{ ...UNANSWERED, ...row }]) },
@@ -59,12 +66,17 @@ const planOf = ({ row, stillHeld = true, retryUnanswered = false }: Given) =>
     units: { stillHeld: (_scope, { fulfilmentId }) => Promise.resolve(stillHeld && fulfilmentId === '70') },
     origins: {
       resolve: () => Promise.resolve(new Map([['1', { kind: 'from', originId: 'asked for' }]])),
-      originOf: (_scope, parcelId) => Promise.resolve(`origin of ${parcelId}`),
+      originOf: (_scope, parcelId) => Promise.resolve(parcelId === '5' ? origin : 'of no parcel'),
+      openAt: () => Promise.resolve(new Map([['11', LOCATIONS]])),
     },
-  }).plan({ scope: SCOPE, storeIds: ['11'] }, { ids: ['1'], retryUnanswered } as unknown as DispatchRequest, {
-    lock: true,
-    sight: EVERYTHING,
-  });
+  }).plan(
+    { scope: SCOPE, storeIds: ['11'] },
+    { ids: ['1'], retryUnanswered, locationId } as unknown as DispatchRequest,
+    {
+      lock: true,
+      sight: EVERYTHING,
+    },
+  );
 
 describe('dispatching an order whose earlier parcel got no answer', () => {
   it('goes on under the same reference while the order holds the units that were sent', async () => {
@@ -78,12 +90,45 @@ describe('dispatching an order whose earlier parcel got no answer', () => {
     async (retryUnanswered) => {
       const plan = await planOf({ retryUnanswered });
 
-      expect(plan.origins.get('1')).toBe('origin of 5');
+      expect(plan.origins.get('1')).toBe('depot');
     },
   );
 
+  it.each([false, true])('refuses another location by name (new reference: %s)', async (retryUnanswered) => {
+    const plan = await planOf({ retryUnanswered, locationId: 'shop' });
+
+    expect(plan.failures).toEqual([{ codOrderId: '1', reason: 'locationInDoubt', detail: null }]);
+    expect(plan.parcels).toEqual([]);
+    expect(plan.origins.get('1')).toBeUndefined();
+  });
+
+  it('goes when the location named is the one the units in doubt were taken from', async () => {
+    const plan = await planOf({ locationId: 'depot' });
+
+    expect(plan.failures).toEqual([]);
+    expect(plan.origins.get('1')).toBe('depot');
+  });
+
+  it.each([
+    ['shop', []],
+    ['depot', [{ codOrderId: '1', reason: 'locationInDoubt', detail: null }]],
+  ])('takes a parcel nobody remembered as sent from the default when %s is named', async (locationId, failures) => {
+    const plan = await planOf({ origin: null, locationId });
+
+    expect(plan.failures).toEqual(failures);
+  });
+
+  it('leaves from any location named once it was answered that the parcel was never sent', async () => {
+    const row = { neverSentAt: new Date('2026-12-23T10:00:00Z') };
+
+    const plan = await planOf({ row, locationId: 'shop' });
+
+    expect(plan.failures).toEqual([]);
+    expect(plan.origins.get('1')).toBe('asked for');
+  });
+
   it('leaves from the location asked for when the order holds other units since', async () => {
-    const plan = await planOf({ stillHeld: false, retryUnanswered: true });
+    const plan = await planOf({ stillHeld: false, retryUnanswered: true, locationId: 'shop' });
 
     expect(plan.origins.get('1')).toBe('asked for');
   });

@@ -628,6 +628,10 @@ msgid "carriers.reason-location-short"
 msgstr "The location it leaves from does not have enough units."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-in-doubt"
+msgstr "The carrier never confirmed an earlier parcel of this order, so its products stay at the location that parcel left from. Settle it on the order page first: once you answer \"It was never sent\", you can send from any location."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "The order is not confirmed."
 

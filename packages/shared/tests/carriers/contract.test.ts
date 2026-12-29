@@ -103,6 +103,7 @@ describe('dispatch schemas', () => {
         'carrierNotReady',
         'businessSuspended',
         'locationShort',
+        'locationInDoubt',
       ]),
     );
   });

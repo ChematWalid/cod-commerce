@@ -6,14 +6,15 @@ import type { StockOrder } from '../domain/ports/stock-availability.port';
 import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import { holdingUnitsOf } from '../domain/unanswered';
 
-export interface OriginsAsked {
+export type PlannedOrigin = OrderOrigin | { readonly kind: 'locationInDoubt' };
+
+interface OriginsAsked {
   readonly orders: readonly StockOrder[];
   readonly request: Pick<DispatchRequest, 'locationId'>;
   readonly sight: LocationSight;
 }
 
-/** @throws {OrderCarrierRefusalError} for a named location the caller may not see, or that serves none of the orders. */
-export async function requestedOrigins(
+async function requestedOrigins(
   origins: Pick<DispatchOrigins, 'resolve'>,
   scope: TenantScope,
   { orders, request: { locationId }, sight }: OriginsAsked,
@@ -27,8 +28,8 @@ export async function requestedOrigins(
   return found;
 }
 
-export interface InDoubtPorts {
-  readonly origins: Pick<DispatchOrigins, 'originOf'>;
+interface InDoubtPorts {
+  readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf' | 'openAt'>;
   readonly units: UnitsAsSent;
 }
 
@@ -45,19 +46,40 @@ async function holderOf(
   return undefined;
 }
 
-export async function withUnitsInDoubt(
+async function defaultOf(
+  origins: InDoubtPorts['origins'],
+  scope: TenantScope,
+  storeId: string,
+): Promise<string | undefined> {
+  const open = (await origins.openAt(scope, [storeId])).get(storeId);
+  return open?.find(({ isDefault }) => isDefault)?.id;
+}
+
+async function originInDoubt(
+  { origins }: InDoubtPorts,
+  scope: TenantScope,
+  { id, storeId }: ParcelRecord,
+  locationId: string | undefined,
+): Promise<PlannedOrigin | null> {
+  const originId = await origins.originOf(scope, id);
+  const isAnother = locationId !== undefined && locationId !== (originId ?? (await defaultOf(origins, scope, storeId)));
+  if (isAnother) return { kind: 'locationInDoubt' };
+  return originId === null ? null : { kind: 'from', originId };
+}
+
+/** @throws {OrderCarrierRefusalError} for a named location the caller may not see, or that serves none of the orders. */
+export async function plannedOrigins(
   ports: InDoubtPorts,
   scope: TenantScope,
-  found: ReadonlyMap<string, OrderOrigin>,
-  parcelsOf: ReadonlyMap<string, readonly ParcelRecord[]>,
-): Promise<ReadonlyMap<string, OrderOrigin>> {
-  const kept = new Map(found);
-  for (const orderId of found.keys()) {
+  { parcelsOf, ...asked }: OriginsAsked & { readonly parcelsOf: ReadonlyMap<string, readonly ParcelRecord[]> },
+): Promise<ReadonlyMap<string, PlannedOrigin>> {
+  const planned = new Map<string, PlannedOrigin>(await requestedOrigins(ports.origins, scope, asked));
+  for (const orderId of planned.keys()) {
     const holder = await holderOf(ports, scope, parcelsOf.get(orderId) ?? []);
     if (holder === undefined) continue;
-    const originId = await ports.origins.originOf(scope, holder.id);
-    if (originId === null) kept.delete(orderId);
-    else kept.set(orderId, { kind: 'from', originId });
+    const origin = await originInDoubt(ports, scope, holder, asked.request.locationId);
+    if (origin === null) planned.delete(orderId);
+    else planned.set(orderId, origin);
   }
-  return kept;
+  return planned;
 }
