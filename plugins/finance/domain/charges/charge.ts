@@ -45,6 +45,11 @@ export const CORRECTABLE_CHARGES: ReadonlyMap<CarrierChargeKind, ChargeCorrectio
   ],
 ]);
 
+export const COMPENSATION_CHARGE_KINDS: readonly CarrierChargeKind[] = [
+  'compensation-returned',
+  'compensation-correction',
+];
+
 export interface ReturnedParcel {
   readonly endId: string;
   readonly parcelId: string;

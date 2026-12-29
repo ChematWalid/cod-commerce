@@ -155,6 +155,19 @@ describe('correcting a billed return fee', () => {
     expect(state()).toEqual([-50n, -200n]);
   });
 
+  it.each(['compensation-returned', 'compensation-correction'] as const)(
+    'sends who corrects a %s to the lost parcel it belongs to',
+    async (kind) => {
+      const { correct, ports, carrierAccountId, entries } = desk();
+      const charge = { carrierAccountId, kind, amount: 1_000, occurredAt: RETURN_DAY };
+      const entryId = await ports.charges.append(CALLER.scope, charge);
+      const written = entries.length;
+
+      await expect(correct(100, { entryId })).rejects.toMatchObject({ code: 'finance.charge-of-lost-parcel' });
+      expect(entries).toHaveLength(written);
+    },
+  );
+
   it('is refused for an entry that is no fee, or is of another carrier', async () => {
     const { pay, correct, addCarrier } = desk();
     const { id: paid } = await pay(200);

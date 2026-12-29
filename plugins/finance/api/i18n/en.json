@@ -14,6 +14,7 @@
     "finance-charge-above-open": "You can't pay more than you owe this delivery company now. Reload the page to see the amount.",
     "finance-charge-not-a-payment": "Only a payment of charges can be undone here.",
     "finance-charge-not-a-fee": "Only a return fee, or a payout the delivery company takes back, can be corrected here.",
+    "finance-charge-of-lost-parcel": "This amount belongs to a lost parcel. Correct it there, under Lost parcels.",
     "finance-charge-already-undone": "This payment was already undone.",
     "finance-charge-payout-undone": "The payout this amount came from was undone, so there is nothing left to correct.",
     "finance-charge-above-payout": "The delivery company can't take back more than it paid you for this order.",

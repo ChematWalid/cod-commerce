@@ -36,6 +36,12 @@ describe('the carrier charges migration', () => {
     }
   });
 
+  it('ties money taken from the next payout, and its correction, to the entry of the compensation', () => {
+    const [tied] = checksOf(TABLES).filter(({ sql }) => sql.includes('CHK_carrier_charge_entry_due_entry'));
+
+    expect(tied?.sql).toContain(`"kind" NOT IN ('compensation-returned', 'compensation-correction')`);
+  });
+
   it('makes, with those the payouts and the compensations add, every named index of the entities, with its condition', async () => {
     const indexes = indexesOf(TABLES);
     const added = await statementsOf(new CarrierCollections1799500000002());

@@ -13,6 +13,7 @@ export const FINANCE_ERROR_CODES = {
   CHARGE_ABOVE_OPEN: 'finance.charge-above-open',
   CHARGE_NOT_A_PAYMENT: 'finance.charge-not-a-payment',
   CHARGE_NOT_A_FEE: 'finance.charge-not-a-fee',
+  CHARGE_OF_LOST_PARCEL: 'finance.charge-of-lost-parcel',
   CHARGE_ALREADY_UNDONE: 'finance.charge-already-undone',
   CHARGE_PAYOUT_UNDONE: 'finance.charge-payout-undone',
   CHARGE_ABOVE_PAYOUT: 'finance.charge-above-payout',

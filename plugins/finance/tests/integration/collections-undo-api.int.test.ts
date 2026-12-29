@@ -159,7 +159,7 @@ describe('what an opening balance settles', () => {
     const ids: string[] = [];
     for (const { aboutIndex, amount, ...entry } of entries) {
       const id = kit.newId();
-      const dueEntryId = entry.kind === 'compensation-returned' ? await givenBackEntry(a(), carrier) : null;
+      const dueEntryId = entry.kind.startsWith('compensation-') ? await givenBackEntry(a(), carrier) : null;
       const coverageId = entry.kind === 'payout-owed-back' ? await aCoverage(kit, a().businessId, carrier) : null;
       const aboutEntryId = aboutIndex === undefined ? null : ids[aboutIndex];
       await kit.rowsOf(CarrierChargeEntryEntity).insert(scope, {

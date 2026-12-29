@@ -1,5 +1,9 @@
-import { chargedSoFar, CORRECTABLE_CHARGES } from '../../domain/charges/charge';
-import { ChargeAbovePayoutError, ChargePayoutUndoneError } from '../../domain/charges/charge-errors';
+import { chargedSoFar, COMPENSATION_CHARGE_KINDS, CORRECTABLE_CHARGES } from '../../domain/charges/charge';
+import {
+  ChargeAbovePayoutError,
+  ChargeOfLostParcelError,
+  ChargePayoutUndoneError,
+} from '../../domain/charges/charge-errors';
 import { ChargeNotAFeeError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { onceOrNothing, type Operation, type OperationRequest } from '../once';
@@ -22,6 +26,7 @@ export class CorrectChargeService {
     const { scope, actorId } = caller;
     return onceOrNothing(keys, scope, request, async () => {
       const charge = await lockedEntry(this.ports, scope, ref);
+      if (COMPENSATION_CHARGE_KINDS.includes(charge.kind)) throw new ChargeOfLostParcelError();
       const correction = CORRECTABLE_CHARGES.get(charge.kind);
       if (correction === undefined) throw new ChargeNotAFeeError();
       if (correction.isOnlyLowered && billed > charge.amount) throw new ChargeAbovePayoutError();

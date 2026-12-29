@@ -142,7 +142,8 @@ describe('the table of the charges', () => {
     ['reversal', { kind: 'fee-reversed' }],
     ['correction', { kind: 'fee-correction' }],
     ['correction of a payout owed back', { kind: 'payout-owed-back-correction' }],
-    ['correction of money taken from the next payout', { kind: 'compensation-correction' }],
+    ['correction of money taken from the next payout', { kind: 'compensation-correction', dueEntryId: '1' }],
+    ['correction of such money without its entry', { kind: 'compensation-correction', aboutEntryId: '35' }],
     ['compensation given back', { kind: 'compensation-returned' }],
     ['payout owed back', { kind: 'payout-owed-back', aboutEntryId: '35' }],
   ])('refuses the %s that does not name what it is about', async (_case, values) => {

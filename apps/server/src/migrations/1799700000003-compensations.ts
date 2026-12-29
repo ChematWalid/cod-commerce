@@ -7,7 +7,7 @@ export class Compensations1799700000003 implements MigrationInterface {
       `ALTER TABLE "carrier_charge_entry" ADD CONSTRAINT "CHK_carrier_charge_entry_about" CHECK ("kind" NOT IN ('undo', 'fee-reversed', 'fee-correction', 'payout-owed-back-correction', 'compensation-correction') OR "aboutEntryId" IS NOT NULL)`,
     );
     await queryRunner.query(
-      `ALTER TABLE "carrier_charge_entry" ADD CONSTRAINT "CHK_carrier_charge_entry_due_entry" CHECK ("kind" <> 'compensation-returned' OR "dueEntryId" IS NOT NULL)`,
+      `ALTER TABLE "carrier_charge_entry" ADD CONSTRAINT "CHK_carrier_charge_entry_due_entry" CHECK ("kind" NOT IN ('compensation-returned', 'compensation-correction') OR "dueEntryId" IS NOT NULL)`,
     );
     await queryRunner.query(`CREATE UNIQUE INDEX "carrier_charge_entry_due_entry_once" ON "carrier_charge_entry" ("businessId", "dueEntryId") WHERE "dueEntryId" IS NOT NULL`);
     await queryRunner.query(

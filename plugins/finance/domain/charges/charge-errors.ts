@@ -23,3 +23,11 @@ export class ChargeAbovePayoutError extends DomainError {
     super('A carrier takes back at most what it paid');
   }
 }
+
+export class ChargeOfLostParcelError extends DomainError {
+  readonly code = C.CHARGE_OF_LOST_PARCEL;
+
+  constructor() {
+    super('A charge of a compensation is corrected on the compensation');
+  }
+}
