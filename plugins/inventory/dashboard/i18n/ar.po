@@ -172,6 +172,14 @@ msgid "inventory.alert-at"
 msgstr "تنبيه عند {count}"
 
 #. js-lingui-explicit-id
+msgid "inventory.units-in-doubt"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt-of"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل، الطلب {order}: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل، الطلب {order}: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.col-product"
 msgstr "المنتج"
 

@@ -1,7 +1,8 @@
-import type { StockVariantView } from '@cod/shared';
+import { isolateLtr, type StockVariantView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import { UNITS_IN_DOUBT_TEST_ID } from '../constants';
 import { flagOf, type StockFlag } from '../model/stock-view';
 import { ItemName, Money, Sku } from './atoms';
 
@@ -17,6 +18,22 @@ export function Flag({ item }: { readonly item: StockVariantView }): ReactNode {
   return <Badge variant={FLAGS[flag].variant}>{i18n._(FLAGS[flag].labelId)}</Badge>;
 }
 
+function UnitsInDoubt({ item }: { readonly item: StockVariantView }): ReactNode {
+  const { i18n } = useLingui();
+  if (item.inDoubt === undefined) return null;
+  return (
+    <ul data-testid={UNITS_IN_DOUBT_TEST_ID} className="grid gap-1 text-sm">
+      {item.inDoubt.map(({ units, orderNumber }) => (
+        <li key={orderNumber}>
+          {orderNumber === null
+            ? i18n._('inventory.units-in-doubt', { count: units })
+            : i18n._('inventory.units-in-doubt-of', { count: units, order: isolateLtr(orderNumber) })}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function VariantIdentity({ item }: { readonly item: StockVariantView }): ReactNode {
   return (
     <div className="grid justify-items-start gap-1">
@@ -25,6 +42,7 @@ export function VariantIdentity({ item }: { readonly item: StockVariantView }): 
       </span>
       <Sku sku={item.sku} />
       <Flag item={item} />
+      <UnitsInDoubt item={item} />
     </div>
   );
 }

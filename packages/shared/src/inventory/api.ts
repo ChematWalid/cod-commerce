@@ -66,6 +66,12 @@ export const editStockItemBodySchema = z
   .strictObject({ price: moneySchema.optional(), lowQuantity: unitsSchema.nullable().optional() })
   .refine(({ price, lowQuantity }) => price !== undefined || lowQuantity !== undefined);
 
+/** Units off the shelf that the carrier may have (D6145): not to be counted. `orderNumber` is null for an order the caller may not see, and for one without a number. */
+export interface UnitsInDoubtView {
+  readonly units: number;
+  readonly orderNumber: string | null;
+}
+
 /** A counted item as its caller may see it: levels need `inventory.stock.view`, `price` needs `inventory.buy-prices`. */
 export interface StockItemView {
   readonly id: string;
@@ -76,4 +82,6 @@ export interface StockItemView {
   readonly damaged?: number;
   readonly lowQuantity?: number | null;
   readonly price?: number | null;
+  /** Seen with the levels; absent when no unit is in doubt. */
+  readonly inDoubt?: readonly UnitsInDoubtView[];
 }

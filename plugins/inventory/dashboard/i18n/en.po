@@ -172,6 +172,14 @@ msgid "inventory.alert-at"
 msgstr "Alert at {count}"
 
 #. js-lingui-explicit-id
+msgid "inventory.units-in-doubt"
+msgstr "{count, plural, one {# unit may be with the carrier: don't count it} other {# units may be with the carrier: don't count them}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt-of"
+msgstr "{count, plural, one {# unit may be with the carrier, order {order}: don't count it} other {# units may be with the carrier, order {order}: don't count them}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.col-product"
 msgstr "Product"
 

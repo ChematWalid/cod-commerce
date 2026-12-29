@@ -25,6 +25,7 @@ export const MOVEMENTS_PAGE_TEST_ID = 'inventory-movements-page';
 export const TILES_TEST_ID = 'inventory-tiles';
 export const PRODUCT_TEST_ID = 'inventory-product';
 export const VARIANT_TEST_ID = 'inventory-variant';
+export const UNITS_IN_DOUBT_TEST_ID = 'inventory-units-in-doubt';
 export const DIALOG_TEST_ID = 'inventory-dialog';
 export const ADD_TEST_ID = 'inventory-add';
 export const SHEET_TEST_ID = 'inventory-sheet';

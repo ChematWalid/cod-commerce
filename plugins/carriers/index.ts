@@ -23,7 +23,7 @@ export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } 
 export { unansweredOf } from './domain/unanswered';
 export { DoubtSettlement } from './application/doubt-settlement';
 /** Whether the parcel aliased so may be at its carrier although nobody confirmed it. */
-export { parcelUnsettledSql } from './infrastructure/parcel-in-doubt.sql';
+export { ordersHeldByDoubtSql, parcelUnsettledSql } from './infrastructure/parcel-in-doubt.sql';
 export { parcelCheckOf } from './domain/order-agreement';
 export { parcelRefOf } from './domain/parcel-ref';
 export { waitOf } from './domain/retry-after';
