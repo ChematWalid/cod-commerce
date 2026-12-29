@@ -12,6 +12,6 @@ export class HeldCashIndex1799500000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP INDEX CONCURRENTLY IF EXISTS "cod_order_held_cash"`);
+    await queryRunner.query(`DROP INDEX IF EXISTS "cod_order_held_cash"`);
   }
 }
