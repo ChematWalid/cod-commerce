@@ -1,0 +1,1 @@
+export const BROWSER_POLL_TIMEOUT_MS = 10_000;

@@ -5,11 +5,11 @@ Corrects a count, with a reason. Needs `inventory.stock.adjust`.
 ### Take 2 off the shelf
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
+Idempotency-Key: 50a9259e-1aed-4b73-b213-dde5bd4328c3
 
 {
   "delta": -2,
@@ -18,11 +18,11 @@ Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7a-e7I2PQPYXlYrDk1eTF9Coap80qA"
-date: Mon, 28 Dec 2026 15:28:48 GMT
+etag: W/"7a-+URkTi5lbDcBcLO0c/OTdxKPj4A"
+date: Tue, 29 Dec 2026 00:23:56 GMT
 
 {
-  "id": "263327327012786176",
+  "id": "263461998782582784",
   "variantId": "69",
   "onHand": 6,
   "allocated": 0,
@@ -36,11 +36,11 @@ date: Mon, 28 Dec 2026 15:28:48 GMT
 ### The same Idempotency-Key and body again: counted once
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
+Idempotency-Key: 50a9259e-1aed-4b73-b213-dde5bd4328c3
 
 {
   "delta": -2,
@@ -49,11 +49,11 @@ Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7a-e7I2PQPYXlYrDk1eTF9Coap80qA"
-date: Mon, 28 Dec 2026 15:28:48 GMT
+etag: W/"7a-+URkTi5lbDcBcLO0c/OTdxKPj4A"
+date: Tue, 29 Dec 2026 00:23:56 GMT
 
 {
-  "id": "263327327012786176",
+  "id": "263461998782582784",
   "variantId": "69",
   "onHand": 6,
   "allocated": 0,
@@ -67,11 +67,11 @@ date: Mon, 28 Dec 2026 15:28:48 GMT
 ### The same key with another body: 422
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
+Idempotency-Key: 50a9259e-1aed-4b73-b213-dde5bd4328c3
 
 {
   "delta": -1,
@@ -81,7 +81,7 @@ Idempotency-Key: 35d4d260-427b-4c35-bcef-8aead3a0a8d1
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"96-3xZw5L1Yi20yP3j2LJUSgE4qZCs"
-date: Mon, 28 Dec 2026 15:28:48 GMT
+date: Tue, 29 Dec 2026 00:23:56 GMT
 
 {
   "statusCode": 422,
@@ -93,11 +93,11 @@ date: Mon, 28 Dec 2026 15:28:48 GMT
 ### More units than can be counted: 422
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327325184069632
+POST http://127.0.0.1:23100/inventory/adjust/263461996639293440
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: a05f9dd7-c0f7-4a7f-ae98-d6a05fdc0a2b
+Idempotency-Key: d97362a5-f654-44a6-b9eb-9d9956da1939
 
 {
   "delta": 1,
@@ -107,7 +107,7 @@ Idempotency-Key: a05f9dd7-c0f7-4a7f-ae98-d6a05fdc0a2b
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"69-QvkfUN9s7yKa4n8rns0DLGp7Jhk"
-date: Mon, 28 Dec 2026 15:28:48 GMT
+date: Tue, 29 Dec 2026 00:23:56 GMT
 
 {
   "statusCode": 422,
@@ -119,11 +119,11 @@ date: Mon, 28 Dec 2026 15:28:48 GMT
 ### Another business names the item: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 439e9a17-be60-4f4b-bcc1-4fea6283b2c6
+Idempotency-Key: 31dc3785-376e-4411-84dc-0b45ba290735
 
 {
   "delta": -2,
@@ -133,7 +133,7 @@ Idempotency-Key: 439e9a17-be60-4f4b-bcc1-4fea6283b2c6
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"6b-gQ2rUf+WPo0NbDvBGU2VssavLkg"
-date: Mon, 28 Dec 2026 15:28:48 GMT
+date: Tue, 29 Dec 2026 00:23:57 GMT
 
 {
   "statusCode": 404,
@@ -145,11 +145,11 @@ date: Mon, 28 Dec 2026 15:28:48 GMT
 ### A member who may see stock and buy prices, and change nothing: 403
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: a7225c5b-3a1f-4021-a7c4-3d24e4a58ac1
+Idempotency-Key: 38c8baba-1b1a-4f12-8be9-9ec8e5ddf1ff
 
 {
   "delta": 1,
@@ -158,25 +158,25 @@ Idempotency-Key: a7225c5b-3a1f-4021-a7c4-3d24e4a58ac1
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8e-ss3rZGHVAjWboEVGMQk324L8LRU"
-date: Mon, 28 Dec 2026 15:28:50 GMT
+etag: W/"8e-z5nbEKwY5jLR80L1b47W35QJJm4"
+date: Tue, 29 Dec 2026 00:23:58 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-28T15:28:50.069Z",
-  "path": "/inventory/adjust/263327327012786176"
+  "timestamp": "2026-12-29T00:23:58.335Z",
+  "path": "/inventory/adjust/263461998782582784"
 }
 ```
 
 ### A member with the write keys, without inventory.stock.view and inventory.buy-prices: no price, no levels
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263327327012786176
+POST http://127.0.0.1:23100/inventory/adjust/263461998782582784
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: d7eeaa49-e51d-45f2-92e9-2777453d15d2
+Idempotency-Key: c9383461-afe4-40f4-b5b0-723e4f6bd601
 
 {
   "delta": -1,
@@ -185,11 +185,11 @@ Idempotency-Key: d7eeaa49-e51d-45f2-92e9-2777453d15d2
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2c-sRuR7Td3qcmiNA93eelA7vkeDIU"
-date: Mon, 28 Dec 2026 15:28:51 GMT
+etag: W/"2c-gznrMO+EI5MJMoZe5JdQ+Ymnhnk"
+date: Tue, 29 Dec 2026 00:23:59 GMT
 
 {
-  "id": "263327327012786176",
+  "id": "263461998782582784",
   "variantId": "69"
 }
 ```

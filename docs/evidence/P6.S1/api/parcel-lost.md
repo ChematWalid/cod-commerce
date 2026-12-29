@@ -12,18 +12,18 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2026-12-28"
+  "lostAt": "2026-12-29"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-GMfVggT2JXJf3lDW6jz0pEe96Xc"
-date: Mon, 28 Dec 2026 15:40:03 GMT
+etag: W/"92-wYl6xefJIxXqoLcKtqrTyOTwTy0"
+date: Tue, 29 Dec 2026 00:35:03 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-28T15:40:03.346Z",
+  "timestamp": "2026-12-29T00:35:03.622Z",
   "path": "/orders/tracking/<ORDER_LOST>/lost"
 }
 ```
@@ -38,13 +38,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2026-12-28"
+  "lostAt": "2026-12-29"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
-date: Mon, 28 Dec 2026 15:40:03 GMT
+date: Tue, 29 Dec 2026 00:35:03 GMT
 
 {
   "statusCode": 404,
@@ -74,13 +74,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2026-12-28"
+  "lostAt": "2026-12-29"
 }
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"514-9U/7+gspjLk43frE5Le+CFUA/Is"
-date: Mon, 28 Dec 2026 15:40:03 GMT
+etag: W/"514-8/tsipQuRFK1gO8YLALWXf5qojk"
+date: Tue, 29 Dec 2026 00:35:04 GMT
 
 {
   "id": "<ORDER_LOST>",
@@ -106,8 +106,8 @@ date: Mon, 28 Dec 2026 15:40:03 GMT
   "trackingNumber": "#00000006",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T15:40:03.694Z",
-  "dispatchedAt": "2026-12-28T15:38:50.481Z",
+  "trackingStatusSince": "2026-12-29T00:35:03.982Z",
+  "dispatchedAt": "2026-12-29T00:33:53.996Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -120,17 +120,17 @@ date: Mon, 28 Dec 2026 15:40:03 GMT
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:03.694Z",
+      "occurredAt": "2026-12-29T00:35:03.982Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263330164753043456",
+    "id": "263464803123597312",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T15:40:03.694Z",
+    "endedAt": "2026-12-29T00:35:03.982Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -175,13 +175,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2026-12-28"
+  "lostAt": "2026-12-29"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"61-9SE92j1pUE61MZp/nghmPsODOGc"
-date: Mon, 28 Dec 2026 15:40:04 GMT
+date: Tue, 29 Dec 2026 00:35:04 GMT
 
 {
   "statusCode": 409,

@@ -66,6 +66,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
   exports: INVENTORY_READERS,
   controllers: [InventoryController, StockReadsController, StockSheetsController],
   compatibility: '^3.8.0',
+  dashboard: './dashboard/index.tsx',
 })
 export class InventoryPlugin implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
