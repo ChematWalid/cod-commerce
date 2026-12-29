@@ -1,5 +1,5 @@
 import { type DueMethod, PLATFORM_CURRENCY_CODE } from '@cod/shared';
-import { type Due, type DueEntry, dueStateOf, heldBy, lastAmountOf } from '../../domain/dues/due';
+import { type Due, type DueEntry, dueStateOf, heldBy, proposedIn } from '../../domain/dues/due';
 import {
   CorrectionAbovePaymentError,
   MoreThanOwedError,
@@ -102,10 +102,14 @@ export class RecordDueEntryService {
     request: OperationRequest,
   ): Promise<Operation> {
     const write = async ({ due, entries }: LockedRefund) => {
-      if (amount > (lastAmountOf('proposal', entries) ?? 0)) throw new RefundAboveProposalError();
-      if (amount < dueStateOf(entries).paid) throw new RefundBelowPaidError();
+      const proposed = proposedIn(entries) ?? 0;
+      if (amount > proposed) throw new RefundAboveProposalError();
+      const ceiling = amount < proposed ? amount : null;
+      if (ceiling !== null && ceiling < dueStateOf(entries).paid) throw new RefundBelowPaidError();
       const { scope, actorId } = caller;
-      return this.ports.dues.append(scope, due, { kind: 'amount', amount, note, occurredAt: new Date(), actorId });
+      return this.ports.dues.append(scope, due, {
+        ...{ kind: 'amount', amount: ceiling, note, occurredAt: new Date(), actorId },
+      });
     };
     return this.recorded(caller, refundId, request, { change: 'refund-amount-changed', write });
   }

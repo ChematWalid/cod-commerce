@@ -96,7 +96,13 @@ describe('working out the refunds of an order and its exchanges (D6331)', () => 
 
     await refresh(owing(owed));
 
-    expect(dueStateOf(entriesOf(id))).toEqual({ state: 'overpaid', amount: owed, paid, left: -tooMuch });
+    expect(dueStateOf(entriesOf(id))).toEqual({
+      state: 'overpaid',
+      amount: owed,
+      paid,
+      left: -tooMuch,
+      toReview: false,
+    });
     expect(wallets.entries).toHaveLength(1);
   });
 
@@ -115,12 +121,14 @@ describe('working out the refunds of an order and its exchanges (D6331)', () => 
     }
   });
 
-  it('locks the whole family before it reads what is owed', async () => {
-    const { refresh, locked } = opening();
+  it('locks the whole family, then reads what is owed', async () => {
+    const { refresh, locked, told, whenLocked } = opening();
+    whenLocked({ family: [ORIGINAL, EXCHANGE], returns: { '10': [back('50', 700)] } });
 
     await refresh({ family: [ORIGINAL, EXCHANGE] }, '11');
 
     expect(locked).toEqual([['10', '11']]);
+    expect(told()).toEqual([['10', '50', 700]]);
   });
 
   it('fails for an order the business does not have, so that the event is told again', async () => {

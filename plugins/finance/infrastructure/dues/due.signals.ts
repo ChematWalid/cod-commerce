@@ -15,7 +15,7 @@ export interface DueEntryFacts {
   readonly storeId: string;
   readonly codOrderId: string;
   readonly returnId: string | null;
-  readonly amount: number;
+  readonly amount: number | null;
 }
 
 class DueEntryCommittedEvent extends VendureEvent {

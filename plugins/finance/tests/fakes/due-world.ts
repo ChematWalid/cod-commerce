@@ -26,6 +26,7 @@ export function dueWorld() {
   const locked: (readonly string[])[] = [];
   const stores: (string | undefined)[] = [];
   let facts: Facts = { family: [] };
+  let changedMeanwhile: Facts | undefined;
 
   const append = (dueId: string, { actorId, ...entry }: NewDueEntry): string => {
     const id = nextId();
@@ -68,6 +69,7 @@ export function dueWorld() {
       familyOf: () => Promise.resolve(facts.family),
       lockOrders: (_tx, ids) => {
         locked.push(ids);
+        facts = changedMeanwhile ?? facts;
         return Promise.resolve();
       },
       refundsOfReturns: (_scope, id) => Promise.resolve(facts.returns?.[id] ?? []),
@@ -84,8 +86,11 @@ export function dueWorld() {
   const nowThat = (change: Facts): void => {
     facts = change;
   };
+  const whenLocked = (change: Facts): void => {
+    changedMeanwhile = change;
+  };
   const told = () =>
     dues.map((due) => [due.codOrderId, due.returnId, ...entriesOf(due.id).map(({ amount }) => amount)]);
 
-  return { wallets, ports, dues, entries, entriesOf, locked, stores, open, owed, append, nowThat, told };
+  return { wallets, ports, dues, entries, entriesOf, locked, stores, open, owed, append, nowThat, whenLocked, told };
 }

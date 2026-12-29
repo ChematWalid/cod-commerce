@@ -67,6 +67,10 @@ describe('the refunds that are asked for', () => {
     expect(refundsQuerySchema.parse({})).toEqual({ state: 'owed', limit: LEDGER_PAGE_SIZE });
   });
 
+  it('may be those to look at again', () => {
+    expect(takes(refundsQuerySchema, { state: 'to-review' })).toBe(true);
+  });
+
   it('are never in a state of compensations', () => {
     expect(takes(refundsQuerySchema, { state: 'to-answer' })).toBe(false);
   });

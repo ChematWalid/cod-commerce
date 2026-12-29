@@ -38,8 +38,8 @@ async function seedRefund(sql: Sql, businessId: string, storeId: string, carrier
     [businessId, storeId, refundId],
   );
   await sql(
-    `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", kind, amount, "occurredAt", "createdAt")
-       VALUES ($1, $2, $3, $4, 'proposal', 500, now(), now())`,
+    `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", sequence, kind, amount, "occurredAt", "createdAt")
+       VALUES ($1, $2, $3, $4, 1, 'proposal', 500, now(), now())`,
     [businessId, storeId, proposalId, refundId],
   );
   return refundId;

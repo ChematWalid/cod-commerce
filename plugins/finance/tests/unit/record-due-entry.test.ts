@@ -133,4 +133,14 @@ describe('changing the amount of a refund (D6324)', () => {
 
     expect(standing()).toMatchObject({ state: 'settled', left: 0 });
   });
+
+  it('may always be the full amount, also below what was paid', async () => {
+    const { change, pay, standing, append, due } = desk();
+    await pay(500);
+    append(due.id, { kind: 'proposal', amount: 100, occurredAt: DAY });
+
+    await change(100);
+
+    expect(standing()).toMatchObject({ state: 'overpaid', amount: 100, left: -400 });
+  });
 });

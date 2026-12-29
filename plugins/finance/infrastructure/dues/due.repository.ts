@@ -16,7 +16,7 @@ import type { Dues, RefundsFound } from '../../domain/ports/dues.port';
 import { DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
 import { FinanceDueEntity } from './finance-due.entity';
-import { REFUND_LEFT_SQL, REFUND_STATE_SQL } from './refund-left.sql';
+import { REFUND_STANDINGS_SQL, REFUND_STATE_SQL } from './refund-standings.sql';
 
 const REFUND = 'buyer-refund';
 
@@ -72,14 +72,18 @@ export class DueRepository implements Dues {
   }
 
   async entriesOf(scope: TenantScope, dueId: string): Promise<readonly DueEntry[]> {
-    return (await this.entries.find(scope, { where: { dueId }, order: { id: 'ASC' } })).map(entryOf);
+    return (await this.entries.find(scope, { where: { dueId }, order: { sequence: 'ASC' } })).map(entryOf);
   }
 
   async append(tx: TenantScope, due: Due, { amount, ...facts }: NewDueEntry): Promise<string> {
     if (!this.entries.inTransaction(tx)) throw new FinanceTransactionRequiredError();
     const { id: dueId, kind, storeId, codOrderId, returnId } = due;
-    const id = this.ids.next();
-    await this.entries.insert(tx, { ...facts, id, dueId, storeId, amount: String(amount), createdAt: new Date() });
+    const [last] = await this.entries.find(tx, { where: { dueId }, order: { sequence: 'DESC' }, take: 1 });
+    const [id, sequence] = [this.ids.next(), (last?.sequence ?? 0) + 1];
+    await this.entries.insert(tx, {
+      ...{ ...facts, id, dueId, storeId, sequence, createdAt: new Date() },
+      amount: amount === null ? null : String(amount),
+    });
     await this.signals.recorded(tx, {
       ...{ kind, entry: facts.kind, dueId, entryId: id, storeId, codOrderId, returnId, amount },
     });
@@ -87,11 +91,7 @@ export class DueRepository implements Dues {
   }
 
   async oldestFirst(scope: TenantScope, state: RefundState, { after, limit }: PageWindow): Promise<RefundsFound> {
-    const page = this.refunds(scope)
-      .andWhere(REFUND_STATE_SQL[state])
-      .orderBy('due.dueAt', 'ASC')
-      .addOrderBy('due.id', 'ASC')
-      .limit(limit);
+    const page = this.listed(scope, state).orderBy('due.dueAt', 'ASC').addOrderBy('due.id', 'ASC').limit(limit);
     if (after !== undefined) {
       page.andWhere('(due.dueAt, due.id) > (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))', {
         ...{ afterAt: after.occurredAt, afterId: after.id },
@@ -100,21 +100,27 @@ export class DueRepository implements Dues {
     const refunds = (await page.getMany()).map(dueOf);
     const entries = await this.entries.find(scope, {
       where: { dueId: In(refunds.map(({ id }) => id)) },
-      order: { id: 'ASC' },
+      order: { sequence: 'ASC' },
     });
     return { refunds, entries: entries.map(entryOf) };
   }
 
   async leftIn(scope: TenantScope, state: RefundState): Promise<bigint> {
-    const sum = await this.refunds(scope)
-      .andWhere(REFUND_STATE_SQL[state])
-      .select(`COALESCE(SUM(${REFUND_LEFT_SQL}), 0)`, 'left')
+    const sum = await this.listed(scope, state)
+      .select('COALESCE(SUM(standing."left"), 0)', 'left')
       .getRawOne<{ readonly left: string }>();
     return BigInt(sum?.left ?? 0);
   }
 
   private refunds(scope: TenantScope): SelectQueryBuilder<FinanceDueEntity> {
     return tenantQuery(scope, this.dues, 'due').andWhere('due.kind = :kind', { kind: REFUND });
+  }
+
+  private listed(scope: TenantScope, state: RefundState): SelectQueryBuilder<FinanceDueEntity> {
+    return this.refunds(scope)
+      .innerJoin(REFUND_STANDINGS_SQL, 'standing', 'standing."dueId" = due.id')
+      .andWhere(REFUND_STATE_SQL[state])
+      .setParameters({ standingBusinessId: scope.businessId });
   }
 
   private async locked(refund: SelectQueryBuilder<FinanceDueEntity>): Promise<Due | null> {

@@ -30,7 +30,7 @@ export function refundsKit({ app, newId, sql, inTransaction }: Kit) {
 
   const proposalsOf = (codOrderIds: readonly string[]) =>
     sql<{ codOrderId: string; returnId: string | null; amounts: string[] }>(
-      `SELECT due."codOrderId"::text, due."returnId"::text, array_agg(entry.amount::text ORDER BY entry.id) AS amounts
+      `SELECT due."codOrderId"::text, due."returnId"::text, array_agg(entry.amount::text ORDER BY entry.sequence) AS amounts
          FROM finance_due due JOIN finance_due_entry entry ON entry."dueId" = due.id AND entry.kind = 'proposal'
          WHERE due."codOrderId" = ANY($1::bigint[]) GROUP BY due.id ORDER BY due.id`,
       [codOrderIds],
@@ -48,17 +48,18 @@ export function refundsKit({ app, newId, sql, inTransaction }: Kit) {
          VALUES ($1, $2, $3, 'buyer-refund', $4, $3, $5, now())`,
       [businessId, storeId, id, codOrderId, dueAt],
     );
-    const entryIds: string[] = [];
-    for (const { kind, amount, correctsIndex } of entries) {
-      const entryId = newId();
-      entryIds.push(entryId);
+    const idsAgainstTheirOrder = entries.map(newId).reverse();
+    for (const [index, { kind, amount, correctsIndex }] of entries.entries()) {
       const paid = kind === 'payment' ? { walletId: '1', method: 'cash' } : { walletId: null, method: null };
-      const corrects = correctsIndex === undefined ? null : entryIds[correctsIndex];
+      const corrects = correctsIndex === undefined ? null : idsAgainstTheirOrder[correctsIndex];
       await sql(
-        `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", kind, amount, "walletId", method,
+        `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", sequence, kind, amount, "walletId", method,
            "occurredAt", "correctsId", note, "createdAt")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'seeded', now())`,
-        [businessId, storeId, entryId, id, kind, amount, paid.walletId, paid.method, PAID_ON, corrects],
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'seeded', now())`,
+        [
+          ...[businessId, storeId, idsAgainstTheirOrder[index], id, index + 1, kind, amount],
+          ...[paid.walletId, paid.method, PAID_ON, corrects],
+        ],
       );
     }
     return id;

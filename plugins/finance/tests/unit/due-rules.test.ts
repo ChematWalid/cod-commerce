@@ -15,7 +15,7 @@ describe('where a refund stands (D6321)', () => {
   });
 
   it('is still owed when nobody said how much', () => {
-    expect(dueStateOf([])).toEqual({ state: 'owed', amount: null, paid: 0, left: 0 });
+    expect(dueStateOf([])).toEqual({ state: 'owed', amount: null, paid: 0, left: 0, toReview: false });
   });
 });
 

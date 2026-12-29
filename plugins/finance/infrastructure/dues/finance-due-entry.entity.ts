@@ -11,7 +11,10 @@ const ABOVE_ZERO = 'COALESCE("amount", 0) > 0';
   'CHK_finance_due_entry_kind',
   `"kind" IN ('proposal', 'amount', 'payment', 'correction', 'reversed', 'given-back', 'kept')`,
 )
-@Check('CHK_finance_due_entry_amount', `"kind" NOT IN ('proposal', 'amount') OR COALESCE("amount", -1) >= 0`)
+@Check(
+  'CHK_finance_due_entry_amount',
+  `("kind" <> 'proposal' OR "amount" IS NOT NULL) AND ("kind" NOT IN ('proposal', 'amount') OR COALESCE("amount", 0) >= 0)`,
+)
 @Check(
   'CHK_finance_due_entry_payment',
   `"kind" <> 'payment' OR (${ABOVE_ZERO} AND "walletId" IS NOT NULL AND "method" IS NOT NULL)`,
@@ -23,6 +26,7 @@ const ABOVE_ZERO = 'COALESCE("amount", 0) > 0';
 @Check('CHK_finance_due_entry_reversed', `"kind" <> 'reversed' OR "amount" IS NULL`)
 @Index('finance_due_entry_scope', ['businessId', 'id'], { unique: true })
 @Index('finance_due_entry_of', ['businessId', 'dueId', 'id'], { unique: true })
+@Index('finance_due_entry_sequence', ['businessId', 'dueId', 'sequence'], { unique: true })
 @Index('finance_due_entry_reversed_once', ['businessId', 'dueId'], { unique: true, where: `"kind" = 'reversed'` })
 export class FinanceDueEntryEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
@@ -30,6 +34,9 @@ export class FinanceDueEntryEntity extends TenantEntity {
 
   @Column({ type: 'bigint' })
   dueId!: string;
+
+  @Column({ type: 'integer' })
+  sequence!: number;
 
   @Column({ type: 'text' })
   kind!: DueEntryKind;

@@ -22,7 +22,8 @@ export type DueState = 'owed' | 'to-answer' | 'overpaid' | 'settled';
 export type DueMethod = keyof typeof methods;
 export const DUE_METHODS = Object.keys(methods) as [DueMethod, ...DueMethod[]];
 
-export const REFUND_STATES = ['owed', 'overpaid', 'settled'] as const satisfies readonly DueState[];
+/** What a refund is listed by: `to-review` is one staff reduced before its worked-out amount changed, in any state. */
+export const REFUND_STATES = ['owed', 'overpaid', 'settled', 'to-review'] as const;
 export type RefundState = (typeof REFUND_STATES)[number];
 
 export const refundsQuerySchema = z.strictObject({ state: z.enum(REFUND_STATES).default('owed'), ...pageFields });
@@ -47,7 +48,7 @@ export const refundCorrectionBodySchema = z.strictObject({
   ...once,
 });
 
-/** `amount` is what staff agree to refund, at most what was proposed and at least what was paid. */
+/** `amount` is what staff agree to refund: the worked-out amount for no reduction, else less, and not below what was paid. */
 export const refundAmountBodySchema = z.strictObject({
   kind: z.literal('amount'),
   amount: amountOrNoneSchema,
@@ -71,6 +72,13 @@ export interface DueEntryView {
   readonly note: string | null;
 }
 
+/** The most staff agreed to refund, who said so and when. */
+export interface RefundCeiling {
+  readonly amount: number;
+  readonly actorId: string | null;
+  readonly setAt: string;
+}
+
 /** Money owed back to a buyer, whole DZD, for a return or, with no `returnId`, for the exchange `codOrderId`. */
 export interface RefundView {
   readonly id: string;
@@ -80,8 +88,11 @@ export interface RefundView {
   readonly returnId: string | null;
   readonly dueAt: string;
   readonly state: DueState;
-  /** What the goods came to: staff may lower `amount`, never raise it above this. */
+  /** What the app works out now: `amount` follows it, up to the ceiling staff set. */
   readonly proposed: number;
+  readonly ceiling: RefundCeiling | null;
+  /** The worked-out amount is no longer the one staff saw when they set the ceiling. */
+  readonly toReview: boolean;
   readonly amount: number;
   readonly paid: number;
   /** Still to pay; below 0 the buyer was paid too much. */

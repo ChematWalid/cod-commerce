@@ -1,12 +1,13 @@
-import type { TenantScope } from '@cod/shared';
+import { REFUND_STATES, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
+import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
 import { dueStateOf } from '../../domain/dues/due';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
 import { DUE_STANDING_CASES } from '../fakes/due-standing-cases';
-import { financeKit, heldTransaction, untilWaiting } from './finance-kit';
+import { type FinanceKit, financeKit, heldTransaction, untilWaiting } from './finance-kit';
 import { heldOrdersKit } from './held-orders-kit';
 import { refundSeed } from './refund-seed';
 import { refundsKit } from './refunds-kit';
@@ -82,6 +83,34 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
   });
 });
 
+describe('an order that changes while its refunds are worked out', () => {
+  it('is read again once its lock is free', async () => {
+    const [before, after] = stepsOf('refused goods processed before');
+    if (before === undefined || after === undefined) throw new Error('no case whose refund falls');
+    const other = app().get(TransactionalConnection).rawConnection.createQueryRunner();
+    let write: FinanceKit['sql'] = sql;
+    const { stage, idOf } = refundSeed({ sql: (...given) => write(...given), newId, placed }, a);
+    await stage(before);
+    const orderId = idOf('order');
+    await hear(a, orderId);
+    await other.startTransaction();
+    try {
+      await other.query('SELECT 1 FROM cod_order WHERE id = $1 FOR UPDATE', [orderId]);
+      write = (statement, parameters) => other.query(statement, [...(parameters ?? [])]);
+      await stage(after);
+      const heard = hear(a, orderId);
+      await untilWaiting(kit);
+      await other.commitTransaction();
+      await heard;
+    } finally {
+      if (other.isTransactionActive) await other.rollbackTransaction();
+      await other.release();
+    }
+
+    expect(await proposalsOf([orderId])).toMatchObject([{ amounts: ['2500', '0'] }]);
+  });
+});
+
 describe('two returns of one order', () => {
   it('processed at once are never owed more than was paid', async () => {
     const [, both] = stepsOf('half a pack');
@@ -108,14 +137,15 @@ describe('where a refund stands, in the database as in the code', () => {
     const dues = app().get(DueRepository);
 
     const listed = await Promise.all(
-      (['owed', 'overpaid', 'settled'] as const).map(async (state) => {
+      REFUND_STATES.map(async (state) => {
         const { refunds } = await dues.oldestFirst(scope, state, { limit: 10_000 });
         return refunds.some((refund) => refund.id === id) ? [state] : [];
       }),
     );
 
     expect(dueStateOf(await dues.entriesOf(scope, id))).toEqual(expected);
-    expect(listed.flat()).toEqual([expected.state]);
+    const isHidden = expected.state === 'settled' && expected.toReview;
+    expect(listed.flat()).toEqual([...(isHidden ? [] : [expected.state]), ...(expected.toReview ? ['to-review'] : [])]);
   });
 
   it('adds up what is left, of this business and this state only', async () => {

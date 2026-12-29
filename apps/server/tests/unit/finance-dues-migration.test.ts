@@ -23,7 +23,7 @@ describe('the finance dues migration', () => {
   it('makes every named index of the entities, with its condition', () => {
     const indexes = indexesOf(TABLES);
 
-    expect(indexes).toHaveLength(8);
+    expect(indexes).toHaveLength(9);
     expect(statements).toEqual(expect.arrayContaining([...indexes]));
   });
 

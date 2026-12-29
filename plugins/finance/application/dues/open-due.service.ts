@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import { lastAmountOf } from '../../domain/dues/due';
+import { proposedIn } from '../../domain/dues/due';
 import { RefundOrderNotFoundError } from '../../domain/dues/due-errors';
 import { exchangeProposalOf, owedOnExchange, type Proposal, type RefundOrder } from '../../domain/dues/proposal';
 import type { DuePorts } from './due-ports';
@@ -45,7 +45,7 @@ export class OpenDueService {
     const found = await dues.lockRefundOf(tx, refund);
     if (found === null && amount === 0) return false;
     const due = found ?? (await dues.openRefund(tx, refund));
-    if (lastAmountOf('proposal', await dues.entriesOf(tx, due.id)) === amount) return false;
+    if (proposedIn(await dues.entriesOf(tx, due.id)) === amount) return false;
     await dues.append(tx, due, { kind: 'proposal', amount, occurredAt: new Date() });
     return true;
   }
