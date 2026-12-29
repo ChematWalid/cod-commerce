@@ -39,8 +39,7 @@ export class OrderMoveUses {
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'usesMoved'>,
   ) {}
 
-  /** Takes the counters {@link move} writes, before the stock. */
-  async lock(ctx: RequestContext, order: Order): Promise<void> {
+  async lockCounters(ctx: RequestContext, order: Order): Promise<void> {
     const held = await this.heldBy(ctx, order);
     if (held !== null) await this.usage.lockOrderCounters(held.onStore, held.scope, held.uses);
   }

@@ -57,7 +57,6 @@ export interface BlockResultLine {
 
 /**
  * What the result summary says after a block: always that it is blocked, then cancelled, skipped and failed counts,
- * those whose parcel may be at the carrier apart (D6143),
  * and the orders the inline cap left for "Cancel the rest" (D4720).
  */
 export function blockResultOf(result: CustomerBlockView): readonly BlockResultLine[] {
