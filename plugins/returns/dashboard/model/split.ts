@@ -4,7 +4,7 @@ import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type Retur
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
 
 /** The units of one variant the dialog asks about; the server's rows name each variant once. */
-export type ExpectedProduct = Pick<ReturnRow['items'][number], 'variantId' | 'label' | 'quantity'>;
+export type ExpectedProduct = Pick<ReturnRow['items'][number], 'variantId' | 'label' | 'packs' | 'quantity'>;
 
 /** What staff say of one variant; anything not said is back to stock. */
 export interface Arrival {
@@ -82,17 +82,13 @@ export function bodyOf(
   };
 }
 
-export type ResultLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty'> & {
-  readonly label: string | null;
-};
+export type ResultLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty'> &
+  Pick<ExpectedProduct, 'label' | 'packs'>;
 
 /** A processed return's lines, each named as the item it was. */
 export function resultOf({ items, result }: Pick<ReturnRow, 'items' | 'result'>): ResultLine[] {
-  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty }) => ({
-    variantId,
-    label: items.find((item) => item.variantId === variantId)?.label ?? null,
-    restockQty,
-    damagedQty,
-    missingQty,
-  }));
+  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty }) => {
+    const item = items.find((expected) => expected.variantId === variantId);
+    return { variantId, label: item?.label ?? null, packs: item?.packs ?? [], restockQty, damagedQty, missingQty };
+  });
 }

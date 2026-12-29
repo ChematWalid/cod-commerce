@@ -1,107 +1,16 @@
-import type { OrderEditInput, OrderEditPreview } from '@cod/shared';
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
-import type { OrderEditCaller } from '../../application/edit/order-edit.service';
-import type { EditableOrder } from '../../application/edit/ports';
-import { OrderMergeService } from '../../application/merge/order-merge.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
-import type { ActionOrder } from '../../domain/ports/order-actions.port';
-import { anEditableOrder, anItem } from '../fakes/edit-fakes';
-import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
+import { anEditableOrder, anItem, aRecordedPack } from '../fakes/edit-fakes';
+import { aPendingOrder } from '../fakes/in-memory-orders';
+import { MergeWorld, PREVIEW } from '../fakes/merge-world';
 
 const A = { businessId: toBusinessId('1') };
 const caller: ActionCaller = { scope: A, storeIds: ['1'] };
 const OLD = new Date('2026-12-01T10:00:00Z');
 const NEW = new Date('2026-12-01T12:00:00Z');
-const PREVIEW: OrderEditPreview = {
-  before: { goods: 2_500, shipping: 600, discounts: 0, total: 3_100 },
-  after: { goods: 5_000, shipping: 600, discounts: 0, total: 5_600 },
-  delta: 2_500,
-  drift: 0,
-  lines: [],
-  fields: ['items', 'total'],
-};
-
-/** The merge's ports in memory, every write and lock in one ordered log. */
-class MergeWorld {
-  readonly orders = new InMemoryOrders();
-  readonly log: string[] = [];
-  readonly editable = new Map<string, EditableOrder>();
-  readonly edited: { caller: OrderEditCaller; id: string; input: OrderEditInput }[] = [];
-  refuseEdit: Error | null = null;
-  /** Runs once a lock is taken: what a sibling request commits while this one waited for it. */
-  onLock: (orderId: string) => void = () => undefined;
-  readonly variantsOfVendureOrder = new Map<string, readonly string[]>();
-
-  plant(order: ActionOrder, editable: Partial<EditableOrder> = {}): void {
-    this.orders.add(A, order);
-    this.editable.set(order.id, anEditableOrder({ id: order.id, orderId: order.orderId, ...editable }));
-  }
-
-  service(): OrderMergeService {
-    const { orders, log } = this;
-    return new OrderMergeService({
-      orders,
-      moves: {
-        move: (scope, order, to, details) => {
-          log.push(`move:${order.id}:${to}`);
-          return orders.move(scope, order, to, details);
-        },
-      },
-      projection: { find: (_scope, id) => Promise.resolve(this.editable.get(id) ?? null) },
-      editor: {
-        lock: (_scope, _storeId, orderId, forUpdate) => {
-          log.push(`lock:${orderId}:${String(forUpdate)}`);
-          this.onLock(orderId);
-          return Promise.resolve({
-            quotedShipping: 600,
-            hasLiveFulfilment: false,
-            paymentEditable: true,
-            quoteDiscounts: null,
-            variantIds: this.variantsOfVendureOrder.get(orderId) ?? [],
-          });
-        },
-        lockStock: (_scope, storeId, variantIds) => {
-          log.push(`lock-stock:${storeId}:${[...new Set(variantIds)].sort().join(',')}`);
-          return Promise.resolve();
-        },
-      },
-      repricer: {
-        lockUses: (_scope, storeId, held) => {
-          log.push(`lock-uses:${storeId}:${held.map((offer) => offer.code ?? offer.offerId).join(',')}`);
-          return Promise.resolve();
-        },
-      },
-      edits: {
-        preview: (_caller, id) => {
-          log.push(`preview:${id}`);
-          return Promise.resolve(PREVIEW);
-        },
-        edit: (editCaller, id, request) => {
-          const input = request as OrderEditInput;
-          log.push(`edit:${id}:${String(input.expectedTotal)}`);
-          this.edited.push({ caller: editCaller, id, input });
-          return this.refuseEdit === null ? Promise.resolve(PREVIEW) : Promise.reject(this.refuseEdit);
-        },
-      },
-      timeline: {
-        append: (_scope, entry) => {
-          log.push(`timeline:${entry.codOrderId}:${JSON.stringify(entry.payload)}`);
-          return Promise.resolve();
-        },
-      },
-      administrator: { idOf: () => Promise.resolve(7) },
-      activity: {
-        recordOrder: (scope, activity) => {
-          log.push('activity');
-          return orders.recordOrder(scope, activity);
-        },
-      },
-    });
-  }
-}
 
 describe('OrderMergeService (D4801–D4810)', () => {
   let world: MergeWorld;
@@ -147,6 +56,29 @@ describe('OrderMergeService (D4801–D4810)', () => {
     expect(world.log.filter((step) => step.startsWith('lock-stock'))).toEqual(['lock-stock:1:12,3,7,8']);
   });
 
+  it('locks the products of the packs of both orders with them, and takes the packs of the merged one over', async () => {
+    // Arrange
+    const [red, blue] = ['31', '32'].map((variantId) => [{ variantId, quantity: 1 }]);
+    if (red === undefined || blue === undefined) throw new Error('no contents');
+    const packOf = (contents: typeof red) => ({
+      items: [anItem('90', 1, 2_400, { contents })],
+      recordedContents: [aRecordedPack(contents)],
+    });
+    world.plant(aPendingOrder('10', { orderId: '910', createdAt: NEW }), packOf(red));
+    world.plant(aPendingOrder('9', { orderId: '99', createdAt: OLD }), packOf(blue));
+
+    // Act
+    await world.service().merge(caller, '10');
+
+    // Assert
+    expect(world.log.filter((step) => step.startsWith('lock-stock'))).toEqual(['lock-stock:1:31,32,90']);
+    expect(world.edited[0]?.input.lines).toEqual([
+      { variantId: '90', quantity: 1, contents: blue },
+      { variantId: '90', quantity: 1, contents: red },
+    ]);
+    expect(world.accepted).toEqual([[aRecordedPack(red)], [aRecordedPack(red)]]);
+  });
+
   it('edits the kept order with both carts, no buyer and no shipping source, so a manual price stays', async () => {
     // Act
     await world.service().merge(caller, '9');
@@ -154,7 +86,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     // Assert
     expect(world.edited).toEqual([
       {
-        caller: { ...caller, discountStoreIds: [] },
+        caller: { ...caller, itemStoreIds: ['1'], detailStoreIds: [], discountStoreIds: [] },
         id: '9',
         input: {
           lines: [

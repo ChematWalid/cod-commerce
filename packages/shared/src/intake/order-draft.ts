@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MONEY_MAX_DZD } from '../catalog/money';
 import { MAX_QUOTE_TOKEN_LENGTH } from '../pricing/constants';
+import { quoteLineOf } from '../pricing/pack-contents';
 import { buyerPhoneSchema } from '../phone/phone';
 import { storefrontCartQuoteBodySchema, type StorefrontCartQuoteBody } from '../storefront/checkout';
 import {
@@ -111,7 +112,7 @@ export type PublicOrderDraft = z.output<typeof publicOrderDraftSchema>;
 export function quoteRequestOfDraft(draft: PublicOrderDraft): StorefrontCartQuoteBody {
   const { orderClient } = draft;
   return {
-    lines: draft.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines: draft.orderItems.map(quoteLineOf),
     destination: { provinceCode: orderClient.provinceCode, townOns: orderClient.townOns, stopdesk: draft.stopdesk },
     phone: orderClient.phone,
     codes: [...draft.codes],

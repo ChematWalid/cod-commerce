@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PackedUnits } from '@cod/shared';
 import type { Page } from 'playwright-core';
 import { carriersApi } from './carriers-fixtures';
 
@@ -17,6 +18,8 @@ async function query<T>(page: Page, path: string, text: string): Promise<T> {
   if (answer.data === undefined || answer.errors !== undefined) throw new Error(JSON.stringify(answer.errors));
   return answer.data;
 }
+
+export type OrderedItems = readonly { variantId: string; quantity: number; contents?: readonly PackedUnits[] }[];
 
 export interface PlacedOrder {
   readonly id: string;
@@ -51,7 +54,7 @@ export async function placeOrder(
   input: {
     storeId: string;
     variantId: string;
-    items?: readonly { variantId: string; quantity: number }[];
+    items?: OrderedItems | undefined;
     name: string;
     /** The buyer's own number; without it every placed order shares one. */
     phone?: string;

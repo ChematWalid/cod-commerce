@@ -23,6 +23,7 @@ export interface UpsellLine {
   readonly variantId: string;
   readonly productId: string | null;
   readonly quantity: number;
+  readonly contents: EditItem['contents'];
 }
 
 /** The order's single line, or null when it holds several products, a gift or an add-on (D4304: `multi-line`). */
@@ -30,7 +31,8 @@ export function upsellLineOf(items: readonly EditItem[]): UpsellLine | null {
   const [line, ...others] = items;
   if (line === undefined || others.length > 0) return null;
   if (line.giftOfferId !== null || line.addonOfferId !== null) return null;
-  return { variantId: line.variantId, productId: line.productId, quantity: line.quantity };
+  const { variantId, productId, quantity, contents } = line;
+  return { variantId, productId, quantity, contents };
 }
 
 /**

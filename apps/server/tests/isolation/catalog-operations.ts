@@ -39,6 +39,7 @@ export function targetOf(business: BusinessWorld): CatalogTarget {
 export const restTargetOf = (business: BusinessWorld): CatalogTarget => ({
   ...targetOf(business),
   productId: catalogOf(business).product.restId,
+  variantId: restIdOf(targetOf(business).variantId),
   collectionId: restIdOf(catalogOf(business).collection.id),
 });
 
@@ -226,6 +227,13 @@ const PRODUCT_ROUTES: readonly CatalogRoute[] = [
     byId: PRODUCT_BY_ID,
   },
   { method: 'DELETE', route: '/catalog/products/:id', entity: 'product', path: productPath(), byId: PRODUCT_BY_ID },
+  {
+    method: 'GET',
+    route: '/catalog/packs/:variantId/options',
+    entity: 'pack',
+    path: (t) => `/catalog/packs/${t.variantId}/options`,
+    byId: { field: 'variantId', notFound: C.PRODUCT_NOT_FOUND },
+  },
 ];
 
 function taxonomyRoutes({ name, path, entity, field, notFound, text }: TaxonomyKind): CatalogRoute[] {

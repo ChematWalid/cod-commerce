@@ -4,6 +4,7 @@ export * from './backlog';
 export * from './dispatch';
 export * from './errors';
 export * from './fields';
+export * from './goods-text';
 export * from './http';
 export * from './limits';
 export * from './order-carrier';

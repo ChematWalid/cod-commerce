@@ -4,6 +4,7 @@ import {
   type PermissionKey,
   RETURN_ERROR_CODES as C,
   type ReturnableOrderView,
+  returnedUnitIdOf,
   type TenantScope,
   goodsPlaceOf,
 } from '@cod/shared';
@@ -67,11 +68,8 @@ export class OpenReturnService<Ctx> {
       return {
         status: statusOf(order, returns, left),
         takesAll,
-        items: order.items.map(({ id, productId, variantId, label, quantity }) => ({
-          itemId: id,
-          productId,
-          variantId,
-          label,
+        items: order.items.map(({ id, itemId, componentId, productId, variantId, label, pack, quantity }) => ({
+          ...{ itemId, componentId, productId, variantId, label, pack },
           ordered: quantity,
           left: left.get(id) ?? 0,
           suggested: Math.min(left.get(id) ?? 0, takesAll ? quantity : (suggested.get(id) ?? 0)),
@@ -83,8 +81,6 @@ export class OpenReturnService<Ctx> {
   /**
    * Opens a return of the `chosen` units of a delivered order (D5323). An order that came back and has no return for it
    * gets that one instead, with every unit left, whatever was chosen.
-   *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; nothing is opened.
    */
   async open(ctx: Ctx, orderId: string, chosen: OpenReturnBody['items']): Promise<{ id: string }> {
     let businessId: string | undefined;
@@ -186,8 +182,6 @@ export class OpenReturnService<Ctx> {
 
   /**
    * Holds the goods an exchange will bring back, in the transaction that places it. `order` is locked by the caller.
-   *
-   * @throws {ReturnRefusalError} `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; the caller must roll back.
    */
   async plan(scope: TenantScope, order: ReturnedOrder, { exchangeOrderId, items }: PlannedExchange): Promise<void> {
     const returns = await this.settlement.settlePlanned(scope, order);
@@ -206,7 +200,7 @@ export class OpenReturnService<Ctx> {
     const failed = lastFailedExchangeOf(returns);
     const exchange = await this.settlement.exchangeOf(scope, failed);
     const wasRefused = exchange !== null && goodsPlaceOf(exchange) === 'back';
-    return new Map(wasRefused ? failed?.items.map(({ itemId, quantity }) => [itemId, quantity]) : []);
+    return new Map(wasRefused ? failed?.items.map((unit) => [returnedUnitIdOf(unit), unit.quantity]) : []);
   }
 
   private async openAsStaff(scope: TenantScope, order: ReturnedOrder, asked: AskedReturn): Promise<{ id: string }> {

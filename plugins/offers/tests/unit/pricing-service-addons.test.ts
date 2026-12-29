@@ -129,7 +129,7 @@ describe('PricingService: add-on placement (D2506)', () => {
     const checkout = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), STAFF_QUOTE_OPTIONS);
     const thankYou = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), {
       addonPlacement: 'thank_you',
-      orderedBy: 'staff',
+      stockCheck: 'ignored',
     });
 
     // Assert

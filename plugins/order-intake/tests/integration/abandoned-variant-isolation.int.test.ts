@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { INTAKE_API_ROUTES } from '@cod/shared';
+import { INTAKE_API_ROUTES, type SentCartLine } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { intakeSuite, signedPost, sql } from './order-intake-http-kit';
-import { aVariant } from './order-mechanics-kit';
+import { aVariant, stopOrdersOf } from './order-mechanics-kit';
+import { aPackOfShirts, packLines } from './packs-kit';
 
 /*
  * #340: `POST /store/abandoned-checkouts` keeps only the variants the signed store's own channel sells, so a forged
@@ -15,7 +16,7 @@ const held = {} as { a: string; b: string };
 
 interface StoredItems {
   readonly storeId: string;
-  readonly items: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly items: readonly SentCartLine[];
 }
 
 const storeA = (): StoreFixture => suite.fixtures.a.stores[0];
@@ -28,13 +29,19 @@ const DIRECTIONS = [
 ] as const;
 
 /** A valid form of `variantIds`, one unit each, from a new device; answers the device id with the answer. */
-async function sendItems(store: StoreFixture, variantIds: readonly string[]) {
+const sendItems = (store: StoreFixture, variantIds: readonly string[]) =>
+  sendLines(
+    store,
+    variantIds.map((variantId) => ({ variantId, quantity: 1 })),
+  );
+
+async function sendLines(store: StoreFixture, orderItems: readonly SentCartLine[]) {
   const deviceId = randomUUID();
   const body = {
     deviceId,
     stopdesk: false,
     orderClient: { name: 'Amina Buyer', phone: '0555123456', provinceCode: '16', townOns: '1601' },
-    orderItems: variantIds.map((variantId) => ({ variantId, quantity: 1 })),
+    orderItems,
   };
   const answer = await signedPost(suite.app, { path: INTAKE_API_ROUTES.abandoned, storeId: store.id, body });
   return { deviceId, answer };
@@ -83,5 +90,35 @@ describe('abandoned checkout items stay in the signed store (#340)', () => {
 
     // Assert
     expect((await storedOf(deviceId))[0]?.items).toEqual([{ variantId: held.a, quantity: 1 }]);
+  });
+
+  it('keeps what is in a pack, and drops contents that name another business’s variant', async () => {
+    // Arrange
+    const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned');
+    const [own, forged] = [packLines(pack, red), packLines(pack, held.b)];
+
+    // Act
+    const sent = [await sendLines(storeA(), own), await sendLines(storeA(), forged)];
+
+    // Assert
+    const stored = await Promise.all(sent.map(({ deviceId }) => storedOf(deviceId)));
+    expect(stored.map(([row]) => row?.items)).toEqual([own, [{ variantId: pack, quantity: 1 }]]);
+  });
+  it('keeps the colour a buyer chose when it is sold out', async () => {
+    const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned and sold out');
+    await stopOrdersOf(suite.app, { business: suite.fixtures.a, store: storeA() }, red, true);
+
+    const { deviceId } = await sendLines(storeA(), packLines(pack, red));
+
+    expect(await storedOf(deviceId)).toEqual([{ storeId: storeA().id, items: packLines(pack, red) }]);
+  });
+
+  it('keeps the buyer of a pack that cannot be packed, without its contents', async () => {
+    const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned and stale');
+    await sql(suite.app, 'DELETE FROM catalog_pack_option WHERE "packVariantId" = $1', [pack]);
+
+    const { deviceId } = await sendLines(storeA(), packLines(pack, red));
+
+    expect(await storedOf(deviceId)).toEqual([{ storeId: storeA().id, items: [{ variantId: pack, quantity: 1 }] }]);
   });
 });

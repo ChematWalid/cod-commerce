@@ -20,7 +20,7 @@ import { searchTextOf } from '../domain/cod-order-record';
 import { FixedOrderLinesError } from '../domain/errors';
 import { hasFixedLines } from '../domain/fixed-lines';
 import { asOperationContext } from '../domain/ports/operation-context.port';
-import { type CodOrderEditItem, editItemOf, type ReadModelScope } from '../domain/rows';
+import { type CodOrderNewItem, editItemOf, type ReadModelScope } from '../domain/rows';
 import { type CodOrderEditFields, editPatchOf } from './cod-order-edit.patch';
 import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -174,7 +174,7 @@ export class CodOrderProjector {
     scope: RequestTenantScope,
     codOrderId: string,
     fields: CodOrderEditFields,
-    items: readonly CodOrderEditItem[] | null,
+    items: readonly CodOrderNewItem[] | null,
   ): Promise<boolean> {
     return this.connection.withTransaction(scope.ctx, async (ctx) => {
       const tenant = new RequestTenantScope(ctx, scope.businessId);
@@ -190,7 +190,7 @@ export class CodOrderProjector {
         await this.items.insert(tenant, {
           ...editItemOf(item),
           offerIds: [...item.offerIds],
-          id: this.ids.next(),
+          id: item.id,
           storeId: row.storeId,
           codOrderId: row.id,
         });

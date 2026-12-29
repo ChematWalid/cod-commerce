@@ -7,7 +7,16 @@ const { scope, storeId } = CALLER;
 const order = (quantity: number) => ({
   id: '900',
   storeId,
-  items: [{ variantId: '42', productId: '1', label: 'Kaftan', quantity }],
+  items: [{ variantId: '42', productId: '1', label: 'Kaftan', quantity, components: [] }],
+});
+const packOrder = (quantity: number) => ({
+  ...order(1),
+  items: [
+    {
+      ...{ variantId: '77', productId: '2', label: 'Family pack', quantity: 1 },
+      components: [{ variantId: '42', productId: '1', label: 'Kaftan', quantity }],
+    },
+  ],
 });
 
 describe('where an order can leave from', () => {
@@ -46,6 +55,20 @@ describe('where an order can leave from', () => {
       { item: 'Kaftan', location: 'Depot', quantity: 1 },
     ];
     expect(found).toEqual(new Map([['900', { kind: 'locationShort', unitsAt }]]));
+  });
+
+  it('asks a pack for the units of its products, and names the product the location lacks', async () => {
+    const depot = await world.depotWith(1);
+
+    const enough = await service.resolve(scope, [packOrder(1)], depot);
+    const lacking = await service.resolve(scope, [packOrder(2)], depot);
+
+    const unitsAt = [
+      { item: 'Kaftan', location: 'My store', quantity: 4 },
+      { item: 'Kaftan', location: 'Depot', quantity: 1 },
+    ];
+    expect(enough).toEqual(new Map([['900', { kind: 'from', originId: depot }]]));
+    expect(lacking).toEqual(new Map([['900', { kind: 'locationShort', unitsAt }]]));
   });
 
   it('leaves an order the whole store is short for to the stock check', async () => {

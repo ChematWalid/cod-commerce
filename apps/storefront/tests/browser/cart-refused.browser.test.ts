@@ -1,4 +1,4 @@
-import { formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
+import { cartLineKeyOf, formatMessage, STOREFRONT_RELAY_PATHS } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cartLineInfoId } from '../../src/cart/constants';
@@ -45,7 +45,7 @@ describe('a cart with a line that cannot be ordered', () => {
       await page.goto(urlOf(host, '/cart'));
       const link = page.locator(`${CHECKOUT_LINK}[aria-disabled="true"]`);
       await link.waitFor({ timeout: QUOTE_SETTLE_MS });
-      const line = `[id="${cartLineInfoId(variantId)}"]`;
+      const line = `[id="${cartLineInfoId(cartLineKeyOf({ variantId }))}"]`;
 
       await link.focus();
       await page.keyboard.press('Enter');

@@ -46,6 +46,7 @@ import { OrderService, RequestContextService, type VendureConfig } from '@vendur
 import { afterAll, beforeAll } from 'vitest';
 import { intakeQuoteRequestOf } from '../../domain/intake-request';
 import type { IntakeChallengeOptions } from '../../infrastructure/plugin-options';
+import { isPackContentLine } from '../../infrastructure/vendure/order-custom-fields';
 import { VISITOR_EVENT_SCHEMA } from '../../infrastructure/visitor-event-schema';
 import { OrderIntakePlugin } from '../../order-intake.plugin';
 import {
@@ -286,7 +287,7 @@ export async function storedAndVendureTotals(
     orderId: Number(order.id),
     total: order.totalWithTax,
     discountTotal: 0 - discounts,
-    itemCount: order.lines.reduce((sum, line) => sum + line.quantity, 0),
+    itemCount: order.lines.filter((line) => !isPackContentLine(line)).reduce((sum, line) => sum + line.quantity, 0),
     status: order.state,
   };
   return { stored, vendure };

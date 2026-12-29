@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { contentsOf } from '../../domain/order-goods';
+import { type ItemWithComponents, orderUnitsOf } from '../../domain/order-units';
+import { stockLinesOf } from '../../domain/stock-lines';
+import { stockUnitsOf } from '../../domain/stock-units';
+
+const shirt: ItemWithComponents = {
+  id: '500',
+  productId: '71',
+  variantId: '31',
+  quantity: 1,
+  acceptedQuantity: null,
+  totalPrice: 2_000,
+  components: [],
+};
+const pack: ItemWithComponents = {
+  id: '501',
+  productId: '90',
+  variantId: '900',
+  quantity: 2,
+  acceptedQuantity: null,
+  totalPrice: 4_800,
+  components: [
+    { id: '601', productId: '71', variantId: '31', quantity: 2, acceptedQuantity: 1, shareTotal: 3_200 },
+    { id: '602', productId: '72', variantId: '41', quantity: 4, acceptedQuantity: null, shareTotal: 1_600 },
+  ],
+};
+
+describe('orderUnitsOf (D6710)', () => {
+  it('answers the products of a pack instead of the pack, each unit under an id of its own', () => {
+    const ofShirt = { productId: '71', variantId: '31' };
+    expect(orderUnitsOf([shirt, pack])).toEqual([
+      { ...ofShirt, id: '500', itemId: '500', componentId: null, quantity: 1, acceptedQuantity: null, total: 2_000 },
+      { ...ofShirt, id: '601', itemId: '501', componentId: '601', quantity: 2, acceptedQuantity: 1, total: 3_200 },
+      {
+        ...{ id: '602', itemId: '501', componentId: '602', productId: '72', variantId: '41' },
+        ...{ quantity: 4, acceptedQuantity: null, total: 1_600 },
+      },
+    ]);
+  });
+
+  it('answers a pack from before as its own line', () => {
+    expect(orderUnitsOf([{ ...pack, components: [] }])).toMatchObject([
+      { id: '501', componentId: null, variantId: '900' },
+    ]);
+  });
+
+  it("answers the units Vendure's lines hold, the pack's own line aside", () => {
+    const items = [shirt, pack];
+    const ownLines = items.map(({ variantId, quantity }) => ({ productVariantId: variantId, quantity }));
+    const contentLines = stockLinesOf(pack.components).map(({ variantId, quantity }) => ({
+      productVariantId: variantId,
+      quantity,
+    }));
+
+    const held = new Map(stockUnitsOf({ lines: [...ownLines, ...contentLines] }));
+    held.delete(pack.variantId);
+
+    const units = orderUnitsOf(items).map(({ variantId, quantity }) => ({ productVariantId: variantId, quantity }));
+    expect(stockUnitsOf({ lines: units })).toEqual(held);
+  });
+});
+
+describe('contentsOf', () => {
+  it('gives back what is in one pack of the line', () => {
+    expect(contentsOf(pack)).toEqual([
+      { variantId: '31', quantity: 1 },
+      { variantId: '41', quantity: 2 },
+    ]);
+  });
+
+  it('is null for a line without recorded products', () => {
+    expect(contentsOf(shirt)).toBeNull();
+  });
+});

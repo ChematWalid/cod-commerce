@@ -1,5 +1,6 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type PublicQuote, publicQuoteSchema } from '@cod/shared';
+import { makePack } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { aCartBody, aVariantOf, cartQuote, convergeDeliveryDefaults } from './cart-quote-kit';
 import { type RestAnswer, storefrontSuite } from './storefront-kit';
@@ -101,5 +102,71 @@ describe("POST /store/cart-quote for what can't be ordered now", () => {
     expect(parsed(await quoted(aCartBody(theirs, 1), 'b')).lineProblems).toEqual([
       { variantId: theirs, reason: 'sold-out' },
     ]);
+  });
+});
+
+describe("POST /store/cart-quote for a pack that holds what can't be ordered now", () => {
+  const STOPPED = { allowOutOfStockOrders: false };
+  const packLine = (pack: string, picked: string) => ({
+    variantId: pack,
+    quantity: 1,
+    contents: [{ variantId: picked, quantity: 1 }],
+  });
+  const quotedLines = (...lines: readonly unknown[]) => quoted({ lines });
+  const rawProblems = ({ body }: RestAnswer) => (body as PublicQuote).lineProblems;
+
+  async function aPackOfDresses(name: string, settings: Readonly<Record<string, boolean>>, isPinned = false) {
+    const [pack, red, blue] = [
+      await aVariant(`${name} pack`),
+      await aVariant(`${name} red`),
+      await aVariant(`${name} blue`),
+    ];
+    await settle(red, settings);
+    const where = { business: suite.fixtures.a, store: storeOf('a'), packVariantId: pack };
+    await makePack((sql, parameters) => suite.kit.query(sql, parameters), where, [
+      { variantIds: isPinned ? [red] : [red, blue], quantity: 1 },
+    ]);
+    return { pack, red, blue };
+  }
+
+  it.each([
+    ['chosen', false, 'pack-changed'],
+    ['pinned', true, 'sold-out'],
+  ])('refuses an uncounted dress stopped by hand, %s in a pack, without naming it', async (how, isPinned, reason) => {
+    const { pack, red } = await aPackOfDresses(`Stopped ${how}`, { ...STOPPED, soldOut: true }, isPinned);
+
+    const answer = await quotedLines(packLine(pack, red));
+
+    expect(parsed(answer)).toMatchObject({ available: false, quoteToken: null });
+    expect(rawProblems(answer)).toEqual([{ variantId: pack, reason, line: 0 }]);
+    expect(answer.text).not.toContain(`"${red}"`);
+  });
+
+  it('refuses the colour that is out and takes the other one', async () => {
+    const { pack, red, blue } = await aPackOfDresses('One colour out', STOPPED);
+    await count(red, 0);
+    await count(blue, 3);
+
+    const out = await quotedLines(packLine(pack, red));
+    const left = await quotedLines(packLine(pack, blue));
+
+    expect(rawProblems(out)).toEqual([{ variantId: pack, reason: 'pack-changed', line: 0 }]);
+    expect(parsed(left)).toMatchObject({ available: true, lineProblems: [] });
+  });
+
+  it('counts the last unit once, for the product alone and in a pack', async () => {
+    const { pack, red, blue } = await aPackOfDresses('Last one', STOPPED);
+    await count(red, 1);
+    await count(blue, 1);
+    const alone = { variantId: red, quantity: 1 };
+
+    const both = await quotedLines(alone, packLine(pack, red));
+    const packOnly = await quotedLines(packLine(pack, red));
+
+    expect(rawProblems(both)).toEqual([
+      { variantId: red, reason: 'too-few-left' },
+      { variantId: pack, reason: 'too-few-left', line: 1 },
+    ]);
+    expect(rawProblems(packOnly)).toEqual([]);
   });
 });

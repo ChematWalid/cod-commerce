@@ -24,7 +24,7 @@ function offersVariant(offer: Offer, item: AddonItem): boolean {
 /**
  * The add-on an offer may price, or why it is refused (D2506): `not_offered` when no entry of the cart offers add-ons
  * on this placement under that id (another store's offer is never in the snapshot) or none of its add-on targets
- * names the variant, `unavailable` when the gate refused the variant.
+ * names the variant, `unavailable` when the gate refused the variant, `pack_unsupported` when it is a pack (D6718).
  */
 function sortAddon(
   addon: CartAddon,
@@ -34,7 +34,8 @@ function sortAddon(
   if (entry === undefined || entry.calculator.addonPlacement?.(entry.config) !== placement) return 'not_offered';
   if (addon.priced === null) return 'unavailable';
   const item: AddonItem = { variantId: addon.variantId, quantity: addon.quantity, ...addon.priced };
-  return offersVariant(entry.offer, item) ? item : 'not_offered';
+  if (!offersVariant(entry.offer, item)) return 'not_offered';
+  return addon.isPack ? 'pack_unsupported' : item;
 }
 
 /** The cart's add-ons sorted against the entries the cart may get (active offers, code offers once activated). */

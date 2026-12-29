@@ -9,7 +9,7 @@ import { parseProductId } from '../domain/product-id';
 import type { StoreScope } from '../domain/store-scope';
 import { pricePack } from './pack-components';
 import type { PackPorts } from './pack-ports';
-import type { PackView } from './pack-view';
+import type { SavedPack } from './pack-view';
 
 /** "Save a pack": the pack product and the definition the merchant sent (already parsed by the API). */
 export interface SavePackRequest {
@@ -33,7 +33,7 @@ export class SavePackService {
    * @throws {NotAPackError} for a product that is not of type `pack`.
    * @throws the component and pricing refusals of `pricePack`.
    */
-  async save(ctx: OperationContext, scope: StoreScope, request: SavePackRequest): Promise<PackView> {
+  async save(ctx: OperationContext, scope: StoreScope, request: SavePackRequest): Promise<SavedPack> {
     const productId = parseProductId(request.productId);
     if (productId === undefined) throw new PackNotFoundError();
     return this.ports.transaction.run(ctx, scope, async (tx) => {
@@ -45,10 +45,13 @@ export class SavePackService {
       const product = await this.packProduct(tx, scope, productId);
       const { products, computed } = await pricePack(this.ports, tx, scope, { packProductId: productId, definition });
       const status = componentsOnSale(products) ? 'ok' : 'stale';
+      const before = await this.ports.packs.findByProduct(tx, scope, productId);
       const pack = await this.ports.packs.save(tx, scope, { productId, status, definition });
-      const write = packWriteOf(productId, definition, computed);
-      if (!isWritten(product, write)) await this.ports.catalog.writePackValues(tx, scope, write);
-      return { pack, price: computed.price, weightGrams: computed.weightGrams };
+      const write = packWriteOf(pack, computed);
+      const options = await this.ports.catalog.packOptionsOf(tx, scope, productId);
+      if (!isWritten({ product, options }, write)) await this.ports.catalog.writePackValues(tx, scope, write);
+      const wentOffSale = before?.status === 'ok' && status === 'stale';
+      return { pack, price: computed.price, weightGrams: computed.weightGrams, wentOffSale };
     });
   }
 

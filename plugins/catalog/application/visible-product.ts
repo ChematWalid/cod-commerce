@@ -2,7 +2,7 @@ import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord } from '../domain/product';
 import type { ProductSettingsValues } from '../domain/product-settings';
 import { isOrderable } from '../domain/sold-out';
-import type { ProductView, VariantView } from './product-view';
+import type { ProductSaleView, ProductView, VariantView } from './product-view';
 
 /** An image as a buyer's page shows it: its asset id and its preview storage path (never a URL, D3209). */
 export interface VisibleImage {
@@ -44,6 +44,14 @@ export interface VisibleProduct extends Omit<ProductView, 'barcode' | 'variants'
   readonly orderable: boolean;
 }
 
+/** A product inside a pack as the buyer of the pack may see it: no price, and the hidden variants a merchant may pin. */
+export interface PackedProduct extends Pick<ProductView, 'id' | 'title'> {
+  readonly variants: readonly Pick<
+    VisibleVariant,
+    'id' | 'optionValues' | 'featuredAssetPreview' | 'soldOut' | 'orderable'
+  >[];
+}
+
 const previewOf = (id: CoreId | null, previews: ImagePreviews): string | null =>
   id === null ? null : (previews.get(id) ?? null);
 
@@ -82,9 +90,12 @@ function usedOptionGroups(groups: readonly OptionGroupRecord[], variants: readon
   });
 }
 
+export const variantImageIdsOf = ({ variants }: Pick<ProductView, 'variants'>): CoreId[] =>
+  variants.flatMap((variant) => variant.featuredAssetId ?? []);
+
 /** Every image id a product's public shape shows a preview of: featured, gallery and variant images. */
 export function imageIdsOf(view: ProductView): CoreId[] {
-  const variantImages = view.variants.flatMap((variant) => variant.featuredAssetId ?? []);
+  const variantImages = variantImageIdsOf(view);
   return [...(view.featuredAssetId === null ? [] : [view.featuredAssetId]), ...view.assetIds, ...variantImages];
 }
 
@@ -137,3 +148,16 @@ export function visibleProductOf(view: ProductView, previews: ImagePreviews): Vi
     orderable: isOrderable({ soldOut: view.soldOut, allowOutOfStockOrders: settings.allowOutOfStockOrders }),
   };
 }
+
+export const packedProductOf = (view: ProductSaleView, previews: ImagePreviews): PackedProduct => ({
+  id: view.id,
+  title: view.title,
+  variants: view.variants.map((variant) => {
+    const { id, optionValues, featuredAssetPreview, soldOut, orderable } = visibleVariantOf(
+      variant,
+      view.settings,
+      previews,
+    );
+    return { id, optionValues, featuredAssetPreview, soldOut, orderable };
+  }),
+});

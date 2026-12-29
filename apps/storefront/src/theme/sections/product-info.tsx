@@ -4,7 +4,7 @@ import { lineDisplaysOf } from '../../cart/line-display';
 import { type PickerImage, VariantPicker, type VariantPickerLabels } from '../../client/variant-picker';
 import type { OptionGroupChoice, VariantChoice } from '../../client/variant-selection';
 import { t } from '../../i18n/messages';
-import { assetSource } from '../../images/asset-source';
+import { assetBase, assetSource } from '../../images/asset-source';
 import type { SectionProps } from '../section-props';
 
 /** The variants as the picker shows them: prices formatted and image sources built here, on the server. */
@@ -17,6 +17,7 @@ export function variantChoicesOf(product: StorefrontProduct, locale: StorefrontL
     imageSrc: variant.imagePath === null ? null : assetSource(variant.imagePath),
     soldOut: variant.soldOut,
     orderable: variant.orderable,
+    pack: variant.pack,
   }));
 }
 
@@ -53,6 +54,8 @@ export function ProductInfo({ data }: SectionProps): ReactNode {
     <div className="product-info">
       <h1>{product.name}</h1>
       <VariantPicker
+        locale={locale}
+        assetBase={assetBase()}
         groups={optionGroupChoicesOf(product, locale)}
         variants={variantChoicesOf(product, locale)}
         labels={pickerLabelsOf(locale)}

@@ -1,4 +1,6 @@
-import { SPAM_ERROR_CODES } from '@cod/shared';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MAX_ORDER_PACKED_PRODUCTS, MAX_ORDER_UNITS, SPAM_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { errorMessageIdOf, SpamApiError } from '../../dashboard/model/errors';
 import { ALL_STORES, devicesQueryOf, heldFilterOf, INITIAL_HELD_STATE } from '../../dashboard/model/held-list-state';
@@ -54,14 +56,31 @@ describe('held screen view model', () => {
   it('says why Not spam failed from the 409 reason, and what any other refusal means', () => {
     // Arrange
     const unavailable = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_UNAVAILABLE, 'delivery_unavailable');
+    const tooLarge = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_UNAVAILABLE, 'too_many_units');
+    const tooVaried = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_UNAVAILABLE, 'too_many_products');
     const handled = new SpamApiError(409, SPAM_ERROR_CODES.HOLD_ALREADY_HANDLED, undefined);
     const bareForbidden = new SpamApiError(403, undefined, undefined);
 
     // Act / Assert
     expect(errorMessageIdOf(unavailable)).toBe('spam.error-delivery-unavailable');
+    expect(errorMessageIdOf(tooLarge)).toBe('spam.error-too-many-units');
+    expect(errorMessageIdOf(tooVaried)).toBe('spam.error-too-many-products');
     expect(errorMessageIdOf(handled)).toBe('spam.error-already-handled');
     expect(errorMessageIdOf(bareForbidden)).toBe('spam.error-forbidden');
     expect(errorMessageIdOf(new SpamApiError(500, 'spam.internal', undefined))).toBe('spam.error-generic');
     expect(errorMessageIdOf(new Error('network'))).toBe('spam.error-generic');
+  });
+});
+
+describe.each([
+  ['spam.error-too-many-units', MAX_ORDER_UNITS],
+  ['spam.error-too-many-products', MAX_ORDER_PACKED_PRODUCTS],
+])('the message %s of a held order that is too large', (id, limit) => {
+  it.each(['en', 'ar'])('names the limit in %s', (language) => {
+    // Act
+    const catalogue = readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+
+    // Assert
+    expect(catalogue.split(`msgid "${id}"`)[1]?.split('msgid')[0]).toContain(String(limit));
   });
 });

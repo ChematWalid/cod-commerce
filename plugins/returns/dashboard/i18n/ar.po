@@ -156,6 +156,10 @@ msgid "returns.item-unnamed"
 msgstr "منتج بدون اسم"
 
 #. js-lingui-explicit-id
+msgid "returns.from-pack"
+msgstr "{quantity} من الحزمة {pack}"
+
+#. js-lingui-explicit-id
 msgid "returns.no-parcel"
 msgstr "بدون طرد"
 
@@ -350,6 +354,10 @@ msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهِه أو�
 #. js-lingui-explicit-id
 msgid "returns.code-units-exceeded"
 msgstr "اختر فقط الوحدات التي ما زال بالإمكان إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "returns.code-pack-product-required"
+msgstr "اختر المنتجات التي ترجع من الحزمة، لا الحزمة كلها."
 
 #. js-lingui-explicit-id
 msgid "returns.code-not-cancellable"

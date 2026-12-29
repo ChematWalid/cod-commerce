@@ -32,8 +32,8 @@ describe('merge plan (D4801, D4802)', () => {
     for (const plan of [fromNewer, fromOlder]) {
       expect([plan.kept.id, plan.merged.id]).toEqual(['20', '10']);
       expect(plan.lines).toEqual([
-        { variantId: '7', quantity: 4 },
-        { variantId: '8', quantity: 2 },
+        { variantId: '7', quantity: 4, contents: null },
+        { variantId: '8', quantity: 2, contents: null },
       ]);
       expect(plan.cancelNote).toBe('#20');
     }
@@ -62,7 +62,7 @@ describe('merge plan (D4801, D4802)', () => {
     const plan = mergePlanOf(aSide('29'), merged);
 
     // Assert
-    expect(plan.lines).toEqual([{ variantId: '7', quantity: 3 }]);
+    expect(plan.lines).toEqual([{ variantId: '7', quantity: 3, contents: null }]);
   });
 
   it('names the kept order by id when it has no number yet', () => {

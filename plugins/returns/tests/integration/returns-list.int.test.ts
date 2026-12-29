@@ -69,7 +69,7 @@ describe('the returns list (P5.S3)', { timeout: TEST_TIMEOUT_MS }, () => {
       trackingNumber: stored?.['trackingNumber'],
       openedAt: expect.any(String) as string,
       processedAt: expect.any(String) as string,
-      items: [{ ...goods, label: expect.any(String) as string, quantity: 2 }],
+      items: [{ ...goods, label: expect.any(String) as string, quantity: 2, packs: [] }],
       result: [{ ...goods, restockQty: 1, damagedQty: 1, missingQty: 0 }],
       cancellable: false,
     });

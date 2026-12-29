@@ -98,10 +98,10 @@ describe('same-origin store api POST', () => {
     expect(resolveStore).not.toHaveBeenCalled();
   });
 
-  it('refuses a 40 KB chunked body without Content-Length with 413', async () => {
+  it('refuses a 80 KB chunked body without Content-Length with 413', async () => {
     // Arrange
     const { deps, fetchUpstream } = depsWith();
-    const { request, segments } = postCall('cart-quote', chunkedBody(40_960, 4096));
+    const { request, segments } = postCall('cart-quote', chunkedBody(81_920, 4096));
     // Act
     const response = await handleStoreApiPost(request, segments, deps);
     // Assert

@@ -11,7 +11,7 @@ import {
   withOption,
 } from '../../src/client/variant-selection';
 import { optionGroupChoicesOf, variantChoicesOf } from '../../src/theme/sections/product-info';
-import { productFixture } from '../support/storefront-fixtures';
+import { packFixture, productFixture } from '../support/storefront-fixtures';
 
 const BASE = 'https://assets.example.dz/assets';
 const PRODUCT = productFixture();
@@ -36,7 +36,15 @@ function renderPicker(initial?: Selection, change: Partial<VariantChoice> = {}):
   const variants = all.map((variant) => (variant.soldOut ? { ...variant, ...change } : variant));
   const productImage = { src: `${BASE}/b/1/s/1001/preview/scarf.jpg`, alt: 'Wool Scarf' };
   return renderToStaticMarkup(
-    <VariantPicker groups={groups} variants={variants} labels={LABELS} productImage={productImage} initial={initial} />,
+    <VariantPicker
+      locale="en"
+      assetBase={BASE}
+      groups={groups}
+      variants={variants}
+      labels={LABELS}
+      productImage={productImage}
+      initial={initial}
+    />,
   );
 }
 
@@ -107,6 +115,35 @@ describe('variant picker', () => {
   });
 });
 
+describe('the picker of a pack', () => {
+  const ofPack = (pack: VariantChoice['pack']) =>
+    renderPicker({ color: 'blue' }, { orderable: true, soldOut: false, pack });
+
+  it('waits for every open choice and says which are missing', () => {
+    const html = ofPack(packFixture());
+    const missingId = /<p id="([^"]+)" class="pack-missing">/.exec(html)?.[1] ?? 'none';
+
+    expect(html).toContain('Still to choose: \u2068Cap\u2069 and \u2068Shirt\u2069');
+    expect(html.match(new RegExp(`aria-disabled="true" aria-describedby="${missingId}"`, 'g'))).toHaveLength(2);
+    expect(html).not.toMatch(/disabled="">(Add to cart|Order now)/);
+  });
+
+  it('waits for nothing when there is nothing to choose', () => {
+    const pinned = { positions: packFixture().positions.slice(2) };
+
+    expect(ofPack(pinned)).toContain('3 × \u2068Mug\u2069');
+    expect(ofPack(pinned)).not.toContain('pack-missing');
+    expect(ofPack(pinned)).not.toContain('aria-disabled');
+  });
+
+  it('says a pack that cannot be packed is not available, and stops both buttons', () => {
+    const html = ofPack({ positions: [] });
+
+    expect(html).toContain('This product is no longer available.');
+    expect(html.match(/disabled="">(Add to cart|Order now)/g)).toHaveLength(2);
+  });
+});
+
 describe('quantity', () => {
   it.each([
     [0, 1],
@@ -164,6 +201,6 @@ describe('cart store', () => {
   it('removes a line', () => {
     const storage = memoryStorage();
     addToCart(storage, { variantId: '6001', quantity: 1 });
-    expect(removeFromCart(storage, '6001')).toEqual([]);
+    expect(removeFromCart(storage, 'cart:6001')).toEqual([]);
   });
 });

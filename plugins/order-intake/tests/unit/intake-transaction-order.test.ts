@@ -57,10 +57,29 @@ describe('the intake transaction (D3405)', () => {
       'addOutbox',
     ];
     expect(steps.slice(-tail.length)).toEqual(tail);
-    expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('buildOrder');
+    expect(steps.slice(steps.indexOf('recordOfferUses'))).not.toContain('arrangeOrder');
     // The shared lock order (D4967): the counters, then the stock rows `addCodPayment` locks.
     const locks = steps.flatMap((step) => ({ recordOfferUses: 'counters', addCodPayment: 'stock' })[step] ?? []);
     expect(locks).toEqual(ORDER_LOCK_ORDER.filter((lock) => locks.includes(lock)));
+  });
+
+  it('holds and records the products of a pack before the counters and the stock are locked (D6728)', async () => {
+    // Arrange
+    const steps: StepLog = [];
+    const transaction = new IntakeTransaction(recordingTransactionPorts(steps));
+
+    // Act
+    await transaction.place(A_CONTEXT, aPlacement());
+
+    // Assert
+    expect(steps.slice(steps.indexOf('ensureGuest'), steps.indexOf('recordOfferUses') + 1)).toEqual([
+      'ensureGuest',
+      'openOrder',
+      'setContents',
+      'insertComponents',
+      'arrangeOrder',
+      'recordOfferUses',
+    ]);
   });
 
   it('places a merchant order without a quote hash: no quote lock or claim, no abandoned conversion (D4110)', async () => {

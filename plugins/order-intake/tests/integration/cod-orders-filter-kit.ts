@@ -113,6 +113,23 @@ export async function plantFilterSeed(app: INestApplicationContext, seed: Filter
   );
 }
 
+const PACKED_KINDS = 40;
+const FIRST_PACKED_PRODUCT = 8_300;
+const FIRST_PACKED_VARIANT = 8_400;
+const PACKED_KIND = 1;
+export const PACKED_PRODUCT = String(FIRST_PACKED_PRODUCT + PACKED_KIND);
+export const PACKED_VARIANT = String(FIRST_PACKED_VARIANT + PACKED_KIND);
+export const holdsPackedGoods = ({ id }: FilterSeed): boolean => Number(id) % PACKED_KINDS === PACKED_KIND;
+
+export const packEveryLine = (app: INestApplicationContext): Promise<unknown> =>
+  sqlOf(app)(
+    `INSERT INTO cod_order_item_component ("id", "businessId", "storeId", "itemId", "productId", "variantId",
+       "quantity", "listPrice", "shareTotal")
+     SELECT id, "businessId", "storeId", id, $1::int + (id % $3::int)::int, $2::int + (id % $3::int)::int, 1, 9100, 9100
+     FROM cod_order_item`,
+    [FIRST_PACKED_PRODUCT, FIRST_PACKED_VARIANT, PACKED_KINDS],
+  );
+
 /** The ids of `seeds` as the list orders them: newest first, the larger id first within one instant. */
 export const listOrderOf = (seeds: readonly FilterSeed[]): string[] =>
   [...seeds]

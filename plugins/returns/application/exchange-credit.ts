@@ -8,6 +8,7 @@ import {
   reachedBuyer,
   type RefundableReturn,
   refundProposalsOf,
+  returnedUnitIdOf,
   type StandingCredit,
   type TenantScope,
 } from '@cod/shared';
@@ -16,7 +17,7 @@ import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-ord
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import type { ChosenUnits } from '../domain/units';
 
-const unitsOf = ({ itemId, quantity }: ChosenUnits): PaidUnits => ({ id: itemId, quantity });
+const unitsOf = (units: ChosenUnits): PaidUnits => ({ id: returnedUnitIdOf(units), quantity: units.quantity });
 
 export class ExchangeCredit {
   constructor(

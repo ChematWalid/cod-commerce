@@ -16,6 +16,7 @@ const EVERYTHING: ReadonlySet<PermissionKey> = new Set([
   'orders.confirm',
   'orders.cancel',
   'orders.edit',
+  'orders.items.edit',
   'orders.discount',
 ]);
 const SOURCE: OrderSource = { channel: 'storefront', source: 'direct', attribution: null, isMasked: false };
@@ -58,7 +59,10 @@ describe('OrderDetailService (D4308)', () => {
       projection: edit,
       editor: edit,
       sources: { sourceOf: () => Promise.resolve(source) },
-      variants: { namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])) },
+      variants: {
+        namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])),
+        packsAmong: () => Promise.resolve(new Set()),
+      },
       manual: {
         listOf: () => Promise.resolve([{ id: '90', amount: 500, note: 'Late', actorId: 42, createdAt: new Date(0) }]),
       },
@@ -148,6 +152,7 @@ describe('OrderDetailService (D4308)', () => {
       'mark_spam',
       'trust_device',
       'edit',
+      'edit_items',
       'discount',
     ]);
     expect(viewer.allowedActions).toEqual([]);

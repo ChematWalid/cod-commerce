@@ -91,7 +91,7 @@ describe('validateOutboxPayload', () => {
 
     // Assert
     expect(rejection(payload).code).toBe('outbox.payload-rejected');
-    expect(OUTBOX_PAYLOAD_MAX_BYTES).toBe(4096);
+    expect(OUTBOX_PAYLOAD_MAX_BYTES).toBe(8192);
   });
 
   it('accepts a payload exactly at the cap and counts bytes, not characters', () => {

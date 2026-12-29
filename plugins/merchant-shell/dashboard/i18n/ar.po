@@ -490,3 +490,19 @@ msgstr "جارٍ التحميل…"
 #. js-lingui-explicit-id
 msgid "shell.settings.store.carrier-failed"
 msgstr "تعذر تحميل وكلاء التوصيل. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "shell.pack-contents"
+msgstr "في الحزمة"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-contents-each"
+msgstr "لكل حزمة"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-product-removed"
+msgstr "منتج محذوف"

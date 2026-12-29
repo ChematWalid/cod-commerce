@@ -135,7 +135,7 @@ describe('PricingService.repriceOrder', () => {
     });
 
     // Assert
-    expect(result).toMatchObject({ available: false, unavailableVariantIds: ['99'] });
+    expect(result).toMatchObject({ available: false, lineProblems: [{ variantId: '99', reason: 'not-available' }] });
     expect(result).not.toHaveProperty('delta');
     expect(result).not.toHaveProperty('orderFields');
   });
@@ -153,7 +153,7 @@ describe('PricingService.repriceOrder', () => {
     });
 
     // Assert
-    expect(result).toMatchObject({ available: false, unavailableVariantIds: ['99'] });
+    expect(result).toMatchObject({ available: false, lineProblems: [{ variantId: '99', reason: 'not-available' }] });
     expect(result).not.toHaveProperty('delta');
     expect(result).not.toHaveProperty('orderFields');
   });

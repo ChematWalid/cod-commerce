@@ -28,6 +28,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.NOT_DELIVERED]: 'returns.code-not-delivered',
   [C.IN_PROGRESS]: 'returns.code-in-progress',
   [C.UNITS_EXCEEDED]: 'returns.code-units-exceeded',
+  [C.PACK_PRODUCT_REQUIRED]: 'returns.code-pack-product-required',
   [C.NOT_CANCELLABLE]: 'returns.code-not-cancellable',
   [C.LOCATION_FORBIDDEN]: 'returns.code-location-forbidden',
   [C.LOCATION_NOT_FOUND]: 'returns.code-location-not-found',

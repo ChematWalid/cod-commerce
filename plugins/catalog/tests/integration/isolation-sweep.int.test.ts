@@ -83,6 +83,8 @@ function expectForeign(
   for (const leak of LEAKS) expect(outcome.text).not.toMatch(leak);
 }
 
+const namesOneRow = ({ route }: RouteEntry): boolean => route.includes('/:');
+
 /** The product entries: the store-isolation block below aims them at a product of A's first store. */
 const isProductEntry = (entry: SweptEntry): boolean => entry.idField === undefined;
 
@@ -153,7 +155,7 @@ describe('catalog isolation sweep (two businesses)', () => {
   });
 
   it.each(
-    ROUTE_REGISTRY.filter((entry) => entry.route.includes(':id')).flatMap((entry) =>
+    ROUTE_REGISTRY.filter(namesOneRow).flatMap((entry) =>
       MALFORMED_IDS.filter((id) => id !== '').map((id) => [entry.method, entry.route, id, entry] as const),
     ),
   )('%s %s answers 404 for the malformed id "%s"', async (_method, _route, id, entry) => {
@@ -222,7 +224,7 @@ describe('catalog isolation sweep (two businesses)', () => {
       },
     );
 
-    it.each(ROUTE_REGISTRY.filter((entry) => entry.route.includes(':id') && isProductEntry(entry)))(
+    it.each(ROUTE_REGISTRY.filter((entry) => namesOneRow(entry) && isProductEntry(entry)))(
       "$method $route from A's second store against its first store's product answers 404",
       async (entry: RouteEntry) => {
         // Arrange

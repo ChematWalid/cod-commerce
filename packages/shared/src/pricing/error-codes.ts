@@ -18,6 +18,7 @@ export const PRICING_ERROR_CODES = {
   ORDER_NOT_EDITABLE: 'offers.order-not-editable',
   ORDER_NOT_FOUND: 'offers.order-not-found',
   ADDON_NOT_OFFERED: 'offers.addon-not-offered',
+  ADDON_PACK_UNSUPPORTED: 'offers.addon-pack-unsupported',
 } as const;
 
 /** One of the {@link PRICING_ERROR_CODES} values. */

@@ -87,7 +87,49 @@ describe('cod order dispatch reader', () => {
         deliveryType: 'desk',
         collect: 9_600,
         exchange: null,
-        items: [{ variantId, productId: '3', label: 'Blue scarf', quantity: 2 }],
+        items: [
+          {
+            id: expect.any(String) as string,
+            variantId,
+            productId: '3',
+            label: 'Blue scarf',
+            quantity: 2,
+            components: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('names the products packed in a line by ascending variant, under the name of the pack', async () => {
+    const { a, b } = fixtures;
+    const [store] = a.stores;
+    const order = await kit.seedOrder(a, store);
+    const packVariant = await aVariant(server.app, store, 'Summer pack', 4_550);
+    const [shirt, cap] = [
+      await aVariant(server.app, store, 'Packed shirt', 2_000),
+      await aVariant(server.app, store, 'Packed cap', 1_000),
+    ];
+    const foreign = await aVariant(server.app, b.stores[0], 'Foreign packed secret', 100);
+    await setVariant(order.id, packVariant);
+    await kit.packInto(order.id, foreign, 2);
+    await kit.packInto(order.id, cap, 2);
+    await kit.packInto(order.id, shirt, 4);
+
+    const [found] = await reader().findForDispatch(await kit.scopeOf(a), storesOf(a), [order.id]);
+
+    expect(found?.items).toEqual([
+      {
+        id: expect.any(String) as string,
+        variantId: packVariant,
+        productId: '3',
+        label: 'Summer pack',
+        quantity: 2,
+        components: [
+          { variantId: shirt, productId: '4', label: 'Packed shirt', quantity: 4 },
+          { variantId: cap, productId: '4', label: 'Packed cap', quantity: 2 },
+          { variantId: foreign, productId: '4', label: null, quantity: 2 },
+        ],
       },
     ]);
   });
@@ -104,12 +146,16 @@ describe('cod order dispatch reader', () => {
 
     // Act
     const found = await read();
-    const reads = [await readsOf('cod_order', read), await readsOf('cod_order_item', read)];
+    const reads = [
+      await readsOf('cod_order', read),
+      await readsOf('cod_order_item', read),
+      await readsOf('cod_order_item_component', read),
+    ];
 
     // Assert
     expect(found.map((order) => order.id)).toEqual(ids);
     expect(found.every((order) => order.items.length === 1 && order.deliveryType === 'home')).toBe(true);
-    expect(reads).toEqual([1, 1]);
+    expect(reads).toEqual([1, 1, 1]);
   });
 
   it('asks the courier of an exchange for the difference only, and says whether it is still the latest', async () => {
@@ -222,8 +268,22 @@ describe('cod order dispatch reader', () => {
 
     // Assert
     expect(found.flatMap((order) => order.items)).toEqual([
-      { variantId: foreignVariant, productId: null, label: null, quantity: 2 },
-      { variantId: deletedVariant, productId: String(variant?.productId), label: 'Old kaftan', quantity: 2 },
+      {
+        id: expect.any(String) as string,
+        variantId: foreignVariant,
+        productId: null,
+        label: null,
+        quantity: 2,
+        components: [],
+      },
+      {
+        id: expect.any(String) as string,
+        variantId: deletedVariant,
+        productId: String(variant?.productId),
+        label: 'Old kaftan',
+        quantity: 2,
+        components: [],
+      },
     ]);
   });
 });

@@ -14,6 +14,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Check('CHK_cod_order_item_store', STORE_REQUIRED_CHECK)
 @Check('CHK_cod_order_item_accepted', '"acceptedQuantity" BETWEEN 0 AND "quantity"')
 @Index(['businessId', 'storeId', 'codOrderId'])
+@Index('cod_order_item_scope', ['businessId', 'storeId', 'id'], { unique: true })
 // A product's and a variant's lines (P4.S2): the list's product and variant filters, the duplicate twin's shared line.
 @Index('cod_order_item_product', ['businessId', 'productId', 'codOrderId'])
 @Index('cod_order_item_variant', ['businessId', 'variantId', 'codOrderId'])

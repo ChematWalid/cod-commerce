@@ -20,11 +20,13 @@ export type ForeignOutcome = 'not-found' | 'own-only';
 
 type Body = (ids: TargetIds) => Readonly<Record<string, unknown>>;
 
+export type Access = PermissionKey | readonly PermissionKey[];
+
 /** One REST route. */
 export interface RouteEntry {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly route: string;
-  readonly access: PermissionKey;
+  readonly access: Access;
   readonly foreign: ForeignOutcome;
   readonly notFound?: string;
   readonly url: (ids: TargetIds) => string;
@@ -34,7 +36,7 @@ export interface RouteEntry {
 /** One Admin API operation. */
 export interface OperationEntry {
   readonly operation: string;
-  readonly access: PermissionKey;
+  readonly access: Access;
   readonly foreign: ForeignOutcome;
   readonly notFound?: string;
   readonly document: string;
@@ -42,6 +44,7 @@ export interface OperationEntry {
 }
 
 export const VIEW = 'orders.view';
+export const EDIT_ORDER = ['orders.edit', 'orders.items.edit'] as const;
 export const SETTINGS = 'store.settings.edit';
 /** A callback a day ahead, as the shared schema wants (future, within a year). */
 export const tomorrow = (): string => new Date(Date.now() + 86_400_000).toISOString();
@@ -49,7 +52,7 @@ export const tomorrow = (): string => new Date(Date.now() + 86_400_000).toISOStr
 /** The fields of an action's answer. */
 export const RESULT_FIELDS =
   'id orderNumber storeId status customStatus { id name color } statusSince scheduledAt confirmedAt cancelReasonId isSpam warnings { checkId message lines }';
-export const own = (method: RouteEntry['method'], route: string, access: PermissionKey, body?: Body): RouteEntry => ({
+export const own = (method: RouteEntry['method'], route: string, access: Access, body?: Body): RouteEntry => ({
   method,
   route,
   access,
@@ -61,7 +64,7 @@ export const own = (method: RouteEntry['method'], route: string, access: Permiss
 /** A route on the target's order; `route` may start with its method (`POST` when it does not). */
 export const onOrder = (
   route: string,
-  access: PermissionKey,
+  access: Access,
   url: (id: string, ids: TargetIds) => string,
   body?: Body,
 ): RouteEntry => {

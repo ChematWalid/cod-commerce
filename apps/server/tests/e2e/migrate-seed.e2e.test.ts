@@ -1,5 +1,6 @@
 import { DeliveryDefaultsConvergeService } from '@cod/plugin-delivery-pricing';
 import { GeoSeedService } from '@cod/plugin-geo';
+import { PackOptionsConvergeService } from '@cod/plugin-catalog-packs';
 import { OrderChannelConvergeService } from '@cod/plugin-order-intake';
 import { RbacConvergeService } from '@cod/plugin-rbac';
 import { PartitionMaintenanceService } from '@cod/plugin-platform-partitions';
@@ -127,6 +128,7 @@ describe('migrate role', () => {
       teamConverged: { businesses: 0, created: 0, skipped: 0 },
       deliveryDefaults: { stores: 0, linked: 0 },
       orderChannels: { stores: 0, provisioned: 0 },
+      packOptions: { stores: 0, packs: 0 },
     });
     const after = await snapshot(url);
     expect(after).toEqual(before);
@@ -189,6 +191,20 @@ describe('migrate role', () => {
     } finally {
       linked.mockRestore();
       provisioned.mockRestore();
+    }
+  });
+
+  it('gives the packs of every store their options once per run, after the COD order methods', async () => {
+    const provisioned = vi.spyOn(OrderChannelConvergeService.prototype, 'convergeAll');
+    const filled = vi.spyOn(PackOptionsConvergeService.prototype, 'convergeAll');
+    try {
+      await runMigrate(env);
+
+      expect(filled).toHaveBeenCalledTimes(1);
+      expect(provisioned.mock.invocationCallOrder[0]).toBeLessThan(filled.mock.invocationCallOrder[0] ?? 0);
+    } finally {
+      provisioned.mockRestore();
+      filled.mockRestore();
     }
   });
 

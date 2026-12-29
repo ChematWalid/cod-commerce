@@ -191,6 +191,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
   // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
   '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
+  // The same nightly check, across businesses: the open orders whose Vendure lines hold other units than their packs'
+  // recorded products; it answers ids only and writes nothing (P6.S7, D6728).
+  '**/plugins/order-ops/infrastructure/pack-units.reader.ts',
   // One raw statement bound to the scope's business: the `cod_customer` row lock, an upsert `ON CONFLICT ("businessId",
   // "phoneE164") DO UPDATE` that makes the phone's row exist and locks it, so recounts of one buyer take turns (D4700).
   '**/plugins/customers/infrastructure/pg-customer-store.ts',

@@ -1,4 +1,4 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, type LineProblem } from '@cod/shared';
 import { ORDER_INTAKE_ERROR_CODES, STOCK_REFUSAL_STEP } from './constants';
 import type { IntakeScreening } from './intake';
 
@@ -167,9 +167,16 @@ export class SpoolScopeMismatchError extends DomainError {
   }
 }
 
-/** Why a merchant's order is refused: a line unavailable or short of stock, no delivery price, or a lost race. */
+/** Why a merchant's order is refused: a line unavailable or short of stock, a pack that does not fit, no delivery price, or a lost race. */
 export type DashboardOrderRefusal =
-  'out_of_stock' | 'delivery_unavailable' | 'race_lost' | 'store_unavailable' | 'invalid';
+  | 'out_of_stock'
+  | 'pack_refused'
+  | 'too_many_units'
+  | 'too_many_products'
+  | 'delivery_unavailable'
+  | 'race_lost'
+  | 'store_unavailable'
+  | 'invalid';
 
 /**
  * A merchant's order (D4110) cannot be priced or placed: nothing was written. `race_lost` means the buyer ordered, or an
@@ -178,7 +185,10 @@ export type DashboardOrderRefusal =
  */
 export class DashboardOrderRefusedError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.DASHBOARD_ORDER_REFUSED;
-  constructor(readonly reason: DashboardOrderRefusal) {
+  constructor(
+    readonly reason: DashboardOrderRefusal,
+    readonly lineProblems: readonly LineProblem[] = [],
+  ) {
     super(`The order cannot be placed: ${reason}`);
   }
 }

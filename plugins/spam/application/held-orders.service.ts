@@ -14,9 +14,10 @@ import type {
   StoreId,
   TenantScope,
 } from '@cod/shared';
-import { heldOrderViewOf, type RuleNames } from '../domain/held-order-view';
+import { heldOrderViewOf, heldVariantIdsOf, type RuleNames } from '../domain/held-order-view';
 import { coversBusiness, requireBusiness, requireStores, type SpamReach } from '../domain/spam-reach';
 import type { BuyerBans } from './buyer-bans.service';
+import type { GoodsNamesPort } from './ports/goods-names.port';
 import type { HeldOrdersPort } from './ports/held-orders.port';
 import type { SpamRuleStore } from './ports/spam-rules.port';
 
@@ -31,8 +32,8 @@ export interface SpamCaller {
 export interface HeldOrdersPorts {
   readonly held: HeldOrdersPort;
   readonly bans: Pick<BuyerBans, 'ban'>;
-  /** Names the rules a held submit matched. */
   readonly rules: Pick<SpamRuleStore, 'list'>;
+  readonly goods: GoodsNamesPort;
 }
 
 /** The holds a bulk discard reads per round. */
@@ -60,9 +61,7 @@ export class HeldOrdersService {
       limit,
       ...(after === undefined ? {} : { afterId: after }),
     });
-    const ruleNames = await this.ruleNamesOf(caller, records);
-    const items = records.map((record) => heldOrderViewOf(record, this.seesPhone(caller, record.storeId), ruleNames));
-    return pageOf(items, limit, records.at(-1)?.id);
+    return pageOf(await this.viewsOf(caller, records), limit, records.at(-1)?.id);
   }
 
   /** A page of devices with held submits (By device), the newest hold first. */
@@ -73,11 +72,14 @@ export class HeldOrdersService {
       limit,
       ...(after === undefined ? {} : { afterId: after }),
     });
-    const items = records.map(({ deviceKey, heldCount, latest }) => ({
-      deviceKey,
-      heldCount,
-      latest: heldOrderViewOf(latest, this.seesPhone(caller, latest.storeId)),
-    }));
+    const views = await this.viewsOf(
+      caller,
+      records.map(({ latest }) => latest),
+    );
+    const items = views.flatMap((latest, index) => {
+      const record = records[index];
+      return record === undefined ? [] : [{ deviceKey: record.deviceKey, heldCount: record.heldCount, latest }];
+    });
     return pageOf(items, limit, records.at(-1)?.latest.id);
   }
 
@@ -125,6 +127,21 @@ export class HeldOrdersService {
     requireBusiness(caller.reach, caller.reach.manage);
     const ban = await this.ports.bans.ban(caller.scope, { kind: 'device', value: body.deviceKey }, body.reason);
     return { ...(await this.discardAll(caller, { deviceKey: body.deviceKey })), blocked: ban.created };
+  }
+
+  private async viewsOf(caller: SpamCaller, records: readonly HeldOrderRecord[]): Promise<HeldOrderView[]> {
+    const goods = records.flatMap((record) =>
+      heldVariantIdsOf(record).map((variantId) => ({ storeId: record.storeId, variantId })),
+    );
+    const [rules, nameOf] = await Promise.all([
+      this.ruleNamesOf(caller, records),
+      this.ports.goods.namesOf(caller.scope, goods),
+    ]);
+    return records.map((record) => {
+      const { storeId } = record;
+      const goodsOf = (variantId: string): string | null => nameOf({ storeId, variantId });
+      return heldOrderViewOf(record, this.seesPhone(caller, storeId), { rules, goodsOf });
+    });
   }
 
   /** The names of the rules the page's `RULE` holds matched, read per store of the page (all within the caller's view). */

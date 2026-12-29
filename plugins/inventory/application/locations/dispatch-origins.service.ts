@@ -1,5 +1,6 @@
 import {
   type DispatchOriginView,
+  goodsToPackOf,
   type ReroutedUnits,
   type TenantScope,
   type UnitsAtLocation,
@@ -18,10 +19,14 @@ export interface DispatchOriginsPorts {
   readonly origins: ParcelOrigins;
 }
 
-interface OrderItem {
+interface OrderGoods {
   readonly variantId: string;
   readonly label: string | null;
   readonly quantity: number;
+}
+
+interface OrderItem extends OrderGoods {
+  readonly components: readonly OrderGoods[];
 }
 
 interface OrderToSend {
@@ -35,6 +40,9 @@ type OrderOrigin =
   | { readonly kind: 'locationShort'; readonly unitsAt: readonly UnitsAtLocation[] };
 type Refusal = 'unknownLocation' | 'locationUnavailable';
 
+const goodsOf = ({ items }: OrderToSend): readonly OrderGoods[] =>
+  items.flatMap((item) => goodsToPackOf<OrderGoods>(item));
+
 const canShip = ({ isOpen, shipsFromHere }: StockLocation): boolean => isOpen && shipsFromHere;
 
 function originAmong(locations: readonly StockLocation[], requested: string | undefined): StockLocation | Refusal {
@@ -44,16 +52,17 @@ function originAmong(locations: readonly StockLocation[], requested: string | un
 }
 
 function originOfOrder(
-  { items }: OrderToSend,
+  order: OrderToSend,
   origin: StockLocation,
   stock: PlacedStock,
   locations: readonly StockLocation[],
 ): OrderOrigin {
-  const units = unitsPerVariant(items);
+  const goods = goodsOf(order);
+  const units = unitsPerVariant(goods);
   const lacked = variantsLackedAt(stock, { originId: origin.id, units, held: new Map() });
   if (lacked.length === 0) return { kind: 'from', originId: origin.id };
   const unitsAt = lacked.flatMap((variantId) => {
-    const item = items.find((candidate) => candidate.variantId === variantId)?.label ?? null;
+    const item = goods.find((candidate) => candidate.variantId === variantId)?.label ?? null;
     return locations.flatMap(({ id, name: location }) => {
       const quantity = stock.atPlace.get(variantId)?.get(id) ?? 0;
       return quantity > 0 ? [{ item, location, quantity }] : [];
@@ -78,7 +87,7 @@ export class DispatchOriginsService {
       const origin = originAmong(locations, requested);
       if (typeof origin === 'string') return origin;
       const ofStore = orders.filter((order) => order.storeId === storeId);
-      const variantIds = ofStore.flatMap(({ items }) => items.map(({ variantId }) => variantId));
+      const variantIds = ofStore.flatMap(goodsOf).map(({ variantId }) => variantId);
       const stock = await this.ports.stock.of(store, variantIds);
       for (const order of ofStore) found.set(order.id, originOfOrder(order, origin, stock, locations));
     }

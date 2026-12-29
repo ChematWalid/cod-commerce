@@ -56,6 +56,10 @@ interface Slot {
   readonly more?: (hidden: number) => string;
 }
 
+interface FieldValue extends Pick<Slot, 'more'> {
+  readonly text: string;
+}
+
 /** Writes `text` in its box, shrunk to fit; `start` sets an Arabic paragraph right and a Latin one left. */
 function write(page: PDFPage, fonts: FontPair, text: string, { box, align, more }: Slot): void {
   const { size, lines } = fitText(text, box, (line, at) => fonts.widthOf(line, at), more);
@@ -127,7 +131,10 @@ export class PdfLabelRenderer implements LabelRenderer {
     drawBarcode(page, label.trackingNumber);
     const texts = labelTextsOf(label);
     for (const field of FIELDS) {
-      this.drawField(page, fonts, field, texts[field]);
+      this.drawField(page, fonts, field, {
+        text: texts[field],
+        ...(field === 'items' && { more: (hiddenLines) => moreItemsOf(label, hiddenLines) }),
+      });
       await setImmediate();
     }
   }
@@ -135,14 +142,14 @@ export class PdfLabelRenderer implements LabelRenderer {
   /** The page of a carrier's label we could not print. No barcode: it must not go on a parcel. */
   private drawStandIn(page: PDFPage, fonts: Fonts, label: ParcelLabel): void {
     const { carrier, orderNumber } = labelTextsOf(label);
-    this.drawField(page, fonts, 'carrier', carrier);
-    this.drawField(page, fonts, 'orderNumber', orderNumber);
+    this.drawField(page, fonts, 'carrier', { text: carrier });
+    this.drawField(page, fonts, 'orderNumber', { text: orderNumber });
     write(page, fonts.bold, UNPRINTABLE_LABEL.fr, { box: placed(layout.fields.address), align: 'start' });
     write(page, fonts.bold, UNPRINTABLE_LABEL.ar, { box: placed(layout.fields.items), align: 'start' });
   }
 
   /** A heading in French on the left and Arabic on the right, and the value below. */
-  private drawField(page: PDFPage, fonts: Fonts, field: LabelField, text: string): void {
+  private drawField(page: PDFPage, fonts: Fonts, field: LabelField, { text, more }: FieldValue): void {
     const data = layout.fields[field];
     const box = placed(data);
     const headingHeight = points(layout.headingHeightMm);
@@ -153,7 +160,7 @@ export class PdfLabelRenderer implements LabelRenderer {
     write(page, data.bold ? fonts.bold : fonts.regular, text, {
       box: value,
       align: 'start',
-      ...(field === 'items' && { more: moreItemsOf }),
+      ...(more !== undefined && { more }),
     });
   }
 }

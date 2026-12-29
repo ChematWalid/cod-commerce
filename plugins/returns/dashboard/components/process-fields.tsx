@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { Label, Textarea } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
 import { arrivalOf, type Draft, type ExpectedProduct, setDamaged, setMissing, splitTotalsOf } from '../model/split';
-import { ProductName } from './atoms';
+import { FromPacks, ProductName } from './atoms';
 import { LocationField } from './location-field';
 import { QuantityField } from './quantity-field';
 
@@ -62,6 +62,7 @@ function ProductFields({ kind, product, draft, onChange }: ProductFieldsProps) {
     <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">
         <ProductName label={product.label} />
+        <FromPacks packs={product.packs} />
       </legend>
       <p className="text-sm">{i18n._('returns.expected', { quantity: product.quantity })}</p>
       <div className="flex flex-wrap gap-3">

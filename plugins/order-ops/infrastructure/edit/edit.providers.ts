@@ -1,3 +1,4 @@
+import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_SIGNALS, type OrderFlowSignals } from '../../domain/ports/order-signals.port';
@@ -22,6 +23,7 @@ type EditDeps = [
   OrderEditedOutbox,
   ActingAdministrator,
   OrderFlowSignals,
+  SnowflakeIdGeneratorPort,
 ];
 
 /** The order edit use case over its adapters (D4302, D4303, D4309, D4310). */
@@ -34,7 +36,7 @@ export const EDIT_PROVIDERS: Provider[] = [
   {
     provide: OrderEditService,
     useFactory: (
-      ...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator, signals]: EditDeps
+      ...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator, signals, ids]: EditDeps
     ) =>
       new OrderEditService({
         orders,
@@ -46,6 +48,7 @@ export const EDIT_PROVIDERS: Provider[] = [
         publisher,
         administrator,
         signals,
+        ids,
       }),
     inject: [
       CodOrderRows,
@@ -57,6 +60,7 @@ export const EDIT_PROVIDERS: Provider[] = [
       OrderEditedOutbox,
       ActingAdministrator,
       ORDER_OPS_SIGNALS,
+      SNOWFLAKE_ID_GENERATOR,
     ],
   },
 ];

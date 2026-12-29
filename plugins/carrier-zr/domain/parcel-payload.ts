@@ -1,4 +1,4 @@
-import type { ParcelInput } from '@cod/shared';
+import { goodsTextWithin, type ParcelInput } from '@cod/shared';
 
 const GRAMS_PER_KG = 1_000;
 /** The carrier's longest texts. */
@@ -48,9 +48,9 @@ const cut = (text: string, max: number): string => text.slice(0, max).replace(/[
 
 /** The products and then the note, which is kept whole when the products are what is too long: they are also listed. */
 function descriptionOf({ items, note }: ParcelInput): string {
-  const products = items.map(({ label, quantity }) => `${label} x${String(quantity)}`).join(', ');
   const tail = note === '' ? '' : `. ${note}`;
-  return cut(`${cut(products, Math.max(0, DESCRIPTION_MAX - tail.length))}${tail}`, DESCRIPTION_MAX);
+  const products = goodsTextWithin(items, { max: Math.max(0, DESCRIPTION_MAX - tail.length), joiner: ', ', cut });
+  return cut(`${products}${tail}`, DESCRIPTION_MAX);
 }
 
 /** The parcel to send. The buyer pays exactly `collect`: the carrier's `amount` includes the delivery fee. */

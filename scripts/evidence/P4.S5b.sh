@@ -92,7 +92,7 @@ redacted). Store, business and channel ids are placeholders; every assertion ran
 | File | Shows |
 | --- | --- |
 | [\`api/order-merge.md\`](api/order-merge.md) | the list flagging both orders of a pair, the two orders (1 and 2 pieces), the merge (200: the older kept, 3 pieces, the server's total), the kept order, the cancelled twin, both timelines' links, the list with no flag, the cancelled order merged again (409 \`order-merge-not-pending\`) and the kept one (409 \`order-merge-no-twin\`) |
-| [\`api/order-merge-refusals.md\`](api/order-merge-refusals.md) | a member with \`orders.edit\` and no \`orders.cancel\` (403, the pair untouched) and the second business's owner (404 \`order-not-found\`, an empty list) |
+| [\`api/order-merge-refusals.md\`](api/order-merge-refusals.md) | a member with \`orders.items.edit\` and no \`orders.cancel\` (403, the pair untouched) and the second business's owner (404 \`order-not-found\`, an empty list) |
 
 ## Screenshots
 

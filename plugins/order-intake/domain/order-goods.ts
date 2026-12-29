@@ -1,0 +1,116 @@
+import { cartLineKeyOf, type PackedUnits, splitTotal } from '@cod/shared';
+import { type CodOrderEditItem, type CodOrderItemComponentRow, editItemOf, type ReadModelScope } from './rows';
+
+export interface PackedProduct {
+  readonly productId: string;
+  readonly listPrice: number;
+}
+
+export type PackedProducts = ReadonlyMap<string, PackedProduct>;
+
+export interface GoodsLine {
+  readonly itemId: string;
+  readonly variantId: string;
+  readonly quantity: number;
+  readonly totalPrice: number;
+  readonly contents: readonly PackedUnits[] | null;
+}
+
+export interface RecordedContents {
+  readonly variantId: string;
+  readonly contents: readonly PackedUnits[];
+  readonly products: PackedProducts;
+}
+
+export interface OrderGoods {
+  readonly scope: ReadModelScope;
+  readonly orderId: string;
+  readonly lines: readonly GoodsLine[];
+  readonly recorded: readonly RecordedContents[];
+}
+
+export type NewCodOrderItemComponent = Omit<CodOrderItemComponentRow, 'id'>;
+
+const packKeyOf = ({ variantId, contents }: Pick<GoodsLine, 'variantId' | 'contents'>): string =>
+  cartLineKeyOf({ variantId, contents });
+
+const recordedProductsOf = ({ recorded }: OrderGoods): ReadonlyMap<string, PackedProducts> =>
+  new Map(recorded.map((pack) => [packKeyOf(pack), pack.products]));
+
+export function newVariantIdsOf(goods: OrderGoods): readonly string[] {
+  const recorded = recordedProductsOf(goods);
+  const added = goods.lines.filter((line) => !recorded.has(packKeyOf(line)));
+  return [...new Set(added.flatMap(({ contents }) => (contents ?? []).map(({ variantId }) => variantId)))];
+}
+
+export function componentsOf(
+  goods: OrderGoods,
+  productOf: (variantId: string) => PackedProduct,
+): readonly NewCodOrderItemComponent[] {
+  const { businessId, storeId } = goods.scope;
+  const recorded = recordedProductsOf(goods);
+  return goods.lines.flatMap((line) => {
+    const { itemId, quantity, totalPrice, contents } = line;
+    const products = recorded.get(packKeyOf(line));
+    const packed = (contents ?? []).map((units) => ({
+      ...(products?.get(units.variantId) ?? productOf(units.variantId)),
+      ...units,
+    }));
+    const shares = splitTotal(
+      totalPrice,
+      packed.map((units) => units.listPrice * units.quantity),
+    );
+    return packed.map((units, index) => ({
+      businessId,
+      storeId,
+      itemId,
+      productId: units.productId,
+      variantId: units.variantId,
+      quantity: units.quantity * quantity,
+      listPrice: units.listPrice,
+      shareTotal: shares[index] ?? 0,
+    }));
+  });
+}
+
+interface RecordedLine {
+  readonly quantity: number;
+  readonly components: readonly PackedUnits[];
+}
+
+export const contentsOf = ({ quantity, components }: RecordedLine): readonly PackedUnits[] | null =>
+  components.length === 0
+    ? null
+    : components.map((packed) => ({ variantId: packed.variantId, quantity: packed.quantity / quantity }));
+
+interface RecordedPack extends RecordedLine {
+  readonly variantId: string;
+  readonly components: readonly (PackedUnits & PackedProduct)[];
+}
+
+export const recordedContentsOf = (items: readonly RecordedPack[]): readonly RecordedContents[] =>
+  items.flatMap((item) => {
+    const contents = contentsOf(item);
+    if (contents === null) return [];
+    const products = new Map(
+      item.components.map(({ variantId, productId, listPrice }) => [variantId, { productId, listPrice }]),
+    );
+    return [{ variantId: item.variantId, contents, products }];
+  });
+
+type StoredComponent = Pick<CodOrderItemComponentRow, 'variantId' | 'productId' | 'quantity' | 'shareTotal'>;
+
+export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'> {
+  readonly packed: readonly StoredComponent[];
+}
+
+type StoredLine = CodOrderEditItem & { readonly components: readonly StoredComponent[] };
+
+export const storedItemOf = (item: StoredLine): CodOrderStoredItem => ({
+  ...editItemOf(item),
+  contents: contentsOf(item),
+  packed: item.components.map(({ variantId, productId, quantity, shareTotal }) => ({
+    ...{ variantId, productId, shareTotal },
+    quantity: quantity / item.quantity,
+  })),
+});
