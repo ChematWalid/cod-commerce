@@ -2,6 +2,7 @@ import { BUSINESS_TIME_ZONE, dayOf, daysAfter, dayStartIn, FINANCE_ERROR_CODES a
 import { describe, expect, it } from 'vitest';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { DECEMBER, desk } from '../fakes/collection-desk';
+import { OPENING_CHARGE_CASES } from '../fakes/opening-charge-cases';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
 describe('the opening balance of a carrier', () => {
@@ -45,58 +46,21 @@ describe('the opening balance of a carrier', () => {
     expect(state().open).toBe(0);
   });
 
-  const NOVEMBER = new Date('2026-11-10T10:00:00Z');
-  const ON_5_DECEMBER = new Date('2026-12-05T10:00:00Z');
-  const ON_12_DECEMBER = new Date('2026-12-12T10:00:00Z');
-  const settledBy = async (work: (world: ReturnType<typeof desk>) => Promise<unknown>) => {
-    const world = desk();
-    const { deliver, open, collected, ports, carrierAccountId } = world;
+  it.each(OPENING_CHARGE_CASES)('settles, and shows before, its part of %s', async (_case, entries, settled) => {
+    const { deliver, open, collected, ports, carrierAccountId } = desk();
     deliver(2_000, OLD);
-    await work(world);
+    const ids: string[] = [];
+    for (const { aboutIndex, ...entry } of entries) {
+      const about = aboutIndex === undefined ? {} : { aboutEntryId: ids[aboutIndex] };
+      ids.push(await ports.charges.append(CALLER.scope, { carrierAccountId, ...entry, ...about }));
+    }
+
     const shown = await new HeldCashService(ports).orders(CALLER.scope, carrierAccountId, {
       ...{ endedBefore: DECEMBER, limit: 20 },
     });
     const { id } = await open();
-    return [Number(shown.charges), collected(id)?.charges];
-  };
 
-  it('settles nothing of a later fee when the earlier one was already settled', async () => {
-    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
-      const fee = { carrierAccountId, kind: 'return-fee' } as const;
-      await charges.append(CALLER.scope, { ...fee, amount: 500, occurredAt: NOVEMBER });
-      const paid = { carrierAccountId, kind: 'settled-by-collection', amount: -500 } as const;
-      await charges.append(CALLER.scope, { ...paid, occurredAt: ON_5_DECEMBER });
-      await charges.append(CALLER.scope, { ...fee, amount: 300, occurredAt: ON_12_DECEMBER });
-    });
-
-    expect(settled).toEqual([0, 0]);
-  });
-
-  it('settles an earlier fee whose payment was undone after the day', async () => {
-    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
-      const fee = { carrierAccountId, kind: 'return-fee', amount: 500, occurredAt: NOVEMBER } as const;
-      await charges.append(CALLER.scope, fee);
-      const paid = { carrierAccountId, kind: 'paid-in-cash', amount: -500, occurredAt: NOVEMBER } as const;
-      const aboutEntryId = await charges.append(CALLER.scope, paid);
-      const undone = { carrierAccountId, kind: 'undo', amount: 500, occurredAt: ON_5_DECEMBER } as const;
-      await charges.append(CALLER.scope, { ...undone, aboutEntryId });
-    });
-
-    expect(settled).toEqual([500, 500]);
-  });
-
-  it('dates the undo of a charge like that charge', async () => {
-    const settled = await settledBy(async ({ ports: { charges }, carrierAccountId }) => {
-      const owed = { carrierAccountId, kind: 'payout-owed-back', occurredAt: ON_5_DECEMBER } as const;
-      await charges.append(CALLER.scope, {
-        ...{ carrierAccountId, kind: 'return-fee', amount: 500, occurredAt: NOVEMBER },
-      });
-      const aboutEntryId = await charges.append(CALLER.scope, { ...owed, amount: 200 });
-      const undone = { carrierAccountId, kind: 'undo', amount: -200, occurredAt: NOVEMBER } as const;
-      await charges.append(CALLER.scope, { ...undone, aboutEntryId });
-    });
-
-    expect(settled).toEqual([500, 500]);
+    expect([Number(shown.charges), collected(id)?.charges]).toEqual([settled, settled]);
   });
 
   it('is refused for a day after today, and taken for today', async () => {

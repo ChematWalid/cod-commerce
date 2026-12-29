@@ -1,6 +1,7 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
 import { type ChargeEntry, type NewCharge, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
+import type { ChargesOnDay } from '../../domain/collections/settled-charges';
 import { walletWorld } from './wallet-world';
 
 export interface FakeCarrier {
@@ -36,10 +37,17 @@ export function chargeWorld() {
   const openOf = (carrierAccountId: string): bigint =>
     amountsOf(carrierAccountId).reduce((sum, amount) => sum + BigInt(amount), 0n);
 
-  const countsBefore = (entry: ChargeEntry, day: Date): boolean => {
-    const { kind, occurredAt } =
-      (entry.kind === 'undo' ? entries.find(({ id }) => id === entry.aboutEntryId) : undefined) ?? entry;
-    return PAYING_CHARGE_KINDS.includes(kind) || occurredAt < day;
+  const onDay = (carrierAccountId: string, day: Date): ChargesOnDay => {
+    const sums = { position: 0, paidDownSince: 0, paidUpSince: 0 };
+    for (const entry of entries.filter((one) => one.carrierAccountId === carrierAccountId)) {
+      const undone = entry.kind === 'undo' ? entries.find(({ id }) => id === entry.aboutEntryId) : undefined;
+      const made = undone ?? entry;
+      if (made.occurredAt < day) sums.position += entry.amount;
+      else if (PAYING_CHARGE_KINDS.includes(made.kind)) {
+        sums[made.amount < 0 ? 'paidDownSince' : 'paidUpSince'] += entry.amount;
+      }
+    }
+    return sums;
   };
 
   const ports: ChargePorts = {
@@ -63,12 +71,7 @@ export function chargeWorld() {
     charges: {
       append: (_tx, charge) => Promise.resolve(append(charge)),
       open: (_scope, id) => Promise.resolve(openOf(id)),
-      openBefore: (_scope, id, day) =>
-        Promise.resolve(
-          entries
-            .filter((entry) => entry.carrierAccountId === id && countsBefore(entry, day))
-            .reduce((sum, { amount }) => sum + BigInt(amount), 0n),
-        ),
+      onDay: (_scope, id, day) => Promise.resolve(onDay(id, day)),
       openByCarrier: () =>
         Promise.resolve(
           new Map([...carriers.keys()].map((id) => [id, openOf(id)] as const).filter(([, open]) => open !== 0n)),

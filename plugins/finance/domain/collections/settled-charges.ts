@@ -13,7 +13,17 @@ export function chargesTaken({ open, covered, asked }: ChargesAsked): number {
   return taken;
 }
 
-export function chargesBefore(madeBefore: number, open: number): number {
-  if (Math.sign(madeBefore) !== Math.sign(open)) return 0;
-  return open > 0 ? Math.min(madeBefore, open) : Math.max(madeBefore, open);
+export interface ChargesOnDay {
+  readonly position: number;
+  readonly paidDownSince: number;
+  readonly paidUpSince: number;
+}
+
+const between = (value: number, one: number, other: number): number =>
+  Math.min(Math.max(value, Math.min(one, other)), Math.max(one, other));
+
+export function chargesOfOpening({ position, paidDownSince, paidUpSince }: ChargesOnDay, open: number): number {
+  const paidSince = position > 0 ? paidDownSince : paidUpSince;
+  const unpaid = between(position + paidSince, 0, position);
+  return Math.sign(unpaid) === Math.sign(open) ? between(unpaid, 0, open) : 0;
 }

@@ -6,6 +6,7 @@ import { FinanceSettingsService } from '../../application/finance-settings.servi
 import type { ReturnedParcel } from '../../domain/charges/charge';
 import type { PagePosition } from '../../domain/page';
 import { CarrierChargeEntryEntity } from '../../infrastructure/charges/carrier-charge-entry.entity';
+import { aCoverage } from './coverage-seed';
 import { A, B, financeKit, heldTransaction, untilWaiting } from './finance-kit';
 
 const kit = financeKit(945);
@@ -130,19 +131,7 @@ describe('the table of the charges', () => {
   });
 
   it('refuses a second payout owed back for one order', async () => {
-    const [collectionId, coverageId] = [newId(), newId()];
-    await sql(
-      `INSERT INTO carrier_collection ("businessId", id, "carrierAccountId", "coveredAmount", charges, "expectedAmount",
-         "receivedAmount", difference, "orderCount", "isOpeningBalance", "createdAt")
-         VALUES ($1, $2, 8, 1, 0, 1, 1, 0, 1, false, now())`,
-      [A, collectionId],
-    );
-    await sql(
-      `INSERT INTO carrier_collection_order ("businessId", "storeId", id, "collectionId", "codOrderId", "endId", amount,
-         "isUnpaid") VALUES ($1, 5, $2, $3, 900, 1, 1, false)`,
-      [A, coverageId, collectionId],
-    );
-    const owedBack = { kind: 'payout-owed-back', coverageId };
+    const owedBack = { kind: 'payout-owed-back', coverageId: await aCoverage(kit, A) };
     await insert(owedBack);
 
     await expect(insert(owedBack)).rejects.toMatchObject({ driverError: { code: '23505' } });

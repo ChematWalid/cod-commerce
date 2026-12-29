@@ -1,6 +1,6 @@
 import { BUSINESS_TIME_ZONE, dayOf, dayStartIn } from '@cod/shared';
 import { cashOf } from '../../domain/collections/coverage';
-import { chargesBefore } from '../../domain/collections/settled-charges';
+import { chargesOfOpening } from '../../domain/collections/settled-charges';
 import { FinanceInputInvalidError, OpeningBalanceRecordedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { once, type Operation, type OperationRequest } from '../once';
@@ -32,8 +32,8 @@ export class OpeningBalanceService {
     if (endedBefore > startOfToday()) throw new FinanceInputInvalidError();
     const { orders, open } = await lockHeldAsRead(this.ports, scope, opening);
     if (await collections.hasOpeningBalance(scope, carrierAccountId)) throw new OpeningBalanceRecordedError();
-    const madeBefore = Number(await entries.openBefore(scope, carrierAccountId, endedBefore));
-    const [coveredAmount, charges] = [cashOf(orders), chargesBefore(madeBefore, open)];
+    const onDay = await entries.onDay(scope, carrierAccountId, endedBefore);
+    const [coveredAmount, charges] = [cashOf(orders), chargesOfOpening(onDay, open)];
     const settled = coveredAmount - charges;
     return saveCollection(this.ports, caller, {
       ...{ carrierAccountId, walletId: null, orders, isOpeningBalance: true, note },

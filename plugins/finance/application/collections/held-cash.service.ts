@@ -8,7 +8,7 @@ import {
   type HeldOrdersView,
   type TenantScope,
 } from '@cod/shared';
-import { chargesBefore } from '../../domain/collections/settled-charges';
+import { chargesOfOpening } from '../../domain/collections/settled-charges';
 import { CarrierNotFoundError } from '../../domain/errors';
 import type { CarrierRecap } from '../../domain/ports/collections.port';
 import type { CarrierHeld, HeldWindow } from '../../domain/ports/held-cash.port';
@@ -56,7 +56,7 @@ export class HeldCashService {
     const settled =
       endedBefore === undefined
         ? Number(open)
-        : chargesBefore(Number(await charges.openBefore(scope, carrierAccountId, endedBefore)), Number(open));
+        : chargesOfOpening(await charges.onDay(scope, carrierAccountId, endedBefore), Number(open));
     const { held: amount, orderCount, heldKey } = heldViewOf(totals, open);
     const { orders, nextAfterId } = await cash.heldOrders(scope, carrierAccountId, window);
     const rows = orders.map(({ id, storeId, orderNumber, amount: collected, endedAt, isDisputed }) => ({

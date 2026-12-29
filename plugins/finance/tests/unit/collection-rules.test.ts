@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cashOf, covered, type CoveredOrder, heldKeyOf, periodOf } from '../../domain/collections/coverage';
 import { type DifferenceLine, differenceKindOf, explained } from '../../domain/collections/difference';
-import { chargesBefore, chargesTaken } from '../../domain/collections/settled-charges';
+import { chargesOfOpening, chargesTaken } from '../../domain/collections/settled-charges';
 import { ChargesOutOfRangeError, DifferenceUnexplainedError, HeldOrderWithoutEndError } from '../../domain/errors';
 
 const order = (id: string, amount: number, day = '2026-12-10'): CoveredOrder => ({
@@ -45,15 +45,19 @@ describe('the charges a payout settles (D6315)', () => {
 
 describe('the charges an opening balance settles (D6318)', () => {
   it.each([
-    ['those made before the day', 200, 500, 200],
-    ['never more than is still open', 300, 100, 100],
-    ['none once they are paid', 300, 0, 0],
-    ['none when only later ones are open', 0, 400, 0],
-    ['what the carrier owed you before', -350, -350, -350],
-    ['never past 0 from below', -350, -100, -100],
-    ['none when the open side turned round', 200, -100, 0],
-  ])('are %s', (_case, madeBefore, open, settled) => {
-    expect(chargesBefore(madeBefore, open)).toBe(settled);
+    ['the position on the day', [200, 0, 0], 500, 200],
+    ['what later payments left of it', [500, -200, 0], 900, 300],
+    ['nothing once more than it was paid', [500, -2_500, 0], 300, 0],
+    ['never more than is still open', [300, 0, 0], 100, 100],
+    ['none when nothing is open', [300, 0, 0], 0, 0],
+    ['none when the open side turned round', [200, 0, 0], -100, 0],
+    ['none when only later ones are open, whatever was paid', [0, -400, 350], 400, 0],
+    ['what the carrier owed you on the day', [-350, 0, 0], -350, -350],
+    ['what it did not pay back since', [-350, -400, 150], -600, -200],
+    ['nothing once it paid back more', [-350, 0, 900], -100, 0],
+    ['never past what it still owes', [-350, 0, 0], -100, -100],
+  ] as const)('are %s', (_case, [position, paidDownSince, paidUpSince], open, settled) => {
+    expect(chargesOfOpening({ position, paidDownSince, paidUpSince }, open)).toBe(settled);
   });
 });
 
