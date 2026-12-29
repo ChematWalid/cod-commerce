@@ -5,21 +5,28 @@ import { type ReactNode, useState } from 'react';
 import { ActionDialog } from '../../../components/action-dialog';
 import { EXCHANGE_PREFILL_QUERY_KEY, GOODS_BACK_DIALOG_TEST_ID } from '../../constants';
 import { openReturn, useReturnable } from '../../exchange-queries';
+import type { OrderDetailDto } from '../../dto';
+import { usePaidInFull } from '../../hooks/use-paid-in-full';
 import { useOrderWrite } from '../../hooks/use-order-write';
 import { chosenUnitsOf, type PickLine, type Picks } from '../../model/line-picks';
 import { goodsBackLinesOf, goodsBackStatusId, picksOf } from '../../model/goods-back';
+import { FocusOnOpen } from '../focus-on-open';
 import { LinePicker } from '../line-picker';
+import { PaidInFullQuestion } from '../paid-in-full';
 import { CardError, CardSkeleton } from '../states';
 import { OpenedReturn } from './opened-return';
 
 interface GoodsBackDialogProps {
   readonly scope: StoreScope | null;
-  readonly orderId: string;
+  readonly order: OrderDetailDto;
+  readonly onRecordKept: () => void;
   readonly onClose: () => void;
 }
 
 /** The picks and the write that opens the return; a double press is one press, and a refusal reads the lines again. */
-function useGoodsBack({ scope, orderId }: GoodsBackDialogProps) {
+function useGoodsBack({ scope, order, onRecordKept }: GoodsBackDialogProps) {
+  const { id: orderId } = order;
+  const paid = usePaidInFull(order, onRecordKept);
   const queryClient = useQueryClient();
   const returnable = useReturnable(scope, orderId, true);
   const lines: readonly PickLine[] = goodsBackLinesOf(returnable.data?.items ?? []);
@@ -40,7 +47,8 @@ function useGoodsBack({ scope, orderId }: GoodsBackDialogProps) {
       void returnable.refetch();
     },
   });
-  return { returnable, lines, picks, setPicks, items, refusalId, openedId, write };
+  const asksPaid = paid.isAsked && returnable.data?.status === 'ok' && !returnable.data.takesAll;
+  return { paid, asksPaid, returnable, lines, picks, setPicks, items, refusalId, openedId, write };
 }
 
 type GoodsBack = ReturnType<typeof useGoodsBack>;
@@ -55,17 +63,20 @@ function Body({ state }: { readonly state: GoodsBack }): ReactNode {
   if (statusId !== null && !write.isPending) {
     return <p className="text-sm text-pretty">{i18n._(statusId)}</p>;
   }
+  if (state.asksPaid) return <PaidInFullQuestion paid={state.paid} />;
   if (returnable.data.takesAll) return <p className="text-sm text-pretty">{i18n._('order-ops.goods-back-all')}</p>;
   return (
-    <div className="max-h-[45dvh] overflow-y-auto">
-      <LinePicker
-        labelId="order-ops.exchange-returned-title"
-        lines={state.lines}
-        picks={state.picks}
-        disabled={write.isPending}
-        onChange={state.setPicks}
-      />
-    </div>
+    <FocusOnOpen label={i18n._('order-ops.exchange-returned-title')}>
+      <div className="max-h-[45dvh] overflow-y-auto">
+        <LinePicker
+          labelId="order-ops.exchange-returned-title"
+          lines={state.lines}
+          picks={state.picks}
+          disabled={write.isPending}
+          onChange={state.setPicks}
+        />
+      </div>
+    </FocusOnOpen>
   );
 }
 
@@ -74,7 +85,7 @@ function Messages({ state }: { readonly state: GoodsBack }): ReactNode {
   const { i18n } = useLingui();
   return (
     <>
-      {state.returnable.data?.status === 'ok' && state.items.length === 0 && (
+      {state.returnable.data?.status === 'ok' && !state.asksPaid && state.items.length === 0 && (
         <p role="status" className="text-muted-foreground text-sm">
           {i18n._('order-ops.exchange-block-returned')}
         </p>
@@ -94,7 +105,7 @@ export function GoodsBackDialog(props: GoodsBackDialogProps): ReactNode {
   const held = useHeldPermissions(props.scope);
   const state = useGoodsBack(props);
   const { openedId, items, write } = state;
-  const submit = {
+  const open = {
     label: i18n._('order-ops.goods-back-submit'),
     disabled: items.length === 0 || state.returnable.data?.status !== 'ok',
     pending: write.isPending,
@@ -102,6 +113,13 @@ export function GoodsBackDialog(props: GoodsBackDialogProps): ReactNode {
       write.mutate();
     },
   };
+  const sayYes = {
+    label: i18n._('order-ops.paid-in-full-yes'),
+    disabled: false,
+    pending: false,
+    onSubmit: state.paid.yes,
+  };
+  const submit = state.asksPaid ? sayYes : open;
   return (
     <ActionDialog
       testId={GOODS_BACK_DIALOG_TEST_ID}

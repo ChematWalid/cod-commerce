@@ -5,6 +5,9 @@ export const COD_ORDER_ROUTES = {
   edit: '/cod-orders/$orderId/edit',
 } as const;
 
+/** Added to a link to the order page, it opens the question of what the buyer kept or paid. */
+export const ASK_KEPT_SEARCH = { ask: 'kept' } as const;
+
 /** The `data-testid` that marks the order page as rendered, for the browser tests and the evidence script. */
 export const ORDER_DETAIL_TEST_ID = 'order-detail-page';
 

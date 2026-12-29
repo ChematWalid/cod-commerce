@@ -1,0 +1,205 @@
+import {
+  ACCEPTANCE_ERROR_CODES,
+  type AcceptanceForm,
+  type AcceptanceQuote,
+  type AcceptanceUnit,
+  type clearAcceptanceBodySchema,
+  type ContradictedReturn,
+  normalizeForSearch,
+  type recordAcceptanceBodySchema,
+  returnedUnitIdOf,
+  type UndoneStockMove,
+  wholeNumberOf,
+} from '@cod/shared';
+import type { z } from 'zod';
+import { codeOf } from '../../model/api-error';
+import type { OrderDetailDto } from '../dto';
+import type { PickedUnits, Picks } from './line-picks';
+
+export type RecordBody = z.input<typeof recordAcceptanceBodySchema>;
+export type UndoBody = z.input<typeof clearAcceptanceBodySchema>;
+
+const ACCEPTANCE_ACTIONS = ['record_acceptance', 'correct_acceptance'] as const;
+
+export const mayRecordAcceptance = ({ allowedActions }: Pick<OrderDetailDto, 'allowedActions'>): boolean =>
+  ACCEPTANCE_ACTIONS.some((action) => allowedActions.includes(action));
+
+export interface TypedAcceptance {
+  readonly asks: AcceptanceForm['asks'] | null;
+  readonly kept: Picks;
+  readonly cash: string | null;
+  readonly reason: string;
+}
+
+export type AcceptanceDraft = Pick<TypedAcceptance, 'kept' | 'reason'> & { readonly cash: string };
+
+export const NOTHING_TYPED: TypedAcceptance = { asks: null, kept: {}, cash: null, reason: '' };
+
+const fittingOf = ({ asks }: AcceptanceForm, typed: TypedAcceptance): TypedAcceptance =>
+  typed.asks === asks ? typed : { ...NOTHING_TYPED, asks, reason: typed.reason };
+
+export const typedOver = (
+  form: AcceptanceForm,
+  typed: TypedAcceptance,
+  update: Partial<AcceptanceDraft>,
+): TypedAcceptance => ({ ...fittingOf(form, typed), ...update });
+
+export function draftOf(form: AcceptanceForm, typed: TypedAcceptance): AcceptanceDraft {
+  const { kept, cash, reason } = fittingOf(form, typed);
+  const quantityOf = (unit: AcceptanceUnit): number => {
+    const own = kept[returnedUnitIdOf(unit)];
+    return own !== undefined && own <= unit.ordered ? own : unit.kept;
+  };
+  return {
+    kept: Object.fromEntries(form.units.map((unit) => [returnedUnitIdOf(unit), quantityOf(unit)])),
+    cash: cash ?? (form.cash === null ? '' : String(form.cash)),
+    reason,
+  };
+}
+
+export const keptUnitsOf = ({ asks, units }: AcceptanceForm, { kept }: AcceptanceDraft): PickedUnits[] =>
+  asks === 'cash-only'
+    ? []
+    : units.map((unit) => ({
+        ...{ itemId: unit.itemId, componentId: unit.componentId },
+        quantity: kept[returnedUnitIdOf(unit)] ?? unit.kept,
+      }));
+
+export const refusedCountOf = (form: AcceptanceForm, draft: AcceptanceDraft): number =>
+  keptUnitsOf(form, draft).reduce((sum, { quantity }, at) => sum + (form.units[at]?.ordered ?? 0) - quantity, 0);
+
+const keptNothing = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>
+  keptUnitsOf(form, draft).every(({ quantity }) => quantity === 0);
+
+export const isCorrection = ({ acceptanceId }: AcceptanceForm): boolean => acceptanceId !== null;
+
+export const asksCash = ({ asks, isExchange }: AcceptanceForm): boolean => asks === 'cash-only' || !isExchange;
+
+export const typedCashOf = ({ cash }: AcceptanceDraft): number | null =>
+  wholeNumberOf(normalizeForSearch(cash)) ?? null;
+
+export const canQuote = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>
+  form.asks === 'kept-units' && form.blocked === null && refusedCountOf(form, draft) > 0 && !keptNothing(form, draft);
+
+export type QuoteView =
+  { readonly status: 'idle' | 'waiting' | 'failed' } | { readonly status: 'ready'; readonly quote: AcceptanceQuote };
+
+export const isSameKept = (one: readonly PickedUnits[], other: readonly PickedUnits[]): boolean =>
+  one.length === other.length && one.every(({ quantity }, at) => quantity === other[at]?.quantity);
+
+export interface QuoteAnswer {
+  readonly isWanted: boolean;
+  readonly asked: readonly PickedUnits[];
+  readonly shown: readonly PickedUnits[];
+  readonly isError: boolean;
+  readonly data: AcceptanceQuote | undefined;
+}
+
+export function quoteViewOf({ isWanted, asked, shown, isError, data }: QuoteAnswer): QuoteView {
+  if (!isWanted) return { status: 'idle' };
+  if (!isSameKept(asked, shown)) return { status: 'waiting' };
+  if (data !== undefined) return { status: 'ready', quote: data };
+  return { status: isError ? 'failed' : 'waiting' };
+}
+
+function keptWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft): string | null {
+  if (form.asks === 'cash-only') return null;
+  if (keptNothing(form, draft)) return 'order-ops.acceptance-wait-nothing';
+  if (refusedCountOf(form, draft) > 0) return null;
+  return isCorrection(form) ? 'order-ops.acceptance-wait-undo' : 'order-ops.acceptance-wait-refused';
+}
+
+function moneyWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null {
+  if (!asksCash(form)) return quote.status === 'ready' ? null : 'order-ops.acceptance-wait-amounts';
+  const cash = typedCashOf(draft);
+  if (form.asks === 'cash-only') {
+    if (cash !== null && cash > 0) return null;
+    return isCorrection(form) ? 'order-ops.acceptance-wait-unpaid' : 'order-ops.acceptance-wait-paid';
+  }
+  return cash === null ? 'order-ops.acceptance-wait-cash' : null;
+}
+
+export const waitIdOf = (form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null =>
+  keptWaitIdOf(form, draft) ??
+  moneyWaitIdOf(form, draft, quote) ??
+  (isCorrection(form) && draft.reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null);
+
+export interface AcceptanceContradiction {
+  readonly returns: readonly ContradictedReturn[];
+  readonly mayReverse: boolean;
+}
+
+export function contradictionIn(error: unknown): AcceptanceContradiction | null {
+  if (codeOf(error) !== ACCEPTANCE_ERROR_CODES.CONTRADICTED) return null;
+  const { returns = [], mayReverse = false } =
+    (error as { readonly body?: Partial<AcceptanceContradiction> }).body ?? {};
+  return { returns, mayReverse };
+}
+
+export const isChangedMeanwhile = (error: unknown): boolean => codeOf(error) === ACCEPTANCE_ERROR_CODES.CHANGED;
+
+const seenOf = ({ acceptanceId }: AcceptanceForm): string | null => acceptanceId;
+
+const reversedOf = (contradiction: AcceptanceContradiction | null) =>
+  contradiction === null ? {} : { reverseReturnIds: contradiction.returns.map(({ id }) => id) };
+
+export function recordBodyOf(
+  form: AcceptanceForm,
+  draft: AcceptanceDraft,
+  contradiction: AcceptanceContradiction | null,
+): RecordBody {
+  const cash = typedCashOf(draft);
+  return {
+    ...{ kept: keptUnitsOf(form, draft), seen: seenOf(form) },
+    ...(asksCash(form) && cash !== null ? { cash } : {}),
+    ...(isCorrection(form) ? { reason: draft.reason.trim() } : {}),
+    ...reversedOf(contradiction),
+  };
+}
+
+export function undoBodyOf(
+  form: AcceptanceForm,
+  { reason }: AcceptanceDraft,
+  contradiction: AcceptanceContradiction | null,
+): UndoBody | null {
+  const seen = seenOf(form);
+  return seen === null ? null : { seen, reason: reason.trim(), ...reversedOf(contradiction) };
+}
+
+const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {
+  'off-shelf': 'order-ops.undo-off-shelf',
+  'back-on-shelf': 'order-ops.undo-back-on-shelf',
+  'off-damaged': 'order-ops.undo-off-damaged',
+  'no-longer-missing': 'order-ops.undo-no-longer-missing',
+};
+const STAYS_IDS = { shelf: 'order-ops.undo-shelf-stays', damaged: 'order-ops.undo-damaged-stays' } as const;
+
+export interface UndoneLine {
+  readonly messageId: string;
+  readonly name: string;
+  readonly count?: number;
+}
+
+export const undoneLinesOf = ({ moves, countedSince }: ContradictedReturn): UndoneLine[] => [
+  ...moves.map(({ name, move, quantity }) => ({ messageId: MOVE_IDS[move], name, count: quantity })),
+  ...countedSince.map(({ name, bucket }) => ({ messageId: STAYS_IDS[bucket], name })),
+];
+
+export interface KeptGroup {
+  readonly itemId: string;
+  readonly isPack: boolean;
+  readonly packLabel: string | null;
+  readonly units: readonly AcceptanceUnit[];
+}
+
+export function keptGroupsOf(units: readonly AcceptanceUnit[]): KeptGroup[] {
+  const itemIds = [...new Set(units.map(({ itemId }) => itemId))];
+  return itemIds.map((itemId) => {
+    const own = units.filter((unit) => unit.itemId === itemId);
+    return {
+      ...{ itemId, units: own },
+      isPack: own.some(({ componentId }) => componentId !== null),
+      packLabel: own[0]?.packLabel ?? null,
+    };
+  });
+}

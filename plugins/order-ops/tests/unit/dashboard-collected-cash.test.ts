@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectedLineOf } from '../../dashboard/order-detail/model/collected-cash';
-import { menuItemsOf } from '../../dashboard/order-detail/model/menu';
+import { dialogOfAction, menuItemsOf } from '../../dashboard/order-detail/model/menu';
 
 const TOTALS = {
   ...{ subtotal: 3_000, shipping: 500, shippingPriceSource: 'quote', discountTotal: 0 },
@@ -38,7 +38,8 @@ describe('the cash line of the order page (issue 811)', () => {
 });
 
 describe('the menu of the order page', () => {
-  it('does not list what the buyer kept until its form is there', () => {
-    expect(menuItemsOf(['record_acceptance', 'correct_acceptance'])).toEqual([]);
+  it.each(['record_acceptance', 'correct_acceptance'])('opens the same dialog for %s', (action) => {
+    expect(menuItemsOf([action]).map((item) => item.action)).toEqual([action]);
+    expect(dialogOfAction(action)).toBe('acceptance');
   });
 });

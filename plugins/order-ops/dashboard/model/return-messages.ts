@@ -1,4 +1,13 @@
-import { EXCHANGE_REASONS, exchangeErrorCodeOf, type ExchangeReason, RETURN_ERROR_CODES as C } from '@cod/shared';
+import {
+  ACCEPTANCE_BLOCKS,
+  ACCEPTANCE_ERROR_CODES as A,
+  type AcceptanceBlock,
+  acceptanceBlockCodeOf,
+  EXCHANGE_REASONS,
+  exchangeErrorCodeOf,
+  type ExchangeReason,
+  RETURN_ERROR_CODES as C,
+} from '@cod/shared';
 
 /** Why an order cannot be exchanged, each saying what to do instead: the menu, the form and a refused POST read them. */
 export const EXCHANGE_REASON_MESSAGE_IDS: Readonly<Record<ExchangeReason, string>> = {
@@ -11,6 +20,15 @@ export const EXCHANGE_REASON_MESSAGE_IDS: Readonly<Record<ExchangeReason, string
   'nothing-left': 'order-ops.exchange-reason-nothing-left',
 };
 
+export const ACCEPTANCE_BLOCK_MESSAGE_IDS: Readonly<Record<AcceptanceBlock, string>> = {
+  'not-delivered': 'order-ops.acceptance-not-delivered',
+  'parcel-travelling': 'order-ops.acceptance-parcel-travelling',
+  'in-progress': 'order-ops.acceptance-in-progress',
+  exchanged: 'order-ops.acceptance-exchanged',
+  collected: 'order-ops.acceptance-collected',
+  'not-now': 'order-ops.acceptance-not-now',
+};
+
 /** The sentence of each code of the returns routes that the order pages can meet. */
 export const RETURN_CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.INVALID_INPUT]: 'order-ops.returns-invalid-input',
@@ -19,6 +37,17 @@ export const RETURN_CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.IN_PROGRESS]: 'order-ops.returns-in-progress',
   [C.UNITS_EXCEEDED]: 'order-ops.returns-units-exceeded',
   [C.PACK_PRODUCT_REQUIRED]: 'order-ops.returns-pack-product-required',
+  [A.FORBIDDEN]: 'order-ops.acceptance-not-allowed',
+  [A.EVERYTHING]: 'order-ops.acceptance-everything',
+  [A.NOTHING]: 'order-ops.acceptance-wait-nothing',
+  [A.UNITS]: 'order-ops.acceptance-units',
+  [A.CASH]: 'order-ops.acceptance-cash-refused',
+  [A.REASON]: 'order-ops.acceptance-wait-reason',
+  [A.CHANGED]: 'order-ops.acceptance-changed',
+  [A.CONTRADICTED]: 'order-ops.undo-returns',
+  ...Object.fromEntries(
+    ACCEPTANCE_BLOCKS.map((block) => [acceptanceBlockCodeOf(block), ACCEPTANCE_BLOCK_MESSAGE_IDS[block]]),
+  ),
   ...Object.fromEntries(
     EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), EXCHANGE_REASON_MESSAGE_IDS[reason]]),
   ),
