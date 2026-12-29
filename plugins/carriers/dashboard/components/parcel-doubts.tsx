@@ -49,7 +49,7 @@ function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & 
   const [answer, setAnswer] = useState<DoubtAnswer | null>(null);
   const { scope, orderId, canSettle, onDispatch, onChanged } = props;
   const answers = canSettle ? doubt.answers : [];
-  const sendAgain = doubt.state === 'inDoubt' ? onDispatch : null;
+  const sendAgain = canSettle && doubt.state === 'inDoubt' ? onDispatch : null;
   return (
     <Alert data-testid={DOUBT_TEST_ID} data-parcel={doubt.parcelId} variant="destructive">
       <AlertDescription className="grid gap-3">

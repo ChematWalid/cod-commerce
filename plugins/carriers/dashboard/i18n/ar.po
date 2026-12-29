@@ -496,6 +496,10 @@ msgid "carriers.dispatch-resend"
 msgstr "أقبل المخاطرة، أعد الإرسال"
 
 #. js-lingui-explicit-id
+msgid "carriers.dispatch-resend-needs-permission"
+msgstr "يجب أن يقرر إعادة الإرسال شخص لديه صلاحية الإجابة عن الطرود."
+
+#. js-lingui-explicit-id
 msgid "carriers.dispatch-item"
 msgstr "{name} × {quantity}"
 
@@ -630,6 +634,10 @@ msgstr "لا توجد وحدات كافية في الموقع الذي يُرس�
 #. js-lingui-explicit-id
 msgid "carriers.reason-location-in-doubt"
 msgstr "لم يُحسم أمر طرد سابق لهذا الطلب، لذلك تبقى منتجاته في الموقع الذي أُرسل منه ذلك الطرد. احسموا أمره أولًا في صفحة الطلب: «لم يُرسل قط» أو «الطرد لدى شركة التوصيل»."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-resend-not-allowed"
+msgstr "قد يكون لدى شركة التوصيل طرد سابق لهذا الطلب. يجب أن يقرر إعادة إرساله شخص لديه صلاحية الإجابة عن الطرود."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"

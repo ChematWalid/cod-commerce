@@ -40,6 +40,8 @@ export interface PlannerPorts {
 export interface PlanOptions {
   readonly lock: boolean;
   readonly sight: LocationSight;
+  /** The stores for whose parcels the member may answer, and so send a second one. */
+  readonly answerableStoreIds: ReadonlySet<string>;
 }
 
 /** A parcel to open; it takes over the reference of an unanswered one, with what is known of that call (B1). */
@@ -65,6 +67,18 @@ interface Shared extends PlannedOrigins {
   /** The parcels of the orders that exchanges among them give back. */
   readonly originals: readonly ParcelRecord[];
   readonly short: ReadonlySet<string>;
+  readonly answerableStoreIds: ReadonlySet<string>;
+}
+
+interface ChosenCarrier {
+  readonly account: CarrierAccountRecord;
+  readonly adapter: CarrierAdapter | undefined;
+  readonly isExchange: boolean;
+}
+
+/** The parcel to go on with under its reference, and whether the carrier may have one that cannot be. */
+interface EarlierParcel extends Pick<PreflightFacts, 'resendNotAllowed' | 'unanswered'> {
+  readonly reused: ParcelRecord | undefined;
 }
 
 const failureOf = (codOrderId: string, reason: DispatchReason): DispatchFailure => ({
@@ -110,11 +124,11 @@ export class DispatchPlanner {
     const accounts = await this.accountsOf(scope, request, open);
     const confirmed = open.filter(({ status }) => status === 'Confirmed');
     const short = await this.ports.stock.shortOrdersOf(scope, confirmed);
-    const { sight } = options;
+    const { sight, answerableStoreIds } = options;
     const leaving = await plannedOrigins(this.ports, scope, { orders: confirmed, request, sight, parcelsOf });
     const exchanged = open.flatMap(({ exchange }) => (exchange === null ? [] : [exchange.originalId]));
     const originals = await this.ports.parcels.ofOrders(scope, exchanged);
-    const shared: Shared = { scope, request, accounts, parcelsOf, originals, short, ...leaving };
+    const shared: Shared = { scope, request, accounts, parcelsOf, originals, short, answerableStoreIds, ...leaving };
     const planned: PlannedParcel[] = [];
     const failures = request.ids.filter((id) => !orders.has(id)).map((id) => failureOf(id, 'notFound'));
     for (const order of open) {
@@ -146,14 +160,14 @@ export class DispatchPlanner {
   }
 
   private async decide(shared: Shared, order: DispatchOrderFacts): Promise<PlannedParcel | DispatchReason> {
-    const { request, accounts, parcelsOf, originals, heldFulfilments } = shared;
+    const { request, accounts, originals, heldFulfilments } = shared;
     const { id: codOrderId, orderId, storeId, recipient, exchange } = order;
     // An order may still name an account deleted since: that is no carrier (M14).
     const account = accounts.get(request.agentId ?? order.carrierAccountId ?? '');
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
     const adapter = this.ports.adapters.find(account.system);
-    const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
-    const reused = await this.reusedOf(shared, unanswered, { account, adapter, isExchange: exchange !== null });
+    const carrier = { account, adapter, isExchange: exchange !== null };
+    const { reused, ...unsure } = await this.earlierParcelOf(shared, order, carrier);
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
     const refusal = refusalOf({
       status: order.status,
@@ -164,23 +178,32 @@ export class DispatchPlanner {
       wilayaKnown: place.wilaya,
       communeKnown: place.commune,
       ...stockFactsOf(shared, codOrderId),
-      unanswered: unanswered !== reused && request.retryUnanswered !== true,
+      ...unsure,
     });
     const fulfilmentId = heldFulfilments.get(codOrderId) ?? null;
     const parcel = { codOrderId, orderId, storeId, carrierAccountId: account.id, fulfilmentId };
     return refusal ?? { ...parcel, ...takenOverOf(reused) };
   }
 
+  private async earlierParcelOf(
+    { scope, request, parcelsOf, answerableStoreIds }: Shared,
+    { id, storeId }: DispatchOrderFacts,
+    carrier: ChosenCarrier,
+  ): Promise<EarlierParcel> {
+    const wantsAgain = request.retryUnanswered === true;
+    const acceptsRisk = wantsAgain && answerableStoreIds.has(storeId);
+    const unanswered = unansweredOf(parcelsOf.get(id) ?? []);
+    const reused = await this.reusedOf(scope, unanswered, { ...carrier, acceptsRisk });
+    const isUnsure = unanswered !== reused && !acceptsRisk;
+    return { reused, resendNotAllowed: isUnsure && wantsAgain, unanswered: isUnsure };
+  }
+
   private async reusedOf(
-    { scope, request: { retryUnanswered } }: Shared,
+    scope: TenantScope,
     unanswered: ParcelRecord | undefined,
-    carrier: {
-      readonly account: CarrierAccountRecord;
-      readonly adapter: CarrierAdapter | undefined;
-      readonly isExchange: boolean;
-    },
+    carrier: ChosenCarrier & { readonly acceptsRisk: boolean },
   ): Promise<ParcelRecord | undefined> {
-    const wantsASecond = retryUnanswered === true && !neverMakesASecond(carrier.adapter, carrier);
+    const wantsASecond = carrier.acceptsRisk && !neverMakesASecond(carrier.adapter, carrier);
     if (unanswered === undefined || wantsASecond) return undefined;
     if (!canReuse(unanswered, carrier.account, carrier.adapter)) return undefined;
     const { codOrderId, storeId, fulfilmentId } = unanswered;

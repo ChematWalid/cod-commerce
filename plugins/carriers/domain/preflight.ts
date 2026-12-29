@@ -18,6 +18,7 @@ export interface PreflightFacts {
   /** The stock location it leaves from lacks units the store has elsewhere. */
   readonly locationShort: boolean;
   readonly locationInDoubt: boolean;
+  readonly resendNotAllowed: boolean;
   /** The carrier may already have the order, no reference can tell, and the member did not accept that. */
   readonly unanswered: boolean;
 }
@@ -35,6 +36,7 @@ const RULES: readonly (readonly [DispatchReason, (facts: PreflightFacts) => bool
   ['stockShort', ({ stockShort }) => stockShort],
   ['locationShort', ({ locationShort }) => locationShort],
   ['locationInDoubt', ({ locationInDoubt }) => locationInDoubt],
+  ['resendNotAllowed', ({ resendNotAllowed }) => resendNotAllowed],
   ['carrierNoAnswer', ({ unanswered }) => unanswered],
 ];
 

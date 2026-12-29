@@ -496,6 +496,10 @@ msgid "carriers.dispatch-resend"
 msgstr "I accept the risk, send again"
 
 #. js-lingui-explicit-id
+msgid "carriers.dispatch-resend-needs-permission"
+msgstr "Someone who may answer for parcels has to decide whether to send again."
+
+#. js-lingui-explicit-id
 msgid "carriers.dispatch-item"
 msgstr "{name} × {quantity}"
 
@@ -630,6 +634,10 @@ msgstr "The location it leaves from does not have enough units."
 #. js-lingui-explicit-id
 msgid "carriers.reason-location-in-doubt"
 msgstr "An earlier parcel of this order is not settled, so its products stay at the location that parcel left from. Settle it on the order page first: \"It was never sent\" or \"The carrier has it\"."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-resend-not-allowed"
+msgstr "The carrier may already have an earlier parcel of this order. Someone who may answer for parcels has to decide whether it is sent again."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
