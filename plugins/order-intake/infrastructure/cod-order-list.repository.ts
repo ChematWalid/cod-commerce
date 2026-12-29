@@ -9,6 +9,7 @@ import type {
   CodOrderListQuery,
   CodOrderListScope,
 } from '../domain/cod-order-list';
+import { partlyAcceptedMarkOf } from '../domain/order-outcome';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
@@ -77,6 +78,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   itemCount: row.itemCount,
   total: row.total,
   collect: cashToCollectOf(row),
+  ...partlyAcceptedMarkOf(row),
   exchangeState: orderExchangeOf(row)?.money?.state ?? null,
   discountTotal: row.discountTotal,
   hasDiscount: row.hasDiscount,
