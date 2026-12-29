@@ -3,6 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActionCaller } from '../../application/action-caller';
+import type { CancelNeverSentService } from '../../application/cancel-never-sent.service';
 import type { OrderActionsService } from '../../application/order-actions.service';
 import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 import { OrderActions } from '../../api/order-actions';
@@ -31,6 +32,7 @@ describe('order action latency (issue 507)', () => {
       stores as unknown as ActionStores,
       signals,
       { reachOf: vi.fn() },
+      {} as CancelNeverSentService,
     );
 
     // Act

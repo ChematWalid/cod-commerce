@@ -23,6 +23,8 @@
     "order-ops-restore-offer-limit": "The order cannot be restored: one of its offers or codes has reached its usage limit.",
     "order-ops-cancel-fulfilment-first": "Cancel the order's shipment first.",
     "order-ops-parcel-in-doubt": "The delivery company did not confirm whether it has this order's parcel. First answer on the order page: was the parcel sent or not?",
+    "order-ops-parcel-answer-forbidden": "The delivery company did not confirm whether it has this order's parcel. Someone who may answer for parcels has to say whether it was sent, then the order can be cancelled.",
+    "order-ops-parcel-answer-outdated": "More is known about this order's parcel by now. Reload the page, look at the parcel, then decide.",
     "order-ops-shipment-missing": "This order has no shipment, so it cannot be recorded as returned.",
     "order-ops-vendure-cancel-refused": "Orders cannot be cancelled here. Open the order in the store's orders list and choose \"Cancel order\".",
     "order-ops-vendure-order-change-refused": "Orders cannot be changed here. Open the order in the store's orders list and use its own actions; how a parcel ended is corrected on the Tracking page.",

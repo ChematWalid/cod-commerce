@@ -111,8 +111,8 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
     const rows = await suite.kit.activityOf(a, ACTIVITY_ACTIONS.CUSTOMER_BLOCKED);
 
     // Assert
-    expect(blocked.body).toEqual({ created: true, cancelled: 1, skipped: 1, failed: 0, remaining: 0 });
-    expect(again.body).toEqual({ created: false, cancelled: 0, skipped: 0, failed: 0, remaining: 0 });
+    expect(blocked.body).toEqual({ created: true, cancelled: 1, skipped: 1, failed: 0, inDoubt: 0, remaining: 0 });
+    expect(again.body).toEqual({ created: false, cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0 });
     expect(canceller.cancelled).toEqual([orderIds['pending']]);
     expect(fieldsOf(detail.body)).toMatchObject({ isBanned: true, banReason: 'refused_delivery' });
     expect(rows.at(-1)?.diff).toMatchObject({
@@ -120,6 +120,7 @@ describe('POST /customers/:id/block and /unblock (D4704, D4705)', () => {
       cancelled: 1,
       skipped: 1,
       failed: 0,
+      inDoubt: 0,
       remaining: 0,
     });
     expect(JSON.stringify(rows)).not.toContain(PHONE);

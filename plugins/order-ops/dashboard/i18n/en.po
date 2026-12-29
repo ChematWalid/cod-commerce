@@ -20,6 +20,14 @@ msgid "order-ops.parcel-in-doubt"
 msgstr "The delivery company did not confirm whether it has this order's parcel. First answer on the order page: was the parcel sent or not?"
 
 #. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-forbidden"
+msgstr "The delivery company did not confirm whether it has this order's parcel. Someone who may answer for parcels has to say whether it was sent, then the order can be cancelled."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-outdated"
+msgstr "More is known about this order's parcel by now. Reload the page, look at the parcel, then decide."
+
+#. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
 msgstr "Custom statuses"
 

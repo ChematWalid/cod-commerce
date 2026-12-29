@@ -57,6 +57,8 @@ export type OrderCarrierErrorCode = (typeof ORDER_CARRIER_ERROR_CODES)[keyof typ
 
 /** The code every order action answers (409) when another one held the order: nothing was written, so ask again (D5118). */
 export const MOVE_CONFLICT_CODE = 'order-ops.move-conflict';
+/** The code a cancel answers (409) while nobody has said whether the order's parcel was sent (D6143). */
+export const PARCEL_IN_DOUBT_CODE = 'order-ops.parcel-in-doubt';
 
 /** A carrier account as the dispatch dialog offers it: no setting and no credential. */
 export interface DispatchAgentView {

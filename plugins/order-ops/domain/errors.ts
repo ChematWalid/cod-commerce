@@ -176,6 +176,22 @@ export class OrderMoveRefusedError extends DomainError {
   }
 }
 
+/** The cancel answers for a parcel, which the caller may not do on the order's store (403). */
+export class ParcelAnswerForbiddenError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_FORBIDDEN;
+  constructor() {
+    super('This member may not answer for parcels');
+  }
+}
+
+/** A parcel the cancel says was never sent is not in doubt: answered meanwhile, found, or not the order's (409). */
+export class ParcelAnswerOutdatedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_OUTDATED;
+  constructor() {
+    super('The parcel is no longer waiting for this answer');
+  }
+}
+
 export class VendureMutationRefusedError extends DomainError {
   constructor(readonly code: string) {
     super(`Vendure's own mutation was refused: ${code}`);

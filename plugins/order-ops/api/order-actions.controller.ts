@@ -25,7 +25,10 @@ export class OrderActionsController {
     return this.actions.confirm(ctx, id);
   }
 
-  /** Cancels with `{cancelReasonId?, note?}` as the business's cancel policy requires (422 otherwise). */
+  /**
+   * Cancels with `{cancelReasonId?, note?}` as the business's cancel policy requires (422 otherwise). An order with a
+   * parcel in doubt also needs `neverSentParcelIds` and `orders.parcels.settle-doubt` (D6143).
+   */
   @Post('cancel/:id')
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.cancel)

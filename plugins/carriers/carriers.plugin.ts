@@ -17,7 +17,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleInit,
 } from '@nestjs/common';
-import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { PluginCommonModule, type RequestContext, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
 import { CredentialThrottle } from './api/credential-throttle';
 import { CarriersTranslations } from './api/carriers-translations';
@@ -30,6 +30,7 @@ import { CarrierCalls } from './application/carrier-calls';
 import { DoubtSettlement } from './application/doubt-settlement';
 import { ParcelActionHandlers } from './application/parcel-action-handlers';
 import { ParcelActions } from './application/parcel-actions.service';
+import { SettleDoubtService } from './application/settle-doubt.service';
 import { ParcelTakeoverService } from './application/parcel-takeover.service';
 import { DISPATCH_ORIGINS_REGISTRAR } from './application/dispatch-origins.registry';
 import { RETURNED_GOODS_REGISTRAR } from './application/returned-goods-registry';
@@ -132,11 +133,13 @@ export const CARRIERS_REST_CONTROLLERS = [
   compatibility: '^3.8.0',
 })
 export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBootstrap {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     @Inject(TenantSecretProviderRegistry) private readonly secretProviders: TenantSecretProviderRegistry,
     @Inject(CarrierAdapterRegistry) private readonly adapters: CarrierAdapterRegistry,
     @Inject(LIVE_PARCEL_REGISTRAR) private readonly liveParcels: LiveParcelRegistrar,
     @Inject(ParcelRepository) private readonly parcels: ParcelRepository,
+    @Inject(SettleDoubtService) private readonly doubts: SettleDoubtService<RequestContext>,
   ) {}
 
   /**
@@ -150,7 +153,10 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
       internal: true,
     });
     this.adapters.register(PRIVATE_COURIER);
-    this.liveParcels.register(this.parcels);
+    this.liveParcels.register(this.parcels, {
+      lock: (scope, parcelIds) => this.doubts.lock(scope, parcelIds),
+      settle: (scope, codOrderId, parcelIds) => this.doubts.settleWithCancel(scope, codOrderId, parcelIds),
+    });
   }
 
   onApplicationBootstrap(): void {

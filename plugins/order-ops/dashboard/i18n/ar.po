@@ -20,6 +20,14 @@ msgid "order-ops.parcel-in-doubt"
 msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. أجيبوا أولًا في صفحة الطلب: هل أُرسل الطرد أم لا؟"
 
 #. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-forbidden"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. يجب أن يجيب شخص لديه صلاحية الإجابة عن الطرود إن كان قد أُرسل، وبعدها يمكن إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-outdated"
+msgstr "أصبح يُعرف أكثر عن طرد هذا الطلب. أعيدوا تحميل الصفحة وانظروا إلى الطرد، ثم قرروا."
+
+#. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
 msgstr "الحالات المخصصة"
 

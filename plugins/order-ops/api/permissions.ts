@@ -12,6 +12,8 @@ export const ORDER_OPS_PERMISSIONS = {
   settingsEdit: 'store.settings.edit',
   confirm: 'orders.confirm',
   cancel: 'orders.cancel',
+  /** Saying with a cancel that a parcel in doubt was never sent, on top of `orders.cancel` (D6143). */
+  settleDoubt: 'orders.parcels.settle-doubt',
   schedule: 'orders.schedule',
   edit: 'orders.edit',
   itemsEdit: 'orders.items.edit',

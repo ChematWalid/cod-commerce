@@ -57,6 +57,7 @@ export interface BlockResultLine {
 
 /**
  * What the result summary says after a block: always that it is blocked, then cancelled, skipped and failed counts,
+ * those whose parcel may be at the carrier apart (D6143),
  * and the orders the inline cap left for "Cancel the rest" (D4720).
  */
 export function blockResultOf(result: CustomerBlockView): readonly BlockResultLine[] {
@@ -65,7 +66,9 @@ export function blockResultOf(result: CustomerBlockView): readonly BlockResultLi
   ];
   if (result.cancelled > 0) lines.push({ id: 'customers.result-cancelled', values: { count: result.cancelled } });
   if (result.skipped > 0) lines.push({ id: 'customers.result-skipped', values: { count: result.skipped } });
-  if (result.failed > 0) lines.push({ id: 'customers.result-failed', values: { count: result.failed } });
+  const failed = result.failed - result.inDoubt;
+  if (failed > 0) lines.push({ id: 'customers.result-failed', values: { count: failed } });
+  if (result.inDoubt > 0) lines.push({ id: 'customers.result-in-doubt', values: { count: result.inDoubt } });
   if (result.remaining > 0) lines.push({ id: 'customers.result-remaining', values: { count: result.remaining } });
   return lines;
 }

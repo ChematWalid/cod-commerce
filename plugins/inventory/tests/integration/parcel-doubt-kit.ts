@@ -14,9 +14,9 @@ export function parcelDoubtKit(
   const { unconfirmed } = takeoverKit(suite, dispatching);
 
   const inDoubt = async (title: string, isAtCarrier = true) => {
-    const { variantId } = await kit.counted(title);
+    const { variantId, itemId } = await kit.counted(title);
     const lost = await unconfirmed(isAtCarrier, await kit.ordered(variantId, 2));
-    return { ...lost, variantId };
+    return { ...lost, variantId, itemId };
   };
   const settle = ({ codOrderId }: ConfirmedOrder, body: object) =>
     dispatching.api().rest('POST', pathOf(R.settleDoubt, codOrderId), body);
