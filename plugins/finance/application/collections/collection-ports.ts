@@ -51,10 +51,9 @@ export async function lockHeldAsRead(
   const { orders, totals } = await cash.lockAllHeld(tx, carrierAccountId);
   await lock.hold(tx, carrierAccountId);
   const open = await charges.open(tx, carrierAccountId);
-  const now = heldViewOf(totals, open);
-  if (now.heldKey !== heldKey) {
+  if (heldViewOf(totals, open).heldKey !== heldKey) {
     signals.heldChanged(tx, carrierAccountId);
-    throw new HeldChangedError(now);
+    throw new HeldChangedError(heldViewOf(await cash.heldBy(tx, carrierAccountId), open));
   }
   return { orders: orders.filter(isIncluded).map(covered), open: Number(open.amount) };
 }

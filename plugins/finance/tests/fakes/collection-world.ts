@@ -214,6 +214,7 @@ export function collectionWorld() {
     orders,
     saved,
     covered,
+    coverageOf,
     released,
     events,
     outcomes,
