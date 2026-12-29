@@ -1,8 +1,4 @@
-/**
- * The metrics the ops dashboards and alert rules (`ops/grafana`, `ops/alerts`) may reference, and the two
- * translations the cross-check needs: OTLP name → Prometheus series (what Grafana Cloud's OTLP gateway stores) and
- * PromQL expression → the metric names it reads.
- */
+/** The metrics the ops dashboards and alert rules may reference, and how their names map onto Prometheus. */
 
 /** How an OTLP instrument maps onto Prometheus: counters get `_total`, histograms three series. */
 export type OtlpKind = 'gauge' | 'counter' | 'updown' | 'histogram';
@@ -206,6 +202,8 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'returns', name: 'return_stock_failures_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
+  { source: 'inventory', name: 'stock_transfers_total', unit: '', kind: 'counter' },
+  { source: 'carriers', name: 'dispatch_location_short_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_events_total', unit: '', kind: 'counter' },
   { source: 'simulator', name: 'cod_simulation_writes_total', unit: '', kind: 'counter' },

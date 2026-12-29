@@ -22,6 +22,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
     spool: { length: () => Promise.resolve(0), deadLetterLength: () => Promise.resolve(0) },
     dispatch: { oldestDispatchingAt: () => Promise.resolve(null), oldestOpenActionAt: () => Promise.resolve(null) },
     webhooks: { backlog: () => Promise.resolve(0), isEnabled: () => Promise.resolve(true) },
+    locations: { countShort: () => Promise.resolve(0) },
     now: () => NOW,
     logger: { error: (message) => errors.push(message) },
     ...overrides,

@@ -53,9 +53,9 @@ interface StepTaken {
 export class TransferStockService {
   constructor(private readonly ports: TransferPorts) {}
 
-  async transfer(caller: StockCaller, body: TransferStockBody, request: StockRequest): Promise<void> {
+  async transfer(caller: StockCaller, body: TransferStockBody, request: StockRequest): Promise<'moved' | 'repeated'> {
     const { id: transferId, isRepeated } = await claimRequest(this.ports, caller, request);
-    if (isRepeated) return;
+    if (isRepeated) return 'repeated';
     const { variantId, fromLocationId, toLocationId, quantity } = body;
     const variant = (await this.ports.products.variantsOf(caller, [variantId])).get(variantId);
     if (variant === undefined) throw new StockItemNotFoundError();
@@ -72,6 +72,7 @@ export class TransferStockService {
       summary: `Stock moved between locations: ${name}`,
       moved: { transferId, fromLocationId, toLocationId, quantity },
     });
+    return 'moved';
   }
 
   async consolidate(caller: StockCaller, { toLocationId: toId }: ConsolidateStockBody): Promise<number> {

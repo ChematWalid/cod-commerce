@@ -1,4 +1,4 @@
-import { CarrierUnavailableError } from '@cod/shared';
+import { CarrierUnavailableError, type DispatchReason } from '@cod/shared';
 import { type Counter, type Histogram, type Meter, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import {
@@ -20,6 +20,7 @@ const LOG_CONTEXT = 'Carriers';
 const line = (event: string, fields: object): string => JSON.stringify({ event: `carriers.${event}`, ...fields });
 
 interface Instruments {
+  readonly locationShort: Counter;
   readonly attempts: Counter;
   readonly preflightFailures: Counter;
   readonly accountsChanged: Counter;
@@ -39,9 +40,14 @@ function instrumentsOn(meter: Meter): Instruments {
     accountsChanged: counter(M.accountsChanged, 'Carrier accounts changed, by action and system'),
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
     takeovers: counter(M.takeovers, 'Unconfirmed parcels found at a carrier, by carrier system and result'),
+    locationShort: counter(M.locationShort, 'Dispatches refused because the location lacked the units'),
     dispatchDuration: seconds(M.dispatchDuration, 'Dispatch asked to parcel settled', DISPATCH_DURATION_BUCKETS_S),
     callDuration: seconds(M.callDuration, 'One carrier call, by system and result', CALL_DURATION_BUCKETS_S),
   };
+}
+
+function countShortLocation({ locationShort }: Instruments, reason: DispatchReason): void {
+  if (reason === 'locationShort') locationShort.add(1);
 }
 
 /** Runs `work` in an active span named `name`, marked failed when it throws. */
@@ -74,6 +80,7 @@ export class OtelCarrierSignals
   preflightRefused(refusal: Parameters<DispatchSignals['preflightRefused']>[0]): void {
     this.record((on) => {
       on.preflightFailures.add(1, { reason: refusal.reason });
+      countShortLocation(on, refusal.reason);
     });
     Logger.verbose(line('dispatch.refused', refusal), LOG_CONTEXT);
   }
@@ -90,6 +97,9 @@ export class OtelCarrierSignals
 
   failed(parcel: Parameters<DispatchSignals['failed']>[0]): void {
     this.settled(parcel, 'failed', parcel.reason);
+    this.record((on) => {
+      countShortLocation(on, parcel.reason);
+    });
     Logger.warn(line('dispatch.failed', parcel), LOG_CONTEXT);
   }
 

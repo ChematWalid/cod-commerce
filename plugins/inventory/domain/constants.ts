@@ -13,6 +13,11 @@ export const CONSOLIDATED_MOVES_AT_ONCE_MAX = 50;
 export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
+  stockTransfers: 'stock_transfers_total',
+} as const;
+export const INVENTORY_SPANS = {
+  transfer: 'inventory.transfer',
+  consolidate: 'inventory.consolidate',
 } as const;
 
 export const STOCK_EVENT_TOPICS = [

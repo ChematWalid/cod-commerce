@@ -51,6 +51,7 @@ const DASHBOARD_FILES = [
   'auth.json',
   'catalog.json',
   'finance.json',
+  'inventory.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -59,7 +60,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state inventory_locations_short'.split(
     ' ',
   ),
 );
@@ -99,7 +100,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(14);
+    expect(gauges.length).toBe(15);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }

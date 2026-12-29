@@ -9,6 +9,7 @@ import {
 import { Body, Controller, Headers, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { TransferStockService } from '../../application/locations/transfer-stock.service';
+import { LocationTelemetry } from '../../domain/ports/location-telemetry.port';
 import { InventoryRestErrorFilter } from '../error-mapping';
 import { parsed } from '../parsed-body';
 import { INVENTORY_KEYS as K } from '../permissions';
@@ -22,6 +23,7 @@ export class TransfersController {
   constructor(
     private readonly desk: StockDesk,
     private readonly transfers: TransferStockService,
+    private readonly signals: LocationTelemetry,
   ) {}
 
   @Post(R.transfer)
@@ -35,7 +37,13 @@ export class TransfersController {
     this.desk.assertHolds(ctx, K.viewLocations);
     const transfer = parsed(transferStockBodySchema, body);
     const request = stockRequestOf(key, 'transfer', transfer);
-    await this.desk.run(ctx, (caller) => this.transfers.transfer(caller, transfer, request));
+    await this.signals.transfer(transfer, () =>
+      this.desk.run(ctx, async (caller) => ({
+        businessId: caller.scope.businessId,
+        storeId: caller.storeId,
+        outcome: await this.transfers.transfer(caller, transfer, request),
+      })),
+    );
   }
 
   @Post(R.consolidate)
@@ -44,6 +52,13 @@ export class TransfersController {
   async consolidate(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<ConsolidateStockView> {
     this.desk.assertHolds(ctx, K.viewLocations);
     const target = parsed(consolidateStockBodySchema, body);
-    return { left: await this.desk.run(ctx, (caller) => this.transfers.consolidate(caller, target)) };
+    const { left } = await this.signals.consolidate(target, () =>
+      this.desk.run(ctx, async (caller) => ({
+        businessId: caller.scope.businessId,
+        storeId: caller.storeId,
+        left: await this.transfers.consolidate(caller, target),
+      })),
+    );
+    return { left };
   }
 }

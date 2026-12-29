@@ -1,16 +1,20 @@
 import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
+import { LOCATIONS_SHORT_SOURCE } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { LocationAdminService } from '../../application/locations/location-admin.service';
 import { LocationBook } from '../../application/locations/location-book.service';
 import { TransferStockService } from '../../application/locations/transfer-stock.service';
 import { MovementRecorder } from '../../application/movement-recorder.service';
+import { LocationTelemetry } from '../../domain/ports/location-telemetry.port';
 import type { LocationPorts } from '../../domain/ports/locations.port';
 import { CatalogStockProducts } from '../catalog-stock-products';
 import { InventoryItemRepository } from '../inventory-item.repository';
 import { StockActivityAdapter } from '../stock-activity.adapter';
 import { StockRequestKeyRepository } from '../stock-request-key.repository';
 import { VendureShelf } from '../vendure-shelf';
+import { LocationSignals } from './location.signals';
 import { PlacedMovesRepository } from './placed-moves.repository';
+import { ShortPlacesQuery } from './short-places.query';
 import { StoreLocationsRepository } from './store-locations.repository';
 import { UnitsAwayQuery } from './units-away.query';
 import { UnitsElsewhereRepository } from './units-elsewhere.repository';
@@ -34,6 +38,10 @@ export const LOCATION_PROVIDERS: Provider[] = [
   StoreLocationsRepository,
   UnitsElsewhereRepository,
   UnitsAwayQuery,
+  LocationSignals,
+  { provide: LocationTelemetry, useExisting: LocationSignals },
+  ShortPlacesQuery,
+  { provide: LOCATIONS_SHORT_SOURCE, useExisting: ShortPlacesQuery },
   {
     provide: LOCATION_PORTS,
     // eslint-disable-next-line max-params -- wiring: one argument per dependency the use cases hold
@@ -44,7 +52,8 @@ export const LOCATION_PROVIDERS: Provider[] = [
       placed: PlacedMovesRepository,
       requests: StockRequestKeyRepository,
       activity: StockActivityAdapter,
-    ): LocationPorts => ({ locations, elsewhere, levels, placed, requests, activity }),
+      signals: LocationSignals,
+    ): LocationPorts => ({ locations, elsewhere, levels, placed, requests, activity: signals.telling(activity) }),
     inject: [
       StoreLocationsRepository,
       UnitsElsewhereRepository,
@@ -52,6 +61,7 @@ export const LOCATION_PROVIDERS: Provider[] = [
       PlacedMovesRepository,
       StockRequestKeyRepository,
       StockActivityAdapter,
+      LocationSignals,
     ],
   },
   {

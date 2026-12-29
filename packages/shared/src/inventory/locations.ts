@@ -63,3 +63,10 @@ export interface LocationView {
   readonly holdsRest: boolean;
   readonly isOpen: boolean;
 }
+
+/** Inventory provides the count under this token and the metrics plugin reads it, so neither imports the other. */
+export const LOCATIONS_SHORT_SOURCE = 'LocationsShortSource';
+
+export interface LocationsShortSource {
+  countShort(): Promise<number>;
+}

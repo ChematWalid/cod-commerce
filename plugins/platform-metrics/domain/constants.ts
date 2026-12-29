@@ -20,6 +20,7 @@ export const METRIC_NAMES = {
   parcelActionOldestAge: 'parcel_action_oldest_open_seconds',
   inboundWebhookBacklog: 'inbound_webhook_backlog',
   webhooksKillSwitch: 'webhooks_kill_switch_state',
+  inventoryLocationsShort: 'inventory_locations_short',
 } as const;
 
 /** One of the {@link METRIC_NAMES}. */

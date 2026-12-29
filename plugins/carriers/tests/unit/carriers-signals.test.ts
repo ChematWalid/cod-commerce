@@ -200,3 +200,18 @@ describe('carriers signals of a takeover (issue 662)', () => {
     ]);
   });
 });
+
+describe('carriers signals of a location that lacks units', () => {
+  it('counts the refusal before a parcel and the one after it, and no other reason', () => {
+    const { signals, recorded } = recordingSignals();
+
+    signals.preflightRefused({ businessId: '9', reason: 'locationShort' });
+    signals.failed({ ...PARCEL, reason: 'locationShort' });
+    signals.failed({ ...PARCEL, reason: 'stockShort' });
+
+    expect(of(recorded, M.locationShort)).toEqual([
+      [{}, 1],
+      [{}, 1],
+    ]);
+  });
+});
