@@ -21,5 +21,6 @@ export const FINANCE_ROUTES = {
   compensations: '/finance/compensations',
   compensationEntries: '/finance/compensations/:id/entries',
   moneyMap: '/finance/money-map',
+  outlook: '/finance/outlook',
   settings: '/finance/settings',
 } as const;

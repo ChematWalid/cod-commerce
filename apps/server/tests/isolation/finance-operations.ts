@@ -145,6 +145,7 @@ export const FINANCE_SWEEP: readonly Route[] = [
   ...REFUND_SWEEP,
   ...COMPENSATION_SWEEP,
   reading(R.moneyMap),
+  reading(R.outlook, `${R.outlook}?days=30`),
   reading(R.settings),
   {
     method: 'PUT',

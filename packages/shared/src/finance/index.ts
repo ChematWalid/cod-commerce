@@ -8,6 +8,7 @@ export * from './error-codes';
 export * from './ledger';
 export * from './limits';
 export * from './money-map';
+export * from './outlook';
 export * from './routes';
 export * from './settings';
 export * from './wallets';
