@@ -22,7 +22,7 @@ const LOSSES_WITHOUT_A_PLACE_WERE_AT_THE_REST_SQL = `
   SELECT goods."businessId", goods."storeId", goods."id", goods."codOrderId", goods."variantId", location."id",
     goods."journalledLostFromShelf",
     COALESCE((
-      SELECT min(move."shelfCounts") FROM "goods_move" move
+      SELECT max(move."shelfCounts") FROM "goods_move" move
       WHERE move."businessId" = goods."businessId" AND move."storeId" = goods."storeId"
         AND move."codOrderId" = goods."codOrderId" AND move."variantId" = goods."variantId"
         AND move."units" < 0 AND move."isCounted"

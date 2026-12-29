@@ -29,14 +29,29 @@ const movedOnShelf = ({ shelfMoved, shelfPlaces }: ReturnMoves): readonly UnitsF
   return shelfMoved === 0 ? [] : [{ locationId: null, units: shelfMoved }];
 };
 
+const withoutCarried = (places: readonly UnitsFor[]): readonly UnitsFor[] => {
+  const net = unitsIn(places);
+  let left = Math.abs(net);
+  return places
+    .filter(({ units }) => Math.sign(units) === Math.sign(net))
+    .map(({ locationId, units }) => {
+      const part = Math.min(left, Math.abs(units));
+      left -= part;
+      return { locationId, units: part * Math.sign(net) };
+    })
+    .filter(({ units }) => units !== 0);
+};
+
 function shelfReversalOf(moved: ReturnMoves, mendedTaken: readonly UnitsAtPlace[], lastCounts: LastShelfCounts) {
   const onShelf = movedOnShelf(moved);
-  const notCounted = onShelf.filter(({ locationId }) => !isCountedAfter(lastCounts, locationId, moved.shelfCounts));
+  const isCounted = ({ locationId }: UnitsFor): boolean => isCountedAfter(lastCounts, locationId, moved.shelfCounts);
+  const isAnyCounted = onShelf.some(isCounted);
+  const notCounted = (isAnyCounted ? withoutCarried(onShelf) : onShelf).filter((places) => !isCounted(places));
   const net = rowsOf(netPerPlace<string | null>([...notCounted, ...mendedTaken]));
   return {
     backOnShelf: negated(net.filter(({ units }) => units < 0)),
     offShelf: net.filter(({ units }) => units > 0),
-    isAnyCounted: notCounted.length < onShelf.length,
+    isAnyCounted,
   };
 }
 

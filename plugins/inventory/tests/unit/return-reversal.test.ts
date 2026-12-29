@@ -12,6 +12,12 @@ const now = (damagedQty: number, { shelf = 4, damaged = 7, mended = 0 } = {}) =>
   counts: wholeCounts(shelf, damaged),
 });
 
+const places = (depot: number, shop: number) => [
+  { locationId: 'depot', units: depot },
+  { locationId: 'shop', units: shop },
+];
+const countedAt = (locationId: string) => ({ ...now(0), counts: countsAt({ [locationId]: 5 }) });
+
 describe('undoing what a return moved', () => {
   it('takes good units off the shelf, broken ones off damaged, and notes the missing ones', () => {
     expect(told(movementsOfReversal(moved(2, 1, 1), now(5)))).toEqual([
@@ -143,4 +149,27 @@ describe('undoing what a return moved', () => {
       expect(stockAfter.mendedAt).toEqual([{ locationId: '9', units: 1 }]);
     });
   });
+
+  it.each(['depot', 'shop'])('keeps units moved between locations where they are once %s was counted', (counted) => {
+    const carried = { ...moved(0, 0), shelfPlaces: places(-2, 2) };
+
+    const reversal = movementsOfReversal(carried, countedAt(counted));
+
+    expect([reversal.backOnShelf, reversal.offShelf]).toEqual([[], []]);
+    expect(told(reversal)).toEqual([['return_reversed', 'shelf', 'none', 0]]);
+  });
+
+  it.each([
+    ['depot', places(-2, 3), { backOnShelf: [], offShelf: [{ locationId: 'shop', units: 1 }] }],
+    ['shop', places(-2, 1), { backOnShelf: [{ locationId: 'depot', units: 1 }], offShelf: [] }],
+  ])(
+    'still undoes what the return added or took when the %s side of a move was counted',
+    (counted, parts, expected) => {
+      const carried = { ...moved(0, 0), shelfPlaces: parts };
+
+      const { backOnShelf, offShelf } = movementsOfReversal(carried, countedAt(counted));
+
+      expect({ backOnShelf, offShelf }).toEqual(expected);
+    },
+  );
 });
