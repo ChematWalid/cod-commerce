@@ -26,6 +26,16 @@ describe('the carrier collections migration', () => {
     expect(statements).toEqual(expect.arrayContaining([...indexes]));
   });
 
+  it('is not taken back once a payout was recorded, before it drops anything', async () => {
+    const migration = new CarrierCollections1799500000002();
+    const [first] = await statementsOf({
+      up: (runner) => migration.down(runner),
+      down: (runner) => migration.up(runner),
+    });
+
+    expect(first).toMatch(/IF EXISTS \(SELECT 1 FROM "carrier_collection"\) THEN\s+RAISE EXCEPTION/);
+  });
+
   it('ties the charges of a carrier to the payout and the order they are about, in the same business', () => {
     const tied = statements.filter((sql) => sql.startsWith('ALTER TABLE "carrier_charge_entry"'));
 

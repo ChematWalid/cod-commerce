@@ -18,9 +18,18 @@ export class CarrierCollections1799500000002 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "carrier_collection_order" ADD CONSTRAINT "FK_6255f93d9455bc284ea3c6608f9" FOREIGN KEY ("businessId", "collectionId") REFERENCES "carrier_collection"("businessId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" ADD CONSTRAINT "FK_375a6c8eb8d202530add2365c5c" FOREIGN KEY ("businessId", "collectionId") REFERENCES "carrier_collection"("businessId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" ADD CONSTRAINT "FK_fc434dca4a3ac31f471751f9b3a" FOREIGN KEY ("businessId", "coverageId") REFERENCES "carrier_collection_order"("businessId","id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    await queryRunner.query(
+      `CREATE INDEX "carrier_charge_entry_collection" ON "carrier_charge_entry" ("businessId", "collectionId") WHERE "collectionId" IS NOT NULL`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM "carrier_collection") THEN
+        RAISE EXCEPTION 'Cannot revert CarrierCollections1799500000002: orders would stay paid without the payouts that cover them';
+      END IF;
+    END $$`);
+    await queryRunner.query(`DROP INDEX "carrier_charge_entry_collection"`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" DROP CONSTRAINT "FK_fc434dca4a3ac31f471751f9b3a"`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" DROP CONSTRAINT "FK_375a6c8eb8d202530add2365c5c"`);
     await queryRunner.query(`DROP TABLE "carrier_collection_order"`);

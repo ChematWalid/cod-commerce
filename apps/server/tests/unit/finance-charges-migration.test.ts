@@ -1,6 +1,7 @@
 import { CARRIER_CHARGE_GUARDS_SQL } from '@cod/plugin-finance';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CarrierCharges1799300000000 } from '../../src/migrations/1799300000000-carrier-charges';
+import { CarrierCollections1799500000002 } from '../../src/migrations/1799500000002-carrier-collections';
 import { checksOf, indexesOf, statementsOf } from './finance-migration-parity';
 
 const TABLES = ['carrier_charge_entry', 'finance_settings'];
@@ -26,10 +27,11 @@ describe('the carrier charges migration', () => {
     }
   });
 
-  it('makes every named index of the entities, with its condition', () => {
+  it('makes, with the one the payouts add, every named index of the entities, with its condition', async () => {
     const indexes = indexesOf(TABLES);
+    const added = await statementsOf(new CarrierCollections1799500000002());
 
-    expect(indexes).toHaveLength(5);
-    expect(statements).toEqual(expect.arrayContaining([...indexes]));
+    expect(indexes).toHaveLength(6);
+    expect([...statements, ...added]).toEqual(expect.arrayContaining([...indexes]));
   });
 });

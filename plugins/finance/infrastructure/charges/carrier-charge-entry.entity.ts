@@ -21,6 +21,7 @@ import { CarrierCollectionEntity } from '../collections/carrier-collection.entit
   unique: true,
   where: `"kind" = 'payout-owed-back'`,
 })
+@Index('carrier_charge_entry_collection', ['businessId', 'collectionId'], { where: '"collectionId" IS NOT NULL' })
 @Index('carrier_charge_entry_open', { synchronize: false })
 export class CarrierChargeEntryEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
