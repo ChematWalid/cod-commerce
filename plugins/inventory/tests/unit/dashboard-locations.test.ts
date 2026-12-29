@@ -26,6 +26,7 @@ const location = (id: string, change: Partial<LocationView> = {}): LocationView 
 });
 const MAIN = location('1', { isDefault: true, holdsRest: true });
 const SHOP = location('2');
+const EVERY = { canManage: true, canMove: true };
 
 describe('the location a member is asked for', () => {
   it('is none while the store has one open location', () => {
@@ -44,11 +45,18 @@ describe('what can be done with a location', () => {
     ['one that does not ship', location('2', { shipsFromHere: false }), ['edit', 'consolidate', 'close']],
     ['a closed one', location('2', { isOpen: false }), ['edit', 'reopen']],
   ])('%s', (_case, one, actions) => {
-    expect(actionsOf(one, [MAIN, one])).toEqual(actions);
+    expect(actionsOf(one, [MAIN, one], EVERY)).toEqual(actions);
   });
 
   it('brings nothing together in a store with one open location', () => {
-    expect(actionsOf(MAIN, [MAIN])).toEqual(['edit']);
+    expect(actionsOf(MAIN, [MAIN], EVERY)).toEqual(['edit']);
+  });
+
+  it('is only what the member may do', () => {
+    const views = { canManage: false, canMove: false };
+    const moves = { canManage: false, canMove: true };
+
+    expect([actionsOf(SHOP, [MAIN, SHOP], views), actionsOf(SHOP, [MAIN, SHOP], moves)]).toEqual([[], ['consolidate']]);
   });
 });
 

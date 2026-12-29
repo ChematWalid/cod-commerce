@@ -18,7 +18,12 @@ export function choicesAmong(locations: readonly LocationView[]): readonly Locat
 
 export type LocationAction = 'edit' | 'default' | 'consolidate' | 'close' | 'reopen';
 
-export function actionsOf(location: LocationView, locations: readonly LocationView[]): readonly LocationAction[] {
+export interface LocationRights {
+  readonly canManage: boolean;
+  readonly canMove: boolean;
+}
+
+function offeredFor(location: LocationView, locations: readonly LocationView[]): readonly LocationAction[] {
   const { isOpen, isDefault, holdsRest, shipsFromHere } = location;
   if (!isOpen) return ['edit', 'reopen'];
   const offered: (LocationAction | false)[] = [
@@ -29,6 +34,16 @@ export function actionsOf(location: LocationView, locations: readonly LocationVi
   ];
   return offered.filter((action) => action !== false);
 }
+
+export const actionsOf = (
+  location: LocationView,
+  locations: readonly LocationView[],
+  { canManage, canMove }: LocationRights,
+): readonly LocationAction[] =>
+  offeredFor(location, locations).filter((action) => (action === 'consolidate' ? canMove : canManage));
+
+export const openFirst = (locations: readonly LocationView[]): readonly LocationView[] =>
+  [...locations].sort((one, other) => Number(other.isOpen) - Number(one.isOpen));
 
 export interface LocationForm {
   readonly name: string;
@@ -82,7 +97,7 @@ export function locationChangeOf(location: LocationView, form: LocationForm): Lo
   const body = locationBodyOf(form);
   if (body === null) return null;
   const changed = Object.entries(body).filter(([field, value]) => location[field as keyof LocationDetails] !== value);
-  return changed.length === 0 ? null : (Object.fromEntries(changed) as LocationChange);
+  return changed.length === 0 ? null : Object.fromEntries(changed);
 }
 
 export async function runConsolidate(

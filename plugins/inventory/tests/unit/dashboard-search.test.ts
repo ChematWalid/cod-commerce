@@ -71,7 +71,7 @@ describe('the address of the movements page', () => {
   });
 
   it('asks for one location, and clearing forgets it', () => {
-    const shown = { locationId: '7' } as const;
+    const shown: movements.MovementsSearch = { locationId: '7' };
 
     expect(movements.movementsParamsOf(shown, '3')).toEqual({ locationId: '7', storeIds: '3' });
     expect(movements.isNarrowed(shown)).toBe(true);
