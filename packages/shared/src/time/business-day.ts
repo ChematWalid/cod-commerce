@@ -21,7 +21,7 @@ function offsetAt(at: number, timeZone: string): number {
 }
 
 /** The instant `day` (`YYYY-MM-DD`) starts in `timeZone`; the second offset read keeps a daylight saving day right. */
-function dayStartIn(day: string, timeZone: string): Date {
+export function dayStartIn(day: string, timeZone: string): Date {
   const midnight = Date.parse(`${day}T00:00:00Z`);
   const guess = midnight - offsetAt(midnight, timeZone);
   return new Date(midnight - offsetAt(guess, timeZone));

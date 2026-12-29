@@ -1,11 +1,11 @@
 import { ACTIVITY_LOG_SCHEMA } from '@cod/plugin-rbac';
-import { TRACKING_ROUTES as R } from '@cod/shared';
+import { TRACKING_ROUTES as R, toBusinessId, vendurePermissionName } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
-import { copiesOf, fileRowsOf, keyOf } from '../../../order-ops/tests/integration/order-export-kit';
+import { copiesOf, fileRowsOf, holdsInWorker, keyOf } from '../../../order-ops/tests/integration/order-export-kit';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 
 const suite = dispatchSuite(989, {
@@ -39,6 +39,15 @@ describe('the deliveries export (P5.S2)', { timeout: 300_000 }, () => {
   };
   const ask = (body: object) => kit.api().rest('POST', R.export, body);
   const view = (answer: { body: unknown }) => answer.body as Record<string, unknown>;
+  const settled = async (started: { body: unknown }) => {
+    const deadline = Date.now() + POLL_DEADLINE_MS;
+    let answer = started;
+    while (view(answer)['status'] !== 'done' && view(answer)['status'] !== 'failed' && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      answer = await kit.api().rest('GET', `/orders/exports/${String(view(started)['id'])}`);
+    }
+    return answer;
+  };
   const rowsOf = (answer: { body: unknown }, format: string) =>
     fileRowsOf(suite.app, String(view(answer)['downloadUrl']), format);
 
@@ -91,12 +100,7 @@ describe('the deliveries export (P5.S2)', { timeout: 300_000 }, () => {
 
     // Act
     const queued = await ask({ storeId, scope: 'all', template: 'follow-up', format: 'csv', query: { late: '1' } });
-    const deadline = Date.now() + POLL_DEADLINE_MS;
-    let done = queued;
-    while (view(done)['status'] !== 'done' && view(done)['status'] !== 'failed' && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      done = await kit.api().rest('GET', `/orders/exports/${String(view(queued)['id'])}`);
-    }
+    const done = await settled(queued);
 
     // Assert
     expect(view(queued)['status'], queued.text).toBe('queued');
@@ -129,5 +133,77 @@ describe('the deliveries export (P5.S2)', { timeout: 300_000 }, () => {
     expect(made.status, made.text).toBe(200);
     expect([byOrders.status, forbidden.status, hidden.status, allowed.status]).toEqual([400, 403, 404, 200]);
     expect(byB.map(({ status }) => status)).toEqual([403, 404]);
+  });
+
+  describe('the payout column (D6342)', () => {
+    const CASH = 'finance.carrier-cash.view';
+    const HEADER = 'Payment';
+    const reconciliation = (storeId: string, more: object = {}) => ({
+      ...{ storeId, scope: 'all', template: 'cash-reconciliation', format: 'csv' },
+      ...more,
+    });
+    const linkOf = async (answer: { body: unknown }) =>
+      (await kit.api().rest('GET', `/orders/exports/${String(view(answer)['id'])}`)).status;
+
+    it.each([
+      ['without the key', [...EVERYTHING], undefined],
+      ['with the key on one of two stores', [...EVERYTHING, CASH], 1],
+    ] as const)('is not written, nor filtered by, %s', async (_who, grants, stores) => {
+      const { id, storeId } = await dispatched();
+      const { a } = suite.fixtures;
+      await kit.api().asMember(a, grants, stores === undefined ? undefined : a.stores.slice(0, stores));
+
+      const written = await ask(reconciliation(storeId, { scope: 'page', query: { ids: [id] } }));
+      const filtered = await ask(reconciliation(storeId, { template: 'follow-up', query: { payout: 'paid' } }));
+
+      expect(written.status, written.text).toBe(200);
+      expect((await rowsOf(written, 'csv'))[0]).not.toContain(HEADER);
+      expect(filtered.status).toBe(403);
+    });
+
+    it('is not written in the background either', async () => {
+      const { id, storeId } = await dispatched();
+      await copiesOf(kit.api() as unknown as Parameters<typeof copiesOf>[0], id, 8_000_000, COPIES);
+      await kit.api().asMember(suite.fixtures.a, EVERYTHING);
+
+      const queued = await ask(reconciliation(storeId));
+      const done = await settled(queued);
+
+      expect([view(queued)['status'], view(done)['status']]).toEqual(['queued', 'done']);
+      expect((await rowsOf(done, 'csv'))[0]).not.toContain(HEADER);
+    });
+
+    it('is downloaded by its requester alone, and by them only while they hold the key', async () => {
+      const { a } = suite.fixtures;
+      const { id, storeId } = await dispatched();
+      const requester = await kit.api().member(a, [...EVERYTHING, CASH]);
+      await kit.api().team.signIn(requester, a.stores[0]);
+      const written = await ask(reconciliation(storeId, { scope: 'page', query: { ids: [id] } }));
+      const [store] = await kit
+        .api()
+        .sql<{ channelId: string }>('SELECT "channelId"::text AS "channelId" FROM store WHERE id = $1', [storeId]);
+      const actor = { administratorId: requester.administratorId, businessId: toBusinessId(a.businessId) };
+      const workerAllows = async () => {
+        const ctx = (await kit.api().scopeOf(a)).ctx;
+        return holdsInWorker(suite.app, ctx, actor, store?.channelId ?? '', CASH);
+      };
+      const own = [await linkOf(written), await workerAllows()];
+
+      await kit.api().asMember(a, [...EVERYTHING, CASH]);
+      const others = await linkOf(written);
+      await kit.api().sql(
+        `UPDATE role SET permissions = replace(permissions, $1, 'Authenticated') WHERE id IN (
+           SELECT held."roleId" FROM user_roles_role held JOIN administrator a ON a."userId" = held."userId"
+            WHERE a.id = $2)`,
+        [vendurePermissionName(CASH), requester.administratorId],
+      );
+      await kit.api().team.signIn(requester, a.stores[0]);
+      const lost = [await linkOf(written), await workerAllows()];
+
+      expect((await rowsOf(written, 'csv'))[0]).toContain(HEADER);
+      expect(own).toEqual([200, true]);
+      expect(others).toBe(404);
+      expect(lost).toEqual([404, false]);
+    });
   });
 });

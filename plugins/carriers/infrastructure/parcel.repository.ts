@@ -152,6 +152,18 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       .getCount();
   }
 
+  async disputedOrders(scope: TenantScope, carrierAccountId?: string): Promise<readonly string[]> {
+    const disputed = tenantQuery(scope, this.parcels, 'parcel')
+      .select('parcel.codOrderId', 'codOrderId')
+      .andWhere(
+        `parcel.state = 'dispatched' AND parcel.trackingStatus = 'delivered' AND parcel.disputedAt IS NOT NULL`,
+      );
+    if (carrierAccountId !== undefined) {
+      disputed.andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId });
+    }
+    return (await disputed.getRawMany<{ codOrderId: string }>()).map(({ codOrderId }) => codOrderId);
+  }
+
   /**
    * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
    * other poll until `until`; never one that ended before `endedSince`. Rows another flow holds are left for the next poll, so this waits for nobody. In the

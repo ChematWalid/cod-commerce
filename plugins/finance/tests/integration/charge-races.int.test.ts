@@ -39,7 +39,7 @@ async function owing(amount: number) {
   const state = async () => {
     const scope = await scopeOf(business);
     const balance = (await ledger().balances(scope, [walletId])).get(walletId)?.balance ?? 0n;
-    return [await charges().open(scope, carrierAccountId), balance];
+    return [(await charges().open(scope, carrierAccountId)).amount, balance];
   };
   return { carrierAccountId, walletId, pay, correct, undo, state };
 }

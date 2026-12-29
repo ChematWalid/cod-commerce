@@ -1,6 +1,6 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class ParcelNeverSent1799500000000 implements MigrationInterface {
+export class ParcelNeverSent1799550000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "parcel" ADD "neverSentAt" TIMESTAMP WITH TIME ZONE`);
     await queryRunner.query(`ALTER TABLE "parcel" ADD "neverSentBy" text`);

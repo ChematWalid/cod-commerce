@@ -6,6 +6,7 @@ import { FinanceSettingsService } from '../../application/finance-settings.servi
 import type { ReturnedParcel } from '../../domain/charges/charge';
 import type { PagePosition } from '../../domain/page';
 import { CarrierChargeEntryEntity } from '../../infrastructure/charges/carrier-charge-entry.entity';
+import { aCoverage } from './coverage-seed';
 import { A, B, financeKit, heldTransaction, untilWaiting } from './finance-kit';
 
 const kit = financeKit(945);
@@ -123,11 +124,17 @@ describe('the table of the charges', () => {
   it.each([
     ['undo of one payment', { kind: 'undo', aboutEntryId: '31' }],
     ['reversal of one fee', { kind: 'fee-reversed', aboutEntryId: '32' }],
-    ['payout owed back for one order', { kind: 'payout-owed-back', coverageId: '33' }],
   ])('refuses a second %s', async (_case, values) => {
     await insert(values);
 
     await expect(insert(values)).rejects.toMatchObject({ driverError: { code: '23505' } });
+  });
+
+  it('refuses a second payout owed back for one order', async () => {
+    const owedBack = { kind: 'payout-owed-back', coverageId: await aCoverage(kit, A, '8') };
+    await insert(owedBack);
+
+    await expect(insert(owedBack)).rejects.toMatchObject({ driverError: { code: '23505' } });
   });
 
   it.each([

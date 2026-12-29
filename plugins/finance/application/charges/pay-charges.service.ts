@@ -24,7 +24,7 @@ export class PayChargesService {
     return once(keys, scope, request, async () => {
       await requireCarrier(carriers, scope, carrierAccountId);
       await lock.hold(scope, carrierAccountId);
-      if (BigInt(amount) > (await charges.open(scope, carrierAccountId))) throw new ChargeAboveOpenError();
+      if (BigInt(amount) > (await charges.open(scope, carrierAccountId)).amount) throw new ChargeAboveOpenError();
       const paid = { carrierAccountId, amount: -amount, occurredAt: new Date(), actorId, note };
       const id = await charges.append(scope, { ...paid, kind: 'paid-in-cash' });
       await ledger.postToOpenWallet(scope, {

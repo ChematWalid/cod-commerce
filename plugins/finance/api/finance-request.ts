@@ -5,6 +5,7 @@ import type { OperationRequest } from '../application/once';
 import {
   CarrierNotFoundError,
   ChargeNotFoundError,
+  CollectionNotFoundError,
   FinanceInputInvalidError,
   WalletNotFoundError,
 } from '../domain/errors';
@@ -45,4 +46,5 @@ const pathIdOf =
 
 export const walletIdOf = pathIdOf(WalletNotFoundError);
 export const carrierIdOf = pathIdOf(CarrierNotFoundError);
+export const collectionIdOf = pathIdOf(CollectionNotFoundError);
 export const chargeIdOf = pathIdOf(ChargeNotFoundError);

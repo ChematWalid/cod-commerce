@@ -14,6 +14,6 @@ export class ChargeListService {
     const { carriers, charges } = this.ports;
     await requireCarrier(carriers, scope, carrierAccountId);
     const found = await charges.newestFirst(scope, carrierAccountId, { after, limit: limit + 1 });
-    return { ...pageOf(found, limit), open: String(await charges.open(scope, carrierAccountId)) };
+    return { ...pageOf(found, limit), open: String((await charges.open(scope, carrierAccountId)).amount) };
   }
 }

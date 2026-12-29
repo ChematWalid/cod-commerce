@@ -1,0 +1,6 @@
+{
+  "delivery-fees": { "sign": "minus", "profitLine": "carrier-delivery-fees" },
+  "missing-parcels": { "sign": "minus", "profitLine": null },
+  "before-tracking": { "sign": "plus", "profitLine": null },
+  "other": { "sign": "either", "profitLine": "unpaid-cash" }
+}

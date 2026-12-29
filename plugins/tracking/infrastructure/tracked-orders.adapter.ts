@@ -1,5 +1,4 @@
-import { DoubtSettlement } from '@cod/plugin-carriers';
-import { CodOrderDispatchReader, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, CodOrderLocks, CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
 import { type CodOrderState, compareLockIds, type ParcelEnd, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -12,17 +11,16 @@ import type {
   TrackedParcel,
 } from '../domain/ports/apply-parcel-event.port';
 import type { DeliveredOrders } from '../domain/ports/delivered-orders.port';
-import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
 import { trackingSignals } from './tracking.signals';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
-export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, UndispatchedOrders, DeliveredOrders {
+export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, DeliveredOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
     private readonly reader: CodOrderDispatchReader,
-    private readonly doubts: DoubtSettlement,
+    private readonly rowLocks: CodOrderLocks,
   ) {}
 
   async statusOf(scope: TenantScope, { codOrderId, storeId }: TrackedParcel): Promise<CodOrderState | null> {
@@ -46,6 +44,10 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     );
     const orders = [...originals, ...parcels].sort((left, right) => compareLockIds(left.orderId, right.orderId));
     for (const order of orders) await this.orders.lock(scope, order);
+    await this.rowLocks.byIdAscending(
+      scope,
+      orders.map(({ codOrderId }) => codOrderId),
+    );
   }
 
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void> {
@@ -66,18 +68,6 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     if ((await this.orders.reopenEnded(scope, move)) === 'left') {
       trackingSignals.orderNotReopened({ businessId: scope.businessId, codOrderId });
     }
-  }
-
-  async undispatch(scope: TenantScope, parcel: TrackedParcel, requestedById: string | null): Promise<void> {
-    const { codOrderId, storeId, fulfilmentId } = parcel;
-    if (fulfilmentId !== null) {
-      // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
-      const actorId = requestedById === null ? null : Number(requestedById);
-      const actor = { actorKind: 'staff', actorId } as const;
-      await this.orders.undispatch(scope, { codOrderId, storeId, fulfilmentId, actor });
-    }
-    await this.doubts.keepUnitsOffTheShelf(scope, parcel);
-    await this.rows.clear(scope, codOrderId);
   }
 
   async close(

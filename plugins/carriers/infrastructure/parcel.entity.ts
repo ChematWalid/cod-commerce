@@ -33,6 +33,7 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Index('parcel_next_check', ['businessId', 'carrierAccountId', 'nextCheckAt'], { where: STILL_ASKED })
 // The unconfirmed parcels: an unknown number's lookup of one account, and the timed check across businesses.
 @Index('parcel_unconfirmed', ['businessId', 'carrierAccountId', 'lookupAt'], { where: UNCONFIRMED })
+@Index('parcel_disputed', ['businessId', 'carrierAccountId'], { where: '"disputedAt" IS NOT NULL' })
 export class ParcelEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;

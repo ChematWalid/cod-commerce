@@ -84,6 +84,19 @@ export { CodPayments } from './infrastructure/vendure/cod-payments';
 // Returns' read of an order and its lines, and the link between an order and its exchange (P5.S3).
 export { CodOrderReturnsReader, type ReturnableOrder } from './infrastructure/cod-order-returns.reader';
 export { CodOrderGoodsWriter } from './infrastructure/cod-order-goods.writer';
+export { CodOrderLocks } from './infrastructure/cod-order-locks';
+export {
+  type CarrierHeldCash,
+  CodOrderCashReader,
+  type HeldCashTotals,
+  type HeldOrderPage,
+  type HeldOrdersWindow,
+  type HeldOrderWithoutEnd,
+  type HeldTotalsWindow,
+  type RoadCash,
+} from './infrastructure/cod-order-cash.reader';
+export { CodOrderPayoutWriter } from './infrastructure/cod-order-payout.writer';
+export type { HeldOrder } from './domain/held-cash';
 export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 export { type CodOrderCopy, type CodOrderCopyLine, CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-order';
