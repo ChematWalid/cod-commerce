@@ -112,6 +112,15 @@ describe("the carrier's word against a recorded end", () => {
     expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: AT, rawStatus: 'Retourné' });
   });
 
+  it('only warns when staff recorded what the buyer kept of the parcel (D6613)', async () => {
+    const { service, wrote, parcelNow } = world({ ...byStaff, isPartlyAccepted: true });
+
+    expect(await service.apply(SCOPE, RETURNED)).toBe('after-terminal');
+
+    expect(wrote.correct).not.toHaveBeenCalled();
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: AT });
+  });
+
   it.each([
     ['another end', RETURNED],
     ['that it moves', { ...HEARD, status: 'in-transit', rawStatus: 'En route' } as const],

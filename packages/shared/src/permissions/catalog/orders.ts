@@ -22,6 +22,19 @@ export const ORDERS_PERMISSIONS = [
     'تحديد ما إذا أُرسل طرد لم تُجب عنه شركة التوصيل',
   ),
   sensitive('orders.parcels.correct-end', 'Correct how a parcel ended', 'تصحيح نهاية طرد'),
+  sensitive('orders.acceptance.record', 'Record what a buyer kept of a parcel', 'تسجيل ما احتفظ به المشتري من الطرد', {
+    en: 'Which products the buyer took, and the cash the courier collected.',
+    ar: 'المنتجات التي أخذها المشتري، والمبلغ الذي حصّله الموصّل.',
+  }),
+  sensitive(
+    'orders.acceptance.correct',
+    'Correct what a buyer kept of a parcel',
+    'تصحيح ما احتفظ به المشتري من الطرد',
+    {
+      en: 'Change or take back a record made earlier. It changes the cash you expect from the delivery company.',
+      ar: 'تعديل تسجيل سابق أو التراجع عنه. يغيّر ذلك المبلغ المنتظر من شركة التوصيل.',
+    },
+  ),
   sensitive('orders.returns.create', 'Open a return', 'فتح طلب إرجاع'),
   full('orders.returns.process', 'Process returns', 'معالجة المرتجعات'),
   sensitive('orders.returns.reverse', 'Undo a processed return', 'التراجع عن مرتجع تمت معالجته'),

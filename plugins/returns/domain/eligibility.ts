@@ -15,7 +15,7 @@ export interface EarlierExchange {
 export interface ExchangeStanding {
   readonly order: Pick<ReturnedOrder, 'status' | 'deliveredAt' | 'returnedAt' | 'lostAt' | 'items'>;
   /** The order's returns, once its planned one is settled. */
-  readonly returns: readonly Pick<ReturnRecord, 'state' | 'items'>[];
+  readonly returns: readonly Pick<ReturnRecord, 'kind' | 'state' | 'items'>[];
   /** Null when no parcel of the order was delivered. */
   readonly delivered: { readonly canExchange: boolean } | null;
   readonly earlier: readonly EarlierExchange[];

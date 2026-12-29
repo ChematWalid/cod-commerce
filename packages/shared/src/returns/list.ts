@@ -50,6 +50,11 @@ export interface ReturnRowItem {
   readonly packs: readonly PackedUnitsBack[];
 }
 
+/** Where the units of one variant went; `short` only while a paid one is awaited and another counted as refused (D6622). */
+export interface ReturnResultLine extends ReturnLine {
+  readonly short?: { readonly countedAsRefused: number; readonly paidAwaited: number };
+}
+
 /** One return as the list, the drawer and a scan show it. */
 export interface ReturnRow {
   readonly id: string;
@@ -68,7 +73,7 @@ export interface ReturnRow {
   readonly processedAt: string | null;
   readonly items: readonly ReturnRowItem[];
   /** Where the units went; null until processed. */
-  readonly result: readonly ReturnLine[] | null;
+  readonly result: readonly ReturnResultLine[] | null;
   /** Whether cancelling it would be accepted now, from a member who holds `orders.returns.create`. */
   readonly cancellable: boolean;
 }

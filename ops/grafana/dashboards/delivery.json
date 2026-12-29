@@ -1823,6 +1823,60 @@
         }
       ],
       "description": "In doubt: the carrier neither confirmed nor denied, and the units stay off the shelf. Above 24 hours ParcelInDoubtLong notifies; ParcelNotAdopted at each new one no order follows: see the runbook."
+    },
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "Partly accepted orders per hour by action and outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 128
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (action, outcome) (increase(returns_acceptances_total[1h]))",
+          "legendFormat": "{{action}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "What staff said buyers kept of a parcel. Many corrections mean the first answer is typed too early; refused requests are logged with their code."
     }
   ]
 }

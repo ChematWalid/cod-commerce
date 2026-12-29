@@ -31,6 +31,7 @@ export const EVENT_KIND_IDS: Readonly<Record<string, string>> = {
   assignment: 'order-ops.event-assignment',
   return: 'order-ops.event-return',
   exchange: 'order-ops.event-exchange',
+  acceptance: 'order-ops.event-acceptance',
 };
 
 /** The rows that say more than their kind: an exchange's warning (`exchangeCode`) or a return's `returnState`. */

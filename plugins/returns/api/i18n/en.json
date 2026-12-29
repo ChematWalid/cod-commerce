@@ -21,6 +21,20 @@
     "returns-exchange-already-exchanged": "This order already has an exchange. Go on with that exchange. If it was delivered, open a return for the units that are left.",
     "returns-exchange-in-progress": "This order has a return or an earlier exchange still in progress. Finish or cancel the return, or wait until the earlier exchange's parcel has ended, then try again.",
     "returns-exchange-parcel-unconfirmed": "The carrier never confirmed the parcel of an earlier exchange of this order, so it may still deliver it. Ask the carrier. If the goods must be swapped now, open a return on this order and make a new order.",
-    "returns-exchange-nothing-left": "No unit of this order is left to exchange. Make a new order instead."
+    "returns-exchange-nothing-left": "No unit of this order is left to exchange. Make a new order instead.",
+    "returns-acceptance-forbidden": "You don't have permission to do this. Ask the business owner.",
+    "returns-acceptance-everything": "The buyer kept everything, so there is nothing to record.",
+    "returns-acceptance-nothing": "The buyer took nothing. Record the parcel as returned first.",
+    "returns-acceptance-units": "Say how many of each product the buyer kept, and no more than were ordered.",
+    "returns-acceptance-cash": "Enter the cash the courier collected, up to the order's total.",
+    "returns-acceptance-reason": "Say why you are changing this.",
+    "returns-acceptance-changed": "Someone changed this order in the meantime. Reload it and try again.",
+    "returns-acceptance-contradicted": "Some refused items were already processed in Returns. Confirm that this undoes it.",
+    "returns-acceptance-not-delivered": "This order was not delivered yet, so nothing can be recorded.",
+    "returns-acceptance-parcel-travelling": "A parcel of this order may still arrive. Wait until the delivery company says how it ended.",
+    "returns-acceptance-in-progress": "This order has a return in progress. Process it or cancel it first.",
+    "returns-acceptance-exchanged": "This order was exchanged, so what the buyer kept can't change any more.",
+    "returns-acceptance-collected": "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again.",
+    "returns-acceptance-not-now": "This can't be recorded on this order now. Ask the business owner."
   }
 }

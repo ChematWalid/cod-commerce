@@ -41,7 +41,7 @@ describe('what a carrier holds', () => {
   it('is below 0 when nothing is held and a fee is open, and counts what a returned parcel brought', async () => {
     const [owed, returned] = [await newCarrier(), await newCarrier()];
     await fee(a(), owed, 200);
-    await order(a(), returned, 4_000, `${RETURNED}, "returnedCash" = 500`);
+    await order(a(), returned, 4_000, `${RETURNED}, "acceptanceId" = 1, "returnedCash" = 500`);
     await fee(a(), returned, 200);
 
     expect((await cashOf(owed))?.balance).toBe('-200');
@@ -52,7 +52,7 @@ describe('what a carrier holds', () => {
     const carrier = await newCarrier();
     const [disputed, partly] = [
       await order(a(), carrier, 2_000),
-      await order(a(), carrier, 5_000, `${DELIVERED}, "acceptedTotal" = 2500`),
+      await order(a(), carrier, 5_000, `${DELIVERED}, "acceptanceId" = 1, "acceptedTotal" = 2500`),
     ];
     for (const id of [disputed, partly]) await disputeOf(await parcelOf(id, carrier));
 

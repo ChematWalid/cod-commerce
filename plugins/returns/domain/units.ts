@@ -42,7 +42,10 @@ export function unitsLeftOf(
 export const areLeft = (items: readonly ChosenUnits[], left: ReadonlyMap<string, number>): boolean =>
   items.every((unit) => unit.quantity <= (left.get(returnedUnitIdOf(unit)) ?? 0));
 
-const expectedOf = ({ itemId, componentId, productId, variantId }: OrderedUnit, quantity: number): ExpectedUnits => ({
+export const expectedOf = (
+  { itemId, componentId, productId, variantId }: OrderedUnit,
+  quantity: number,
+): ExpectedUnits => ({
   itemId,
   componentId,
   productId,
@@ -72,4 +75,10 @@ export function chosenOf(
     throw new ReturnRefusalError(RETURN_ERROR_CODES.UNITS_EXCEEDED);
   }
   return expected;
+}
+
+export interface RefusedMark {
+  readonly returnId: string;
+  readonly unitId: string;
+  readonly refusedQuantity: number;
 }

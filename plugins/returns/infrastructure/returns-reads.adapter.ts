@@ -22,6 +22,7 @@ import {
 import {
   type PackOfUnits,
   RETURN_ERROR_CODES as C,
+  type ReturnResultLine,
   type ReturnRow,
   type ReturnRowItem,
   type TenantScope,
@@ -30,6 +31,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
+import { shortOf } from '../domain/arrived';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
 import { isCancellable } from '../domain/return-state';
@@ -105,20 +107,22 @@ interface Details {
   readonly carriers: ReadonlyMap<string, ReturnRow['carrier']>;
 }
 
+function resultLineOf(
+  { productId, variantId, restockQty, damagedQty, missingQty }: ReturnRecordLineEntity,
+  expected: readonly ReturnRecordItemEntity[],
+): ReturnResultLine {
+  const line = { productId, variantId, restockQty, damagedQty, missingQty };
+  const short = shortOf(expected, line);
+  return short === undefined ? line : { ...line, short };
+}
+
 function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): ReturnRow {
   const { id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable } = key;
   const order = orders.find(({ id }) => id === key.codOrderId);
   if (order === undefined) throw new Error(`Return ${key.id} has no order`);
   const { name, phoneE164, wilayaCode } = order.recipient;
-  const result = lines
-    .filter(({ returnId }) => returnId === key.id)
-    .map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
-      productId,
-      variantId,
-      restockQty,
-      damagedQty,
-      missingQty,
-    }));
+  const expected = items.filter(({ returnId }) => returnId === key.id);
+  const result = lines.filter(({ returnId }) => returnId === key.id).map((line) => resultLineOf(line, expected));
   return {
     ...{ id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable },
     carrier: carriers.get(key.carrierAccountId ?? '') ?? null,
@@ -126,10 +130,7 @@ function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): Ret
     customerName: name,
     phoneE164,
     wilayaCode,
-    items: itemsOf(
-      items.filter(({ returnId }) => returnId === key.id),
-      order,
-    ),
+    items: itemsOf(expected, order),
     result: key.processedAt === null ? null : result,
   };
 }

@@ -121,7 +121,15 @@ export const ORDER_OPS_ERROR_CODES = {
 export const NO_REASON_GIVEN = 'no-reason-given';
 
 /** What an `order_event` row records: a status change, an edit, a comment or an assignment (D4103). */
-export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment', 'return', 'exchange'] as const;
+export const ORDER_EVENT_KINDS = [
+  'status',
+  'edit',
+  'comment',
+  'assignment',
+  'return',
+  'exchange',
+  'acceptance',
+] as const;
 
 /**
  * Comments one order may hold, deleted ones counted, so a scripted add/delete loop cannot grow its timeline without

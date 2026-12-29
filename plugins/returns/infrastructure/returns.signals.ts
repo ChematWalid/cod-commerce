@@ -5,6 +5,7 @@ import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { RETURNS_METER_NAME, RETURNS_SPANS } from '../domain/constants';
 import { failureOf, faultOf } from '../domain/errors';
+import type { AcceptanceAction, AcceptanceEnd, AcceptanceSignals } from '../domain/ports/acceptance.port';
 import type { ExchangeEnd, ExchangeSignals } from '../domain/ports/exchanges.port';
 import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
 import type { OpenFailure, OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
@@ -26,6 +27,13 @@ const EXCHANGE_EVENTS: Readonly<Record<ExchangeEnd['outcome'], string>> = {
   placed: 'returns.exchange.placed',
   refused: 'returns.exchange.refused',
   failed: 'returns.exchange.failed',
+};
+
+const ACCEPTANCE_EVENTS: Readonly<Record<AcceptanceEnd['outcome'], string>> = {
+  ok: 'returns.acceptance_changed',
+  unchanged: 'returns.acceptance_unchanged',
+  refused: 'returns.acceptance_refused',
+  failed: 'returns.acceptance_failed',
 };
 
 /** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
@@ -84,6 +92,7 @@ export class ReturnsSignals
     OpenReturnSignals,
     ProcessReturnSignals<RequestContext>,
     ExchangeSignals<RequestContext>,
+    AcceptanceSignals<RequestContext>,
     ReturnedStockSignals,
     OnApplicationBootstrap
 {
@@ -125,6 +134,19 @@ export class ReturnsSignals
 
   exchanging<T>(work: () => Promise<T>): Promise<T> {
     return traced(RETURNS_SPANS.exchange, work);
+  }
+
+  accepting<T>(work: () => Promise<T>): Promise<T> {
+    return traced(RETURNS_SPANS.accept, work);
+  }
+
+  acceptanceEnded(ctx: RequestContext, codOrderId: string, action: AcceptanceAction, end: AcceptanceEnd): void {
+    this.meter.accepted(action, end.outcome);
+    const { outcome, ...facts } = end;
+    const event = ACCEPTANCE_EVENTS[outcome];
+    const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, codOrderId, action, ...facts });
+    if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
   }
 
   skipped({ businessId }: TenantScope, codOrderId: string, code: OpenSkipReason): void {

@@ -30,6 +30,7 @@ const MANAGER_EXCLUDES = [
   ...OWNER_ONLY_MONEY_KEYS,
   'orders.parcels.correct-end',
   'orders.returns.reverse',
+  'orders.acceptance.correct',
   'finance.collections.record',
   'orders.delete',
   'orders.comments.delete',
@@ -68,7 +69,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([130, 98, 27, 20, 21, 3, 23]);
+    expect(sizes).toEqual([132, 99, 28, 20, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -79,7 +80,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 30 excluded keys', () => {
+  it('gives the manager everything except the 31 excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());
@@ -97,7 +98,7 @@ describe('built-in roles', () => {
     expect(holders).toEqual(['owner']);
   });
 
-  it.each(['orders.parcels.mark-lost', 'orders.parcels.settle-doubt'] as const)(
+  it.each(['orders.parcels.mark-lost', 'orders.parcels.settle-doubt', 'orders.acceptance.record'] as const)(
     'gives %s to the owner, the manager and the order manager',
     (key) => {
       const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
@@ -114,11 +115,14 @@ describe('built-in roles', () => {
     expect(holders).toEqual(['owner', 'manager', 'order-manager']);
   });
 
-  it.each(['orders.parcels.correct-end', 'orders.returns.reverse'] as const)('leaves %s to the owner', (key) => {
-    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
+  it.each(['orders.parcels.correct-end', 'orders.returns.reverse', 'orders.acceptance.correct'] as const)(
+    'leaves %s to the owner',
+    (key) => {
+      const holders = BUILT_IN_ROLES.filter((r) => r.permissions.includes(key)).map((r) => r.key);
 
-    expect(holders).toEqual(['owner']);
-  });
+      expect(holders).toEqual(['owner']);
+    },
+  );
 
   it('gives the store manager every Store and Products key except archiving stores', () => {
     const inAreas = PERMISSION_CATALOG.filter((e) => e.area === 'store' || e.area === 'catalog').map((e) => e.key);

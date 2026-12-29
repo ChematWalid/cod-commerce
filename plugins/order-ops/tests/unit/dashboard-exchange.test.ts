@@ -237,6 +237,13 @@ describe('exchange timeline rows', () => {
     ]);
   });
 
+  it.each(['en', 'ar'] as const)('has words in %s for a row that says what the buyer kept', (language) => {
+    const [row] = timelineRowsOf({ statusHistory: [], events: [{ ...event, kind: 'acceptance' }] });
+
+    expect(row?.kindId).toBe('order-ops.event-acceptance');
+    expect(textOf(catalogue(language), row?.kindId ?? '')).toBeTruthy();
+  });
+
   it.each([
     ['open', 'order-ops.event-return-open'],
     ['processed', 'order-ops.event-return-processed'],
