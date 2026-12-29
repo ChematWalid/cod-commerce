@@ -71,6 +71,16 @@ describe('the finance gate', () => {
     ]);
   });
 
+  it('answers for no key it did not look up', async () => {
+    const gate = gateOfHolder('finance.wallets.manage', 'finance.refunds.record');
+    const { holds } = await gate.require(CTX, 'finance.wallets.manage');
+
+    expect([holds('finance.wallets.manage'), holds('inventory.buy-prices')]).toEqual([true, false]);
+    expect(() => holds('finance.refunds.record')).toThrow(
+      expect.objectContaining({ code: 'finance.permission-not-looked-up' }) as Error,
+    );
+  });
+
   it('takes the sight of balances for none of the keys asked for', async () => {
     const gate = gateOfHolder('finance.wallets.view', 'inventory.buy-prices');
 
