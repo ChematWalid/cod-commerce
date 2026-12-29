@@ -8,10 +8,15 @@ import {
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
 import { requestContextOf } from '@cod/plugin-tenancy';
-import { ACTIVITY_ACTIONS, type DoubtAnswer, ORDER_ACTIVITY_FIELDS, toSnowflake } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  type DoubtAnswer,
+  ORDER_ACTIVITY_FIELDS,
+  type PermissionKey,
+  toSnowflake,
+} from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
-import { CARRIERS_PERMISSIONS } from '../api/permissions';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { DoubtSettlement } from '../application/doubt-settlement';
 import { ParcelDoubtViews } from '../application/parcel-doubt-views';
@@ -27,6 +32,7 @@ import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { isTrackingNumberTaken, ParcelRepository } from './parcel.repository';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 
+const SETTLE_DOUBT: PermissionKey = 'orders.parcels.settle-doubt';
 const now = (): Date => new Date();
 
 const FIELD_OF: Readonly<Record<DoubtAnswer, (typeof ORDER_ACTIVITY_FIELDS)[number]>> = {
@@ -133,7 +139,7 @@ const SETTLE: Provider = {
   useFactory: (...deps: SettleDeps) => {
     const [stores, orders, parcels, accounts, adapters, doubts, views, version, stock, ...journal] = deps;
     return new SettleDoubtService<RequestContext>({
-      reach: { run: (ctx, work) => stores.run(ctx, CARRIERS_PERMISSIONS.settleDoubt, work) },
+      reach: { run: (ctx, work) => stores.run(ctx, SETTLE_DOUBT, work) },
       ...{ orders, parcels, accounts, adapters, doubts, views, version },
       journal: journalOf(...journal),
       shortItems: shortItemsOf(stock),
