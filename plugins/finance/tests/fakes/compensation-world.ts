@@ -41,16 +41,20 @@ export function compensationWorld() {
     return service.correct(CALLER, id, { correctsId, amount, note }, request);
   };
 
+  let collectionId = '';
+
   const cases: CompensationWorld = {
     heardLost: (endId) => parcels.open(scope, lostParcel(endId)),
     heardNotLost: (endId) => parcels.reverse(scope, lostParcel(endId), NOT_LOST_AT),
     entered,
     otherDelivered: (cash) => money.deliver(cash),
     collected: async () => {
-      const collection = money.collected((await money.record()).id);
+      ({ id: collectionId } = await money.record());
+      const collection = money.collected(collectionId);
       if (collection === undefined) throw new Error('nothing was collected');
       return collection;
     },
+    lastCollectionUndone: () => money.undo(collectionId),
     standings: () => Promise.resolve(world.compensations.map(({ id }) => compensationStandingOf(world.entriesOf(id)))),
     money: () => {
       const { open, wallet } = money.state();

@@ -22,6 +22,7 @@ export interface CompensationWorld {
   entered(money: CaseMoney): Promise<unknown>;
   otherDelivered(cash: number): unknown;
   collected(): Promise<{ readonly expectedAmount: number; readonly difference: number }>;
+  lastCollectionUndone(): Promise<unknown>;
   standings(): Promise<readonly CompensationStanding[]>;
   money(): Promise<CompensationMoney>;
   charges(): Promise<readonly ChargeShown[]>;
@@ -64,6 +65,7 @@ const collects =
   async (world) => {
     expect(await world.collected()).toMatchObject({ expectedAmount, difference: 0 });
   };
+const payoutUndone: Step = (world) => world.lastCollectionUndone();
 const stands =
   (...expected: readonly Partial<CompensationStanding>[]): Step =>
   async (world) => {
@@ -186,6 +188,14 @@ export const MONEY_CASES: readonly CompensationCase[] = [
       ...[...RECEIVED_THEN_NOT_LOST, delivered(7_000), fromNextPayout(1_000), collects(6_000)],
       ...[corrected('given-back', 900), stands(toAnswer(1_400)), holds({ open: -900, wallet: 7_500 }), earns(1_400)],
       ...[delivered(2_000), collects(2_900), holds({ open: 0, wallet: 10_400 }), earns(1_400)],
+    ],
+  ],
+  [
+    'the same, then that payout undone: the 100 of the compensation are open again',
+    [
+      ...[...RECEIVED_THEN_NOT_LOST, delivered(7_000), fromNextPayout(1_000), collects(6_000)],
+      ...[corrected('given-back', 900), payoutUndone, stands({ ...toAnswer(1_400), givenBack: 100 })],
+      holds({ held: 7_000, open: 100, wallet: 1_500 }),
     ],
   ],
   [

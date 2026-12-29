@@ -27,6 +27,7 @@ import {
   type DueWrite,
   type LockedDue,
   recordDueEntry,
+  recordDueEntryOrNothing,
   requireNotInFuture,
 } from './due-entry';
 import type { DuePorts } from './due-ports';
@@ -49,6 +50,10 @@ export interface GivenBack {
 export interface KeptMoney {
   readonly amount: number;
   readonly note: string;
+}
+
+export interface CompensationCorrection extends Operation {
+  readonly walletId: string | null;
 }
 
 type Locked = LockedDue<Compensation>;
@@ -81,11 +86,12 @@ export class RecordCompensationEntryService {
     id: string,
     expected: ExpectedAmount,
     request: OperationRequest,
-  ): Promise<Operation> {
+  ): Promise<Operation | null> {
     const { amount, seen, note, requirePermissionTo } = expected;
     const write = async (locked: Locked) => {
       const { isReversed, amount: last } = compensationStandingOf(locked.entries);
       if (seen !== last) throw new CompensationChangedError(await this.viewOf(caller, locked));
+      if (amount === last) return null;
       const change = amountChangeOf(last, amount);
       requirePermissionTo(change);
       if (isReversed) throw new CompensationReversedError();
@@ -95,7 +101,10 @@ export class RecordCompensationEntryService {
         ...{ kind: 'amount', amount, note, occurredAt: new Date(), actorId },
       });
     };
-    return this.recorded(caller, id, request, { change: 'compensation-amount-changed', write });
+    const lock = () => this.locked(caller, id);
+    return recordDueEntryOrNothing(this.ports, caller, request, {
+      ...{ change: 'compensation-amount-changed', lock, write },
+    });
   }
 
   receive(caller: FinanceCaller, id: string, payment: DuePayment, request: OperationRequest): Promise<Operation> {
@@ -133,12 +142,12 @@ export class RecordCompensationEntryService {
     return this.recorded(caller, id, request, { change: 'compensation-kept', write });
   }
 
-  correct(
+  async correct(
     caller: FinanceCaller,
     id: string,
     { correctsId, amount, note }: DueCorrection,
     request: OperationRequest,
-  ): Promise<Operation> {
+  ): Promise<CompensationCorrection> {
     const write = async ({ due, entries }: Locked) => {
       const corrected = correctedIn(entries, correctsId);
       requireCorrectable(entries, corrected, amount);
@@ -151,7 +160,9 @@ export class RecordCompensationEntryService {
       await moveCompensation(this.ports, caller, due, moved);
       return entryId;
     };
-    return this.recorded(caller, id, request, { change: 'compensation-corrected', write });
+    const operation = await this.recorded(caller, id, request, { change: 'compensation-corrected', write });
+    const { walletId } = correctedIn(await this.ports.dues.entriesOf(caller.scope, id), correctsId);
+    return { ...operation, walletId };
   }
 
   private recorded(

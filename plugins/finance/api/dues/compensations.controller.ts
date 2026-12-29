@@ -84,7 +84,7 @@ export class CompensationsController {
     const operation = await this.desk.run(ctx, (caller) =>
       this.entries.changeExpected(caller, id, { ...input, requirePermissionTo }, request),
     );
-    return { id: operation.id };
+    return { id: operation?.id ?? null };
   }
 
   private async receive(asked: Asked): Promise<PostedView> {
@@ -102,7 +102,7 @@ export class CompensationsController {
     const { amount, walletId, note } = input;
     const given = { amount, walletId, occurredAt: new Date(input.occurredAt), note };
     const operation = await this.desk.run(ctx, (caller) => this.entries.giveBack(caller, id, given, request));
-    return walletId === null ? { id: operation.id } : this.posted(asked, walletId, operation);
+    return this.posted(asked, walletId, operation);
   }
 
   private async keep({ ctx, id, body }: Asked): Promise<PostedView> {
@@ -111,13 +111,17 @@ export class CompensationsController {
     return { id: operation.id };
   }
 
-  private async correct({ ctx, id, body }: Asked): Promise<PostedView> {
+  private async correct(asked: Asked): Promise<PostedView> {
+    const { ctx, id, body } = asked;
     const { input, request } = keyedRequestOf(dueCorrectionBodySchema, targetOf(id), body);
-    const operation = await this.desk.run(ctx, (caller) => this.entries.correct(caller, id, input, request));
-    return { id: operation.id };
+    const { walletId, ...operation } = await this.desk.run(ctx, (caller) =>
+      this.entries.correct(caller, id, input, request),
+    );
+    return this.posted(asked, walletId, operation);
   }
 
-  private async posted({ ctx, access }: Asked, walletId: string, operation: Operation): Promise<PostedView> {
+  private async posted({ ctx, access }: Asked, walletId: string | null, operation: Operation): Promise<PostedView> {
+    if (walletId === null) return { id: operation.id };
     const isOverdrawn = await this.overdrafts.afterCommit(scopeOf(ctx), walletId, operation);
     return { id: operation.id, ...(access.seesBalances ? { isOverdrawn } : {}) };
   }

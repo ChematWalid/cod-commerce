@@ -113,7 +113,8 @@ describe('an entry of a compensation', () => {
 
   it('corrects a payment, money given back or money kept of this compensation, and nothing else', async () => {
     const { change, service, firstId, entriesOfIt } = await lostParcel();
-    const { id } = await change(4_000);
+    await change(4_000);
+    const id = entriesOfIt()[0]?.id ?? '';
     const notFound = { code: 'finance.compensation-entry-not-found' };
 
     for (const correctsId of [id, '999']) {
@@ -127,7 +128,43 @@ describe('an entry of a compensation', () => {
   });
 });
 
+describe('correcting an entry', () => {
+  it('answers with the wallet it moved, the same when the request is repeated, and none when none moved', async () => {
+    const { receive, giveBack, cases, service, firstId, walletId, wallets } = await lostParcel();
+    const correct = (correctsId: string, request = newRequest()) =>
+      service.correct(CALLER, firstId(), { correctsId, amount: 1, note: 'typed wrong' }, request);
+    const { id: received } = await receive(1_500);
+    await cases.heardNotLost('l1');
+    const [{ id: outOfWallet }, { id: fromPayout }] = [await giveBack(100), await giveBack(100, null)];
+    const { id: kept } = await service.keep(CALLER, firstId(), { amount: 100, note: 'agreed' }, newRequest());
+    const request = newRequest();
+
+    const first = await correct(received, request);
+    const written = wallets.entries.length;
+    const repeated = await correct(received, request);
+
+    expect(first).toEqual({ id: first.id, isNew: true, walletId });
+    expect(repeated).toEqual({ id: first.id, isNew: false, walletId });
+    expect(wallets.entries).toHaveLength(written);
+    expect((await correct(outOfWallet)).walletId).toBe(walletId);
+    expect([(await correct(fromPayout)).walletId, (await correct(kept)).walletId]).toEqual([null, null]);
+  });
+});
+
 describe('changing what is expected', () => {
+  it('writes nothing and tells nobody when the amount is the same, 0 included', async () => {
+    const { change, entriesOfIt, wallets, cases } = await lostParcel();
+    await change(4_000);
+
+    expect(await change(4_000, { note: undefined })).toBeNull();
+    await change(0);
+    expect(await change(0, { note: undefined })).toBeNull();
+
+    expect(entriesOfIt()).toHaveLength(2);
+    expect(wallets.activity).toHaveLength(2);
+    expect(await cases.standings()).toMatchObject([{ state: 'settled', amount: 0 }]);
+  });
+
   it('raises with a first or a higher amount, and lowers with a lower one or 0', async () => {
     const { change, asked } = await lostParcel();
 

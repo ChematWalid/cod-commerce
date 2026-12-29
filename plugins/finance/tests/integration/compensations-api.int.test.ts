@@ -90,7 +90,7 @@ describe('the money of a compensation', () => {
     await entered(id, { kind: 'correction', correctsId: posted.id, amount: 900, note: 'typed wrong' });
 
     expect(posted).toEqual({ id: posted.id });
-    expect(refusalOf(refused)).toEqual([422, C.CHARGE_NOT_A_FEE]);
+    expect(refusalOf(refused)).toEqual([422, C.CHARGE_OF_LOST_PARCEL]);
     const { codOrderId, parcelId } = await listed(id);
     const { rows, open } = await chargesOf(carrier);
     const about = { codOrderId, parcelId, occurredAt: PAID_DAY };
@@ -115,6 +115,17 @@ describe('the money of a compensation', () => {
     expect(again.id).toBe(first.id);
     expect(refusalOf(other)).toEqual([422, C.IDEMPOTENCY_KEY_REUSED]);
     expect((await chargesOf(carrier)).open).toBe('200');
+  });
+});
+
+describe('the amount already expected, typed again', () => {
+  it('writes nothing', async () => {
+    const id = await compensationWith(a(), await newCarrier(), RECEIVED);
+
+    const { id: posted } = await entered(id, { kind: 'amount', amount: 4_000, seen: 4_000 });
+
+    expect(posted).toBeNull();
+    expect((await listed(id)).entries).toHaveLength(2);
   });
 });
 

@@ -169,6 +169,24 @@ describe('who may see, receive and answer compensations', () => {
     expect(answer.status).toBe(415);
   });
 
+  it('tells whether a corrected payment overdrew the wallet only to who sees balances', async () => {
+    const own = await seeded(a());
+    const spent = await kit.record({ kind: 'spend', walletId: own.wallet, amount: 50 });
+    expect(spent.status, spent.text).toBe(201);
+    const correct = () =>
+      enterCompensation(own.notLost, {
+        ...{ kind: 'correction', correctsId: own.payment, amount: 1, note: 'typed wrong' },
+      });
+    await store().signInAsMember(a(), [CORRECT, VIEW]);
+    const blind = await correct();
+    await store().signInAsMember(a(), [CORRECT, VIEW, 'finance.wallets.view', BUY_PRICES]);
+    const seeing = await correct();
+
+    expect([blind, seeing].map(({ status }) => status)).toEqual([201, 201]);
+    expect(blind.body).not.toHaveProperty('isOverdrawn');
+    expect(seeing.body).toMatchObject({ isOverdrawn: true });
+  });
+
   it('tells whether the wallet is overdrawn only to who sees balances', async () => {
     const wallet = await seeded(a()).then((own) => own.wallet);
     await store().signInAsMember(a(), [RECORD, VIEW]);

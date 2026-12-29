@@ -3,7 +3,7 @@ import type { Due, DueEntry } from '../../domain/dues/due';
 import { DateInFutureError } from '../../domain/dues/due-errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { FinanceChange } from '../../domain/ports/finance-activity.port';
-import { once, type Operation, type OperationRequest } from '../once';
+import { onceOrNothing, type Operation, type OperationRequest, requireResult } from '../once';
 import type { DuePorts } from './due-ports';
 
 export interface DuePayment {
@@ -25,10 +25,15 @@ export interface LockedDue<D extends Due> {
   readonly entries: readonly DueEntry[];
 }
 
-export interface DueWrite<D extends Due> {
+export interface DueWrite<D extends Due, Id extends string | null = string> {
   readonly change: FinanceChange;
-  readonly write: (locked: LockedDue<D>) => Promise<string>;
+  readonly write: (locked: LockedDue<D>) => Promise<Id>;
 }
+
+type DueRecording<D extends Due, Id extends string | null = string> = DueWrite<D, Id> & {
+  readonly lock: () => Promise<D>;
+};
+type RecordingPorts = Pick<DuePorts, 'dues' | 'keys' | 'activity'>;
 
 export interface WalletMove {
   readonly type: LedgerType;
@@ -41,18 +46,28 @@ export interface WalletMove {
   readonly note?: string;
 }
 
-export function recordDueEntry<D extends Due>(
-  { dues, keys, activity }: Pick<DuePorts, 'dues' | 'keys' | 'activity'>,
+export function recordDueEntryOrNothing<D extends Due>(
+  { dues, keys, activity }: RecordingPorts,
   caller: FinanceCaller,
   request: OperationRequest,
-  { lock, change, write }: DueWrite<D> & { readonly lock: () => Promise<D> },
-): Promise<Operation> {
-  return once(keys, caller.scope, request, async () => {
+  { lock, change, write }: DueRecording<D, string | null>,
+): Promise<Operation | null> {
+  return onceOrNothing(keys, caller.scope, request, async () => {
     const due = await lock();
     const id = await write({ due, entries: await dues.entriesOf(caller.scope, due.id) });
+    if (id === null) return null;
     await activity.record(caller, change, id, due.storeId);
     return id;
   });
+}
+
+export async function recordDueEntry<D extends Due>(
+  ports: RecordingPorts,
+  caller: FinanceCaller,
+  request: OperationRequest,
+  recording: DueRecording<D>,
+): Promise<Operation> {
+  return requireResult(await recordDueEntryOrNothing(ports, caller, request, recording));
 }
 
 export async function moveWallet(

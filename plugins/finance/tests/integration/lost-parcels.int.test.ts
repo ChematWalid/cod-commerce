@@ -1,3 +1,4 @@
+import type { PostedView } from '@cod/shared';
 import type { StoreRestAnswer } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
 import { compensationStandingOf } from '../../domain/dues/compensation';
@@ -11,7 +12,7 @@ import { LOST, ON_THE_WAY } from './held-orders-kit';
 
 const kit = collectionsKit(964);
 const { a, b, app, cashOf, chargesOf, collected, enterCompensation, listed: walletOf, made, newCarrier, newId } = kit;
-const { order, scopeOf, sql, writtenIn } = kit;
+const { order, record, scopeOf, sql, undoCollection, writtenIn } = kit;
 const { parcelOf, hearLost, hearNotLost, idsOf, compensationWith } = lostParcelsKit(kit);
 const { chargesIn } = endedParcelsKit(kit);
 const { listed } = compensationListKit(kit);
@@ -28,6 +29,7 @@ async function lostParcel(ending = LOST) {
 
 async function compensationWorld(): Promise<CompensationWorld> {
   const { carrier, walletId, parcel } = await lostParcel();
+  let collectionId = '';
   const ends = new Map<string, string>();
   const idOf = (end: string): string => {
     const id = ends.get(end) ?? newId();
@@ -53,7 +55,14 @@ async function compensationWorld(): Promise<CompensationWorld> {
       saved(await enterCompensation((await first()).id, await bodyOf(money)));
     },
     otherDelivered: (cash) => order(a(), carrier, cash),
-    collected: () => collected(carrier, { walletId }),
+    collected: async () => {
+      const collection = await collected(carrier, { walletId });
+      collectionId = collection.id;
+      return collection;
+    },
+    lastCollectionUndone: async () => {
+      saved(await undoCollection(collectionId));
+    },
     standings: async () => {
       const rows = [];
       for (const id of await idsOf(parcel)) rows.push(await listed(id));
@@ -112,6 +121,44 @@ describe('the compensation of a lost parcel, on real rows', () => {
     await expect(hearNotLost(b(), parcel, newId())).rejects.toMatchObject(notFound);
 
     expect([await writtenIn(a()), await writtenIn(b())]).toEqual(before);
+  });
+});
+
+describe('a corrected entry of a compensation', () => {
+  const correctionOf = async (entries: Parameters<typeof compensationWith>[2], money: object) => {
+    const id = await compensationWith(a(), await newCarrier(), entries);
+    const entered = await enterCompensation(id, { occurredAt: PAID_DAY, ...money });
+    expect(entered.status, entered.text).toBe(201);
+    const { id: correctsId } = entered.body as PostedView;
+    return { id, body: { kind: 'correction', correctsId, amount: 900, note: 'typed wrong' } };
+  };
+
+  it('warns when it takes the wallet below 0, also when the request is repeated', async () => {
+    const walletId = await made();
+    const money = { kind: 'payment', amount: 1_500, walletId, method: 'cash' };
+    const { id, body } = await correctionOf([], money);
+    expect((await record({ kind: 'spend', walletId, amount: 1_000 })).status).toBe(201);
+    const idempotencyKey = '0d5bb3a4-3a0e-4b0b-8a0e-0f6f3c3c7a11';
+
+    const first = await enterCompensation(id, { ...body, idempotencyKey });
+    const again = await enterCompensation(id, { ...body, idempotencyKey });
+
+    expect([first.status, again.status]).toEqual([201, 201]);
+    expect(first.body).toEqual({ id: expect.any(String) as string, isOverdrawn: true });
+    expect(again.body).toEqual(first.body);
+  });
+
+  it('says nothing of a wallet when none moved', async () => {
+    const notLost = [
+      { kind: 'payment', amount: 1_500 },
+      { kind: 'reversed', amount: null },
+    ] as const;
+    const { id, body } = await correctionOf(notLost, { kind: 'given-back', amount: 1_000, walletId: null });
+
+    const corrected = await enterCompensation(id, body);
+
+    expect(corrected.status, corrected.text).toBe(201);
+    expect(corrected.body).toEqual({ id: expect.any(String) as string });
   });
 });
 
