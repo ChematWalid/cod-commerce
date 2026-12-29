@@ -65,6 +65,7 @@ export {
   DEMO_COLLECTION_KEYS,
   type DemoCollectionKey,
   type DemoCollectionSpec,
+  type DemoPackedProduct,
   demoCollectionsFor,
   demoProductsFor,
   type DemoProductSpec,

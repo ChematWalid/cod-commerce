@@ -3,23 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_COLLECTION_KEYS, demoCollectionsFor, demoProductsFor } from '../../domain/demo-products';
 
 describe('demoProductsFor', () => {
-  it.each(PLATFORM_LANGUAGE_CODES)('has ten products per language with unique skus (%s)', (language) => {
+  it.each(PLATFORM_LANGUAGE_CODES)('has eleven products per language with unique skus (%s)', (language) => {
     // Act
     const products = demoProductsFor(language);
 
     // Assert
-    expect(products).toHaveLength(10);
-    expect(new Set(products.map((product) => product.sku)).size).toBe(10);
+    expect(products).toHaveLength(11);
+    expect(new Set(products.map((product) => product.sku)).size).toBe(11);
   });
 
   it.each(PLATFORM_LANGUAGE_CODES)(
-    'lists eight active products on the storefront, each with an image (%s)',
+    'lists nine active products on the storefront, each with an image (%s)',
     (language) => {
       // Act
       const active = demoProductsFor(language).filter((product) => product.status === 'active');
 
       // Assert
-      expect(active).toHaveLength(8);
+      expect(active).toHaveLength(9);
       expect(active.every((product) => /^#[0-9a-f]{6}$/.test(product.imageColor ?? ''))).toBe(true);
       expect(active.filter((product) => product.optionGroups.length > 0).length).toBeGreaterThanOrEqual(3);
     },
@@ -60,6 +60,24 @@ describe('demoProductsFor', () => {
     );
     expect(products.filter((product) => product.brandName !== null)).toHaveLength(1);
   });
+
+  it.each(PLATFORM_LANGUAGE_CODES)(
+    'has one pack with a colour to choose and a position of two units (%s)',
+    (language) => {
+      const products = demoProductsFor(language);
+      const packs = products.filter(({ packed }) => packed.length > 0);
+      const held = packs.flatMap(({ packed }) =>
+        packed.map(({ sku, quantity }) => ({ quantity, product: products.find((product) => product.sku === sku) })),
+      );
+
+      expect(packs).toHaveLength(1);
+      expect(held.map(({ quantity }) => quantity)).toEqual([1, 2]);
+      for (const { product } of held) {
+        expect(product?.status).toBe('active');
+        expect(product?.optionGroups.map(({ values }) => values.length)).toEqual([2]);
+      }
+    },
+  );
 
   it('writes the titles in the store language', () => {
     // Act

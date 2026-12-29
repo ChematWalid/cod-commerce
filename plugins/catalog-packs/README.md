@@ -20,6 +20,7 @@ explicit-scope facade `CatalogProductCommands` (D2201, D2227), never through the
   its options cleared, so it cannot be sold).
 - `PackOptionsConvergeService` runs in the `migrate` role and fills the options of `ok` packs that have none, in every
   active store, suspended businesses included (D6724). It shares the consumer's recompute.
+- `DemoPackSeedService` fills the packs of the server's demo seed once, naming products by SKU.
 - `PackUnitPriceResolver` (D2204, D2276) prices pack variants live for the offers' pricing pipeline; it registers itself on `UNIT_PRICE_RESOLVER_REGISTRAR` from `@cod/plugin-offers` on bootstrap, so `CatalogPacksPlugin` imports `OffersPlugin` and comes after it in `buildPlugins`.
 
 Tests: `pnpm --filter @cod/plugin-catalog-packs test` (unit, fakes) and `test:integration` (CI part

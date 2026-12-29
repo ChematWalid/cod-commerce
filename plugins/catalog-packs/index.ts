@@ -7,6 +7,7 @@ export {
   type PackOptionsConvergeReport,
   PackOptionsConvergeService,
 } from './infrastructure/pack-options-converge.service';
+export { type DemoPackInput, DemoPackSeedService } from './infrastructure/demo-pack-seed.service';
 export { PackContentsReader } from './infrastructure/pack-contents.reader';
 export { PackUnitPriceResolver } from './infrastructure/pack-unit-price.resolver';
 export type { PackUnitPrice, PriceLine as PackPriceLine } from './domain/ports/pack-price-resolver-shape.port';
