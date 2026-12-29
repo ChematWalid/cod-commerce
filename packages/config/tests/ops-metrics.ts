@@ -1,7 +1,6 @@
 /**
- * The metrics the ops dashboards and alert rules (`ops/grafana`, `ops/alerts`) may reference, and the two
- * translations the cross-check needs: OTLP name → Prometheus series (what Grafana Cloud's OTLP gateway stores) and
- * PromQL expression → the metric names it reads.
+ * The metrics the ops dashboards and alert rules (`ops/grafana`, `ops/alerts`) may reference, and their OTLP names as
+ * Prometheus series (what Grafana Cloud's OTLP gateway stores).
  */
 
 /** How an OTLP instrument maps onto Prometheus: counters get `_total`, histograms three series. */
@@ -266,36 +265,4 @@ export function prometheusNameOf(metric: OtlpMetric): string {
 export function prometheusSeriesOf(metric: OtlpMetric): string[] {
   const name = prometheusNameOf(metric);
   return metric.kind === 'histogram' ? [`${name}_bucket`, `${name}_count`, `${name}_sum`] : [name];
-}
-
-/** PromQL words that look like a metric name but are operators or modifiers. */
-const PROMQL_KEYWORDS = new Set([
-  'and',
-  'or',
-  'unless',
-  'bool',
-  'offset',
-  'by',
-  'without',
-  'on',
-  'ignoring',
-  'group_left',
-  'group_right',
-]);
-
-/**
- * The metric names a PromQL expression reads: label matchers, strings, ranges, grouping clauses, Grafana
- * variables and function calls are removed first, so what is left of each identifier is a selector.
- */
-export function metricNamesIn(expression: string): string[] {
-  const bare = expression
-    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
-    .replace(/\{[^}]*\}/g, ' ')
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)/g, ' ')
-    .replace(/\$\{?\w+\}?/g, ' ');
-  const names = [...bare.matchAll(/(?<![\w.])([A-Za-z_:][\w:]*)(\s*\()?/g)]
-    .filter((match) => match[2] === undefined && !PROMQL_KEYWORDS.has(match[1] ?? ''))
-    .map((match) => match[1] ?? '');
-  return [...new Set(names)];
 }
