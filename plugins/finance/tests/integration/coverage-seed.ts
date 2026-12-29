@@ -1,12 +1,16 @@
 import type { FinanceKit } from './finance-kit';
 
-export async function aCoverage({ newId, sql }: Pick<FinanceKit, 'newId' | 'sql'>, businessId: string) {
+export async function aCoverage(
+  { newId, sql }: Pick<FinanceKit, 'newId' | 'sql'>,
+  businessId: string,
+  carrierAccountId: string,
+) {
   const [collectionId, coverageId] = [newId(), newId()];
   await sql(
     `INSERT INTO carrier_collection ("businessId", id, "carrierAccountId", "coveredAmount", charges, "expectedAmount",
        "receivedAmount", difference, "orderCount", "isOpeningBalance", "createdAt")
-       VALUES ($1, $2, 8, 1, 0, 1, 1, 0, 1, false, now())`,
-    [businessId, collectionId],
+       VALUES ($1, $2, $3, 1, 0, 1, 1, 0, 1, false, now())`,
+    [businessId, collectionId, carrierAccountId],
   );
   await sql(
     `INSERT INTO carrier_collection_order ("businessId", "storeId", id, "collectionId", "codOrderId", "endId", amount,

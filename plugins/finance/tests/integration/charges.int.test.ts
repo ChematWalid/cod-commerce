@@ -131,7 +131,7 @@ describe('the table of the charges', () => {
   });
 
   it('refuses a second payout owed back for one order', async () => {
-    const owedBack = { kind: 'payout-owed-back', coverageId: await aCoverage(kit, A) };
+    const owedBack = { kind: 'payout-owed-back', coverageId: await aCoverage(kit, A, '8') };
     await insert(owedBack);
 
     await expect(insert(owedBack)).rejects.toMatchObject({ driverError: { code: '23505' } });
