@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { OpenDueService } from '../../application/dues/open-due.service';
 import { RefundDueConsumer } from '../../infrastructure/dues/refund-due.consumer';
 import type { FinanceEventSignals } from '../../infrastructure/finance-event.signals';
-import { MOVEMENT } from '../fakes/stock-movement';
 
 const SCOPE = { businessId: toBusinessId('9') };
 const deliveryOf = (topic: OutboxDelivery['topic'], payload: OutboxDelivery['payload']): OutboxDelivery => ({
@@ -34,13 +33,7 @@ describe('hearing that a refund may have changed', () => {
     expect(register).toHaveBeenCalledWith(
       expect.objectContaining({
         ...{ name: 'finance-refund-due', queue: 'order-effects' },
-        topics: [
-          ...topics,
-          'return.processed',
-          'return.reversed',
-          'return.standing_changed',
-          'stock.movement_recorded',
-        ],
+        topics: [...topics, 'return.processed', 'return.reversed', 'return.standing_changed', 'return.missing_settled'],
       }),
     );
   });
@@ -55,8 +48,7 @@ describe('hearing that a refund may have changed', () => {
     ['parcel.status_changed', { to: 'delivered' }],
     ['parcel.status_changed', { to: 'returned' }],
     ['parcel.status_changed', { to: 'lost' }],
-    ['stock.movement_recorded', { reason: 'missing_found' }],
-    ['stock.movement_recorded', { reason: 'missing_damaged' }],
+    ['return.missing_settled', { settlementId: '71', returnId: '61', variantId: '42' }],
   ] as const)('works out the order of a %s %o again, reading only its id', async (topic, facts) => {
     const { consumer, refreshed, handled } = consumerOver();
 
@@ -73,28 +65,6 @@ describe('hearing that a refund may have changed', () => {
 
     expect(refreshed).not.toHaveBeenCalled();
     expect(handled).toHaveBeenCalledWith(SCOPE, 'refund-due', 'ignored');
-  });
-
-  it.each([
-    ['received', null],
-    ['return_missing', '42'],
-    ['missing_written_off', '42'],
-    ['a reason of a later version', '42'],
-  ])('ends at once for stock moved because of "%s"', async (reason, codOrderId) => {
-    const { consumer, refreshed, handled } = consumerOver();
-
-    await consumer.handle(deliveryOf('stock.movement_recorded', { ...MOVEMENT, reason, codOrderId }), SCOPE);
-
-    expect(refreshed).not.toHaveBeenCalled();
-    expect(handled).toHaveBeenCalledWith(SCOPE, 'refund-due', 'ignored');
-  });
-
-  it('parks a unit found that names no order', async () => {
-    const { consumer, refreshed } = consumerOver();
-    const orphan = deliveryOf('stock.movement_recorded', { ...MOVEMENT, reason: 'missing_found' });
-
-    await expect(consumer.handle(orphan, SCOPE)).rejects.toMatchObject({ name: 'OutboxParkError' });
-    expect(refreshed).not.toHaveBeenCalled();
   });
 
   it('parks a malformed payload and lets any other failure be told again, counting both', async () => {

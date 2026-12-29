@@ -1,4 +1,5 @@
-import { RETURNED_STOCK_REGISTRAR, type ReturnedStock, type ReturnedStockRegistrar } from '@cod/plugin-returns';
+import { type AwaitedGoods, RETURNED_STOCK_REGISTRAR, type ReturnedStockRegistrar } from '@cod/plugin-returns';
+import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable, type OnModuleInit, type Provider } from '@nestjs/common';
 import { ApplyReturnService } from '../application/apply-return.service';
 import { GoodsSettlement } from '../application/goods-settlement.service';
@@ -29,11 +30,11 @@ export class ReturnedStockRegistration implements OnModuleInit {
       processed: (tx, goods) => this.returns.apply(tx, goods),
       reversed: (tx, goods) => this.reversals.apply(tx, goods),
       refusalOf: (scope, storeId, locationId) => this.placer.refusalOf({ scope, storeId }, locationId),
-      foundOf: (...asked) => this.foundOf(...asked),
+      foundOf: (scope, goods) => this.foundOf(scope, goods),
     });
   }
 
-  async foundOf(...[scope, { returnId, storeId, lines }]: Parameters<ReturnedStock['foundOf']>) {
+  async foundOf(scope: TenantScope, { returnId, storeId, lines }: AwaitedGoods): Promise<ReadonlyMap<string, number>> {
     return foundUnitsOf(lines, await this.back.ofReturns(scope, storeId, [returnId]));
   }
 }

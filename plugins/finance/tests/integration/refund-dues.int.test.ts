@@ -1,4 +1,4 @@
-import { REFUND_STATES, type StockReason, type TenantScope } from '@cod/shared';
+import { REFUND_STATES, returnMissingSettledPayloadSchema, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -7,7 +7,6 @@ import { RecordDueEntryService } from '../../application/dues/record-due-entry.s
 import { dueStateOf } from '../../domain/dues/due';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
 import { DUE_STANDING_CASES } from '../fakes/due-standing-cases';
-import { MOVEMENT } from '../fakes/stock-movement';
 import { type FinanceKit, financeKit, heldTransaction, untilWaiting } from './finance-kit';
 import { heldOrdersKit } from './held-orders-kit';
 import { refundSeed } from './refund-seed';
@@ -84,29 +83,30 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
   });
 });
 
-describe('a missing unit settled by staff', () => {
+describe('a missing unit of goods nobody counts, settled by staff', () => {
   it('raises the refund once when it is found, and not when it is written off', async () => {
     const [step] = stepsOf('a missing unit found later');
     const came = step?.returns['a'];
     if (step === undefined || came === undefined) throw new Error('no case of a missing unit');
     const seed = seeding();
     await seed.stage({ ...step, returns: { a: { ...came, found: { C: 0 } } } });
-    const [orderId, returnId] = [seed.idOf('order'), seed.idOf('a')];
-    const settled = async (change: string, reason: StockReason) => {
+    const [orderId, returnId, variantId] = [seed.idOf('order'), seed.idOf('a'), seed.idOf('variant C')];
+    const settled = async (change: string) => {
       await sql(`UPDATE goods_back SET ${change} WHERE "returnId" = $1`, [returnId]);
-      await hear(a, orderId, 'stock.movement_recorded', { ...MOVEMENT, reason, returnId });
+      const facts = { settlementId: newId(), returnId, codOrderId: orderId, storeId: a.stores[0].id, variantId };
+      const told = returnMissingSettledPayloadSchema.parse({ ...facts, recordedAt: new Date().toISOString() });
+      await hear(a, orderId, 'return.missing_settled', told);
       return (await proposalsOf([orderId])).map(({ amounts }) => amounts);
     };
     await hear(a, orderId, 'return.processed');
+    const counted = await sql('SELECT id FROM inventory_item WHERE "variantId" = $1', [variantId]);
 
-    const writtenOff = await settled('"missingQty" = 0, "writtenOffQty" = 1', 'missing_written_off');
-    await hear(a, orderId);
-    const stillWrittenOff = (await proposalsOf([orderId])).map(({ amounts }) => amounts);
-    const found = await settled('"writtenOffQty" = 0, "damagedQty" = 1', 'missing_damaged');
-    const again = await settled('"writtenOffQty" = 0', 'missing_damaged');
+    const writtenOff = await settled('"missingQty" = 0, "writtenOffQty" = 1');
+    const found = await settled('"writtenOffQty" = 0, "damagedQty" = 1');
+    const again = await settled('"writtenOffQty" = 0');
 
-    expect([writtenOff, stillWrittenOff]).toEqual([[['1000']], [['1000']]]);
-    expect([found, again]).toEqual([[['1000', '2000']], [['1000', '2000']]]);
+    expect(counted).toEqual([]);
+    expect([writtenOff, found, again]).toEqual([[['1000']], [['1000', '2000']], [['1000', '2000']]]);
   });
 });
 

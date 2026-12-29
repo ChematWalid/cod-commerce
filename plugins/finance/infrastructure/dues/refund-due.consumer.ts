@@ -9,7 +9,6 @@ import {
   isParcelEnd,
   type OutboxTopic,
   type QueueName,
-  type StockReason,
   type TenantScope,
   TRACKING_STATUSES,
 } from '@cod/shared';
@@ -22,8 +21,6 @@ export const FINANCE_REFUND_DUE_CONSUMER = 'finance-refund-due';
 const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 const SOURCE = 'refund-due';
 const PARCEL_MOVED: OutboxTopic = 'parcel.status_changed';
-const STOCK_MOVED: OutboxTopic = 'stock.movement_recorded';
-const UNIT_FOUND: readonly StockReason[] = ['missing_found', 'missing_damaged'];
 
 export const REFUND_TOPICS: readonly OutboxTopic[] = [
   PARCEL_MOVED,
@@ -33,11 +30,10 @@ export const REFUND_TOPICS: readonly OutboxTopic[] = [
   'return.processed',
   'return.reversed',
   'return.standing_changed',
-  STOCK_MOVED,
+  'return.missing_settled',
 ];
 
 const aboutOrderSchema = z.object({ codOrderId: idSchema });
-const stockMovedSchema = z.object({ reason: z.string() });
 const parcelMovedSchema = aboutOrderSchema.extend({ to: z.enum(TRACKING_STATUSES) });
 
 function heardIn<T>(schema: z.ZodType<T>, { topic, payload }: OutboxDelivery): T {
@@ -47,15 +43,9 @@ function heardIn<T>(schema: z.ZodType<T>, { topic, payload }: OutboxDelivery): T
 }
 
 function orderToRefreshOf(delivery: OutboxDelivery): string | null {
-  if (delivery.topic === PARCEL_MOVED) {
-    const { codOrderId, to } = heardIn(parcelMovedSchema, delivery);
-    return isParcelEnd(to) ? codOrderId : null;
-  }
-  if (delivery.topic === STOCK_MOVED) {
-    const { reason } = heardIn(stockMovedSchema, delivery);
-    if (!UNIT_FOUND.some((found) => found === reason)) return null;
-  }
-  return heardIn(aboutOrderSchema, delivery).codOrderId;
+  if (delivery.topic !== PARCEL_MOVED) return heardIn(aboutOrderSchema, delivery).codOrderId;
+  const { codOrderId, to } = heardIn(parcelMovedSchema, delivery);
+  return isParcelEnd(to) ? codOrderId : null;
 }
 
 @Injectable()
