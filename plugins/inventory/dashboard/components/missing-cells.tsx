@@ -3,7 +3,7 @@ import { isolateName, type MissingCarrierAccount, type MissingUnitsView } from '
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { daysSince } from '../model/missing-view';
+import { daysSince, settleOfferOf, type SettleReach } from '../model/missing-view';
 import { ItemName, Money, Sku, StoreName } from './atoms';
 import { OrderLink } from './order-link';
 import { SwitchStore } from './switch-store';
@@ -13,9 +13,8 @@ export interface MissingProps {
 }
 
 export interface MissingActions {
-  readonly maySettle: boolean;
+  readonly reach: SettleReach;
   readonly isBusy: boolean;
-  readonly activeStoreId: string | undefined;
   readonly storeNameOf: (storeId: string) => string | null;
   readonly onSwitch: (storeId: string) => void;
   readonly onSettle: (item: MissingUnitsView) => void;
@@ -74,9 +73,10 @@ export function MissingValue({ item: { value } }: MissingProps): ReactNode {
 
 export function SettleAction({ item, actions }: MissingProps & { readonly actions: MissingActions }): ReactNode {
   const { i18n } = useLingui();
-  const { maySettle, isBusy, activeStoreId, storeNameOf, onSwitch, onSettle } = actions;
-  if (item.storeId !== activeStoreId) return <SwitchStore storeId={item.storeId} {...{ storeNameOf, onSwitch }} />;
-  if (!maySettle) return null;
+  const { reach, isBusy, storeNameOf, onSwitch, onSettle } = actions;
+  const offer = settleOfferOf(item, reach);
+  if (offer === null) return null;
+  if (offer === 'switch') return <SwitchStore storeId={item.storeId} {...{ storeNameOf, onSwitch }} />;
   return (
     <TapButton
       variant="outline"

@@ -9,7 +9,7 @@ import {
   NO_FILTERS,
   parseMissingSearch,
 } from '../../dashboard/model/missing-search';
-import { daysSince, showsValues } from '../../dashboard/model/missing-view';
+import { daysSince, settleOfferOf, showsValues } from '../../dashboard/model/missing-view';
 import {
   FIRST_SETTLE_FORM,
   outcomesOf,
@@ -72,6 +72,20 @@ describe('the missing units', () => {
     expect([showsValues([]), showsValues([row]), showsValues([row, { ...row, value: null }])]).toEqual([
       ...[false, false, true],
     ]);
+  });
+});
+
+describe('what a member can do with a row', () => {
+  const reach = { activeStoreId: '1', settlesHere: true, settleStoreIds: new Set(['1', '2']) };
+
+  it('settles in the open store, and opens another one only where they may settle', () => {
+    expect(['1', '2', '3'].map((storeId) => settleOfferOf({ storeId }, reach))).toEqual(['settle', 'switch', null]);
+  });
+
+  it('is nothing for a member who may only look, in any store', () => {
+    const looking = { ...reach, settlesHere: false, settleStoreIds: new Set<string>() };
+
+    expect(['1', '2'].map((storeId) => settleOfferOf({ storeId }, looking))).toEqual([null, null]);
   });
 });
 
