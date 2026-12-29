@@ -131,7 +131,7 @@ describe('the picker of a pack', () => {
   it('waits for nothing when there is nothing to choose', () => {
     const pinned = { positions: packFixture().positions.slice(2) };
 
-    expect(ofPack(pinned)).toContain('3 × \u2068Mug\u2069');
+    expect(ofPack(pinned)).toContain('3\u00a0×\u00a0\u2068Mug\u2069');
     expect(ofPack(pinned)).not.toContain('pack-missing');
     expect(ofPack(pinned)).not.toContain('aria-disabled');
   });
