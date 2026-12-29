@@ -51,6 +51,17 @@ describe('the credit of an exchange (D5307, D6331)', () => {
     expect(await credit.of(TX, anOrder('5', { ...paid, items: TWO }), [refunded], [units('2', 1)])).toBe(850);
   });
 
+  it('of kept units is their share of the cash paid, all of it for all of them (D6610)', async () => {
+    const paid = { ...DELIVERED, total: 3_500, acceptedTotal: 2_500, shippingPrice: 500 };
+    const order = anOrder('5', { ...paid, items: [line('1', 3, 3_000, 2)] });
+    const refused = aReturn('refused', 'processed', { items: [units('1', 1, 1)] });
+
+    const credit = creditOver({ lines: { '1': [wentTo('v1', 1)] } });
+
+    expect(await credit.of(TX, order, [refused], [units('1', 1)])).toBe(1_000);
+    expect(await credit.of(TX, order, [refused], [units('1', 2)])).toBe(2_000);
+  });
+
   it('gives the dinar that rounding kept back to the last unit', async () => {
     const order = anOrder('5', { ...DELIVERED, total: 600, shippingPrice: 500, items: [line('1', 3, 100)] });
     const refunded = aReturn('after-delivery', 'processed', { items: [units('1', 1)] });
