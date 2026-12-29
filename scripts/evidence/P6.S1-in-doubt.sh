@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 
-DOUBT_SCREEN_COUNT=40
+DOUBT_SCREEN_COUNT=44
+DOUBT_TAGS=(ar-desktop ar-mobile en-desktop en-mobile)
 DOUBT_KEYS='orders.parcels.settle-doubt'
 UNANSWERED='carrierNoAnswer'
 declare -A DOUBT_PARCELS=()
@@ -37,7 +38,7 @@ found_after_all() {
 }
 
 doubt_setup() {
-  local key
+  local key tag sent=()
   as_owner
   rest GET /delivery/carriers - "$owner" "$demo"
   expect_status "read the carrier accounts" 200
@@ -54,6 +55,14 @@ doubt_setup() {
   doubt_dispatch unsure taken foundlate calledoff uncounted
   for key in unsure taken foundlate calledoff; do doubt_parcel_of "$key"; done
   found_after_all foundlate
+  for tag in "${DOUBT_TAGS[@]}"; do
+    key=sent_${tag/-/_}
+    sent+=("$key")
+    ends_order "$key" 'Mounir Ziani' "Synthetic crate $tag"
+  done
+  rest POST /delivery/carriers "$(vars "{system:'elogistia',name:'Elogistia Oran',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-ok'}}")" "$owner" "$demo"
+  expect_status "connect a second account, so that one breaker does not see every failure" 201
+  doubt_account=$(js 'b.id' "$work/b") doubt_dispatch "${sent[@]}"
 }
 
 as_doubt_member() {
@@ -161,9 +170,10 @@ settle_api() {
 doubt_screens() {
   local group=$1 tag
   mkdir -p "$work/doubt-shots"
-  printf '{"channelToken":"%s","owner":"%s","member":"%s","orders":{"unsure":"%s","foundlate":"%s"}}' \
-    "$demo" "$OWNER" "$CLERK" "${IDS[unsure]}" "${IDS[foundlate]}" >"$work/doubt.json"
-  for tag in ar-desktop ar-mobile en-desktop en-mobile; do
+  printf '{"channelToken":"%s","owner":"%s","member":"%s","orders":{"unsure":"%s","foundlate":"%s","sent":{"ar-desktop":"%s","ar-mobile":"%s","en-desktop":"%s","en-mobile":"%s"}}}' \
+    "$demo" "$OWNER" "$CLERK" "${IDS[unsure]}" "${IDS[foundlate]}" "${IDS[sent_ar_desktop]}" "${IDS[sent_ar_mobile]}" \
+    "${IDS[sent_en_desktop]}" "${IDS[sent_en_mobile]}" >"$work/doubt.json"
+  for tag in "${DOUBT_TAGS[@]}"; do
     reset_limits
     timeout 600 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/P6.S1-in-doubt-screens.mjs \
       "$api/dashboard" "$work/doubt-shots" "$work/doubt.json" "$tag" "$group" >>"$work/shots.txt" \
