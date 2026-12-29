@@ -24,6 +24,12 @@ export class OrderItemComponent1799500000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    const held: unknown = await queryRunner.query(
+      `SELECT 1 FROM "cod_order_item_component" UNION ALL SELECT 1 FROM "order_line" WHERE "customFieldsIspackcontent" LIMIT 1`,
+    );
+    if (Array.isArray(held) && held.length > 0) {
+      throw new Error('Cannot revert OrderItemComponent1799500000001: orders that hold packs exist');
+    }
     await queryRunner.query(`DROP TABLE "cod_order_item_component"`);
     await queryRunner.query(`ALTER TABLE "order_line" DROP COLUMN "customFieldsIspackcontent"`);
   }
