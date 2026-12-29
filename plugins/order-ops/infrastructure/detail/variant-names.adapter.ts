@@ -1,13 +1,12 @@
-import type { ProductType, TenantScope } from '@cod/shared';
+import { PACK_PRODUCT_TYPE } from '@cod/plugin-catalog';
+import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type Product, ProductService, ProductVariantService } from '@vendure/core';
 import type { VariantName, VariantNames } from '../../domain/ports/order-detail.port';
 import { OrderStoreChannels } from '../order-store-channels';
 
-const PACK_TYPE: ProductType = 'pack';
-
 const isPack = ({ customFields }: Pick<Product, 'customFields'>): boolean =>
-  'type' in customFields && customFields.type === PACK_TYPE;
+  'type' in customFields && customFields.type === PACK_PRODUCT_TYPE;
 
 /** {@link VariantNames} from Vendure's catalogue on the order's store channel (the names an order line shows). */
 @Injectable()

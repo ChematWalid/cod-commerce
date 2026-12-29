@@ -1,3 +1,4 @@
+import { PACK_PRODUCT_TYPE } from '@cod/plugin-catalog';
 import type { ProductType } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { type Product, ProductService, type ProductVariant, ProductVariantService } from '@vendure/core';
@@ -10,10 +11,8 @@ import type { OfferCatalogRefs, OfferTargetCatalog } from '../domain/ports/targe
 import type { StoreScope } from '../domain/store-scope';
 import { toRequestContext } from './request-scope';
 
-const PACK_TYPE: ProductType = 'pack';
-
 const isPack = ({ customFields }: Product): boolean =>
-  (customFields as { readonly type?: ProductType }).type === PACK_TYPE;
+  (customFields as { readonly type?: ProductType }).type === PACK_PRODUCT_TYPE;
 
 /** A soft-deleted variant stays readable by id; it is no row an offer may name. */
 const isLive = (variant: ProductVariant): boolean => variant.deletedAt === null;
