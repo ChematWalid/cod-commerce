@@ -106,6 +106,25 @@ describe('working out the refunds of an order and its exchanges (D6331)', () => 
     expect(wallets.entries).toHaveLength(1);
   });
 
+  it('still tells that a refund was paid too much once its order was corrected and delivered for real', async () => {
+    const { refresh, ports, wallets, dues, entriesOf } = opening();
+    const returnOwing = (amount: number, change = {}) => ({
+      family: [{ ...ORIGINAL, ...change }],
+      returns: { '10': [back('50', amount)] },
+    });
+    await refresh(returnOwing(2_000));
+    const id = dues[0]?.id ?? '';
+    const payment = { amount: 2_000, walletId: wallets.add(), method: 'cash', occurredAt: DAY } as const;
+    await new RecordDueEntryService(ports).pay(CALLER, id, payment, newRequest());
+    const paidTooMuch = { state: 'overpaid', amount: 0, paid: 2_000, left: -2_000, toReview: false };
+
+    for (const change of [{ status: 'Shipped', deliveredAt: null }, {}]) {
+      await refresh(returnOwing(0, change));
+      expect(dueStateOf(entriesOf(id))).toEqual(paidTooMuch);
+    }
+    expect(wallets.entries).toHaveLength(1);
+  });
+
   it('keeps what staff lowered or raised on one return away from the other', async () => {
     const { refresh, ports, dues, entriesOf } = opening();
     const facts = { family: [ORIGINAL], returns: { '10': [back('50', 2_000), back('51', 1_000)] } };

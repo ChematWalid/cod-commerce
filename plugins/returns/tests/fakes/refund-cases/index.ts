@@ -1,5 +1,6 @@
 import { ACCEPTED } from './accepted';
 import type { RefundCase } from './case';
+import { CORRECTED } from './corrected';
 import { EXCHANGES } from './exchanges';
 import { FOUND } from './found';
 import { ORDINARY } from './ordinary';
@@ -15,4 +16,5 @@ export const REFUND_CASES: readonly RefundCase[] = [
   ...TOGETHER,
   ...REPEATED,
   ...FOUND,
+  ...CORRECTED,
 ];

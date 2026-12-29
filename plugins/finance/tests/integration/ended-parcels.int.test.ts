@@ -1,9 +1,12 @@
-import { FINANCE_ERROR_CODES as C, type PostedView } from '@cod/shared';
+import { FINANCE_ERROR_CODES as C, type PostedView, type RefundsView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
 import { ENDED_PARCEL_CASES, type EndedParcelWorld } from '../fakes/ended-parcel-cases';
 import { collectionsKit, refusalOf } from './collections-kit';
 import { endedParcelsKit } from './ended-parcels-kit';
 import { DELIVERED, ON_THE_WAY, RETURNED } from './held-orders-kit';
+import { refundSeed } from './refund-seed';
+import { refundsKit } from './refunds-kit';
 
 const kit = collectionsKit(962);
 const { a, b, cashOf, chargesOf, collected, correctFee, listed, made, newCarrier, newId, order, ordersOf, sql } = kit;
@@ -175,5 +178,34 @@ describe('a dialog opened before a delivery was corrected', () => {
 
     expect(refusalOf(refused)).toEqual([409, C.HELD_CHANGED]);
     expect(refused.body).toMatchObject({ held: { held: '0', orderCount: 0, openCharges: '0' } });
+  });
+});
+
+describe('a refund paid before the delivery was corrected', () => {
+  it.each([
+    ['goods of a delivery that was wrong are owed nothing, the order first', 'a', 2_000],
+    ['goods of an order that came back instead', 'a', 2_000],
+    ['an exchange of an order that was never delivered', 'exchange', 500],
+  ])('stays paid, and shows as too much: %s', async (start, key, paid) => {
+    const [before, ...after] = REFUND_CASES.find(([name]) => name.startsWith(start))?.[1] ?? [];
+    if (before === undefined) throw new Error(`no case that starts with ${start}`);
+    const { stage, idOf } = refundSeed(kit, a());
+    const { hear } = refundsKit(kit);
+    await stage(before);
+    await hear(a(), idOf('order'));
+    const [due] = await sql<{ id: string }>(
+      `SELECT id::text FROM finance_due WHERE "returnId" = $1 OR ("codOrderId" = $1 AND "returnId" IS NULL)`,
+      [idOf(key)],
+    );
+    const payment = { kind: 'payment', amount: paid, walletId: await made(), method: 'cash' };
+    const entered = await kit.enter(due?.id ?? '', { ...payment, occurredAt: '2026-01-15T10:00:00Z' });
+    expect(entered.status, entered.text).toBe(201);
+
+    for (const step of after) {
+      await stage(step);
+      await hear(a(), idOf('order'), 'parcel.end_corrected', { to: 'on_the_way' });
+      const listed = (await kit.refunds({ state: 'overpaid', limit: '100' })).body as RefundsView;
+      expect(listed.rows.find(({ id }) => id === due?.id)).toMatchObject({ proposed: 0, paid, left: -paid });
+    }
   });
 });
