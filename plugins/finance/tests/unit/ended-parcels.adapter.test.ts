@@ -8,6 +8,8 @@ import { CALLER } from '../fakes/wallet-world';
 const TX = CALLER.scope;
 const NAMED = { parcelId: '71', codOrderId: '900', storeId: '5' };
 const RETURNED = { state: 'dispatched', trackingStatus: 'returned' };
+const LOST = { state: 'dispatched', trackingStatus: 'lost' };
+const heardLost = (endId: string | null = '31') => ({ ...NAMED, endId, lostAt: new Date('2026-12-20T10:00:00Z') });
 const heard = (endId: string | null = '31') => ({ ...NAMED, endId, returnedAt: new Date('2026-12-20T10:00:00Z') });
 
 interface Facts {
@@ -55,6 +57,14 @@ describe('the parcel an event names', () => {
     expect(await adapterOver(facts).returned(TX, heard(null))).toBeNull();
   });
 
+  it('is found lost with its carrier account, and takes the id of its present loss when the event has none', async () => {
+    const lost = { ...heardLost(), carrierAccountId: '8' };
+
+    expect(await adapterOver().lost(TX, heardLost())).toEqual(lost);
+    expect(await adapterOver({ now: LOST }).lost(TX, heardLost(null))).toEqual({ ...lost, endId: '32' });
+    expect(await adapterOver().lost(TX, heardLost(null))).toBeNull();
+  });
+
   it.each([
     ['the parcel', { parcelId: '72' }],
     ['the order', { codOrderId: '901' }],
@@ -63,6 +73,7 @@ describe('the parcel an event names', () => {
     const notFound = { code: 'finance.ended-parcel-not-found' };
 
     await expect(adapterOver().returned(TX, { ...heard(), ...change })).rejects.toMatchObject(notFound);
+    await expect(adapterOver().lost(TX, { ...heardLost(), ...change })).rejects.toMatchObject(notFound);
     await expect(adapterOver().carrierOf(TX, { ...NAMED, ...change })).rejects.toMatchObject(notFound);
   });
 

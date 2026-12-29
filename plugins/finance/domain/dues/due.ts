@@ -43,7 +43,7 @@ export interface DueStanding {
   readonly toReview: boolean;
 }
 
-type Counted = Pick<DueEntry, 'id' | 'kind' | 'amount' | 'correctsId'>;
+export type Counted = Pick<DueEntry, 'id' | 'kind' | 'amount' | 'correctsId'>;
 
 const sumOf = (entries: readonly Counted[]): number => entries.reduce((sum, { amount }) => sum + (amount ?? 0), 0);
 
@@ -51,6 +51,8 @@ export const proposedIn = (entries: readonly Counted[]): number | null =>
   entries.findLast(({ kind }) => kind === 'proposal')?.amount ?? null;
 
 const isAmount = ({ kind }: Counted): boolean => kind === 'amount';
+
+export const amountIn = (entries: readonly Counted[]): number | null => entries.findLast(isAmount)?.amount ?? null;
 
 export function ceilingIn<T extends Counted>(entries: readonly T[]): (T & { readonly amount: number }) | null {
   const set = entries.findLast(isAmount);
@@ -63,6 +65,9 @@ const seenWithCeiling = (entries: readonly Counted[]): number | null =>
 export const heldBy = ({ id, amount }: Counted, entries: readonly Counted[]): number =>
   (amount ?? 0) - sumOf(entries.filter(({ correctsId }) => correctsId === id));
 
+export const heldIn = (entries: readonly Counted[], kind: DueEntryKind): number =>
+  entries.filter((entry) => entry.kind === kind).reduce((sum, entry) => sum + heldBy(entry, entries), 0);
+
 function stateOf(amount: number | null, left: number): DueState {
   if (amount === null || left > 0) return 'owed';
   return left < 0 ? 'overpaid' : 'settled';
@@ -71,8 +76,7 @@ function stateOf(amount: number | null, left: number): DueState {
 export function dueStateOf(entries: readonly Counted[]): DueStanding {
   const [proposed, ceiling] = [proposedIn(entries), ceilingIn(entries)];
   const amount = proposed === null || ceiling === null ? proposed : Math.min(proposed, ceiling.amount);
-  const payments = entries.filter(({ kind }) => kind === 'payment');
-  const paid = payments.reduce((sum, payment) => sum + heldBy(payment, entries), 0);
+  const paid = heldIn(entries, 'payment');
   const left = (amount ?? 0) - paid;
   const toReview = ceiling !== null && proposed !== seenWithCeiling(entries);
   return { state: stateOf(amount, left), amount, paid, left, toReview };

@@ -1,4 +1,5 @@
 import type { DuePorts } from '../../application/dues/due-ports';
+import type { Compensation, LostParcel } from '../../domain/dues/compensation';
 import type { Due, DueEntry, NewDueEntry } from '../../domain/dues/due';
 import type { RefundOrder } from '../../domain/dues/proposal';
 import type { ReturnedGoodsRefund } from '../../domain/ports/refund-sources.port';
@@ -22,6 +23,7 @@ export function dueWorld() {
   const wallets = walletWorld();
   const { nextId } = wallets.ports;
   const dues: Due[] = [];
+  const compensations: (Compensation & Pick<LostParcel, 'endId'>)[] = [];
   const entries: DueEntry[] = [];
   const locked: (readonly string[])[] = [];
   const stores: (string | undefined)[] = [];
@@ -44,6 +46,20 @@ export function dueWorld() {
   };
   const refundOf = ({ codOrderId, returnId }: Pick<Due, 'codOrderId' | 'returnId'>): Due | null =>
     dues.find((due) => due.codOrderId === codOrderId && due.returnId === returnId) ?? null;
+  const compensated = (id: string): Compensation | null => compensations.find((one) => one.id === id) ?? null;
+  const openCompensation = ({ lostAt, ...parcel }: LostParcel) => {
+    const found = compensations.find(({ endId }) => endId === parcel.endId);
+    if (found !== undefined) return { compensation: found, isNew: false };
+    const compensation = {
+      ...parcel,
+      id: nextId(),
+      kind: 'carrier-compensation',
+      returnId: null,
+      dueAt: lostAt,
+    } as const;
+    compensations.push(compensation);
+    return { compensation, isNew: true };
+  };
   const entriesOf = (id: string): readonly DueEntry[] => entries.filter(({ dueId }) => dueId === id);
 
   const ports: DuePorts = {
@@ -64,6 +80,12 @@ export function dueWorld() {
       oldestFirst: (_scope, _state, { limit }) =>
         Promise.resolve({ refunds: dues.slice(0, limit), entries: [...entries] }),
       leftIn: () => Promise.resolve(0n),
+      openCompensation: (_tx, lost) => Promise.resolve(openCompensation(lost)),
+      findCompensation: (_scope, id) => Promise.resolve(compensated(id)),
+      lockCompensation: (_tx, id) => Promise.resolve(compensated(id)),
+      compensationsOldestFirst: (_scope, _state, { limit }) =>
+        Promise.resolve({ compensations: compensations.slice(0, limit), entries: [...entries] }),
+      leftInCompensations: () => Promise.resolve(0n),
     },
     sources: {
       familyOf: () => Promise.resolve(facts.family),
@@ -92,5 +114,20 @@ export function dueWorld() {
   const told = () =>
     dues.map((due) => [due.codOrderId, due.returnId, ...entriesOf(due.id).map(({ amount }) => amount)]);
 
-  return { wallets, ports, dues, entries, entriesOf, locked, stores, open, owed, append, nowThat, whenLocked, told };
+  return {
+    wallets,
+    ports,
+    dues,
+    compensations,
+    entries,
+    entriesOf,
+    locked,
+    stores,
+    open,
+    owed,
+    append,
+    nowThat,
+    whenLocked,
+    told,
+  };
 }

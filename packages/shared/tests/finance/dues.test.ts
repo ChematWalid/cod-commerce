@@ -3,9 +3,9 @@ import {
   FINANCE_AMOUNT_MAX,
   LEDGER_PAGE_SIZE,
   refundAmountBodySchema,
-  refundCorrectionBodySchema,
+  dueCorrectionBodySchema,
   refundEntryKindSchema,
-  refundPaymentBodySchema,
+  duePaymentBodySchema,
   refundsQuerySchema,
 } from '../../src/index';
 
@@ -29,7 +29,7 @@ describe('the body that pays a refund', () => {
     [false, { occurredAt: '2026-01-15' }],
     [false, { idempotencyKey: undefined }],
   ])('is taken: %s, with %j', (isTaken, change) => {
-    expect(takes(refundPaymentBodySchema, { ...body, ...change })).toBe(isTaken);
+    expect(takes(duePaymentBodySchema, { ...body, ...change })).toBe(isTaken);
   });
 });
 
@@ -45,7 +45,7 @@ describe('the body that corrects a payment', () => {
     [false, { occurredAt: '2026-01-15T10:00:00Z' }],
     [false, { walletId: '7' }],
   ])('is taken: %s, with %j', (isTaken, change) => {
-    expect(takes(refundCorrectionBodySchema, { ...body, ...change })).toBe(isTaken);
+    expect(takes(dueCorrectionBodySchema, { ...body, ...change })).toBe(isTaken);
   });
 });
 

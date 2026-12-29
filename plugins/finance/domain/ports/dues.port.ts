@@ -1,10 +1,21 @@
-import type { RefundState, TenantScope } from '@cod/shared';
+import type { CompensationState, RefundState, TenantScope } from '@cod/shared';
+import type { Compensation, LostParcel } from '../dues/compensation';
 import type { Due, DueEntry, NewDue, NewDueEntry } from '../dues/due';
 import type { PageWindow } from '../page';
 
 export interface RefundsFound {
   readonly refunds: readonly Due[];
   readonly entries: readonly DueEntry[];
+}
+
+export interface CompensationsFound {
+  readonly compensations: readonly Compensation[];
+  readonly entries: readonly DueEntry[];
+}
+
+export interface OpenedCompensation {
+  readonly compensation: Compensation;
+  readonly isNew: boolean;
 }
 
 export interface Dues {
@@ -15,4 +26,13 @@ export interface Dues {
   append(tx: TenantScope, due: Due, entry: NewDueEntry): Promise<string>;
   oldestFirst(scope: TenantScope, state: RefundState, window: PageWindow): Promise<RefundsFound>;
   leftIn(scope: TenantScope, state: RefundState): Promise<bigint>;
+  openCompensation(tx: TenantScope, lost: LostParcel): Promise<OpenedCompensation>;
+  findCompensation(scope: TenantScope, id: string): Promise<Compensation | null>;
+  lockCompensation(tx: TenantScope, id: string): Promise<Compensation | null>;
+  compensationsOldestFirst(
+    scope: TenantScope,
+    state: CompensationState,
+    window: PageWindow,
+  ): Promise<CompensationsFound>;
+  leftInCompensations(scope: TenantScope, state: CompensationState): Promise<bigint>;
 }

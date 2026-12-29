@@ -1,5 +1,6 @@
 export * from './charges';
 export * from './collections';
+export * from './compensations';
 export * from './currencies';
 export * from './dues';
 export * from './finance-defaults';
