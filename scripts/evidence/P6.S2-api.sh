@@ -59,7 +59,10 @@ seed_locations() {
   add_location "$DEPOT_NAME" warehouse 31; depot=$LOCATION_ID
   add_location "$SHOP_NAME" shop 16; shop=$LOCATION_ID
   add_location "$HUB_NAME" carrier_hub 09; hub=$LOCATION_ID
-  location_refusals "$out/api/location-create.md" POST /inventory/locations "$(location_body 'Refused' shop 16)" 201
+  as_member inventory.stock.view
+  step "$out/api/location-create.md" "A member without the key: 403" POST /inventory/locations \
+    "$(location_body 'Refused' shop 16)" 403 '' "$(new_key)"
+  as_owner
   step "$out/api/location-update.md" "A new address" PATCH "/inventory/locations/$hub" '{"address":"3 Cite des Pins"}' 204
   location_refusals "$out/api/location-update.md" PATCH "/inventory/locations/$hub" '{"address":"x"}' 404
   transfer "Eight red bags to the depot" "$red" "$main" "$depot" 8

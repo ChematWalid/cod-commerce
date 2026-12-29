@@ -115,7 +115,7 @@ async function addAtLocation(page) {
   const panel = await openAdd(page);
   await pickProduct(panel, facts.product);
   await locationPick(panel).waitFor();
-  await panel.getByLabel(t('inventory.quantity')).first().fill('3');
+  await panel.getByRole('group', { name: /Red/ }).getByLabel(t('inventory.quantity')).fill('3');
   await snap(page, 'add-stock');
   const sent = await locationSent(page, '**/inventory/batch', button(panel, 'inventory.add'));
   if (sent !== facts.shop) fail(`the added stock is sent to ${sent}, not the default`);
@@ -273,7 +273,6 @@ async function consolidate(page) {
   await button(dialogOf(page), 'inventory.location-consolidate').click();
   await dialogOf(page).locator('[aria-live="polite"]').getByText('2').waitFor();
   await snap(page, 'consolidate-left');
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
 }
 
 async function openDispatch(page) {
