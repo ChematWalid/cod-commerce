@@ -25,7 +25,9 @@ describe('what a buyer kept or paid, on the Admin API (P6.S6)', () => {
     return codOrderId;
   };
   const partlyAccepted = async () => {
-    const id = await ended(`status = 'Delivered', "deliveredAt" = now(), "acceptanceId" = 77, "acceptedTotal" = 2500`);
+    const id = await ended(
+      `status = 'Delivered', "deliveredAt" = now(), "acceptanceId" = 77, "acceptanceVersion" = 77, "acceptedTotal" = 2500`,
+    );
     await kit.http().sql('UPDATE cod_order_item SET "acceptedQuantity" = 2 WHERE "codOrderId" = $1', [id]);
     return id;
   };
@@ -51,7 +53,7 @@ describe('what a buyer kept or paid, on the Admin API (P6.S6)', () => {
 
   it('tells the cash paid on a parcel that came back, and 0 of one that brought in none', async () => {
     const back = `status = 'Returned', "returnedAt" = now()`;
-    const paid = await ended(`${back}, "acceptanceId" = 78, "returnedCash" = 500`);
+    const paid = await ended(`${back}, "acceptanceId" = 78, "acceptanceVersion" = 78, "returnedCash" = 500`);
     const unpaid = await ended(back);
     await kit.http().asOwner(suite.fixtures.a);
 

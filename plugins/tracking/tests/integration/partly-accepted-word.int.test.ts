@@ -161,7 +161,9 @@ describe('who may record what the buyer kept', { timeout: TEST_TIMEOUT_MS }, () 
     const made = await markedDelivered();
     await kit
       .api()
-      .sql(`UPDATE cod_order SET "acceptanceId" = 900, "acceptedTotal" = 1 WHERE id = $1`, [made.order.codOrderId]);
+      .sql(`UPDATE cod_order SET "acceptanceId" = 900, "acceptanceVersion" = 900, "acceptedTotal" = 1 WHERE id = $1`, [
+        made.order.codOrderId,
+      ]);
     await kit.api().asMember(suite.fixtures.a, [...TRACKER, 'orders.acceptance.record']);
 
     const detail = await detailOf(made);

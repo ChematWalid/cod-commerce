@@ -9,7 +9,7 @@ import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 905;
 const PHONE = '+213661000035';
-const PARTLY_ACCEPTED = `"deliveredAt" = now(), "acceptanceId" = 77, "acceptedTotal" = 2500`;
+const PARTLY_ACCEPTED = `"deliveredAt" = now(), "acceptanceId" = 77, "acceptanceVersion" = 77, "acceptedTotal" = 2500`;
 
 describe('the readers of an ended order', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-acceptance-readers');
@@ -36,7 +36,10 @@ describe('the readers of an ended order', () => {
   it("say on a buyer's orders what each brought in where that is not its total", async () => {
     const { a, b } = fixtures;
     const partly = await ended('Delivered', PARTLY_ACCEPTED);
-    const paid = await ended('Returned', '"returnedAt" = now(), "acceptanceId" = 78, "returnedCash" = 500');
+    const paid = await ended(
+      'Returned',
+      '"returnedAt" = now(), "acceptanceId" = 78, "acceptanceVersion" = 78, "returnedCash" = 500',
+    );
     const lost = await ended('Returned', '"lostAt" = now()');
     const full = await ended('Delivered', '"deliveredAt" = now()');
     const ordersAs = async (business: typeof a) =>
