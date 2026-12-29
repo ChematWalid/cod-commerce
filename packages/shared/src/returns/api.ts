@@ -28,6 +28,9 @@ export const RETURN_ROUTES = {
   exchangeQuote: '/orders/:id/exchange-quote',
   exchange: '/orders/:id/exchange',
   exchangeReturn: '/orders/:id/exchange/process-return',
+  acceptance: '/orders/:id/acceptance',
+  acceptanceQuote: '/orders/:id/acceptance-quote',
+  acceptanceUndo: '/orders/:id/acceptance/undo',
 } as const;
 
 const MAX_CART_PRODUCTS = MAX_QUOTE_LINES + MAX_ORDER_PACKED_PRODUCTS;

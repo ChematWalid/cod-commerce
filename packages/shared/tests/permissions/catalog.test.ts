@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 28,
+  orders: 30,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -51,6 +51,8 @@ const SENSITIVE_KEYS = [
   'orders.returns.create',
   'orders.parcels.mark-lost',
   'orders.parcels.settle-doubt',
+  'orders.acceptance.record',
+  'orders.acceptance.correct',
   'orders.parcels.correct-end',
   'orders.returns.reverse',
   'orders.comments.delete',
@@ -85,11 +87,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 127 unique keys', () => {
+  it('holds exactly 129 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(127);
-    expect(new Set(keys).size).toBe(127);
+    expect(keys).toHaveLength(129);
+    expect(new Set(keys).size).toBe(129);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -105,7 +107,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 50 documented keys as sensitive', () => {
+  it('marks exactly the 52 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -129,7 +131,13 @@ describe('permission catalog', () => {
   it('explains the keys that open only part of a job, or show more than their name says, in both languages', () => {
     const explained = PERMISSION_CATALOG.flatMap(({ key, help }) => (help === undefined ? [] : [{ key, help }]));
 
-    expect(explained.map(({ key }) => key)).toEqual(['orders.stock-warnings.view', ...STOCK_FILE_KEYS, ...MONEY_KEYS]);
+    expect(explained.map(({ key }) => key)).toEqual([
+      'orders.acceptance.record',
+      'orders.acceptance.correct',
+      'orders.stock-warnings.view',
+      ...STOCK_FILE_KEYS,
+      ...MONEY_KEYS,
+    ]);
     for (const { key, help } of explained) {
       expect(help.en.trim(), key).not.toBe('');
       expect(help.ar, key).toMatch(ARABIC_SCRIPT);
@@ -167,7 +175,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(127);
+    expect(seen.size).toBe(129);
   });
 });
 
@@ -188,7 +196,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(127);
+    expect(new Set(names).size).toBe(129);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

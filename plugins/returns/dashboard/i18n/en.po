@@ -152,6 +152,10 @@ msgid "returns.kind-exchange"
 msgstr "Exchange"
 
 #. js-lingui-explicit-id
+msgid "returns.kind-refused"
+msgstr "Refused at delivery"
+
+#. js-lingui-explicit-id
 msgid "returns.item-unnamed"
 msgstr "Product without a name"
 
@@ -218,6 +222,10 @@ msgstr "The buyer is sending these back after delivery. Processing records no re
 #. js-lingui-explicit-id
 msgid "returns.hint-exchange"
 msgstr "These are the old goods of an exchange. Check them, then process them."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-refused"
+msgstr "The buyer refused these when the parcel was delivered and didn't pay for them. Check them, then process them. No refund is due."
 
 #. js-lingui-explicit-id
 msgid "returns.hint-processed"

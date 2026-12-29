@@ -32,6 +32,7 @@ const HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
   undelivered: 'returns.hint-undelivered',
   'after-delivery': 'returns.hint-after-delivery',
   exchange: 'returns.hint-exchange',
+  refused: 'returns.hint-refused',
 };
 
 interface DialogBodyProps {

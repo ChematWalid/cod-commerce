@@ -152,6 +152,10 @@ msgid "returns.kind-exchange"
 msgstr "استبدال"
 
 #. js-lingui-explicit-id
+msgid "returns.kind-refused"
+msgstr "مرفوض عند التسليم"
+
+#. js-lingui-explicit-id
 msgid "returns.item-unnamed"
 msgstr "منتج بدون اسم"
 
@@ -218,6 +222,10 @@ msgstr "يعيد الزبون هذه السلع بعد التسليم. المع�
 #. js-lingui-explicit-id
 msgid "returns.hint-exchange"
 msgstr "هذه هي السلع القديمة في عملية استبدال. تحقّق منها ثم عالجها."
+
+#. js-lingui-explicit-id
+msgid "returns.hint-refused"
+msgstr "رفض المشتري هذه المنتجات عند تسليم الطرد ولم يدفع ثمنها. تحقّقوا منها ثم عالجوها. لا يستحق المشتري أي استرداد."
 
 #. js-lingui-explicit-id
 msgid "returns.hint-processed"
