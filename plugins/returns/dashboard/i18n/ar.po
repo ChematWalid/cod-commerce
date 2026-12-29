@@ -285,7 +285,7 @@ msgstr "احتسابها الوحدة المرفوضة"
 
 #. js-lingui-explicit-id
 msgid "returns.choice-saved"
-msgstr "تم الحفظ. يُعاد حساب الاسترداد."
+msgstr "تم الحفظ."
 
 #. js-lingui-explicit-id
 msgid "returns.code-nothing-to-choose"

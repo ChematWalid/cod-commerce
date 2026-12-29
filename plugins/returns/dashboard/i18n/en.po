@@ -285,7 +285,7 @@ msgstr "Count it as the refused one"
 
 #. js-lingui-explicit-id
 msgid "returns.choice-saved"
-msgstr "Saved. The refund is worked out again."
+msgstr "Saved."
 
 #. js-lingui-explicit-id
 msgid "returns.code-nothing-to-choose"
