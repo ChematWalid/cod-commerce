@@ -80,8 +80,10 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         Promise.resolve(orders.some((order) => order.id === id && order.exchangeOfOrderId !== null)),
     },
     returns: {
-      find: (_tx: unknown, id: string) => Promise.resolve(records.find((record) => record.id === id) ?? null),
-      ofOrder: (_tx: unknown, id: string) => Promise.resolve(records.filter(({ codOrderId }) => codOrderId === id)),
+      find: (_tx: unknown, id: string) =>
+        Promise.resolve(structuredClone(records.find((record) => record.id === id) ?? null)),
+      ofOrder: (_tx: unknown, id: string) =>
+        Promise.resolve(structuredClone(records.filter(({ codOrderId }) => codOrderId === id))),
       insert: (_tx: unknown, draft: object) => {
         const placed = {
           ...draft,
@@ -90,7 +92,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
           conflictAt: null,
         } as ReturnRecord;
         records.push(placed);
-        return Promise.resolve(placed);
+        return Promise.resolve(structuredClone(placed));
       },
       change: (_tx: unknown, id: string, from: ReturnState, patch: object) => {
         const found = records.find((record) => record.id === id && record.state === from);
@@ -112,7 +114,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     now: () => NOW,
   };
   const settlement = new ReturnSettlement(ports as never);
-  const service = new CorrectedReturnsService(ports as never, settlement);
+  const service = new CorrectedReturnsService(ports, settlement);
   const opening = new OpenReturnService(ports as never, settlement);
   const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
   return {

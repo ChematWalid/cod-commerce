@@ -42,6 +42,22 @@ export const REPEATED: readonly RefundCase[] = [
     ],
   ],
   [
+    'the credit of a found exchange is not owed while staff hold its old goods in a return, and is again after',
+    [
+      { orders: { order: AB, exchange: FULL }, returns: { swap: swapped('void', BOTH) }, owed: { exchange: 500 } },
+      {
+        orders: { order: AB, exchange: FULL },
+        returns: { swap: swapped('void', BOTH), all: back(BOTH, 10, { state: 'open' }) },
+        owed: {},
+      },
+      {
+        orders: { order: AB, exchange: FULL },
+        returns: { swap: swapped('void', BOTH), all: back(BOTH, 10, { state: 'void' }) },
+        owed: { exchange: 500 },
+      },
+    ],
+  ],
+  [
     'of two failed exchanges of the same goods, both found, the first one stands, as its return is the first to reopen',
     [
       {

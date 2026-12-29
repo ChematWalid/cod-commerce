@@ -8,8 +8,8 @@ import type {
   ReturnJournal,
   StaffMove,
 } from '../domain/ports/returned-orders.port';
-import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { isInProgress, PLANNED_BECOMES } from '../domain/return-state';
+import type { NewReturn, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import { holdsUnits, isInProgress, PLANNED_BECOMES } from '../domain/return-state';
 import { allLeftOf, unitsLeftOf } from '../domain/units';
 
 /** What opening returns works with. */
@@ -22,7 +22,8 @@ export interface OpenReturnPorts<C> {
   readonly now: () => Date;
 }
 
-type ReturnMove = Parameters<ReturnsStore['change']>[3] & Pick<ReturnRecord, 'state'>;
+export type ReturnPatch = Parameters<ReturnsStore['change']>[3];
+type ReturnMove = ReturnPatch & Pick<ReturnRecord, 'state'>;
 
 /**
  * Brings an order's returns in line with what became of its parcel and its exchanges. `order` is always locked by the
@@ -156,7 +157,7 @@ export class ReturnSettlement {
   ): Promise<void> {
     const items = allLeftOf(order.items, unitsLeftOf(order.items, returns));
     const draft = { ...newReturnOf(order, items), kind: 'undelivered', ...opening } as const;
-    await this.ports.journal.moved(scope, await this.ports.returns.insert(scope, draft));
+    await this.ports.journal.moved(scope, await this.insert(scope, draft));
   }
 
   /** `order.returned` may be heard before the parcel's own event, which is the one that names the parcel. */
@@ -176,16 +177,19 @@ export class ReturnSettlement {
     return true;
   }
 
-  private async changed(
-    scope: TenantScope,
-    record: ReturnRecord,
-    patch: Parameters<ReturnsStore['change']>[3],
-  ): Promise<void> {
+  async changed(scope: TenantScope, record: ReturnRecord, patch: ReturnPatch): Promise<void> {
     const { id, state } = record;
     if (!(await this.ports.returns.change(scope, id, state, patch))) {
       throw new Error(`Return ${id} left "${state}" without the lock of its order`);
     }
-    const becomes = patch.state ?? state;
-    if ((state === 'void') !== (becomes === 'void')) await this.ports.events.standingChanged(scope, record);
+    const after = { ...record, ...patch };
+    const isFlagMoved = (record.conflictAt === null) !== (after.conflictAt === null);
+    if (isFlagMoved || holdsUnits(record) !== holdsUnits(after)) await this.ports.events.standingChanged(scope, after);
+  }
+
+  async insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord> {
+    const placed = await this.ports.returns.insert(scope, draft);
+    if (holdsUnits(placed)) await this.ports.events.standingChanged(scope, placed);
+    return placed;
   }
 }

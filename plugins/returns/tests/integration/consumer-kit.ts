@@ -90,13 +90,13 @@ export function consumerKit(suite: IntakeSuite, dispatching: ReturnType<typeof d
     return isGraphQlErrorResult(answer) ? answer.message : answer.state;
   };
 
-  const standingToldOf = async (codOrderId: string): Promise<string[]> => {
-    const told = await api().sql<{ returnId: string }>(
-      `SELECT payload->>'returnId' AS "returnId" FROM outbox_event
-         WHERE topic = 'return.standing_changed' AND "aggregateId" = $1 ORDER BY id`,
+  const standingToldOf = async (codOrderId: string): Promise<string> => {
+    const told = await api().sql<{ kind: string }>(
+      `SELECT r.kind FROM outbox_event e JOIN return_record r ON r.id = (e.payload->>'returnId')::bigint
+         WHERE e.topic = 'return.standing_changed' AND e."aggregateId" = $1 ORDER BY e.id`,
       [codOrderId],
     );
-    return told.map(({ returnId }) => returnId);
+    return told.map(({ kind }) => kind).join(' ');
   };
 
   return { outbox, standingToldOf, consume, consumeOne, tell, moveOrder };

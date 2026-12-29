@@ -1,6 +1,6 @@
 import { toSnowflake } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { anOrder, aReturn, ITEM, NOW, TX, world } from './corrected-returns-world';
+import { anOrder, aReturn, correction, ITEM, NOW, TX, world } from './corrected-returns-world';
 
 const DELIVERED = { status: 'Delivered', deliveredAt: NOW } as const;
 const original = anOrder('5', DELIVERED);
@@ -52,6 +52,38 @@ describe('telling that a return no longer holds its goods, or does again', () =>
     await opening.openExchange(TX, ended);
     await opening.openExchange(TX, ended);
 
+    expect(standingChanged).toEqual(['1']);
+  });
+
+  it('names the return staff open on goods that a found exchange had taken', async () => {
+    const { opening, standingChanged } = world([original, found], [aReturn('exchange', 'void')]);
+
+    await opening.open(TX, '5', chosen);
+
+    expect(standingChanged).toEqual(['2']);
+  });
+
+  it('names a return flagged because its goods are taken, once', async () => {
+    const { opening, states, standingChanged } = world(
+      [original, found],
+      [aReturn('exchange', 'void'), aReturn('after-delivery', 'open', { id: '2' })],
+    );
+    const ended = { codOrderId: '6', storeId: '2', parcelId: null, at: NOW };
+
+    await opening.openExchange(TX, ended);
+    await opening.openExchange(TX, ended);
+
+    expect(states()[0]).toEqual(['1', 'void', true]);
+    expect(standingChanged).toEqual(['1']);
+  });
+
+  it('names a void return planned again when the end of its exchange is corrected', async () => {
+    const onItsWay = anOrder('6', { exchangeOfOrderId: '5' });
+    const { service, states, standingChanged } = world([original, onItsWay], [aReturn('exchange', 'void')]);
+
+    await service.settle(TX, correction('6', 'on_the_way'));
+
+    expect(states()).toEqual([['1', 'planned', false]]);
     expect(standingChanged).toEqual(['1']);
   });
 });

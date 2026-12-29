@@ -121,12 +121,9 @@ export class OpenReturnService<Ctx> {
       const found = await this.ports.returns.find(scope, returnId);
       if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
       const order = await reachedOrder(this.ports.orders, caller, found.codOrderId, { lock: true });
-      const isMistake = isCancellable(found, goodsPlaceOf(order));
-      if (!isMistake || !(await this.ports.returns.change(scope, returnId, 'open', { state: 'void' }))) {
-        throw new ReturnRefusalError(C.NOT_CANCELLABLE);
-      }
-      await this.journalStaff(scope, { ...found, state: 'void' }, await this.ports.orders.actorOf(scope));
-      await this.ports.events.standingChanged(scope, found);
+      const held = await this.ports.returns.find(scope, returnId);
+      if (held === null || !isCancellable(held, goodsPlaceOf(order))) throw new ReturnRefusalError(C.NOT_CANCELLABLE);
+      await this.settlement.move(scope, held, { state: 'void' }, { actorId: await this.ports.orders.actorOf(scope) });
       await this.settlement.openWaiting(scope, order);
       return { id: returnId };
     });
@@ -189,7 +186,7 @@ export class OpenReturnService<Ctx> {
     if (goodsPlaceOf(order) !== 'delivered') throw new ReturnRefusalError(C.NOT_DELIVERED);
     const expected = takenOf(order, returns, items);
     const planned = { kind: 'exchange', state: 'planned', openedAt: null, exchangeOrderId } as const;
-    await this.ports.returns.insert(scope, { ...newReturnOf(order, expected), ...planned });
+    await this.settlement.insert(scope, { ...newReturnOf(order, expected), ...planned });
   }
 
   /** The units of a refused exchange, whose goods may have come back anyway; a cancelled one never left. */
@@ -207,13 +204,9 @@ export class OpenReturnService<Ctx> {
   private async openAsStaff(scope: TenantScope, order: ReturnedOrder, asked: AskedReturn): Promise<{ id: string }> {
     const openedById = await this.ports.orders.actorOf(scope);
     const draft = { ...newReturnOf(order, asked.items), kind: asked.kind, openedAt: this.ports.now(), openedById };
-    const opened = await this.ports.returns.insert(scope, draft);
-    await this.journalStaff(scope, opened, openedById);
+    const opened = await this.settlement.insert(scope, draft);
+    await this.ports.journal.moved(scope, opened, { actorId: openedById });
+    await this.ports.journal.asked(scope, opened);
     return { id: opened.id };
-  }
-
-  private async journalStaff(scope: TenantScope, record: ReturnRecord, actorId: number | null): Promise<void> {
-    await this.ports.journal.moved(scope, record, { actorId });
-    await this.ports.journal.asked(scope, record);
   }
 }
