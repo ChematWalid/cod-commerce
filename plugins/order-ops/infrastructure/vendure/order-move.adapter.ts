@@ -9,6 +9,8 @@ import { administratorIdOf } from '../settings-activity.adapter';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { lockOrderRow } from './vendure-order-rows';
 
+const NO_SUCH_MOVE = 'message.cannot-transition-order-from-to';
+
 /** The refusals `onTransitionStart` answers with (`OrderOpsTransitions.refusalOf`); the effects throw theirs. */
 const HOOK_REFUSALS: ReadonlySet<string> = new Set([
   C.RESTORE_LINES_CANCELLED,
@@ -41,7 +43,11 @@ export class VendureOrderMoves implements OrderMovePort {
     const action = { ...details, orderId: order.orderId, actorKind: 'staff' as const, actorId };
     const result = await withOrderOpsAction(action, () => this.orders.transitionToState(onStore, order.orderId, to));
     if (!isGraphQlErrorResult(result)) return;
-    if (HOOK_REFUSALS.has(result.transitionError)) throw new OrderMoveRefusedError(result.transitionError);
-    throw new IllegalTransitionError(order.status, to);
+    const { transitionError, fromState, toState } = result;
+    if (HOOK_REFUSALS.has(transitionError)) throw new OrderMoveRefusedError(transitionError);
+    if (transitionError === onStore.translate(NO_SUCH_MOVE, { fromState, toState })) {
+      throw new IllegalTransitionError(order.status, to);
+    }
+    throw new Error(`Order ${order.orderId} could not move from ${fromState} to ${toState}: ${transitionError}`);
   }
 }

@@ -33,13 +33,16 @@ describe('the units of an unanswered dispatch', { timeout: TEST_TIMEOUT_MS }, ()
   it('stay off the shelf, and the order takes no change but its contact', async () => {
     const { variantId, order } = await inDoubt('Kept off the shelf');
 
+    const byAdmin = await orders.move(kit.storeOf(kit.a()), order.orderId, 'Cancelled');
     const body = await orders.bodyOf(order.codOrderId, [{ variantId, quantity: 1 }]);
     const edited = await orders.edit(order.codOrderId, body);
     const cancelled = await cancel(order);
 
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
     expect(await kit.historyOf(order)).toEqual([]);
-    expect(codeOf(cancelled)).toEqual(PARCEL_IN_DOUBT);
+    expect.soft(await dispatching.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
+    expect.soft(byAdmin).toMatchObject({ transitionError: 'order-ops.parcel-in-doubt' });
+    expect.soft(codeOf(cancelled)).toEqual(PARCEL_IN_DOUBT);
     expect(codeOf(edited)).toEqual(PARCEL_IN_DOUBT);
     await expect(kit.moveFulfilment(order, 'Cancelled')).rejects.toThrow('order-ops.parcel-in-doubt');
     expect(await livingOf(order)).toEqual(['Pending']);
