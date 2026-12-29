@@ -532,6 +532,10 @@ msgid "catalog.editor-counted-from-stock"
 msgstr "Counted from stock. Change the stock to change this."
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "Sold out now: a product in this pack is out"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "Accept orders while sold out"
 
@@ -598,6 +602,10 @@ msgstr "Sold out"
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped"
 msgstr "Orders stopped"
+
+#. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "Follows its products"
 
 #. js-lingui-explicit-id
 msgid "catalog.stop-orders"

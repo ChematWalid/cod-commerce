@@ -532,6 +532,10 @@ msgid "catalog.editor-counted-from-stock"
 msgstr "محسوب من المخزون. غيّر المخزون لتغيير هذا."
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "نفدت كميتها الآن: نفد أحد منتجات هذه الحزمة"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "قبول الطلبات عند النفاد"
 
@@ -598,6 +602,10 @@ msgstr "نفدت الكمية"
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped"
 msgstr "الطلبات متوقفة"
+
+#. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "تتبع منتجاتها"
 
 #. js-lingui-explicit-id
 msgid "catalog.stop-orders"

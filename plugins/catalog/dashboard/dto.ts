@@ -13,7 +13,7 @@ export interface CatalogProductRowDto {
   readonly collectionIds: readonly string[];
   readonly createdAt: string;
   readonly soldOut: boolean;
-  readonly settings: { readonly allowOutOfStockOrders: boolean };
+  readonly settings: Pick<CatalogProductSettingsDto, 'soldOut' | 'allowOutOfStockOrders'>;
 }
 
 export interface CatalogProductPageDto {
@@ -61,7 +61,7 @@ export interface CatalogProductSettingsDto {
   readonly nameInDelivery: string | null;
   readonly isFragile: boolean;
   readonly allowParcelOpening: boolean;
-  readonly allowOutOfStockOrders: boolean;
+  readonly allowOutOfStockOrders: boolean | null;
   readonly soldOut: boolean;
   readonly quantityRules: { readonly enabled: boolean; readonly min: number; readonly step: number };
   readonly orderManagerIds: readonly string[];

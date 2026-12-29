@@ -1,30 +1,37 @@
 import type { ProductListTab } from '@cod/shared';
 import { EDIT_PRODUCTS_KEY } from '../constants';
+import type { CatalogProductRowDto } from '../dto';
 import type { EditorForm } from './editor-form';
+
+const COUNTED_HINT_ID = 'catalog.editor-counted-from-stock';
+const SHORT_PACK_HINT_ID = 'catalog.editor-pack-short';
 
 /** The catalogue ids of the marks a sold-out product carries in the list. */
 export const SOLD_OUT_LABEL_ID = 'catalog.sold-out';
 export const ORDERS_STOPPED_LABEL_ID = 'catalog.orders-stopped';
+export const FOLLOWS_PRODUCTS_LABEL_ID = 'catalog.follows-its-products';
 
-/** What the list knows of a product's sold-out state. */
-export interface SoldOutMarks {
-  readonly soldOut: boolean;
-  readonly allowOutOfStockOrders: boolean;
-}
-
-/**
- * The marks of a row: "Sold out" for a sold-out product, plus "Orders stopped" once its orders are stopped (D2108). A
- * product in stock carries none, whatever its stopped flag says: the flag only matters while it is sold out.
- */
-export function soldOutBadgesOf({ soldOut, allowOutOfStockOrders }: SoldOutMarks): readonly string[] {
+export function soldOutBadgesOf({
+  soldOut,
+  settings,
+}: Pick<CatalogProductRowDto, 'soldOut' | 'settings'>): readonly string[] {
   if (!soldOut) return [];
-  return allowOutOfStockOrders ? [SOLD_OUT_LABEL_ID] : [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID];
+  if (settings.allowOutOfStockOrders === null) {
+    return [SOLD_OUT_LABEL_ID, settings.soldOut ? ORDERS_STOPPED_LABEL_ID : FOLLOWS_PRODUCTS_LABEL_ID];
+  }
+  return settings.allowOutOfStockOrders ? [SOLD_OUT_LABEL_ID] : [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID];
 }
 
-export const soldOutSwitchOf = ({ stock, settings }: Pick<EditorForm, 'stock' | 'settings'>) => ({
-  checked: stock.isCounted ? stock.soldOut : settings.soldOut,
-  locked: stock.isCounted,
-});
+export interface SwitchState {
+  readonly checked: boolean;
+  readonly locked: boolean;
+  readonly hintId: string | null;
+}
+
+export function soldOutSwitchOf({ stock, settings }: Pick<EditorForm, 'stock' | 'settings'>): SwitchState {
+  if (stock.isCounted) return { checked: stock.soldOut, locked: true, hintId: COUNTED_HINT_ID };
+  return { checked: settings.soldOut, locked: false, hintId: stock.isShortPack ? SHORT_PACK_HINT_ID : null };
+}
 
 export type SoldOutOrdersCommand = 'stop' | 'resume';
 

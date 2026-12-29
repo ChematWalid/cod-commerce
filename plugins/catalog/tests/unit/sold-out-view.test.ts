@@ -5,6 +5,7 @@ import { EDIT_PRODUCTS_KEY, VIEW_PRODUCTS_KEY } from '../../dashboard/constants'
 import { editorFormOf } from '../../dashboard/model/editor-form';
 import { patchOf } from '../../dashboard/model/editor-patch';
 import {
+  FOLLOWS_PRODUCTS_LABEL_ID,
   ORDERS_STOPPED_LABEL_ID,
   SOLD_OUT_LABEL_ID,
   soldOutBadgesOf,
@@ -20,14 +21,18 @@ describe('the sold-out switch of the editor', () => {
   it("is the merchant's own while the product is not fully counted", () => {
     const switched = { ...RUNNER_FORM, settings: { ...RUNNER_FORM.settings, soldOut: true } };
 
-    expect(soldOutSwitchOf(switched)).toEqual({ checked: true, locked: false });
+    expect(soldOutSwitchOf(switched)).toEqual({ checked: true, locked: false, hintId: null });
   });
 
   it.each([true, false])('shows what stock says, locked, once it is: sold out %s', (soldOut) => {
     const switched = { ...RUNNER_FORM.settings, soldOut: !soldOut };
     const counted = { ...editorFormOf({ ...savedRunner, countedFromStock: true, soldOut }), settings: switched };
 
-    expect(soldOutSwitchOf(counted)).toEqual({ checked: soldOut, locked: true });
+    expect(soldOutSwitchOf(counted)).toEqual({
+      checked: soldOut,
+      locked: true,
+      hintId: 'catalog.editor-counted-from-stock',
+    });
   });
 
   it('sends nothing of what stock says', () => {
@@ -44,17 +49,22 @@ describe('the sold-out switch of the editor', () => {
 
 describe('sold-out marks in the product list (AC6)', () => {
   it.each([
-    ['in stock', { soldOut: false, allowOutOfStockOrders: true }, []],
-    ['sold out, still taking orders', { soldOut: true, allowOutOfStockOrders: true }, [SOLD_OUT_LABEL_ID]],
-    [
-      'sold out with orders stopped',
-      { soldOut: true, allowOutOfStockOrders: false },
-      [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID],
-    ],
-    ['in stock with orders stopped earlier', { soldOut: false, allowOutOfStockOrders: false }, []],
-  ])('marks a product %s', (_case, settings, labels) => {
-    // Act / Assert
-    expect(soldOutBadgesOf(settings)).toEqual(labels);
+    ['in stock', false, true, []],
+    ['sold out, still taking orders', true, true, [SOLD_OUT_LABEL_ID]],
+    ['sold out with orders stopped', true, false, [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID]],
+    ['in stock with orders stopped earlier', false, false, []],
+  ])('marks a product %s', (_case, soldOut, allowOutOfStockOrders, labels) => {
+    expect(soldOutBadgesOf({ soldOut, settings: { soldOut, allowOutOfStockOrders } })).toEqual(labels);
+  });
+
+  it.each([
+    ['on sale', false, false, []],
+    ['short of a product', true, false, [SOLD_OUT_LABEL_ID, FOLLOWS_PRODUCTS_LABEL_ID]],
+    ['switched off by hand', true, true, [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID]],
+  ])('marks a pack %s', (_case, soldOut, isSwitchedOff, labels) => {
+    const settings = { soldOut: isSwitchedOff, allowOutOfStockOrders: null };
+
+    expect(soldOutBadgesOf({ soldOut, settings })).toEqual(labels);
   });
 
   it('offers Stop orders and Resume orders only on the sold-out tab, to an editor (D2108)', () => {

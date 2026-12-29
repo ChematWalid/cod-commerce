@@ -7,8 +7,8 @@ export interface EditorDraftState {
   readonly saved: EditorForm;
 }
 
-/** The fields catalog-packs writes on a pack save; the editor shows them read-only (D2233). */
-const PACK_WRITTEN_FIELDS = ['price', 'oldPrice', 'weight', 'options', 'variants'] as const;
+/** What the server works out for a pack, never the merchant; the editor shows it read-only (D2233). */
+const PACK_WRITTEN_FIELDS = ['price', 'oldPrice', 'weight', 'options', 'variants', 'stock'] as const;
 
 /** Variant fields that stay the merchant's on a pack (D2232). */
 const MERCHANT_VARIANT_FIELDS = ['sku', 'isHidden', 'featuredAssetId'] as const;
@@ -45,6 +45,7 @@ export function packRefreshOf(current: EditorDraftState, fresh: EditorForm): Edi
     oldPrice: fresh.oldPrice,
     weight: fresh.weight,
     options: fresh.options,
+    stock: fresh.stock,
   };
   const typed = byId(current.form.variants);
   const saved = byId(current.saved.variants);

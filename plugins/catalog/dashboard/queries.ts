@@ -28,6 +28,7 @@ const PRODUCTS_QUERY = /* GraphQL */ `
         createdAt
         soldOut
         settings {
+          soldOut
           allowOutOfStockOrders
         }
       }
