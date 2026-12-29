@@ -1,5 +1,5 @@
-import { heldUnitsOfVariant, StockRowLocks, VariantStockRules } from '@cod/plugin-order-intake';
-import { engineIdOf, type TenantScope } from '@cod/shared';
+import { StockRowLocks, VariantStockRules } from '@cod/plugin-order-intake';
+import { engineIdOf, type TenantScope, UNFINISHED_ORDER_STATES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { GlobalFlag } from '@vendure/common/lib/generated-types';
 import { ProductVariant, ProductVariantService, StockLevel, TransactionalConnection } from '@vendure/core';
@@ -9,7 +9,10 @@ import type { ShelfVariant } from '../domain/ports/movement-recorder.port';
 import type { VariantTerms, VariantTermsReader } from '../domain/ports/placed-moves.port';
 import type { CountedShelf, StockLevels } from '../domain/ports/stock-desk.port';
 import type { SellableChange } from '../domain/sellable';
+import { openHoldsSql } from './open-holds.sql';
 import { contextOf } from './scope-context';
+
+const OPEN_HOLDS_OF_VARIANT_SQL = openHoldsSql('line."productVariantId" = $3');
 
 @Injectable()
 export class VendureShelf implements CountedShelf, VariantTermsReader {
@@ -45,10 +48,13 @@ export class VendureShelf implements CountedShelf, VariantTermsReader {
 
   async startCounting(scope: TenantScope, variantId: string): Promise<void> {
     const ctx = contextOf(scope);
-    const held = await heldUnitsOfVariant(this.connection, ctx, variantId);
-    const stockAllocated = [...held.values()].reduce((sum, units) => sum + Math.max(0, units), 0);
     const levels = this.connection.getRepository(ctx, StockLevel);
-    await levels.update({ productVariantId: variantId }, { stockOnHand: 0, stockAllocated });
+    const [owed] = await levels.query<{ units: number }[]>(OPEN_HOLDS_OF_VARIANT_SQL, [
+      scope.businessId,
+      UNFINISHED_ORDER_STATES,
+      variantId,
+    ]);
+    await levels.update({ productVariantId: variantId }, { stockOnHand: 0, stockAllocated: owed?.units ?? 0 });
     await this.variants.update(ctx, [{ id: engineIdOf(variantId), trackInventory: GlobalFlag.TRUE }]);
   }
 

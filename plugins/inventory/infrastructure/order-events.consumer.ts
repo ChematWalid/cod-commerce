@@ -15,9 +15,10 @@ import {
 } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { OrderStockSync } from '../application/order-stock-sync.service';
-import { STOCK_EVENT_TOPICS } from '../domain/constants';
+import { INVENTORY_SPANS, STOCK_EVENT_TOPICS } from '../domain/constants';
 import type { StockedOrder } from '../domain/ports/order-stock.port';
 import { StockEventSignals } from './stock-event.signals';
+import { traced } from './traced';
 
 export const INVENTORY_ORDERS_CONSUMER = 'inventory-orders';
 const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
@@ -66,7 +67,7 @@ export class OrderEventsConsumer implements OnModuleInit {
   async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     try {
       const order = heardOrderOf(delivery);
-      if (order !== null) await this.stock.sync(scope, order);
+      if (order !== null) await traced(INVENTORY_SPANS.sync, () => this.stock.sync(scope, order));
     } catch (error: unknown) {
       this.signals.failed(delivery, error);
       throw error;

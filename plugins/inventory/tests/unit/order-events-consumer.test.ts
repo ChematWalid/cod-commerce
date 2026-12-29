@@ -1,5 +1,6 @@
 import type { OutboxConsumerRegistry, OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { toBusinessId } from '@cod/shared';
+import { trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderStockSync } from '../../application/order-stock-sync.service';
@@ -118,6 +119,20 @@ describe('hearing what became of an order', () => {
 
     await expect(handling).rejects.toMatchObject({ name: 'OutboxParkError' });
     expect(lines).toHaveLength(1);
+  });
+
+  it.each([
+    ['of an order it follows', PAYLOADS['parcel.status_changed'], ['inventory.sync']],
+    ['of a parcel that was never lost', { ...PAYLOADS['parcel.status_changed'], to: 'delivered' }, []],
+  ])('traces the sync %s', async (_case, payload, spans) => {
+    const tracer = trace.getTracer('cod-platform');
+    vi.spyOn(trace, 'getTracer').mockReturnValue(tracer);
+    const traced = vi.spyOn(tracer, 'startActiveSpan');
+    const { consumer } = consumerOver();
+
+    await consumer.handle(deliveryOf('parcel.status_changed', payload), scope);
+
+    expect(traced.mock.calls.map(([name]) => name)).toEqual(spans);
   });
 
   it('logs a failure by ids and class only, and hands it back for a retry', async () => {

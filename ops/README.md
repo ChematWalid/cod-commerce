@@ -2,7 +2,7 @@
 
 | Path | What |
 |---|---|
-| `grafana/dashboards/` | The ADR 0015 dashboards this phase can feed: **Is buying working?**, **Queues**, **Data tier**, **Platform signals** (webhooks, outbox deliveries, reconciler, rate limiter, store refusals, order lock conflicts), **Are parcels moving?** (`delivery.json`: dispatches and carrier calls), **Storefront** (browser failures, projection lag, CDN purges), **Auth and access** (`auth.json`: logins, sign-ups, provider sign-in, account emails, bot checks, rate limits), **Catalog** (`catalog.json`: imports and exports, pack saves, collection recomputes), **Finance** (`finance.json`: product study changes), **Inventory** (`inventory.json`: packs priced, ordered and checked) (Grafana JSON, import format). |
+| `grafana/dashboards/` | The ADR 0015 dashboards this phase can feed: **Is buying working?**, **Queues**, **Data tier**, **Platform signals** (webhooks, outbox deliveries, reconciler, rate limiter, store refusals, order lock conflicts), **Are parcels moving?** (`delivery.json`: dispatches and carrier calls), **Storefront** (browser failures, projection lag, CDN purges), **Auth and access** (`auth.json`: logins, sign-ups, provider sign-in, account emails, bot checks, rate limits), **Catalog** (`catalog.json`: imports and exports, pack saves, collection recomputes), **Finance** (`finance.json`: product study changes), **Inventory** (`inventory.json`: stock movements, transfers, held units, stock sheets, packs priced, ordered and checked) (Grafana JSON, import format). |
 | `alerts/rules.yml` | Alert rules (Prometheus rule format) with levels `page` / `notify`; `rules.test.yml` holds promtool unit tests. |
 | `k6/` | Smoke, constant-load and flash-sale scripts and the warm-up (`k6/README.md`). |
 

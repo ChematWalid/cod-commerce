@@ -149,9 +149,10 @@ export const RAW_DATA_ACCESS_FILES = [
   // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
   // start of counting finds none (D6102); all in the caller's transaction.
   '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
-  // Vendure's stock ledger rows of order lines or of a variant the caller already reached: ids and unit sums only.
+  // Vendure's stock ledger rows of order lines the caller already reached: ids and unit sums only.
   '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
-  // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
+  // Vendure's variant and stock level rows of variants found in the caller's store or item table first, and what the
+  // unfinished orders of the scope's business hold of one, when its count begins (D6169).
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
   // One read, for variants locked for counting: their orders with a `Pending` fulfilment. The order's row is joined on the
   // scope's business and store, its parcel on that order; ids, order numbers and a yes or no only (D6104).
@@ -162,6 +163,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // In the transaction of Vendure's own stock movement: what the variants it moved have left, with the business and store
   // of their one `inventory_item` row, never the caller's (D6106).
   '**/plugins/inventory/infrastructure/sold-out.watcher.ts',
+  // Asks the caller's context which transaction it is in, to count a transaction once; it reads no table (D6169).
+  '**/plugins/inventory/infrastructure/sold-out.signals.ts',
   // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
@@ -171,6 +174,9 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/inventory/infrastructure/locations/units-away.query.ts',
   // Platform gauge: one count across businesses of counted variants whose resting location is below 0; no ids.
   '**/plugins/inventory/infrastructure/locations/short-places.query.ts',
+  // The nightly hold check, one store per statement across businesses: Vendure's stock levels, order lines and stock
+  // ledger of the open orders of its counted variants; ids and unit sums only, and it writes nothing (D6169).
+  '**/plugins/inventory/infrastructure/hold-check/hold-figures.reader.ts',
   // One statement bound to the scope's business: its open orders, with Vendure's order lines, variants, stock levels and
   // stock ledger rows they reference; ids, unit sums and yes or no only (D6118).
   '**/plugins/order-intake/infrastructure/order-stock.reader.ts',
