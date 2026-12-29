@@ -969,8 +969,8 @@ msgstr "مقبول جزئيًا"
 
 #. js-lingui-explicit-id
 msgid "tracking.ask-kept"
-msgstr "بماذا احتفظ المشتري؟"
+msgstr "بماذا احتفظ الزبون؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.ask-paid"
-msgstr "هل دفع المشتري شيئًا؟"
+msgstr "هل دفع الزبون شيئًا؟"
