@@ -203,6 +203,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'returns_reversed_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_stock_failures_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_acceptances_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
