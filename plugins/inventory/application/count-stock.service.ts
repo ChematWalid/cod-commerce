@@ -1,5 +1,4 @@
 import { type AddStockBatch, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
-import { FIRST_COUNT_NOTE } from '../domain/constants';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
@@ -7,7 +6,7 @@ import { assertNoOpenShipment } from './no-open-shipment';
 import { isRepeated } from './repeated-request';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 
-const FIRST_COUNT = { reason: 'received', note: FIRST_COUNT_NOTE } as const;
+const FIRST_COUNT = { reason: 'received' } as const;
 const COUNT_AGAIN = { reason: 'stock_count' } as const;
 
 export class CountStockService {

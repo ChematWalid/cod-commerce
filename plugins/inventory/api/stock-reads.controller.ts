@@ -52,8 +52,9 @@ export class StockReadsController {
   @Get(R.history)
   @requirePermission(K.view)
   async history(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<StockHistoryPage> {
-    const { storeIds, cursor: after, limit, from, to, ...asked } = parsed(stockHistoryQuerySchema, query);
+    const { storeIds, after, before, limit, from, to, ...asked } = parsed(stockHistoryQuerySchema, query);
     const filter = { ...asked, ...dayRangeIn(from, to, BUSINESS_TIME_ZONE) };
-    return this.movements.page(scopeOf(ctx), await this.reaches.listing(ctx, storeIds), filter, { after, limit });
+    const window = { after, before, limit };
+    return this.movements.page(scopeOf(ctx), await this.reaches.listing(ctx, storeIds), filter, window);
   }
 }

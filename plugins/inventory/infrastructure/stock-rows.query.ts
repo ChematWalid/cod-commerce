@@ -2,7 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
-import type { StockFilter, StockRow, StockRows, StockStanding } from '../domain/ports/stock-reads.port';
+import type { PageWindow, StockFilter, StockRow, StockRows, StockStanding } from '../domain/ports/stock-reads.port';
 import { InventoryItemEntity } from './inventory-item.entity';
 import { contextOf } from './scope-context';
 import { COUNTED_VARIANT, IS_DAMAGED, IS_LOW, IS_OUT } from './stock-rules.sql';
@@ -33,26 +33,22 @@ export class StockRowsQuery implements StockRows {
     this.items = repositories.for(InventoryItemEntity);
   }
 
-  async productIds(
-    scope: TenantScope,
-    filter: StockFilter,
-    page: { readonly after?: string; readonly limit: number },
-  ): Promise<readonly string[]> {
-    const rows = await this.productIdsSelect(scope, filter, page).getRawMany<Pick<StoredIds, 'productId'>>();
-    return rows.map(({ productId }) => String(productId));
+  async productIds(scope: TenantScope, filter: StockFilter, window: PageWindow<string>): Promise<readonly string[]> {
+    const rows = await this.productIdsSelect(scope, filter, window).getRawMany<Pick<StoredIds, 'productId'>>();
+    const productIds = rows.map(({ productId }) => String(productId));
+    return window.before === undefined ? productIds : productIds.reverse();
   }
 
-  productIdsSelect(
-    scope: TenantScope,
-    filter: StockFilter,
-    { after, limit }: { readonly after?: string; readonly limit: number },
-  ): Matching {
+  productIdsSelect(scope: TenantScope, filter: StockFilter, { after, before, limit }: PageWindow<string>): Matching {
+    const [direction, beyond] = before === undefined ? (['DESC', '<'] as const) : (['ASC', '>'] as const);
+    const position = after ?? before;
     const matching = this.matching(scope, filter)
       .select('variant.productId', 'productId')
       .groupBy('variant.productId')
-      .orderBy('variant.productId', 'DESC')
+      .orderBy('variant.productId', direction)
       .limit(limit);
-    return after === undefined ? matching : matching.andWhere('variant.productId < :after', { after });
+    if (position === undefined) return matching;
+    return matching.andWhere(`variant.productId ${beyond} :position`, { position });
   }
 
   async ofProducts(

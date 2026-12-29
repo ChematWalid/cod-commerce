@@ -6,3 +6,7 @@ export { type OrderCost, OrderCostsReader } from './infrastructure/order-costs.r
 export { MOVEMENT_PLACES_ADD_UP_SQL } from './infrastructure/locations/movement-places-add-up';
 export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first-location';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
+export {
+  MOVEMENTS_PAGE_TEST_ID as INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+  STOCK_PAGE_TEST_ID as INVENTORY_STOCK_PAGE_TEST_ID,
+} from './dashboard/constants';

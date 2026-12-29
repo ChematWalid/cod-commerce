@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"50c-v2W6TnIFm8CM148YV69/pp/oXfM"
-date: Mon, 28 Dec 2026 15:40:06 GMT
+etag: W/"50c-OIR1nFc1nnqWuAFmlh0CJTGOYko"
+date: Tue, 29 Dec 2026 00:35:06 GMT
 
 {
   "id": "<ORDER_UNDONE>",
@@ -39,8 +39,8 @@ date: Mon, 28 Dec 2026 15:40:06 GMT
   "trackingNumber": "#00000009",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T15:40:06.108Z",
-  "dispatchedAt": "2026-12-28T15:38:49.925Z",
+  "trackingStatusSince": "2026-12-29T00:35:06.296Z",
+  "dispatchedAt": "2026-12-29T00:33:53.420Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -53,7 +53,7 @@ date: Mon, 28 Dec 2026 15:40:06 GMT
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:06.108Z",
+      "occurredAt": "2026-12-29T00:35:06.296Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +63,7 @@ date: Mon, 28 Dec 2026 15:40:06 GMT
     "id": "<END_OF_UNDONE>",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T15:40:06.108Z",
+    "endedAt": "2026-12-29T00:35:06.296Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -118,8 +118,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"77-xLZfZURSXsCKNabBdUe5Li9FgZM"
-date: Mon, 28 Dec 2026 15:40:06 GMT
+etag: W/"77-BsfVc9qFZJckwcD0ItQ2jo0Vf68"
+date: Tue, 29 Dec 2026 00:35:06 GMT
 
 {
   "id": "<RETURN_OF_UNDONE>",
@@ -161,8 +161,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"17b-ljlBzXLLyvRobkMMlIvlsBO4uuE"
-date: Mon, 28 Dec 2026 15:40:06 GMT
+etag: W/"17b-BKMHxZcFqnfcnImfYHlqGZ2ojsc"
+date: Tue, 29 Dec 2026 00:35:07 GMT
 
 {
   "statusCode": 409,
@@ -207,8 +207,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"60d-lxO4CRjzCiNoPbwZZZw32PQM4t4"
-date: Mon, 28 Dec 2026 15:40:07 GMT
+etag: W/"613-El7s/lLWwwH6z8xa3aVAcQzBpAs"
+date: Tue, 29 Dec 2026 00:35:07 GMT
 
 {
   "id": "<ORDER_UNDONE>",
@@ -234,10 +234,10 @@ date: Mon, 28 Dec 2026 15:40:07 GMT
   "trackingNumber": "#00000009",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T15:40:07.088Z",
-  "dispatchedAt": "2026-12-28T15:38:49.925Z",
+  "trackingStatusSince": "2026-12-29T00:35:07.338Z",
+  "dispatchedAt": "2026-12-29T00:33:53.420Z",
   "late": false,
-  "payoutState": null,
+  "payoutState": "awaiting",
   "hasCourierNotes": false,
   "carrierDeletedAt": null,
   "labelStatus": null,
@@ -248,24 +248,24 @@ date: Mon, 28 Dec 2026 15:40:07 GMT
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:06.108Z",
+      "occurredAt": "2026-12-29T00:35:06.296Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:07.088Z",
+      "occurredAt": "2026-12-29T00:35:07.338Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263330179152089089",
+    "id": "263464817384230913",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T15:40:07.088Z",
+    "endedAt": "2026-12-29T00:35:07.338Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -282,7 +282,7 @@ date: Mon, 28 Dec 2026 15:40:07 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2026-12-28T15:40:07.088Z"
+      "correctedAt": "2026-12-29T00:35:07.338Z"
     }
   ],
   "isEndRepeated": false,
@@ -326,7 +326,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"83-uKynEMC6uuMPs/g8MA0FspGXBuk"
-date: Mon, 28 Dec 2026 15:40:07 GMT
+date: Tue, 29 Dec 2026 00:35:07 GMT
 
 {
   "statusCode": 409,

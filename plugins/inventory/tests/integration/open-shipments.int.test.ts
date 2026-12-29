@@ -129,6 +129,7 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
     const number = await numberOf(order);
     expect(codeOf(refused)).toEqual(UNFINISHED);
     expect(refused.body['message']).toBe(`Order ${number} has an unfinished shipment. Contact support.`);
+    expect(refused.body['orderNumber']).toBe(number);
     expect(inArabic.body['message']).toBe(`الطلب ${number} له شحنة غير مكتملة. اتصلوا بالدعم.`);
     expect(counted.status, counted.text).toBe(200);
   });
@@ -146,6 +147,7 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
 
     expect(codeOf(refused)).toEqual(UNFINISHED);
     expect(refused.body['message']).toBe('An order of this product has an unfinished shipment. Contact support.');
+    expect(refused.body['orderNumber']).toBeNull();
     expect(refused.text).not.toContain(await numberOf(order));
   });
 });
