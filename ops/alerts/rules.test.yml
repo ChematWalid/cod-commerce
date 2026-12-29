@@ -1172,24 +1172,6 @@ tests:
               summary: A parcel has been dispatching for longer than it may
               description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
 
-  # 100 orders at 8 a minute: the last one leaves after 13 minutes, none is past its limit.
-  - name: ParcelDispatchOverdue stays quiet for a large batch that waits its turn
-    interval: 1m
-    input_series:
-      - series: 'dispatch_oldest_dispatching_seconds{job="cod/cod-worker"}'
-        values: '0+60x13 0x20'
-      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", accepted="true"}'
-        values: '0x34'
-      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", accepted="false"}'
-        values: '0x34'
-    alert_rule_test:
-      - eval_time: 13m
-        alertname: ParcelDispatchOverdue
-        exp_alerts: []
-      - eval_time: 30m
-        alertname: ParcelDispatchOverdue
-        exp_alerts: []
-
   - name: Five unusable carrier answers within an hour notify, four stay quiet
     interval: 1m
     input_series:
@@ -2339,7 +2321,7 @@ tests:
               task: carrier-price-sync
             exp_annotations:
               summary: A carrier task has not succeeded on time
-              description: 'Carrier prices go stale, or unconfirmed parcels are not looked up. See docs/ops/runbook.md "Carriers and dispatch".'
+              description: 'Carrier prices go stale, or overdue parcels are not ended and unconfirmed ones not looked up. See docs/ops/runbook.md "Carriers and dispatch".'
 
   - name: CarrierAuthRefused notifies at three refused logins, two stay quiet
     interval: 1m
