@@ -25,7 +25,6 @@ import {
   quoteViewOf,
   recordBodyOf,
   refusedCountOf,
-  seenOf,
   type TypedAcceptance,
   typedOver,
   undoBodyOf,
@@ -207,8 +206,8 @@ describe('recording again after an undo', () => {
     const reloaded: AcceptanceForm = { ...FORM, version: '78' };
     const again = recordBodyOf(reloaded, drafted(reloaded, update), null);
 
-    expect(first.seen).toBe(seenOf(FORM));
-    expect(undo?.seen).toBe(seenOf(CORRECTION));
+    expect(first.seen).toBe(FORM.version);
+    expect(undo?.seen).toBe(CORRECTION.version);
     expect(again).toEqual({ ...first, seen: '78' });
     expect(again).not.toHaveProperty('reason');
     expect(waits(reloaded, update, READY)).toBeNull();

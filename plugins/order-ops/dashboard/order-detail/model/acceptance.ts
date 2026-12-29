@@ -152,10 +152,8 @@ export const isChangedMeanwhile = (error: unknown): boolean => codeOf(error) ===
 
 export const isAnswerLost = (error: unknown): boolean => codeOf(error) === undefined;
 
-export const seenOf = ({ version }: AcceptanceForm): string | null => version;
-
 export const isOtherVersion = (seen: string | null | undefined, form: AcceptanceForm | undefined): boolean =>
-  seen !== undefined && form !== undefined && seen !== seenOf(form);
+  seen !== undefined && form !== undefined && seen !== form.version;
 
 const reversedOf = (contradiction: AcceptanceContradiction | null) =>
   contradiction === null ? {} : { reverseReturnIds: contradiction.returns.map(({ id }) => id) };
@@ -167,7 +165,7 @@ export function recordBodyOf(
 ): RecordBody {
   const cash = typedCashOf(draft);
   return {
-    ...{ kept: keptUnitsOf(form, draft), seen: seenOf(form) },
+    ...{ kept: keptUnitsOf(form, draft), seen: form.version },
     ...(asksCash(form) && cash !== null ? { cash } : {}),
     ...(isCorrection(form) ? { reason: draft.reason.trim() } : {}),
     ...reversedOf(contradiction),
@@ -179,7 +177,7 @@ export function undoBodyOf(
   { reason }: AcceptanceDraft,
   contradiction: AcceptanceContradiction | null,
 ): UndoBody | null {
-  const seen = seenOf(form);
+  const seen = form.version;
   if (!isCorrection(form) || seen === null) return null;
   return { seen, reason: reason.trim(), ...reversedOf(contradiction) };
 }

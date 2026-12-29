@@ -47,7 +47,6 @@ export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';
 export { type ItemWithComponents, type OrderUnit, orderUnitsOf } from './domain/order-units';
-export type { OrderOutcome } from './domain/order-outcome';
 export type { OrderLineStock } from './domain/order-line-stock';
 export { OrderStockReader } from './infrastructure/order-stock.reader';
 export { codOrderScopeOf } from './domain/cod-order-reach';

@@ -27,7 +27,6 @@ import {
   type TypedAcceptance,
   quoteViewOf,
   recordBodyOf,
-  seenOf,
   typedOver,
   undoBodyOf,
   waitIdOf,
@@ -99,7 +98,7 @@ function useAcceptanceWrite({ scope, order, onClose }: AcceptanceDialogProps, is
 
 function useSeenVersion(form: AcceptanceForm | undefined) {
   const [seen, setSeen] = useState<string | null>();
-  const version = form === undefined ? undefined : seenOf(form);
+  const version = form?.version;
   if (seen === undefined && version !== undefined) setSeen(version);
   return {
     isChanged: isOtherVersion(seen, form),
