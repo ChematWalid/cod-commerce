@@ -138,7 +138,7 @@ export function contradictionIn(error: unknown): AcceptanceContradiction | null 
 
 export const isChangedMeanwhile = (error: unknown): boolean => codeOf(error) === ACCEPTANCE_ERROR_CODES.CHANGED;
 
-const seenOf = ({ acceptanceId }: AcceptanceForm): string | null => acceptanceId;
+export const seenOf = ({ acceptanceId }: AcceptanceForm): string | null => acceptanceId;
 
 const reversedOf = (contradiction: AcceptanceContradiction | null) =>
   contradiction === null ? {} : { reverseReturnIds: contradiction.returns.map(({ id }) => id) };
@@ -163,7 +163,8 @@ export function undoBodyOf(
   contradiction: AcceptanceContradiction | null,
 ): UndoBody | null {
   const seen = seenOf(form);
-  return seen === null ? null : { seen, reason: reason.trim(), ...reversedOf(contradiction) };
+  if (!isCorrection(form) || seen === null) return null;
+  return { seen, reason: reason.trim(), ...reversedOf(contradiction) };
 }
 
 const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {

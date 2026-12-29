@@ -22,6 +22,7 @@ import {
   quoteViewOf,
   recordBodyOf,
   refusedCountOf,
+  seenOf,
   type TypedAcceptance,
   typedOver,
   undoBodyOf,
@@ -161,6 +162,23 @@ describe('the bodies', () => {
     expect(undo).toEqual({ seen: '77', reason: 'counted', reverseReturnIds: ['5', '6'] });
     expect(clearAcceptanceBodySchema.safeParse(undo).success).toBe(true);
     expect(undoBodyOf(FORM, draft, null)).toBeNull();
+  });
+});
+
+describe('recording again after an undo', () => {
+  it('is a first record once more: what the reloaded form was seen as, and no reason asked or sent', () => {
+    const update = { kept: shirts(2), cash: '2500' };
+    const first = recordBodyOf(FORM, drafted(FORM, update), null);
+    const undo = undoBodyOf(CORRECTION, drafted(CORRECTION, { reason: 'counted' }), null);
+    const reloaded: AcceptanceForm = { ...CORRECTION, acceptanceId: null, cash: null, units: FORM.units };
+    const again = recordBodyOf(reloaded, drafted(reloaded, update), null);
+
+    expect(first.seen).toBe(seenOf(FORM));
+    expect(undo?.seen).toBe(seenOf(CORRECTION));
+    expect(again).toEqual({ ...first, seen: seenOf(reloaded) });
+    expect(again).not.toHaveProperty('reason');
+    expect(waits(reloaded, update, READY)).toBeNull();
+    expect(undoBodyOf(reloaded, drafted(reloaded, { reason: 'counted' }), null)).toBeNull();
   });
 });
 
