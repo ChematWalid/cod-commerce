@@ -79,7 +79,7 @@ describe('the units of a return that arrived, by order line (D6323)', () => {
   it('gives a unit found later to the dearer of two lines still waiting for one', () => {
     const ordered = [line('91', '7', 1, 1_000), line('8', '7', 1, 2_000)];
     const expected = [packedUnits('91', '7', 1), units('8', '7', 1)];
-    const lines = withFound([{ variantId: '7', restockQty: 0, damagedQty: 0 }], new Map([['7', 1]]));
+    const lines = [withFound({ variantId: '7', restockQty: 0, damagedQty: 0 }, new Map([['7', 1]]))];
 
     expect(arrivedUnitsOf(ordered, expected, lines).map(({ id, quantity }) => [id, quantity])).toEqual([
       ['8', 1],

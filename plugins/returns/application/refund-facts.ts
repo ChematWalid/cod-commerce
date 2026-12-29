@@ -129,7 +129,8 @@ export class RefundFactsReader {
   private async arrivedLinesOf(scope: TenantScope, { id: returnId, storeId }: ReturnRecord) {
     const lines = await this.returns.linesOf(scope, returnId);
     if (lines.every(({ missingQty }) => missingQty === 0)) return lines;
-    return withFound(lines, await this.stock.foundOf(scope, { returnId, storeId, lines }));
+    const found = await this.stock.foundOf(scope, { returnId, storeId, lines });
+    return lines.map((line) => withFound(line, found));
   }
 
   private async exchangeOf(scope: TenantScope, storeId: string, id: string): Promise<ReturnedOrder> {
