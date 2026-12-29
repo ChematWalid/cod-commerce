@@ -2842,3 +2842,19 @@ msgstr "{name}، من الحزمة {pack}، لكل حزمة: {contents}"
 #. js-lingui-explicit-id
 msgid "order-ops.form-line-packs-name"
 msgstr "{name}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-partly-accepted"
+msgstr "مقبول جزئيًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-on-return"
+msgstr "دفع الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-paid"
+msgstr "لم يتم هذا الاستبدال. لا شيء للرد، ويحتفظ الزبون بسلع الطلب الأول."
+
+#. js-lingui-explicit-id
+msgid "order-ops.item-refused"
+msgstr "{count, plural, one {رفض الزبون وحدة واحدة} two {رفض الزبون وحدتين} few {رفض الزبون # وحدات} many {رفض الزبون # وحدة} other {رفض الزبون # وحدة}}"

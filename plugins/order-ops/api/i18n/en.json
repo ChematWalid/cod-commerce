@@ -88,6 +88,7 @@
       "shipping": "Delivery fee",
       "total": "Total",
       "collect": "To collect",
+      "refused-units": "Refused units",
       "offers": "Offers and codes",
       "carrier": "Carrier",
       "tracking-number": "Tracking number",

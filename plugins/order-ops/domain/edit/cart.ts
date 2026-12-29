@@ -36,8 +36,13 @@ export interface PackedShare extends PackedUnits {
   readonly shareTotal: number;
 }
 
-export interface StoredEditItem extends EditItem {
-  readonly packed: readonly PackedShare[];
+interface Refusable {
+  /** Units the buyer refused, of all the packs together for a packed product; absent when none was. */
+  readonly refusedQuantity?: number;
+}
+
+export interface StoredEditItem extends EditItem, Refusable {
+  readonly packed: readonly (PackedShare & Refusable)[];
 }
 
 export type NewEditItem = EditItem & { readonly id: string };

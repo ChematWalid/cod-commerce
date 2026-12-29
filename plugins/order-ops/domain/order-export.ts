@@ -54,7 +54,7 @@ export const orderExportJobRequestSchema = z
     script: z.enum(PLACE_NAME_SCRIPTS),
     columns: z.array(z.enum(COLUMNS.map(({ key }) => key))).optional(),
   })
-  .transform(({ columns, ...request }) => ({ ...request, columns: columns ?? templateColumnsOf(request.template) }));
+  .transform(({ columns, ...request }) => ({ ...request, columns: columns ?? columnsOfHeader(request) }));
 
 /** A valid {@link orderExportJobRequestSchema} request. */
 export type OrderExportJobRequest = z.output<typeof orderExportJobRequestSchema>;
@@ -98,8 +98,10 @@ export interface OrderExportSource {
   readonly discountTotal: number;
   /** Lines − discounts + delivery, whole DZD. */
   readonly total: number;
-  /** What the courier collects, or really collected once the parcel ended with cash. */
+  /** What the courier collects, or really collected once the parcel ended. */
   readonly collect: number;
+  /** Units the buyer refused of a parcel they kept a part of. */
+  readonly refusedUnits: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
   /** The parcel's copies on the order; read for a deliveries export only. */
@@ -148,6 +150,7 @@ export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
     shipping: source.total - source.subtotal + source.discountTotal,
     total: source.total,
     collect: source.collect,
+    refusedUnits: source.refusedUnits,
     offers: source.offers.join(OFFER_SEPARATOR),
   };
 }
@@ -155,6 +158,24 @@ export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
 /** The columns of a template, in file order; the shared schemas only let known template ids through. */
 export function templateColumnsOf(template: ExportTemplateId): readonly ExportColumnKey[] {
   return TEMPLATES.find((known) => known.id === template)?.columns ?? [];
+}
+
+/** The columns templates gained while jobs stored a header only, the latest first. */
+const LATER_COLUMNS: readonly ExportColumnKey[] = ['refusedUnits', 'collect'];
+
+/** The columns a job's stored header was written for, when it was queued before jobs stored their columns. */
+function columnsOfHeader({
+  template,
+  header,
+}: {
+  readonly template: ExportTemplateId;
+  readonly header: readonly string[];
+}): readonly ExportColumnKey[] {
+  const columns = templateColumnsOf(template);
+  const earlier = LATER_COLUMNS.map((_column, index) =>
+    columns.filter((column) => !LATER_COLUMNS.slice(0, index + 1).includes(column)),
+  );
+  return earlier.find(({ length }) => length === header.length) ?? columns;
 }
 
 export const exportColumnsOf = (template: ExportTemplateId, seesPayout: boolean): readonly ExportColumnKey[] =>
@@ -183,15 +204,21 @@ export interface ExportTable {
   readonly rows: readonly (readonly OrderExportCell[])[];
 }
 
-/** `table` without its `collect` column when every order collects its total. */
-export function withoutIdleCollect(columns: readonly ExportColumnKey[], table: ExportTable): ExportTable {
-  const collect = columns.indexOf('collect');
+type Cell = OrderExportCell | undefined;
+
+/** When a cell adds nothing to its row; a column whose cells all say nothing is left out of the file. */
+const SAYS_NOTHING: Readonly<Partial<Record<ExportColumnKey, (cell: Cell, total: Cell) => boolean>>> = {
+  collect: (cell, total) => cell === total,
+  refusedUnits: (cell) => cell === 0,
+};
+
+/** `table` without the columns that say nothing of any of its orders. */
+export function withoutIdleColumns(columns: readonly ExportColumnKey[], { header, rows }: ExportTable): ExportTable {
   const total = columns.indexOf('total');
-  if (collect < 0 || table.rows.some((row) => row[collect] !== row[total])) return table;
-  const others = <T>(cells: readonly T[]): T[] => cells.filter((_cell, index) => index !== collect);
-  return {
-    // A job queued before the column existed kept its header without it.
-    header: table.header.length === columns.length ? others(table.header) : table.header,
-    rows: table.rows.map(others),
-  };
+  const says = columns.map((column, index) => {
+    const saysNothing = SAYS_NOTHING[column];
+    return saysNothing === undefined || rows.some((row) => !saysNothing(row[index], row[total]));
+  });
+  const spoken = <T>(cells: readonly T[]): T[] => cells.filter((_cell, index) => says[index]);
+  return { header: spoken(header), rows: rows.map(spoken) };
 }

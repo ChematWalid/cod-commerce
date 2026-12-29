@@ -83,6 +83,17 @@ describe('orderRowViewOf', () => {
     expect(orderRowViewOf(ROW, CONTEXT)).toMatchObject({ collect: null, collectLabelId: null });
   });
 
+  it('marks an order whose buyer kept only a part of it', () => {
+    expect(orderRowViewOf({ ...ROW, isPartlyAccepted: true }, CONTEXT).isPartlyAccepted).toBe(true);
+    expect(orderRowViewOf(ROW, CONTEXT).isPartlyAccepted).toBe(false);
+  });
+
+  it('says that an order whose parcel came back or was lost brought in 0', () => {
+    expect(orderRowViewOf({ ...ROW, status: 'Returned', collect: 0 }, CONTEXT)).toMatchObject({
+      ...{ total: 4500, collect: 0, collectLabelId: 'order-ops.exchange-collected' },
+    });
+  });
+
   it('flags only the exceptions', () => {
     const plain = orderRowViewOf(ROW, CONTEXT);
     const flagged = orderRowViewOf({ ...ROW, buyerOrdersBefore: 3, isDuplicate: true, assigneeId: '9' }, CONTEXT);

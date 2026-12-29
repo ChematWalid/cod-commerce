@@ -2842,3 +2842,19 @@ msgstr "{name}, from the pack {pack}, in each: {contents}"
 #. js-lingui-explicit-id
 msgid "order-ops.form-line-packs-name"
 msgstr "{name}, per pack: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-partly-accepted"
+msgstr "Partly accepted"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-on-return"
+msgstr "The buyer paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-paid"
+msgstr "This exchange did not happen. Nothing to give back; the buyer keeps the first order's goods."
+
+#. js-lingui-explicit-id
+msgid "order-ops.item-refused"
+msgstr "{count} refused by the buyer"

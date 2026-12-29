@@ -114,6 +114,19 @@ describe('exchange money wording', () => {
     expect(lines).toEqual({ rows: [], noteId: 'order-ops.exchange-void' });
   });
 
+  it('says what the buyer paid on an exchange that came back (issue 811)', () => {
+    const lines = exchangeMoneyLinesOf({ ...money, state: 'void', paidOnReturn: 500 });
+
+    expect(lines).toEqual({
+      rows: [{ labelId: 'order-ops.paid-on-return', amount: 500 }],
+      noteId: 'order-ops.exchange-void-paid',
+    });
+    for (const id of ['order-ops.paid-on-return', 'order-ops.exchange-void-paid']) {
+      expect(textOf(catalogue('en'), id)).toBeDefined();
+      expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
+    }
+  });
+
   it('shows no amount to give back when nothing is owed', () => {
     const { rows } = exchangeMoneyLinesOf({ credit: 3000, collect: 1400, owed: 0, state: 'due' });
 

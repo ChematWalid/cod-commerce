@@ -21,6 +21,9 @@ export interface ActionFlags {
   readonly editReach: OrderEditReach;
   /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
   readonly paymentEditable: boolean;
+  /** The parcel ended in a way that lets staff say what the buyer kept or paid (P6.S6). */
+  readonly takesAcceptance: boolean;
+  readonly hasAcceptance: boolean;
 }
 
 /** What one listed action asks of the order and the caller. */
@@ -72,6 +75,14 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     when: (status) => !FINISHED_ORDER_STATES.includes(status),
   },
   dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
+  record_acceptance: {
+    permission: 'orders.acceptance.record',
+    when: (_status, { takesAcceptance, hasAcceptance }) => takesAcceptance && !hasAcceptance,
+  },
+  correct_acceptance: {
+    permission: 'orders.acceptance.correct',
+    when: (_status, { takesAcceptance, hasAcceptance }) => takesAcceptance && hasAcceptance,
+  },
 };
 
 export const DETAIL_ACTION_PERMISSIONS: readonly PermissionKey[] = [
