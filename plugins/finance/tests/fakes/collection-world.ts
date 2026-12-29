@@ -53,7 +53,7 @@ export function collectionWorld() {
     orders.set(id, { ...order, ...facts });
   };
   const keyOf = (carrierAccountId: string): string =>
-    heldKeyOf(fingerprintOf(heldOf(carrierAccountId)), world.openOf(carrierAccountId));
+    heldKeyOf(fingerprintOf(heldOf(carrierAccountId)), world.chargesOf(carrierAccountId));
 
   const cash: CollectionPorts['cash'] = {
     heldByCarrier: () =>

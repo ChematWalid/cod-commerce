@@ -4,7 +4,10 @@ import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
 import type { FinanceRows } from './finance-rows';
 
 export const OPEN_CHARGES = 150;
-export const KEY_OF_NO_ORDER_HELD = `${createHash('sha256').update('').digest('hex')}.${String(OPEN_CHARGES)}`;
+const CHARGE_ENTRIES = 2;
+export const KEY_OF_NO_ORDER_HELD = [createHash('sha256').update('').digest('hex'), OPEN_CHARGES, CHARGE_ENTRIES].join(
+  '.',
+);
 
 type Route = SweptCarrierRoute<FinanceRows>;
 

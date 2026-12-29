@@ -8,6 +8,7 @@ import {
   type HeldOrdersView,
   type TenantScope,
 } from '@cod/shared';
+import { NO_CHARGES, type OpenCharges } from '../../domain/charges/charge';
 import { chargesOfOpening } from '../../domain/collections/settled-charges';
 import { CarrierNotFoundError } from '../../domain/errors';
 import type { CarrierRecap } from '../../domain/ports/collections.port';
@@ -20,7 +21,7 @@ const NO_CASH = { amount: 0, orderCount: 0 } as const;
 
 interface SummaryFacts {
   readonly held: ReadonlyMap<string, CarrierHeld>;
-  readonly open: ReadonlyMap<string, bigint>;
+  readonly open: ReadonlyMap<string, OpenCharges>;
   readonly recaps: ReadonlyMap<string, CarrierRecap>;
 }
 
@@ -41,7 +42,8 @@ export class HeldCashService {
       open: await charges.openByCarrier(scope),
       recaps: byCarrier(await collections.recapByCarrier(scope, today)),
     };
-    const ids = new Set([...facts.held.keys(), ...facts.open.keys(), ...facts.recaps.keys()]);
+    const owing = [...facts.open].filter(([, { amount }]) => amount !== NO_MONEY).map(([id]) => id);
+    const ids = new Set([...facts.held.keys(), ...owing, ...facts.recaps.keys()]);
     const carriers: CarrierCashView[] = [];
     for (const id of [...ids].sort(compareLockIds)) carriers.push(await this.cashOfCarrier(scope, id, facts));
     return { carriers };
@@ -55,8 +57,8 @@ export class HeldCashService {
     const open = await charges.open(scope, carrierAccountId);
     const settled =
       endedBefore === undefined
-        ? Number(open)
-        : chargesOfOpening(await charges.onDay(scope, carrierAccountId, endedBefore), Number(open));
+        ? Number(open.amount)
+        : chargesOfOpening(await charges.onDay(scope, carrierAccountId, endedBefore), Number(open.amount));
     const { held: amount, orderCount, heldKey } = heldViewOf(totals, open);
     const { orders, nextAfterId } = await cash.heldOrders(scope, carrierAccountId, window);
     const rows = orders.map(({ id, storeId, orderNumber, amount: collected, endedAt, isDisputed }) => ({
@@ -69,7 +71,7 @@ export class HeldCashService {
   private async cashOfCarrier(scope: TenantScope, id: string, facts: SummaryFacts): Promise<CarrierCashView> {
     const account = await this.ports.carriers.named(scope, id);
     if (account === null) throw new CarrierNotFoundError();
-    const open = facts.open.get(id) ?? NO_MONEY;
+    const open = facts.open.get(id) ?? NO_CHARGES;
     const held = facts.held.get(id) ?? {
       ...(await this.ports.cash.heldBy(scope, id)),
       oldestAt: null,
@@ -80,7 +82,7 @@ export class HeldCashService {
       ...{ carrierAccountId: id, ...account, ...heldViewOf(held, open) },
       oldestAt: held.oldestAt?.toISOString() ?? null,
       disputed: { amount: String(held.disputed.amount), orderCount: held.disputed.orderCount },
-      balance: String(BigInt(held.amount) - open),
+      balance: String(BigInt(held.amount) - open.amount),
       paidToday: String(receivedSince),
       lastCollection: lastCollectionOf({ latest }),
     };

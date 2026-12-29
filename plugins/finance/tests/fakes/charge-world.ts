@@ -1,6 +1,6 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
-import { type ChargeEntry, type NewCharge, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
+import { type ChargeEntry, type NewCharge, type OpenCharges, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
 import type { ChargesOnDay } from '../../domain/collections/settled-charges';
 import { walletWorld } from './wallet-world';
 
@@ -37,6 +37,9 @@ export function chargeWorld() {
   const openOf = (carrierAccountId: string): bigint =>
     amountsOf(carrierAccountId).reduce((sum, amount) => sum + BigInt(amount), 0n);
 
+  const chargesOf = (carrierAccountId: string): OpenCharges => ({
+    ...{ amount: openOf(carrierAccountId), entryCount: amountsOf(carrierAccountId).length },
+  });
   const onDay = (carrierAccountId: string, day: Date): ChargesOnDay => {
     const sums = { position: 0, paidDownSince: 0, paidUpSince: 0 };
     for (const entry of entries.filter((one) => one.carrierAccountId === carrierAccountId)) {
@@ -70,12 +73,9 @@ export function chargeWorld() {
     },
     charges: {
       append: (_tx, charge) => Promise.resolve(append(charge)),
-      open: (_scope, id) => Promise.resolve(openOf(id)),
+      open: (_scope, id) => Promise.resolve(chargesOf(id)),
       onDay: (_scope, id, day) => Promise.resolve(onDay(id, day)),
-      openByCarrier: () =>
-        Promise.resolve(
-          new Map([...carriers.keys()].map((id) => [id, openOf(id)] as const).filter(([, open]) => open !== 0n)),
-        ),
+      openByCarrier: () => Promise.resolve(new Map([...carriers.keys()].map((id) => [id, chargesOf(id)]))),
       ofCollection: (_scope, id) =>
         Promise.resolve(
           entries.filter(({ collectionId, kind }) => collectionId === id && kind === 'settled-by-collection'),
@@ -105,5 +105,5 @@ export function chargeWorld() {
   const owes = (carrierAccountId: string, amount: number): string =>
     append({ carrierAccountId, kind: 'return-fee', amount, occurredAt: new Date('2026-12-20T10:00:00Z') });
 
-  return { wallets, ports, addCarrier, entries, openOf, owes, locked };
+  return { wallets, ports, addCarrier, entries, openOf, chargesOf, owes, locked };
 }

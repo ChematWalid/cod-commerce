@@ -1,3 +1,4 @@
+import type { OpenCharges } from '../charges/charge';
 import { HeldOrderWithoutEndError } from '../errors';
 
 export interface HeldOrder {
@@ -31,4 +32,5 @@ export function periodOf(orders: readonly Pick<HeldOrder, 'endedAt'>[]): {
   };
 }
 
-export const heldKeyOf = (fingerprint: string, openCharges: bigint): string => `${fingerprint}.${String(openCharges)}`;
+export const heldKeyOf = (fingerprint: string, { amount, entryCount }: OpenCharges): string =>
+  [fingerprint, amount, entryCount].join('.');

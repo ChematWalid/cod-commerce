@@ -84,7 +84,7 @@ export const collectionsQuerySchema = z.strictObject({ cursor: idSchema.optional
 export interface CarrierHeldView {
   readonly held: string;
   readonly orderCount: number;
-  /** Stands for every held order with its cash, its date and whether it is disputed, and for the open charges: a collection sends it back. */
+  /** Stands for every held order with its cash, its date and whether it is disputed, and for every charge: a collection sends it back. */
   readonly heldKey: string;
   /** What you owe the carrier; below 0 the carrier owes you. */
   readonly openCharges: string;

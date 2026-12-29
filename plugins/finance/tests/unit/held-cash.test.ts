@@ -38,6 +38,20 @@ describe('what each carrier holds', () => {
     expect(carriers).toMatchObject([{ carrierAccountId: carrier, held: '0', balance: '-200', oldestAt: null }]);
   });
 
+  it('gives the list and the summary one key, also when its charges add up to 0', async () => {
+    const { addCarrier, deliver, owes, ports, keyOf } = collectionWorld();
+    const carrier = addCarrier();
+    deliver(carrier, 5_000);
+    owes(carrier, 200);
+    owes(carrier, -200);
+    const service = new HeldCashService(ports);
+
+    const { carriers } = await service.summary(scope, new Date());
+    const { heldKey } = await service.orders(scope, carrier, { limit: 5 });
+
+    expect([carriers[0]?.heldKey, heldKey]).toEqual([keyOf(carrier), keyOf(carrier)]);
+  });
+
   it('says what was paid today and last, and still names a carrier that holds nothing any more', async () => {
     const { addCarrier, deliver, ports, keyOf } = collectionWorld();
     const carrierAccountId = addCarrier();

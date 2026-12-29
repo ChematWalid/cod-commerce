@@ -19,6 +19,13 @@ export interface NewCharge {
   readonly note?: string;
 }
 
+export interface OpenCharges {
+  readonly amount: bigint;
+  readonly entryCount: number;
+}
+
+export const NO_CHARGES: OpenCharges = { amount: 0n, entryCount: 0 };
+
 export const PAYING_CHARGE_KINDS: readonly CarrierChargeKind[] = ['settled-by-collection', 'paid-in-cash'];
 
 export interface ReturnedParcel {

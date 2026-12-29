@@ -1,4 +1,5 @@
 import type { CarrierHeldView, TenantScope } from '@cod/shared';
+import type { OpenCharges } from '../../domain/charges/charge';
 import { covered, type CoveredOrder, type HeldOrder, heldKeyOf } from '../../domain/collections/coverage';
 import { HeldChangedError } from '../../domain/errors';
 import type { CollectionEvents, CollectionSignals } from '../../domain/ports/collection-events.port';
@@ -24,11 +25,11 @@ export interface HeldAsRead {
   readonly endedBefore?: Date;
 }
 
-export const heldViewOf = ({ amount, orderCount, fingerprint }: HeldTotals, openCharges: bigint): CarrierHeldView => ({
+export const heldViewOf = ({ amount, orderCount, fingerprint }: HeldTotals, open: OpenCharges): CarrierHeldView => ({
   held: String(amount),
   orderCount,
-  heldKey: heldKeyOf(fingerprint, openCharges),
-  openCharges: String(openCharges),
+  heldKey: heldKeyOf(fingerprint, open),
+  openCharges: String(open.amount),
 });
 
 function includedIn({ leaveOutOrderIds, endedBefore }: HeldAsRead) {
@@ -55,5 +56,5 @@ export async function lockHeldAsRead(
     signals.heldChanged(tx, carrierAccountId);
     throw new HeldChangedError(now);
   }
-  return { orders: orders.filter(isIncluded).map(covered), open: Number(open) };
+  return { orders: orders.filter(isIncluded).map(covered), open: Number(open.amount) };
 }

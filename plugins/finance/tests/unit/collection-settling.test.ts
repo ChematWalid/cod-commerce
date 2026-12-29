@@ -1,5 +1,6 @@
 import { BUSINESS_TIME_ZONE, dayOf, daysAfter, dayStartIn, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { NewCharge } from '../../domain/charges/charge';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { DECEMBER, desk } from '../fakes/collection-desk';
 import { OPENING_CHARGE_CASES } from '../fakes/opening-charge-cases';
@@ -61,6 +62,22 @@ describe('the opening balance of a carrier', () => {
     const { id } = await open();
 
     expect([Number(shown.charges), collected(id)?.charges]).toEqual([settled, settled]);
+  });
+
+  it('is refused with the new figures when a fee was paid and another came, though as much is open as before', async () => {
+    const { deliver, open, keyOf, ports, carrierAccountId, saved } = desk();
+    deliver(2_000, OLD);
+    const add = (charge: Pick<NewCharge, 'kind' | 'amount' | 'occurredAt'>) =>
+      ports.charges.append(CALLER.scope, { carrierAccountId, ...charge });
+    await add({ kind: 'return-fee', amount: 500, occurredAt: OLD.endedAt });
+    const heldKey = keyOf(carrierAccountId);
+    await add({ kind: 'paid-in-cash', amount: -500, occurredAt: new Date() });
+    await add({ kind: 'return-fee', amount: 500, occurredAt: new Date() });
+
+    await expect(open(DECEMBER, { heldKey })).rejects.toMatchObject({
+      ...{ code: C.HELD_CHANGED, details: { held: { openCharges: '500', heldKey: keyOf(carrierAccountId) } } },
+    });
+    expect(saved.size).toBe(0);
   });
 
   it('is refused for a day after today, and taken for today', async () => {

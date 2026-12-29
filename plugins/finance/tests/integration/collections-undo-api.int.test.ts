@@ -186,6 +186,21 @@ describe('what an opening balance settles', () => {
     expect(await chargesSettled(carrier)).toEqual([500, 500]);
   });
 
+  it('is refused when a fee was paid and another came since it was read, though as much is open', async () => {
+    const carrier = await newCarrier();
+    await order(a(), carrier, 2_000, OLD);
+    await fee(a(), carrier, 500, '2026-11-10T10:00:00Z');
+    const { heldKey } = await ordersOf(carrier, DAY);
+    expect((await kit.payCharges(carrier, { walletId: await made(), amount: 500 })).status).toBe(201);
+    await fee(a(), carrier, 500);
+
+    const { answer } = await opened(carrier, { heldKey });
+
+    expect(refusalOf(answer)).toEqual([409, C.HELD_CHANGED]);
+    expect(answer.body).toMatchObject({ held: { openCharges: '500', heldKey: await keyOf(carrier) } });
+    expect((await cashOf(carrier))?.heldKey).toBe(await keyOf(carrier));
+  });
+
   it('leaves out by name, keeps held what was left out, and ignores an order of another business', async () => {
     const carrier = await newCarrier();
     const unknown = await order(a(), carrier, 1_000, OLD.replace('"endId" = 1', '"endId" = NULL'));

@@ -131,7 +131,15 @@ describe('the orders a payout covers', () => {
     expect(periodOf([])).toEqual({ startDate: null, endDate: null });
   });
 
-  it('and the open charges both change the key', () => {
-    expect(new Set([heldKeyOf('a', 0n), heldKeyOf('a', 200n), heldKeyOf('a', -200n), heldKeyOf('b', 0n)]).size).toBe(4);
+  it('change the key, and so do the sum and the number of its charges', () => {
+    const keys = [
+      heldKeyOf('a', { amount: 0n, entryCount: 0 }),
+      heldKeyOf('b', { amount: 0n, entryCount: 0 }),
+      heldKeyOf('a', { amount: 200n, entryCount: 1 }),
+      heldKeyOf('a', { amount: -200n, entryCount: 1 }),
+      heldKeyOf('a', { amount: 200n, entryCount: 3 }),
+    ];
+
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
