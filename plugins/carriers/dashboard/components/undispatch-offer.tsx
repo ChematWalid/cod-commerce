@@ -13,7 +13,8 @@ import {
 import type { ReactNode } from 'react';
 import { CANCEL_QUESTION_TEST_ID } from '../constants';
 import { useCanUndispatch } from '../dispatch-queries';
-import { LoadingRows } from './states';
+import { isForbidden } from '../model/errors';
+import { LoadError, LoadingRows } from './states';
 
 interface UndispatchOfferProps {
   readonly scope: StoreScope | null;
@@ -21,10 +22,25 @@ interface UndispatchOfferProps {
   readonly onClose: () => void;
 }
 
+type Offer = ReturnType<typeof useCanUndispatch>;
+
+const nextStepIdOf = ({ data, error }: Offer): string => {
+  if (isForbidden(error)) return 'carriers.cancel-shipped-unknown';
+  return data === true ? 'carriers.cancel-shipped-take-back' : 'carriers.cancel-shipped-returns';
+};
+
+function NextStep({ offer }: { readonly offer: Offer }): ReactNode {
+  const { i18n } = useLingui();
+  if (offer.isPending) return <LoadingRows />;
+  if (offer.isError && !isForbidden(offer.error)) {
+    return <LoadError error={offer.error} onRetry={() => void offer.refetch()} />;
+  }
+  return <p className="text-sm">{i18n._(nextStepIdOf(offer))}</p>;
+}
+
 export function UndispatchOffer({ scope, orderId, onClose }: UndispatchOfferProps): ReactNode {
   const { i18n } = useLingui();
-  const { data: canUndispatch = false, isPending } = useCanUndispatch(scope, orderId);
-  const nextId = canUndispatch ? 'carriers.cancel-shipped-take-back' : 'carriers.cancel-shipped-returns';
+  const offer = useCanUndispatch(scope, orderId);
   return (
     <Dialog
       open
@@ -37,12 +53,12 @@ export function UndispatchOffer({ scope, orderId, onClose }: UndispatchOfferProp
           <DialogTitle>{i18n._('carriers.cancel-shipped-title')}</DialogTitle>
           <DialogDescription>{i18n._('carriers.cancel-shipped-body')}</DialogDescription>
         </DialogHeader>
-        {isPending ? <LoadingRows /> : <p className="text-sm">{i18n._(nextId)}</p>}
+        <NextStep offer={offer} />
         <DialogFooter>
           <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
             {i18n._('carriers.dispatch-close')}
           </Button>
-          {canUndispatch && (
+          {offer.data === true && (
             <DetailPageButton
               href="/tracking"
               search={{ orderId }}

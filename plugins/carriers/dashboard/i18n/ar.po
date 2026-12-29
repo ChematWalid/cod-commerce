@@ -128,6 +128,10 @@ msgid "carriers.cancel-shipped-returns"
 msgstr "لا يمكن إلغاء الشحن من هنا. إذا لم يستلم المشتري الطرد فسيعود كإرجاع."
 
 #. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-unknown"
+msgstr "لإلغاء الطلب رغم ذلك، اسألوا من يمكنه رؤية الشحنات إن كان إلغاء هذه الشحنة لا يزال ممكنًا."
+
+#. js-lingui-explicit-id
 msgid "carriers.cancel-shipped-open"
 msgstr "فتح الشحنة"
 
