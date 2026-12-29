@@ -31,7 +31,6 @@ export const refusalOutcomeOf = (messageId: string): RefusalOutcome => ({
   asksAgain: messageId === TOTAL_CHANGED_MESSAGE_ID,
 });
 
-/** The sentence about the last price and the one about the last save; the same refusal is said once. */
 export function noticeIdsOf(
   { deliveryPriced, errorId }: Pick<PricingView, 'deliveryPriced' | 'errorId'>,
   refusalId: string | null,
