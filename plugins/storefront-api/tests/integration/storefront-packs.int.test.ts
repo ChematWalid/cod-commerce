@@ -25,16 +25,6 @@ describe('what the public storefront says of a pack', () => {
   const productPage = () => suite.kit.store(`/store/product/${made.slug}`, storeA().id);
   const packOf = (variantId: string, storeId = storeA().id) => suite.kit.store(`/store/pack/${variantId}`, storeId);
 
-  async function countStock(variantId: string, units: number): Promise<void> {
-    await suite.kit.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
-    await suite.kit.query('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
-    await suite.kit.query(
-      `INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
-       SELECT $1, min(id), $2, 0 FROM stock_location`,
-      [variantId, units],
-    );
-  }
-
   async function stopSellingPastStock(variantId: string): Promise<void> {
     const [row] = await suite.kit.query<{ productId: string }>(
       'SELECT "productId"::text AS "productId" FROM product_variant WHERE id = $1',
@@ -65,8 +55,8 @@ describe('what the public storefront says of a pack', () => {
     await makePack(query, { business: b, store: b.stores[0], packVariantId: made.foreign }, [
       { variantIds: [inB], quantity: 1 },
     ]);
-    await countStock(made.red, UNITS_LEFT);
-    await countStock(made.blue, 0);
+    await suite.kit.countStock(made.red, UNITS_LEFT);
+    await suite.kit.countStock(made.blue, 0);
     const [row] = await suite.kit.query<{ slug: string }>(
       `SELECT t.slug FROM product_translation t JOIN product_variant v ON v."productId" = t."baseId" WHERE v.id = $1`,
       [made.pack],

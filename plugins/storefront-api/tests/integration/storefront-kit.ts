@@ -107,6 +107,16 @@ export class StorefrontKit {
     return this.app.get(TransactionalConnection).rawConnection.query<T[]>(sql, [...parameters]);
   }
 
+  async countStock(variantId: string, units: number): Promise<void> {
+    await this.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
+    await this.query('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
+    await this.query(
+      `INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
+       SELECT $1, min(id), $2 + 3, 3 FROM stock_location`,
+      [variantId, units],
+    );
+  }
+
   /** Signs in as the business owner on `store` (its first store by default). */
   async asOwner(business: BusinessFixture, store: StoreFixture = business.stores[0]): Promise<void> {
     this.client.setChannelToken(PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN);

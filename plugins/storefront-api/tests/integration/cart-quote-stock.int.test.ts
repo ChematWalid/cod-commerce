@@ -15,15 +15,7 @@ const parsed = (answer: RestAnswer): PublicQuote => publicQuoteSchema.parse(answ
 const problemsOf = async (variantId: string, quantity = 1) =>
   parsed(await quoted(aCartBody(variantId, quantity))).lineProblems;
 
-async function count(variantId: string, units: number): Promise<void> {
-  await suite.kit.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
-  await suite.kit.query('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
-  await suite.kit.query(
-    `INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
-     SELECT $1, min(id), $2 + 3, 3 FROM stock_location`,
-    [variantId, units],
-  );
-}
+const count = (variantId: string, units: number) => suite.kit.countStock(variantId, units);
 
 async function settle(variantId: string, settings: Readonly<Record<string, boolean>>, owner: Owner = 'a') {
   await suite.kit.asOwner(suite.fixtures[owner], storeOf(owner));

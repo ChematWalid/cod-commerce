@@ -28,23 +28,28 @@ const sameStore = (expected: StoreScope, actual: StoreScope): boolean =>
  * `scope` says, and then writes nothing.
  *
  * Every method first takes its lock in `writeCtx` (#362): a product's lock before that product is read, the store's
- * before a store-wide read. Concurrent deliveries of one product then read in commit order, so an older read can
+ * before a store-wide read or a read of packs. Concurrent deliveries of one product then read in commit order, so an older read can
  * never overwrite a newer row, and a rebuild never drops a row a delivery wrote while it walked. Deliveries wait a
  * bounded time and throw `ProjectionLockBusyError` (retried by the outbox); rebuild and backfill wait unbounded.
  */
 export class ProjectionService {
   constructor(private readonly ports: ProjectionPorts) {}
 
-  /** Rewrites the row of one product, or drops it when the product is gone or a draft. */
+  /** Rewrites the row of one product, or drops it when it is gone or a draft, then marks the packs holding it. */
   async refreshProduct(
     writeCtx: OperationContext,
     scope: StoreScope,
     productId: string,
   ): Promise<ProjectionSkip | undefined> {
-    await this.ports.locks.lockProduct(writeCtx, scope, productId);
+    const readable = await this.storeFor(scope);
+    if (readable === undefined) return 'store-unavailable';
+    const isPacked = (await this.ports.source.packsHolding(readable.ctx, scope, productId)).length > 0;
+    if (isPacked) await this.ports.locks.lockStore(writeCtx, scope, 'bounded');
+    else await this.ports.locks.lockProduct(writeCtx, scope, productId);
     const store = await this.storeFor(scope);
     if (store === undefined) return 'store-unavailable';
     await this.writeProduct(writeCtx, store, productId);
+    if (isPacked) await this.markPacksHolding(writeCtx, store, productId);
     return undefined;
   }
 
@@ -104,6 +109,16 @@ export class ProjectionService {
       return;
     }
     await this.ports.projection.save(writeCtx, store.scope, row);
+  }
+
+  private async markPacksHolding(writeCtx: OperationContext, store: ReadableStore, productId: string): Promise<void> {
+    const { ctx, scope, soldOutBehavior } = store;
+    const packs = await this.ports.source.packsHolding(ctx, scope, productId);
+    for (const soldOut of [true, false]) {
+      const productIds = packs.filter((pack) => pack.soldOut === soldOut).map((pack) => pack.productId);
+      if (productIds.length === 0) continue;
+      await this.ports.projection.markSoldOut(writeCtx, scope, { productIds, soldOut, soldOutBehavior });
+    }
   }
 
   /** The storefront context of the scope's store, when it is available and the scope's business owns it. */

@@ -3,13 +3,19 @@ import {
   CatalogProductFactsReader,
   CatalogProductQueries,
   CatalogReadService,
+  PacksHoldingReader,
   parseCoreId,
   type VisibleProduct,
 } from '@cod/plugin-catalog';
 import { Injectable } from '@nestjs/common';
 import { canonicalCoreId } from '../domain/core-id';
 import type { OperationContext } from '../domain/ports/operation-context';
-import type { ProductIdPage, ProjectionSource, ProjectionSourcePort } from '../domain/ports/projection-source.port';
+import type {
+  HoldingPack,
+  ProductIdPage,
+  ProjectionSource,
+  ProjectionSourcePort,
+} from '../domain/ports/projection-source.port';
 import type { ProjectedProduct } from '../domain/projection-row';
 import type { StoreScope } from '../domain/store-scope';
 import { toRequestContext } from './request-scope';
@@ -38,6 +44,7 @@ export class CatalogProjectionSource implements ProjectionSourcePort {
     private readonly products: CatalogProductQueries,
     private readonly reads: CatalogReadService,
     private readonly facts: CatalogProductFactsReader,
+    private readonly packs: PacksHoldingReader,
   ) {}
 
   async productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined> {
@@ -50,6 +57,10 @@ export class CatalogProjectionSource implements ProjectionSourcePort {
     // The slug may have moved to another product between the two reads: the next event of each corrects it.
     if (product?.id !== id) return undefined;
     return { product: projectedProductOf(product), soldOut: product.soldOut };
+  }
+
+  packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {
+    return this.packs.of(toRequestContext(ctx), scope, productId);
   }
 
   async productIds(

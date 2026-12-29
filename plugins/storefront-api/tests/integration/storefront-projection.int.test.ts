@@ -1,10 +1,13 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { toBusinessId, toStoreId } from '@cod/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ProjectionBackfill } from '../../infrastructure/projection-backfill';
+import { type PackedShirt, ProjectionKit, until } from './projection-kit';
 import { idsOf, storefrontSuite } from './storefront-kit';
 
 const suite = storefrontSuite(941, { plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
+
+const projection = new ProjectionKit(suite);
 
 interface ProjectionRowShape {
   readonly name: string;
@@ -120,5 +123,105 @@ describe('the storefront projection', () => {
     expect(await rowOf(ghostProductId)).toBeUndefined();
     expect(await rowOf(product.id)).toMatchObject({ name: 'Burnous rebuilt', listed: true });
     expect(await countOfB()).toEqual(before);
+  });
+});
+
+describe('the stored rows of packs follow their products (D6745)', () => {
+  const store = () => suite.fixtures.a.stores[1];
+  const edit = ({ shirtId }: PackedShirt, input: Readonly<Record<string, unknown>>) =>
+    suite.kit.updateProduct(shirtId, input);
+  const listsUntil = (packId: string, isListed: boolean) =>
+    suite.kit.storeUntil('/store/products', store().id, (page) => idsOf(page).includes(packId) === isListed);
+
+  beforeAll(async () => {
+    const { kit, fixtures } = suite;
+    await kit.asOwner(fixtures.a, store());
+    await kit.updateStore(store(), { soldOutBehavior: 'hide' });
+  });
+
+  it.each([
+    {
+      change: 'its last unit is gone',
+      units: [0, 1],
+      act: async (shirt: PackedShirt) => {
+        await suite.kit.countStock(shirt.blue, 0);
+        await projection.tell(suite.fixtures.a, store(), shirt.shirtId);
+      },
+    },
+    {
+      change: 'it is switched off by hand',
+      units: [],
+      act: (shirt: PackedShirt) => edit(shirt, { settings: { soldOut: true } }),
+    },
+    {
+      change: 'its only colour left is hidden',
+      units: [1, 0],
+      act: (shirt: PackedShirt) => edit(shirt, { variants: [{ id: `T_${shirt.red}`, isHidden: true }] }),
+    },
+  ])('takes a pack off the list when $change', async ({ units, act }) => {
+    await suite.kit.asOwner(suite.fixtures.a, store());
+    const shirt = await projection.aPackedShirt(suite.fixtures.a, store(), units);
+    await listsUntil(shirt.packId, true);
+
+    await act(shirt);
+
+    expect((await listsUntil(shirt.packId, false)).status).toBe(200);
+    expect(await rowOf(shirt.packId)).toMatchObject({ soldOut: true, listed: false });
+  });
+
+  it.each([
+    {
+      change: 'its product gets a new colour',
+      act: (shirt: PackedShirt) => edit(shirt, { optionGroups: [{ name: 'Color', values: ['Red', 'Blue', 'Green'] }] }),
+      after: { soldOut: false, listed: true },
+    },
+    {
+      change: 'its product stops selling when out',
+      act: async (shirt: PackedShirt) => {
+        await suite.kit.query('UPDATE storefront_product SET "soldOut" = false, listed = true WHERE "productId" = $1', [
+          shirt.packId,
+        ]);
+        await edit(shirt, { settings: { allowOutOfStockOrders: false } });
+      },
+      after: { soldOut: true, listed: false },
+    },
+  ])('writes the row of a sold-out pack again when $change', async ({ act, after }) => {
+    await suite.kit.asOwner(suite.fixtures.a, store());
+    const shirt = await projection.aPackedShirt(suite.fixtures.a, store(), [0, 0]);
+    await projection.tell(suite.fixtures.a, store(), shirt.shirtId);
+    await listsUntil(shirt.packId, false);
+
+    await act(shirt);
+    await until(() => projection.deliveriesSettled(shirt.shirtId, 3));
+
+    expect(await rowOf(shirt.packId)).toMatchObject(after);
+    expect(idsOf(await suite.kit.store('/store/products', store().id)).includes(shirt.packId)).toBe(after.listed);
+  });
+
+  it("leaves B's rows as they are, even of a pack that names A's product", async () => {
+    const { kit, fixtures } = suite;
+    const [storeOfB] = fixtures.b.stores;
+    await kit.asOwner(fixtures.b, storeOfB);
+    const foreign = await projection.aPackedShirt(fixtures.b, storeOfB, [1, 1]);
+    await kit.storeUntil('/store/products', storeOfB.id, (page) => idsOf(page).includes(foreign.packId));
+    await until(() => projection.deliveriesSettled(foreign.shirtId, 1));
+    await kit.asOwner(fixtures.a, store());
+    const shirt = await projection.aPackedShirt(fixtures.a, store(), [1, 1]);
+    await listsUntil(shirt.packId, true);
+    await kit.query('UPDATE catalog_pack_option SET "productId" = $1 WHERE "packProductId" = $2', [
+      shirt.shirtId,
+      foreign.packId,
+    ]);
+    const rowsOfB = () =>
+      kit.query('SELECT * FROM storefront_product WHERE "businessId" = $1 ORDER BY id', [fixtures.b.businessId]);
+    const before = await rowsOfB();
+
+    await suite.kit.countStock(shirt.red, 0);
+    await suite.kit.countStock(shirt.blue, 0);
+    await projection.tell(suite.fixtures.a, store(), shirt.shirtId);
+    await listsUntil(shirt.packId, false);
+
+    expect(before.length).toBeGreaterThan(0);
+    expect(await rowsOfB()).toEqual(before);
   });
 });

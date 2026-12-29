@@ -16,6 +16,12 @@ export interface ProjectionListing extends ListingQuery {
   readonly productIds?: readonly string[];
 }
 
+export interface SoldOutChange {
+  readonly productIds: readonly string[];
+  readonly soldOut: boolean;
+  readonly soldOutBehavior: SoldOutBehavior;
+}
+
 /**
  * The `storefront_product` rows of one store (D3205). Every call is confined to the scope's business and store, and
  * writes join the transaction `ctx` carries.
@@ -32,6 +38,8 @@ export interface ProjectionRepositoryPort {
 
   /** Recomputes `listed` of every row of the store under `soldOutBehavior`, in one statement; answers rows touched. */
   relist(ctx: OperationContext, scope: StoreScope, soldOutBehavior: SoldOutBehavior): Promise<number>;
+
+  markSoldOut(ctx: OperationContext, scope: StoreScope, change: SoldOutChange): Promise<number>;
 
   /** How many rows the store has, listed or not. */
   count(ctx: OperationContext, scope: StoreScope): Promise<number>;

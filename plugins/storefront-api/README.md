@@ -16,7 +16,8 @@ HMAC-signed REST under `/store` (the internal-only middleware signs every call, 
 Unknown, hidden, draft, another store's and malformed answer 404 with an empty body; paging is clamped, never a 400.
 
 Lists read `storefront_product`, a per-store projection (D3205): `listed` folds the catalog's visibility and the
-store's sold-out hiding. `product.changed` rewrites one row and `store.changed` (settings) re-applies the sold-out
+store's sold-out hiding. `product.changed` rewrites one row, and `soldOut` and
+`listed` of the packs holding the product (D6745, under the store's lock); `store.changed` (settings) re-applies the sold-out
 behaviour in one `UPDATE` and queues a rebuild of the store on `storefront-projection`, since names follow the store
 language (`StorefrontProjectionConsumer`, D3222); the `storefront-projection-backfill` task builds the rows of active
 stores that have none (D3219). Product pages and collections read the catalog and collections plugins (D3206).

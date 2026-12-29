@@ -1,5 +1,10 @@
 import type { OperationContext } from '../../domain/ports/operation-context';
-import type { ProductIdPage, ProjectionSource, ProjectionSourcePort } from '../../domain/ports/projection-source.port';
+import type {
+  HoldingPack,
+  ProductIdPage,
+  ProjectionSource,
+  ProjectionSourcePort,
+} from '../../domain/ports/projection-source.port';
 import type { StoreScope } from '../../domain/store-scope';
 
 /** A held catalog read: `reached` once the read took its value from the catalog, `open` lets it answer. */
@@ -34,6 +39,7 @@ export function newReadGate(): { pending: PendingGate; gate: ReadGate } {
 export class GatedProjectionSource implements ProjectionSourcePort {
   private productGate: PendingGate | undefined;
   private walkGate: PendingGate | undefined;
+  private packsGate: PendingGate | undefined;
 
   constructor(private readonly inner: ProjectionSourcePort) {}
 
@@ -49,6 +55,20 @@ export class GatedProjectionSource implements ProjectionSourcePort {
     const { pending, gate } = newReadGate();
     this.walkGate = pending;
     return gate;
+  }
+
+  holdNextPacksRead(): ReadGate {
+    const { pending, gate } = newReadGate();
+    this.packsGate = pending;
+    return gate;
+  }
+
+  async packsHolding(ctx: OperationContext, scope: StoreScope, productId: string): Promise<readonly HoldingPack[]> {
+    const packs = await this.inner.packsHolding(ctx, scope, productId);
+    const gate = this.packsGate;
+    this.packsGate = undefined;
+    await passReadGate(gate);
+    return packs;
   }
 
   async productOf(ctx: OperationContext, productId: string): Promise<ProjectionSource | undefined> {
