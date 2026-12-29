@@ -1,7 +1,14 @@
 import { type MeterProvider, metrics } from '@opentelemetry/api';
 import { type Injector, Logger, type RuntimeVendureConfig, type TransactionalConnection } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_CHECK_TASK_ID, HOLD_MISMATCHES_NAMED, HOLD_MISMATCHES_NAMED_PER_STORE } from '../../domain/constants';
+import {
+  HOLD_CHECK_GIVES_UP_AFTER_MS,
+  HOLD_CHECK_TASK_ID,
+  HOLD_CHECK_TIMEOUT_MS,
+  HOLD_FAILURES_NAMED,
+  HOLD_MISMATCHES_NAMED,
+  HOLD_MISMATCHES_NAMED_PER_STORE,
+} from '../../domain/constants';
 import { type HoldFigures, holdMismatchesOf } from '../../domain/hold-check';
 import { checkHolds } from '../../infrastructure/hold-check/hold-check';
 import { configureHoldCheck, holdCheckTask } from '../../infrastructure/hold-check/hold-check.task';
@@ -98,12 +105,60 @@ describe('the nightly hold check', () => {
     expect(lines).toHaveLength(HOLD_MISMATCHES_NAMED);
   });
 
-  it('sets no gauge when a store could not be read', async () => {
-    const reader = { ...readerOf({ '5': [right], '6': [] }), figuresOf: () => Promise.reject(new Error('timeout')) };
+  const failingFor = (
+    figures: Readonly<Record<string, readonly HoldFigures[]>>,
+    isUnreadable: (id: string) => boolean,
+  ) => {
+    const reader = readerOf(figures);
+    const figuresOf = (store: { businessId: string; storeId: string }) =>
+      isUnreadable(store.storeId) ? Promise.reject(new TypeError('buyer 0550 is odd')) : reader.figuresOf(store);
+    return { ...reader, figuresOf };
+  };
 
-    await expect(checkHolds(reader)).rejects.toThrow('timeout');
+  it('goes on after a store it could not read, names both, and fails without a gauge', async () => {
+    const reader = failingFor({ '5': [right], '6': [], '7': [wrong('71')] }, (storeId) => storeId === '6');
 
+    await expect(checkHolds(reader, 2)).rejects.toMatchObject({ code: 'inventory.hold-check-incomplete' });
+
+    const ids = { businessId: '9' };
+    expect(lines).toEqual([
+      { event: 'inventory.hold_check_failed', ...ids, storeId: '6', failure: 'TypeError (unexpected)' },
+      { event: 'inventory.hold_mismatch', ...ids, storeId: '7', variantId: '71', allocated: 3, owed: 2 },
+    ]);
     expect(recorded).toEqual([]);
+  });
+
+  it('names only the first of many stores it could not read, and still names a mismatch', async () => {
+    const unreadable = Array.from({ length: HOLD_FAILURES_NAMED + 1 }, (_, index) => [String(index + 1), []] as const);
+    const last = String(HOLD_FAILURES_NAMED + 2);
+    const reader = failingFor({ ...Object.fromEntries(unreadable), [last]: [wrong('71')] }, (id) => id !== last);
+
+    await expect(checkHolds(reader)).rejects.toThrow(String(HOLD_FAILURES_NAMED + 1));
+
+    expect(lines).toHaveLength(HOLD_FAILURES_NAMED + 1);
+    expect(lines.at(-1)).toMatchObject({ event: 'inventory.hold_mismatch', storeId: last });
+  });
+
+  it.each([
+    ['between two stores', '5', ['5']],
+    ['while it read the last store', '6', ['5', '6']],
+  ])('gives up, without a gauge, when its time ran out %s', async (_when, slowStore, readStores) => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const read: string[] = [];
+    const reader = {
+      ...readerOf({ '5': [], '6': [] }),
+      figuresOf: ({ storeId }: { storeId: string }) => {
+        read.push(storeId);
+        if (storeId === slowStore) now = HOLD_CHECK_GIVES_UP_AFTER_MS;
+        return Promise.resolve([right]);
+      },
+    };
+
+    await expect(checkHolds(reader)).rejects.toMatchObject({ code: 'inventory.hold-check-too-long' });
+
+    expect([read, recorded]).toEqual([readStores, []]);
+    expect(HOLD_CHECK_GIVES_UP_AFTER_MS).toBeLessThan(HOLD_CHECK_TIMEOUT_MS);
   });
 
   it('reads both figures of a store in one statement, so that no order moves between them', async () => {
@@ -136,8 +191,15 @@ describe('the hold check as a scheduled task', () => {
   it('moves its heartbeat only after a whole run, so that a failed one alerts', async () => {
     const done = await run({ storesAfter: () => Promise.resolve([]) });
     const failed = await run({ storesAfter: () => Promise.reject(new Error('timeout')) });
+    const oneUnread = await run({
+      storesAfter: (after) => Promise.resolve(after === '0' ? [{ businessId: '9', storeId: '5' }] : []),
+      figuresOf: () => Promise.reject(new Error('timeout')),
+    });
 
     expect(done).toEqual({ answer: { stores: 0, mismatched: 0 }, heartbeats: 1 });
-    expect(failed).toEqual({ answer: 'failed', heartbeats: 0 });
+    expect([failed, oneUnread]).toEqual([
+      { answer: 'failed', heartbeats: 0 },
+      { answer: 'failed', heartbeats: 0 },
+    ]);
   });
 });
