@@ -76,14 +76,16 @@ export function withSellableItems(
   { lines, lineProblems }: Pick<Quote, 'lines' | 'lineProblems'>,
 ): AbandonedCapture | null {
   const refusedFor = (...reasons: readonly LineProblemReason[]) =>
-    new Set(lineProblems.filter(({ reason }) => reasons.includes(reason)).map(({ variantId }) => variantId));
+    lineProblems.filter(({ reason }) => reasons.includes(reason));
   const sold = new Set(lines.map(({ variantId }) => variantId));
   const misfits = refusedFor('not-available', 'choice-needed', 'pack-changed');
-  const isUnchecked = refusedFor('too-many-units', 'too-many-products').size > 0;
+  const isUnchecked = refusedFor('too-many-units', 'too-many-products').length > 0;
+  const isMisfit = (variantId: string, at: number) =>
+    misfits.some((problem) => (problem.line == null ? problem.variantId === variantId : problem.line === at));
   const items = capture.items
-    .filter(({ variantId }) => sold.has(variantId))
-    .map(({ variantId, quantity, contents }) =>
-      quoteLineOf({ variantId, quantity, contents: isUnchecked || misfits.has(variantId) ? null : contents }),
-    );
+    .map(({ variantId, quantity, contents }, at) =>
+      quoteLineOf({ variantId, quantity, contents: isUnchecked || isMisfit(variantId, at) ? null : contents }),
+    )
+    .filter(({ variantId }) => sold.has(variantId));
   return items.length === 0 ? null : { ...capture, items };
 }

@@ -145,6 +145,24 @@ describe('abandoned items the signed store sells (#340)', () => {
     expect(withSellableItems(aPack(), quoteOf([], { variantId: '90', reason: 'not-available' }))).toBeNull();
   });
 
+  it('drops only the contents of the refused line when one pack is in the cart twice', () => {
+    const BLUE = [{ variantId: '32', quantity: 1 }];
+    const twice = abandonedCaptureOf({
+      ...aBody(),
+      orderItems: [
+        { variantId: '90', quantity: 1, contents: RED },
+        { variantId: '90', quantity: 1, contents: BLUE },
+      ],
+    });
+
+    const kept = withSellableItems(twice, quoteOf(['90'], { variantId: '90', reason: 'pack-changed', line: 1 }));
+
+    expect(kept?.items).toEqual([
+      { variantId: '90', quantity: 1, contents: RED },
+      { variantId: '90', quantity: 1 },
+    ]);
+  });
+
   it('keeps a sold-out pack with what is in it: the store sells it', () => {
     const quote = quoteOf(['90'], { variantId: '90', reason: 'sold-out' }, { variantId: '90', reason: 'too-few-left' });
 
