@@ -7,6 +7,7 @@ import {
   acceptanceDialog,
   chooseAction,
   quotedAfter,
+  requotedAfter,
   shootAcceptance,
   showIn,
 } from './acceptance-fixtures';
@@ -29,9 +30,9 @@ describe('what a buyer kept, when the network fails', () => {
 
   const orderAt = (index: number): string => orders[index]?.id ?? '';
   const saveButton = () => dialog.getByRole('button', { name: EN.save, exact: true });
-  const lowered = async (): Promise<void> => {
+  const lowered = async (quoted = quotedAfter): Promise<void> => {
     const less = dialog.getByRole('button', { name: EN.less, exact: true });
-    await dialog.getByLabel(EN.cash).fill(await quotedAfter(page, EN.from, () => less.click()));
+    await dialog.getByLabel(EN.cash).fill(await quoted(page, EN.from, () => less.click()));
   };
   const loseFirstAnswer = async (id: string) => {
     const seen = { bodies: [] as unknown[], reads: 0 };
@@ -101,7 +102,7 @@ describe('what a buyer kept, when the network fails', () => {
 
     const corrected = await loseFirstAnswer(id);
     await chooseAction(page, id, EN.menu);
-    await lowered();
+    await lowered(requotedAfter);
     await dialog.getByLabel(EN.reason).fill('Counted again');
     await sentTwiceAlike(saveButton(), corrected);
 

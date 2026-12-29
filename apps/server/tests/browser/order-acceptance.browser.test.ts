@@ -9,6 +9,7 @@ import {
   chooseAction,
   openOrder,
   quotedAfter,
+  requotedAfter,
   shootAcceptance,
   showIn,
 } from './acceptance-fixtures';
@@ -102,7 +103,7 @@ describe('what a buyer kept, on the order page', () => {
       await shootAcceptance(page, 'card', screen);
 
       await acceptanceCard(page).getByRole('button', { name: texts.correct, exact: true }).click();
-      await dialog.getByLabel(texts.cash).fill(await quotedAfter(page, texts.from, () => less.click()));
+      await dialog.getByLabel(texts.cash).fill(await requotedAfter(page, texts.from, () => less.click()));
       expect(await save.isDisabled()).toBe(true);
       await dialog.getByLabel(texts.reason).fill('Counted again');
       await shootAcceptance(page, 'correct', screen);

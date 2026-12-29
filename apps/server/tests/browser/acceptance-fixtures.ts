@@ -1,3 +1,4 @@
+import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
 import type { AcceptanceQuote } from '@cod/shared';
 import type { Locator, Page } from 'playwright-core';
 import { expect } from 'vitest';
@@ -44,6 +45,7 @@ export const acceptanceCard = (page: Page): Locator => page.getByTestId('order-a
 
 export async function showIn(page: Page, { language, device }: AcceptanceScreen): Promise<void> {
   await page.setViewportSize(DESKTOP);
+  await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
   await setDisplayLanguage(page, language);
   await page.setViewportSize(device === 'phone' ? PHONE : DESKTOP);
 }
@@ -76,11 +78,19 @@ export async function chooseAction(page: Page, id: string, name: string): Promis
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
+const quotedHint = (page: Page, words: string): Locator =>
+  acceptanceDialog(page).getByText(words).and(page.locator('p:not([role])'));
+
+export async function requotedAfter(page: Page, words: string, lower: () => Promise<void>): Promise<string> {
+  await quotedHint(page, words).waitFor();
+  return quotedAfter(page, words, lower);
+}
+
 export async function quotedAfter(page: Page, words: string, lower: () => Promise<void>): Promise<string> {
   const answered = page.waitForResponse((response) => response.url().endsWith('/acceptance-quote'));
   await lower();
   const { collect } = (await (await answered).json()) as AcceptanceQuote;
-  const hint = acceptanceDialog(page).getByText(words).and(page.locator('p:not([role])'));
+  const hint = quotedHint(page, words);
   await expect.poll(async () => (await hint.innerText()).replace(/\D/g, '')).toBe(String(collect));
   return String(collect);
 }
