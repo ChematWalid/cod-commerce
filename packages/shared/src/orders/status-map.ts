@@ -21,6 +21,10 @@ export type CodOrderState = (typeof COD_ORDER_STATES)[number];
 
 /** The states of a finished order, whose assignee stays as it is (user ruling 2026-12-22, issue 618). */
 export const FINISHED_ORDER_STATES: readonly CodOrderState[] = ['Delivered', 'Cancelled', 'Returned'];
+/** The states of an order that may still hold units to send. */
+export const UNFINISHED_ORDER_STATES: readonly CodOrderState[] = COD_ORDER_STATES.filter(
+  (state) => !FINISHED_ORDER_STATES.includes(state),
+);
 
 /** A partial dispatch or delivery reads as the whole one: the API has no partial status (ADR 0009 §2). */
 const API_STATUS_OF: Readonly<Record<CodOrderState, Exclude<OrderStatus, 'abandoned'>>> = {

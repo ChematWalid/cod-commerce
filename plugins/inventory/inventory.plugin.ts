@@ -4,6 +4,7 @@ import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
@@ -24,6 +25,8 @@ import { StockReadsController } from './api/stock-reads.controller';
 import { StockSheetDesk } from './api/stock-sheet-desk';
 import { StockSheetsController } from './api/stock-sheets.controller';
 import { CORRECTED_STOCK_PROVIDERS } from './infrastructure/corrected-stock.providers';
+import { configureHoldCheck } from './infrastructure/hold-check/hold-check.task';
+import { HoldFiguresReader } from './infrastructure/hold-check/hold-figures.reader';
 import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
 import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
 import { FULFILMENT_PLACES_PROVIDERS } from './infrastructure/locations/fulfilment-places.providers';
@@ -50,6 +53,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     CarriersPlugin,
     TrackingPlugin,
     ReturnsPlugin,
+    PlatformJobsPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
   ],
@@ -71,6 +75,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     ...CORRECTED_STOCK_PROVIDERS,
     ...MISSING_UNITS_PROVIDERS,
     SoldOutWatcher,
+    HoldFiguresReader,
   ],
   exports: INVENTORY_READERS,
   controllers: [
@@ -82,6 +87,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     MissingController,
   ],
   compatibility: '^3.8.0',
+  configuration: configureHoldCheck,
   dashboard: './dashboard/index.tsx',
 })
 export class InventoryPlugin implements NestModule {
