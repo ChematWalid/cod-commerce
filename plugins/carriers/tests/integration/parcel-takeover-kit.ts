@@ -8,9 +8,10 @@ import { failing, losing } from '../fixtures/dispatching-carrier';
 import { type ConfirmedOrder, type dispatchKit, fakes } from './dispatch-kit';
 
 export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {
-  const unconfirmed = async (isAtCarrier: boolean, exchange?: ConfirmedOrder) => {
-    const order = exchange ?? (await kit.confirmed());
-    const agent = exchange === undefined ? { agentId: await kit.account('finds') } : {};
+  const unconfirmed = async (isAtCarrier: boolean, ofOrder?: ConfirmedOrder) => {
+    const order = ofOrder ?? (await kit.confirmed());
+    const { carrierAccountId: own } = await kit.orderRowOf(order);
+    const agent = typeof own === 'string' ? {} : { agentId: await kit.account('finds') };
     const script = isAtCarrier ? losing : failing;
     fakes.finds.script.push(script(new CarrierNoAnswerError()));
     await kit.dispatch({ ids: [order.codOrderId], ...agent });
@@ -30,8 +31,8 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     expect(await suite.app.get(DoubtSettlement).neverSent(scope, parcelId, 'member')).toBe('settled');
   };
 
-  const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, exchange?: ConfirmedOrder) => {
-    const lost = await unconfirmed(true, exchange);
+  const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, ofOrder?: ConfirmedOrder) => {
+    const lost = await unconfirmed(true, ofOrder);
     const { parcelId, numberAtCarrier: trackingNumber } = lost;
     await saidNeverSent(parcelId);
     await meanwhile(lost.order);
