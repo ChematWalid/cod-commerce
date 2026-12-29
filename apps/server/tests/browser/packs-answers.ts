@@ -3,13 +3,14 @@ import { toStoreId } from '@cod/shared';
 import type { Page, Route } from 'playwright-core';
 import type { ColourPack } from './packs-fixtures';
 
-/** Answers the named Admin API operations with `answer`; every other call goes to the server. */
+export const ADMIN_API = /\/admin-api(\?|$)/;
+
 export const answerFor = (
   page: Page,
   operations: readonly string[],
   answer: (route: Route) => object | Promise<object>,
 ): Promise<unknown> =>
-  page.route(/\/admin-api(\?|$)/, async (route) => {
+  page.route(ADMIN_API, async (route) => {
     const sent = route.request().postData() ?? '';
     if (operations.some((operation) => sent.includes(operation))) await route.fulfill({ json: await answer(route) });
     else await route.fallback();

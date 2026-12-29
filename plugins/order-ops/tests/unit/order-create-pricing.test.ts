@@ -14,7 +14,7 @@ import {
   pricingOfStored,
   submitBlockOf,
 } from '../../dashboard/order-create/model/pricing';
-import { refusalOutcomeOf, TOTAL_CHANGED_MESSAGE_ID } from '../../dashboard/order-create/model/refusal';
+import { noticeIdsOf, refusalOutcomeOf, TOTAL_CHANGED_MESSAGE_ID } from '../../dashboard/order-create/model/refusal';
 
 const NOT_SOLD: LineProblem = { variantId: '99', reason: 'not-available' };
 const plain = (variantId: string) => ({ variantId, contents: null });
@@ -177,6 +177,28 @@ describe('a refused submit', () => {
   });
 });
 
+describe('the sentences about the last answer and the last save', () => {
+  const failed = (errorId: string) => ({ deliveryPriced: true, errorId });
+
+  it('says one refusal once when the new price is refused for the same reason', () => {
+    expect(noticeIdsOf(failed('order-ops.pack-refused'), 'order-ops.pack-refused')).toEqual({
+      pricing: null,
+      refusal: 'order-ops.pack-refused',
+    });
+  });
+
+  it('says both when they differ, and leaves a changed total to its own notice', () => {
+    expect(noticeIdsOf(failed('order-ops.error-generic'), 'order-ops.pack-refused')).toEqual({
+      pricing: 'order-ops.error-generic',
+      refusal: 'order-ops.pack-refused',
+    });
+    expect(noticeIdsOf({ deliveryPriced: false, errorId: null }, TOTAL_CHANGED_MESSAGE_ID)).toEqual({
+      pricing: 'order-ops.form-delivery-unavailable',
+      refusal: null,
+    });
+  });
+});
+
 describe('the problems of the lines while the server is asked again', () => {
   const items = [
     { ...plain('11'), productId: '5', quantity: 1 },
@@ -186,9 +208,9 @@ describe('the problems of the lines while the server is asked again', () => {
   const pending = { ...IDLE_PRICING, status: 'pending' as const };
 
   it("starts from the prefill's and keeps the last known ones, without opening Save", () => {
-    const known = prefillProblemsOf({ items, calculated: refused });
+    const known = { problems: prefillProblemsOf({ items, calculated: refused }), lines: items };
 
-    const shown = keepingProblems(pending, known);
+    const shown = keepingProblems(pending, known, items);
 
     expect([...shown.problems]).toEqual([[lineKeyOf(pack('31')), ['pack-changed']]]);
     expect(submitBlockOf({ hasStore: true, errors: new Set(), pricing: shown, changed: true })).toBe(
@@ -196,12 +218,26 @@ describe('the problems of the lines while the server is asked again', () => {
     );
   });
 
+  it('drops the reason of a line whose quantity changed, and keeps those of the others', () => {
+    const lineProblems: LineProblem[] = [
+      { variantId: '11', reason: 'too-few-left', line: 0 },
+      { variantId: '90', reason: 'pack-changed', line: 1 },
+    ];
+    const known = { problems: pricingOfQuote(quoteWith(lineProblems), items).problems, lines: items };
+    const recounted = items.map((line) => (line.variantId === '11' ? { ...line, quantity: 2 } : line));
+
+    const shown = keepingProblems(pending, known, recounted);
+
+    expect([...shown.problems.keys()]).toEqual([lineKeyOf(pack('31'))]);
+    expect(shown.status).toBe('pending');
+  });
+
   it('gives way to the answer, a price or a refusal', () => {
-    const known = pricingOfQuote(refused, items).problems;
+    const known = { problems: pricingOfQuote(refused, items).problems, lines: items };
     const failed = pricingOfError({}, 'order-ops.error-generic', items);
 
-    expect(keepingProblems(pricingOfQuote(quoteWith([]), items), known).problems.size).toBe(0);
-    expect(keepingProblems(failed, known).problems.size).toBe(0);
+    expect(keepingProblems(pricingOfQuote(quoteWith([]), items), known, items).problems.size).toBe(0);
+    expect(keepingProblems(failed, known, items).problems.size).toBe(0);
   });
 
   it('tells the same problems from others by what they say', () => {

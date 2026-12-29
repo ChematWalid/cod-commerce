@@ -181,8 +181,25 @@ export function pricingViewOf(input: StateInput): PricingView {
 
 const isAnswered = ({ status }: PricingView): boolean => status === 'ready' || status === 'error';
 
-export const keepingProblems = (pricing: PricingView, known: LineProblems): PricingView =>
-  isAnswered(pricing) ? pricing : { ...pricing, problems: known };
+type CountedLine = SentLine & Pick<LineDraft, 'quantity'>;
+
+export interface KnownProblems {
+  readonly problems: LineProblems;
+  readonly lines: readonly CountedLine[];
+}
+
+const countedKeyOf = (line: CountedLine): string => `${lineKeyOf(line)} ${String(line.quantity)}`;
+
+export function keepingProblems(
+  pricing: PricingView,
+  known: KnownProblems,
+  lines: readonly CountedLine[],
+): PricingView {
+  if (isAnswered(pricing)) return pricing;
+  const answered = new Set(known.lines.map(countedKeyOf));
+  const unchanged = new Set(lines.filter((line) => answered.has(countedKeyOf(line))).map(lineKeyOf));
+  return { ...pricing, problems: new Map([...known.problems].filter(([key]) => unchanged.has(key))) };
+}
 
 export const sameProblems = (some: LineProblems, others: LineProblems): boolean =>
   JSON.stringify([...some]) === JSON.stringify([...others]);

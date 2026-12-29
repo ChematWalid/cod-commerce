@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { assertNoPageError, loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
-import { answerFor, heldSubmitOf, PACK_REFUSED } from './packs-answers';
+import { ADMIN_API, answerFor, heldSubmitOf, PACK_REFUSED } from './packs-answers';
 import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
 import { type ColourPack, createColourPack, packLineOf, removeColourPack } from './packs-fixtures';
 import { dispatchedOrders, parcelEnds } from './returns-fixtures';
@@ -39,6 +39,9 @@ const SCREENS: readonly Screen[] = [
   { language: 'ar', device: 'desktop' },
   { language: 'ar', device: 'phone' },
 ];
+
+const REFUSED_EN =
+  "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable. Choose its products again.";
 
 const plain = (text: string): string => text.replace(/[\u2066-\u2069]/gu, '');
 const textOf = async (locator: Locator): Promise<string> => plain(await locator.innerText());
@@ -194,7 +197,7 @@ describe('packs in the dashboard', () => {
     });
   });
 
-  it('marks the pack the server refuses on save, keeps the reason while typing and Save closed', async () => {
+  it('marks the pack the server refuses on save, says so once, and opens Save again once it is solved', async () => {
     await showIn({ language: 'en', device: 'desktop' });
     await open(page, `/cod-orders/${placed[0]?.id ?? ''}/edit`);
     await linesOf(page).getByRole('button', { name: 'One more' }).first().click();
@@ -209,6 +212,15 @@ describe('packs in the dashboard', () => {
     await page.getByRole('textbox', { name: /^Note/ }).fill('Call first');
     expect(await reason.isVisible()).toBe(true);
     expect(await save.isDisabled()).toBe(true);
+    await page.getByTestId('order-form-submit-reason').getByText('Choose the products of the marked packs').waitFor();
+    expect(await page.getByRole('alert').filter({ hasText: REFUSED_EN }).count()).toBe(1);
+
+    await page.unroute(ADMIN_API);
+    await linesOf(page).getByRole('button', { name: TEXTS.en.choose }).click();
+    await packDialog(page).getByRole('button', { pressed: false }).first().click();
+    await packDialog(page).getByRole('button', { name: TEXTS.en.use }).click();
+    await expect.poll(() => save.isEnabled()).toBe(true);
+    expect(await reason.count()).toBe(0);
   });
 
   it('says the payment is settled when that is what closes the edit', async () => {

@@ -22,7 +22,7 @@ interface PositionProps {
 
 interface ChoiceProps extends PositionProps {
   readonly choice: StaffChoice;
-  readonly progressId: string;
+  readonly progressId: string | undefined;
 }
 
 function SoldOutNote({ choice }: Pick<ChoiceProps, 'choice'>): ReactNode {
@@ -123,11 +123,12 @@ function Progress({ state, id }: Pick<PositionProps, 'state'> & { readonly id: s
 function AskedPosition(props: PositionProps): ReactNode {
   const { state } = props;
   const { i18n } = useLingui();
-  const progressId = useId();
+  const id = useId();
   const isSplit = state.position.quantity > 1;
+  const progressId = isSplit ? id : undefined;
   const Choice = isSplit ? SplitChoice : ChoiceButton;
   return (
-    <fieldset className="grid min-w-0 gap-2 rounded-lg border p-3" aria-describedby={isSplit ? progressId : undefined}>
+    <fieldset className="grid min-w-0 gap-2 rounded-lg border p-3" aria-describedby={progressId}>
       <legend className="px-1 text-sm font-medium [overflow-wrap:anywhere]">
         {i18n._('order-ops.pack-units', {
           units: isolateLtr(state.position.quantity),
@@ -139,7 +140,7 @@ function AskedPosition(props: PositionProps): ReactNode {
           <Choice key={choice.variantId} {...props} choice={choice} progressId={progressId} />
         ))}
       </div>
-      {isSplit && <Progress state={state} id={progressId} />}
+      {isSplit && <Progress state={state} id={id} />}
     </fieldset>
   );
 }

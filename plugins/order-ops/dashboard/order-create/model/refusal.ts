@@ -1,4 +1,5 @@
 import { GENERIC_ERROR_MESSAGE_ID } from '../../model/api-error';
+import type { PricingView } from './pricing';
 
 /** The server's code for "the total is not the one you saw": the page asks again before placing. */
 export const TOTAL_CHANGED_MESSAGE_ID = 'order-ops.order-total-changed';
@@ -29,3 +30,15 @@ export const refusalOutcomeOf = (messageId: string): RefusalOutcome => ({
   startsAgain: messageId !== GENERIC_ERROR_MESSAGE_ID,
   asksAgain: messageId === TOTAL_CHANGED_MESSAGE_ID,
 });
+
+/** The sentence about the last price and the one about the last save; the same refusal is said once. */
+export function noticeIdsOf(
+  { deliveryPriced, errorId }: Pick<PricingView, 'deliveryPriced' | 'errorId'>,
+  refusalId: string | null,
+): Readonly<Record<'pricing' | 'refusal', string | null>> {
+  const pricing = errorId ?? (deliveryPriced ? null : 'order-ops.form-delivery-unavailable');
+  return {
+    pricing: pricing === refusalId ? null : pricing,
+    refusal: refusalId === TOTAL_CHANGED_MESSAGE_ID ? null : refusalId,
+  };
+}

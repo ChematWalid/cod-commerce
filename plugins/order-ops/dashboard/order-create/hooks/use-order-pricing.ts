@@ -5,6 +5,7 @@ import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
 import { fieldErrorsOf, type OrderForm } from '../model/form';
 import {
   keepingProblems,
+  type KnownProblems,
   type LineProblems,
   pricingOfExchangeQuote,
   pricingOfPreview,
@@ -85,10 +86,10 @@ function useServerPrice(target: PricingTarget, settled: object, enabled: boolean
 
 const NO_PROBLEMS: LineProblems = new Map();
 
-function useKeptProblems(pricing: PricingView, initial: LineProblems = NO_PROBLEMS): PricingView {
-  const [known, setKnown] = useState(initial);
-  const shown = keepingProblems(pricing, known);
-  if (!sameProblems(shown.problems, known)) setKnown(shown.problems);
+function useKeptProblems(pricing: PricingView, { form: { lines }, prefillProblems }: PricingBase): PricingView {
+  const [known, setKnown] = useState<KnownProblems>({ problems: prefillProblems ?? NO_PROBLEMS, lines });
+  const shown = keepingProblems(pricing, known, lines);
+  if (!sameProblems(shown.problems, known.problems)) setKnown({ problems: shown.problems, lines });
   return shown;
 }
 
@@ -111,7 +112,7 @@ export function useOrderPricing(target: PricingTarget): OrderPricing {
     lines: target.form.lines,
     answer,
   });
-  const pricing = useKeptProblems(current, target.prefillProblems);
+  const pricing = useKeptProblems(current, target);
   return {
     pricing,
     refresh: () => {
