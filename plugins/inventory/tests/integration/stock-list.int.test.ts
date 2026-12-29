@@ -27,11 +27,11 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
   };
   const everyPage = async (limit: number): Promise<StockListPage[]> => {
     const pages: StockListPage[] = [];
-    let cursor: string | null | undefined;
-    while (cursor !== null) {
-      const page = await reads.list({ limit: String(limit), ...(cursor === undefined ? {} : { cursor }) });
+    let after: Readonly<Record<string, string>> | null = {};
+    while (after !== null) {
+      const page: StockListPage = await reads.list({ limit: String(limit), ...after });
       pages.push(page);
-      cursor = page.nextCursor;
+      after = page.pageInfo.hasNextPage ? { after: page.pageInfo.endCursor ?? '' } : null;
     }
     return pages;
   };
@@ -50,10 +50,11 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it('lists every counted product, newest first, with where its units are', async () => {
-    const { items: products, nextCursor } = await reads.list();
+    const { items: products, pageInfo } = await reads.list();
     const sent = products.find(({ title }) => title === 'At the carrier');
 
-    expect([products.map(({ title }) => title).sort(), nextCursor]).toEqual([EVERY_TITLE, null]);
+    expect(products.map(({ title }) => title).sort()).toEqual(EVERY_TITLE);
+    expect(pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: false });
     expect(products[0]?.title).toBe('At the carrier');
     expect(sent?.variants).toEqual([
       expect.objectContaining({ onHand: 3, allocated: 0, sellable: 3, atCarrier: 2, damaged: 0, price: 900 }),
@@ -81,6 +82,24 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
 
     expect(pages.map(({ items }) => items.length)).toEqual([2, 2, 1]);
     expect(pages.flatMap(({ items }) => items)).toEqual((await reads.list()).items);
+  });
+
+  it('goes back through the pages it came by', async () => {
+    const [first, second, third] = await everyPage(2);
+
+    const toSecond = await reads.list({ limit: '2', before: third?.pageInfo.startCursor ?? '' });
+    const toFirst = await reads.list({ limit: '2', before: toSecond.pageInfo.startCursor ?? '' });
+
+    expect([toFirst, toSecond]).toEqual([first, second]);
+    expect(third?.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
+  });
+
+  it.each([R.list, R.history])('refuses to go both ways at once on %s', async (route) => {
+    const cursor = route === R.list ? '9' : '2026-12-28T10:00:00.123Z_9';
+
+    const { status, body } = await reads.ask(route, { after: cursor, before: cursor });
+
+    expect([status, body['code']]).toEqual([422, C.INVALID_INPUT]);
   });
 
   it('counts in its tiles what the list shows', async () => {
@@ -156,13 +175,17 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it("reads no other business's stock through its cursor", async () => {
-    const { nextCursor } = await reads.list({ limit: '1' });
+    const { endCursor } = (await reads.list({ limit: '1' })).pageInfo;
+    const cursor = endCursor ?? '';
     await stock.asOwnerOf(kit.b());
 
-    const { items } = await reads.list({ cursor: nextCursor ?? '' });
+    const answers = [await reads.list({ after: cursor }), await reads.list({ before: cursor })];
     await stock.asOwnerOf(kit.a());
 
-    expect([nextCursor === null, items]).toEqual([false, []]);
+    expect(cursor).not.toBe('');
+    for (const { items, pageInfo } of answers) {
+      expect([items, pageInfo.hasNextPage, pageInfo.hasPreviousPage]).toEqual([[], false, false]);
+    }
   });
 
   it('leaves out an archived store and refuses it by name', async () => {
@@ -222,7 +245,7 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(rowsRead(plan, 'inventory_item')).toBeLessThan(100);
   });
 
-  it('reads each of ten thousand own variants once for a page', async () => {
+  it('reads each of ten thousand own variants once for a page, forward and back', async () => {
     const [store] = kit.a().stores;
     const { variantId } = await counted('One of many', { quantity: 1 });
     await kit.sql(`
@@ -239,14 +262,15 @@ describe('the stock list and its tiles', { timeout: TEST_TIMEOUT_MS }, () => {
       ANALYZE inventory_item;
       ANALYZE product_variant;
       ANALYZE stock_level;`);
-    const select = suite.app
-      .get(StockRowsQuery)
-      .productIdsSelect(await dispatching.api().scopeOf(kit.a()), { storeIds: [store.id] }, { limit: 51 });
+    const scope = await dispatching.api().scopeOf(kit.a());
+    const windows = [{ limit: 51 }, { limit: 51, before: '0' }];
 
-    const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
-
-    for (const table of ['inventory_item', 'product_variant', 'stock_level']) {
-      expect(rowsRead(plan, table), table).toBeLessThan(OWN + 200);
+    for (const window of windows) {
+      const select = suite.app.get(StockRowsQuery).productIdsSelect(scope, { storeIds: [store.id] }, window);
+      const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
+      for (const table of ['inventory_item', 'product_variant', 'stock_level']) {
+        expect(rowsRead(plan, table), table).toBeLessThan(OWN + 200);
+      }
     }
   });
 });

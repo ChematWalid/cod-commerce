@@ -33,7 +33,7 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.asOwnerOf(business());
   });
 
-  it('starts with a received movement, its note, its price and one event', async () => {
+  it('starts with a received movement that has no note, its price and one event', async () => {
     const { variantId } = await stock.productOf('First count');
 
     const item = await stock.counted({ variantId, quantity: 5, price: 900, lowQuantity: 2 });
@@ -48,7 +48,7 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
         quantity: 5,
         unitCost: 900,
         previousUnitCost: null,
-        note: 'Initial inventory creation (batch)',
+        note: null,
       },
     ]);
     expect(await stock.eventsOf(variantId)).toEqual(['received']);
@@ -204,7 +204,7 @@ describe('counting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     expect([items?.n, locations?.n]).toEqual([1, 1]);
     expect((await orders.stockOf(variantId)).onHand).toBe(7);
     const notes = (await stock.journalOf(variantId)).map(({ note }) => note);
-    expect(notes).toEqual(['Initial inventory creation (batch)', null]);
+    expect(notes).toEqual([null, null]);
   });
 
   it('receives more at a new price and changes a price alone, each keeping the old one', async () => {

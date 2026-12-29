@@ -1,4 +1,4 @@
-import type { StockHistoryPosition, StockReason, StockStatus, TenantScope } from '@cod/shared';
+import type { StockReason, StockStatus, TenantScope } from '@cod/shared';
 import type { InventoryTotals } from '../inventory-totals';
 import type { Movement } from '../movement-types';
 import type { StockItem, StockLevels } from './stock-desk.port';
@@ -30,12 +30,14 @@ export interface StockStanding {
   readonly outCount: number;
 }
 
+export interface PageWindow<Position> {
+  readonly after?: Position;
+  readonly before?: Position;
+  readonly limit: number;
+}
+
 export interface StockRows {
-  productIds(
-    scope: TenantScope,
-    filter: StockFilter,
-    page: { readonly after?: string; readonly limit: number },
-  ): Promise<readonly string[]>;
+  productIds(scope: TenantScope, filter: StockFilter, window: PageWindow<string>): Promise<readonly string[]>;
   ofProducts(scope: TenantScope, filter: StockFilter, productIds: readonly string[]): Promise<readonly StockRow[]>;
   ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
   standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding>;
@@ -77,11 +79,13 @@ export interface HistoryEntry extends Movement {
   readonly returnId: string | null;
 }
 
+export type EntryPosition = Pick<HistoryEntry, 'id' | 'recordedAt'>;
+
 export interface StockHistory {
   newestFirst(
     scope: TenantScope,
     filter: HistoryFilter,
-    page: { readonly after?: StockHistoryPosition; readonly limit: number },
+    window: PageWindow<EntryPosition>,
   ): Promise<readonly HistoryEntry[]>;
 }
 

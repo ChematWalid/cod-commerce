@@ -18,18 +18,18 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"278-GoWrDe8f02kxxULKMdcEoQbB28k"
-date: Mon, 28 Dec 2026 15:28:57 GMT
+etag: W/"278-gvSoZq+N51LXzh/Ld7ITZ6hKkag"
+date: Tue, 29 Dec 2026 00:24:05 GMT
 
 {
-  "importId": "263327368356040704",
-  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263327368356040704/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261228T152857Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
+  "importId": "263462042919243776",
+  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263462042919243776/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261229T002405Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
   "method": "PUT",
   "headers": {
     "content-type": "text/csv",
     "content-length": "66"
   },
-  "expiresAt": "2026-12-28T15:38:57.008Z"
+  "expiresAt": "2026-12-29T00:34:05.926Z"
 }
 ```
 
@@ -49,18 +49,18 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"278-3EA7raSsVUGtZ0Bdj9Am1stRC2Q"
-date: Mon, 28 Dec 2026 15:28:57 GMT
+etag: W/"278-s8Wo+Tx0izgLqWnXJKOgBKHw/HU"
+date: Tue, 29 Dec 2026 00:24:06 GMT
 
 {
-  "importId": "263327370524495872",
-  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263327370524495872/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261228T152857Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
+  "importId": "263462045200945152",
+  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263462045200945152/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261229T002406Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
   "method": "PUT",
   "headers": {
     "content-type": "text/csv",
     "content-length": "52"
   },
-  "expiresAt": "2026-12-28T15:38:57.521Z"
+  "expiresAt": "2026-12-29T00:34:06.466Z"
 }
 ```
 
@@ -80,18 +80,18 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"278-CvmEAbSCnBdcyqSaQQg/og6DOjU"
-date: Mon, 28 Dec 2026 15:28:57 GMT
+etag: W/"278-6+b/CJOaG5PnQz5fOfsbfzAKDUE"
+date: Tue, 29 Dec 2026 00:24:06 GMT
 
 {
-  "importId": "263327372449681408",
-  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263327372449681408/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261228T152857Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
+  "importId": "263462047155490816",
+  "uploadUrl": "http://127.0.0.1:23900/cod-private/uploads/b/<BUSINESS_DEMO>/s/<STORE_DEMO>/stock/263462047155490816/source?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=[REDACTED]&X-Amz-Date=20261229T002406Z&X-Amz-Expires=600&X-Amz-Signature=[REDACTED]&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-id=PutObject",
   "method": "PUT",
   "headers": {
     "content-type": "text/csv",
     "content-length": "52"
   },
-  "expiresAt": "2026-12-28T15:38:57.979Z"
+  "expiresAt": "2026-12-29T00:34:06.932Z"
 }
 ```
 
@@ -111,13 +111,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-sr4/AmzWVfEjpP+Vljhj77D2s/o"
-date: Mon, 28 Dec 2026 15:28:59 GMT
+etag: W/"7c-D9z4wQkNL9PnZgjS/Vs+neWtrNM"
+date: Tue, 29 Dec 2026 00:24:08 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-28T15:28:59.755Z",
+  "timestamp": "2026-12-29T00:24:08.727Z",
   "path": "/inventory/imports"
 }
 ```

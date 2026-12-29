@@ -1,5 +1,6 @@
 import type { StockListPage, StockListQuery, StockProductView, StockVariantView, TenantScope } from '@cod/shared';
 import type { GoodsAtCarriers, StockFilter, StockReach, StockRow, StockRows } from '../domain/ports/stock-reads.port';
+import { pageWithin } from './page-within';
 import { stockItemViewOf } from './stock-item-views';
 
 export interface StockListPorts {
@@ -14,15 +15,17 @@ export class StockListService {
   constructor(private readonly ports: StockListPorts) {}
 
   async page(scope: TenantScope, reach: StockReach, query: ListQuery): Promise<StockListPage> {
-    const { cursor, limit } = query;
     const atCarrier = await this.ports.goods.atCarrierOf(scope, reach.storeIds);
     const filter = filterOf(reach, query, atCarrier);
-    const found = await this.ports.rows.productIds(scope, filter, { after: cursor, limit: limit + 1 });
-    const productIds = found.slice(0, limit);
+    const { rows: productIds, pageInfo } = await pageWithin<string, string>(query, {
+      read: (window) => this.ports.rows.productIds(scope, filter, window),
+      positionOf: (productId) => productId,
+      cursorOf: (productId) => productId,
+    });
     const rows = await this.ports.rows.ofProducts(scope, filter, productIds);
     return {
       items: productsOf(rows, (row) => variantViewOf(row, reach, atCarrier)),
-      nextCursor: found.length > limit ? (productIds.at(-1) ?? null) : null,
+      pageInfo,
     };
   }
 }

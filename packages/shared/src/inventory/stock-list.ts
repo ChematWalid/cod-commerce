@@ -20,19 +20,36 @@ export const stockPageSizeSchema = z.coerce
   .max(STOCK_LIST_PAGE_MAX)
   .default(STOCK_LIST_PAGE_SIZE);
 
-export const stockListQuerySchema = z.strictObject({
-  storeIds: stockStoresSchema,
-  status: z.enum(STOCK_STATUSES).optional(),
-  q: z
-    .string()
-    .trim()
-    .min(1)
-    .max(STOCK_SEARCH_MAX)
-    .refine((text) => !hasControlCharacter(text))
-    .optional(),
-  cursor: coreIdSchema.optional(),
-  limit: stockPageSizeSchema,
-});
+interface AskedPage {
+  readonly after?: unknown;
+  readonly before?: unknown;
+}
+
+export const asksOneWay = ({ after, before }: AskedPage): boolean => after === undefined || before === undefined;
+
+export interface StockPageInfo {
+  readonly startCursor: string | null;
+  readonly endCursor: string | null;
+  readonly hasNextPage: boolean;
+  readonly hasPreviousPage: boolean;
+}
+
+export const stockListQuerySchema = z
+  .strictObject({
+    storeIds: stockStoresSchema,
+    status: z.enum(STOCK_STATUSES).optional(),
+    q: z
+      .string()
+      .trim()
+      .min(1)
+      .max(STOCK_SEARCH_MAX)
+      .refine((text) => !hasControlCharacter(text))
+      .optional(),
+    after: coreIdSchema.optional(),
+    before: coreIdSchema.optional(),
+    limit: stockPageSizeSchema,
+  })
+  .refine(asksOneWay);
 export type StockListQuery = z.output<typeof stockListQuerySchema>;
 
 export const stockSummaryQuerySchema = z.strictObject({ storeIds: stockStoresSchema });
@@ -55,7 +72,7 @@ export interface StockProductView {
 
 export interface StockListPage {
   readonly items: readonly StockProductView[];
-  readonly nextCursor: string | null;
+  readonly pageInfo: StockPageInfo;
 }
 
 /** `value` is whole DZD as text; it and `unitsWithoutPrice` need `inventory.buy-prices` on every store counted. */

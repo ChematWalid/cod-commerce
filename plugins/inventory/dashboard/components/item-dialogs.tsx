@@ -1,0 +1,19 @@
+import type { ComponentType, ReactNode } from 'react';
+import { AdjustDialog } from './adjust-dialog';
+import type { ItemDialog, ItemDialogProps, OpenDialog } from './dialog-props';
+import { EditDialog } from './edit-dialog';
+import { StopDialog } from './stop-dialog';
+
+const DIALOGS: Readonly<Record<ItemDialog, ComponentType<ItemDialogProps>>> = {
+  adjust: AdjustDialog,
+  edit: EditDialog,
+  stop: StopDialog,
+};
+
+export function ItemDialogs({
+  open,
+  ...props
+}: Omit<ItemDialogProps, 'item'> & { readonly open: OpenDialog }): ReactNode {
+  const Dialog = DIALOGS[open.dialog];
+  return <Dialog {...props} item={open.item} />;
+}
