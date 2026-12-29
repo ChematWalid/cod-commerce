@@ -14,3 +14,9 @@ export const canBePackedSql = ({ held, variant }: PackedChoiceSql, channelId: st
   AND (${variant}."id" = ${held}."variantId"
     OR (${held}."variantId" IS NULL AND ${variant}."customFieldsIshidden" IS NOT TRUE))
   AND ${isOnSaleSql(held, channelId)}`;
+
+export const pinnedElsewhereSql = ({ held, variant }: PackedChoiceSql, places: string): string => `COALESCE((
+  SELECT sum(pinned."quantity") FROM ${places} pinned
+  WHERE pinned."businessId" = ${held}."businessId" AND pinned."storeId" = ${held}."storeId"
+    AND pinned."packVariantId" = ${held}."packVariantId" AND pinned."position" <> ${held}."position"
+    AND pinned."variantId" = ${variant}."id"), 0)`;
