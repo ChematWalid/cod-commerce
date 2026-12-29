@@ -34,7 +34,7 @@ describe('a parcel the carrier may already have (B1)', () => {
       new DispatchingCarrier('neither'),
     ];
     const account = { id: '7', config: { user: 'one' }, credentialsVersion: 1 };
-    const parcel = { carrierAccountId: '7', reasonDetail: null, loginStamp: loginStampOf(account) };
+    const parcel = { carrierAccountId: '7', reasonDetail: null, foundNumber: null, loginStamp: loginStampOf(account) };
 
     expect([canAskAgain(finds), canAskAgain(idempotent), canAskAgain(neither), canAskAgain(undefined)]).toEqual([
       true,
@@ -50,6 +50,7 @@ describe('a parcel the carrier may already have (B1)', () => {
     expect(canReuse(parcel, { ...account, credentialsVersion: 2 }, finds)).toBe(false);
     expect(canReuse(parcel, { ...account, config: { user: 'two' } }, idempotent)).toBe(false);
     expect(canReuse({ ...parcel, loginStamp: null }, account, finds)).toBe(false);
+    expect(canReuse({ ...parcel, foundNumber: 'T-1' }, account, finds)).toBe(false);
   });
 });
 

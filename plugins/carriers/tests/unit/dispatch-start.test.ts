@@ -42,6 +42,7 @@ function plannerOf(live: readonly Partial<ParcelRecord>[] = []) {
     adapters: { find: () => undefined },
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
+    units: { stillHeld: () => Promise.resolve(true) },
   };
   return { planner: new DispatchPlanner(ports), locked };
 }

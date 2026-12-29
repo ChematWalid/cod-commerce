@@ -16,6 +16,7 @@ import { carrierSignals } from './carriers.signals';
 import { DispatchBatchRepository } from './dispatch-batch.repository';
 import { DispatchQueue } from './dispatch.queue';
 import { GeoPlaces } from './geo-places.adapter';
+import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelRepository } from './parcel.repository';
 
 const DISPATCH: PermissionKey = 'orders.dispatch';
@@ -55,7 +56,8 @@ const PLANNER: Provider = {
     adapters: CarrierAdapterRegistry,
     places: GeoPlaces,
     stock: StockAvailability,
-  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock }),
+    units: OrderOpsFulfilments,
+  ) => new DispatchPlanner({ orders, parcels, accounts, adapters, places, stock, units }),
   inject: [
     CodOrderDispatchReader,
     ParcelRepository,
@@ -63,6 +65,7 @@ const PLANNER: Provider = {
     CarrierAdapterRegistry,
     GeoPlaces,
     STOCK_AVAILABILITY,
+    OrderOpsFulfilments,
   ],
 };
 

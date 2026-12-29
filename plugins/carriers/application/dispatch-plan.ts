@@ -17,6 +17,7 @@ import type { OrderParcels } from '../domain/ports/dispatch-job.port';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller } from '../domain/ports/order-carrier.port';
 import type { StockAvailability } from '../domain/ports/stock-availability.port';
+import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import { type PreflightFacts, refusalOf } from '../domain/preflight';
 import { reachesOrder } from '../domain/reach';
 import { canReuse, neverMakesASecond, unansweredOf } from '../domain/unanswered';
@@ -30,6 +31,7 @@ export interface PlannerPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly places: Places;
   readonly stock: StockAvailability;
+  readonly units: UnitsAsSent;
 }
 
 /** A parcel to open; it takes over the reference of an unanswered one, with what is known of that call (B1). */
@@ -118,7 +120,7 @@ export class DispatchPlanner {
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';
     const adapter = this.ports.adapters.find(account.system);
     const unanswered = unansweredOf(parcelsOf.get(codOrderId) ?? []);
-    const reused = this.reusedOf(request, unanswered, { account, adapter, isExchange: exchange !== null });
+    const reused = await this.reusedOf(shared, unanswered, { account, adapter, isExchange: exchange !== null });
     const place = await this.ports.places.check(recipient.wilayaCode, recipient.communeOns);
     const refusal = refusalOf({
       status: order.status,
@@ -134,18 +136,21 @@ export class DispatchPlanner {
     return refusal ?? { codOrderId, orderId, storeId, carrierAccountId: account.id, ...takenOverOf(reused) };
   }
 
-  private reusedOf(
-    { retryUnanswered }: DispatchRequest,
+  private async reusedOf(
+    { scope, request: { retryUnanswered } }: Shared,
     unanswered: ParcelRecord | undefined,
     carrier: {
       readonly account: CarrierAccountRecord;
       readonly adapter: CarrierAdapter | undefined;
       readonly isExchange: boolean;
     },
-  ): ParcelRecord | undefined {
+  ): Promise<ParcelRecord | undefined> {
     const wantsASecond = retryUnanswered === true && !neverMakesASecond(carrier.adapter, carrier);
     if (unanswered === undefined || wantsASecond) return undefined;
-    return canReuse(unanswered, carrier.account, carrier.adapter) ? unanswered : undefined;
+    if (!canReuse(unanswered, carrier.account, carrier.adapter)) return undefined;
+    const { codOrderId, storeId, fulfilmentId } = unanswered;
+    if (fulfilmentId === null) return undefined;
+    return (await this.ports.units.stillHeld(scope, { codOrderId, storeId, fulfilmentId })) ? unanswered : undefined;
   }
 }
 

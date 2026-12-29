@@ -43,10 +43,11 @@ export const unansweredOf = <P extends Told>(newestFirst: readonly P[]): P | und
   unconfirmedOf(newestFirst).find(({ foundNumber, neverSentAt }) => foundNumber !== null || neverSentAt === null);
 
 export const canReuse = (
-  unanswered: Pick<ParcelRecord, 'carrierAccountId' | 'reasonDetail' | 'loginStamp'>,
+  unanswered: Pick<ParcelRecord, 'carrierAccountId' | 'reasonDetail' | 'loginStamp' | 'foundNumber'>,
   account: Pick<CarrierAccountRecord, 'id' | 'credentialsVersion' | 'config'>,
   adapter: CarrierAdapter | undefined,
 ): boolean =>
+  unanswered.foundNumber === null &&
   unanswered.carrierAccountId === account.id &&
   unanswered.loginStamp === loginStampOf(account) &&
   unanswered.reasonDetail !== OUTDATED_DETAIL &&

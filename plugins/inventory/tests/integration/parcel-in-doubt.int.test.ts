@@ -1,4 +1,3 @@
-import { ParcelTakeoverService } from '@cod/plugin-carriers';
 import {
   CARRIER_ACCOUNT_ERROR_CODES,
   CARRIER_ROUTES,
@@ -10,31 +9,22 @@ import { describe, expect, it } from 'vitest';
 import { losing, refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { pathOf, type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
-import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { parcelDoubtKit } from './parcel-doubt-kit';
 
 const suite = orderStockSuite(1031);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
-const { unconfirmed } = takeoverKit(suite, dispatching);
+const { settle, takeOver, inDoubt, forgetAnswer } = parcelDoubtKit(suite, dispatching, kit);
 
 const PARCEL_IN_DOUBT = [409, 'order-ops.parcel-in-doubt'];
 const LOCK_ORDER_SQL = 'SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE';
 const codeOf = (answer: Parameters<typeof fieldsOf>[0]) => [answer.status, fieldsOf(answer)['code']];
-const post = (path: string, body: object = {}) => dispatching.api().rest('POST', path, body);
-const settle = ({ codOrderId }: ConfirmedOrder, body: object) => post(pathOf(R.settleDoubt, codOrderId), body);
-const cancel = ({ codOrderId }: ConfirmedOrder) => post(`/orders/cancel/${codOrderId}`);
-const takeOver = () => suite.app.get(ParcelTakeoverService).runDue();
+const cancel = ({ codOrderId }: ConfirmedOrder) => dispatching.api().rest('POST', `/orders/cancel/${codOrderId}`, {});
 const asOwner = () => dispatching.api().asOwner(kit.a());
-
-async function inDoubt(title: string, isAtCarrier = true) {
-  const { variantId } = await kit.counted(title);
-  const lost = await unconfirmed(isAtCarrier, await kit.ordered(variantId, 2));
-  return { ...lost, variantId };
-}
 
 const livingOf = async (order: ConfirmedOrder) =>
   (await dispatching.fulfilmentsOf(order)).map(({ state }) => state).filter((state) => state !== 'Cancelled');
@@ -211,9 +201,7 @@ describe('a doubt from before units were kept off the shelf (D6146)', { timeout:
   const asP5LeftIt = async (title: string) => {
     const lost = await inDoubt(title);
     await settle(lost.order, { parcelId: lost.parcelId, answer: 'neverSent' });
-    await dispatching
-      .api()
-      .sql(`UPDATE parcel SET "neverSentAt" = NULL, "neverSentBy" = NULL WHERE id = $1`, [lost.parcelId]);
+    await forgetAnswer(lost.parcelId);
     return lost;
   };
 
