@@ -2,7 +2,7 @@ import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import { ProductVariantService, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
+import { CodOrderRefundsReader, CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
 import type { ExchangeLink } from '../../infrastructure/cod-order-returns.writer';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
@@ -53,6 +53,7 @@ describe('cod order returns reader and writer', () => {
     expect(found).toEqual({
       id,
       orderId,
+      createdAt: expect.any(Date) as Date,
       storeId: a.stores[1].id,
       assigneeId: '42',
       status: 'Delivered',
@@ -199,6 +200,36 @@ describe('cod order returns reader and writer', () => {
       { exchangeOfOrderId: first, exchangeSiblingOrderId: third, exchangeCredit: 3_000 },
       { exchangeOfOrderId: second, exchangeSiblingOrderId: null, exchangeCredit: 0 },
     ]);
+  });
+
+  it('reads an order with every exchange before and after it, from any of them, and none of another business', async () => {
+    const { a, b } = fixtures;
+    const ids: string[] = [];
+    for (let count = 0; count < 4; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const [first = '', lost = '', second = '', third = ''] = ids;
+    const scope = await kit.scopeOf(a);
+    await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000 });
+    await writer().link(scope, { originalId: first, exchangeId: second, credit: 2_000 });
+    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
+    await kit.sql(`UPDATE cod_order SET "orderNumber" = 'R-1' WHERE id = $1`, [first]);
+    const refunds = server.app.get(CodOrderRefundsReader);
+
+    const families = [first, lost, third].map((id) => refunds.familyOf(scope, id));
+
+    for (const family of await Promise.all(families)) {
+      expect(family.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
+        [first, null],
+        [lost, 3_000],
+        [second, 2_000],
+        [third, 0],
+      ]);
+    }
+    expect(await refunds.familyOf(await kit.scopeOf(b), first)).toEqual([]);
+    expect([...(await refunds.numbersOf(scope, [first, lost]))].sort()).toEqual([
+      [first, 'R-1'],
+      [lost, null],
+    ]);
+    expect(await refunds.numbersOf(await kit.scopeOf(b), [first])).toEqual(new Map());
   });
 
   /** Links inside the caller's transaction, as the exchange does; it rolls back when the writer throws. */

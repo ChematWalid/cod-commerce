@@ -100,6 +100,7 @@ export {
   type HeldTotalsWindow,
   type RoadCash,
 } from './infrastructure/cod-order-cash.reader';
+export { CodOrderRefundsReader, type RefundOrder } from './infrastructure/cod-order-refunds.reader';
 export { CodOrderPayoutWriter } from './infrastructure/cod-order-payout.writer';
 export type { HeldOrder } from './domain/held-cash';
 export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';

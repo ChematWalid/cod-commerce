@@ -47,6 +47,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index('cod_order_held_cash', ['businessId', 'carrierAccountId', 'id'], {
   where: `"payoutState" IS NULL AND ("deliveredAt" IS NOT NULL OR "returnedCash" IS NOT NULL)`,
 })
+@Index('cod_order_exchanges_of', ['businessId', 'exchangeOfOrderId'], { where: '"exchangeOfOrderId" IS NOT NULL' })
 // Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })
