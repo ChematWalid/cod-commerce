@@ -13,7 +13,7 @@
     "finance-charge-not-found": "This charge was not found.",
     "finance-charge-above-open": "You can't pay more than you owe this delivery company now. Reload the page to see the amount.",
     "finance-charge-not-a-payment": "Only a payment of charges can be undone here.",
-    "finance-charge-not-a-fee": "Only a return fee can be corrected here.",
+    "finance-charge-not-a-fee": "Only a return fee, or a payout the delivery company takes back, can be corrected here.",
     "finance-charge-already-undone": "This payment was already undone.",
     "finance-held-changed": "What this delivery company holds changed while you were here. Check the new amounts and save again.",
     "finance-charges-out-of-range": "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect.",

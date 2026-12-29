@@ -1,8 +1,13 @@
 import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
-import type { TenantScope } from '@cod/shared';
+import type { CarrierChargeKind, ParcelEnd, TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { FINANCE_RETURN_FEE_CONSUMER, ReturnFeeConsumer } from '../../infrastructure/charges/return-fee.consumer';
+import {
+  EndCorrectedConsumer,
+  FINANCE_END_CORRECTED_CONSUMER,
+} from '../../infrastructure/collections/end-corrected.consumer';
 import type { NamedParcel } from '../../infrastructure/ended-parcels.adapter';
+import type { ChargeShown } from '../fakes/ended-parcel-cases';
 import type { FinanceKit } from './finance-kit';
 
 type Kit = Pick<FinanceKit, 'app' | 'newId' | 'sql' | 'inTransaction'>;
@@ -45,5 +50,26 @@ export function endedParcelsKit({ app, newId, sql, inTransaction }: Kit) {
   const hearReturn = ({ businessId }: BusinessFixture, ...told: Parameters<typeof hearingReturn>): Promise<void> =>
     inTransaction(businessId, hearingReturn(...told));
 
-  return { parcelOf, deliveryTo, hearingReturn, hearReturn };
+  const hearingCorrection =
+    (parcel: NamedParcel, endId: string, from: ParcelEnd = 'delivered') =>
+    (tx: TenantScope): Promise<void> => {
+      const corrected = { orderId: '1', carrierAccountId: '1', from, to: 'on_the_way', source: 'staff' };
+      const payload = { ...parcel, ...corrected, endId, endedAt: RETURN_DAY, recordedAt: RETURN_DAY };
+      const told = { topic: 'parcel.end_corrected', payload } as const;
+      return app()
+        .get(EndCorrectedConsumer)
+        .handle(deliveryTo(FINANCE_END_CORRECTED_CONSUMER, tx, told), tx);
+    };
+  const hearCorrection = (
+    { businessId }: BusinessFixture,
+    ...told: Parameters<typeof hearingCorrection>
+  ): Promise<void> => inTransaction(businessId, hearingCorrection(...told));
+
+  const chargesIn = (carrierId: string) =>
+    sql<{ kind: CarrierChargeKind; amount: number }>(
+      `SELECT kind, amount::int FROM carrier_charge_entry WHERE "carrierAccountId" = $1 ORDER BY id`,
+      [carrierId],
+    ).then((rows) => rows.map(({ kind, amount }): ChargeShown => [kind, amount]));
+
+  return { parcelOf, deliveryTo, hearingReturn, hearReturn, hearingCorrection, hearCorrection, chargesIn };
 }

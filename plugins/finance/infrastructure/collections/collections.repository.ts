@@ -15,11 +15,13 @@ import type {
   Collections,
   CollectionsPage,
   CollectionUndoing,
+  EndedDelivery,
+  StandingCoverage,
 } from '../../domain/ports/collections.port';
 import { CarrierCollectionDifferenceEntity } from './carrier-collection-difference.entity';
 import { CarrierCollectionOrderEntity } from './carrier-collection-order.entity';
 import { CarrierCollectionEntity } from './carrier-collection.entity';
-import { collectionOf, collectionRowOf } from './collection-rows';
+import { collectionOf, collectionRowOf, coverageOf } from './collection-rows';
 
 const COVERAGE_ROWS_PER_INSERT = 1_000;
 const STANDING = { undoneAt: IsNull(), releasedAt: IsNull() } as const;
@@ -128,6 +130,15 @@ export class CollectionsRepository implements Collections {
       order: { codOrderId: 'ASC' },
     });
     return rows.map(({ codOrderId }) => codOrderId);
+  }
+
+  async standingCoverageOf(scope: TenantScope, { codOrderId, endId }: EndedDelivery): Promise<StandingCoverage | null> {
+    const row = await this.coverage.findOne(scope, { codOrderId, endId, ...STANDING });
+    return row === null ? null : coverageOf(row);
+  }
+
+  async release(tx: TenantScope, coverageId: string, at: Date): Promise<void> {
+    await this.coverage.update(tx, { id: coverageId }, { releasedAt: at });
   }
 
   async undo(tx: TenantScope, { id, at, actorId, note }: CollectionUndoing): Promise<void> {

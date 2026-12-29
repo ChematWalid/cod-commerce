@@ -141,6 +141,7 @@ describe('the table of the charges', () => {
     ['undo', { kind: 'undo' }],
     ['reversal', { kind: 'fee-reversed' }],
     ['correction', { kind: 'fee-correction' }],
+    ['correction of a payout owed back', { kind: 'payout-owed-back-correction' }],
     ['payout owed back', { kind: 'payout-owed-back', aboutEntryId: '35' }],
   ])('refuses the %s that does not name what it is about', async (_case, values) => {
     await expect(insert(values)).rejects.toMatchObject({ driverError: { code: '23514' } });

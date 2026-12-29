@@ -1,9 +1,10 @@
 import type { Provider } from '@nestjs/common';
 import { ChargeListService } from '../../application/charges/charge-list.service';
 import type { ChargePorts } from '../../application/charges/charge-ports';
-import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { PostReturnFeeService } from '../../application/charges/post-return-fee.service';
+import { ReverseReturnFeeService } from '../../application/charges/reverse-return-fee.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
 import { FinanceSettingsService } from '../../application/finance-settings.service';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
@@ -20,8 +21,9 @@ const CHARGE_PORTS = Symbol('ChargePorts');
 
 const SERVICES = [
   PostReturnFeeService,
+  ReverseReturnFeeService,
   PayChargesService,
-  CorrectFeeService,
+  CorrectChargeService,
   UndoPaymentService,
   ChargeListService,
   FinanceSettingsService,

@@ -5,13 +5,19 @@ import {
   MOVEMENT_PLACES_ADD_UP_SQL,
   STORE_FIRST_LOCATION_SQL,
 } from '@cod/plugin-inventory';
+import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { ReturnsPlugin } from '@cod/plugin-returns';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
+import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import {
   type CarrierCashSummaryView,
+  collectedCashSql,
   type CollectionView,
   FINANCE_ROUTES as R,
   type HeldOrdersView,
+  type OutboxTopic,
+  parcelEndCorrectedPayloadSchema,
+  parcelStatusChangedPayloadSchema,
   TRACKING_ROUTES,
 } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
@@ -20,6 +26,8 @@ import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/car
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { fileRowsOf } from '../../../order-ops/tests/integration/order-export-kit';
 import { correctEndKit } from '../../../tracking/tests/integration/correct-end-kit';
+import { ReturnFeeConsumer } from '../../infrastructure/charges/return-fee.consumer';
+import { EndCorrectedConsumer } from '../../infrastructure/collections/end-corrected.consumer';
 import { FinancePlugin, WALLET_TRANSACTION_SCHEMA } from '../../index';
 
 const suite = dispatchSuite(955, {
@@ -44,6 +52,35 @@ const collected = async (carrierId: string): Promise<CollectionView> => {
   expect(answer.status, answer.text).toBe(201);
   return answer.body as unknown as CollectionView;
 };
+
+type Consumer = typeof ReturnFeeConsumer | typeof EndCorrectedConsumer;
+const heardBy = async (consumer: Consumer, topic: OutboxTopic, payload: OutboxDelivery['payload']): Promise<void> => {
+  const scope = await kit.api().scopeOf(suite.fixtures.a);
+  const ctx = requestContextOf(scope);
+  if (ctx === undefined) throw new Error('the business has no context');
+  const { businessId } = scope;
+  const event = { outboxId: '1', createdAt: new Date().toISOString(), businessId, storeId: null, aggregateId: '1' };
+  await suite.app
+    .get(TenantTransaction)
+    .run(ctx, scope, (tx) =>
+      suite.app
+        .get<ReturnFeeConsumer | EndCorrectedConsumer>(consumer)
+        .handle(
+          { ...event, topic, payload, consumer: 'finance', idempotencyKey: '1:finance', attempt: 1 },
+          new RequestTenantScope(tx, businessId),
+        ),
+    );
+};
+const chargesOf = (carrierId: string) =>
+  kit
+    .api()
+    .sql(`SELECT kind, amount::int, "occurredAt" FROM carrier_charge_entry WHERE "carrierAccountId" = $1 ORDER BY id`, [
+      carrierId,
+    ]);
+type Made = Awaited<ReturnType<typeof kit.ended>>;
+const correctionOf = async (made: Made) =>
+  parcelEndCorrectedPayloadSchema.parse((await kit.topicsOf(made, 'parcel.end_corrected'))[0]);
+const carrierOf = async (made: Made): Promise<string> => String((await kit.orderRowOf(made.order))['carrierAccountId']);
 
 describe('the cash of parcels a carrier really carried', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeAll(() => {
@@ -75,5 +112,44 @@ describe('the cash of parcels a carrier really carried', { timeout: TEST_TIMEOUT
     expect(exported.status, exported.text).toBe(200);
     const [, row] = await fileRowsOf(suite.app, String(exported.body['downloadUrl']), 'csv');
     expect(row?.at(-1)).toBe('paid');
+  });
+
+  it('is held and spent no more once the delivery was wrong, and owed back when it was collected', async () => {
+    const made = await kit.ended('staff', 'delivered');
+    const carrierId = await carrierOf(made);
+    const { coveredAmount } = await collected(carrierId);
+    expect((await kit.correct(made, 'on_the_way')).status).toBe(201);
+    const corrected = await correctionOf(made);
+
+    await heardBy(EndCorrectedConsumer, 'parcel.end_corrected', corrected);
+
+    const [order] = await kit
+      .api()
+      .sql(`SELECT ${collectedCashSql('sold')}::int AS cash, "payoutState" FROM cod_order sold WHERE id = $1`, [
+        made.order.codOrderId,
+      ]);
+    expect(await heldBy(carrierId)).toBe('0');
+    expect(order).toEqual({ cash: 0, payoutState: null });
+    expect(await chargesOf(carrierId)).toMatchObject([{ kind: 'payout-owed-back', amount: coveredAmount }]);
+  });
+
+  it('comes with one fee when the parcel is returned, told with its end or without, reversed once corrected', async () => {
+    const made = await kit.ended('staff', 'returned');
+    const carrierId = await carrierOf(made);
+    const moves = await kit.topicsOf(made, 'parcel.status_changed');
+    const returned = parcelStatusChangedPayloadSchema.parse(moves.find(({ to }) => to === 'returned'));
+    for (const endId of [null, returned.endId]) {
+      await heardBy(ReturnFeeConsumer, 'parcel.status_changed', { ...returned, endId });
+    }
+    const charged = await chargesOf(carrierId);
+    expect((await kit.correct(made, 'on_the_way')).status).toBe(201);
+    const corrected = await correctionOf(made);
+
+    await heardBy(EndCorrectedConsumer, 'parcel.end_corrected', corrected);
+    await heardBy(ReturnFeeConsumer, 'parcel.status_changed', { ...returned, endId: null });
+
+    const occurredAt = new Date(returned.at);
+    expect(charged).toEqual([{ kind: 'return-fee', amount: 200, occurredAt }]);
+    expect(await chargesOf(carrierId)).toEqual([...charged, { kind: 'fee-reversed', amount: -200, occurredAt }]);
   });
 });

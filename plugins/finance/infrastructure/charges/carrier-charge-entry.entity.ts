@@ -9,7 +9,7 @@ import { FinanceDueEntryEntity } from '../dues/finance-due-entry.entity';
 @Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
 @Check(
   'CHK_carrier_charge_entry_about',
-  `"kind" NOT IN ('undo', 'fee-reversed', 'fee-correction') OR "aboutEntryId" IS NOT NULL`,
+  `"kind" NOT IN ('undo', 'fee-reversed', 'fee-correction', 'payout-owed-back-correction') OR "aboutEntryId" IS NOT NULL`,
 )
 @Check('CHK_carrier_charge_entry_coverage', `"kind" <> 'payout-owed-back' OR "coverageId" IS NOT NULL`)
 @Index('carrier_charge_entry_about', ['businessId', 'aboutEntryId'])

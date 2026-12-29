@@ -1,4 +1,5 @@
 import type { CarrierChargeKind, CarrierChargeView, DeliveryType } from '@cod/shared';
+import type { FinanceChange } from '../ports/finance-activity.port';
 
 export interface ChargeEntry extends Omit<CarrierChargeView, 'occurredAt'> {
   readonly carrierAccountId: string;
@@ -14,6 +15,7 @@ export interface NewCharge {
   readonly codOrderId?: string | null;
   readonly parcelId?: string | null;
   readonly collectionId?: string;
+  readonly coverageId?: string;
   readonly aboutEntryId?: string;
   readonly actorId?: number;
   readonly note?: string;
@@ -27,6 +29,20 @@ export interface OpenCharges {
 export const NO_CHARGES: OpenCharges = { amount: 0n, entryCount: 0 };
 
 export const PAYING_CHARGE_KINDS: readonly CarrierChargeKind[] = ['settled-by-collection', 'paid-in-cash'];
+
+export interface ChargeCorrection {
+  readonly kind: CarrierChargeKind;
+  readonly change: FinanceChange;
+  readonly isOnlyLowered: boolean;
+}
+
+export const CORRECTABLE_CHARGES: ReadonlyMap<CarrierChargeKind, ChargeCorrection> = new Map([
+  ['return-fee', { kind: 'fee-correction', change: 'charge-corrected', isOnlyLowered: false }],
+  [
+    'payout-owed-back',
+    { kind: 'payout-owed-back-correction', change: 'payout-owed-back-corrected', isOnlyLowered: true },
+  ],
+]);
 
 export interface ReturnedParcel {
   readonly endId: string;

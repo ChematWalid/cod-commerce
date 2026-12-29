@@ -1,7 +1,7 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ChargeListService } from '../../application/charges/charge-list.service';
-import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
 import { chargeWorld } from '../fakes/charge-world';
@@ -17,7 +17,7 @@ function desk() {
   const pay = (amount: number, change: object = {}, request = newRequest()) =>
     new PayChargesService(world.ports).pay(CALLER, { ...carrier, walletId, amount, ...change }, request);
   const correct = (billed: number, change: object = {}) =>
-    new CorrectFeeService(world.ports).correct(
+    new CorrectChargeService(world.ports).correct(
       CALLER,
       { ...carrier, entryId: feeId, billed, note: 'their bill', ...change },
       newRequest(),

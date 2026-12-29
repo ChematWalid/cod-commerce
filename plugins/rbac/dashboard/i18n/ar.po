@@ -576,6 +576,10 @@ msgid "finance.carrier-charge.corrected"
 msgstr "تصحيح رسوم إرجاع محتسبة"
 
 #. js-lingui-explicit-id
+msgid "finance.carrier-charge.owed-back-corrected"
+msgstr "تصحيح مبلغ تسترجعه شركة التوصيل"
+
+#. js-lingui-explicit-id
 msgid "finance.carrier-charge.payment-undone"
 msgstr "التراجع عن دفع رسوم شركة توصيل"
 

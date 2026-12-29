@@ -576,6 +576,10 @@ msgid "finance.carrier-charge.corrected"
 msgstr "Billed return fee corrected"
 
 #. js-lingui-explicit-id
+msgid "finance.carrier-charge.owed-back-corrected"
+msgstr "Amount a delivery company takes back corrected"
+
+#. js-lingui-explicit-id
 msgid "finance.carrier-charge.payment-undone"
 msgstr "Payment of delivery company charges undone"
 

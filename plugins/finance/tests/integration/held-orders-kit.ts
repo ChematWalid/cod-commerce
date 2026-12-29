@@ -7,6 +7,8 @@ const DELIVERED_ON = '2026-12-10T10:00:00Z';
 export const DELIVERED = `status = 'Delivered', "deliveredAt" = '${DELIVERED_ON}', "endId" = 1`;
 export const RETURNED = `status = 'Returned', "returnedAt" = '${DELIVERED_ON}', "endId" = 1`;
 
+export const ON_THE_WAY = `status = 'Shipped', "deliveredAt" = NULL, "returnedAt" = NULL, "returnedCash" = NULL, "endId" = NULL`;
+
 export type HeldOrdersKit = ReturnType<typeof heldOrdersKit>;
 
 export function heldOrdersKit(kit: Pick<FinanceKit, 'app' | 'sql' | 'inTransaction'>, firstOrderId: number) {

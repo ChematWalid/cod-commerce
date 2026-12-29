@@ -11,6 +11,7 @@ export type FinanceChange =
   | 'wallet-restored'
   | 'charge-paid'
   | 'charge-corrected'
+  | 'payout-owed-back-corrected'
   | 'charge-payment-undone'
   | 'collection-recorded'
   | 'collection-undone'

@@ -16,7 +16,7 @@ export function chargeWorld() {
   const wallets = walletWorld();
   const { nextId } = wallets.ports;
   const carriers = new Map<string, FakeCarrier>();
-  const entries: (ChargeEntry & Pick<NewCharge, 'collectionId'>)[] = [];
+  const entries: (ChargeEntry & Pick<NewCharge, 'collectionId' | 'coverageId'>)[] = [];
   const locked: string[] = [];
   const settings = { id: '900', returnFee: FINANCE_DEFAULTS.returnFee };
 
@@ -76,10 +76,7 @@ export function chargeWorld() {
       open: (_scope, id) => Promise.resolve(chargesOf(id)),
       onDay: (_scope, id, day) => Promise.resolve(onDay(id, day)),
       openByCarrier: () => Promise.resolve(new Map([...carriers.keys()].map((id) => [id, chargesOf(id)]))),
-      ofCollection: (_scope, id) =>
-        Promise.resolve(
-          entries.filter(({ collectionId, kind }) => collectionId === id && kind === 'settled-by-collection'),
-        ),
+      ofCollection: () => Promise.reject(new Error('the world of the collections knows their charges')),
       find: (_scope, carrierAccountId, id) =>
         Promise.resolve(
           entries.find((entry) => entry.carrierAccountId === carrierAccountId && entry.id === id) ?? null,
@@ -105,5 +102,5 @@ export function chargeWorld() {
   const owes = (carrierAccountId: string, amount: number): string =>
     append({ carrierAccountId, kind: 'return-fee', amount, occurredAt: new Date('2026-12-20T10:00:00Z') });
 
-  return { wallets, ports, addCarrier, entries, openOf, chargesOf, owes, locked };
+  return { wallets, ports, addCarrier, carriers, entries, openOf, chargesOf, owes, locked };
 }
