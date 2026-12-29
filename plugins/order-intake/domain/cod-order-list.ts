@@ -70,7 +70,11 @@ export type CodOrderTrackingFacts = Pick<
   | 'hasCourierNotes'
   | 'labelStatusId'
   | 'deliveredAt'
-> & { readonly payoutState?: PayoutFilter | null; readonly acceptanceId?: string | null };
+> & {
+  readonly payoutState?: PayoutFilter | null;
+  readonly acceptanceId?: string | null;
+  readonly takesAcceptance?: boolean;
+};
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {

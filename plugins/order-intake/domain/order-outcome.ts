@@ -1,6 +1,13 @@
-import { type CollectedCashFacts, collectedCashOf, goodsPlaceOf, type OrderDetailAcceptance } from '@cod/shared';
+import {
+  type CollectedCashFacts,
+  collectedCashOf,
+  type EndedOrderFacts,
+  goodsPlaceOf,
+  type OrderDetailAcceptance,
+  takesAcceptance,
+} from '@cod/shared';
 
-interface OutcomeFacts extends CollectedCashFacts {
+interface OutcomeFacts extends CollectedCashFacts, EndedOrderFacts {
   readonly acceptanceId: string | null;
 }
 
@@ -9,7 +16,6 @@ export interface OrderOutcome {
   /** The cash really collected, whole DZD; null while the goods are neither delivered, back nor lost. */
   readonly collected: number | null;
   readonly acceptance: OrderDetailAcceptance | null;
-  /** Whether the parcel ended in a way that lets staff say what the buyer kept or paid. */
   readonly takesAcceptance: boolean;
 }
 
@@ -23,17 +29,11 @@ const acceptanceOf = (order: OutcomeFacts): OrderDetailAcceptance | null => {
   return { acceptanceId, kind, cash: collectedCashOf(order) };
 };
 
-const isUndelivered = ({ returnedAt, deliveredAt }: OutcomeFacts): boolean =>
-  returnedAt !== null && deliveredAt === null;
-
-export function orderOutcomeOf(order: OutcomeFacts): OrderOutcome {
-  const place = goodsPlaceOf(order);
-  return {
-    collected: collectedOf(order),
-    acceptance: acceptanceOf(order),
-    takesAcceptance: place === 'delivered' || (place === 'back' && isUndelivered(order)),
-  };
-}
+export const orderOutcomeOf = (order: OutcomeFacts): OrderOutcome => ({
+  collected: collectedOf(order),
+  acceptance: acceptanceOf(order),
+  takesAcceptance: takesAcceptance(order),
+});
 
 /** What a list row says of an order that brought in other cash than its total, or was partly accepted. */
 export interface OutcomeMarks {

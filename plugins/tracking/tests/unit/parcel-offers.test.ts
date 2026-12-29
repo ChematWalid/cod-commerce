@@ -22,6 +22,7 @@ function detailOf(
       check: null,
       parcel: { ...PARCEL, wasPartlyAccepted: false },
       acceptance: null,
+      takesAcceptance: false,
     },
     ...{ capabilities: CARRIER, ...order },
   };
@@ -57,30 +58,15 @@ describe('what the drawer offers for a parcel the buyer kept part of', () => {
 
 describe('recording what the buyer kept', () => {
   it.each([
-    ['delivered', { trackingStatus: 'delivered' }, true],
-    ['that came back', { trackingStatus: 'returned', status: 'Returned' }, true],
-    ['marked delivered while its parcel travels', { status: 'Delivered' }, false],
-    ['marked delivered with its parcel lost', { status: 'Delivered', trackingStatus: 'lost' }, false],
-    ['on its way', {}, false],
-    ['lost', { trackingStatus: 'lost' }, false],
-  ] as const)('is offered by where the order stands: %s', async (_case, row, isOffered) => {
-    expect(await detailOf({ row })).toMatchObject({ canRecordAcceptance: isOffered, acceptance: null });
-  });
-
-  it('is offered on an order marked delivered that has no parcel', async () => {
-    const detail = await detailOf({ row: { status: 'Delivered', trackingStatus: null }, parcel: null });
-
-    expect(detail.canRecordAcceptance).toBe(true);
-  });
-
-  it('is offered to nobody without the permission', async () => {
-    const detail = await detailOf({ row: { trackingStatus: 'delivered' } }, { recordAcceptance: false });
-
-    expect(detail.canRecordAcceptance).toBe(false);
+    ['is offered while the order takes it', { takesAcceptance: true }, {}, true],
+    ['is not offered while the order does not', { takesAcceptance: false }, {}, false],
+    ['is offered to nobody without the permission', { takesAcceptance: true }, { recordAcceptance: false }, false],
+  ] as const)('%s', async (_case, order, grants, isOffered) => {
+    expect(await detailOf(order, grants)).toMatchObject({ canRecordAcceptance: isOffered, acceptance: null });
   });
 
   it('is not offered again once recorded, and the cash is shown', async () => {
-    const detail = await detailOf({ row: { trackingStatus: 'delivered' }, acceptance: { cash: 2_500 } });
+    const detail = await detailOf({ takesAcceptance: true, acceptance: { cash: 2_500 } });
 
     expect(detail).toMatchObject({ canRecordAcceptance: false, acceptance: { cash: 2_500 } });
   });

@@ -47,12 +47,6 @@ function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
 }
 
-function mayHoldAcceptance({ row: { status, trackingStatus }, parcel, acceptance }: TrackedOrder): boolean {
-  if (acceptance !== null) return false;
-  if (trackingStatus === 'delivered' || trackingStatus === 'returned') return true;
-  return parcel === null && status === 'Delivered';
-}
-
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers(order: TrackedOrder, grants: TrackingGrants) {
   const { row } = order;
@@ -63,7 +57,7 @@ function offers(order: TrackedOrder, grants: TrackingGrants) {
     canReturn: mayMove('returned') && grants.update,
     canMarkLost: isOpen && grants.markLost && (row.status === 'Shipped' || row.status === 'Cancelled'),
     unheard,
-    canRecordAcceptance: grants.recordAcceptance && mayHoldAcceptance(order),
+    canRecordAcceptance: grants.recordAcceptance && order.takesAcceptance && order.acceptance === null,
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canPrint: grants.print,
     ...asksOf(order, grants),

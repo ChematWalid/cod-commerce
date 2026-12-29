@@ -7,6 +7,7 @@ const AT = new Date('2026-12-20T10:00:00Z');
 const PLACED: Facts = {
   ...{ status: 'Confirmed', deliveredAt: null, returnedAt: null, lostAt: null },
   ...{ total: 3_500, exchangeCredit: null, acceptedTotal: null, returnedCash: null, acceptanceId: null },
+  trackingStatus: null,
 };
 const DELIVERED: Facts = { ...PLACED, status: 'Delivered', deliveredAt: AT };
 const RETURNED: Facts = { ...PLACED, status: 'Returned', returnedAt: AT };
@@ -40,6 +41,11 @@ describe('what an ended order brought in (issue 811)', () => {
   it.each<[string, Facts, boolean]>([
     ['delivered', DELIVERED, true],
     ['marked Delivered by an administrator', { ...PLACED, status: 'Delivered' }, true],
+    [
+      'marked Delivered while its parcel travels',
+      { ...PLACED, status: 'Delivered', trackingStatus: 'in-transit' },
+      false,
+    ],
     ['back undelivered', RETURNED, true],
     ['on its way', PLACED, false],
     ['lost', LOST, false],

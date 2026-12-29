@@ -125,6 +125,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
           ? null
           : { ...live, wasPartlyAccepted: await this.partialWords.saidOf(scope, { ...live, carrier }) },
       acceptance: acceptanceOf(item),
+      takesAcceptance: item.tracking?.takesAcceptance === true,
       capabilities: carrier ?? NO_CARRIER,
     };
   }

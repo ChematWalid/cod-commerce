@@ -45,6 +45,7 @@ export interface TrackedOrder {
   readonly check: ParcelCheck | null;
   readonly parcel: (CorrectableParcel & Pick<TrackedParcel, 'reopenedAt' | 'rawStatus'>) | null;
   readonly acceptance: TrackingDetail['acceptance'];
+  readonly takesAcceptance: boolean;
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }
 
