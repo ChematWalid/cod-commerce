@@ -26,6 +26,8 @@ export function heldOrdersKit(kit: Pick<FinanceKit, 'app' | 'sql' | 'inTransacti
     ]);
     return id;
   };
+  const placed = async (business: BusinessFixture, seed: { readonly total: number; readonly at?: string }) =>
+    (await seeds().seedOrder(business, business.stores[0], seed)).id;
   const fee = ({ businessId }: BusinessFixture, carrierAccountId: string, amount: number, day = DELIVERED_ON) =>
     kit.inTransaction(businessId, (tx) =>
       kit
@@ -48,5 +50,5 @@ export function heldOrdersKit(kit: Pick<FinanceKit, 'app' | 'sql' | 'inTransacti
       )
     ).map(({ payload }) => payload);
 
-  return { order, fee, payoutStateOf, coverageOf, toldOf };
+  return { order, placed, fee, payoutStateOf, coverageOf, toldOf };
 }

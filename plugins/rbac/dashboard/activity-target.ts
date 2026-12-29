@@ -25,6 +25,7 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.WALLET_TRANSFER]: 'rbac.target-wallet-transfer',
   [ACTIVITY_ENTITY_TYPES.CARRIER_CHARGE]: 'rbac.target-carrier-charge',
   [ACTIVITY_ENTITY_TYPES.CARRIER_COLLECTION]: 'rbac.target-carrier-collection',
+  [ACTIVITY_ENTITY_TYPES.REFUND_ENTRY]: 'rbac.target-refund-entry',
   [ACTIVITY_ENTITY_TYPES.FINANCE_SETTINGS]: 'rbac.target-finance-settings',
 };
 

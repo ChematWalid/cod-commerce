@@ -3,6 +3,7 @@ import {
   parcelEndCorrectedPayloadSchema,
   returnReversedPayloadSchema,
   returnMissingSettledPayloadSchema,
+  returnStandingChangedPayloadSchema,
   validateOutboxPayload,
 } from '../../src';
 
@@ -52,6 +53,20 @@ describe('return.reversed', () => {
 
   it('refuses one that names no return', () => {
     expect(returnReversedPayloadSchema.safeParse({ ...reversed, returnId: null }).success).toBe(false);
+  });
+});
+
+describe('return.standing_changed', () => {
+  const { returnId, codOrderId, storeId } = reversed;
+
+  it('names the return and its order', () => {
+    const payload = validateOutboxPayload({ returnId, codOrderId, storeId });
+
+    expect(returnStandingChangedPayloadSchema.parse(payload)).toEqual({ returnId, codOrderId, storeId });
+  });
+
+  it('refuses one that names no order', () => {
+    expect(returnStandingChangedPayloadSchema.safeParse({ returnId, storeId }).success).toBe(false);
   });
 });
 

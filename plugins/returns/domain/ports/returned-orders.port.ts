@@ -9,6 +9,7 @@ export interface ReturnedOrder extends CashFacts {
   readonly id: string;
   /** Vendure's id. */
   readonly orderId: string;
+  readonly createdAt: Date;
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;

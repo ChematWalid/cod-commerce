@@ -269,7 +269,7 @@ msgstr "لم تصل {missing}"
 
 #. js-lingui-explicit-id
 msgid "returns.short"
-msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يستحق المشتري استرداد ما دفعه عند وصوله."
+msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يُحتسب استرداد ما دفعه المشتري عند العثور على القطعة المفقودة."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"

@@ -36,6 +36,7 @@ export interface ReturnsStore {
   find(scope: TenantScope, id: string): Promise<ReturnRecord | null>;
   /** Every return of the order, oldest first. */
   ofOrder(scope: TenantScope, codOrderId: string): Promise<readonly ReturnRecord[]>;
+  ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<readonly ReturnRecord[]>;
   insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord>;
   /** Changes return `id` while it is `from`; false, writing nothing, when it is not. */
   change(
