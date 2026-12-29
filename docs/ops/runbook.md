@@ -480,7 +480,8 @@ Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movement
 `inventory.movement` tell each change of the shelf. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
-whose units for sale reached 0 (`sold-out`) or came back (`on-sale`; a first count is one too).
+whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its
+first step to its last; a first count above 0 is an `on-sale` too.
 `parcel_ends_from_history_total{outcome="unknown"}` is an ended parcel whose history tells no end: `parcel.end.unknown`
 names it. Spans `inventory.sync` (an order followed), `inventory.sheet`, `inventory.transfer`, `inventory.consolidate`.
 
@@ -505,8 +506,8 @@ read in one statement, so an order moving meanwhile is no finding. The check rep
 
 | Alert | What it means | Do |
 |---|---|---|
-| `InventoryHoldMismatch` (notify) | The last run found products whose two figures differ (`inventory_hold_mismatch_items`). `allocated` above `owed`: units are kept from sale for nobody. Below: units an order needs can be sold again. | `inventory.hold_mismatch` in the worker logs names business, store and variant with both figures (the first 20 of a store, 100 a run). Run the statement below to see which order it is, then look at what moved it last in its timeline. It is a fault of ours: file it with the ids and both figures, and fix the cause. Do not edit rows, and never adjust the shelf by hand instead. The alert ends with the first run that finds nothing. |
-| `InventoryHoldCheckStalled` (notify) | No run succeeded for 26 hours. The gauge still shows the last good run, so a 0 proves nothing. | Worker logs for `Scheduled task inventory-hold-check failed`, with the error class: often a task timeout, or Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
+| `InventoryHoldMismatch` (notify) | The last run found products whose two figures differ (`inventory_hold_mismatch_items`). `allocated` above `owed`: units are kept from sale for nobody. Below: units an order needs can be sold again. | `inventory.hold_mismatch` in the worker logs names business, store and variant with both figures (the first 20 of a store, 100 a run). Run the statement below to see which order it is, then look at what moved it last in its timeline. It is a fault of ours: file it with the ids and both figures. The PR that fixes the cause also carries a reviewed migration that puts the affected rows right, since nothing else does. Do not edit rows by hand, and never adjust the shelf instead. With one worker the alert ends with the first run that finds nothing. The figure is per worker (issue 851): with more, one that found something in an earlier run keeps showing it until it restarts. |
+| `InventoryHoldCheckStalled` (notify) | No run succeeded for 26 hours. The gauge still shows the last good run, so a 0 proves nothing. | Worker logs for `Scheduled task inventory-hold-check failed`. `inventory.hold-check-incomplete`: some stores could not be read, `inventory.hold_check_failed` names each (the first 100) with the error class; the others were checked, and their findings are in the logs, but the gauge was not set. `inventory.hold-check-too-long`: it gave up just before its 10 minutes. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
 | `InventoryHoldCheckNeverRan` (notify) | No run has ever succeeded, a day after its first night. | As above. |
 
 ```sql
