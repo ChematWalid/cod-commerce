@@ -44,12 +44,16 @@ export interface AcceptanceFlows {
 }
 
 interface AskedChange {
-  readonly action: AcceptanceAction;
+  readonly asks: 'record' | 'undo';
   readonly seen: string | null;
   readonly reason: string | undefined;
   readonly reverseReturnIds: readonly string[];
   readonly repeats: (order: ReturnedOrder) => boolean;
   readonly wanted: (order: ReturnedOrder) => WantedAcceptance;
+}
+
+interface DecidedChange extends AskedChange {
+  readonly action: AcceptanceAction;
 }
 
 type Answer = RecordedAcceptance & { readonly isUnchanged: boolean; readonly refusedUnits: number };
@@ -65,6 +69,9 @@ const NOTHING_CHANGED: ChangedGoods = { refusedReturnId: null, reversed: [] };
 const refusedUnitsOf = ({ items }: ReturnedOrder, kept: ReadonlyMap<string, number>): number =>
   items.reduce((sum, { id, quantity }) => sum + quantity - (kept.get(id) ?? quantity), 0);
 
+const actionOf = ({ asks }: AskedChange, { acceptanceId }: ReturnedOrder): AcceptanceAction =>
+  asks === 'record' && acceptanceId !== null ? 'correct' : asks;
+
 const standingReturnOf = ({ returns }: FoundOrder): string | null =>
   returns.find(({ kind, state }) => kind === 'refused' && state === 'open')?.id ?? null;
 
@@ -78,7 +85,7 @@ export class AcceptanceService<Ctx> {
   /** The same request again answers what stands and writes nothing (D6607). */
   record(ctx: Ctx, orderId: string, body: RecordAcceptanceBody): Promise<RecordedAcceptance> {
     return this.changed(ctx, orderId, {
-      action: body.seen === null ? 'record' : 'correct',
+      asks: 'record',
       seen: body.seen,
       reason: body.reason,
       reverseReturnIds: body.reverseReturnIds ?? [],
@@ -90,7 +97,7 @@ export class AcceptanceService<Ctx> {
   /** The buyer took everything after all, or paid nothing. */
   undo(ctx: Ctx, orderId: string, body: ClearAcceptanceBody): Promise<RecordedAcceptance> {
     return this.changed(ctx, orderId, {
-      action: 'undo',
+      asks: 'undo',
       seen: body.seen,
       reason: body.reason,
       reverseReturnIds: body.reverseReturnIds ?? [],
@@ -102,36 +109,47 @@ export class AcceptanceService<Ctx> {
   private changed(ctx: Ctx, orderId: string, asked: AskedChange): Promise<RecordedAcceptance> {
     const { members, signals } = this.ports;
     return signals.accepting(async () => {
+      let action: AcceptanceAction = asked.asks;
+      const decide = (order: ReturnedOrder): DecidedChange => {
+        action = actionOf(asked, order);
+        return { ...asked, action };
+      };
       const answer = await members
-        .run(ctx, (member) => this.changeAs(member, orderId, asked))
+        .run(ctx, (member) => this.changeAs(member, orderId, asked, decide))
         .catch((error: unknown) => {
-          signals.acceptanceEnded(ctx, orderId, asked.action, failureOf(error));
+          signals.acceptanceEnded(ctx, orderId, action, failureOf(error));
           throw error;
         });
       const { isUnchanged, refusedUnits, ...recorded } = answer;
       const outcome = isUnchanged ? 'unchanged' : 'ok';
       const { acceptanceId } = recorded;
-      signals.acceptanceEnded(ctx, orderId, asked.action, { outcome, acceptanceId, refusedUnits });
+      signals.acceptanceEnded(ctx, orderId, action, { outcome, acceptanceId, refusedUnits });
       return recorded;
     });
   }
 
-  private async changeAs(member: AcceptanceMember, orderId: string, asked: AskedChange): Promise<Answer> {
+  private async changeAs(
+    member: AcceptanceMember,
+    orderId: string,
+    asked: AskedChange,
+    decide: (order: ReturnedOrder) => DecidedChange,
+  ): Promise<Answer> {
     const found = await this.flows.standing.locked(member, orderId);
     const { order } = found;
     if (asked.repeats(order)) {
-      const { acceptanceId } = order;
-      return { acceptanceId, refusedReturnId: standingReturnOf(found), isUnchanged: true, refusedUnits: 0 };
+      const { acceptanceId, acceptanceVersion: version } = order;
+      return { acceptanceId, version, refusedReturnId: standingReturnOf(found), isUnchanged: true, refusedUnits: 0 };
     }
-    if (asked.seen !== order.acceptanceId) throw new ReturnRefusalError(A.CHANGED);
-    if (!member.may(KEY_OF[asked.action], order.storeId)) throw new ReturnRefusalError(A.FORBIDDEN);
-    if (asked.action !== 'record' && asked.reason === undefined) throw new ReturnRefusalError(A.REASON);
+    const change = decide(order);
+    if (asked.seen !== order.acceptanceVersion) throw new ReturnRefusalError(A.CHANGED);
+    if (!member.may(KEY_OF[change.action], order.storeId)) throw new ReturnRefusalError(A.FORBIDDEN);
+    if (change.action !== 'record' && asked.reason === undefined) throw new ReturnRefusalError(A.REASON);
     const block = await this.flows.standing.blockOf(member, found);
     if (block !== null) throw new ReturnRefusalError(acceptanceBlockCodeOf(block));
-    return this.write(member, found, asked);
+    return this.write(member, found, change);
   }
 
-  private async write(member: AcceptanceMember, found: FoundOrder, asked: AskedChange): Promise<Answer> {
+  private async write(member: AcceptanceMember, found: FoundOrder, asked: DecidedChange): Promise<Answer> {
     const { scope } = member.caller;
     const { order } = found;
     const { kept, ...amounts } = asked.wanted(order);
@@ -140,7 +158,7 @@ export class AcceptanceService<Ctx> {
     const at = this.ports.now();
     const changeId = this.ports.nextId();
     const acceptanceId = asked.action === 'undo' ? null : changeId;
-    const standing = { acceptanceId, ...amounts };
+    const standing = { acceptanceId, acceptanceVersion: changeId, ...amounts };
     await this.ports.accepted.write(scope, order.id, { ...standing, units: this.unitsOf(order, kept) });
     if (asked.reason !== undefined) await this.ports.notes.add(member.caller, order.id, asked.reason, at);
     const refusedUnits = refusedUnitsOf(order, kept);
@@ -149,7 +167,7 @@ export class AcceptanceService<Ctx> {
     await this.ports.events.accepted(scope, change);
     await this.flows.settlement.openWaiting(scope, order);
     if (reversed.length > 0) await this.flows.reversal.takeBackStock(scope, reversed, null);
-    return { acceptanceId, refusedReturnId, isUnchanged: false, refusedUnits };
+    return { acceptanceId, version: changeId, refusedReturnId, isUnchanged: false, refusedUnits };
   }
 
   private async goodsFollow(

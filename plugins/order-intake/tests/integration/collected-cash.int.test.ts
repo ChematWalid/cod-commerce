@@ -149,11 +149,19 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
   });
 
   it.each([
-    ['cod_order', 'CHK_cod_order_accepted_total', '"acceptanceId" = 1, "acceptedTotal" = -1'],
-    ['cod_order', 'CHK_cod_order_accepted_total', '"acceptanceId" = 1, "acceptedTotal" = "total" + 1'],
-    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "returnedCash" = 0'],
-    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "returnedCash" = -1'],
-    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "returnedCash" = "total" + 1'],
+    ['cod_order', 'CHK_cod_order_accepted_total', '"acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = -1'],
+    [
+      'cod_order',
+      'CHK_cod_order_accepted_total',
+      '"acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = "total" + 1',
+    ],
+    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 0'],
+    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = -1'],
+    [
+      'cod_order',
+      'CHK_cod_order_returned_cash',
+      '"acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = "total" + 1',
+    ],
     ['cod_order_item', 'CHK_cod_order_item_accepted', '"acceptedQuantity" = -1'],
     ['cod_order_item', 'CHK_cod_order_item_accepted', '"acceptedQuantity" = "quantity" + 1'],
   ])('refuses in %s, by %s, a row with %s', async (table, check, change) => {
@@ -182,13 +190,13 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
       [`${delivered}, "exchangeCredit" = 500`, 3_000, 'awaiting'],
       [`${delivered}, "exchangeCredit" = 3500`, 0, null],
       [`${delivered}, "exchangeCredit" = 4000`, 0, null],
-      [`${delivered}, "acceptanceId" = 1, "acceptedTotal" = 2500`, 2_500, 'awaiting'],
-      [`${delivered}, "acceptanceId" = 1, "acceptedTotal" = 0`, 0, null],
+      [`${delivered}, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 2500`, 2_500, 'awaiting'],
+      [`${delivered}, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 0`, 0, null],
       [`${delivered}, "returnedAt" = now()`, 3_500, 'awaiting'],
       [`status = 'Cancelled', "deliveredAt" = now()`, 3_500, 'awaiting'],
       [`${delivered}, "payoutState" = 'paid'`, 3_500, 'paid'],
       [returned, 0, null],
-      [`${returned}, "acceptanceId" = 1, "returnedCash" = 500`, 500, 'awaiting'],
+      [`${returned}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`, 500, 'awaiting'],
       [`status = 'Returned', "lostAt" = now()`, 0, null],
       [`status = 'Shipped'`, 3_500, null],
     ];

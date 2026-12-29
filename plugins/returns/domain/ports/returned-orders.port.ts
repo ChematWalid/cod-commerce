@@ -17,6 +17,7 @@ export interface ReturnedOrder extends CashFacts {
   readonly endId: string | null;
   /** What stands of a partial acceptance, or of cash on a parcel that came back; null for neither. */
   readonly acceptanceId: string | null;
+  readonly acceptanceVersion: string | null;
   readonly payoutState: PayoutState | null;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
   readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: SoldPack | null }>)[];

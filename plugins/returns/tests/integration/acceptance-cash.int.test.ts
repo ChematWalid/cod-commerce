@@ -61,7 +61,8 @@ describe('cash paid on a parcel that came back (D6621)', { timeout: TEST_TIMEOUT
     const second = await kit.accepted(codOrderId, { kept: [], cash: 400, seen: acceptanceId, reason: 'Counted again' });
     const undone = await kit.undo(codOrderId, { seen: second.acceptanceId, reason: 'Not paid' });
 
-    expect(undone.body).toEqual({ acceptanceId: null, refusedReturnId: null });
+    const { version } = await kit.formOf(codOrderId);
+    expect(undone.body).toEqual({ acceptanceId: null, version, refusedReturnId: null });
     expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null, returnedCash: null, cash: 0 });
     expect(await kit.eventsOf(codOrderId)).toHaveLength(3);
   });

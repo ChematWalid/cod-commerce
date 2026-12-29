@@ -18,6 +18,7 @@ export interface AcceptanceMembers<C> {
 /** What stands on an order after a change; every unit kept whole is null in `kept`. */
 export interface StandingAcceptance {
   readonly acceptanceId: string | null;
+  readonly acceptanceVersion: string;
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
   readonly units: readonly {

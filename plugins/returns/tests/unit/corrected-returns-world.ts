@@ -27,7 +27,7 @@ export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): Returne
   assigneeId: null,
   status: 'Shipped',
   ...{ total: 600, shippingPrice: 400, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
-  ...{ endId: null, acceptanceId: null, payoutState: null },
+  ...{ endId: null, acceptanceId: null, acceptanceVersion: null, payoutState: null },
   dispatchedAt: NOW,
   deliveredAt: null,
   returnedAt: null,

@@ -61,10 +61,15 @@ describe('recording what a buyer kept of a parcel', { timeout: TEST_TIMEOUT_MS }
     const { acceptanceId } = await kit.accepted(codOrderId, body);
 
     const expected = shipping + Math.floor(((total - shipping) * 2) / 3);
-    expect(before).toMatchObject({ blocked: null, asks: 'kept-units', acceptanceId: null, cash: null });
+    expect(before).toMatchObject({ blocked: null, asks: 'kept-units', acceptanceId: null, version: null, cash: null });
     expect(before.units).toMatchObject([{ ordered: 3, kept: 3 }]);
     expect(quoted.body).toEqual({ expected, collect: expected, owed: 0 });
-    expect(await kit.formOf(codOrderId)).toMatchObject({ acceptanceId, cash: 4_000, units: [{ ordered: 3, kept: 2 }] });
+    expect(await kit.formOf(codOrderId)).toMatchObject({
+      acceptanceId,
+      version: acceptanceId,
+      cash: 4_000,
+      units: [{ ordered: 3, kept: 2 }],
+    });
   });
 
   it('leaves the kept units, and only those, for the buyer to send back later', async () => {
