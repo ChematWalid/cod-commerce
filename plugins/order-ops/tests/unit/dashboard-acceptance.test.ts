@@ -35,11 +35,11 @@ const PACK = { itemId: '20', packLabel: 'Duo', ordered: 1, kept: 1 };
 const CAP = { ...PACK, componentId: '21', label: 'Cap' };
 const BELT = { ...PACK, componentId: '22', label: 'Belt' };
 const FORM: AcceptanceForm = {
-  ...{ blocked: null, asks: 'kept-units', acceptanceId: null, isExchange: false },
+  ...{ blocked: null, asks: 'kept-units', acceptanceId: null, version: null, isExchange: false },
   ...{ cash: null, total: 3_500, shipping: 500, units: [SHIRT, CAP, BELT] },
 };
 const CORRECTION: AcceptanceForm = {
-  ...{ ...FORM, acceptanceId: '77', cash: 2_500 },
+  ...{ ...FORM, acceptanceId: '77', version: '77', cash: 2_500 },
   units: [{ ...SHIRT, kept: 2 }, CAP, BELT],
 };
 const RETURNED: AcceptanceForm = { ...FORM, asks: 'cash-only', units: [] };
@@ -170,12 +170,12 @@ describe('recording again after an undo', () => {
     const update = { kept: shirts(2), cash: '2500' };
     const first = recordBodyOf(FORM, drafted(FORM, update), null);
     const undo = undoBodyOf(CORRECTION, drafted(CORRECTION, { reason: 'counted' }), null);
-    const reloaded: AcceptanceForm = { ...CORRECTION, acceptanceId: null, cash: null, units: FORM.units };
+    const reloaded: AcceptanceForm = { ...FORM, version: '78' };
     const again = recordBodyOf(reloaded, drafted(reloaded, update), null);
 
     expect(first.seen).toBe(seenOf(FORM));
     expect(undo?.seen).toBe(seenOf(CORRECTION));
-    expect(again).toEqual({ ...first, seen: seenOf(reloaded) });
+    expect(again).toEqual({ ...first, seen: '78' });
     expect(again).not.toHaveProperty('reason');
     expect(waits(reloaded, update, READY)).toBeNull();
     expect(undoBodyOf(reloaded, drafted(reloaded, { reason: 'counted' }), null)).toBeNull();

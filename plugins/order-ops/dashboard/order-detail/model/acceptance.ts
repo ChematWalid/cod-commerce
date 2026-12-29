@@ -138,7 +138,7 @@ export function contradictionIn(error: unknown): AcceptanceContradiction | null 
 
 export const isChangedMeanwhile = (error: unknown): boolean => codeOf(error) === ACCEPTANCE_ERROR_CODES.CHANGED;
 
-export const seenOf = ({ acceptanceId }: AcceptanceForm): string | null => acceptanceId;
+export const seenOf = ({ version }: AcceptanceForm): string | null => version;
 
 const reversedOf = (contradiction: AcceptanceContradiction | null) =>
   contradiction === null ? {} : { reverseReturnIds: contradiction.returns.map(({ id }) => id) };
