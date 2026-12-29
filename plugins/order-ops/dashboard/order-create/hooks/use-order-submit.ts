@@ -72,9 +72,10 @@ function useRefusal({ target, pricing, refreshPricing }: SubmitArgs) {
     },
     refused: (messageId: string): void => {
       const outcome = refusalOutcomeOf(messageId);
-      if (outcome.freshKey) attempt.current = null;
-      // An exchange may be refused because the order moved on: its amounts and its lines are read again.
-      if (outcome.asksAgain || (exchange && outcome.freshKey)) refreshPricing();
+      if (outcome.startsAgain) {
+        attempt.current = null;
+        refreshPricing();
+      }
       const moved = exchange && outcome.asksAgain;
       setRefusalId(moved ? EXCHANGE_AMOUNTS_CHANGED_MESSAGE_ID : messageId);
       if (outcome.asksAgain && !exchange) setChangedFrom(pricing.total);

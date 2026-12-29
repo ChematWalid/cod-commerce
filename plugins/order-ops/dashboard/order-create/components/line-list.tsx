@@ -74,15 +74,17 @@ interface RowProps extends LineFactsProps, Pick<LineListProps, 'locked'> {
   readonly onChoosePack: () => void;
 }
 
-const isPackToChoose = ({ line, problems }: LineFactsProps): boolean =>
-  line.contents !== null || problems.some(asksToChooseAgain);
+const isPackToChoose = ({ line, problems }: LineFactsProps): boolean => line.isPack || problems.some(asksToChooseAgain);
 
 function useLineName(line: LineDraft): string {
   const { i18n } = useLingui();
   const name = isolateName(line.name ?? i18n._('order-ops.detail-item-removed'));
   const goods = packedGoodsOf(line);
   if (goods.length === 0) return name;
-  return i18n._('order-ops.form-line-pack-name', { name, contents: packedTextOf(i18n, goods) });
+  return i18n._(line.quantity > 1 ? 'order-ops.form-line-packs-name' : 'order-ops.form-line-pack-name', {
+    name,
+    contents: packedTextOf(i18n, goods),
+  });
 }
 
 function RowActions({ locked, line, problems, onRemove, onChoosePack }: RowProps): ReactNode {

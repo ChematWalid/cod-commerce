@@ -26,6 +26,7 @@ export const detailAdminApiSchema = gql`
     "What is in one pack; null for a product that is not a pack, or a pack sold before it was recorded."
     contents: [CodOrderPackedUnits!]
     components: [CodOrderDetailPackedItem!]!
+    isPack: Boolean!
   }
 
   "A discount line: \`kind\` \`offer\` (offerId, code) or \`manual\` (id, note, actorId, createdAt)."

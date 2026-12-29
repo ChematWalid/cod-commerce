@@ -24,6 +24,7 @@ const LINE: LineDraft = {
   quantity: 2,
   contents: null,
   packedNames: {},
+  isPack: false,
 };
 const MONEY = { goods: 7200, shipping: 0, discounts: 0, total: 7200 };
 const VALID: OrderForm = {

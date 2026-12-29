@@ -59,7 +59,10 @@ describe('OrderDetailService (D4308)', () => {
       projection: edit,
       editor: edit,
       sources: { sourceOf: () => Promise.resolve(source) },
-      variants: { namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])) },
+      variants: {
+        namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])),
+        packsAmong: () => Promise.resolve(new Set()),
+      },
       manual: {
         listOf: () => Promise.resolve([{ id: '90', amount: 500, note: 'Late', actorId: 42, createdAt: new Date(0) }]),
       },

@@ -34,6 +34,7 @@ const PACK: LineDraft = {
   ...{ variantId: '90', productId: '9', name: 'Summer pack', sku: null, listPrice: 2400, quantity: 1 },
   contents: null,
   packedNames: {},
+  isPack: true,
 };
 const packOf = (shirt: string, quantity = 1): LineDraft => ({ ...PACK, ...of(shirt), quantity });
 
@@ -74,6 +75,12 @@ describe('the products of a pack in the order form', () => {
     const changed = withPackChoice([red, blue], blue, of('31'));
 
     expect(changed).toEqual([packOf('31', 3)]);
+  });
+
+  it('knows a pack sold before its contents were kept, so its products can be chosen at once', () => {
+    const items = ORDER.items.slice(0, 1).map((item) => ({ ...item, contents: null, components: [], isPack: true }));
+
+    expect(formOfOrder({ ...ORDER, items }).lines).toMatchObject([{ contents: null, isPack: true }]);
   });
 
   it('names what an order holds, and sees no change in the same choice made again under other names', () => {

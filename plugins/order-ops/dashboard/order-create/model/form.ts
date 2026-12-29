@@ -3,6 +3,7 @@ import {
   dashboardOrderClientSchema,
   MAX_LINE_QUANTITY,
   type PackedUnits,
+  type ProductType,
   quoteLineOf,
   wholeNumberOf,
 } from '@cod/shared';
@@ -20,6 +21,7 @@ export interface LineDraft {
   readonly quantity: number;
   readonly contents: readonly PackedUnits[] | null;
   readonly packedNames: PackedNames;
+  readonly isPack: boolean;
 }
 
 export type PackedNames = Readonly<Record<string, string>>;
@@ -130,6 +132,7 @@ export function formOfOrder(order: OrderDetailDto): OrderForm {
       quantity: item.quantity,
       contents: item.contents,
       packedNames: packedNamesOf([item]),
+      isPack: item.isPack,
     }));
   return {
     ...formOfClient({ ...buyer, phone: buyer.phone ?? '' }),
@@ -152,6 +155,7 @@ export function formOfPrefill(prefill: PrefillDto, source: OrderDetailDto): Orde
       quantity: item.quantity,
       contents: item.contents,
       packedNames: item.contents === null ? {} : packedNames,
+      isPack: line?.isPack ?? item.contents !== null,
     };
   });
   return { ...formOfClient(prefill.client), lines: mergedLines(lines), shippingOverride: '' };
@@ -162,6 +166,8 @@ const variantLineName = (product: PickerProductDto, variant: PickerVariantDto): 
   return variant.name.startsWith(`${product.title} `) ? variant.name : `${product.title} · ${variant.name}`;
 };
 
+const PACK_TYPE: ProductType = 'pack';
+
 export const lineOfVariant = (product: PickerProductDto, variant: PickerVariantDto): LineDraft => ({
   variantId: variant.id,
   productId: product.id,
@@ -171,6 +177,7 @@ export const lineOfVariant = (product: PickerProductDto, variant: PickerVariantD
   quantity: 1,
   contents: null,
   packedNames: {},
+  isPack: product.type === PACK_TYPE,
 });
 
 export const clientOf = (form: OrderForm): ClientDto => ({

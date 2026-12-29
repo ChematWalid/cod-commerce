@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { GENERIC_ERROR_MESSAGE_ID } from '../../dashboard/model/api-error';
 import {
   IDLE_PRICING,
+  keepingProblems,
   lineProblemTextOf,
+  prefillProblemsOf,
+  sameProblems,
   pricingOfError,
   pricingOfPreview,
   pricingOfQuote,
   pricingOfStored,
   submitBlockOf,
-  withPrefillFlags,
 } from '../../dashboard/order-create/model/pricing';
 import { refusalOutcomeOf, TOTAL_CHANGED_MESSAGE_ID } from '../../dashboard/order-create/model/refusal';
 
@@ -159,31 +161,54 @@ describe('server pricing views', () => {
 });
 
 describe('a refused submit', () => {
-  it('asks again with a fresh key when the total changed', () => {
-    expect(refusalOutcomeOf(TOTAL_CHANGED_MESSAGE_ID)).toEqual({ freshKey: true, asksAgain: true });
+  it('asks again when the total changed, and starts again with a new key and a new price', () => {
+    expect(refusalOutcomeOf(TOTAL_CHANGED_MESSAGE_ID)).toEqual({ startsAgain: true, asksAgain: true });
   });
 
-  it('uses a fresh key after any server refusal, but keeps the key after a failure with no code', () => {
-    expect(refusalOutcomeOf('order-ops.order-out-of-stock')).toEqual({ freshKey: true, asksAgain: false });
-    expect(refusalOutcomeOf(GENERIC_ERROR_MESSAGE_ID)).toEqual({ freshKey: false, asksAgain: false });
+  it.each(['order-ops.pack-refused', 'order-ops.too-many-units', 'order-ops.edit-variant-unavailable'])(
+    'is priced again after %s, so the refused lines are marked and Save closes',
+    (messageId) => {
+      expect(refusalOutcomeOf(messageId)).toEqual({ startsAgain: true, asksAgain: false });
+    },
+  );
+
+  it('keeps the key after a failure with no code, so a retry places one order', () => {
+    expect(refusalOutcomeOf(GENERIC_ERROR_MESSAGE_ID)).toEqual({ startsAgain: false, asksAgain: false });
   });
 });
 
-describe('duplicate prefill flags', () => {
+describe('the problems of the lines while the server is asked again', () => {
   const items = [
     { ...plain('11'), productId: '5', quantity: 1 },
     { ...pack('31'), productId: '9', quantity: 1 },
   ];
-  const calculated = quoteWith([{ variantId: '90', reason: 'pack-changed', line: 1 }]);
+  const refused = quoteWith([{ variantId: '90', reason: 'pack-changed', line: 1 }]);
+  const pending = { ...IDLE_PRICING, status: 'pending' as const };
 
-  it("marks the prefill's refused lines until the live quote answers, then trusts the quote", () => {
-    const pending = { ...IDLE_PRICING, status: 'pending' as const };
-    const ready = pricingOfQuote(quoteWith([]), items);
+  it("starts from the prefill's and keeps the last known ones, without opening Save", () => {
+    const known = prefillProblemsOf({ items, calculated: refused });
 
-    expect([...withPrefillFlags(pending, { items, calculated }).problems]).toEqual([
-      [lineKeyOf(pack('31')), ['pack-changed']],
-    ]);
-    expect(withPrefillFlags(ready, { items, calculated }).problems.size).toBe(0);
+    const shown = keepingProblems(pending, known);
+
+    expect([...shown.problems]).toEqual([[lineKeyOf(pack('31')), ['pack-changed']]]);
+    expect(submitBlockOf({ hasStore: true, errors: new Set(), pricing: shown, changed: true })).toBe(
+      'order-ops.form-block-pricing',
+    );
+  });
+
+  it('gives way to the answer, a price or a refusal', () => {
+    const known = pricingOfQuote(refused, items).problems;
+    const failed = pricingOfError({}, 'order-ops.error-generic', items);
+
+    expect(keepingProblems(pricingOfQuote(quoteWith([]), items), known).problems.size).toBe(0);
+    expect(keepingProblems(failed, known).problems.size).toBe(0);
+  });
+
+  it('tells the same problems from others by what they say', () => {
+    const { problems } = pricingOfQuote(refused, items);
+
+    expect(sameProblems(problems, pricingOfQuote(refused, items).problems)).toBe(true);
+    expect(sameProblems(problems, new Map())).toBe(false);
   });
 });
 

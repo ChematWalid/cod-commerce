@@ -14,6 +14,7 @@ import {
   itemViewsOf,
   namedVariantIdsOf,
   pillsOf,
+  productIdsWithoutContentsOf,
   totalsOf,
 } from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
@@ -159,8 +160,10 @@ export class OrderDetailService {
     storeId: string,
     items: readonly StoredEditItem[],
   ): Promise<OrderDetail['items']> {
-    const names = await this.ports.variants.namesOf(caller.scope, storeId, namedVariantIdsOf(items));
-    return itemViewsOf(items, names);
+    const { variants } = this.ports;
+    const names = await variants.namesOf(caller.scope, storeId, namedVariantIdsOf(items));
+    const packProductIds = await variants.packsAmong(caller.scope, storeId, productIdsWithoutContentsOf(items));
+    return itemViewsOf(items, { names, packProductIds });
   }
 
   private async customStatusOf(caller: ActionCaller, id: string | null): Promise<OrderDetail['customStatus']> {

@@ -22,6 +22,7 @@ interface PositionProps {
 
 interface ChoiceProps extends PositionProps {
   readonly choice: StaffChoice;
+  readonly progressId: string;
 }
 
 function SoldOutNote({ choice }: Pick<ChoiceProps, 'choice'>): ReactNode {
@@ -30,17 +31,19 @@ function SoldOutNote({ choice }: Pick<ChoiceProps, 'choice'>): ReactNode {
   return <span className="text-xs font-normal opacity-80">{i18n._('order-ops.pack-sold-out')}</span>;
 }
 
-function ChoiceButton({ state, choice, onUnits }: ChoiceProps): ReactNode {
+function ChoiceButton({ state, choice, progressId, onUnits }: ChoiceProps): ReactNode {
   const units = unitsPicked(state, choice.variantId);
   const isPicked = units > 0;
   const isTakeable = canTake(state, choice);
+  const isOff = !isTakeable && !isPicked;
   return (
     <Button
       type="button"
       variant={isPicked ? 'default' : 'outline'}
-      className="h-auto min-h-11 max-w-full whitespace-normal"
+      className="h-auto min-h-11 max-w-full min-w-0 shrink whitespace-normal aria-disabled:opacity-50"
       aria-pressed={isPicked}
-      aria-disabled={!isTakeable && !isPicked ? true : undefined}
+      aria-disabled={isOff ? true : undefined}
+      aria-describedby={isOff ? progressId : undefined}
       onClick={() => {
         if (isTakeable) onUnits(withChoice(state, choice.variantId));
       }}
@@ -104,23 +107,39 @@ function SplitChoice(props: ChoiceProps): ReactNode {
   );
 }
 
-function PositionGroup(props: PositionProps & { readonly children: ReactNode }): ReactNode {
-  const { state, children } = props;
+function Progress({ state, id }: Pick<PositionProps, 'state'> & { readonly id: string }): ReactNode {
   const { i18n } = useLingui();
-  const progressId = useId();
   const total = state.position.quantity;
   return (
-    <fieldset className="grid min-w-0 gap-2 rounded-lg border p-3" aria-describedby={progressId}>
+    <p id={id} role="status" className="text-muted-foreground text-xs">
+      {i18n._(state.open === 0 ? 'order-ops.pack-all-chosen' : 'order-ops.pack-chosen', {
+        chosen: isolateLtr(total - state.open),
+        total: isolateLtr(total),
+      })}
+    </p>
+  );
+}
+
+function AskedPosition(props: PositionProps): ReactNode {
+  const { state } = props;
+  const { i18n } = useLingui();
+  const progressId = useId();
+  const isSplit = state.position.quantity > 1;
+  const Choice = isSplit ? SplitChoice : ChoiceButton;
+  return (
+    <fieldset className="grid min-w-0 gap-2 rounded-lg border p-3" aria-describedby={isSplit ? progressId : undefined}>
       <legend className="px-1 text-sm font-medium [overflow-wrap:anywhere]">
         {i18n._('order-ops.pack-units', {
-          units: isolateLtr(total),
+          units: isolateLtr(state.position.quantity),
           product: isolateName(state.position.productName),
         })}
       </legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
-      <p id={progressId} role="status" className="text-muted-foreground text-xs">
-        {i18n._('order-ops.pack-chosen', { chosen: isolateLtr(total - state.open), total: isolateLtr(total) })}
-      </p>
+      <div className="flex flex-wrap gap-2">
+        {state.position.choices.map((choice) => (
+          <Choice key={choice.variantId} {...props} choice={choice} progressId={progressId} />
+        ))}
+      </div>
+      {isSplit && <Progress state={state} id={progressId} />}
     </fieldset>
   );
 }
@@ -143,15 +162,5 @@ function PackedAsItIs({ state }: Pick<PositionProps, 'state'>): ReactNode {
   );
 }
 
-export function PackPositionFields(props: PositionProps): ReactNode {
-  const { state } = props;
-  if (!isAsked(state.position)) return <PackedAsItIs state={state} />;
-  const Choice = state.position.quantity === 1 ? ChoiceButton : SplitChoice;
-  return (
-    <PositionGroup {...props}>
-      {state.position.choices.map((choice) => (
-        <Choice key={choice.variantId} {...props} choice={choice} />
-      ))}
-    </PositionGroup>
-  );
-}
+export const PackPositionFields = (props: PositionProps): ReactNode =>
+  isAsked(props.state.position) ? <AskedPosition {...props} /> : <PackedAsItIs state={props.state} />;

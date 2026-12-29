@@ -2810,3 +2810,19 @@ msgstr "From the pack {pack}, in each: {contents}"
 #. js-lingui-explicit-id
 msgid "order-ops.form-line-pack-name"
 msgstr "{name}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share-of-all"
+msgstr "Share of the price of all {packs} packs: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-all-chosen"
+msgstr "{total} of {total} chosen. Use − and + to change."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-packs"
+msgstr "{name}, from the pack {pack}, in each: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-packs-name"
+msgstr "{name}, per pack: {contents}"

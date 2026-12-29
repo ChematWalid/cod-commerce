@@ -16,18 +16,27 @@ interface LinePickerProps {
 
 type I18n = I18nContext['i18n'];
 
-interface PackText extends Record<string, string> {
-  readonly pack: string;
-  readonly contents: string;
+interface PackText {
+  readonly isOneOfSeveral: boolean;
+  readonly texts: Readonly<Record<'pack' | 'contents', string>>;
 }
 
 function packTextOf(i18n: I18n, { pack }: PickLine): PackText | null {
   if (pack === null) return null;
   return {
-    pack: isolateName(pack.label ?? i18n._('order-ops.detail-item-removed')),
-    contents: packedTextOf(i18n, pack.contents),
+    isOneOfSeveral: pack.packs > 1,
+    texts: {
+      pack: isolateName(pack.label ?? i18n._('order-ops.detail-item-removed')),
+      contents: packedTextOf(i18n, pack.contents),
+    },
   };
 }
+
+const nameInPackOf = (i18n: I18n, label: string, { isOneOfSeveral, texts }: PackText): string =>
+  i18n._(isOneOfSeveral ? 'order-ops.pick-name-in-packs' : 'order-ops.pick-name-in-pack', {
+    ...texts,
+    name: isolateName(label),
+  });
 
 interface PickFactsProps {
   readonly line: PickLine;
@@ -44,7 +53,7 @@ function PickFacts({ line, label, pack }: PickFactsProps): ReactNode {
       </p>
       {pack !== null && (
         <p className="text-muted-foreground text-xs break-words">
-          {i18n._((line.pack?.packs ?? 1) > 1 ? 'order-ops.pick-from-packs' : 'order-ops.pick-from-pack', pack)}
+          {i18n._(pack.isOneOfSeveral ? 'order-ops.pick-from-packs' : 'order-ops.pick-from-pack', pack.texts)}
         </p>
       )}
       <p className="text-muted-foreground text-xs">
@@ -78,7 +87,7 @@ function PickRow({
     <li className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3 last:border-b-0">
       <PickFacts line={line} label={label} pack={pack} />
       <QuantityInput
-        name={pack === null ? label : i18n._('order-ops.pick-name-in-pack', { ...pack, name: isolateName(label) })}
+        name={pack === null ? label : nameInPackOf(i18n, label, pack)}
         value={quantity}
         min={0}
         max={line.max}

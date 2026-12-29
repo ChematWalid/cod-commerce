@@ -67,10 +67,19 @@ export const namedVariantIdsOf = (items: readonly StoredEditItem[]): string[] =>
   ...new Set(items.flatMap(({ variantId, packed }) => [variantId, ...packed.map((units) => units.variantId)])),
 ];
 
+export const productIdsWithoutContentsOf = (items: readonly StoredEditItem[]): string[] => [
+  ...new Set(items.flatMap(({ productId, contents }) => (contents === null && productId !== null ? [productId] : []))),
+];
+
+export interface CatalogueFacts {
+  readonly names: ReadonlyMap<string, VariantName>;
+  readonly packProductIds: ReadonlySet<string>;
+}
+
 /** The lines of an order and what is packed in them, each named from its variant when the catalogue still has it. */
 export function itemViewsOf(
   items: readonly StoredEditItem[],
-  names: ReadonlyMap<string, VariantName>,
+  { names, packProductIds }: CatalogueFacts,
 ): OrderDetailItem[] {
   const nameOf = (variantId: string) => ({
     name: names.get(variantId)?.name ?? null,
@@ -87,6 +96,7 @@ export function itemViewsOf(
     kind: item.kind ?? 'cart',
     contents: item.contents === null ? null : [...item.contents],
     components: item.packed.map((packed) => ({ ...packed, ...nameOf(packed.variantId) })),
+    isPack: item.contents !== null || (item.productId !== null && packProductIds.has(item.productId)),
   }));
 }
 

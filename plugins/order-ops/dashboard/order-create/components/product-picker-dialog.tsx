@@ -1,5 +1,4 @@
 import { LtrRun, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import type { ProductType } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -20,14 +19,7 @@ import { useDebounced } from '../hooks/use-debounced';
 import { type LineDraft, lineOfVariant } from '../model/form';
 import { useProductSearch } from '../queries';
 
-const PACK_TYPE: ProductType = 'pack';
-
-interface PickedVariant {
-  readonly line: LineDraft;
-  readonly isPack: boolean;
-}
-
-type Picked = ReadonlyMap<string, PickedVariant>;
+type Picked = ReadonlyMap<string, LineDraft>;
 
 export interface PickedGoods {
   readonly lines: readonly LineDraft[];
@@ -35,9 +27,8 @@ export interface PickedGoods {
 }
 
 function goodsOf(picked: Picked): PickedGoods {
-  const linesOf = (wantsPacks: boolean) =>
-    [...picked.values()].filter(({ isPack }) => isPack === wantsPacks).map(({ line }) => line);
-  return { lines: linesOf(false), packs: linesOf(true) };
+  const lines = [...picked.values()];
+  return { lines: lines.filter(({ isPack }) => !isPack), packs: lines.filter(({ isPack }) => isPack) };
 }
 
 interface VariantRowProps {
@@ -195,7 +186,7 @@ function usePicked() {
   const [picked, setPicked] = useState<Picked>(new Map());
   const toggle: ResultsProps['onToggle'] = (product, variant, on) => {
     const next = new Map(picked);
-    if (on) next.set(variant.id, { line: lineOfVariant(product, variant), isPack: product.type === PACK_TYPE });
+    if (on) next.set(variant.id, lineOfVariant(product, variant));
     else next.delete(variant.id);
     setPicked(next);
   };

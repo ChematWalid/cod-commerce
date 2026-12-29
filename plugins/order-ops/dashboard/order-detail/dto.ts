@@ -26,6 +26,7 @@ export interface OrderDetailItemDto {
   readonly kind: string;
   readonly contents: readonly PackedUnits[] | null;
   readonly components: readonly OrderDetailPackedItemDto[];
+  readonly isPack: boolean;
 }
 
 /** An offer's discount (`offerId`, `code`) or a manual one (`id`, `note`, `actorId`, `createdAt`). */

@@ -99,6 +99,8 @@ export interface OrderDetailItem {
   /** What is in one pack; null for no pack, or a pack sold before it was recorded. */
   contents: PackedUnits[] | null;
   components: OrderDetailPackedItem[];
+  /** Also true of a pack sold before its contents were kept, while the catalogue still has it. */
+  isPack: boolean;
 }
 
 /** A discount line: an offer's order discount, or a manual row an agent added (D4303). */

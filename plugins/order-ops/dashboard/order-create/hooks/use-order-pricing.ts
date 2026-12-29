@@ -4,20 +4,25 @@ import { PRICING_DEBOUNCE_MS } from '../constants';
 import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
 import { fieldErrorsOf, type OrderForm } from '../model/form';
 import {
+  keepingProblems,
+  type LineProblems,
   pricingOfExchangeQuote,
   pricingOfPreview,
   pricingOfQuote,
   type PricingView,
   pricingViewOf,
+  sameProblems,
 } from '../model/pricing';
 import type { PickedUnits } from '../../order-detail/model/line-picks';
 import { editBodyOf, type EditRights, exchangeQuoteBodyOf, placementOf } from '../model/requests';
 import { useEditPreview, useExchangeQuote, useOrderQuote } from '../queries';
+import { useState } from 'react';
 import { useDebounced } from './use-debounced';
 
 interface PricingBase {
   readonly scope: StoreScope | null;
   readonly form: OrderForm;
+  readonly prefillProblems?: LineProblems;
 }
 
 /**
@@ -78,6 +83,15 @@ function useServerPrice(target: PricingTarget, settled: object, enabled: boolean
   return { query, answer: answerOf(quote.data, preview.data, exchange.data, target.form.lines) };
 }
 
+const NO_PROBLEMS: LineProblems = new Map();
+
+function useKeptProblems(pricing: PricingView, initial: LineProblems = NO_PROBLEMS): PricingView {
+  const [known, setKnown] = useState(initial);
+  const shown = keepingProblems(pricing, known);
+  if (!sameProblems(shown.problems, known)) setKnown(shown.problems);
+  return shown;
+}
+
 /**
  * The server's total for what the form holds now, once the agent pauses and the form is complete. `pending` covers
  * both the wait and the request, so a total shown for older content is never `ready`.
@@ -87,7 +101,7 @@ export function useOrderPricing(target: PricingTarget): OrderPricing {
   const settled = useDebounced(input, PRICING_DEBOUNCE_MS);
   const enabled = isComplete(target) && target.scope !== null;
   const { query, answer } = useServerPrice(target, settled, enabled);
-  const pricing = pricingViewOf({
+  const current = pricingViewOf({
     enabled,
     caughtUp: JSON.stringify(settled) === JSON.stringify(input),
     fetching: query.isFetching,
@@ -97,6 +111,7 @@ export function useOrderPricing(target: PricingTarget): OrderPricing {
     lines: target.form.lines,
     answer,
   });
+  const pricing = useKeptProblems(current, target.prefillProblems);
   return {
     pricing,
     refresh: () => {

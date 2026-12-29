@@ -14,7 +14,7 @@ import { useOrderForm } from '../hooks/use-order-form';
 import { useOrderPricing } from '../hooks/use-order-pricing';
 import { useOrderSubmit } from '../hooks/use-order-submit';
 import { fieldErrorsOf, formOfPrefill } from '../model/form';
-import { submitBlockOf, withPrefillFlags } from '../model/pricing';
+import { prefillProblemsOf, submitBlockOf } from '../model/pricing';
 import { useDuplicatePrefill } from '../queries';
 
 const NOT_FOUND_CODE = 'order-ops.order-not-found';
@@ -29,7 +29,13 @@ interface DuplicateFormProps {
 /** The copy's form: the source order's buyer and cart, priced today, placed only at the calculated total. */
 function DuplicateForm({ scope, source, prefill }: DuplicateFormProps): ReactNode {
   const binding = useOrderForm(formOfPrefill(prefill, source));
-  const { pricing, refresh } = useOrderPricing({ kind: 'quote', scope, storeId: source.storeId, form: binding.form });
+  const { pricing, refresh } = useOrderPricing({
+    kind: 'quote',
+    scope,
+    storeId: source.storeId,
+    form: binding.form,
+    prefillProblems: prefillProblemsOf(prefill),
+  });
   const submit = useOrderSubmit({
     scope,
     target: { kind: 'duplicate', sourceId: source.id },
@@ -37,18 +43,13 @@ function DuplicateForm({ scope, source, prefill }: DuplicateFormProps): ReactNod
     pricing,
     refreshPricing: refresh,
   });
-  const shown = withPrefillFlags(pricing, prefill);
-  const blockId = submitBlockOf({
-    hasStore: scope !== null,
-    errors: fieldErrorsOf(binding.form),
-    pricing,
-    changed: true,
-  });
+  const errors = fieldErrorsOf(binding.form);
+  const blockId = submitBlockOf({ hasStore: scope !== null, errors, pricing, changed: true });
   return (
     <OrderFormView
       binding={binding}
       scope={scope}
-      pricing={shown}
+      pricing={pricing}
       submit={submit}
       blockId={blockId}
       locks={NO_LOCKS}

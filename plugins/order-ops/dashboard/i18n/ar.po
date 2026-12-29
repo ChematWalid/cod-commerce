@@ -2810,3 +2810,19 @@ msgstr "من الحزمة {pack}، لكل حزمة: {contents}"
 #. js-lingui-explicit-id
 msgid "order-ops.form-line-pack-name"
 msgstr "{name}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share-of-all"
+msgstr "حصته من سعر كل الحزم ({packs}): {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-all-chosen"
+msgstr "تم اختيار {total} من {total}. استعمل − و + للتغيير."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-packs"
+msgstr "{name}، من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-packs-name"
+msgstr "{name}، لكل حزمة: {contents}"

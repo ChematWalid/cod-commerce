@@ -221,6 +221,14 @@ describe('editing an order whose packs were sold before their contents were kept
     return { made, id, line: { variantId: made.pack, quantity: 1 } };
   };
 
+  it('still reads as a pack on the order page, so staff can say what is in it', async () => {
+    const { made, id } = await anOrderFromBefore('Read before');
+
+    const detail = fieldsOf(await kit.http().rest('GET', `/orders/${id}/detail`));
+
+    expect(detail['items']).toMatchObject([{ variantId: made.pack, isPack: true, contents: null, components: [] }]);
+  });
+
   it('takes a new name, note and street address, and asks what is in the pack for anything that prices it', async () => {
     const { id, line } = await anOrderFromBefore('From before');
 

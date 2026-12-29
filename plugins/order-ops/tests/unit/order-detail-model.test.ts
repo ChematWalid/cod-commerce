@@ -10,6 +10,7 @@ import {
   itemViewsOf,
   namedVariantIdsOf,
   pillsOf,
+  productIdsWithoutContentsOf,
   totalsOf,
 } from '../../domain/detail/read-model';
 
@@ -81,7 +82,7 @@ describe('itemViewsOf', () => {
         item({ variantId: '11', kind: 'gift', unitPrice: 0, totalPrice: 0 }),
         item({ variantId: '12', kind: null }),
       ],
-      names,
+      { names, packProductIds: new Set() },
     );
 
     // Assert
@@ -91,6 +92,22 @@ describe('itemViewsOf', () => {
       [null, null, 'cart'],
     ]);
     expect(views[0]).toMatchObject({ unitPrice: 1000, lineTotal: 2000, originalUnitPrice: 1200 });
+  });
+});
+
+describe('which lines are packs', () => {
+  it('asks the catalogue only about lines with nothing on record, and takes its word for them', () => {
+    const items = [
+      item({ variantId: '7', productId: '70' }),
+      item({ variantId: '90', productId: '900' }),
+      item({ variantId: '91', productId: '910', contents: [{ variantId: '31', quantity: 1 }] }),
+      item({ variantId: '92', productId: null }),
+    ];
+
+    const views = itemViewsOf(items, { names: new Map(), packProductIds: new Set(['900']) });
+
+    expect(productIdsWithoutContentsOf(items)).toEqual(['70', '900']);
+    expect(views.map(({ isPack }) => isPack)).toEqual([false, true, true, false]);
   });
 });
 
@@ -104,7 +121,10 @@ describe('the products of a pack', () => {
     const pack = item({ variantId: '90', packed });
 
     // Act
-    const [view] = itemViewsOf([pack], new Map([['31', { name: 'Red shirt', sku: 'SH-R' }]]));
+    const [view] = itemViewsOf([pack], {
+      names: new Map([['31', { name: 'Red shirt', sku: 'SH-R' }]]),
+      packProductIds: new Set(),
+    });
 
     // Assert
     expect(namedVariantIdsOf([pack, item({ variantId: '31' })])).toEqual(['90', '31', '41']);

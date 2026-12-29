@@ -25,6 +25,7 @@ export const ORDER: OrderDetailDto = {
       kind: 'cart',
       contents: null,
       components: [],
+      isPack: false,
     },
     {
       variantId: '11',
@@ -38,6 +39,7 @@ export const ORDER: OrderDetailDto = {
       kind: 'gift',
       contents: null,
       components: [],
+      isPack: false,
     },
     {
       variantId: '12',
@@ -51,6 +53,7 @@ export const ORDER: OrderDetailDto = {
       kind: 'addon',
       contents: null,
       components: [],
+      isPack: false,
     },
   ],
   totals: { subtotal: 7500, shipping: 400, shippingPriceSource: 'quote', discountTotal: 0, total: 7900, itemCount: 4 },

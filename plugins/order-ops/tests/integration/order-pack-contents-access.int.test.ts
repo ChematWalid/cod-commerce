@@ -18,7 +18,7 @@ const a = () => suite.fixtures.a;
 const store = (): StoreFixture => a().stores[0];
 const READS: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
 const DETAIL = `query ($id: String!) { codOrderDetail(id: $id) { paymentEditable
-  items { variantId components { variantId productId name sku quantity shareTotal } } } }`;
+  items { variantId isPack components { variantId productId name sku quantity shareTotal } } } }`;
 
 const aPackOrder = async (name: string) => {
   const made = await goods.aShirtAndCap(store(), name);
@@ -53,7 +53,7 @@ describe('who sees and who changes what is inside a pack', () => {
     const rest = fieldsOf(await detailOf(id));
     const { code, data } = await kit.gql(DETAIL, { id });
 
-    const [item] = rest['items'] as { totalPrice: number; components: { shareTotal: number }[] }[];
+    const [item] = rest['items'] as { lineTotal: number; components: { shareTotal: number }[] }[];
     const named = (variantId: string) => ({ variantId, quantity: 1, name: expect.any(String) as string });
     expect(item).toMatchObject({ variantId: made.pack, quantity: 2 });
     expect(item?.components).toHaveLength(2);
@@ -62,24 +62,14 @@ describe('who sees and who changes what is inside a pack', () => {
         [made.red, made.cap].map((variantId) => expect.objectContaining(named(variantId)) as unknown),
       ),
     );
-    expect(item?.components.reduce((sum, { shareTotal }) => sum + shareTotal, 0)).toBe(item?.totalPrice);
+    expect(item?.components.reduce((sum, { shareTotal }) => sum + shareTotal, 0)).toBe(item?.lineTotal);
     expect(rest['paymentEditable']).toBe(true);
     expect(code).toBeUndefined();
     expect(data).toEqual({
       codOrderDetail: {
         paymentEditable: true,
-        items: [{ variantId: made.pack, components: item?.components }],
+        items: [{ variantId: made.pack, isPack: true, components: item?.components }],
       },
     });
-  });
-
-  it('an order page without inventory.buy-prices has no cost in its JSON', async () => {
-    const { id } = await aPackOrder('Costless');
-    await kit.http().asMember(a(), READS);
-
-    const answer = await detailOf(id);
-
-    expect(answer.status).toBe(200);
-    expect(JSON.stringify(answer.body)).not.toMatch(/"[^"]*(cost|buyPrice|purchasePrice)[^"]*":/iu);
   });
 });

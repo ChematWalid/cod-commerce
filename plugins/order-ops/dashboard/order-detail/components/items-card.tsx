@@ -1,5 +1,5 @@
 import { LtrRun, PackContents, PhoneDetails, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { cartLineKeyOf, formatDzdAmount, isolateName, type OrderStockLine } from '@cod/shared';
+import { cartLineKeyOf, formatDzdAmount, isolateLtr, isolateName, type OrderStockLine } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -36,10 +36,11 @@ type StockOf = (variantId: string) => OrderStockLine | undefined;
 
 interface PackedFactsProps {
   readonly packed: OrderDetailPackedItemDto;
+  readonly packs: number;
   readonly stockOf: StockOf;
 }
 
-function PackedFacts({ packed, stockOf }: PackedFactsProps): ReactNode {
+function PackedFacts({ packed, packs, stockOf }: PackedFactsProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <div className="text-muted-foreground">
@@ -48,7 +49,12 @@ function PackedFacts({ packed, stockOf }: PackedFactsProps): ReactNode {
           <LtrRun>{packed.sku}</LtrRun>
         </p>
       )}
-      <p>{i18n._('order-ops.pack-share', { amount: isolateName(formatDzdAmount(packed.shareTotal, i18n.locale)) })}</p>
+      <p>
+        {i18n._(packs > 1 ? 'order-ops.pack-share-of-all' : 'order-ops.pack-share', {
+          packs: isolateLtr(packs),
+          amount: isolateName(formatDzdAmount(packed.shareTotal, i18n.locale)),
+        })}
+      </p>
       <LineStock line={stockOf(packed.variantId)} />
     </div>
   );
@@ -92,7 +98,7 @@ function ItemRow({ item, stockOf }: ItemRowProps): ReactNode {
         <PackContents
           contents={item.components.map((packed) => ({ ...packed, label: packed.name }))}
           packs={item.quantity}
-          factsOf={(packed) => <PackedFacts packed={packed} stockOf={stockOf} />}
+          factsOf={(packed) => <PackedFacts packed={packed} packs={item.quantity} stockOf={stockOf} />}
         />
         <PhoneDetails>
           <UnitPrice item={item} />

@@ -179,10 +179,13 @@ export function pricingViewOf(input: StateInput): PricingView {
   return input.answer ?? PENDING_PRICING;
 }
 
-export function withPrefillFlags(
-  pricing: PricingView,
-  { items, calculated }: Pick<PrefillDto, 'items' | 'calculated'>,
-): PricingView {
-  const isAnswered = pricing.status === 'ready' || pricing.status === 'error';
-  return isAnswered ? pricing : { ...pricing, ...refusedLinesOf(calculated.lineProblems, items) };
-}
+const isAnswered = ({ status }: PricingView): boolean => status === 'ready' || status === 'error';
+
+export const keepingProblems = (pricing: PricingView, known: LineProblems): PricingView =>
+  isAnswered(pricing) ? pricing : { ...pricing, problems: known };
+
+export const sameProblems = (some: LineProblems, others: LineProblems): boolean =>
+  JSON.stringify([...some]) === JSON.stringify([...others]);
+
+export const prefillProblemsOf = ({ items, calculated }: Pick<PrefillDto, 'items' | 'calculated'>): LineProblems =>
+  refusedLinesOf(calculated.lineProblems, items).problems;
