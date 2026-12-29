@@ -601,14 +601,15 @@ groups:
         annotations:
           summary: More than 20 % of dispatches to a carrier system have failed for 15 minutes
           description: The carrier is down, slow, rate limiting or refusing. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
-      - alert: DispatchStuck
-        expr: max(dispatch_oldest_dispatching_seconds) > 600
-        for: 1m
+      # The gauge counts a parcel 15 minutes past its own limit, so a large batch that waits its turn never rings (D6147).
+      - alert: ParcelDispatchOverdue
+        expr: max by (accepted) (parcels_dispatch_overdue) > 0
+        for: 2m
         labels:
           severity: notify
         annotations:
-          summary: A parcel has been dispatching for more than 10 minutes
-          description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+          summary: A parcel has been dispatching for longer than it may
+          description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
       - alert: CarrierAdapterProblems
         expr: |
           sum by (carrier_system, problem) (increase(carrier_adapter_problems_total[1h])) >= 5

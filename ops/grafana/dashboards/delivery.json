@@ -216,7 +216,7 @@
           "range": true
         }
       ],
-      "description": "Above 10 minutes DispatchStuck notifies."
+      "description": "A large batch waits its turn at the carrier: 100 orders can take about 13 minutes. ParcelDispatchOverdue notifies for those past their limit."
     },
     {
       "id": 4,
@@ -1877,6 +1877,60 @@
         }
       ],
       "description": "What staff said buyers kept of a parcel. Many corrections mean the first answer is typed too early; refused requests are logged with their code."
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Parcels dispatching for longer than they may",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 128
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (accepted) (parcels_dispatch_overdue)",
+          "legendFormat": "accepted: {{accepted}}",
+          "range": true
+        }
+      ],
+      "description": "Accepted: the delivery company has it and it is not shipped after 15 minutes. Not accepted: 15 minutes past its limit and not ended. Above 0 ParcelDispatchOverdue notifies: see the runbook."
     }
   ]
 }
