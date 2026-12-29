@@ -64,7 +64,7 @@ step "$f" "Reprice the cart at three pieces without writing: 200, a preview" POS
 
 # --- order-edit.md -----------------------------------------------------------------------------------------------
 f="$out/api/order-edit.md"
-begin "$f" "Edit an order: edit-preview and edit" "\`POST /orders/:id/edit-preview\` and \`/edit\` take the whole cart, the buyer and the total the agent saw; the server re-prices (ADR 0004) and never trusts a sent price. \`edit-preview\` writes nothing; \`edit\` answers 409 \`order-total-changed\` with the fresh \`preview\` when \`expectedTotal\` is not today's total, and applies the edit when it is. \`orders.edit\`."
+begin "$f" "Edit an order: edit-preview and edit" "\`POST /orders/:id/edit-preview\` and \`/edit\` take the whole cart, the buyer and the total the agent saw; the server re-prices (ADR 0004) and never trusts a sent price. \`edit-preview\` writes nothing; \`edit\` answers 409 \`order-total-changed\` with the fresh \`preview\` when \`expectedTotal\` is not today's total, and applies the edit when it is. \`orders.items.edit\` for the products, \`orders.edit\` for the rest."
 body_two=$(edit_body "$detail_file" 2 "$total_before" 'Rue de test 2')
 step "$f" "Preview two pieces and a new address: 200, nothing written" POST "/orders/$o_main/edit-preview" "$body_two" 200 'b.lines[0].quantity===2&&b.fields.includes("items")&&b.delta>0'
 step "$f" "Edit with the total of the old cart: 409 order-total-changed, nothing written, the fresh preview in the body" POST "/orders/$o_main/edit" "$body_two" 409 'b.code==="order-ops.order-total-changed"&&b.preview.after.total>0'

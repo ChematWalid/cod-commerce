@@ -98,7 +98,7 @@ describe('submit order after a 409 quote mismatch', () => {
     expect(second).toMatchObject({ ok: true, order: { status: 'placed', total: 5100 } });
   });
 
-  it.each(['sold-out', 'too-few-left', 'not-available'] as const)(
+  it.each(['sold-out', 'too-few-left', 'not-available', 'pack-changed'] as const)(
     'says the line cannot be ordered, never that the total changed: %s',
     async (reason) => {
       const refused = publicQuoteFixture({

@@ -1,4 +1,10 @@
-import { ACTIVITY_ACTIONS, type CreateOrderRequest, type OrderQuoteRequest, toSnowflake } from '@cod/shared';
+import {
+  ACTIVITY_ACTIONS,
+  cartLineOf,
+  type CreateOrderRequest,
+  type OrderQuoteRequest,
+  toSnowflake,
+} from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderPlacementRefusedError } from '../../domain/errors';
 import type { CreatorAssignmentPort } from '../../domain/ports/creator-assignment.port';
@@ -16,7 +22,7 @@ export interface ManualOrderPorts extends IdempotencyPorts {
 
 const merchantOrderOf = (request: OrderQuoteRequest): MerchantOrder => ({
   client: request.orderClient,
-  lines: request.orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  lines: request.orderItems.map(cartLineOf),
 });
 
 /**

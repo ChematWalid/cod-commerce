@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { AbandonedCheckoutService } from '../../application/abandoned-checkout.service';
 import { ABANDONED_PURGE_TASK_ID } from '../../domain/constants';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
-import { ABANDONED_CHECKOUTS, type AbandonedPageView } from './abandoned-checkout-kit';
+import { ABANDONED_CHECKOUTS, type AbandonedPageView, plantRow } from './abandoned-checkout-kit';
 import { CodOrdersKit } from './cod-orders-kit';
 import {
   accepted,
@@ -27,11 +27,9 @@ const suite = intakeSuite(984, 'test-abandoned-checkout', {
   partitionedSchemas: [ACTIVITY_LOG_SCHEMA],
 });
 const PHONE = '0555123456';
-const PHONE_E164 = '+213555123456';
 const FORBIDDEN = 'FORBIDDEN';
 /** No store has this id: snowflakes are far larger. */
 const UNKNOWN_STORE_ID = '1';
-const DAY_MS = 86_400_000;
 /** Draining the store bucket takes one send per token. */
 const CAP_TIMEOUT_MS = 120_000;
 const CAP_BATCH = 50;
@@ -73,20 +71,6 @@ const rowsOf = (deviceId: string): Promise<AbandonedRow[]> =>
      FROM abandoned_checkout WHERE "deviceId" = $1`,
     [deviceId],
   );
-
-/** Plants a row of `store` last written `daysAgo` days ago; answers its device id. */
-async function plantRow(store: StoreFixture, businessId: string, daysAgo: number): Promise<string> {
-  const deviceId = randomUUID();
-  const at = new Date(Date.now() - daysAgo * DAY_MS);
-  await sql(
-    suite.app,
-    `INSERT INTO abandoned_checkout ("id", "businessId", "storeId", "deviceId", "phoneE164", "customerName",
-       "wilayaCode", "communeOns", "stopdesk", "items", "status", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, 'Old Buyer', '16', 1601, false, '[]', 'abandoned', $6, $6)`,
-    [String(Date.now()) + String(Math.floor(Math.random() * 1000)), businessId, store.id, deviceId, PHONE_E164, at],
-  );
-  return deviceId;
-}
 
 beforeAll(async () => {
   held.variant = await aVariant(suite.app, storeA(), 'Kaftan', 3_500);
@@ -206,6 +190,24 @@ describe('abandonedCheckouts lists the abandoned rows for merchants (D3419, D342
     expect(await rowsOf(aDevice)).toEqual([expect.objectContaining({ businessId: suite.fixtures.a.businessId })]);
   });
 
+  it('tells what is in each pack of a row, and null for any other line', async () => {
+    const kit = new CodOrdersKit(suite.app, suite.environment.adminClient);
+    const pack = { variantId: '90', quantity: 1, contents: [{ variantId: '31', quantity: 2 }] };
+    const items = [pack, { variantId: held.variant, quantity: 3 }];
+    await plantRow(suite.app, storeA(), {
+      businessId: suite.fixtures.a.businessId,
+      daysAgo: 0,
+      name: 'Buyer of a pack',
+      items,
+    });
+    await kit.signIn(suite.fixtures.a.owner, storeA());
+
+    const page = await kit.client.query<AbandonedPageView>(ABANDONED_CHECKOUTS, {});
+
+    const row = page.abandonedCheckouts.items.find(({ customerName }) => customerName === 'Buyer of a pack');
+    expect(row?.items).toEqual([pack, { variantId: held.variant, quantity: 3, contents: null }]);
+  });
+
   it("A's admin asking abandonedCheckouts(B's storeId) is refused", async () => {
     // Arrange
     const kit = new CodOrdersKit(suite.app, suite.environment.adminClient);
@@ -270,9 +272,9 @@ describe('the abandoned-checkout purge (D3422)', () => {
   it('the purge removes rows older than 90 days', async () => {
     // Arrange
     const { a, b } = suite.fixtures;
-    const oldA = await plantRow(storeA(), a.businessId, 91);
-    const oldB = await plantRow(storeB(), b.businessId, 91);
-    const recent = await plantRow(storeA(), a.businessId, 89);
+    const oldA = await plantRow(suite.app, storeA(), { businessId: a.businessId, daysAgo: 91 });
+    const oldB = await plantRow(suite.app, storeB(), { businessId: b.businessId, daysAgo: 91 });
+    const recent = await plantRow(suite.app, storeA(), { businessId: a.businessId, daysAgo: 89 });
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
 
     // Act

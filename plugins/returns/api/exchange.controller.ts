@@ -42,7 +42,6 @@ export class ExchangeController {
     return this.exchanges.prefill(ctx, idOf(id));
   }
 
-  /** `{orderClient, orderItems, returned: [{itemId, quantity}]}` priced: totals, credit, collect and owed; writes nothing. */
   @Post(R.exchangeQuote)
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.createOrder)

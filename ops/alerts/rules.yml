@@ -340,6 +340,21 @@ groups:
         annotations:
           summary: The order read model drifted from Vendure's order states
           description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+      - alert: OrderCheckStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="order-read-model-consistency"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly order check has not succeeded for 26 hours
+          description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+      - alert: PackUnitsMismatch
+        expr: max(last_over_time(order_pack_units_mismatch_orders[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Open orders hold other stock than the products of their packs
+          description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
       # More than 30 % of order edits refused or failed over 5 minutes, with at least 10 of them: an expected total that
       # moved (stale_409) is the agent's normal retry and is left out. The second clause counts edits, not edit kinds:
       # the duration histogram counts each edit once, the kinds counter once per kind.
@@ -752,6 +767,21 @@ groups:
         annotations:
           summary: Checking an unconfirmed parcel failed
           description: A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelInDoubtLong
+        expr: max(parcel_in_doubt_oldest_seconds) > 86400
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Nobody has known for more than a day whether a carrier has a parcel
+          description: Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelNotAdopted
+        expr: sum by (carrier_system) (increase(parcel_takeovers_total{result="not_adopted"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier has a parcel that no order follows
+          description: Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".
       # Every minute and every 5 minutes (its run may take 30 min): no success for longer than a normal run can take.
       - alert: CarrierTasksStalled
         expr: |

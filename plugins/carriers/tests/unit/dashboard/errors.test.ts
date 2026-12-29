@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { CarriersApiError, errorMessageIdOf, errorValuesOf } from '../../../dashboard/model/errors';
 
 describe('what the screen says when a delivery agent cannot be deleted', () => {
+  it('names the parcels nobody answered for', () => {
+    const error = new CarriersApiError(409, C.HAS_PARCELS_IN_DOUBT, [], 1);
+
+    expect([errorMessageIdOf(error), errorValuesOf(error)]).toEqual([
+      'carriers.error-has-parcels-in-doubt',
+      { parcels: 1 },
+    ]);
+  });
+
   it('names the parcels still on the road', () => {
     const error = new CarriersApiError(409, C.HAS_PARCELS, [], 2);
 

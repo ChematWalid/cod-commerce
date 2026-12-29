@@ -2,8 +2,9 @@ import { INVENTORY_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StockWorld } from '../fakes/stock-world';
 
-const beingSent = { codOrderId: '9', orderNumber: '#0009', isBeingSent: true };
-const byHand = { codOrderId: '10', orderNumber: '#0010', isBeingSent: false };
+const beingSent = { codOrderId: '9', orderNumber: '#0009', isBeingSent: true, isInDoubt: false };
+const byHand = { codOrderId: '10', orderNumber: '#0010', isBeingSent: false, isInDoubt: false };
+const inDoubt = { codOrderId: '11', orderNumber: '#0011', isBeingSent: false, isInDoubt: true };
 
 describe('a variant of an order whose shipment nobody answered for yet', () => {
   let world: StockWorld;
@@ -20,6 +21,12 @@ describe('a variant of an order whose shipment nobody answered for yet', () => {
 
     await expect(adding).rejects.toMatchObject({ code: C.ORDER_BEING_SENT });
     expect([world.items.size, world.movements]).toEqual([0, []]);
+  });
+
+  it('is told apart when a carrier may have its parcel', async () => {
+    world.openShipments.set(variantId, inDoubt);
+
+    await expect(world.add({ variantId, quantity: 1 })).rejects.toMatchObject({ code: C.ORDER_IN_DOUBT });
   });
 
   it('cannot stop being counted, but still takes stock and changes', async () => {

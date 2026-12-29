@@ -35,6 +35,13 @@ export class UnknownOfferTargetsError extends DomainError {
   }
 }
 
+export class AddonPackUnsupportedError extends DomainError {
+  readonly code = PRICING_ERROR_CODES.ADDON_PACK_UNSUPPORTED;
+  constructor() {
+    super('A pack cannot be an add-on yet');
+  }
+}
+
 /** No calculator of the kind registry handles that kind (D2404). */
 export class UnknownOfferKindError extends DomainError {
   readonly code = PRICING_ERROR_CODES.UNKNOWN_KIND;

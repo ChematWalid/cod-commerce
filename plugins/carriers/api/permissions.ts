@@ -7,4 +7,5 @@ export const CARRIERS_PERMISSIONS = {
   edit: 'delivery.carriers.edit',
   delete: 'delivery.carriers.delete',
   dispatch: 'orders.dispatch',
+  settleDoubt: 'orders.parcels.settle-doubt',
 } as const satisfies Record<string, PermissionKey>;

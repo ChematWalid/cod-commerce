@@ -9,6 +9,7 @@ import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
 import { InventoryItemRepository } from './inventory-item.repository';
 import { MovementJournalRepository } from './movement-journal.repository';
+import { namesOfGoods } from './names-of-goods';
 import { VendureShelf } from './vendure-shelf';
 
 @Injectable()
@@ -20,7 +21,7 @@ export class OrderInSightAdapter implements OrderInSight {
 
   async namesOf(scope: TenantScope, { codOrderId, storeId }: StockedOrder) {
     const row = await this.orders.find(scope, [storeId], codOrderId, { names: true });
-    return new Map(row?.items.map(({ variantId, label }) => [variantId, label]));
+    return row === null ? new Map<string, string | null>() : namesOfGoods(row);
   }
 
   async parcelOf(scope: TenantScope, { codOrderId }: StockedOrder) {

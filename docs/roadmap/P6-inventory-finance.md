@@ -489,6 +489,7 @@ Added on 2026-12-28 by the owner's ruling on [issue 772](https://github.com/Chem
 
 **Read first**
 - `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P6.S7-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P2.S2.md`, `P6.S1.md`, `P5.S3.md`
 - Issue 772; ADR 0004 (the quote token commits to a total); decisions D2200 to D2287 and D3434
 

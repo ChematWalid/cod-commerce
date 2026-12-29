@@ -1,3 +1,5 @@
+import type { StorefrontPack } from '@cod/shared';
+
 /** A variant as the picker shows it: prices already formatted by the server, the image source built there too. */
 export interface VariantChoice {
   readonly id: string;
@@ -9,6 +11,7 @@ export interface VariantChoice {
   readonly imageSrc: string | null;
   readonly soldOut: boolean;
   readonly orderable: boolean;
+  readonly pack: StorefrontPack | null;
 }
 
 /** An option group with the label the server wrote for it ("Choose colour"). */

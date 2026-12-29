@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { QUOTE_PHONE_KEY_LABEL, type PricingChannel } from '@cod/shared';
+import { cartLineKeyOf, type PackedUnits, type PricingChannel, QUOTE_PHONE_KEY_LABEL } from '@cod/shared';
 import type { PricingDestination } from '../cart';
 import { normaliseCode } from '../engine/codes';
 import { canonicalJson } from './canonical';
@@ -8,6 +8,7 @@ import { canonicalJson } from './canonical';
 export interface CartHashLine {
   readonly variantId: string;
   readonly quantity: number;
+  readonly contents?: readonly PackedUnits[] | null;
 }
 
 /** One add-on as the token commits to it: the offer, the variant and how many the buyer asked for (D2506). */
@@ -51,6 +52,25 @@ function mergedLines(lines: readonly CartHashLine[]): [string, number][] {
   return [...quantities.entries()].sort(([left], [right]) => byDecimalId(left, right));
 }
 
+type HashedUnits = [variantId: string, quantity: number];
+type HashedPack = [...HashedUnits, contents: HashedUnits[]];
+
+function sortedPacks(lines: readonly CartHashLine[]): HashedPack[] {
+  const packs = new Map<string, HashedPack>();
+  for (const line of lines) {
+    if (!line.contents) continue;
+    const key = cartLineKeyOf(line);
+    const [, packed] = packs.get(key) ?? [line.variantId, 0];
+    packs.set(key, [line.variantId, packed + line.quantity, mergedLines(line.contents)]);
+  }
+  return [...packs.entries()].sort(([left], [right]) => (left < right ? -1 : 1)).map(([, pack]) => pack);
+}
+
+function packsKeyOf(lines: readonly CartHashLine[]): { packs?: HashedPack[] } {
+  const packs = sortedPacks(lines);
+  return packs.length === 0 ? {} : { packs };
+}
+
 /** Add-ons as `[offerId, variantId, quantity]` triples sorted by offer id, then variant id (D2506). */
 const sortedAddons = (addons: readonly CartHashAddon[]): [string, string, number][] =>
   addons
@@ -78,12 +98,14 @@ function canonicalDestination(destination: PricingDestination): object | null {
 /**
  * `h` of the quote token (D2421): SHA-256 hex of the canonical JSON of the structured cart, never of a joined string,
  * so a free-text commune cannot pass for another field. Line order, repeated lines, code spelling and add-on order do
- * not matter; add-ons enter only when there are some (D2506), so a cart without them keeps its P2.S4 hash.
+ * not matter; add-ons (D2506) and what is in the packs (D6702) enter only when there are some, so a cart without them
+ * keeps its P2.S4 hash.
  */
 export function cartHash(cart: CartHashInput): string {
   const canonical = canonicalJson({
     channel: cart.channel,
     lines: mergedLines(cart.lines),
+    ...packsKeyOf(cart.lines),
     destination: canonicalDestination(cart.destination),
     codes: normalisedCodes(cart.codes),
     phoneKey: cart.phoneKey,

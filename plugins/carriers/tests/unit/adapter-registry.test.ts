@@ -97,6 +97,7 @@ describe('CarrierAdapterRegistry (D5101)', () => {
     ['ownLabel', 'getLabels'],
     ['prices', 'syncPrices'],
     ['undispatch', 'cancel'],
+    ['notFoundIsProof', 'findParcel'],
   ])('refuses the capability %s without its method %s', (capability, method) => {
     // Arrange: no other capability, so only this one can be at fault
     const none = { polling: false, webhook: false };

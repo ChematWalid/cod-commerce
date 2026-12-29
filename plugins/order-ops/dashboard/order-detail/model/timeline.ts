@@ -18,6 +18,8 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
   scheduledAt: 'order-ops.changed-callback',
   customFields: 'order-ops.changed-custom-fields',
   status: 'order-ops.changed-status',
+  parcelNeverSent: 'order-ops.changed-parcel-never-sent',
+  parcelAtCarrier: 'order-ops.changed-parcel-at-carrier',
 };
 
 /** The sentence id of each row kind. */
@@ -40,6 +42,7 @@ const DETAIL_IDS: Readonly<Record<string, string>> = {
   reversed: 'order-ops.event-return-reversed',
 };
 
+const CHANGED_CONTENTS_ID = 'order-ops.changed-contents';
 const FALLBACK_KIND_ID = 'order-ops.event-other';
 
 /** One row of the timeline, ready to draw. */
@@ -71,6 +74,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
   const knownFields = event.changedFields.flatMap((field) =>
     Object.hasOwn(CHANGED_FIELD_IDS, field) ? [CHANGED_FIELD_IDS[field] ?? field] : [],
   );
+  const contentsIds = (event.diff?.contentsChanged.length ?? 0) > 0 ? [CHANGED_CONTENTS_ID] : [];
   return {
     key: `${event.at}-${String(index)}`,
     at: event.at,
@@ -79,7 +83,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     to: event.to,
     actorKind: event.actorKind,
     actorId: event.actorId,
-    fieldIds: event.kind === 'status' ? [] : knownFields,
+    fieldIds: event.kind === 'status' ? [] : [...knownFields, ...contentsIds],
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
     otherOrderId: event.exchangeWith ?? event.mergedWith,
   };

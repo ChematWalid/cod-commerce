@@ -1,7 +1,7 @@
 import { DomainError } from '../errors/domain-error';
 
 /** The most bytes a payload may take once serialised as JSON (D104). */
-export const OUTBOX_PAYLOAD_MAX_BYTES = 4096;
+export const OUTBOX_PAYLOAD_MAX_BYTES = 8192;
 
 /**
  * What an outbox event carries: ids and small facts, never a nested document. Consumers load what else they need

@@ -281,11 +281,11 @@ emit_site "$f" "A query string on a POST: 400, empty" POST '/api/store/cart-quot
 site_call POST /api/store/cart-quote "$DEMO_HOST" "$(cart_body "$ar_variant" 1)" "$ORIGIN" 'Content-Type: text/plain'
 expect_status "text/plain" 415
 emit_site "$f" "Content-Type text/plain: 415, empty" POST /api/store/cart-quote
-big=$(node -e 'console.log(JSON.stringify({lines:[],pad:"x".repeat(40000)}))')
+big=$(node -e 'console.log(JSON.stringify({lines:[],pad:"x".repeat(60000)}))')
 site_call POST /api/store/cart-quote "$DEMO_HOST" "$big" "$ORIGIN" "$json"
 expect_status "too large" 413
-SENT='{"lines":[],"pad":"x… (40,000 characters)"}'
-emit_site "$f" "A 40 KB body: 413, empty (the body is read as a stream and cut at 32 KiB)" POST /api/store/cart-quote
+SENT='{"lines":[],"pad":"x… (60,000 characters)"}'
+emit_site "$f" "A 60 KB body: 413, empty (the body is read as a stream and cut at 53 KiB)" POST /api/store/cart-quote
 cut_towns() { # The province bodies are long: the transcript keeps the first communes and says how many it cut.
   node -e '
 const fs = require("fs"); const b = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));

@@ -1,4 +1,5 @@
 import type { ComponentProduct } from '../../domain/component-product';
+import type { HeldPackOptions } from '../../domain/pack-options';
 import type { CatalogProductsPort, PackSaveLock, PackWrite } from '../../domain/ports/catalog-products.port';
 import type { OperationContext } from '../../domain/ports/operation-context';
 import type { StoreScope } from '../../domain/store-scope';
@@ -8,7 +9,9 @@ const keyOf = (scope: StoreScope): string => `${scope.businessId}:${scope.storeI
 /** {@link CatalogProductsPort} on a map of products per store; a pack write updates the stored pack product. */
 export class FakeCatalogProducts implements CatalogProductsPort {
   private readonly products = new Map<string, Map<string, ComponentProduct>>();
+  private readonly options = new Map<string, readonly HeldPackOptions[]>();
   readonly writes: PackWrite[] = [];
+  changesTold = 0;
   readonly saveLocks: PackSaveLock[] = [];
   /** Runs once the save locks are "granted", standing in for a component write that committed before them. */
   onLockForSave: () => void = () => undefined;
@@ -30,6 +33,24 @@ export class FakeCatalogProducts implements CatalogProductsPort {
     return this.products.get(keyOf(scope))?.get(productId);
   }
 
+  putOptions(scope: StoreScope, packProductId: string, options: readonly HeldPackOptions[]): void {
+    this.options.set(`${keyOf(scope)}:${packProductId}`, options);
+  }
+
+  optionsOf(scope: StoreScope, packProductId: string): readonly HeldPackOptions[] {
+    return this.options.get(`${keyOf(scope)}:${packProductId}`) ?? [];
+  }
+
+  packOptionsOf(_ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<readonly HeldPackOptions[]> {
+    return Promise.resolve(this.optionsOf(scope, packProductId));
+  }
+
+  clearPackOptions(_ctx: OperationContext, scope: StoreScope, packProductId: string): Promise<void> {
+    if (this.optionsOf(scope, packProductId).length > 0) this.changesTold += 1;
+    this.putOptions(scope, packProductId, []);
+    return Promise.resolve();
+  }
+
   async byId(_ctx: OperationContext, scope: StoreScope, productId: string): Promise<ComponentProduct | undefined> {
     this.readsInFlight += 1;
     this.maxReadsInFlight = Math.max(this.maxReadsInFlight, this.readsInFlight);
@@ -47,9 +68,12 @@ export class FakeCatalogProducts implements CatalogProductsPort {
 
   writePackValues(_ctx: OperationContext, scope: StoreScope, values: PackWrite): Promise<void> {
     this.writes.push(values);
+    this.changesTold += 1;
     const product = this.get(scope, values.productId);
     if (product === undefined) return Promise.resolve();
-    this.put(scope, { ...product, ...writtenShape(product, values) });
+    const written = { ...product, ...writtenShape(product, values) };
+    this.put(scope, written);
+    this.putOptions(scope, product.id, heldBy(written, values));
     return Promise.resolve();
   }
 }
@@ -76,3 +100,10 @@ function writtenShape(product: ComponentProduct, values: PackWrite): Partial<Com
     })),
   };
 }
+
+const heldBy = (product: ComponentProduct, { options }: PackWrite): HeldPackOptions[] =>
+  options.flatMap(({ packValue, positions }) =>
+    product.variants
+      .filter((variant) => (variant.optionValues[0] ?? null) === packValue)
+      .map((variant) => ({ packVariantId: variant.id, positions })),
+  );

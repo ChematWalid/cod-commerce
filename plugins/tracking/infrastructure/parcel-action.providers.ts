@@ -13,6 +13,7 @@ import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelActionRulesBootstrap } from './parcel-action-rules-bootstrap';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
 import { trackingSignals } from './tracking.signals';
+import { UndispatchedOrdersAdapter } from './undispatched-orders.adapter';
 
 const now = (): Date => new Date();
 
@@ -37,9 +38,9 @@ const RULES: Provider[] = [
   },
   {
     provide: UndispatchService,
-    useFactory: (eligibility: ParcelEligibility, parcels: ParcelRepository, orders: TrackedOrdersAdapter) =>
+    useFactory: (eligibility: ParcelEligibility, parcels: ParcelRepository, orders: UndispatchedOrdersAdapter) =>
       new UndispatchService({ eligibility, parcels, orders, signals: trackingSignals, now }),
-    inject: [ParcelEligibility, ParcelRepository, TrackedOrdersAdapter],
+    inject: [ParcelEligibility, ParcelRepository, UndispatchedOrdersAdapter],
   },
   {
     provide: ValidateService,
@@ -93,6 +94,7 @@ const STARTER: Provider = {
 /** Undispatch, validate and refresh: their rules for the worker, the request side and the poll. */
 export const PARCEL_ACTION_PROVIDERS: Provider[] = [
   ActionReachAdapter,
+  UndispatchedOrdersAdapter,
   ...RULES,
   STARTER,
   {

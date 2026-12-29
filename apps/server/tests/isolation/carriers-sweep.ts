@@ -78,6 +78,7 @@ const FORBIDDEN_STATUS = 403;
 const EVERY_STORE: Refusal = { status: FORBIDDEN_STATUS, code: 'FORBIDDEN' };
 const NO_ACCOUNT: Refusal = { status: 404, code: A.NOT_FOUND };
 const NO_ORDER: Refusal = { status: 404, code: O.ORDER_NOT_FOUND };
+const NEVER_SENT = { parcelId: '9007199254740889', answer: 'neverSent' } as const;
 const LEFT_OUT: Refusal = { status: 200, leftOut: true };
 
 export const connectBody = (memberId: string, name = 'Sweep courier'): Readonly<Record<string, unknown>> => ({
@@ -218,6 +219,32 @@ export const CARRIER_SWEEP: readonly SweptCarrierRoute[] = [
       {
         label: 'their order',
         call: (_own, theirs) => ({ path: at(D.parcel, theirs.dispatchedOrderId) }),
+        refusal: NO_ORDER,
+      },
+    ],
+    secondStoreMember: NO_ORDER,
+  },
+  {
+    method: 'GET',
+    route: D.doubts,
+    call: (rows) => ({ path: at(D.doubts, rows.dispatchedOrderId) }),
+    foreign: [
+      {
+        label: 'their order',
+        call: (_own, theirs) => ({ path: at(D.doubts, theirs.dispatchedOrderId) }),
+        refusal: NO_ORDER,
+      },
+    ],
+    secondStoreMember: NO_ORDER,
+  },
+  {
+    method: 'POST',
+    route: D.settleDoubt,
+    call: (rows) => ({ path: at(D.settleDoubt, rows.dispatchedOrderId), body: NEVER_SENT }),
+    foreign: [
+      {
+        label: 'their order',
+        call: (_own, theirs) => ({ path: at(D.settleDoubt, theirs.dispatchedOrderId), body: NEVER_SENT }),
         refusal: NO_ORDER,
       },
     ],

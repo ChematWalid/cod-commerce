@@ -1,25 +1,20 @@
-import { type LineDisplay, parseLineDisplay } from '../cart/line-display';
-import { clampQuantity } from './quantity';
+import { cartLineKeyOf, packContentsSchema, type PackedUnits } from '@cod/shared';
+import { type LineDisplay, type PackedDisplay, parseLineDisplay, parsePackedDisplays } from '../cart/line-display';
 import { logClientIssue } from '../log/client-issue';
+import type { ChosenPack } from './pack-selection';
+import { clampQuantity } from './quantity';
 
-/** The `localStorage` key of the cart; the version changes with its shape. */
 export const CART_STORAGE_KEY = 'cod.cart.v1';
-
-/** The most lines a cart keeps; a cash-on-delivery order is small. */
 export const MAX_CART_LINES = 50;
 
-/**
- * One cart line: the variant, how many, and what to show for it (D3308). Never a price: the server prices the order
- * (ADR 0017), so a price kept in the browser could only be stale or forged. A line stored before snapshots existed
- * has no `display` and still quotes.
- */
 export interface CartLine {
   readonly variantId: string;
   readonly quantity: number;
+  readonly contents?: readonly PackedUnits[];
+  readonly packed?: readonly PackedDisplay[];
   readonly display?: LineDisplay;
 }
 
-/** The part of `Storage` the cart uses, so tests pass a fake. */
 export interface CartStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -29,17 +24,23 @@ const VARIANT_ID_FORMAT = /^[1-9][0-9]{0,18}$/;
 
 function isCartLine(value: unknown): value is CartLine {
   if (typeof value !== 'object' || value === null) return false;
-  const line = value as Record<string, unknown>;
-  const { variantId, quantity } = line;
+  const { variantId, quantity } = value as Record<string, unknown>;
   return typeof variantId === 'string' && VARIANT_ID_FORMAT.test(variantId) && typeof quantity === 'number';
 }
 
-/** The line's fields as stored, re-checked: a forged display snapshot is dropped, the line kept. */
+function cleanPack({ contents, packed }: CartLine): Pick<CartLine, 'contents' | 'packed'> {
+  const parsed = packContentsSchema.safeParse(contents);
+  if (!parsed.success) return {};
+  const displays = parsePackedDisplays(packed);
+  return { contents: parsed.data, ...(displays !== undefined && { packed: displays }) };
+}
+
 function cleanLine(line: CartLine): CartLine {
   const display = parseLineDisplay(line.display);
   return {
     variantId: line.variantId,
     quantity: clampQuantity(line.quantity),
+    ...cleanPack(line),
     ...(display !== undefined && { display }),
   };
 }
@@ -50,7 +51,6 @@ function parseLines(text: string): CartLine[] {
   return parsed.filter(isCartLine).slice(0, MAX_CART_LINES).map(cleanLine);
 }
 
-/** The cart lines of a stored cart text; a missing or unreadable cart is empty (logged), never an error for the buyer. */
 export function cartLinesOf(text: string | null): CartLine[] {
   if (text === null) return [];
   try {
@@ -62,15 +62,12 @@ export function cartLinesOf(text: string | null): CartLine[] {
   }
 }
 
-/** The cart in `storage`. */
 export function readCart(storage: CartStorage): CartLine[] {
   return cartLinesOf(storage.getItem(CART_STORAGE_KEY));
 }
 
-/** Components showing the cart, told when this page changes it (another tab's changes come as `storage` events). */
 const cartListeners = new Set<() => void>();
 
-/** Subscribes `listener` to cart changes, from this page and from other tabs; returns the unsubscribe. */
 export function subscribeCart(listener: () => void): () => void {
   cartListeners.add(listener);
   window.addEventListener('storage', listener);
@@ -89,44 +86,55 @@ function writeCart(storage: CartStorage, lines: readonly CartLine[]): CartLine[]
   return kept;
 }
 
-/**
- * Adds `line` to the cart, adding to the quantity of a line of the same variant (still at most 99). The newest display
- * snapshot wins; a line added without one keeps the snapshot already stored.
- */
+const hasKey =
+  (key: string) =>
+  (line: CartLine): boolean =>
+    cartLineKeyOf(line) === key;
+
+function together(stored: CartLine, added: CartLine): CartLine {
+  return cleanLine({ ...stored, ...cleanLine(added), quantity: stored.quantity + added.quantity });
+}
+
 export function addToCart(storage: CartStorage, line: CartLine): CartLine[] {
   const lines = readCart(storage);
-  const existing = lines.find((candidate) => candidate.variantId === line.variantId);
-  const quantity = clampQuantity((existing?.quantity ?? 0) + line.quantity);
-  const display = parseLineDisplay(line.display) ?? existing?.display;
-  const others = lines.filter((candidate) => candidate.variantId !== line.variantId);
-  return writeCart(storage, [
-    ...others,
-    { variantId: line.variantId, quantity, ...(display !== undefined && { display }) },
-  ]);
+  const isSame = hasKey(cartLineKeyOf(line));
+  const stored = lines.find(isSame);
+  const others = lines.filter((candidate) => !isSame(candidate));
+  return writeCart(storage, [...others, stored === undefined ? cleanLine(line) : together(stored, line)]);
 }
 
-/** Sets the quantity of the line of `variantId` (kept within 1..99); a variant not in the cart changes nothing. */
-export function updateQuantity(storage: CartStorage, variantId: string, quantity: number): CartLine[] {
+export function updateQuantity(storage: CartStorage, key: string, quantity: number): CartLine[] {
   const lines = readCart(storage);
-  if (!lines.some((line) => line.variantId === variantId)) return lines;
+  const isEdited = hasKey(key);
+  if (!lines.some(isEdited)) return lines;
   return writeCart(
     storage,
-    lines.map((line) => (line.variantId === variantId ? { ...line, quantity: clampQuantity(quantity) } : line)),
+    lines.map((line) => (isEdited(line) ? { ...line, quantity: clampQuantity(quantity) } : line)),
   );
 }
 
-/** Removes the line of `variantId`. */
-export function removeFromCart(storage: CartStorage, variantId: string): CartLine[] {
+export function removeFromCart(storage: CartStorage, key: string): CartLine[] {
+  const isRemoved = hasKey(key);
   return writeCart(
     storage,
-    readCart(storage).filter((line) => line.variantId !== variantId),
+    readCart(storage).filter((line) => !isRemoved(line)),
   );
 }
 
-/**
- * The browser's `localStorage`, or none when it is unavailable (a private window, blocked site data): the cart then
- * lives only as long as the page.
- */
+export function choosePackAgain(storage: CartStorage, key: string, { contents, packed }: ChosenPack): CartLine[] {
+  const lines = readCart(storage);
+  const refused = lines.find(hasKey(key));
+  if (refused === undefined) return lines;
+  const chosen: CartLine = { ...refused, contents, packed };
+  const isEqual = hasKey(cartLineKeyOf(chosen));
+  const equal = lines.find((line) => line !== refused && isEqual(line));
+  const kept = equal === undefined ? lines : lines.filter((line) => line !== equal);
+  return writeCart(
+    storage,
+    kept.map((line) => (line === refused ? (equal === undefined ? chosen : together(equal, chosen)) : line)),
+  );
+}
+
 export function browserCartStorage(): CartStorage | null {
   try {
     return window.localStorage;
@@ -136,7 +144,6 @@ export function browserCartStorage(): CartStorage | null {
   }
 }
 
-/** The stored cart text of this browser, a stable snapshot for `useSyncExternalStore`; none without storage. */
 export function cartSnapshot(): string | null {
   return browserCartStorage()?.getItem(CART_STORAGE_KEY) ?? null;
 }

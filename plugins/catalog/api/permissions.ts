@@ -10,3 +10,9 @@ export const PRODUCT_PERMISSIONS = {
   edit: 'catalog.products.edit',
   delete: 'catalog.products.delete',
 } as const satisfies Record<string, PermissionKey>;
+
+export const PACK_OPTIONS_PERMISSIONS = [
+  PRODUCT_PERMISSIONS.view,
+  'orders.create',
+  'orders.items.edit',
+] as const satisfies readonly PermissionKey[];

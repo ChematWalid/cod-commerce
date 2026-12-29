@@ -2,15 +2,15 @@ import type { CustomerService, Order, OrderService, ShippingMethodService } from
 import { describe, expect, it } from 'vitest';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
-import type { OrderBuildRequest } from '../../domain/order-build';
+import type { BuiltOrder, OrderBuildRequest, QuotedLine } from '../../domain/order-build';
 import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
 import type { SaleableStockCheck } from '../../infrastructure/vendure/saleable-stock';
 import { A_CONTEXT } from '../support/recording-ports';
 
+const LINES: readonly QuotedLine[] = [{ variantId: '31', quantity: 2, unitPrice: 1500 }];
 const REQUEST: OrderBuildRequest = {
   customerId: '11',
   recipient: { name: 'Test Buyer', phoneE164: '+213555000001', provinceCode: '16', townOns: '1601' },
-  lines: [{ variantId: '31', quantity: 2, unitPrice: 1500 }],
   shipping: 400,
   discounts: [],
   total: 3400,
@@ -62,13 +62,20 @@ function writerWith(answers: VendureAnswers, short = false): VendureOrderWriter 
   return new VendureOrderWriter(fakeOrders(answers), CUSTOMERS, SHIPPING, stockCheck(short));
 }
 
-/** The step `buildOrder` was refused at. */
+async function build(
+  writer: VendureOrderWriter,
+  { lines = LINES, request = REQUEST }: { lines?: readonly QuotedLine[]; request?: OrderBuildRequest } = {},
+): Promise<BuiltOrder> {
+  return writer.arrangeOrder(A_CONTEXT, await writer.openOrder(A_CONTEXT, lines), request);
+}
+
+/** The step the build was refused at. */
 async function refusedStep(writer: VendureOrderWriter): Promise<string> {
-  const error: unknown = await writer.buildOrder(A_CONTEXT, REQUEST).then(
+  const error: unknown = await build(writer).then(
     () => null,
     (caught: unknown) => caught,
   );
-  if (!(error instanceof OrderBuildRefusedError)) throw new Error('buildOrder was not refused');
+  if (!(error instanceof OrderBuildRefusedError)) throw new Error('the build was not refused');
   return error.step;
 }
 
@@ -148,14 +155,12 @@ describe('what the Vendure order keeps of the intake (#352, #353)', () => {
     const handed: Handed = { items: [], customFields: [] };
     const gift = { variantId: '31', quantity: 1, unitPrice: 1500, giftOfferId: '62' };
     const addon = { variantId: '32', quantity: 1, unitPrice: 0, addon: { offerId: '63', parentVariantId: '31' } };
-    const request = { ...REQUEST, lines: [...REQUEST.lines, gift, addon], total: 4900 };
-    const arranged = { id: '21', totalWithTax: 4900, lines: [] } as unknown as Order;
 
     // Act
-    await recordingWriter(handed, arranged).buildOrder(A_CONTEXT, request);
+    await recordingWriter(handed).openOrder(A_CONTEXT, [...LINES, gift, addon]);
 
     // Assert
-    const unmarked = { giftOfferId: null, addonOfferId: null, addonParentVariantId: null };
+    const unmarked = { giftOfferId: null, addonOfferId: null, addonParentVariantId: null, isPackContent: null };
     expect(handed.items).toEqual([
       { productVariantId: '31', quantity: 2, customFields: { quotedUnitPrice: 1500, ...unmarked } },
       { productVariantId: '31', quantity: 1, customFields: { quotedUnitPrice: 1500, ...unmarked, giftOfferId: '62' } },
@@ -176,7 +181,7 @@ describe('what the Vendure order keeps of the intake (#352, #353)', () => {
     const arranged = { id: '21', totalWithTax: REQUEST.total, lines } as unknown as Order;
 
     // Act
-    const built = await recordingWriter({ items: [], customFields: [] }, arranged).buildOrder(A_CONTEXT, REQUEST);
+    const built = await build(recordingWriter({ items: [], customFields: [] }, arranged));
 
     // Assert
     expect(built.productIds).toEqual({ '31': '71', '32': '72' });
@@ -189,11 +194,78 @@ describe('what the Vendure order keeps of the intake (#352, #353)', () => {
     const withoutNote: Handed = { items: [], customFields: [] };
 
     // Act
-    await recordingWriter(withNote).buildOrder(A_CONTEXT, { ...REQUEST, note: 'Call before 5 pm' });
-    await recordingWriter(withoutNote).buildOrder(A_CONTEXT, REQUEST);
+    await build(recordingWriter(withNote), { request: { ...REQUEST, note: 'Call before 5 pm' } });
+    await build(recordingWriter(withoutNote));
 
     // Assert
     expect(withNote.customFields[0]).toMatchObject({ buyerNote: 'Call before 5 pm' });
     expect(withoutNote.customFields[0]).toMatchObject({ buyerNote: null });
+  });
+});
+
+describe('the products of packs on the Vendure order (D6708)', () => {
+  const CONTENTS = [
+    { variantId: '31', quantity: 3 },
+    { variantId: '41', quantity: 1 },
+  ];
+
+  it('become lines at price 0, marked as pack content', async () => {
+    // Arrange
+    const handed: Handed = { items: [], customFields: [] };
+
+    // Act
+    await recordingWriter(handed).setContents(A_CONTEXT, '21', CONTENTS);
+
+    // Assert
+    const customFields = {
+      quotedUnitPrice: 0,
+      giftOfferId: null,
+      addonOfferId: null,
+      addonParentVariantId: null,
+      isPackContent: true,
+    };
+    expect(handed.items).toEqual([
+      { productVariantId: '31', quantity: 3, customFields },
+      { productVariantId: '41', quantity: 1, customFields },
+    ]);
+  });
+
+  it.each([['others', CONTENTS] as const, ['none', []] as const])(
+    'are refused for an order that already has some, when it should hold %s',
+    async (_name, contents) => {
+      // Arrange
+      const handed: Handed = { items: [], customFields: [] };
+      const filled = { id: '21', lines: [{ customFields: { isPackContent: true } }] } as unknown as Order;
+
+      // Act
+      const refusal: unknown = await recordingWriter(handed, filled)
+        .setContents(A_CONTEXT, '21', contents)
+        .catch((error: unknown) => error);
+
+      // Assert
+      expect(refusal).toMatchObject({ step: 'packContents' });
+      expect(handed.items).toEqual([]);
+    },
+  );
+
+  it('are not asked of Vendure when the order has none', async () => {
+    // Arrange
+    const handed: Handed = { items: [], customFields: [] };
+
+    // Act
+    await recordingWriter(handed).setContents(A_CONTEXT, '21', []);
+
+    // Assert
+    expect(handed.items).toEqual([]);
+  });
+
+  it('refuse the order at the stock step when one is short', async () => {
+    // Act
+    const refusal: unknown = await writerWith({ addItemsError: 'InsufficientStockError' })
+      .setContents(A_CONTEXT, '21', CONTENTS)
+      .catch((error: unknown) => error);
+
+    // Assert
+    expect(refusal).toMatchObject({ step: STOCK_REFUSAL_STEP });
   });
 });

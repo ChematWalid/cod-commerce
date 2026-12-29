@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CHECKBOX_TARGET } from '../constants';
 import type { HeldActions } from '../hooks/use-held-actions';
 import { type SelectionState, selectionStateOf } from '../model/held-selection';
-import { Buyer, OrderCell, WhereWhen } from './held-cells';
+import { Buyer, HeldGoodsList, OrderCell, WhereWhen } from './held-cells';
 import { HeldRowActions } from './held-row-actions';
 import { ReasonChips } from './reason-chips';
 
@@ -57,8 +57,11 @@ function HeldRow(props: RowProps): ReactNode {
       <TableCell className="whitespace-normal">
         <ReasonChips reasons={order.reasons} />
       </TableCell>
-      <TableCell>
-        <OrderCell order={order} />
+      <TableCell className="min-w-48 whitespace-normal">
+        <div className="grid gap-2">
+          <OrderCell order={order} />
+          <HeldGoodsList order={order} />
+        </div>
       </TableCell>
       <TableCell>
         <WhereWhen order={order} />
@@ -143,6 +146,7 @@ function HeldCards({ orders, ...props }: HeldRowsProps): ReactNode {
             <OrderCell order={order} />
           </div>
           <ReasonChips reasons={order.reasons} />
+          <HeldGoodsList order={order} />
           <WhereWhen order={order} />
           {props.canManage && <HeldRowActions order={order} busy={props.busy} actions={props.actions} />}
         </li>

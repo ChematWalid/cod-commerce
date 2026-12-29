@@ -9,17 +9,17 @@ import {
   type OrderExchange,
   orderExchangeOf,
   SPAM_DUPLICATE_WINDOW_HOURS,
-  type ShippingPriceSource,
   type TenantScope,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import { hasFixedLines } from '../domain/fixed-lines';
-import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
+import type { AppliedOfferRecord } from '../domain/rows';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
+import { type CodOrderEditSource, editSourceOf } from './cod-order-edit.source';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order, enough to check its stock. Ids are decimal strings. */
@@ -51,33 +51,6 @@ export interface CodOrderView {
   /** Null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
   readonly items: readonly CodOrderLineView[];
-}
-
-/** An order as an edit rebuilds it (D4310): its totals, offers, buyer, delivery and every line with its token facts. */
-export interface CodOrderEditSource {
-  readonly id: string;
-  readonly orderId: string;
-  readonly storeId: string;
-  readonly status: CodOrderState;
-  readonly channel: OrderChannel;
-  readonly total: number;
-  readonly discountTotal: number;
-  readonly customerName: string;
-  readonly phoneE164: string;
-  readonly wilayaCode: string;
-  readonly communeOns: number;
-  readonly address: string | null;
-  readonly deliveryType: string;
-  readonly buyerNote: string | null;
-  /** Null on a row an edit never touched: the engine's quote. */
-  readonly shippingPriceSource: ShippingPriceSource | null;
-  readonly appliedOffers: readonly AppliedOfferRecord[];
-  readonly buyerOrdersBefore: number;
-  /** Its goods reached the buyer or came back: only the note may still change (P5.S3). */
-  readonly hasFixedLines: boolean;
-  /** It gives goods of another order back (P5.S3). */
-  readonly isExchange: boolean;
-  readonly items: readonly CodOrderEditItem[];
 }
 
 /** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
@@ -123,7 +96,10 @@ export class CodOrderReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
   private readonly items: TenantRepository<CodOrderItemEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly components: CodOrderItemComponentRepository,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
   }
@@ -193,18 +169,9 @@ export class CodOrderReader {
   async findForEdit(scope: TenantScope, id: string): Promise<CodOrderEditSource | null> {
     const row = await this.orders.findOne(scope, { id });
     if (row === null) return null;
-    const items = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
-    const { orderId, status, channel, total, discountTotal, customerName, phoneE164, wilayaCode } = row;
-    const { communeOns, address, deliveryType, buyerNote, shippingPriceSource, buyerOrdersBefore } = row;
-    return {
-      ...{ id: row.id, orderId, storeId: String(row.storeId), status, channel, total, discountTotal },
-      ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
-      appliedOffers: [...row.appliedOffers],
-      buyerOrdersBefore,
-      hasFixedLines: hasFixedLines(row),
-      isExchange: row.exchangeOfOrderId !== null,
-      items: items.map(editItemOf),
-    };
+    const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const items = await this.components.withComponents(scope, lines);
+    return editSourceOf(row, items);
   }
 
   /**

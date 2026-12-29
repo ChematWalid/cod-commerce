@@ -49,13 +49,13 @@ export const refusedAs = (
 });
 
 /**
- * The end of a parcel whose order stopped being confirmed (R23). Unless `isAlone`, an earlier create may still make it.
+ * The end of a parcel whose order stopped being confirmed (R23). Unless `isProvenNone`, an earlier create may have made it.
  */
-export const notConfirmed = ({ callStartedAt }: ParcelRecord, isAlone: boolean): Handover => ({
+export const notConfirmed = ({ callStartedAt }: ParcelRecord, isProvenNone: boolean): Handover => ({
   kind: 'failed',
   reason: 'notConfirmed',
   detail: null,
-  callStartedAt: isAlone ? null : callStartedAt,
+  callStartedAt: isProvenNone ? null : callStartedAt,
 });
 
 /** The end of a parcel the carrier may have: a person decides what to do about it. */

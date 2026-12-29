@@ -1,9 +1,12 @@
+import { cartLineKeyOf, type PackedUnits } from '@cod/shared';
+
 /** One line of an order as a duplicate reads it (#353): a cart, gift or add-on line; `kind` null on older rows. */
 export interface CopiedLine {
   readonly variantId: string;
   readonly productId: string | null;
   readonly quantity: number;
   readonly kind: 'cart' | 'gift' | 'addon' | null;
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /** One cart line of a duplicate: what the buyer asked for, before any offer. */
@@ -11,6 +14,7 @@ export interface DuplicateItem {
   readonly variantId: string;
   readonly productId: string | null;
   readonly quantity: number;
+  readonly contents: readonly PackedUnits[] | null;
 }
 
 /**
@@ -22,13 +26,15 @@ export interface DuplicateItem {
  */
 export function duplicateCartOf(lines: readonly CopiedLine[]): DuplicateItem[] {
   const items = new Map<string, DuplicateItem>();
-  for (const line of lines) {
-    if (line.kind === 'addon') continue;
-    const held = items.get(line.variantId);
-    items.set(line.variantId, {
-      variantId: line.variantId,
-      productId: held?.productId ?? line.productId,
-      quantity: (held?.quantity ?? 0) + line.quantity,
+  for (const { variantId, productId, quantity, kind, contents } of lines) {
+    if (kind === 'addon') continue;
+    const key = cartLineKeyOf({ variantId, contents });
+    const held = items.get(key);
+    items.set(key, {
+      variantId,
+      productId: held?.productId ?? productId,
+      quantity: (held?.quantity ?? 0) + quantity,
+      contents,
     });
   }
   return [...items.values()];

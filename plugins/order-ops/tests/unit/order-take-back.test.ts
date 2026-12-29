@@ -78,6 +78,7 @@ function dispatchOver({ state, fulfilments, payments = [AUTHORIZED] }: World) {
     {} as never,
     connection as never,
     cash,
+    {} as never,
   );
   return { dispatch, moves, fulfilments, cancelledPayments, authorised, reopening };
 }
@@ -91,6 +92,16 @@ describe('taking back the order of a parcel that came back', () => {
 
     expect(await dispatch.takeBack(scope, move)).toBe('moved');
     expect([moves, cancelledPayments]).toEqual([['Returned'], [3]]);
+  });
+
+  it('leaves a shipped order that lost its shipment, instead of failing', async () => {
+    const { dispatch, moves } = dispatchOver({
+      state: 'Shipped',
+      fulfilments: [{ id: 5, state: 'Cancelled', quantity: 2 }],
+    });
+
+    expect(await dispatch.takeBack(scope, move)).toBe('left');
+    expect(moves).toEqual([]);
   });
 
   it('returns an order left Confirmed whose fulfilment was marked delivered by hand', async () => {

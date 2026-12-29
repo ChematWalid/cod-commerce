@@ -1,5 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { ORDER_CREATE_TEST_ID } from '@cod/shared';
+import { ORDER_CREATE_TEST_ID, returnedUnitIdOf } from '@cod/shared';
 import { type ReactNode, useState } from 'react';
 import { codeOf, errorMessageIdOf } from '../../model/api-error';
 import { EXCHANGE_REASON_MESSAGE_IDS } from '../../model/return-messages';
@@ -17,7 +17,7 @@ import { useOrderForm } from '../hooks/use-order-form';
 import { useOrderPricing } from '../hooks/use-order-pricing';
 import { useOrderSubmit } from '../hooks/use-order-submit';
 import { fieldErrorsOf, formOfPrefill } from '../model/form';
-import { submitBlockOf, withPrefillFlags } from '../model/pricing';
+import { prefillProblemsOf, submitBlockOf } from '../model/pricing';
 
 const NOT_FOUND_CODE = 'order-ops.order-not-found';
 const NO_LOCKS = { contact: false, destination: false } as const;
@@ -34,13 +34,14 @@ interface ExchangeFormProps {
 function useExchangeForm({ scope, source, prefill, onStale }: ExchangeFormProps) {
   const binding = useOrderForm(formOfPrefill(prefill, source));
   const [picks, setPicks] = useState<Picks>({});
-  const lines: readonly PickLine[] = prefill.returnable.map(({ itemId, label, quantity, unitPrice }) => ({
-    ...{ itemId, label, unitPrice },
-    max: quantity,
-  }));
+  const lines: readonly PickLine[] = prefill.returnable.map((item) => {
+    const { itemId, componentId, pack, label, unitPrice, quantity: max } = item;
+    return { id: returnedUnitIdOf(item), itemId, componentId, pack, label, unitPrice, max };
+  });
   const returned = chosenUnitsOf(lines, picks);
   const target = { scope, form: binding.form, orderId: source.id, returned };
-  const { pricing, refresh } = useOrderPricing({ kind: 'exchange', ...target });
+  const prefillProblems = prefillProblemsOf(prefill);
+  const { pricing, refresh } = useOrderPricing({ kind: 'exchange', ...target, prefillProblems });
   const submit = useOrderSubmit({
     scope,
     target: { kind: 'exchange', sourceId: source.id, returned },
@@ -57,13 +58,13 @@ function useExchangeForm({ scope, source, prefill, onStale }: ExchangeFormProps)
 }
 
 function ExchangeForm(props: ExchangeFormProps): ReactNode {
-  const { scope, source, prefill } = props;
+  const { scope, source } = props;
   const { binding, picks, setPicks, lines, pricing, submit, blockId } = useExchangeForm(props);
   return (
     <OrderFormView
       binding={binding}
       scope={scope}
-      pricing={withPrefillFlags(pricing, prefill.calculated.unavailableVariantIds)}
+      pricing={pricing}
       submit={submit}
       blockId={blockId}
       locks={NO_LOCKS}

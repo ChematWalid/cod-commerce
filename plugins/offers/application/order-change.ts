@@ -1,6 +1,7 @@
-import type { Quote, QuoteRequestInput } from '@cod/shared';
+import type { LineProblem, Quote, QuoteRequestInput } from '@cod/shared';
 import type { OrderUsage } from '../domain/engine/order-usage';
 import type { TokenAddon, TokenUse } from '../domain/engine/priced-quote';
+import type { AcceptedContents } from '../domain/pack-contents';
 
 /**
  * An order change to price (D2427): the order's cart as it is and as it would be. Both carts are priced at today's
@@ -26,6 +27,7 @@ export interface RepriceInput {
    * (D2442).
    */
   readonly orderUsage: OrderUsage;
+  readonly acceptedContents?: readonly AcceptedContents[];
 }
 
 /** One order line as the order stores it (ADR 0004 `quotedUnitPrice`). */
@@ -89,8 +91,8 @@ export interface UnpricedOrderChange {
   readonly available: false;
   readonly before: Quote;
   readonly after: Quote;
-  /** The refused variants of both carts, each once. */
-  readonly unavailableVariantIds: readonly string[];
+  /** The problems of both carts, each once; `line` is an index in the changed cart. */
+  readonly lineProblems: readonly LineProblem[];
 }
 
 /** Both quotes of an order change, priced only when every line of both carts is available (D2425, D2427). */

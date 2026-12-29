@@ -12,6 +12,7 @@ import {
   CONTACT_BODY,
   DUPLICATE_BODY,
   EDIT_BODY,
+  EDIT_ORDER,
   SETTINGS,
   SWEEP_FIELD,
   VIEW,
@@ -115,7 +116,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   ),
   onOrder(
     '/orders/:id/edit-preview',
-    'orders.edit',
+    EDIT_ORDER,
     (id) => `/orders/${id}/edit-preview`,
     () => EDIT_BODY,
   ),
@@ -125,11 +126,11 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   ...LIST_ROUTES,
   onOrder(
     '/orders/:id/edit',
-    'orders.edit',
+    EDIT_ORDER,
     (id) => `/orders/${id}/edit`,
     () => EDIT_BODY,
   ),
-  onOrder('/orders/:id/merge', 'orders.edit', (id) => `/orders/${id}/merge`),
+  onOrder('/orders/:id/merge', 'orders.items.edit', (id) => `/orders/${id}/merge`),
   onOrder('GET /orders/client-history', VIEW, (id) => `/orders/client-history?orderId=${id}`),
   onOrder(
     'PATCH /orders/:id/contact',

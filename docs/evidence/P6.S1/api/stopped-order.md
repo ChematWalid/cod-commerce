@@ -29,7 +29,7 @@ CF-Connecting-IP: 203.0.113.41
   },
   "orderItems": [
     {
-      "variantId": "77",
+      "variantId": "81",
       "quantity": 1
     }
   ]
@@ -38,10 +38,10 @@ CF-Connecting-IP: 203.0.113.41
 HTTP/1.1 201 Created
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:55:09 GMT
+date: Tue, 29 Dec 2026 05:20:12 GMT
 
 {
-  "id": "263469859235434496",
+  "id": "263536559515500544",
   "status": "pending",
   "total": 3000,
   "shippingPrice": 500,
@@ -57,7 +57,7 @@ date: Tue, 29 Dec 2026 00:55:09 GMT
   },
   "orderItems": [
     {
-      "variantId": "77",
+      "variantId": "81",
       "quantity": 1,
       "unitPrice": 2500,
       "totalPrice": 2500
@@ -94,7 +94,7 @@ CF-Connecting-IP: 203.0.113.42
   },
   "orderItems": [
     {
-      "variantId": "77",
+      "variantId": "81",
       "quantity": 1
     }
   ]
@@ -103,7 +103,7 @@ CF-Connecting-IP: 203.0.113.42
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:55:10 GMT
+date: Tue, 29 Dec 2026 05:20:12 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -111,9 +111,9 @@ date: Tue, 29 Dec 2026 00:55:10 GMT
     "currency": "DZD",
     "lines": [
       {
-        "key": "77",
-        "productId": "49",
-        "variantId": "77",
+        "key": "81",
+        "productId": "53",
+        "variantId": "81",
         "quantity": 1,
         "originalPrice": 2500,
         "unitPrice": 2500,
@@ -147,7 +147,7 @@ date: Tue, 29 Dec 2026 00:55:10 GMT
     "orderPricingMode": "quote",
     "lineProblems": [
       {
-        "variantId": "77",
+        "variantId": "81",
         "reason": "sold-out"
       }
     ]
@@ -182,7 +182,7 @@ CF-Connecting-IP: 203.0.113.43
   },
   "orderItems": [
     {
-      "variantId": "78",
+      "variantId": "82",
       "quantity": 1
     }
   ]
@@ -191,7 +191,7 @@ CF-Connecting-IP: 203.0.113.43
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:55:11 GMT
+date: Tue, 29 Dec 2026 05:20:14 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -199,9 +199,9 @@ date: Tue, 29 Dec 2026 00:55:11 GMT
     "currency": "DZD",
     "lines": [
       {
-        "key": "78",
-        "productId": "50",
-        "variantId": "78",
+        "key": "82",
+        "productId": "54",
+        "variantId": "82",
         "quantity": 1,
         "originalPrice": 2500,
         "unitPrice": 2500,
@@ -235,7 +235,7 @@ date: Tue, 29 Dec 2026 00:55:11 GMT
     "orderPricingMode": "quote",
     "lineProblems": [
       {
-        "variantId": "78",
+        "variantId": "82",
         "reason": "sold-out"
       }
     ]
@@ -270,7 +270,7 @@ CF-Connecting-IP: 203.0.113.44
   },
   "orderItems": [
     {
-      "variantId": "79",
+      "variantId": "83",
       "quantity": 2
     }
   ]
@@ -279,7 +279,7 @@ CF-Connecting-IP: 203.0.113.44
 HTTP/1.1 409 Conflict
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 00:55:13 GMT
+date: Tue, 29 Dec 2026 05:20:15 GMT
 
 {
   "code": "QUOTE_MISMATCH",
@@ -287,9 +287,9 @@ date: Tue, 29 Dec 2026 00:55:13 GMT
     "currency": "DZD",
     "lines": [
       {
-        "key": "79",
-        "productId": "51",
-        "variantId": "79",
+        "key": "83",
+        "productId": "55",
+        "variantId": "83",
         "quantity": 2,
         "originalPrice": 2500,
         "unitPrice": 2500,
@@ -323,7 +323,7 @@ date: Tue, 29 Dec 2026 00:55:13 GMT
     "orderPricingMode": "quote",
     "lineProblems": [
       {
-        "variantId": "79",
+        "variantId": "83",
         "reason": "too-few-left"
       }
     ]

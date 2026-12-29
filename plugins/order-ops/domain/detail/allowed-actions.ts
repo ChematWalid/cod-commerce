@@ -57,6 +57,10 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     permission: 'orders.edit',
     when: (_status, { editReach, paymentEditable }) => editReach !== 'note-only' && paymentEditable,
   },
+  edit_items: {
+    permission: 'orders.items.edit',
+    when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
+  },
   discount: {
     permission: 'orders.discount',
     when: (_status, { editReach, paymentEditable }) => editReach === 'all' && paymentEditable,
@@ -69,6 +73,10 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   },
   dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
 };
+
+export const DETAIL_ACTION_PERMISSIONS: readonly PermissionKey[] = [
+  ...new Set(Object.values(RULES).flatMap(({ permission, also = [] }) => [permission, ...also])),
+];
 
 /**
  * The actions the detail page may list for an order in `status` (D4308), in the shared list's order: those its state

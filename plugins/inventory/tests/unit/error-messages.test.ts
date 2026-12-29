@@ -15,11 +15,15 @@ describe('inventory error messages', () => {
     expect(Object.keys(ar.error).sort()).toEqual(keys);
   });
 
-  it.each([true, false])(
-    'names the order that holds a count up, null when it is hidden (being sent: %s)',
-    (isBeingSent) => {
-      const named = detailsOf(new ShipmentOpenError({ orderNumber: '1001', isBeingSent }));
-      const hidden = detailsOf(new ShipmentOpenError({ orderNumber: null, isBeingSent }));
+  it.each([
+    { isBeingSent: true, isInDoubt: false },
+    { isBeingSent: false, isInDoubt: true },
+    { isBeingSent: false, isInDoubt: false },
+  ])(
+    'names the order that holds a count up, null when it is hidden (being sent: $isBeingSent, in doubt: $isInDoubt)',
+    (state) => {
+      const named = detailsOf(new ShipmentOpenError({ orderNumber: '1001', ...state }));
+      const hidden = detailsOf(new ShipmentOpenError({ orderNumber: null, ...state }));
 
       expect([named, hidden]).toEqual([{ orderNumber: '1001' }, { orderNumber: null }]);
     },

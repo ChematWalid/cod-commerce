@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ordersRequest, ordersSend } from '../api';
 import type { ExchangePrefillDto } from '../order-create/dto';
 import { EXCHANGE_PREFILL_QUERY_KEY, EXCHANGE_RETURN_QUERY_KEY, RETURNABLE_QUERY_KEY } from './constants';
+import type { PickedUnits } from './model/line-picks';
 
 /** The path of a returns route of order `id`. */
 export const orderRoute = (route: string, id: string): string => route.replace(':id', id);
@@ -53,7 +54,7 @@ export function useExchangeReturn(
 export const openReturn = (
   scope: StoreScope | null,
   orderId: string,
-  items: readonly { readonly itemId: string; readonly quantity: number }[],
+  items: readonly PickedUnits[],
 ): Promise<{ readonly id: string }> => {
   const token = scope?.channelToken ?? null;
   return sendForStore(token, readRequestToken, () =>

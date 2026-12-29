@@ -1,4 +1,4 @@
-import { type ExchangeOrderBody, RETURN_ROUTES as R } from '@cod/shared';
+import { type ExchangeOrderBody, type PublicOrderDraftInput, RETURN_ROUTES as R } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, expect } from 'vitest';
@@ -21,7 +21,7 @@ export interface QuotedExchange {
 }
 
 /** The new order's lines. */
-export type NewLines = readonly { readonly variantId: string; readonly quantity: number }[];
+export type NewLines = Readonly<PublicOrderDraftInput['orderItems']>;
 
 /** Orders exchanged over HTTP as the signed-in member, with a carrier that does exchanges (`finds`). */
 export function exchangeKit(

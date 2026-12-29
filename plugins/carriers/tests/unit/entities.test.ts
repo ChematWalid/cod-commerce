@@ -51,6 +51,8 @@ describe('carriers entities', () => {
     expect(checksOf(DispatchBatchEntity)).toEqual([['CHK_dispatch_batch_business', '"storeId" IS NULL']]);
     expect(checksOf(CarrierProductEntity)).toEqual([['CHK_carrier_product_business', '"storeId" IS NULL']]);
     expect(checksOf(ParcelEntity)).toEqual([
+      ['CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)'],
+      ['CHK_parcel_never_sent_by', `"neverSentBy" IN ('carrier', 'member')`],
       ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed', 'undispatched')`],
       ['CHK_parcel_store', '"storeId" IS NOT NULL'],
     ]);

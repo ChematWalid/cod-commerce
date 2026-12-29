@@ -11,12 +11,11 @@ import type {
   TrackedParcel,
 } from '../domain/ports/apply-parcel-event.port';
 import type { DeliveredOrders } from '../domain/ports/delivered-orders.port';
-import type { UndispatchedOrders } from '../domain/ports/parcel-actions.port';
 import { trackingSignals } from './tracking.signals';
 
 /** {@link TrackedOrders}: order-ops moves the order, order-intake writes its read model. */
 @Injectable()
-export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, UndispatchedOrders, DeliveredOrders {
+export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, DeliveredOrders {
   constructor(
     @Inject(ORDER_DISPATCH) private readonly orders: OrderDispatchPort,
     private readonly rows: CodOrderTrackingWriter,
@@ -69,17 +68,6 @@ export class TrackedOrdersAdapter implements TrackedOrders, ReopenedOrders, Undi
     if ((await this.orders.reopenEnded(scope, move)) === 'left') {
       trackingSignals.orderNotReopened({ businessId: scope.businessId, codOrderId });
     }
-  }
-
-  async undispatch(scope: TenantScope, parcel: TrackedParcel, requestedById: string | null): Promise<void> {
-    const { codOrderId, storeId, fulfilmentId } = parcel;
-    if (fulfilmentId !== null) {
-      // eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
-      const actorId = requestedById === null ? null : Number(requestedById);
-      const actor = { actorKind: 'staff', actorId } as const;
-      await this.orders.undispatch(scope, { codOrderId, storeId, fulfilmentId, actor });
-    }
-    await this.rows.clear(scope, codOrderId);
   }
 
   async close(

@@ -48,6 +48,17 @@ describe('upsell candidates (D4304)', () => {
     expect(candidates.map((candidate) => candidate.quantity)).toEqual([2, 3, 4, 5, 6, 7]);
   });
 
+  it('raises a pack with what is in it', () => {
+    // Arrange
+    const contents = [{ variantId: '31', quantity: 1 }];
+
+    // Act
+    const line = upsellLineOf([anItem('90', 1, 2_400, { contents })]);
+
+    // Assert
+    expect(line).toEqual({ variantId: '90', productId: '790', quantity: 1, contents });
+  });
+
   it('raises a single cart line only: two products, a gift or an add-on make the order multi-line', () => {
     // Arrange
     const single = [anItem('7', 1, 2_500)];
@@ -59,7 +70,7 @@ describe('upsell candidates (D4304)', () => {
     const lines = [single, twoProducts, gift, addon, []].map(upsellLineOf);
 
     // Assert
-    expect(lines).toEqual([{ variantId: '7', productId: '77', quantity: 1 }, null, null, null, null]);
+    expect(lines).toEqual([{ variantId: '7', productId: '77', quantity: 1, contents: null }, null, null, null, null]);
   });
 });
 

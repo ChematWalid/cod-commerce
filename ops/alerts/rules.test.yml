@@ -187,6 +187,45 @@ tests:
               summary: The order read model drifted from Vendure's order states
               description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
 
+  - name: The nightly order check stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="order-read-model-consistency"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: OrderCheckStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: OrderCheckStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly order check has not succeeded for 26 hours
+              description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+
+  - name: PackUnitsMismatch notifies while the last nightly check found an order, also after a restart
+    interval: 1h
+    input_series:
+      - series: 'order_pack_units_mismatch_orders{job="cod/cod-worker"}'
+        values: '0 0 0 2 2 _x10 0 0'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: PackUnitsMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Open orders hold other stock than the products of their packs
+              description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
+      - eval_time: 16h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
+
   - name: Order edit refusals notify above 30 % with traffic, and a moved total does not count
     interval: 1m
     input_series:
@@ -2147,6 +2186,68 @@ tests:
             exp_annotations:
               summary: Checking an unconfirmed parcel failed
               description: 'A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelInDoubtLong notifies once a parcel is in doubt for more than a day
+    interval: 1m
+    input_series:
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '82800+60x120'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelInDoubtLong stops once the order is finished, though its parcel is still counted, and rings for a new one
+    interval: 1m
+    input_series:
+      - series: 'parcels_in_doubt{job="cod/cod-worker"}'
+        values: '1x240'
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '82800+60x90 0x29 82800+60x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 195m
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelNotAdopted notifies on the first one, and stops by itself
+    interval: 1m
+    input_series:
+      - series: 'parcel_takeovers_total{carrier_system="found", result="not_adopted"}'
+        values: '0x10 1x120'
+      - series: 'parcel_takeovers_total{carrier_system="quiet", result="not_adopted"}'
+        values: '0x130'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ParcelNotAdopted
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: found
+            exp_annotations:
+              summary: A carrier has a parcel that no order follows
+              description: 'Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".'
+      - eval_time: 100m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
 
   - name: CarrierTasksStalled notifies when the price sync stops succeeding
     interval: 1m

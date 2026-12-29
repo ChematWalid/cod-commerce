@@ -5,6 +5,7 @@ import { goodsPlaceOf, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { DispatchedParcel } from '../domain/goods-out';
 import type { LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import { namesOfGoods } from './names-of-goods';
 import { contextOf } from './scope-context';
 
 function lostEndIdOf({ id, lostAt, endId }: ReturnableOrder): string | null {
@@ -27,8 +28,7 @@ export class OrderStockLocksAdapter implements OrderStockLocks {
     await this.dispatch.lock(scope, order);
     const row = await this.orders.find(scope, [storeId], codOrderId, { lock: true, names: true });
     if (row === null) return { names: new Map(), lostEndId: null, place: 'away' };
-    const names = new Map(row.items.map(({ variantId, label }) => [variantId, label]));
-    return { names, lostEndId: lostEndIdOf(row), place: goodsPlaceOf(row) };
+    return { names: namesOfGoods(row), lostEndId: lostEndIdOf(row), place: goodsPlaceOf(row) };
   }
 
   async dispatchedParcel(scope: TenantScope, { codOrderId }: StockedOrder): Promise<DispatchedParcel | null> {

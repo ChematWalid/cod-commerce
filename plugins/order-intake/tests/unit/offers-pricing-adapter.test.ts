@@ -39,12 +39,15 @@ function adapter(): OffersIntakePricing {
   return new OffersIntakePricing(pricing as unknown as PricingService, new OtelIntakeFlowMeter());
 }
 
-describe('who a quote is for', () => {
+describe('what a quote asks of stock', () => {
   it.each([
-    ['read', 'buyer'],
-    ['assume_new_buyer', 'buyer'],
-    ['staff', 'staff'],
-  ] as const)('a %s quote is ordered by %s', async (mode, orderedBy) => {
+    ['read', 'checked', 'refused'],
+    ['assume_new_buyer', 'checked', undefined],
+    ['capture', 'ignored', undefined],
+    ['staff', 'ignored', 'all'],
+    ['staff_order', 'ignored', 'refused'],
+    ['release_hold', 'ignored', 'refused'],
+  ] as const)('a %s quote has stock %s and tells of %s pack lines', async (mode, stockCheck, packLines) => {
     const quoteForScope = vi.fn(() => Promise.resolve(aQuote()));
     const pricing = new OffersIntakePricing({ quoteForScope } as unknown as PricingService, new OtelIntakeFlowMeter());
 
@@ -54,7 +57,7 @@ describe('who a quote is for', () => {
       expect.anything(),
       SCOPE,
       { lines: [] },
-      expect.objectContaining({ orderedBy }),
+      expect.objectContaining({ stockCheck, ...(packLines && { packLines }) }),
     );
   });
 });
@@ -109,4 +112,42 @@ describe('the verified token as intake reads it (#353)', () => {
       },
     ]);
   });
+});
+
+describe('what a fresh quote asks of the engine', () => {
+  const contents = [{ variantId: '31', quantity: 1 }];
+  const request = {
+    lines: [
+      { variantId: '90', quantity: 1, contents },
+      { variantId: '7', quantity: 1 },
+    ],
+  } as never;
+
+  it.each([
+    ['release_hold', [{ variantId: '90', contents }]],
+    ['staff', undefined],
+    ['read', undefined],
+    ['assume_new_buyer', undefined],
+    ['capture', undefined],
+  ] as const)(
+    '%s takes over what is in a pack only for an order its buyer already sent (D6716)',
+    async (mode, kept) => {
+      // Arrange
+      const quoteForScope = vi.fn().mockResolvedValue({});
+      const pricing = { quoteForScope } as unknown as PricingService;
+
+      // Act
+      await new OffersIntakePricing(pricing, new OtelIntakeFlowMeter()).quote(
+        asOperationContext({}),
+        SCOPE,
+        request,
+        mode,
+      );
+
+      // Assert
+      const options = quoteForScope.mock.calls[0]?.[3] as { acceptedContents?: unknown; buyerHistory?: string };
+      expect(options.acceptedContents).toEqual(kept);
+      expect(options.buyerHistory === 'assume_new_buyer').toBe(['assume_new_buyer', 'capture'].includes(mode));
+    },
+  );
 });

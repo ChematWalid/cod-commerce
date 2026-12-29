@@ -10,6 +10,7 @@ export const INVENTORY_ERROR_CODES = {
   IDEMPOTENCY_KEY_REQUIRED: 'inventory.idempotency-key-required',
   IDEMPOTENCY_KEY_REUSED: 'inventory.idempotency-key-reused',
   ORDER_BEING_SENT: 'inventory.order-being-sent',
+  ORDER_IN_DOUBT: 'inventory.order-in-doubt',
   SHIPMENT_UNFINISHED: 'inventory.shipment-unfinished',
   TOTAL_TOO_LARGE: 'inventory.total-too-large',
   SHEET_NOT_FOUND: 'inventory.sheet-not-found',

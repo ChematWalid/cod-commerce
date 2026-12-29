@@ -11,6 +11,7 @@ import { MediaResolver } from './api/media.resolver';
 import { MediaThrottle } from './api/media-throttle';
 import { ProductActions } from './api/product-actions';
 import { ProductReadUseCases, ProductWriteUseCases } from './api/product-use-cases';
+import { PackOptionsController } from './api/pack-options.controller';
 import { ProductReadController } from './api/product-read.controller';
 import { ProductsController } from './api/products.controller';
 import { ProductsResolver } from './api/products.resolver';
@@ -42,11 +43,14 @@ import { configureUncountedNewVariants } from './infrastructure/uncounted-new-va
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
+import { PackOptionsReader } from './infrastructure/pack-options.reader';
+import { PacksHoldingReader } from './infrastructure/packs-holding.reader';
 import { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
 import { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
+import { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
 import { CatalogOrderability } from './infrastructure/catalog-orderability';
 import { CatalogProductNews } from './infrastructure/catalog-product-news';
-import { CatalogStoreContexts } from './infrastructure/store-context';
+import { CatalogStoreContexts, CatalogUpkeepContexts } from './infrastructure/store-context';
 
 /** Every REST controller; the product read controller first, its `slug-availability` route before `:id` (D2103). */
 export const CATALOG_REST_CONTROLLERS = [
@@ -57,6 +61,7 @@ export const CATALOG_REST_CONTROLLERS = [
   HighlightsController,
   MediaController,
   SoldOutController,
+  PackOptionsController,
 ];
 
 /**
@@ -87,11 +92,15 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogCommandReads,
     CatalogPackEntries,
     CatalogStoreContexts,
+    CatalogUpkeepContexts,
+    CatalogPackUpkeep,
     CatalogProductCommands,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogSellPastStock,
     CatalogStockVariants,
+    PackOptionsReader,
+    PacksHoldingReader,
     CatalogOrderability,
     CatalogProductNews,
   ],
@@ -108,6 +117,9 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogProductCommands,
     CatalogSellPastStock,
     CatalogStockVariants,
+    PackOptionsReader,
+    PacksHoldingReader,
+    CatalogPackUpkeep,
     CatalogOrderability,
     CatalogProductNews,
     CatalogReadService,

@@ -4,6 +4,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { BuyerBanService } from '../application/buyer-ban.service';
 import { BuyerBans } from '../application/buyer-bans.service';
 import { HeldOrdersService } from '../application/held-orders.service';
+import { GOODS_NAMES, type GoodsNamesPort } from '../application/ports/goods-names.port';
 import { HELD_ORDERS, type HeldOrdersPort } from '../application/ports/held-orders.port';
 import {
   SPAM_BAN_EVENTS,
@@ -25,6 +26,7 @@ import { SpamListsService } from '../application/spam-lists.service';
 import { SpamSettingsService } from '../application/spam-settings.service';
 import { AllowedPhoneEntity } from './allowed-phone.entity';
 import { DeviceTrustedConsumer } from './device-trusted.consumer';
+import { OrderIntakeGoodsNames } from './order-intake-goods-names.adapter';
 import { OrderIntakeHeldOrders } from './order-intake-held-orders.adapter';
 import { OutboxSpamBanEvents } from './spam-ban.outbox';
 import { TypeOrmSpamBlocks } from './spam-block.repository';
@@ -41,6 +43,7 @@ const LIST_DEPS = [TenantRepositoryFactory, SNOWFLAKE_ID_GENERATOR, Transactiona
  */
 export const SPAM_REVIEW_PROVIDERS: Provider[] = [
   { provide: HELD_ORDERS, useClass: OrderIntakeHeldOrders },
+  { provide: GOODS_NAMES, useClass: OrderIntakeGoodsNames },
   { provide: SPAM_BLOCKS, useClass: TypeOrmSpamBlocks },
   { provide: SPAM_TRANSACTIONS, useClass: TenantSpamTransactions },
   { provide: SPAM_BAN_EVENTS, useClass: OutboxSpamBanEvents },
@@ -57,9 +60,9 @@ export const SPAM_REVIEW_PROVIDERS: Provider[] = [
   },
   {
     provide: HeldOrdersService,
-    useFactory: (held: HeldOrdersPort, bans: BuyerBans, rules: SpamRuleStore) =>
-      new HeldOrdersService({ held, bans, rules }),
-    inject: [HELD_ORDERS, BuyerBans, SPAM_RULES],
+    useFactory: (held: HeldOrdersPort, bans: BuyerBans, rules: SpamRuleStore, goods: GoodsNamesPort) =>
+      new HeldOrdersService({ held, bans, rules, goods }),
+    inject: [HELD_ORDERS, BuyerBans, SPAM_RULES, GOODS_NAMES],
   },
   {
     provide: ALLOWED_PHONES,

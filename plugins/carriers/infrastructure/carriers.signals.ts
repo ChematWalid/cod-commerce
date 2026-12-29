@@ -13,7 +13,7 @@ import type { CarrierAccountSignals } from '../domain/ports/carrier-activity.por
 import type { CarrierCallOutcome, CarrierCallSignals } from '../domain/ports/carrier-call.port';
 import type { DispatchSignal, DispatchSignals } from '../domain/ports/dispatch-job.port';
 import type { ParcelActionSignals } from '../domain/ports/parcel-action.port';
-import type { TakeoverSignals } from '../domain/ports/takeover.port';
+import type { DoubtEnd, TakeoverSignals } from '../domain/ports/takeover.port';
 
 const LOG_CONTEXT = 'Carriers';
 
@@ -38,7 +38,7 @@ function instrumentsOn(meter: Meter): Instruments {
     preflightFailures: counter(M.preflightFailures, 'Orders refused before any parcel, by reason'),
     accountsChanged: counter(M.accountsChanged, 'Carrier accounts changed, by action and system'),
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
-    takeovers: counter(M.takeovers, 'Unconfirmed parcels found at a carrier, by carrier system and result'),
+    takeovers: counter(M.takeovers, 'Unconfirmed parcels settled or found, by carrier system and result'),
     dispatchDuration: seconds(M.dispatchDuration, 'Dispatch asked to parcel settled', DISPATCH_DURATION_BUCKETS_S),
     callDuration: seconds(M.callDuration, 'One carrier call, by system and result', CALL_DURATION_BUCKETS_S),
   };
@@ -110,9 +110,10 @@ export class OtelCarrierSignals
   }
 
   /** Starts the alerted series at 0: `increase()` misses the first event of a series born with it. */
-  start(): void {
+  start(systems: readonly string[]): void {
     this.record((on) => {
       on.takeovers.add(0, { carrier_system: 'unknown', result: 'faulted' });
+      for (const system of systems) on.takeovers.add(0, { carrier_system: system, result: 'not_adopted' });
     });
   }
 
@@ -125,11 +126,13 @@ export class OtelCarrierSignals
     else Logger.info(taken, LOG_CONTEXT);
   }
 
-  leftOutdated(parcel: Parameters<TakeoverSignals['leftOutdated']>[0]): void {
+  doubtEnded(parcel: DoubtEnd): void {
     this.record((on) => {
-      on.takeovers.add(1, { carrier_system: parcel.system, result: 'left_outdated' });
+      on.takeovers.add(1, { carrier_system: parcel.system, result: parcel.result });
     });
-    Logger.warn(line('takeover.left_outdated', parcel), LOG_CONTEXT);
+    const ended = line('doubt.ended', parcel);
+    if (parcel.result === 'not_adopted') Logger.warn(ended, LOG_CONTEXT);
+    else Logger.info(ended, LOG_CONTEXT);
   }
 
   takeoverFaulted(fault: Parameters<TakeoverSignals['takeoverFaulted']>[0]): void {

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Button, EmptyState, FullWidthPageBlock, Page, PageLayout, PageTitle, Skeleton } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
-import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY } from '../../constants';
+import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY, SETTLE_DOUBT_KEY } from '../../constants';
 import { ConfirmWarningDialog } from '../../components/confirm-warning-dialog';
 import { OrderDialogs } from '../components/order-dialogs';
 import {
@@ -121,6 +121,7 @@ function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderD
   return {
     blocks: {
       canDispatch: held.has(DISPATCH_KEY),
+      canSettleParcels: held.has(SETTLE_DOUBT_KEY),
       onDispatch: (): void => {
         setOpen(true);
       },

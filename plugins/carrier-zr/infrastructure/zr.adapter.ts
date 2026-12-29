@@ -63,6 +63,7 @@ export class ZrAdapter implements CarrierAdapter {
       volumetric: true,
       volumetricCm3PerKg: options.volumetricCm3PerKg,
       lateCreateSeconds: LATE_CREATE_SECONDS,
+      notFoundIsProof: 'all-but-exchanges',
     };
   }
 

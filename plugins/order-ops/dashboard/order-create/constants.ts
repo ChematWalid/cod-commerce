@@ -24,6 +24,7 @@ export const DUPLICATE_PREFILL_QUERY_KEY = ['order-ops', 'duplicate-prefill'] as
 export const STOPDESK_QUERY_KEY = ['order-ops', 'stopdesk-options'] as const;
 export const EXCHANGE_QUOTE_QUERY_KEY = ['order-ops', 'exchange-quote'] as const;
 export const PRODUCT_SEARCH_QUERY_KEY = ['order-ops', 'order-product-search'] as const;
+export const PACK_OPTIONS_QUERY_KEY = ['order-ops', 'pack-options'] as const;
 /** The communes of a wilaya are public reference data, the same for every store. */
 export const COMMUNES_QUERY_KEY = ['order-ops', 'communes'] as const;
 
@@ -53,6 +54,7 @@ export const ORDER_FORM_ERROR_TEST_ID = 'order-form-error';
 export const ORDER_FORM_TOTAL_CHANGED_TEST_ID = 'order-form-total-changed';
 export const ORDER_FORM_LINES_TEST_ID = 'order-form-lines-list';
 export const ORDER_FORM_ADD_TEST_ID = 'order-form-add-products';
+export const PACK_DIALOG_TEST_ID = 'order-form-pack-dialog';
 export const PRODUCT_PICKER_TEST_ID = 'order-form-product-picker';
 export const EXCHANGE_RETURNED_TEST_ID = 'order-form-exchange-returned';
 export const DUPLICATE_BANNER_TEST_ID = 'order-form-duplicate-banner';

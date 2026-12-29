@@ -21,7 +21,7 @@ const ORDER: DashboardOrder = {
     deliveryType: 'home',
     note: null,
   },
-  lines: [{ variantId: '7', quantity: 1 }],
+  lines: [{ variantId: '7', quantity: 1, contents: null }],
 };
 const OFFER_TOKEN = aVerifiedToken({ applied: [{ offerId: '401' }] });
 const PLACED: PlacementOutcome = { kind: 'placed', codOrderId: '9001', orderNumber: '1001' };
@@ -77,7 +77,7 @@ describe('DashboardOrderPlacer', () => {
     // Assert
     expect(placed).toEqual({ id: '9001', orderNumber: '1001', total: aQuote().total });
     expect(world.calls).toEqual(['quote', 'snapshot 401', 'quote', 'place']);
-    expect(world.modes).toEqual(['staff', 'staff']);
+    expect(world.modes).toEqual(['staff_order', 'staff_order']);
     expect(world.placements[0]?.token.applied).toEqual([{ offerId: '401' }]);
     expect(world.placements[0]?.pricedWith).toEqual({ orderCount: 2, uses: new Map([['401', 1]]) });
   });
@@ -95,6 +95,38 @@ describe('DashboardOrderPlacer', () => {
 
     // Assert
     await expect(refused).rejects.toMatchObject({ reason });
+    expect(world.calls).toEqual(['quote']);
+  });
+
+  it.each([
+    ['too-many-units', 'too_many_units'],
+    ['too-many-products', 'too_many_products'],
+    ['not-available', 'out_of_stock'],
+  ] as const)(
+    'refuses an order with %s by its own reason, not as a pack that does not fit, naming the line',
+    async (problem, reason) => {
+      // Arrange
+      const lineProblems = [{ variantId: '7', reason: problem }];
+      const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
+
+      // Act
+      const refused = world.placer.place(ctx, STORE, ORDER);
+
+      // Assert
+      await expect(refused).rejects.toMatchObject({ reason, lineProblems });
+    },
+  );
+
+  it('refuses a pack that does not fit with its own reason, naming it', async () => {
+    // Arrange
+    const lineProblems = [{ variantId: '7', reason: 'choice-needed' as const, line: 0 }];
+    const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
+
+    // Act
+    const refused = world.placer.place(ctx, STORE, ORDER);
+
+    // Assert
+    await expect(refused).rejects.toMatchObject({ reason: 'pack_refused', lineProblems });
     expect(world.calls).toEqual(['quote']);
   });
 

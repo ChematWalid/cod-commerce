@@ -1,6 +1,13 @@
-import type { CodOrderState, Quote, QuoteRequestInput, ShippingPriceSource, TenantScope } from '@cod/shared';
-import type { EditItem, TargetLine } from '../../domain/edit/cart';
-import type { EditBuyer } from '../../domain/edit/edit-diff';
+import type {
+  CodOrderState,
+  LineProblem,
+  Quote,
+  QuoteRequestInput,
+  ShippingPriceSource,
+  TenantScope,
+} from '@cod/shared';
+import type { NewEditItem, RecordedPack, SoldLine, StoredEditItem } from '../../domain/edit/cart';
+import type { EditBuyer } from '../../domain/edit/buyer';
 import type { OrderKey } from '../../domain/ports/order-detail.port';
 
 /** One offer an order holds, with the code that activated it (D2445): the source of its usage on every re-price. */
@@ -28,10 +35,15 @@ export interface EditableOrder {
   readonly buyerOrdersBefore: number;
   /** Its goods reached the buyer or came back: its lines and price never change again (P5.S3). */
   readonly hasFixedLines: boolean;
+  readonly hasParcelInDoubt: boolean;
+  readonly hasUnsettledParcel: boolean;
   /** It gives goods of another order back, so it is never merged (P5.S3). */
   readonly isExchange: boolean;
-  readonly items: readonly EditItem[];
+  readonly items: readonly StoredEditItem[];
+  readonly recordedContents: readonly RecordedPack[];
 }
+
+export type AcceptedPack = Pick<RecordedPack, 'variantId' | 'contents'>;
 
 /** The `cod_order` columns an edit rewrites; `itemCount` and `searchText` follow from them and the lines. */
 export interface EditedOrderFields {
@@ -54,7 +66,7 @@ export interface OrderEditProjection {
    *
    * @throws {OrderEditRefusedError} `ORDER_NOT_EDITABLE` when its lines were fixed since the order was read.
    */
-  save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly EditItem[] | null): Promise<void>;
+  save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly NewEditItem[] | null): Promise<void>;
   /** Moves the order to the guest customer of `phoneE164` (one per business and phone, ADR 0009 §7). */
   relinkGuest(scope: TenantScope, storeId: string, id: string, phoneE164: string): Promise<void>;
 }
@@ -66,6 +78,7 @@ export interface RepriceRequest {
   readonly storedTotal: number;
   readonly appliedOffers: readonly HeldOffer[];
   readonly buyerOrdersBefore: number;
+  readonly acceptedContents: readonly AcceptedPack[];
 }
 
 /** Both carts fully priced, with what the edited order stores (ADR 0004 order fields). */
@@ -80,9 +93,13 @@ export interface PricedEdit {
   readonly buyerOrdersBefore: number | null;
 }
 
-/** The engine's answer: priced, or the variants it refused in either cart (D2425). */
+/** The engine's answer: priced, or what it refused of either cart (D2425), by the lines of the edited one. */
 export type RepricedEdit =
-  PricedEdit | { readonly available: false; readonly unavailableVariantIds: readonly string[] };
+  | PricedEdit
+  | {
+      readonly available: false;
+      readonly lineProblems: readonly LineProblem[];
+    };
 
 /** The offers engine, on the order's store (ADR 0004). */
 export interface OrderRepricer {
@@ -110,9 +127,15 @@ export interface LockedOrder {
   readonly variantIds: readonly string[];
 }
 
+export interface OrderPacksEdit {
+  readonly lines: readonly NewEditItem[];
+  readonly recorded: readonly RecordedPack[];
+}
+
 /** The Vendure side of an edit (D4302 path b): lines, order fields, stock and the COD payment. */
 export interface OrderLinesEdit {
-  readonly lines: readonly TargetLine[];
+  readonly lines: readonly SoldLine[];
+  readonly packs: OrderPacksEdit | null;
   readonly quotedShipping: number;
   readonly quoteDiscounts: string;
   /** The total Vendure must arrive at; anything else rolls the edit back. */
@@ -126,6 +149,10 @@ export interface OrderEditor {
   lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
   /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
+}
+
+export interface EditItemIds {
+  next(): string;
 }
 
 /** The sum of an order's manual discount rows (D4303), whole DZD; its store lets the read seek the index. */

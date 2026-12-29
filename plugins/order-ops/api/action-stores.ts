@@ -2,10 +2,18 @@ import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-ten
 import { lockConflictCodeOf, type PermissionKey, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
-import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../application/action-caller';
+import {
+  ACTION_REACH,
+  type ActionCaller,
+  type ActionReach,
+  type ActionReachPort,
+  joinedReachOf,
+} from '../application/action-caller';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { OrderMoveRefusedError } from '../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../domain/ports/order-signals.port';
+
+export type StoresHolding = (permission: PermissionKey) => readonly string[];
 
 /** Runs an order action within the orders it may reach ({@link ActionReachPort}, D3446/D4117). */
 @Injectable()
@@ -25,7 +33,30 @@ export class ActionStores {
    * written, and asking again succeeds once the other transaction ended (D4809, D5118).
    */
   async run<T>(ctx: RequestContext, permission: PermissionKey, work: (caller: ActionCaller) => Promise<T>): Promise<T> {
-    const reach = await this.reach.reachOf(ctx, permission);
+    return this.runWithin(ctx, await this.reach.reachOf(ctx, permission), work);
+  }
+
+  async runWithAny<T>(
+    ctx: RequestContext,
+    permissions: readonly PermissionKey[],
+    work: (caller: ActionCaller, storesHolding: StoresHolding) => Promise<T>,
+  ): Promise<T> {
+    const reaches = await this.reachesOf(ctx, permissions);
+    return this.runWithin(ctx, joinedReachOf([...reaches.values()]), (caller) =>
+      work(caller, (permission) => reaches.get(permission)?.storeIds ?? []),
+    );
+  }
+
+  private async reachesOf(ctx: RequestContext, permissions: readonly PermissionKey[]) {
+    const reaches = await Promise.all(permissions.map((permission) => this.reach.reachOf(ctx, permission)));
+    return new Map(permissions.map((permission, index) => [permission, reaches[index]]));
+  }
+
+  private async runWithin<T>(
+    ctx: RequestContext,
+    reach: ActionReach | undefined,
+    work: (caller: ActionCaller) => Promise<T>,
+  ): Promise<T> {
     if (reach === undefined) throw new ForbiddenError();
     const { businessId } = tenantOf(ctx);
     try {
@@ -54,7 +85,7 @@ export class ActionStores {
     ctx: RequestContext,
     permissions: readonly PermissionKey[],
   ): Promise<ReadonlyMap<PermissionKey, ReadonlySet<string>>> {
-    const reaches = await Promise.all(permissions.map((permission) => this.reach.reachOf(ctx, permission)));
-    return new Map(permissions.map((permission, index) => [permission, new Set(reaches[index]?.storeIds ?? [])]));
+    const reaches = await this.reachesOf(ctx, permissions);
+    return new Map([...reaches].map(([permission, reach]) => [permission, new Set(reach?.storeIds ?? [])]));
   }
 }

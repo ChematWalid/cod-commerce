@@ -20,6 +20,10 @@ export type TargetIdField = keyof TargetIds;
  */
 export type ForeignOutcome = 'null' | 'not-found' | 'own-only';
 
+export type RouteAccess = PermissionKey | readonly PermissionKey[];
+
+export const opensWith = (access: RouteAccess, key: PermissionKey): boolean => [access].flat().includes(key);
+
 /** One Admin API operation of the plugin, with a call aimed at a target's ids. */
 export interface OperationEntry {
   readonly operation: string;
@@ -41,7 +45,7 @@ export interface OperationEntry {
 export interface RouteEntry {
   readonly method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   readonly route: string;
-  readonly access: PermissionKey;
+  readonly access: RouteAccess;
   readonly foreign: ForeignOutcome;
   /** The id the entry is about; `productId` when absent. */
   readonly idField?: TargetIdField;

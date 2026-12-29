@@ -1,4 +1,11 @@
-import { formatMessage, LINE_PROBLEM_REASONS, type LineProblem, type StorefrontLocale } from '@cod/shared';
+import {
+  formatNumber,
+  LINE_PROBLEM_REASONS,
+  type LineProblem,
+  MAX_ORDER_PACKED_PRODUCTS,
+  MAX_ORDER_UNITS,
+  type StorefrontLocale,
+} from '@cod/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CartLineRow } from '../../src/cart/cart-line-row';
@@ -23,8 +30,14 @@ const noticeHtml = (locale: StorefrontLocale, problems: readonly LineProblem[]) 
     />,
   ).replaceAll('&#x27;', "'");
 
-const textOf = (locale: StorefrontLocale, reason: LineProblem['reason']) =>
-  formatMessage(locale, `checkout.lineProblem.${reason}`);
+const textOf = (locale: StorefrontLocale, reason: LineProblem['reason']) => lineProblemTextsOf(locale)[reason];
+
+describe('the text of an order too large', () => {
+  it.each(LOCALES)('names the limit the server checks, in %s', (locale) => {
+    expect(textOf(locale, 'too-many-units')).toContain(formatNumber(locale, MAX_ORDER_UNITS));
+    expect(textOf(locale, 'too-many-products')).toContain(formatNumber(locale, MAX_ORDER_PACKED_PRODUCTS));
+  });
+});
 
 describe('the notice in place of the order form', () => {
   it.each(LOCALES)('names each line and says why in a paragraph of its own, in %s', (locale) => {
@@ -61,7 +74,7 @@ describe('a cart line that cannot be ordered', () => {
 
   it.each(LINE_PROBLEM_REASONS)('says why under its name, and only there: %s', (reason) => {
     const quote = publicQuoteFixture({ available: false, lineProblems: [{ variantId: '6001', reason }] });
-    const views = cartLineViews(lines, quote, 'Item');
+    const views = cartLineViews(lines, { quote, body: null }, 'Item');
     const [refused = '', fine = ''] = views.map((line) =>
       renderToStaticMarkup(
         <CartLineRow
@@ -78,6 +91,7 @@ describe('a cart line that cannot be ordered', () => {
           }}
           onQuantity={() => undefined}
           onRemove={() => undefined}
+          onChooseAgain={() => undefined}
         />,
       ).replaceAll('&#x27;', "'"),
     );

@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { EXTERNAL_METRICS, metricNamesIn, type OtlpMetric, prometheusNameOf, prometheusSeriesOf } from './ops-metrics';
+import { EXTERNAL_METRICS, type OtlpMetric, prometheusNameOf, prometheusSeriesOf } from './ops-metrics';
+import { metricNamesIn } from './promql';
 import { PLUGIN_METRIC_SOURCES } from './ops-sources';
 
 const ROOT = resolve(__dirname, '../../..');
@@ -51,6 +52,7 @@ const DASHBOARD_FILES = [
   'auth.json',
   'catalog.json',
   'finance.json',
+  'inventory.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -59,7 +61,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds parcels_in_doubt parcel_in_doubt_oldest_seconds parcels_not_adopted outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state'.split(
     ' ',
   ),
 );
@@ -99,7 +101,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(14);
+    expect(gauges.length).toBe(17);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }
@@ -147,7 +149,7 @@ describe('metricNamesIn', () => {
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
   it.each(
-    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ReturnStockFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing StockEventsFailing'.split(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ReturnStockFailing ExchangeReturnConflict ParcelTakeoverFaulted ParcelInDoubtLong ParcelNotAdopted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing StockEventsFailing PackUnitsMismatch OrderCheckStalled'.split(
       ' ',
     ),
   )('has the %s alert', (name) => {

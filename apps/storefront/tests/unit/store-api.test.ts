@@ -46,6 +46,7 @@ describe('same-origin store api route table', () => {
     [['products'], '/store/products'],
     [['product', 'search'], '/store/product/search'],
     [['product', 'wool-scarf'], '/store/product/wool-scarf'],
+    [['pack', '71'], '/store/pack/71'],
     [['collections'], '/store/collections'],
     [['collection', 'kitchen'], '/store/collection/kitchen'],
   ])('maps %j to %s', (segments, upstream) => {

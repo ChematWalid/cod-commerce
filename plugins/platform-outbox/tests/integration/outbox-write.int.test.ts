@@ -1,3 +1,4 @@
+import { OUTBOX_PAYLOAD_MAX_BYTES } from '@cod/shared';
 import { PLUGIN_TEST_INITIAL_DATA, createTwoBusinesses, type TwoBusinesses } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OutboxService } from '../../application/outbox.service';
@@ -102,7 +103,7 @@ describe('OutboxService.add', () => {
     const credential = kit.commitEvent(businesses.a.businessId, { topic: 'platform.demo', payload: { apiKey: 'x' } });
     const oversized = kit.commitEvent(businesses.a.businessId, {
       topic: 'platform.demo',
-      payload: { note: 'x'.repeat(4097) },
+      payload: { note: 'x'.repeat(OUTBOX_PAYLOAD_MAX_BYTES + 1) },
     });
 
     // Assert
