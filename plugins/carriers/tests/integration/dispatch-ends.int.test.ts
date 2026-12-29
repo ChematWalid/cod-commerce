@@ -39,7 +39,8 @@ const mended = () => {
 
 async function neverSent() {
   const order = await kit.confirmed();
-  return { order, parcelId: await kit.parcel(order, await kit.account('finds')) };
+  const accountId = await kit.account('finds');
+  return { order, accountId, parcelId: await kit.parcel(order, accountId) };
 }
 
 async function asked() {
@@ -161,6 +162,41 @@ describe('a parcel that never gets its turn', { timeout: TEST_TIMEOUT_MS }, () =
 
     expect(before).toEqual(['dispatching', null, 'Pending']);
     expect(await stateOf(order, parcelId)).toEqual(['failed', 'carrierNoAnswer', 'Pending']);
+  });
+});
+
+describe('a parcel in doubt that is sent again', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('waits its turn like any other, although it carries the old mark, and ends in doubt after it', async () => {
+    const { order, accountId, parcelId: first } = await asked();
+    await kit.waited(first, ASKED);
+    await runTask();
+    await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
+    const parcelId = kit.jobs[0]?.parcelId ?? '';
+    const { callStartedAt } = await kit.rowOf(parcelId);
+    breaks(NO_TURN.bucket_empty());
+
+    await kit.waited(parcelId, ASKED + 1);
+    await kit.run(parcelId);
+    await kit.api().sql('UPDATE parcel SET "claimedUntil" = NULL WHERE id = $1', [parcelId]);
+    await runTask();
+    const waiting = await stateOf(order, parcelId);
+    await kit.waited(parcelId, NEVER_SENT - ASKED);
+    await kit.run(parcelId);
+
+    expect(callStartedAt).not.toBeNull();
+    expect(waiting).toEqual(['dispatching', null, 'Pending']);
+    expect(await stateOf(order, parcelId)).toEqual(['failed', 'carrierNoAnswer', 'Pending']);
+  });
+});
+
+describe('the gauge of overdue parcels', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('counts none that is still within its limit', async () => {
+    const before = await overdue();
+    const [marked, unmarked] = [await asked(), await neverSent()];
+    await kit.waited(marked.parcelId, ASKED - 1);
+    await kit.waited(unmarked.parcelId, NEVER_SENT - 1);
+
+    expect(await overdue()).toEqual(before);
   });
 });
 

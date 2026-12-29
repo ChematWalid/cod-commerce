@@ -1,4 +1,4 @@
-import { parcelUnsettledSql } from '@cod/plugin-carriers';
+import { askedByThisDispatchSql, parcelUnsettledSql } from '@cod/plugin-carriers';
 import { Injectable } from '@nestjs/common';
 import { FulfillmentLine, TransactionalConnection } from '@vendure/core';
 import type { OpenShipment } from '../domain/open-shipment';
@@ -9,8 +9,8 @@ const DISPATCHING_SQL = `p."businessId" = o."businessId" AND p."codOrderId" = o.
 
 const OPEN_SHIPMENTS_SQL = `
   SELECT DISTINCT o.id AS "id", o.id::text AS "codOrderId", o."orderNumber",
-    EXISTS (SELECT 1 FROM parcel p WHERE ${DISPATCHING_SQL} AND p."callStartedAt" IS NOT NULL) AS "isBeingSent",
-    EXISTS (SELECT 1 FROM parcel p WHERE ${DISPATCHING_SQL} AND p."callStartedAt" IS NULL) AS "isWaitingItsTurn",
+    EXISTS (SELECT 1 FROM parcel p WHERE ${DISPATCHING_SQL} AND ${askedByThisDispatchSql('p')}) AS "isBeingSent",
+    EXISTS (SELECT 1 FROM parcel p WHERE ${DISPATCHING_SQL} AND NOT ${askedByThisDispatchSql('p')}) AS "isWaitingItsTurn",
     EXISTS (SELECT 1 FROM parcel p
       WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND ${parcelUnsettledSql('p')}) AS "isInDoubt"
   FROM order_line line

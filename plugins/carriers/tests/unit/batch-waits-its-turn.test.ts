@@ -1,3 +1,4 @@
+import { CARRIER_LIMITS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ParcelSettlement } from '../../application/parcel-settlement';
 import { RunDispatchService } from '../../application/run-dispatch.service';
@@ -5,20 +6,21 @@ import type { DispatchJob, DispatchSignals } from '../../domain/ports/dispatch-j
 import { SCOPE } from './accounts-world';
 import { NOW, settlementWorld } from './settlement-world';
 
-const ORDERS = 100;
+const ORDERS = 200;
 const CREATES_PER_MINUTE = 8;
 const MINUTE_MS = 60_000;
+const DAY_MS = 1_440 * MINUTE_MS;
 
 interface Queued {
   readonly job: DispatchJob;
   readonly at: number;
 }
 
-function batchOf(ids: readonly string[]) {
+function batchOf(ids: readonly string[], callStartedAt: Date | null) {
   let clock = NOW.getTime();
   const now = () => new Date(clock);
   const world = settlementWorld({
-    parcels: ids.map((id) => ({ id, codOrderId: id, attempts: 0, stateAt: NOW, createdAt: NOW })),
+    parcels: ids.map((id) => ({ id, codOrderId: id, attempts: 0, callStartedAt, stateAt: NOW, createdAt: NOW })),
     now,
   });
   const jobs: Queued[] = ids.map((parcelId) => ({
@@ -38,7 +40,7 @@ function batchOf(ids: readonly string[]) {
     settlement: new ParcelSettlement(world.parcelSteps),
     handover: {
       run: async (scope: unknown, { parcel }: { parcel: { id: string } }) => {
-        if (!hasTurn()) return { kind: 'later', why: 'bucket_empty', delaySeconds: 7.5, callStartedAt: null };
+        if (!hasTurn()) return { kind: 'later', why: 'bucket_empty', delaySeconds: 7.5, callStartedAt };
         await world.store.update(scope, parcel.id, { trackingNumber: `T-${parcel.id}` });
         return { kind: 'accepted' };
       },
@@ -69,13 +71,17 @@ function batchOf(ids: readonly string[]) {
 }
 
 describe('a large batch that waits for the rate of its carrier', () => {
-  it('is sent whole: 100 orders at 8 a minute', async () => {
-    const batch = batchOf(Array.from({ length: ORDERS }, (_, index) => String(index + 1)));
+  it.each([
+    ['sent for the first time', null],
+    ['in doubt and sent again', new Date(NOW.getTime() - DAY_MS)],
+  ])('is sent whole: 200 orders at 8 a minute, %s', async (_name, callStartedAt) => {
+    const ids = Array.from({ length: ORDERS }, (_, index) => String(index + 1));
+    const batch = batchOf(ids, callStartedAt);
 
     await batch.runAll();
 
     expect(batch.ended).toEqual([]);
     expect([...batch.rows.values()].filter(({ state }) => state === 'dispatched')).toHaveLength(ORDERS);
-    expect(batch.minutesTaken()).toBeGreaterThan(ORDERS / CREATES_PER_MINUTE - 1);
+    expect(batch.minutesTaken()).toBeGreaterThan(CARRIER_LIMITS.dispatchGiveUpMinutes);
   });
 });

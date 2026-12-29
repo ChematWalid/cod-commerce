@@ -163,6 +163,20 @@ describe('ParcelSettlement', () => {
     expect(ends).toEqual([null, null]);
   });
 
+  it.each([
+    ['the task', byTask],
+    ['a put-off', byAPutOff],
+  ])('gives a parcel sent again the whole wait for its turn, then ends it in doubt: %s', async (_name, end) => {
+    const sentAgain = (ms: number) => settlementOf(PARTLY, { stateAt: ago(ms), callStartedAt: LONG_AGO });
+    const [turnless, old] = [sentAgain(DISPATCH_WAIT_MS - 1), sentAgain(DISPATCH_WAIT_MS)];
+
+    const ends = [await end(turnless), await end(old)];
+
+    expect(ends).toMatchObject([null, { reason: 'carrierNoAnswer' }]);
+    expect(old.steps).toEqual(['lock', 'end']);
+    expect(old.rows.get('5')).toMatchObject({ callStartedAt: LONG_AGO });
+  });
+
   it('judges a put-off by the mark its attempt leaves, not by the one it took back', async () => {
     const world = settlementOf(PARTLY, { stateAt: ago(DISPATCH_GIVE_UP_MS), callStartedAt: ago(DISPATCH_GIVE_UP_MS) });
     const parcel = world.rows.get('5');

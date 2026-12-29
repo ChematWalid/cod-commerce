@@ -4,6 +4,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { DISPATCH_GIVE_UP_MS, DISPATCH_OVERDUE_MARGIN_MS, DISPATCH_WAIT_MS } from '../domain/constants';
 import type { OverdueParcel, OverdueParcels, OverdueQuery } from '../domain/ports/overdue-dispatch.port';
 import type { DueUnconfirmed } from '../domain/ports/takeover.port';
+import { askedByThisDispatchSql, waitingSinceSql } from './dispatch-wait.sql';
 import { parcelInDoubtSql, parcelNotAdoptedSql } from './parcel-in-doubt.sql';
 
 /** A parcel still dispatching that nobody touched for a while. */
@@ -34,8 +35,9 @@ const STALE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   ORDER BY "stateAt", "id"
   LIMIT $4`;
 
-const WAITING_SINCE_SQL = `date_trunc('milliseconds', GREATEST("stateAt", "callStartedAt"))`;
-const PAST_ITS_LIMIT_SQL = `${WAITING_SINCE_SQL} <= CASE WHEN "callStartedAt" IS NULL THEN $1::timestamptz ELSE $2::timestamptz END`;
+const WAITING_SINCE_SQL = waitingSinceSql('"parcel"');
+const PAST_ITS_LIMIT_SQL = `${WAITING_SINCE_SQL}
+  <= CASE WHEN ${askedByThisDispatchSql('"parcel"')} THEN $1::timestamptz ELSE $2::timestamptz END`;
 
 const OVERDUE_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId", ${WAITING_SINCE_SQL} AS "since"
   FROM "parcel"
@@ -48,9 +50,9 @@ const COUNT_OVERDUE_SQL = `SELECT count(*) FILTER (WHERE "trackingNumber" IS NUL
     count(*) FILTER (WHERE "trackingNumber" IS NOT NULL AND ${WAITING_SINCE_SQL} <= $3)::int AS "accepted"
   FROM "parcel" WHERE "state" = 'dispatching'`;
 
-const limitsAt = (at: number): [neverAskedBefore: Date, askedBefore: Date] => [
-  new Date(at - DISPATCH_WAIT_MS),
+const limitsAt = (at: number): [askedBefore: Date, waitingBefore: Date] => [
   new Date(at - DISPATCH_GIVE_UP_MS),
+  new Date(at - DISPATCH_WAIT_MS),
 ];
 
 // On the partial index `parcel_unconfirmed`.
