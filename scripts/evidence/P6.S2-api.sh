@@ -16,6 +16,7 @@ location_body() {
 add_location() {
   local f="$out/api/location-create.md"
   step "$f" "Add $1" POST /inventory/locations "$(location_body "$1" "$2" "$3")" 201 'typeof b.id==="string"' "$(new_key)"
+  expect_status "add $1" 201
   LOCATION_ID=$(js 'b.id' "$work/b")
 }
 
@@ -57,7 +58,7 @@ seed_locations() {
   main=$(js 'b.locations[0].id' "$work/b") MAIN_NAME=$(js 'b.locations[0].name' "$work/b")
   add_location "$DEPOT_NAME" warehouse 31; depot=$LOCATION_ID
   add_location "$SHOP_NAME" shop 16; shop=$LOCATION_ID
-  add_location "$HUB_NAME" carrier_hub 9; hub=$LOCATION_ID
+  add_location "$HUB_NAME" carrier_hub 09; hub=$LOCATION_ID
   location_refusals "$out/api/location-create.md" POST /inventory/locations "$(location_body 'Refused' shop 16)" 201
   step "$out/api/location-update.md" "A new address" PATCH "/inventory/locations/$hub" '{"address":"3 Cite des Pins"}' 204
   location_refusals "$out/api/location-update.md" PATCH "/inventory/locations/$hub" '{"address":"x"}' 404
@@ -74,6 +75,7 @@ send_from() {
   body=$(vars "{ids:['${IDS[$key]}'],agentId:'$account',locationId:'$origin'}")
   step "$out/api/dispatch.md" "Send the $key order from a chosen location" POST /orders/dispatch "$body" 202 \
     'b.preflightFailures.length===0'
+  expect_status "send the $key order" 202
   wait_batch "$(js 'b.dispatchBatchId' "$work/b")"
 }
 
