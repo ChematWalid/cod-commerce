@@ -114,7 +114,7 @@ describe('working out the refunds of an order and its exchanges (D6331)', () => 
     const service = new RecordDueEntryService(ports);
 
     for (const amount of [400, 2_000]) {
-      await service.change(CALLER, first, { amount, note: 'agreed' }, newRequest());
+      await service.change(CALLER, first, { amount, seen: 2_000, note: 'agreed' }, newRequest());
       expect(await refresh(facts)).toBe('repeated');
       expect(dueStateOf(entriesOf(first))).toMatchObject({ amount });
       expect(entriesOf(second).map((entry) => entry.amount)).toEqual([1_000]);

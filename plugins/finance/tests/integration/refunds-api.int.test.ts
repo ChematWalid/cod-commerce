@@ -126,7 +126,7 @@ describe('correcting a payment', () => {
 });
 
 describe('changing what is refunded', () => {
-  const change = (amount: number) => ({ kind: 'amount', amount, note: 'agreed on the phone' });
+  const change = (amount: number) => ({ kind: 'amount', amount, seen: 500, note: 'agreed on the phone' });
 
   it('lowers 500 to 300 and raises it back, never above, never below what is paid', async () => {
     const [refundId, walletId] = [await owed(500), await made()];
@@ -144,7 +144,10 @@ describe('changing what is refunded', () => {
   it('needs a note', async () => {
     const refundId = await owed(500);
 
-    expect(refusalOf(await enter(refundId, { kind: 'amount', amount: 300 }))).toEqual([422, C.INVALID_INPUT]);
+    expect(refusalOf(await enter(refundId, { kind: 'amount', amount: 300, seen: 500 }))).toEqual([
+      422,
+      C.INVALID_INPUT,
+    ]);
   });
 });
 
@@ -193,7 +196,7 @@ describe('the activity of refunds', () => {
     const { id: corrected } = await entered(refundId, {
       ...{ kind: 'correction', correctsId: paid, amount: 123, note: 'typed twice' },
     });
-    const { id: lowered } = await entered(refundId, { kind: 'amount', amount: 456, note: 'agreed' });
+    const { id: lowered } = await entered(refundId, { kind: 'amount', amount: 456, seen: 500, note: 'agreed' });
 
     const rows = await sql<Readonly<Record<string, unknown>>>(
       `SELECT * FROM activity_log WHERE "entityId" = ANY($1) AND "entityType" = 'refund-entry' ORDER BY id`,

@@ -1,5 +1,5 @@
 import type { DueEntryView, RefundCeiling, RefundView } from '@cod/shared';
-import type { ListedRefund } from '../../application/dues/due-list.service';
+import type { ListedRefund } from './due-list.service';
 import type { DueEntry } from '../../domain/dues/due';
 
 const entryView = ({

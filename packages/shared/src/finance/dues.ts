@@ -15,6 +15,7 @@ export const DUE_ENTRY_KINDS = [
   'given-back',
   'kept',
 ] as const;
+/** An `amount` entry with no amount means no reduction: the refund follows the worked-out amount again. */
 export type DueEntryKind = (typeof DUE_ENTRY_KINDS)[number];
 
 export type DueState = 'owed' | 'to-answer' | 'overpaid' | 'settled';
@@ -22,7 +23,7 @@ export type DueState = 'owed' | 'to-answer' | 'overpaid' | 'settled';
 export type DueMethod = keyof typeof methods;
 export const DUE_METHODS = Object.keys(methods) as [DueMethod, ...DueMethod[]];
 
-/** What a refund is listed by: `to-review` is one staff reduced before its worked-out amount changed, in any state. */
+/** What a refund is listed by: one `to-review` was reduced before its worked-out amount changed, and is never in `settled`. */
 export const REFUND_STATES = ['owed', 'overpaid', 'settled', 'to-review'] as const;
 export type RefundState = (typeof REFUND_STATES)[number];
 
@@ -48,10 +49,11 @@ export const refundCorrectionBodySchema = z.strictObject({
   ...once,
 });
 
-/** `amount` is what staff agree to refund: the worked-out amount for no reduction, else less, and not below what was paid. */
+/** `amount` is what staff agree to refund: the worked-out amount for no reduction, else less, and not below what was paid. `seen` is the worked-out amount they were shown. */
 export const refundAmountBodySchema = z.strictObject({
   kind: z.literal('amount'),
   amount: amountOrNoneSchema,
+  seen: amountOrNoneSchema,
   note: noteSchema,
   ...once,
 });
@@ -103,6 +105,6 @@ export interface RefundView {
 export interface RefundsView {
   readonly rows: readonly RefundView[];
   readonly nextCursor: string | null;
-  /** The `left` of every refund in this state, not of this page, as decimal text. */
-  readonly total: string;
+  /** The `left` of every refund in this state, not of this page, as decimal text; null for `to-review`. */
+  readonly total: string | null;
 }

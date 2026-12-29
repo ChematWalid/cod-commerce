@@ -40,7 +40,7 @@ const WRITES: readonly Route[] = [
   {
     name: 'lower a refund',
     needs: [CORRECT, VIEW],
-    call: ({ refund }) => enter(refund, { kind: 'amount', amount: 400, note: 'agreed' }),
+    call: ({ refund }) => enter(refund, { kind: 'amount', amount: 400, seen: 500, note: 'agreed' }),
   },
 ];
 const ROUTES: readonly Route[] = [{ name: 'list refunds', needs: [VIEW], call: () => refunds() }, ...WRITES];

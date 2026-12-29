@@ -50,11 +50,13 @@ describe('the body that corrects a payment', () => {
 });
 
 describe('the body that changes what is refunded', () => {
-  const body = { kind: 'amount', amount: 300, note: 'agreed on the phone', idempotencyKey };
+  const body = { kind: 'amount', amount: 300, seen: 500, note: 'agreed on the phone', idempotencyKey };
 
   it.each([
     [true, {}],
     [true, { amount: 0 }],
+    [true, { seen: 0 }],
+    [false, { seen: undefined }],
     [false, { amount: -1 }],
     [false, { note: undefined }],
   ])('is taken: %s, with %j', (isTaken, change) => {

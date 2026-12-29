@@ -28,6 +28,7 @@
     "finance-more-than-owed": "You can't pay more than is still owed to this buyer. Reload the page to see the amount.",
     "finance-correction-above-payment": "You can't take off more than this payment still holds.",
     "finance-refund-above-proposal": "A refund can't be more than the amount worked out for it.",
+    "finance-refund-changed": "The amount worked out for this refund changed. Check it again before saving.",
     "finance-refund-below-paid": "A refund can't be lower than what you already paid. Correct the payment first.",
     "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",
     "finance-conflict": "Someone else is changing this right now. Try again."

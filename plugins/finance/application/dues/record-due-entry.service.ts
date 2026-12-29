@@ -1,10 +1,11 @@
-import { type DueMethod, PLATFORM_CURRENCY_CODE } from '@cod/shared';
+import { type DueMethod, PLATFORM_CURRENCY_CODE, type RefundView } from '@cod/shared';
 import { type Due, type DueEntry, dueStateOf, heldBy, proposedIn } from '../../domain/dues/due';
 import {
   CorrectionAbovePaymentError,
   MoreThanOwedError,
   RefundAboveProposalError,
   RefundBelowPaidError,
+  RefundChangedError,
   RefundNotFoundError,
   RefundPaymentNotFoundError,
 } from '../../domain/dues/due-errors';
@@ -12,7 +13,9 @@ import { FinanceInputInvalidError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { FinanceChange } from '../../domain/ports/finance-activity.port';
 import { once, type Operation, type OperationRequest } from '../once';
+import { listedRefundOf } from './due-list.service';
 import type { DuePorts } from './due-ports';
+import { refundView } from './refund-view';
 
 export interface RefundPayment {
   readonly amount: number;
@@ -30,6 +33,7 @@ export interface RefundCorrection {
 
 export interface RefundAmount {
   readonly amount: number;
+  readonly seen: number;
   readonly note: string;
 }
 
@@ -57,7 +61,7 @@ function correctedPaymentOf(entries: readonly DueEntry[], id: string) {
 }
 
 export class RecordDueEntryService {
-  constructor(private readonly ports: Omit<DuePorts, 'sources'>) {}
+  constructor(private readonly ports: DuePorts) {}
 
   pay(caller: FinanceCaller, refundId: string, payment: RefundPayment, request: OperationRequest): Promise<Operation> {
     const write = async ({ due, entries }: LockedRefund) => {
@@ -98,11 +102,12 @@ export class RecordDueEntryService {
   change(
     caller: FinanceCaller,
     refundId: string,
-    { amount, note }: RefundAmount,
+    { amount, seen, note }: RefundAmount,
     request: OperationRequest,
   ): Promise<Operation> {
     const write = async ({ due, entries }: LockedRefund) => {
       const proposed = proposedIn(entries) ?? 0;
+      if (seen !== proposed) throw new RefundChangedError(await this.viewOf(caller, { due, entries }));
       if (amount > proposed) throw new RefundAboveProposalError();
       const ceiling = amount < proposed ? amount : null;
       if (ceiling !== null && ceiling < dueStateOf(entries).paid) throw new RefundBelowPaidError();
@@ -128,6 +133,10 @@ export class RecordDueEntryService {
       await activity.record(caller, change, id, due.storeId);
       return id;
     });
+  }
+
+  private async viewOf({ scope }: FinanceCaller, { due, entries }: LockedRefund): Promise<RefundView> {
+    return refundView(listedRefundOf(due, entries, await this.ports.sources.orderNumbersOf(scope, [due.codOrderId])));
   }
 
   private async move({ scope, actorId }: FinanceCaller, due: Due, groupId: string, moved: WalletMove): Promise<void> {

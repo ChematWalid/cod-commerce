@@ -13,7 +13,21 @@ export interface ListedRefund extends Due, Omit<DueStanding, 'amount'> {
 }
 
 export interface RefundsPage extends Page<ListedRefund> {
-  readonly total: string;
+  readonly total: string | null;
+}
+
+export function listedRefundOf(
+  due: Due,
+  entries: readonly DueEntry[],
+  orderNumbers: ReadonlyMap<string, string | null>,
+): ListedRefund {
+  const standing = dueStateOf(entries);
+  return {
+    ...{ ...due, ...standing, entries, occurredAt: due.dueAt, amount: standing.amount ?? 0 },
+    orderNumber: orderNumbers.get(due.codOrderId) ?? null,
+    proposed: proposedIn(entries) ?? 0,
+    ceiling: ceilingIn(entries),
+  };
 }
 
 export class DueListService {
@@ -26,16 +40,18 @@ export class DueListService {
       scope,
       found.refunds.map(({ codOrderId }) => codOrderId),
     );
-    const listed = found.refunds.map((due) => {
-      const entries = found.entries.filter(({ dueId }) => dueId === due.id);
-      const standing = dueStateOf(entries);
-      return {
-        ...{ ...due, ...standing, entries, occurredAt: due.dueAt, amount: standing.amount ?? 0 },
-        orderNumber: numbers.get(due.codOrderId) ?? null,
-        proposed: proposedIn(entries) ?? 0,
-        ceiling: ceilingIn(entries),
-      };
-    });
-    return { ...pageOf(listed, limit), total: state === 'settled' ? '0' : String(await dues.leftIn(scope, state)) };
+    const listed = found.refunds.map((due) =>
+      listedRefundOf(
+        due,
+        found.entries.filter(({ dueId }) => dueId === due.id),
+        numbers,
+      ),
+    );
+    return { ...pageOf(listed, limit), total: await this.totalOf(scope, state) };
+  }
+
+  private async totalOf(scope: TenantScope, state: RefundState): Promise<string | null> {
+    if (state === 'to-review') return null;
+    return state === 'settled' ? '0' : String(await this.ports.dues.leftIn(scope, state));
   }
 }

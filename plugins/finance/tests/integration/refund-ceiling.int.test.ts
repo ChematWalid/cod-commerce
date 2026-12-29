@@ -1,4 +1,4 @@
-import type { RefundsView, RefundState, RefundView } from '@cod/shared';
+import { FINANCE_ERROR_CODES as C, type RefundsView, type RefundState, type RefundView } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DueMissingError } from '../../domain/dues/due-errors';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
@@ -27,6 +27,7 @@ const listsOf = async (id: string): Promise<readonly RefundState[]> => {
 };
 
 async function workedOutAt(first: number) {
+  let proposed = first;
   const id = await dueWith(a(), [{ kind: 'proposal', amount: first }]);
   const walletId = await made();
   const app = (amount: number) =>
@@ -35,12 +36,13 @@ async function workedOutAt(first: number) {
       const due = await dues.lockRefund(tx, id);
       if (due === null) throw new DueMissingError();
       await dues.append(tx, due, { kind: 'proposal', amount, occurredAt: new Date() });
+      proposed = amount;
     });
   const entered = async (body: Readonly<Record<string, unknown>>): Promise<void> => {
     const answer = await enter(id, body);
     expect(answer.status, answer.text).toBe(201);
   };
-  const staff = (amount: number) => entered({ kind: 'amount', amount, note: 'agreed on the phone' });
+  const staff = (amount: number) => entered({ kind: 'amount', amount, seen: proposed, note: 'agreed on the phone' });
   const pay = (amount: number) =>
     entered({ kind: 'payment', amount, walletId, method: 'cash', occurredAt: '2026-01-15T10:00:00Z' });
   return { id, app, staff, pay };
@@ -68,6 +70,7 @@ describe('the ceiling staff set on a refund, on real rows (ruling 38)', () => {
       ...{ proposed: 3_000, amount: 300, left: 300, toReview: true },
       ceiling: { amount: 300, actorId: expect.any(String) as string, setAt: expect.any(String) as string },
     });
+    expect((await refunds({ state: 'to-review' })).body).toMatchObject({ total: null });
     await pay(300);
 
     expect(await listsOf(id)).toEqual(['to-review']);
@@ -87,5 +90,21 @@ describe('the ceiling staff set on a refund, on real rows (ruling 38)', () => {
 
     expect(await listsOf(id)).toEqual([state]);
     expect(await inList(state, id)).toMatchObject({ amount: 100, left, toReview: false, ceiling: null });
+  });
+
+  it('is refused with the refund as it is now when staff saw another amount, and saved once they saw this one', async () => {
+    const { id, app, staff } = await workedOutAt(500);
+    await app(3_000);
+
+    const answer = await enter(id, { kind: 'amount', amount: 500, seen: 500, note: 'agreed on the phone' });
+
+    expect(answer.status).toBe(409);
+    const refund = await inList('owed', id);
+    expect(answer.body).toMatchObject({ code: C.REFUND_CHANGED, refund });
+    expect(refund).toMatchObject({ proposed: 3_000, left: 3_000, ceiling: null });
+    expect(refund?.entries.map(({ kind }) => kind)).toEqual(['proposal', 'proposal']);
+    await staff(500);
+
+    expect(await inList('owed', id)).toMatchObject({ left: 500, toReview: false, ceiling: { amount: 500 } });
   });
 });

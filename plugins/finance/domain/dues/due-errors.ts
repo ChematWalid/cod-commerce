@@ -1,4 +1,5 @@
-import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { DomainError, FINANCE_ERROR_CODES as C, type RefundView } from '@cod/shared';
+import { DetailedError } from '../errors';
 
 export class RefundNotFoundError extends DomainError {
   readonly code = C.REFUND_NOT_FOUND;
@@ -37,6 +38,17 @@ export class RefundAboveProposalError extends DomainError {
 
   constructor() {
     super('Staff never raise a refund above the amount worked out for it');
+  }
+}
+
+export class RefundChangedError extends DetailedError {
+  readonly code = C.REFUND_CHANGED;
+
+  readonly details: { readonly refund: RefundView };
+
+  constructor(refund: RefundView) {
+    super('The amount worked out for the refund is not the one staff saw');
+    this.details = { refund };
   }
 }
 

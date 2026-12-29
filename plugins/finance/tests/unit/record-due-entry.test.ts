@@ -14,8 +14,8 @@ const desk = (amount = 500) => {
     service.pay(CALLER, due.id, { amount: paid, walletId, method: 'cash', occurredAt: DAY, ...change }, request);
   const correct = (correctsId: string, taken: number, request = newRequest()) =>
     service.correct(CALLER, due.id, { correctsId, amount: taken, note: 'typed twice' }, request);
-  const change = (agreed: number, request = newRequest()) =>
-    service.change(CALLER, due.id, { amount: agreed, note: 'agreed on the phone' }, request);
+  const change = (agreed: number, seen = amount, request = newRequest()) =>
+    service.change(CALLER, due.id, { amount: agreed, seen, note: 'agreed on the phone' }, request);
   const standing = () => dueStateOf(world.entriesOf(due.id));
   return { ...world, service, due, walletId, pay, correct, change, standing };
 };
@@ -139,7 +139,7 @@ describe('changing the amount of a refund (D6324)', () => {
     await pay(500);
     append(due.id, { kind: 'proposal', amount: 100, occurredAt: DAY });
 
-    await change(100);
+    await change(100, 100);
 
     expect(standing()).toMatchObject({ state: 'overpaid', amount: 100, left: -400 });
   });

@@ -4,6 +4,7 @@ import { DueRepository } from '../../infrastructure/dues/due.repository';
 import { financeKit } from './finance-kit';
 
 const DUES = 100_000;
+const SLOWEST_MS = 5_000;
 const kit = financeKit(960);
 const { app, scopeOf, sql } = kit;
 let a: BusinessFixture;
@@ -15,8 +16,9 @@ beforeAll(async () => {
 const timed = async <T>(what: string, work: () => Promise<T>): Promise<T> => {
   const start = performance.now();
   const answer = await work();
-  const took = String(Math.round(performance.now() - start));
-  process.stdout.write(`${what} of 50 owed among ${String(DUES)} refunds in ${took} ms\n`);
+  const took = performance.now() - start;
+  process.stdout.write(`${what} of 50 owed among ${String(DUES)} refunds in ${String(Math.round(took))} ms\n`);
+  expect(took).toBeLessThan(SLOWEST_MS);
   return answer;
 };
 
@@ -38,6 +40,7 @@ describe('a business with 100 000 refunds of which 50 are owed', () => {
          FROM generate_series(1, $3::int) n, generate_series(1, 2) part WHERE part = 1 OR n % 2000 <> 0`,
       scope,
     );
+    await sql('ANALYZE finance_due, finance_due_entry');
     const [dues, tenant] = [app().get(DueRepository), await scopeOf(businessId)];
 
     const { refunds, entries } = await timed('the first page', () => dues.oldestFirst(tenant, 'owed', { limit: 20 }));

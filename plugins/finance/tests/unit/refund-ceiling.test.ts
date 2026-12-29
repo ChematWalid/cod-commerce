@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DueListService } from '../../application/dues/due-list.service';
 import { OpenDueService } from '../../application/dues/open-due.service';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
-import { dueStateOf } from '../../domain/dues/due';
+import { dueStateOf, proposedIn } from '../../domain/dues/due';
 import { DAY, dueWorld, refundOrder } from '../fakes/due-world';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
@@ -17,7 +17,8 @@ async function workedOutAt(first: number) {
   await app(first);
   const id = world.dues[0]?.id ?? '';
   const walletId = world.wallets.add();
-  const staff = (amount: number) => desk.change(CALLER, id, { amount, note: 'agreed on the phone' }, newRequest());
+  const staff = (amount: number, seen = proposedIn(world.entriesOf(id)) ?? 0) =>
+    desk.change(CALLER, id, { amount, seen, note: 'agreed on the phone' }, newRequest());
   const pay = (amount: number) =>
     desk.pay(CALLER, id, { amount, walletId, method: 'cash', occurredAt: DAY }, newRequest());
   const standing = () => dueStateOf(world.entriesOf(id));
@@ -74,14 +75,32 @@ describe('the ceiling staff set on a refund (ruling 38)', () => {
     expect(standing()).toMatchObject({ left: 300, toReview: false });
   });
 
+  it('is refused when the worked-out amount is no longer the one staff saw, and saved once they saw it', async () => {
+    const { app, staff, standing, entriesOfIt, wallets } = await workedOutAt(500);
+    await app(3_000);
+    const before = entriesOfIt();
+
+    await expect(staff(500, 500)).rejects.toMatchObject({
+      code: 'finance.refund-changed',
+      details: {
+        refund: { proposed: 3_000, left: 3_000, ceiling: null, orderNumber: 'N-10', dueAt: DAY.toISOString() },
+      },
+    });
+    expect([entriesOfIt(), wallets.activity]).toEqual([before, []]);
+    await staff(500, 3_000);
+
+    expect(standing()).toMatchObject({ amount: 500, toReview: false });
+  });
+
   it('is listed with what was worked out, who set it and when', async () => {
     const { app, staff, ports } = await workedOutAt(500);
     await staff(300);
     await app(3_000);
 
-    const { rows } = await new DueListService(ports).refunds(CALLER.scope, 'to-review', { limit: 20 });
+    const { rows, total } = await new DueListService(ports).refunds(CALLER.scope, 'to-review', { limit: 20 });
 
     const ceiling = { amount: 300, actorId: '3', occurredAt: expect.any(Date) as Date };
     expect(rows).toMatchObject([{ proposed: 3_000, amount: 300, toReview: true, ceiling }]);
+    expect(total).toBeNull();
   });
 });

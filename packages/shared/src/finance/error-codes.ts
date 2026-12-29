@@ -27,6 +27,7 @@ export const FINANCE_ERROR_CODES = {
   MORE_THAN_OWED: 'finance.more-than-owed',
   CORRECTION_ABOVE_PAYMENT: 'finance.correction-above-payment',
   REFUND_ABOVE_PROPOSAL: 'finance.refund-above-proposal',
+  REFUND_CHANGED: 'finance.refund-changed',
   REFUND_BELOW_PAID: 'finance.refund-below-paid',
   IDEMPOTENCY_KEY_REUSED: 'finance.idempotency-key-reused',
   CONFLICT: 'finance.conflict',

@@ -13,6 +13,7 @@ import { Body, Controller, Get, Param, Post, Query, UseFilters } from '@nestjs/c
 import { Ctx, type RequestContext } from '@vendure/core';
 import { DueListService } from '../../application/dues/due-list.service';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
+import { refundView } from '../../application/dues/refund-view';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -20,7 +21,6 @@ import { type FinanceAccess, FinanceGate } from '../finance-gate';
 import { keyedRequestOf, parsed, refundIdOf } from '../finance-request';
 import { nextCursorOf, windowOf } from '../page-cursor';
 import { FINANCE_KEYS_OF as K, KEY_OF_REFUND_ENTRY } from '../permissions';
-import { refundView } from './refund-view';
 
 const targetOf = (refundId: string): string => `refund-entry:${refundId}`;
 
