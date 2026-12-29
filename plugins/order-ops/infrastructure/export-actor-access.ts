@@ -4,7 +4,6 @@ import { Injectable } from '@nestjs/common';
 import { Administrator, type RequestContext, TransactionalConnection } from '@vendure/core';
 import { type FindOptionsWhere, IsNull } from 'typeorm';
 
-/** The member an export row names. */
 interface ExportActor {
   readonly administratorId: number;
   readonly businessId: BusinessId;
@@ -39,7 +38,6 @@ export class ExportActorAccess {
     return keys.every((key) => held.has(vendurePermissionName(key)));
   }
 
-  /** Whether the actor, a member of the store on `channelId`, holds `key` on every live store of the business. */
   async holdsOnEveryStore(
     ctx: RequestContext,
     actor: ExportActor,

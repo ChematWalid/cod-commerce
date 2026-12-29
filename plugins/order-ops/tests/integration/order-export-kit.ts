@@ -30,7 +30,6 @@ export async function copiesOf(
   await http.sql(COPIES_SQL, [codOrderId, firstId, count]);
 }
 
-/** What the export worker answers when it asks whether an export's requester holds a key on every store. */
 export const holdsInWorker = (
   app: INestApplication,
   ...asked: Parameters<ExportActorAccess['holdsOnEveryStore']>

@@ -107,7 +107,6 @@ export interface OrderExportJob {
   readonly errorCode: string | null;
   /** A deliveries export, read from the stored request even when the rest no longer reads. */
   readonly deliveries?: boolean;
-  /** Whether the caller of this read asked for the export; never for a worker, which has no session. */
   readonly isCallers: boolean;
 }
 

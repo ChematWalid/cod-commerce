@@ -11,7 +11,6 @@ import { Injectable } from '@nestjs/common';
 import { ForbiddenError, type RequestContext } from '@vendure/core';
 import { TrackingRefusalError } from '../domain/errors';
 
-/** The one reader of a tracking query, for the list, the counts and the export. */
 @Injectable()
 export class TrackingQueries {
   constructor(private readonly permissions: EveryStorePermissions) {}
@@ -20,7 +19,6 @@ export class TrackingQueries {
    * The page's query read twice: the order filters as `GET /orders` reads them, then tracking's own.
    *
    * @throws {TrackingRefusalError} `invalid-input`; zod's issues are dropped, since a search may hold a phone or a name.
-   * @throws {ForbiddenError} for a payout filter without `PAYOUT_PERMISSION` on every store: one count tells it (D6342).
    */
   async read(ctx: RequestContext, query: unknown): Promise<{ orders: OrderListQuery; tracking: TrackingListQuery }> {
     const orders = orderListQuerySchema.safeParse(query ?? {});

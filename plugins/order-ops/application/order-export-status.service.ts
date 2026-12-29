@@ -10,19 +10,18 @@ export interface OrderExportStatusDeps<C> {
   readonly now?: () => Date;
 }
 
-/** What the caller may read back: the stores they see whole, and whether they see the payout of an order. */
 export interface OrderExportReach {
   readonly storeIds: readonly string[];
   readonly deliveryStoreIds: readonly string[];
   readonly seesPayout: boolean;
 }
 
-/** A deliveries export whose request no longer reads may hold the payout, so it counts as telling it. */
+const mayTellPayout = ({ request, deliveries: mayHoldPayout }: OrderExportJob): boolean =>
+  request === null ? mayHoldPayout === true : tellsPayout(request);
+
 function isReadable(job: OrderExportJob, reach: OrderExportReach): boolean {
-  const deliveries = job.deliveries === true;
-  const isTelling = job.request === null ? deliveries : tellsPayout(job.request);
-  if (isTelling && !(job.isCallers && reach.seesPayout)) return false;
-  return (deliveries ? reach.deliveryStoreIds : reach.storeIds).includes(job.storeId);
+  if (mayTellPayout(job) && !(job.isCallers && reach.seesPayout)) return false;
+  return (job.deliveries === true ? reach.deliveryStoreIds : reach.storeIds).includes(job.storeId);
 }
 
 /**

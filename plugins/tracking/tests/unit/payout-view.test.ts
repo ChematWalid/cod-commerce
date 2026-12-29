@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { errorMessageIdOf, TrackingApiError } from '../../dashboard/model/errors';
 import { offersPayoutFilter, payoutLabelIdOf } from '../../dashboard/model/payout';
 
 describe('the payout on the tracking page', () => {
@@ -15,6 +16,10 @@ describe('the payout on the tracking page', () => {
     expect(offersPayoutFilter({ showsPayout: true }, {})).toBe(true);
     expect(offersPayoutFilter({ showsPayout: false }, {})).toBe(false);
     expect(offersPayoutFilter(undefined, {})).toBe(false);
+  });
+
+  it('says no permission when its filter is refused', () => {
+    expect(errorMessageIdOf(new TrackingApiError(403, undefined))).toBe('tracking.error-forbidden');
   });
 
   it('can be taken off a saved link that was refused', () => {

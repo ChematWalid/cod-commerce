@@ -157,11 +157,9 @@ export function templateColumnsOf(template: ExportTemplateId): readonly ExportCo
   return TEMPLATES.find((known) => known.id === template)?.columns ?? [];
 }
 
-/** The columns an export of `template` writes for its requester (D6342). */
 export const exportColumnsOf = (template: ExportTemplateId, seesPayout: boolean): readonly ExportColumnKey[] =>
   templateColumnsOf(template).filter((column) => seesPayout || column !== PAYOUT_COLUMN);
 
-/** Whether an export's file says which orders their carrier paid: by its column, or by the filter that found them. */
 export const tellsPayout = ({
   columns,
   tracking,

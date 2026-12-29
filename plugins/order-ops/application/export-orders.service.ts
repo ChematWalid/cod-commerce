@@ -38,7 +38,6 @@ export interface OrderExportRequest {
   /** `all`: every order the query finds; `page`: the orders the page shows, named in `query.ids`. */
   readonly scope: 'all' | 'page';
   readonly template: ExportTemplateId;
-  /** The template's columns its requester may see, kept with the job. */
   readonly columns: readonly ExportColumnKey[];
   readonly format: ImportFormat;
   readonly query: OrderListQuery;
