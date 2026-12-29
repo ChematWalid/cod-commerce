@@ -11,7 +11,7 @@ import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { setDisplayLanguage } from './dashboard-session';
-import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+import { type OrderedItems, type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
@@ -21,12 +21,17 @@ const WORKER_WAIT = { timeout: 60_000, interval: 1_000 };
 const post = <T>(page: Page, path: string, body: unknown = {}): Promise<T> =>
   carriersApi<T>(page, `${ORIGIN}${path}`, 'POST', body);
 
-/** One confirmed order per name, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
+interface BuyerOrder {
+  readonly name: string;
+  readonly items: OrderedItems;
+}
+
+/** One confirmed order per buyer, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
 export async function dispatchedOrders(
   browser: Browser,
   page: Page,
   account: string,
-  names: readonly string[],
+  buyers: readonly (string | BuyerOrder)[],
 ): Promise<PlacedOrder[]> {
   await setDisplayLanguage(page, 'en');
   await addActiveMember(browser, page, uniqueEmail('courier'));
@@ -36,7 +41,10 @@ export async function dispatchedOrders(
   const agentId = accounts.find(({ name }) => name === account)?.id ?? '';
   const store = await storeAndVariant(page, `${ORIGIN}/admin-api`);
   const orders: PlacedOrder[] = [];
-  for (const name of names) orders.push(await placeOrder(page, ORIGIN, { ...store, name, confirm: true }));
+  for (const buyer of buyers) {
+    const order = typeof buyer === 'string' ? { name: buyer } : buyer;
+    orders.push(await placeOrder(page, ORIGIN, { ...store, ...order, confirm: true }));
+  }
   await post(page, '/orders/dispatch', { ids: orders.map(({ id }) => id), agentId });
   return orders;
 }
