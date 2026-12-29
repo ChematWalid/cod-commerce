@@ -74,13 +74,11 @@ export class PackOptionsReader {
     await this.contexts.assertScope(ctx, scope);
     const packVariantIds = await this.packVariantsAmong(ctx, variantIds);
     if (packVariantIds.length === 0) return new Map();
-    const rows = await this.rowsOf(ctx, scope, packVariantIds);
-    return new Map(
-      packVariantIds.map((id) => [
-        id,
-        positionsOf(rows.filter((row) => String(row.packVariantId) === id).map(choiceRowOf)),
-      ]),
-    );
+    const rowsByPack = new Map<string, PackChoiceRow[]>(packVariantIds.map((id) => [id, []]));
+    for (const row of await this.rowsOf(ctx, scope, packVariantIds)) {
+      rowsByPack.get(String(row.packVariantId))?.push(choiceRowOf(row));
+    }
+    return new Map([...rowsByPack].map(([id, rows]) => [id, positionsOf(rows)]));
   }
 
   private async packVariantsAmong(ctx: RequestContext, variantIds: readonly string[]): Promise<readonly string[]> {
