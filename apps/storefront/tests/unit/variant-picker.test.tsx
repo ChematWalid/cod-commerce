@@ -136,6 +136,15 @@ describe('the picker of a pack', () => {
     expect(ofPack(pinned)).not.toContain('aria-disabled');
   });
 
+  it('asks for no choice while the pack is sold out', () => {
+    const html = renderPicker({ color: 'blue' }, { orderable: false, soldOut: true, pack: packFixture() });
+
+    expect(html).not.toContain('pack-missing');
+    expect(html).toContain('<button type="button" class="button" disabled="">Add to cart</button>');
+    expect(html).toContain('<button type="button" class="button buy-now" disabled="">Order now</button>');
+    expect(html).toContain('Cap');
+  });
+
   it('says a pack that cannot be packed is not available, and stops both buttons', () => {
     const html = ofPack({ positions: [] });
 
