@@ -7,7 +7,7 @@ import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-or
 import type { DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import { waitOf } from '../domain/retry-after';
-import { canAskAgain } from '../domain/unanswered';
+import { canAskAgain, provesNotFound } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
 import {
@@ -106,30 +106,37 @@ export class CarrierHandover {
    * version every create that may have made a parcel was of, or none, until one is known to have made it (issue 691).
    * An order that is no longer confirmed is still asked for, never created (R23).
    */
-  private workOf({ scope, claim, input, hash, isConfirmed }: Sending): CarrierWork<Answer | NotAsked> {
-    const { reference, attempts, callStartedAt, inputHash, loginStamp } = claim.parcel;
-    const counted = { attempts: attempts + 1 };
+  private workOf(sending: Sending): CarrierWork<Answer | NotAsked> {
+    const { callStartedAt, loginStamp } = sending.claim.parcel;
     return async (adapter, account, call) => {
       if (callStartedAt !== null && loginStamp !== loginStampOf(account))
         throw new OwnStepError(new LoginChangedError());
       const sinceSeconds = secondsBetween(callStartedAt, this.ports.now());
-      if (callStartedAt !== null && adapter.findParcel !== undefined) {
-        await this.mark(scope, claim, counted);
-        // The time may have run out while we saved; a call the caller gave up on must not start.
-        call.signal.throwIfAborted();
-        const outcome = await adapter.findParcel(account, reference, call);
-        if (outcome !== null)
-          return {
-            outcome: outcome.reference === reference ? outcome : undefined,
-            hash: inputHash,
-            startedAt: callStartedAt,
-            isAlone: true,
-          };
-        const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
-        if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
-      }
-      return this.create({ scope, claim, input, hash, isConfirmed }, { adapter, account, call, sinceSeconds });
+      const asking = { adapter, account, call, sinceSeconds };
+      const earlier = await this.earlierOf(sending, asking);
+      return earlier ?? this.create(sending, asking);
     };
+  }
+
+  private async earlierOf(
+    { scope, claim, input, hash }: Sending,
+    { adapter, account, call, sinceSeconds }: Asking,
+  ): Promise<Answer | NotAsked | null> {
+    const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
+    if (callStartedAt === null || adapter.findParcel === undefined) return null;
+    await this.mark(scope, claim, { attempts: attempts + 1 });
+    call.signal.throwIfAborted();
+    const found = await adapter.findParcel(account, reference, call);
+    if (found !== null) {
+      const outcome = found.reference === reference ? found : undefined;
+      return { outcome, hash: inputHash, startedAt: callStartedAt, isAlone: true };
+    }
+    const isSameVersion = inputHash === hash;
+    const waitSeconds = graceOf(adapter, isSameVersion) - sinceSeconds;
+    if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
+    const dedupes = adapter.capabilities.idempotentReference && isSameVersion;
+    const isNoneProof = provesNotFound(adapter, { isExchange: input.exchangeOf !== null });
+    return dedupes || isNoneProof ? null : { end: noAnswer(callStartedAt) };
   }
 
   /** Asks for a new parcel, its mark saved first. */
@@ -139,7 +146,9 @@ export class CarrierHandover {
   ): Promise<Answer | NotAsked> {
     const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
     const isAlone = sinceSeconds >= fullGraceOf(adapter);
-    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isAlone) };
+    const hasLooked = adapter.findParcel !== undefined;
+    const isProvenNone = isAlone && hasLooked && provesNotFound(adapter, { isExchange: input.exchangeOf !== null });
+    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isProvenNone) };
     const markedAt = this.ports.now();
     await this.mark(scope, claim, {
       callStartedAt: markedAt,

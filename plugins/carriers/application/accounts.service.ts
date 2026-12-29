@@ -175,15 +175,16 @@ export class CarrierAccountsService {
    * its parcels keep pointing at it. Its lock stops a dispatch from starting meanwhile (M13).
    *
    * @throws {CarrierAccountRefusalError} `account-busy` while the account is in use.
-   * @throws {CarrierAccountParcelsError} while parcels are on the road, unless staff move them by hand.
    */
   async delete(scope: TenantScope, id: string): Promise<void> {
     const system = await this.ports.transactions.run(scope, async (tx) => {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
+      const inDoubt = await this.ports.usage.parcelsInDoubt(tx, id);
+      if (inDoubt > 0) throw new CarrierAccountParcelsError(C.HAS_PARCELS_IN_DOUBT, inDoubt);
       if (this.ports.adapters.find(account.system)?.capabilities.manualStatus !== true) {
         const parcels = await this.ports.usage.parcelsOnTheWay(tx, id);
-        if (parcels > 0) throw new CarrierAccountParcelsError(parcels);
+        if (parcels > 0) throw new CarrierAccountParcelsError(C.HAS_PARCELS, parcels);
       }
       await this.ports.secrets.removeAll(tx, id);
       await this.ports.products.removeAll(tx, id);

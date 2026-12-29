@@ -5,6 +5,7 @@ import { losing, refusing } from '../../../carriers/tests/fixtures/dispatching-c
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { crashKit } from '../../../carriers/tests/integration/dispatch-crash-kit';
 import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
@@ -17,8 +18,10 @@ const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
 const buyers = orderProcessKit(suite);
 const { crashAt } = crashKit(suite, dispatching);
+const { saidNeverSent } = takeoverKit(suite, dispatching);
 
 const BEING_SENT = [409, 'inventory.order-being-sent'];
+const IN_DOUBT = [409, 'inventory.order-in-doubt'];
 const UNFINISHED = [409, 'inventory.shipment-unfinished'];
 const codeOf = ({ status, body }: RestAnswer) => [status, body['code']];
 
@@ -35,7 +38,7 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
     await dispatching.reconcile();
   };
 
-  it('no answer: refused while it lasts, counted once it ended, and right after the parcel is taken over', async () => {
+  it('no answer: refused until the carrier says it has the parcel, then right', async () => {
     const { variantId, order } = await anOrder('Never answered');
     const parcelId = await dispatching.parcel(order, await dispatching.account('finds'));
     fakes.finds.script.push(losing(new CarrierNoAnswerError()));
@@ -43,8 +46,9 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
 
     const refused = await start(variantId);
     await ended(parcelId);
-    const counted = await start(variantId);
+    const inDoubt = await start(variantId);
     await suite.app.get(ParcelTakeoverService).runDue();
+    const counted = await start(variantId);
     await kit.consume(order);
 
     expect(codeOf(refused)).toEqual(BEING_SENT);
@@ -52,14 +56,17 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
       `Order ${await numberOf(order)} is being sent to the carrier. Try again once the carrier has answered. ` +
         'If this lasts more than 15 minutes, open the order.',
     );
-    expect(counted.body['items']).toEqual([expect.objectContaining({ onHand: 5, allocated: 2 })]);
+    expect(codeOf(inDoubt)).toEqual(IN_DOUBT);
+    expect(inDoubt.body['message']).toBe(
+      `Order ${await numberOf(order)} has a parcel the delivery company did not confirm: it may have it. ` +
+        'Open the order and answer whether the parcel was sent, then count.',
+    );
     expect(await dispatching.rowOf(parcelId)).toMatchObject({ state: 'dispatched' });
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
-    expect(await kit.historyOf(order)).toEqual([expect.objectContaining({ reason: 'order_dispatched', quantity: 2 })]);
-    await kit.expectBooksToAgree(variantId);
+    expect(counted.body['items']).toEqual([expect.objectContaining({ onHand: 5, allocated: 0 })]);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
   });
 
-  it('a job that died after it called the carrier: counted once its lease ran out', async () => {
+  it('a job that died after it called the carrier: counted once a member said it was never sent', async () => {
     const { variantId, order } = await anOrder('Job died');
     const parcelId = await dispatching.parcel(order, await dispatching.account('neither'));
     await crashAt('after callStartedAt', parcelId);
@@ -68,9 +75,11 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
     await dispatching.expire(parcelId);
     const queued = await dispatching.reconcile();
     await dispatching.run(parcelId);
+    const inDoubt = await start(variantId);
+    await saidNeverSent(parcelId);
     const counted = await start(variantId);
 
-    expect(codeOf(refused)).toEqual(BEING_SENT);
+    expect([refused, inDoubt].map(codeOf)).toEqual([BEING_SENT, IN_DOUBT]);
     expect(queued).toContain(parcelId);
     expect(await dispatching.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer' });
     expect(counted.body['items']).toEqual([expect.objectContaining({ onHand: 5, allocated: 2 })]);

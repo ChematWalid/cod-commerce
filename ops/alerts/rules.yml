@@ -767,6 +767,21 @@ groups:
         annotations:
           summary: Checking an unconfirmed parcel failed
           description: A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelInDoubtLong
+        expr: max(parcel_in_doubt_oldest_seconds) > 86400
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Nobody has known for more than a day whether a carrier has a parcel
+          description: Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelNotAdopted
+        expr: sum by (carrier_system) (increase(parcel_takeovers_total{result="not_adopted"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier has a parcel that no order follows
+          description: Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".
       # Every minute and every 5 minutes (its run may take 30 min): no success for longer than a normal run can take.
       - alert: CarrierTasksStalled
         expr: |

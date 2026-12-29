@@ -12,6 +12,7 @@ import type { NewEditItem, StoredEditItem } from '../../domain/edit/cart';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
+import { RegisteredLiveParcels } from '../live-parcel.registry';
 import { actionContextOf, OrderStoreChannels } from '../order-store-channels';
 
 /** The engine prices an order on its placement's channel; an integration's orders price as the dashboard's. */
@@ -22,7 +23,11 @@ const PRICING_CHANNEL_OF: Readonly<Record<CodOrderEditSource['channel'], QuoteRe
   integration: 'dashboard',
 };
 
-const editableOf = (row: CodOrderEditSource): EditableOrder => ({
+const editableOf = (
+  row: CodOrderEditSource,
+  parcels: Pick<EditableOrder, 'hasParcelInDoubt' | 'hasUnsettledParcel'>,
+): EditableOrder => ({
+  ...parcels,
   id: row.id,
   orderId: row.orderId,
   storeId: row.storeId,
@@ -55,11 +60,14 @@ export class CodOrderEditProjection implements OrderEditProjection {
     private readonly reader: CodOrderReader,
     private readonly projector: CodOrderProjector,
     private readonly stores: OrderStoreChannels,
+    private readonly parcels: RegisteredLiveParcels,
   ) {}
 
   async find(scope: TenantScope, id: string): Promise<EditableOrder | null> {
     const row = await this.reader.findForEdit(scope, id);
-    return row === null ? null : editableOf(row);
+    if (row === null) return null;
+    const hasParcelInDoubt = await this.parcels.hasInDoubt(scope, id);
+    return editableOf(row, { hasParcelInDoubt, hasUnsettledParcel: await this.parcels.hasUnsettled(scope, id) });
   }
 
   async save(

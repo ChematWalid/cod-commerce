@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import type { HeldOffer } from '../../application/edit/ports';
 import { OrderMergeService } from '../../application/merge/order-merge.service';
+import { FulfilmentOpener } from '../../infrastructure/vendure/fulfilment-opener';
 import { VendureOrderDispatch } from '../../infrastructure/vendure/order-dispatch.adapter';
 import { OrderStockHold } from '../../infrastructure/vendure/order-stock-hold';
 import { OrderOpsTransitions } from '../../infrastructure/vendure/order-ops-transitions';
@@ -135,6 +136,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
       record: () => Promise.resolve(),
       isMergedAway: () => Promise.resolve(false),
       isExchange: () => Promise.resolve(false),
+      hasParcelInDoubt: () => Promise.resolve(false),
     } as never,
     { move: take('counters') } as never,
     connection as never,
@@ -155,7 +157,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
 }
 
 async function dispatchRun(
-  step: 'open' | 'release',
+  step: 'open' | 'openAsSent' | 'release',
   fulfilments: readonly { id: number; state: string }[],
 ): Promise<OrderLock[]> {
   const locks: OrderLock[] = [];
@@ -170,19 +172,22 @@ async function dispatchRun(
     connection as never,
     {} as never,
   );
+  const orders = {
+    findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
+    getOrderFulfillments: () => Promise.resolve(fulfilments),
+    createFulfillment: take('stock', { id: 5 }),
+    transitionFulfillmentToState: take('stock', { id: 5 }),
+  };
+  const lines = { getFulfillmentLines: () => Promise.resolve([]) };
   const dispatch = new VendureOrderDispatch(
     { findById: () => Promise.resolve({ orderId: '42' }) } as never,
     { onStore: () => Promise.resolve({}) } as never,
-    {
-      findOne: () => Promise.resolve({ id: 42, state: 'Confirmed', lines: [] }),
-      getOrderFulfillments: () => Promise.resolve(fulfilments),
-      createFulfillment: take('stock', { id: 5 }),
-      transitionFulfillmentToState: take('stock', { id: 5 }),
-    } as never,
-    { getFulfillmentLines: () => Promise.resolve([]) } as never,
+    orders as never,
+    lines as never,
     stock,
     connection as never,
     {} as never,
+    new FulfilmentOpener(orders as never, lines as never, stock),
   );
   const order = { codOrderId: '1001', storeId: '1', fulfilmentId: '5' };
   await dispatch[step](A, order);
@@ -212,6 +217,7 @@ describe('the one lock order of every order flow (D4905, D4967)', () => {
   it.each([
     ['opened', 'open', [], ['lock', 'read the shelf', 'sell']],
     ['opened again', 'open', [{ id: 5, state: 'Pending' }], ['lock']],
+    ['opened as sent', 'openAsSent', [{ id: 5, state: 'Cancelled' }], ['lock', 'read the shelf', 'sell']],
     ['released', 'release', [{ id: 5, state: 'Pending' }], ['lock', 'give back']],
   ] as const)(
     'a fulfilment %s locks the order row, then the stock once, then writes',

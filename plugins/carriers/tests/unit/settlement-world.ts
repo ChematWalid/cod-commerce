@@ -1,0 +1,80 @@
+import { ParcelSteps } from '../../application/parcel-steps';
+import type { ParcelPatch, ParcelRecord } from '../../domain/parcel';
+import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
+
+export const NOW = new Date('2026-12-22T10:00:00Z');
+export const PARCEL = {
+  id: '5',
+  codOrderId: '1001',
+  storeId: '11',
+  carrierAccountId: '9',
+  reference: 'r1',
+  state: 'dispatching',
+  trackingNumber: null,
+  foundNumber: null,
+  carrierParcelId: null,
+  trackingStatus: null,
+  neverSentAt: null,
+  neverSentBy: null,
+  fulfilmentId: '70',
+  claimedUntil: null,
+  callStartedAt: null,
+} as unknown as ParcelRecord;
+
+export type Opening = Awaited<ReturnType<OrderFulfilments['open']>>;
+type SentAgain = Awaited<ReturnType<OrderFulfilments['openAsSent']>>;
+
+export interface SettlementGiven {
+  readonly parcels?: readonly Partial<ParcelRecord>[];
+  readonly opening?: Opening | Error;
+  readonly sentAgain?: SentAgain;
+}
+
+const byNewest = (left: ParcelRecord, right: ParcelRecord): number => (BigInt(left.id) < BigInt(right.id) ? 1 : -1);
+
+export function settlementWorld({
+  parcels = [{}],
+  opening = { kind: 'opened', fulfilmentId: '70' },
+  sentAgain = { kind: 'opened', fulfilmentId: '70' },
+}: SettlementGiven = {}) {
+  const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
+  const steps: string[] = [];
+  const patches: ParcelPatch[] = [];
+  const opened: (string | null)[] = [];
+  const step = (name: string): Promise<void> => (steps.push(name), Promise.resolve());
+  const store = {
+    find: (_scope: unknown, id: string) => Promise.resolve(rows.get(id) ?? null),
+    lock: (_scope: unknown, id: string) => Promise.resolve(rows.get(id) ?? null),
+    update: (_scope: unknown, id: string, patch: ParcelPatch) => {
+      const row = rows.get(id);
+      if (row === undefined) throw new Error(`No parcel ${id}`);
+      rows.set(id, { ...row, ...patch });
+      patches.push(patch);
+      if (patch.state === 'failed') steps.push('end');
+      return Promise.resolve();
+    },
+    updateHeld: () => Promise.resolve(true),
+    accept: () => Promise.resolve('saved' as const),
+    ofOrders: (_scope: unknown, orderIds: readonly string[]) =>
+      Promise.resolve([...rows.values()].filter(({ codOrderId }) => orderIds.includes(codOrderId)).sort(byNewest)),
+    ofTracking: (_scope: unknown, _account: string, numbers: readonly string[]) =>
+      Promise.resolve([...rows.values()].filter(({ trackingNumber }) => numbers.includes(trackingNumber ?? ''))),
+  };
+  const parcelSteps = new ParcelSteps({
+    transactions: { run: (scope, work) => work(scope) },
+    parcels: store,
+    fulfilments: {
+      lock: () => step('lock'),
+      open: (_scope, { trackingNumber }) => {
+        opened.push(trackingNumber);
+        return opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening);
+      },
+      openAsSent: async (_scope, { fulfilmentId }) => (await step(`as sent ${fulfilmentId}`), sentAgain),
+      ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
+      release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
+    },
+    announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
+    now: () => NOW,
+  });
+  return { parcelSteps, store, rows, steps, patches, opened };
+}

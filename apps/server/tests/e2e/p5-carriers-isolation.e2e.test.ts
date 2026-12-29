@@ -14,6 +14,7 @@ const EVERY_GRANT: readonly PermissionKey[] = [
   'delivery.carriers.edit',
   'delivery.carriers.delete',
   'orders.dispatch',
+  'orders.parcels.settle-doubt',
   'orders.view',
   'orders.view-all',
 ];

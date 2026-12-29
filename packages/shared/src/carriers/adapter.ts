@@ -163,6 +163,10 @@ export interface CarrierCapabilities {
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
    */
   readonly lateCreateSeconds?: number;
+  /** Which parcels a null of `findParcel` proves were never made; absent means none (D6139). */
+  readonly notFoundIsProof?: 'every-parcel' | 'all-but-exchanges';
+  /** The carrier is asked about a parcel by its own id, so a tracking number alone does not name one (D6140). */
+  readonly needsCarrierParcelId?: true;
   /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
   readonly pollBatchSize?: number;
   /** The most parcels one `validate` call names; absent means any number. */

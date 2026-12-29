@@ -39,5 +39,15 @@ export function parcelsOf(kit: ReturnType<typeof dispatchKit>) {
     expect(await kit.eventsOf(order)).toEqual([]);
   };
 
-  return { aParcel, expectReleased };
+  const expectInDoubt = async (order: ConfirmedOrder): Promise<void> => {
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed', trackingNumber: null });
+    expect((await kit.fulfilmentsOf(order)).filter(({ state }) => state !== 'Cancelled')).toMatchObject([
+      { state: 'Pending' },
+    ]);
+    const sold = (await kit.movementsOf(order)).filter(({ type }) => type === 'SALE' || type === 'CANCELLATION');
+    expect(sold.reduce((sum, { quantity }) => sum + quantity, 0)).toBe(-1);
+    expect(await kit.eventsOf(order)).toEqual([]);
+  };
+
+  return { aParcel, expectReleased, expectInDoubt };
 }

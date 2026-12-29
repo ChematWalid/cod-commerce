@@ -1,5 +1,5 @@
 import { isolateLtr, MONEY_MAX_DZD, STOCK_QUANTITY_MAX, type StockSheetProblem } from '@cod/shared';
-import { beingSentWords, packWords, separatorOf, unfinishedWords } from './errors';
+import { beingSentWords, inDoubtWords, packWords, separatorOf, unfinishedWords } from './errors';
 import type { Words } from './words';
 
 type WordsOf = (problem: StockSheetProblem, language: string) => Words;
@@ -23,6 +23,7 @@ const WORDS_OF_PROBLEM: Readonly<Record<StockSheetProblem['problem'], WordsOf>> 
   'low-quantity': upTo('inventory.row-low-quantity', STOCK_QUANTITY_MAX),
   price: upTo('inventory.row-price', MONEY_MAX_DZD),
   'order-being-sent': ({ orderNumber = null }) => beingSentWords(orderNumber),
+  'order-in-doubt': ({ orderNumber = null }) => inDoubtWords(orderNumber),
   'shipment-unfinished': ({ orderNumber = null }) => unfinishedWords(orderNumber),
   'stock-moved': () => ({ id: 'inventory.row-stock-moved' }),
 };

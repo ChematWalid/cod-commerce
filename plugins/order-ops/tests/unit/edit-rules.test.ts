@@ -2,7 +2,13 @@ import type { CodOrderState } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { buildEditDiff, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { assertEditable, editReachOf, needsPricing, touchesContact } from '../../domain/edit/edit-rules';
+import {
+  assertEditable,
+  editReachOf,
+  needsPricing,
+  outOfReachCodeOf,
+  touchesContact,
+} from '../../domain/edit/edit-rules';
 import { BUYER } from '../fakes/edit-fakes';
 
 type Packs = readonly (readonly [string, number])[];
@@ -60,17 +66,53 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     ['Cancelled', false, 'note-only'],
   ])('%s with a live fulfilment %s edits %s', (status, fulfilled, reach) => {
     // Act
-    const answer = editReachOf({ status, hasFixedLines: false }, fulfilled);
+    const answer = editReachOf(
+      { status, hasFixedLines: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
+      fulfilled,
+    );
 
     // Assert
     expect(answer).toBe(reach);
+  });
+
+  it('edits the contact of an order whose parcel is in doubt, and refuses the rest for the parcel', () => {
+    // Arrange
+    const order = {
+      status: 'Confirmed',
+      hasFixedLines: false,
+      hasParcelInDoubt: true,
+      hasUnsettledParcel: true,
+    } as const;
+
+    // Act
+    const reaches = [true, false].map((fulfilled) => editReachOf(order, fulfilled));
+
+    // Assert
+    expect(reaches).toEqual(['contact', 'contact']);
+    expect(outOfReachCodeOf(order)).toBe(C.PARCEL_IN_DOUBT);
+    expect(outOfReachCodeOf({ ...order, hasUnsettledParcel: false })).toBe(C.ORDER_NOT_EDITABLE);
+    expect(outOfReachCodeOf({ ...order, status: 'Shipped' })).toBe(C.ORDER_NOT_EDITABLE);
+  });
+
+  it('names the parcel when its units block an order it was found for', () => {
+    const order = {
+      status: 'Confirmed',
+      hasFixedLines: false,
+      hasParcelInDoubt: false,
+      hasUnsettledParcel: true,
+    } as const;
+
+    expect([true, false].map((fulfilled) => editReachOf(order, fulfilled))).toEqual(['contact', 'all']);
+    expect(outOfReachCodeOf(order)).toBe(C.PARCEL_IN_DOUBT);
   });
 
   it.each<CodOrderState>(['Pending', 'Confirmed', 'Shipped', 'Cancelled'])(
     'edits only the note of a %s order whose goods reached the buyer or came back',
     (status) => {
       // Act
-      const reaches = [true, false].map((fulfilled) => editReachOf({ status, hasFixedLines: true }, fulfilled));
+      const reaches = [true, false].map((fulfilled) =>
+        editReachOf({ status, hasFixedLines: true, hasParcelInDoubt: false, hasUnsettledParcel: false }, fulfilled),
+      );
 
       // Assert
       expect(reaches).toEqual(['note-only', 'note-only']);

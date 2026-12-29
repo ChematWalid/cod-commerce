@@ -5,22 +5,22 @@ Sets the counts, prices and low-stock levels the member saw in the preview. A ro
 ### Applied
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468468609748992/confirm
+POST http://127.0.0.1:23100/inventory/imports/263534967710023680/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "etag": "\"4ff464de43a88076cb9f20d9fab673ce\"",
+  "etag": "\"ba9e8dfadaac1bba404ee8367bb9ac0d\"",
   "seen": {
-    "70": "kzv0xYNlCSbqEQIS"
+    "74": "kzv0xYNlCSbqEQIS"
   }
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"c1-3tKo/a1MPxvwA6Lw0saYoJiHFiI"
-date: Tue, 29 Dec 2026 00:49:38 GMT
+etag: W/"c1-c8KZLmCZE7aGb2ooNCM9gUIyrq0"
+date: Tue, 29 Dec 2026 05:13:52 GMT
 
 {
   "appliedCount": 1,
@@ -30,7 +30,7 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
   "problems": [
     {
       "row": 3,
-      "variantId": "69",
+      "variantId": "73",
       "sku": "",
       "name": "Synthetic shirt",
       "problem": "not-a-whole-number",
@@ -43,22 +43,22 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
 ### Confirmed again: the file is gone, 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468468609748992/confirm
+POST http://127.0.0.1:23100/inventory/imports/263534967710023680/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "etag": "\"4ff464de43a88076cb9f20d9fab673ce\"",
+  "etag": "\"ba9e8dfadaac1bba404ee8367bb9ac0d\"",
   "seen": {
-    "70": "kzv0xYNlCSbqEQIS"
+    "74": "kzv0xYNlCSbqEQIS"
   }
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 00:49:38 GMT
+date: Tue, 29 Dec 2026 05:13:52 GMT
 
 {
   "statusCode": 404,
@@ -70,22 +70,22 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
 ### Left alone, because one unit came in after the preview
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468471193440256/confirm
+POST http://127.0.0.1:23100/inventory/imports/263534969874284544/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "etag": "\"841c49c46eae52fc9bd49a3c5f8d7897\"",
+  "etag": "\"3c6ab9c9d024f24c03213bedcf1d6829\"",
   "seen": {
-    "70": "WlZYuYHy6qRlGH11"
+    "74": "WlZYuYHy6qRlGH11"
   }
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"a4-TKbQxoyk8F39IFiJ1/T7WcMQzhs"
-date: Tue, 29 Dec 2026 00:49:38 GMT
+etag: W/"a4-aT2oGy3KfIOgYtGwf8jsQDrmihc"
+date: Tue, 29 Dec 2026 05:13:53 GMT
 
 {
   "appliedCount": 0,
@@ -95,7 +95,7 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
   "problems": [
     {
       "row": 2,
-      "variantId": "70",
+      "variantId": "74",
       "sku": "",
       "name": "Synthetic cap",
       "problem": "stock-moved"
@@ -107,22 +107,22 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468473395449856/confirm
+POST http://127.0.0.1:23100/inventory/imports/263534971698806784/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "etag": "\"841c49c46eae52fc9bd49a3c5f8d7897\"",
+  "etag": "\"3c6ab9c9d024f24c03213bedcf1d6829\"",
   "seen": {
-    "70": "WlZYuYHy6qRlGH11"
+    "74": "WlZYuYHy6qRlGH11"
   }
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 00:49:39 GMT
+date: Tue, 29 Dec 2026 05:13:53 GMT
 
 {
   "statusCode": 404,

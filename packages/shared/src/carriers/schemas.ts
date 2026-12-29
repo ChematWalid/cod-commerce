@@ -86,6 +86,19 @@ export const carrierRefundRatesSchema = z.strictObject({ home: dzd.nullable(), d
 /** `PATCH /orders/:id/carrier`; null clears the order's carrier. */
 export const orderCarrierUpdateSchema = z.strictObject({ agentId: idSchema.nullable() });
 
+/** `POST /orders/:id/parcel-doubts/settle`; `parcelId` is the parcel the member saw. */
+export const settleDoubtRequestSchema = z.discriminatedUnion('answer', [
+  z.strictObject({ parcelId: idSchema, answer: z.literal('neverSent') }),
+  z.strictObject({
+    parcelId: idSchema,
+    answer: z.literal('carrierHasIt'),
+    trackingNumber: carrierIdSchema.optional(),
+    carrierParcelId: carrierIdSchema.optional(),
+  }),
+]);
+
+/** A parsed answer about a parcel in doubt. */
+export type SettleDoubtRequest = z.output<typeof settleDoubtRequestSchema>;
 /** A parsed dispatch request. */
 export type DispatchRequest = z.output<typeof dispatchRequestSchema>;
 /** One refused order of a dispatch. */

@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"50d-B+G+avgDki5VmN9sf9CQM+8sDNE"
-date: Tue, 29 Dec 2026 01:00:08 GMT
+etag: W/"50d-r+Tf7j83x9ZXvdyRpnduUrcWCz0"
+date: Tue, 29 Dec 2026 05:25:06 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -39,11 +39,11 @@ date: Tue, 29 Dec 2026 01:00:08 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-29T01:00:08.768Z",
-  "dispatchedAt": "2026-12-29T00:58:53.006Z",
+  "trackingStatusSince": "2026-12-29T05:25:06.433Z",
+  "dispatchedAt": "2026-12-29T05:23:52.128Z",
   "late": false,
-  "payoutState": null,
   "hasCourierNotes": false,
+  "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
@@ -53,7 +53,7 @@ date: Tue, 29 Dec 2026 01:00:08 GMT
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T01:00:08.768Z",
+      "occurredAt": "2026-12-29T05:25:06.433Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +63,7 @@ date: Tue, 29 Dec 2026 01:00:08 GMT
     "id": "<END_OF_COUNTED>",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-29T01:00:08.768Z",
+    "endedAt": "2026-12-29T05:25:06.433Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -109,7 +109,7 @@ Content-Type: application/json
 {
   "products": [
     {
-      "variantId": "105",
+      "variantId": "109",
       "totalQuantity": 1,
       "damageQuantity": 0
     }
@@ -118,15 +118,15 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"77-/Ntu4iwq+/buiWghJrDdPeCt2Og"
-date: Tue, 29 Dec 2026 01:00:09 GMT
+etag: W/"77-3V2zOtIiqzYvzvpZ+zBxxiTwotQ"
+date: Tue, 29 Dec 2026 05:25:07 GMT
 
 {
   "id": "<RETURN_OF_COUNTED>",
   "lines": [
     {
-      "productId": "71",
-      "variantId": "105",
+      "productId": "75",
+      "variantId": "109",
       "restockQty": 1,
       "damagedQty": 0,
       "missingQty": 0
@@ -149,11 +149,11 @@ stock: 5 on the shelf, 0 damaged, 0 reserved
 ### The shelf is counted: 4 units, not 5
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263470783458709504
+POST http://127.0.0.1:23100/inventory/adjust/263537470182785024
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 74308b36-ce42-4a0d-8c70-67629fb1db63
+Idempotency-Key: a84e94cd-dce7-4d4e-a4c2-e013701b4e02
 
 {
   "delta": -1,
@@ -162,12 +162,12 @@ Idempotency-Key: 74308b36-ce42-4a0d-8c70-67629fb1db63
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7b-hTO7viRV7XDVVBk1hDr+N82d+JY"
-date: Tue, 29 Dec 2026 01:00:09 GMT
+etag: W/"7b-Areg1IJJ9hEhD9w52IS+L6gSTjg"
+date: Tue, 29 Dec 2026 05:25:07 GMT
 
 {
-  "id": "263470783458709504",
-  "variantId": "105",
+  "id": "263537470182785024",
+  "variantId": "109",
   "onHand": 4,
   "allocated": 0,
   "sellable": 4,
@@ -192,8 +192,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"16c-+kcHdn30SxChmhDsIWX0VVSpA0g"
-date: Tue, 29 Dec 2026 01:00:09 GMT
+etag: W/"16c-u2tAOqtEQavm/2uCnr7PDK+9gWM"
+date: Tue, 29 Dec 2026 05:25:07 GMT
 
 {
   "statusCode": 409,
@@ -237,8 +237,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"640-Fbj93n+pb50ROQhYkGnfk+H7e1Y"
-date: Tue, 29 Dec 2026 01:00:10 GMT
+etag: W/"640-U4fpqadQdzcZNIIArbCavy6jn08"
+date: Tue, 29 Dec 2026 05:25:07 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -264,11 +264,11 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-29T01:00:10.024Z",
-  "dispatchedAt": "2026-12-29T00:58:53.006Z",
+  "trackingStatusSince": "2026-12-29T05:25:07.516Z",
+  "dispatchedAt": "2026-12-29T05:23:52.128Z",
   "late": false,
-  "payoutState": "awaiting",
   "hasCourierNotes": false,
+  "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
@@ -278,24 +278,24 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T01:00:08.768Z",
+      "occurredAt": "2026-12-29T05:25:06.433Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T01:00:10.024Z",
+      "occurredAt": "2026-12-29T05:25:07.516Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263471120169046017",
+    "id": "263537798999441408",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-29T01:00:10.024Z",
+    "endedAt": "2026-12-29T05:25:07.516Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -317,7 +317,7 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
           "bucket": "shelf"
         }
       ],
-      "correctedAt": "2026-12-29T01:00:10.024Z"
+      "correctedAt": "2026-12-29T05:25:07.516Z"
     }
   ],
   "isEndRepeated": false,
@@ -354,8 +354,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"640-Fbj93n+pb50ROQhYkGnfk+H7e1Y"
-date: Tue, 29 Dec 2026 01:00:10 GMT
+etag: W/"640-U4fpqadQdzcZNIIArbCavy6jn08"
+date: Tue, 29 Dec 2026 05:25:08 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -381,11 +381,11 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-29T01:00:10.024Z",
-  "dispatchedAt": "2026-12-29T00:58:53.006Z",
+  "trackingStatusSince": "2026-12-29T05:25:07.516Z",
+  "dispatchedAt": "2026-12-29T05:23:52.128Z",
   "late": false,
-  "payoutState": "awaiting",
   "hasCourierNotes": false,
+  "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
@@ -395,24 +395,24 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T01:00:08.768Z",
+      "occurredAt": "2026-12-29T05:25:06.433Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T01:00:10.024Z",
+      "occurredAt": "2026-12-29T05:25:07.516Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263471120169046017",
+    "id": "263537798999441408",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-29T01:00:10.024Z",
+    "endedAt": "2026-12-29T05:25:07.516Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -434,7 +434,7 @@ date: Tue, 29 Dec 2026 01:00:10 GMT
           "bucket": "shelf"
         }
       ],
-      "correctedAt": "2026-12-29T01:00:10.024Z"
+      "correctedAt": "2026-12-29T05:25:07.516Z"
     }
   ],
   "isEndRepeated": false,

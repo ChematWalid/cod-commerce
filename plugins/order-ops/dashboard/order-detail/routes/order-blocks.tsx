@@ -34,8 +34,23 @@ export interface OrderBlocksInput {
   readonly onBan: () => void;
   /** Whether the caller holds `orders.dispatch` on the order's store: without it nothing of dispatch is shown. */
   readonly canDispatch: boolean;
+  readonly canSettleParcels: boolean;
   readonly onDispatch: () => void;
   readonly onCarrierChanged: () => void;
+}
+
+function parcelNoticeOf(input: OrderBlocksInput): ReactNode {
+  const { order, scope, canDispatch, canSettleParcels, onDispatch, onCarrierChanged } = input;
+  if (!canDispatch && !canSettleParcels) return null;
+  const mayDispatch = order.allowedActions.includes('dispatch');
+  return (
+    <OrderParcelNoticeSlot
+      scope={scope}
+      orderId={order.id}
+      onDispatch={mayDispatch ? onDispatch : null}
+      onChanged={onCarrierChanged}
+    />
+  );
 }
 
 function HeaderBlock(input: OrderBlocksInput): ReactNode {
@@ -57,7 +72,7 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         confirmCheck={input.confirmCheck}
         onSelect={input.onSelect}
         onDispatch={input.onDispatch}
-        notice={input.canDispatch ? <OrderParcelNoticeSlot scope={input.scope} orderId={order.id} /> : null}
+        notice={parcelNoticeOf(input)}
       />
     </>
   );

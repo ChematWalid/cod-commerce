@@ -183,7 +183,7 @@ describe('a stock sheet', () => {
   });
 
   it('starts no count while an order of the variant is being sent, and still counts the others', async () => {
-    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', isBeingSent: true });
+    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', isBeingSent: true, isInDoubt: false });
 
     const hidden = await world.review([HEADER, '41,,3,,', '42,,4,,']);
     world.visibleOrderIds.add('70');

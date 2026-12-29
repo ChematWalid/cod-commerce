@@ -1517,7 +1517,7 @@
     {
       "id": 28,
       "type": "timeseries",
-      "title": "Unconfirmed parcels found",
+      "title": "Unconfirmed parcels settled or found",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1566,7 +1566,7 @@
           "range": true
         }
       ],
-      "description": "Parcels a carrier had although their create got no answer. taken_outdated and left_outdated may collect an old amount: see the runbook."
+      "description": "How parcels whose create got no answer ended: taken, taken_outdated (sent with older details), none (proven never sent), member (staff answered), not_adopted (no order follows it), faulted. See the runbook."
     },
     {
       "id": 29,
@@ -1759,6 +1759,70 @@
         }
       ],
       "description": "A failure rolls the return back. Alert ReturnStockFailing notifies at the first one: see the runbook."
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Parcels in doubt and parcels no order follows",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 120
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(parcels_in_doubt)",
+          "legendFormat": "in doubt",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(parcels_not_adopted)",
+          "legendFormat": "not adopted",
+          "range": true
+        }
+      ],
+      "description": "In doubt: the carrier neither confirmed nor denied, and the units stay off the shelf. Above 24 hours ParcelInDoubtLong notifies; ParcelNotAdopted at each new one no order follows: see the runbook."
     }
   ]
 }

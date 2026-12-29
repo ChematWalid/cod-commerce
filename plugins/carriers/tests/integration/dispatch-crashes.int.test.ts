@@ -75,28 +75,30 @@ describe('a worker that dies (B1, B2)', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
     ['after callStartedAt', 0],
     ["after the carrier's yes", 1],
-  ] as const)('asks nothing more %s of a carrier that can tell nothing', async (crash, made) => {
-    // Arrange
-    const order = await kit.confirmed();
-    const before = await kit.stockIn();
-    const parcelId = await kit.parcel(order, await kit.account('neither'));
-    const creates = fakes.neither.creates.length;
-    await crashAt(crash, parcelId);
-    await kit.expire(parcelId);
+  ] as const)(
+    'asks nothing more %s of a carrier that can tell nothing, and keeps the units off the shelf',
+    async (crash, made) => {
+      // Arrange
+      const order = await kit.confirmed();
+      const before = await kit.stockIn();
+      const parcelId = await kit.parcel(order, await kit.account('neither'));
+      const creates = fakes.neither.creates.length;
+      await crashAt(crash, parcelId);
+      await kit.expire(parcelId);
 
-    // Act
-    await kit.run(parcelId);
+      // Act
+      await kit.run(parcelId);
 
-    // Assert
-    const parcel = await kit.rowOf(parcelId);
-    expect(parcel).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', claimedUntil: null });
-    expect(parcel['callStartedAt']).not.toBeNull();
-    expect(fakes.neither.creates).toHaveLength(creates + 1);
-    expect(fakes.neither.parcels.filter(({ input }) => input.reference === parcel['reference'])).toHaveLength(made);
-    expect(await kit.eventsOf(order)).toEqual([]);
-    expect(await kit.stockIn()).toEqual(before);
-    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
-  });
+      // Assert
+      const parcel = await kit.rowOf(parcelId);
+      expect(parcel).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', claimedUntil: null });
+      expect(parcel['callStartedAt']).not.toBeNull();
+      expect(fakes.neither.creates).toHaveLength(creates + 1);
+      expect(fakes.neither.parcels.filter(({ input }) => input.reference === parcel['reference'])).toHaveLength(made);
+      expect(await kit.eventsOf(order)).toEqual([]);
+      expect(await kit.stockIn()).toEqual({ onHand: before.onHand - 1, allocated: before.allocated - 1 });
+    },
+  );
 
   it('does nothing when the job runs again after the order went out', async () => {
     // Arrange

@@ -12,7 +12,7 @@ const ShipmentCard = (): null => null;
 const OrderParcelNotice = (): null => null;
 const ParcelCheckNotice = (): null => null;
 const screens = { Dialog, ShipmentCard, OrderParcelNotice, ParcelCheckNotice };
-const notice = { scope: null, orderId: '1' };
+const notice = { scope: null, orderId: '1', onDispatch: null, onChanged: () => undefined };
 const check = { check: 'amountUnsure' } as const;
 const dialog = { scope: null, orderIds: ['1'], numbers: {}, onClose: () => undefined };
 const card = {

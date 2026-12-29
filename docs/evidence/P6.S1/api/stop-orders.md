@@ -12,26 +12,26 @@ Content-Type: application/json
 
 {
   "productIds": [
-    "53",
-    "54"
+    "57",
+    "58"
   ]
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-DqvqKIKBH8dl8bkcnOBERhGjQV4"
-date: Tue, 29 Dec 2026 00:55:14 GMT
+etag: W/"6b-rsU8rHF8Rpd3+ZsRge9Zvq4H5UU"
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "changed": [
     {
-      "productId": "53",
+      "productId": "57",
       "title": "Synthetic gone",
       "allowOutOfStockOrders": false
     }
   ],
   "notSoldOut": [
-    "54"
+    "58"
   ]
 }
 ```
@@ -46,19 +46,19 @@ Content-Type: application/json
 
 {
   "productIds": [
-    "53"
+    "57"
   ]
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"67-UgVlB0E20zqkgWOXB0b32v1wTE4"
-date: Tue, 29 Dec 2026 00:55:14 GMT
+etag: W/"67-ehe01VstU/WxhLPes4va4+g87Vs"
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "changed": [
     {
-      "productId": "53",
+      "productId": "57",
       "title": "Synthetic gone",
       "allowOutOfStockOrders": false
     }
@@ -77,26 +77,26 @@ Content-Type: application/json
 
 {
   "productIds": [
-    "53",
-    "54"
+    "57",
+    "58"
   ]
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6a-dp31f3plYp4IynEuedDydG+zQL0"
-date: Tue, 29 Dec 2026 00:55:15 GMT
+etag: W/"6a-SqmVsL/Jl7WqkdCnw9UxfkftiS8"
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "changed": [
     {
-      "productId": "53",
+      "productId": "57",
       "title": "Synthetic gone",
       "allowOutOfStockOrders": true
     }
   ],
   "notSoldOut": [
-    "54"
+    "58"
   ]
 }
 ```
@@ -114,8 +114,8 @@ vendure-token: [REDACTED]
   "variables": {
     "input": {
       "productIds": [
-        "53",
-        "54"
+        "57",
+        "58"
       ]
     }
   }
@@ -124,21 +124,21 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 cache-control: no-store
 content-type: application/json; charset=utf-8
-etag: W/"92-9z0mZ6J+F997nBR/J62FFLSEE68"
-date: Tue, 29 Dec 2026 00:55:15 GMT
+etag: W/"92-V14LhGWZDErWQTsDU+CVys2iafc"
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "data": {
     "stopCatalogSoldOutOrders": {
       "changed": [
         {
-          "productId": "53",
+          "productId": "57",
           "title": "Synthetic gone",
           "allowOutOfStockOrders": false
         }
       ],
       "notSoldOut": [
-        "54"
+        "58"
       ]
     }
   }
@@ -155,15 +155,15 @@ Content-Type: application/json
 
 {
   "productIds": [
-    "53",
-    "54"
+    "57",
+    "58"
   ]
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"1e-pswTKHLkAjr/oQjxzTPMei2eTXc"
-date: Tue, 29 Dec 2026 00:55:15 GMT
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "changed": [],
@@ -181,19 +181,19 @@ Content-Type: application/json
 
 {
   "productIds": [
-    "53"
+    "57"
   ]
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"22-9y5WvBFPG5jXnpFCnR1T0zA/SeI"
-date: Tue, 29 Dec 2026 00:55:15 GMT
+etag: W/"22-cxBwbX8gHU9DtwT8xxm+BDgp/rw"
+date: Tue, 29 Dec 2026 05:20:17 GMT
 
 {
   "changed": [],
   "notSoldOut": [
-    "53"
+    "57"
   ]
 }
 ```

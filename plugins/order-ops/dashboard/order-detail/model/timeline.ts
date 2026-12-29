@@ -18,6 +18,8 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
   scheduledAt: 'order-ops.changed-callback',
   customFields: 'order-ops.changed-custom-fields',
   status: 'order-ops.changed-status',
+  parcelNeverSent: 'order-ops.changed-parcel-never-sent',
+  parcelAtCarrier: 'order-ops.changed-parcel-at-carrier',
 };
 
 /** The sentence id of each row kind. */

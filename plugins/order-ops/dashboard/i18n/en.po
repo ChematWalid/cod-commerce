@@ -4,8 +4,20 @@ msgstr ""
 "Language: en\n"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-at-carrier"
+msgstr "The carrier has the parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-never-sent"
+msgstr "The parcel was never sent"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "Status customization"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-in-doubt"
+msgstr "The delivery company did not confirm whether it has this order's parcel. First answer on the order page: was the parcel sent or not?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.statuses-title"

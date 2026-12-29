@@ -35,6 +35,8 @@ export interface EditableOrder {
   readonly buyerOrdersBefore: number;
   /** Its goods reached the buyer or came back: its lines and price never change again (P5.S3). */
   readonly hasFixedLines: boolean;
+  readonly hasParcelInDoubt: boolean;
+  readonly hasUnsettledParcel: boolean;
   /** It gives goods of another order back, so it is never merged (P5.S3). */
   readonly isExchange: boolean;
   readonly items: readonly StoredEditItem[];

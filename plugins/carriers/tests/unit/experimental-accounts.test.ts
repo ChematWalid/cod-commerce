@@ -58,7 +58,12 @@ describe('an experimental carrier (D5403, D5404)', () => {
     const world = accountsWorld({ experimental: true, form });
     const id = await world.service.connect(SCOPE, CONNECT, 'en');
     const before = world.accounts.get(id) as CarrierAccountRecord;
-    const unanswered = { carrierAccountId: id, loginStamp: loginStampOf(before), reasonDetail: null };
+    const unanswered = {
+      carrierAccountId: id,
+      loginStamp: loginStampOf(before),
+      reasonDetail: null,
+      foundNumber: null,
+    };
     world.state.isOpen = false;
 
     // Act

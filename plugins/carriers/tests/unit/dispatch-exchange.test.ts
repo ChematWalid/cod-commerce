@@ -41,6 +41,7 @@ const planOf = ({ order, parcels = [DELIVERED], agentId, supportsExchange = true
     adapters: { find: () => new DispatchingCarrier('finds', { supportsExchange }) },
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
+    units: { stillHeld: () => Promise.resolve(true) },
   }).plan(
     { scope: SCOPE, storeIds: ['11'] },
     { ids: ['1'], ...(agentId === undefined ? {} : { agentId }) } as unknown as DispatchRequest,

@@ -18,6 +18,9 @@ export const METRIC_NAMES = {
   intakeSpoolDeadLetterLength: 'intake_spool_dead_letter_length',
   dispatchOldestAge: 'dispatch_oldest_dispatching_seconds',
   parcelActionOldestAge: 'parcel_action_oldest_open_seconds',
+  parcelsInDoubt: 'parcels_in_doubt',
+  parcelInDoubtOldestAge: 'parcel_in_doubt_oldest_seconds',
+  parcelsNotAdopted: 'parcels_not_adopted',
   inboundWebhookBacklog: 'inbound_webhook_backlog',
   webhooksKillSwitch: 'webhooks_kill_switch_state',
 } as const;
