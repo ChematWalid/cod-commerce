@@ -1,4 +1,3 @@
-import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import {
   calculateStudy,
   IDEMPOTENCY_KEY_HEADER,
@@ -11,8 +10,9 @@ import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } fro
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INPUTS } from '../fakes/studies-world';
 import { pathOf, R, refusalOf, type RestAnswer, simulatorKit, simulatorTestEnvironment } from './simulator-kit';
+import { BOOT_TIMEOUT_MS } from '../../../finance/tests/integration/finance-kit';
 
-const environment = simulatorTestEnvironment(938, { plugin: RbacPlugin, activityLog: ACTIVITY_LOG_SCHEMA });
+const environment = simulatorTestEnvironment(938);
 const kit = simulatorKit(environment);
 const { rest } = kit;
 const LAMP = { name: 'Desk lamp', inputs: INPUTS };
@@ -22,7 +22,7 @@ let businesses: TwoBusinesses;
 beforeAll(async () => {
   await environment.server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
   businesses = await createTwoBusinesses(environment.adminClient);
-});
+}, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
   await environment.server.destroy();

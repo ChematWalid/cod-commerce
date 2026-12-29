@@ -2945,6 +2945,9 @@ importers:
 
   plugins/simulator:
     dependencies:
+      '@cod/plugin-finance':
+        specifier: workspace:*
+        version: link:../finance
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../merchant-shell
@@ -2991,9 +2994,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-platform-partitions':
-        specifier: workspace:*
-        version: link:../platform-partitions
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing

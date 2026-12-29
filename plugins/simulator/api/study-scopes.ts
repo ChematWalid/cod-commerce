@@ -12,4 +12,8 @@ export class StudyScopes {
     if (!keys.every((key) => held.has(key))) throw new ForbiddenError();
     return new RequestTenantScope(ctx, tenantOf(ctx).businessId);
   }
+
+  async isHeldOnEveryStore(ctx: RequestContext, key: PermissionKey): Promise<boolean> {
+    return (await this.permissions.heldOf(ctx, [key])).has(key);
+  }
 }

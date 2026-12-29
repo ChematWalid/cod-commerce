@@ -58,9 +58,10 @@ From `packages/shared/tests/simulator.test.ts`. Shared inputs: buy 1000, sale 30
 
 ## Defaults
 
-A new study starts with `infrastructure/study-defaults.json` (return fee 200, COD fee 0) and the USD rate of the
-business's newest study (empty before the first one). Change the file to change the fees. A per-business setting would
-be read in the one `defaults` use case of `application/studies.service.ts`.
+A new study starts with the business's return fee from the finance settings, for a reader who holds
+`finance.carrier-cash.view` on every store; anyone else gets the product default of
+`packages/shared/src/finance/defaults.json`. The COD fee comes from `infrastructure/study-defaults.json` and the USD rate
+from the business's newest study (empty before the first one).
 
 ## Limits and permissions
 

@@ -36,6 +36,7 @@ import { FinanceDueEntity } from './infrastructure/dues/finance-due.entity';
 import { FinanceKeyEntity } from './infrastructure/finance-key.entity';
 import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
+import { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 import { FinanceSignals } from './infrastructure/finance.signals';
 import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
@@ -99,6 +100,7 @@ const CONTROLLERS = [
     ...OUTLOOK_PROVIDERS,
   ],
   controllers: CONTROLLERS,
+  exports: [FinanceSettingsRepository],
   compatibility: '^3.8.0',
 })
 export class FinancePlugin implements NestModule {

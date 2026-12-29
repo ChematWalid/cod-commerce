@@ -1,9 +1,9 @@
-import { calculateStudy } from '@cod/shared';
+import { calculateStudy, FINANCE_DEFAULTS } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_STUDIES } from '../../domain/constants';
 import { StudiesFullError, StudyKeyReusedError, StudyNotFoundError } from '../../domain/errors';
-import { INPUTS, SCOPE, studiesWorld } from '../fakes/studies-world';
+import { BUSINESS_RETURN_FEE, INPUTS, SCOPE, studiesWorld } from '../fakes/studies-world';
 
 const BODY = { name: 'Desk lamp', inputs: INPUTS };
 
@@ -48,13 +48,19 @@ describe('saved studies', () => {
   it('starts a new study with the default fees and the USD rate of the newest one', async () => {
     const { service } = studiesWorld();
 
-    const first = await service.defaults(SCOPE);
+    const first = await service.defaults(SCOPE, true);
     await service.create(SCOPE, BODY, randomUUID());
     await service.create(SCOPE, { ...BODY, inputs: { ...INPUTS, usdRate: 250 } }, randomUUID());
-    const next = await service.defaults(SCOPE);
+    const next = await service.defaults(SCOPE, true);
 
-    expect(first).toEqual({ returnFee: 200, codFee: 0, usdRate: null });
-    expect(next).toEqual({ returnFee: 200, codFee: 0, usdRate: 250 });
+    expect(first).toEqual({ returnFee: BUSINESS_RETURN_FEE, codFee: 0, usdRate: null });
+    expect(next).toEqual({ returnFee: BUSINESS_RETURN_FEE, codFee: 0, usdRate: 250 });
+  });
+
+  it('starts with the product default for a reader who may not see the return fee of the business', async () => {
+    const { service } = studiesWorld();
+
+    expect(await service.defaults(SCOPE, false)).toMatchObject({ returnFee: FINANCE_DEFAULTS.returnFee });
   });
 
   it('refuses a new study and a copy at the limit, counted under the lock of the business', async () => {
