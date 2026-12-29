@@ -11,6 +11,7 @@ import {
 import { requestContextOf } from '@cod/plugin-tenancy';
 import {
   ACTIVITY_ACTIONS,
+  type ArrivedFirst,
   type PermissionKey,
   RETURN_ERROR_CODES,
   type ReturnState,
@@ -22,6 +23,7 @@ import { AdministratorService, ForbiddenError, type RequestContext } from '@vend
 import { EXCHANGE_CONFLICT_CODE } from '../domain/constants';
 import { ReturnRefusalError } from '../domain/errors';
 import type {
+  ChosenFirst,
   ReturnCaller,
   ReturnedOrder,
   ReturnedOrders,
@@ -37,6 +39,11 @@ const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, strin
   processed: 'Return processed',
   void: 'Return cancelled',
   reversed: 'Return undone',
+};
+
+const CHOICE_SUMMARIES: Readonly<Record<ArrivedFirst, string>> = {
+  paid: 'Arrived unit counted as the paid one',
+  refused: 'Arrived unit counted as the refused one',
 };
 
 /** {@link ReturnedOrders} and {@link ReturnJournal} over order-intake's rows and order-ops' reach and history. */
@@ -84,6 +91,10 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
       await this.dispatch.lock(scope, { codOrderId: id, storeId: place.storeId });
     }
     return this.reader.find(scope, storeIds, id, options);
+  }
+
+  async storesWith(ctx: RequestContext, permission: PermissionKey): Promise<ReadonlySet<string>> {
+    return (await this.stores.holdings(ctx, [permission])).get(permission) ?? new Set();
   }
 
   isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean> {
@@ -134,11 +145,25 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     });
   }
 
-  asked(scope: TenantScope, { id, codOrderId, storeId, state }: ReturnRecord): Promise<void> {
+  async chosen(scope: TenantScope, record: ReturnRecord, { variantId, first, actorId }: ChosenFirst): Promise<void> {
+    const { id, codOrderId, storeId, kind } = record;
+    await this.timeline.append(scope, {
+      ...{ codOrderId, storeId, kind: 'return', actorKind: 'staff', actorId },
+      payload: { returnId: id, returnKind: kind, returnState: `${first}-first`, variantId },
+    });
+    await this.logged(scope, record, CHOICE_SUMMARIES[first]);
+  }
+
+  asked(scope: TenantScope, record: ReturnRecord): Promise<void> {
+    const { id, state } = record;
     if (state === 'planned') throw new Error(`Nobody asked for return ${id} yet`);
+    return this.logged(scope, record, ACTIVITY_SUMMARIES[state]);
+  }
+
+  private logged(scope: TenantScope, { codOrderId, storeId }: ReturnRecord, summary: string): Promise<void> {
     return this.activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
-      summary: ACTIVITY_SUMMARIES[state],
+      summary,
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields: ['return'] },
     });

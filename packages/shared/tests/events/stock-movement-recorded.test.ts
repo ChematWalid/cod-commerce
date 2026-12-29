@@ -28,6 +28,7 @@ const movement: StockMovementRecordedPayload = {
   codOrderId: ID as StockMovementRecordedPayload['codOrderId'],
   parcelId: ID as StockMovementRecordedPayload['parcelId'],
   returnId: ID as StockMovementRecordedPayload['returnId'],
+  locationId: ID as StockMovementRecordedPayload['locationId'],
   recordedAt: '2026-12-28T10:00:00.000Z',
 };
 
@@ -46,6 +47,13 @@ describe('stock.movement_recorded (D6123)', () => {
     const bare = { productId: null, codOrderId: null, parcelId: null, returnId: null, unitCost: null };
 
     expect(stockMovementRecordedPayloadSchema.safeParse({ ...movement, ...bare }).success).toBe(true);
+  });
+
+  it('reads a movement from before locations as one of no location', () => {
+    expect(stockMovementRecordedPayloadSchema.parse({ ...movement, locationId: undefined })).toEqual({
+      ...movement,
+      locationId: null,
+    });
   });
 
   it('reads an event that does not say if the goods are already paid as not paid', () => {
@@ -70,6 +78,6 @@ describe('stock.movement_recorded (D6123)', () => {
 
   it('knows the reasons of members and of events', () => {
     expect(STOCK_REASONS).toEqual([...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS]);
-    expect(new Set(STOCK_REASONS).size).toBe(18);
+    expect(new Set(STOCK_REASONS).size).toBe(19);
   });
 });

@@ -20,8 +20,8 @@ import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { FulfilmentOpening } from './vendure/fulfilment-opening';
 import { StockPreConfirmCheck } from './stock-pre-confirm.check';
-import { FulfilmentOpener } from './vendure/fulfilment-opener';
 import { OrderCash } from './vendure/order-cash';
 import { OrderStockHold } from './vendure/order-stock-hold';
 import { VendureOrderDispatch } from './vendure/order-dispatch.adapter';
@@ -62,7 +62,7 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   VendureOrderMoves,
   OrderStockHold,
   OrderCash,
-  FulfilmentOpener,
+  FulfilmentOpening,
   { provide: ORDER_DISPATCH, useClass: VendureOrderDispatch },
   DeviceTrustOutbox,
   PreConfirmChecks,

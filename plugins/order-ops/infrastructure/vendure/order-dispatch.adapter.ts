@@ -7,7 +7,6 @@ import {
   isGraphQlErrorResult,
   Order,
   OrderService,
-  type RequestContext,
   TransactionalConnection,
 } from '@vendure/core';
 import type {
@@ -21,21 +20,12 @@ import type {
 } from '../../application/dispatch/order-dispatch.port';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
-import { FulfilmentOpener } from './fulfilment-opener';
+import { type DispatchTarget, refusedBy } from './dispatch-target';
+import { FulfilmentOpening, openingAt } from './fulfilment-opening';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { OrderCash } from './order-cash';
 import { OrderStockHold } from './order-stock-hold';
 import { lockOrderRow, reopenAsShipped, setTrackingCode } from './vendure-order-rows';
-
-/** The Vendure order a dispatch acts on and a context on its store's channel. */
-interface DispatchTarget {
-  readonly onStore: RequestContext;
-  readonly orderId: string;
-}
-
-/** What Vendure refused, as an error: whatever it wrote so far must roll back with the caller's transaction. */
-const refusedBy = (step: string, orderId: string, result: object): Error =>
-  new Error(`Vendure refused to ${step} the fulfilment of order ${orderId}: ${JSON.stringify(result)}`);
 
 /**
  * {@link OrderDispatchPort} over Vendure's fulfilments, with its manual handler: our carriers are called by the
@@ -52,7 +42,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     private readonly stock: OrderStockHold,
     private readonly connection: TransactionalConnection,
     private readonly cash: OrderCash,
-    private readonly opener: FulfilmentOpener,
+    private readonly opening: FulfilmentOpening,
   ) {}
 
   async lock(scope: TenantScope, order: DispatchOrder): Promise<void> {
@@ -66,8 +56,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        const locked = { onStore: target.onStore, order: held };
-        if (held.state === 'Confirmed') opening = await this.opener.open(locked, Boolean(order.trackingNumber));
+        if (held.state === 'Confirmed') opening = await this.opening.open(openingAt(target, scope, order), held);
       },
     });
     return opening;
@@ -80,8 +69,9 @@ export class VendureOrderDispatch implements OrderDispatchPort {
       orderRows: () => this.lockOrder(target),
       stock: async () => {
         const held = await this.orderOf(target);
-        const locked = { onStore: target.onStore, order: held };
-        if (held.state === 'Confirmed') opening = await this.opener.openAsSent(locked, fulfilmentId);
+        const at = openingAt(target, scope, { ...order, fulfilmentId });
+        if (held.state === 'Confirmed')
+          opening = await this.opening.openAsSent({ ...at, openedId: fulfilmentId }, held);
       },
     });
     return opening;
@@ -90,8 +80,7 @@ export class VendureOrderDispatch implements OrderDispatchPort {
   async isAsSent(scope: TenantScope, { fulfilmentId, ...order }: OpenedOrder): Promise<boolean> {
     const target = await this.targetOf(scope, order);
     const held = await this.orderOf(target);
-    const read = { onStore: target.onStore, order: held };
-    return held.state === 'Confirmed' && (await this.opener.isAsSent(read, fulfilmentId));
+    return held.state === 'Confirmed' && (await this.opening.isAsSent(target, held, fulfilmentId));
   }
 
   async ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void> {

@@ -40,7 +40,7 @@ export class InventoryController {
   ): Promise<{ items: readonly StockItemView[] }> {
     const goods = parsed(addStockBatchBodySchema, body);
     const { inventories } = goods;
-    this.desk.assertMaySet(ctx, inventories);
+    this.desk.assertMaySet(ctx, [goods, ...inventories]);
     const request = stockRequestOf(key, 'batch', goods);
     const variantIds = inventories.map(({ variantId }) => variantId);
     const items = await this.desk.changedAll(ctx, variantIds, (caller) => this.counting.addAll(caller, goods, request));
@@ -74,6 +74,7 @@ export class InventoryController {
   ): Promise<StockItemView> {
     const itemId = itemIdOf(id);
     const adjustment = parsed(adjustStockBodySchema, body);
+    this.desk.assertMaySet(ctx, [adjustment]);
     const request = stockRequestOf(key, `adjust:${itemId}`, adjustment);
     return this.desk.changed(ctx, itemId, (caller) => this.adjusting.adjust(caller, itemId, adjustment, request));
   }

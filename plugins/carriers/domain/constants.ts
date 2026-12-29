@@ -95,6 +95,7 @@ export const CARRIERS_METRICS = {
   parcelActions: 'parcel_actions_total',
   priceSyncs: 'carrier_price_syncs_total',
   takeovers: 'parcel_takeovers_total',
+  locationShort: 'dispatch_location_short_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

@@ -50,9 +50,19 @@ export interface ReturnRowItem {
   readonly packs: readonly PackedUnitsBack[];
 }
 
+/** The awaited units of one variant once staff said that a paid one arrived, by kind. */
+export interface PaidFirstCounts {
+  readonly paidArrived: number;
+  readonly paidAwaited: number;
+  readonly refusedArrived: number;
+  readonly refusedAwaited: number;
+}
+
 /** Where the units of one variant went; `short` only while a paid one is awaited and another counted as refused (D6622). */
 export interface ReturnResultLine extends ReturnLine {
   readonly short?: { readonly countedAsRefused: number; readonly paidAwaited: number };
+  /** Only while staff's word that the paid ones arrived first changes the count. */
+  readonly paidFirst?: PaidFirstCounts;
 }
 
 /** One return as the list, the drawer and a scan show it. */

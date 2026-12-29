@@ -5,4 +5,5 @@ export {
   type ReturnedStock,
   type ReturnedStockRegistrar,
 } from './domain/ports/returned-stock.port';
+export { refusedOnTheWaySql } from './infrastructure/refused-on-the-way.sql';
 export { PAGE_TEST_ID as RETURNS_PAGE_TEST_ID } from './dashboard/constants';

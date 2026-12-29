@@ -20,6 +20,7 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   missing_found: 'inventory.reason-missing-found',
   missing_damaged: 'inventory.reason-missing-damaged',
   missing_written_off: 'inventory.reason-missing-written-off',
+  transfer: 'inventory.reason-transfer',
 };
 
 export const STATUS_LABEL_IDS: Readonly<Record<StockStatus, string>> = {

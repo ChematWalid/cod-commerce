@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
+import { LocationBook } from '../application/locations/location-book.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
@@ -20,6 +21,7 @@ type PortDependencies = [
   CatalogStockProducts,
   VendureShelf,
   InventoryItemRepository,
+  LocationBook,
   StockActivityAdapter,
   OpenShipmentsQuery,
   StockRequestKeyRepository,
@@ -36,11 +38,12 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
-      ...[products, shelf, items, activity, shipments, requests, visibleOrders, storefront]: PortDependencies
+      ...[products, shelf, items, places, activity, shipments, requests, visibleOrders, storefront]: PortDependencies
     ): StockDeskPorts => ({
       products,
       shelf,
       items,
+      places,
       activity,
       shipments,
       requests,
@@ -51,6 +54,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
       CatalogStockProducts,
       VendureShelf,
       InventoryItemRepository,
+      LocationBook,
       StockActivityAdapter,
       OpenShipmentsQuery,
       StockRequestKeyRepository,

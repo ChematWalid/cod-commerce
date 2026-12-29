@@ -1,5 +1,6 @@
 import type { ActivityAction, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
+import type { StockLocation } from '../locations/stock-location';
 import type { OpenShipment } from '../open-shipment';
 import type { Shelf, StockItems, StorefrontNews } from './movement-recorder.port';
 
@@ -8,6 +9,8 @@ export interface StockCaller {
   readonly storeId: string;
   readonly actorId: number | null;
 }
+
+export type StoreScope = Pick<StockCaller, 'scope' | 'storeId'>;
 
 export interface StockVariant {
   readonly variantId: string;
@@ -61,11 +64,27 @@ export interface StockItemBook {
   ): Promise<void>;
 }
 
+/** Where a store's units are; without a location named, its default one. */
+export interface StockPlaces {
+  /** The location, locked, once the variants' stock is. */
+  openAt(store: StoreScope, locationId?: string): Promise<StockLocation>;
+  unitsAt(store: StoreScope, variantIds: readonly string[], locationId?: string): Promise<ReadonlyMap<string, number>>;
+  forget(store: StoreScope, variantId: string): Promise<void>;
+}
+
+export interface StockMoved {
+  readonly transferId: string;
+  readonly fromLocationId: string;
+  readonly toLocationId: string;
+  readonly quantity: number;
+}
+
 export interface StockActivity {
   readonly action: ActivityAction;
   readonly variant: StockVariant;
   readonly summary: string;
   readonly reason?: string;
+  readonly moved?: StockMoved;
 }
 
 export interface StockActivityLog {
@@ -80,9 +99,14 @@ export interface StockRequest {
 
 export type RequestClaim = 'first' | 'repeated' | 'reused';
 
-/** Claims the key in the business; `reused` when an earlier claim had another target or body. One under way is waited for. */
+export interface ClaimedKey {
+  readonly id: string;
+  readonly claim: RequestClaim;
+}
+
+/** Claims the key in the business; `reused` when an earlier claim had another target or body. One under way is waited for. The id stays that of the first claim. */
 export interface StockRequests {
-  claim(caller: StockCaller, request: StockRequest): Promise<RequestClaim>;
+  claim(caller: StockCaller, request: StockRequest): Promise<ClaimedKey>;
 }
 
 export interface OpenShipments {
@@ -98,6 +122,7 @@ export interface StockDeskPorts {
   readonly products: StockProducts;
   readonly shelf: CountedShelf;
   readonly items: StockItemBook & Pick<StockItems, 'counted'>;
+  readonly places: StockPlaces;
   readonly activity: StockActivityLog;
   readonly shipments: OpenShipments;
   readonly visibleOrders: VisibleOrders;

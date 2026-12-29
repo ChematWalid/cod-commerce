@@ -35,6 +35,9 @@ export class ReturnRecordLineEntity extends TenantEntity {
   @Column({ type: 'integer' })
   missingQty!: number;
 
+  @Column({ type: 'boolean', default: false })
+  isPaidFirst!: boolean;
+
   @ManyToOne(() => ReturnRecordEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

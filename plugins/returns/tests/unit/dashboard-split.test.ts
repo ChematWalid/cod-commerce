@@ -53,13 +53,20 @@ describe('the live split', () => {
   it('names every variant once in the body, with what arrived, and leaves blank notes out', () => {
     const draft = setMissing(setDamaged({}, tee, 1), tee, 1);
 
-    expect(bodyOf(products, draft, '  ')).toEqual({
+    expect(bodyOf(products, draft, { notes: '  ', locationId: null })).toEqual({
       products: [
         { variantId: '10', totalQuantity: 2, damageQuantity: 1 },
         { variantId: '11', totalQuantity: 1, damageQuantity: 0 },
       ],
     });
-    expect(bodyOf(products, {}, ' torn box ').notes).toBe('torn box');
+    expect(bodyOf(products, {}, { notes: ' torn box ', locationId: null }).notes).toBe('torn box');
+  });
+
+  it('names the location staff chose, and none when the goods go back where the parcel left from', () => {
+    const at = (locationId: string | null) => bodyOf(products, {}, { notes: '', locationId });
+
+    expect(at('9007199254740905')).toMatchObject({ locationId: '9007199254740905' });
+    expect(at(null)).not.toHaveProperty('locationId');
   });
 });
 
@@ -68,11 +75,20 @@ describe('a processed return', () => {
     const result = [{ productId: null, variantId: '11', restockQty: 0, damagedQty: 1, missingQty: 0 }];
 
     expect(resultOf({ items: products, result })).toEqual([
-      { variantId: '11', label: null, packs: [], restockQty: 0, damagedQty: 1, missingQty: 0 },
+      { productId: null, variantId: '11', label: null, packs: [], restockQty: 0, damagedQty: 1, missingQty: 0 },
     ]);
     const shirt = [{ productId: '1', variantId: '10', restockQty: 3, damagedQty: 0, missingQty: 0 }];
     expect(resultOf({ items: products, result: shirt })).toMatchObject([
       { label: 'Tee / M', packs: [{ variantId: '90', label: 'Summer pack', quantity: 2 }] },
     ]);
+  });
+
+  it('keeps what is awaited, and what staff said arrived', () => {
+    const line = { productId: '1', variantId: '10', restockQty: 1, damagedQty: 0, missingQty: 2 };
+    const short = { countedAsRefused: 1, paidAwaited: 2 };
+
+    expect(resultOf({ items: products, result: [{ ...line, short }] })).toMatchObject([{ short }]);
+    const paidFirst = { paidArrived: 1, paidAwaited: 1, refusedArrived: 0, refusedAwaited: 1 };
+    expect(resultOf({ items: products, result: [{ ...line, paidFirst }] })).toMatchObject([{ paidFirst }]);
   });
 });

@@ -11,6 +11,7 @@ import { INVENTORY_KEYS as K } from './permissions';
 interface GuardedFields {
   readonly price?: unknown;
   readonly lowQuantity?: unknown;
+  readonly locationId?: unknown;
 }
 
 type StockWork = (caller: StockCaller) => Promise<void>;
@@ -34,6 +35,8 @@ export class StockDesk {
     const setsPrice = bodies.some(({ price }) => price !== undefined);
     const setsLowLevel = bodies.some(({ lowQuantity }) => lowQuantity !== undefined);
     if (setsPrice && !holds(ctx, K.editPrices)) throw new ForbiddenError();
+    const namesLocation = bodies.some(({ locationId }) => locationId !== undefined);
+    if (namesLocation && !holds(ctx, K.viewLocations)) throw new ForbiddenError();
     if (setsLowLevel && !holds(ctx, K.editLowStock)) throw new ForbiddenError();
   }
 

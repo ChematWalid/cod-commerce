@@ -5,6 +5,7 @@ import type { SheetFigure, SheetRow } from './sheet-rows';
 export interface StockNow {
   readonly isCounted: boolean;
   readonly onHand: number;
+  readonly atDefault: number;
   readonly shelfCounts: number;
   readonly lowQuantity: number | null;
   readonly unitCost: number | null;
@@ -49,6 +50,9 @@ const changeOf = ({ quantity, lowQuantity, price }: Figures, now: StockNow): She
   price: newFigure(price, now.unitCost),
 });
 
+const canDefaultGive = ({ quantity }: SheetChange, { isCounted, onHand, atDefault }: StockNow): boolean =>
+  !isCounted || quantity === undefined || quantity >= onHand || atDefault + quantity - onHand >= 0;
+
 export function verdictOf(row: Figures, now: StockNow): SheetVerdict {
   const unreadable = COLUMN_OF_FIGURE.find(([figure]) => row[figure] === 'invalid');
   if (unreadable !== undefined) return { kind: 'refused', problem: 'not-a-whole-number', column: unreadable[1] };
@@ -56,6 +60,7 @@ export function verdictOf(row: Figures, now: StockNow): SheetVerdict {
   if (typeof row.quantity !== 'number' || !isWithin(change.quantity, STOCK_QUANTITY_MAX)) return refused('quantity');
   if (!isWithin(change.lowQuantity, STOCK_QUANTITY_MAX)) return refused('low-quantity');
   if (!isWithin(change.price, MONEY_MAX_DZD)) return refused('price');
+  if (!canDefaultGive(change, now)) return refused('held-elsewhere');
   const isChanged = Object.values(change).some((figure) => figure !== undefined);
   return isChanged ? { kind: 'changed', change } : { kind: 'unchanged' };
 }

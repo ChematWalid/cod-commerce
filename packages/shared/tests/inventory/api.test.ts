@@ -70,6 +70,25 @@ describe('the body that adjusts stock', () => {
   });
 });
 
+describe('the location of a stock act', () => {
+  const acts = [
+    ['a batch', addStockBatchBodySchema, { inventories: [row('7')] }],
+    ['Add stock', addStockBodySchema, { quantity: 1 }],
+    ['an adjustment', adjustStockBodySchema, { delta: 1, reason: 'correction' }],
+  ] as const;
+
+  it.each(acts)('may be named for %s, by its id only', (_act, schema, body) => {
+    expect(takes(schema, { ...body, locationId: '9007199254740905' })).toBe(true);
+    for (const locationId of ['Depot', '', null, 5]) expect(takes(schema, { ...body, locationId })).toBe(false);
+  });
+
+  it('is one for a whole batch, not one per row', () => {
+    const inventories = [row('7', { locationId: '9007199254740905' })];
+
+    expect(takes(addStockBatchBodySchema, { inventories })).toBe(false);
+  });
+});
+
 describe('the body that edits a counted item', () => {
   it('takes a price, a low level, and no low level any more, but not an empty change', () => {
     const bodies = [{ price: 0 }, { lowQuantity: 3 }, { lowQuantity: null }, {}, { price: null }];

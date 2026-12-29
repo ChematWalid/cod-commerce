@@ -28,6 +28,7 @@ export const RETURNS_METRICS = {
   stockFailures: 'return_stock_failures_total',
   processDuration: 'return_process_duration_seconds',
   acceptances: 'returns_acceptances_total',
+  arrivedFirst: 'returns_arrived_first_total',
 } as const;
 export const RETURNS_SPANS = {
   process: 'returns.process',

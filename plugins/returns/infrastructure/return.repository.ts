@@ -4,11 +4,17 @@ import {
   type TenantRepository,
   TenantRepositoryFactory,
 } from '@cod/plugin-tenancy';
-import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
+import { returnedUnitIdOf, type ReturnLine, type ReturnState, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, IsNull, MoreThan } from 'typeorm';
-import type { ExpectedUnits, RefusedMark } from '../domain/units';
-import type { NewReturn, ProcessClaim, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import { In, MoreThan } from 'typeorm';
+import type { ArrivedLine, ExpectedUnits, RefusedMark } from '../domain/units';
+import type {
+  ArrivedChoice,
+  NewReturn,
+  ProcessClaim,
+  ReturnRecord,
+  ReturnsStore,
+} from '../domain/ports/returns-store.port';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
 import { ReturnRecordEntity } from './return-record.entity';
@@ -63,25 +69,33 @@ export class ReturnRepository implements ReturnsStore {
   }
 
   async markRefused(scope: TenantScope, { returnId, unitId, refusedQuantity }: RefusedMark): Promise<void> {
-    const packed = await this.items.update(scope, { returnId, componentId: unitId }, { refusedQuantity });
-    if (packed > 0) return;
-    const plain = { returnId, itemId: unitId, componentId: IsNull() };
-    if ((await this.items.update(scope, plain, { refusedQuantity })) === 0) {
-      throw new Error(`Return ${returnId} expects no units ${unitId}`);
-    }
+    const items = await this.items.find(scope, { where: { returnId } });
+    const marked = items.find((item) => returnedUnitIdOf(item) === unitId);
+    if (marked === undefined) throw new Error(`Return ${returnId} expects no units ${unitId}`);
+    if (marked.refusedQuantity === refusedQuantity) return;
+    const { id, variantId } = marked;
+    await this.items.update(scope, { id }, { refusedQuantity });
+    await this.lines.update(scope, { returnId, variantId, isPaidFirst: true }, { isPaidFirst: false });
   }
 
   async clearRefused(scope: TenantScope, codOrderId: string): Promise<void> {
     const returns = await this.records.find(scope, { where: { codOrderId } });
-    const marked = { returnId: In(returns.map(({ id }) => id)), refusedQuantity: MoreThan(0) };
-    await this.items.update(scope, marked, { refusedQuantity: 0 });
+    const returnId = In(returns.map(({ id }) => id));
+    await this.items.update(scope, { returnId, refusedQuantity: MoreThan(0) }, { refusedQuantity: 0 });
+    await this.lines.update(scope, { returnId, isPaidFirst: true }, { isPaidFirst: false });
   }
 
-  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]> {
+  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ArrivedLine[]> {
     const lines = await this.lines.find(scope, { where: { returnId }, order: { id: 'ASC' } });
-    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
-      ...{ productId, variantId, restockQty, damagedQty, missingQty },
+    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst }) => ({
+      ...{ productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst },
     }));
+  }
+
+  async choose(scope: TenantScope, { returnId, variantId, isPaidFirst }: ArrivedChoice): Promise<void> {
+    if ((await this.lines.update(scope, { returnId, variantId }, { isPaidFirst })) === 0) {
+      throw new Error(`Return ${returnId} has no line of variant ${variantId}`);
+    }
   }
 
   async addLines(

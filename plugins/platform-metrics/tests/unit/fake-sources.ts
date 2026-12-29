@@ -27,6 +27,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
       parcelsNotAdopted: () => Promise.resolve(0),
     },
     webhooks: { backlog: () => Promise.resolve(0), isEnabled: () => Promise.resolve(true) },
+    locations: { countShort: () => Promise.resolve(0) },
     now: () => NOW,
     logger: { error: (message) => errors.push(message) },
     ...overrides,

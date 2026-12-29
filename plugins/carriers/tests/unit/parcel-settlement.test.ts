@@ -26,6 +26,18 @@ describe('ParcelSettlement', () => {
     expect(patches).toMatchObject([{ state: 'failed', reason: 'partlyFulfilled' }]);
   });
 
+  it('opens the order at the location its own parcel leaves from, at a claim as at a shipment', async () => {
+    const { settlement, opened } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, { trackingNumber: 'T-1' });
+
+    await settlement.claim(SCOPE, '5');
+    await settlement.ship(SCOPE, '5');
+
+    expect(opened).toEqual([
+      ['T-1', 'origin of 5'],
+      ['T-1', 'origin of 5'],
+    ]);
+  });
+
   it('has nothing to give back when the first claim is refused', async () => {
     // Arrange
     const { settlement, steps } = settlementOf(PARTLY, { fulfilmentId: null });

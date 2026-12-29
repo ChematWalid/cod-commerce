@@ -19,7 +19,14 @@ import type { orderEditKit } from '../../../order-ops/tests/integration/order-ed
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { trackingActionsKit } from '../../../tracking/tests/integration/parcel-actions-kit';
 import { STOCK_EVENT_TOPICS } from '../../domain/constants';
-import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin, InventoryTotalsReader, OrderCostsReader } from '../../index';
+import {
+  INVENTORY_MOVEMENT_SCHEMA,
+  InventoryPlugin,
+  InventoryTotalsReader,
+  MOVEMENT_PLACES_ADD_UP_SQL,
+  OrderCostsReader,
+  STORE_FIRST_LOCATION_SQL,
+} from '../../index';
 import { INVENTORY_ORDERS_CONSUMER, OrderEventsConsumer } from '../../infrastructure/order-events.consumer';
 import { stockApiKit } from './stock-api-kit';
 import { stockKit } from './stock-kit';
@@ -31,6 +38,7 @@ export const orderStockSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
     after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA],
+    statementsBeforeStores: [...STORE_FIRST_LOCATION_SQL, ...MOVEMENT_PLACES_ADD_UP_SQL],
   });
 
 export function orderStockKit(
@@ -65,6 +73,16 @@ export function orderStockKit(
     const row = { variantId, quantity: 5, ...(price === null ? {} : { price }) };
     const { id: itemId } = await stock.counted(row);
     return { variantId, itemId };
+  };
+
+  const sellWhenOut = async (variantId: string, allowOutOfStockOrders: boolean): Promise<void> => {
+    const [row] = await sql<{ productId: string }>(
+      'SELECT "productId"::text AS "productId" FROM product_variant WHERE id = $1',
+      [variantId],
+    );
+    const body = { settings: { allowOutOfStockOrders } };
+    const saved = await kit.api().rest('PATCH', `/catalog/products/${row?.productId ?? ''}`, body);
+    expect(saved.status, saved.text).toBe(200);
   };
 
   const ordered = async (variantId: string, quantity = 2, business = a()): Promise<ConfirmedOrder> => {
@@ -190,7 +208,7 @@ export function orderStockKit(
     ...{ a, b, storeOf, sql, port, hear: tracking.hear, cancelOrder: tracking.cancelOrder },
     moveFulfilment: tracking.moveFulfilment,
     ...{ editedAndUnconfirmed, undispatchAsked, runParcelAction: tracking.run },
-    ...{ aProduct, counted, ordered, handed, undispatched, deliver, publishedOf, consume },
+    ...{ aProduct, counted, sellWhenOut, ordered, handed, undispatched, deliver, publishedOf, consume },
     ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
   };
 }

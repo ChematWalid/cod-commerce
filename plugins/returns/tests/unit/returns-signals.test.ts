@@ -76,6 +76,7 @@ describe('returns signals', () => {
     expect(of(M.acceptances)).toEqual(
       ['record', 'correct', 'undo'].map((action) => [{ action, outcome: 'failed' }, 0]),
     );
+    expect(of(M.arrivedFirst)).toEqual(['paid', 'refused'].map((first) => [{ first, outcome: 'failed' }, 0]));
     expect(of(M.processed)).toHaveLength(10);
     expect(of(M.processed).every(([, value]) => value === 0)).toBe(true);
     expect(of(M.opened)).toEqual(
@@ -113,6 +114,23 @@ describe('returns signals', () => {
       [{ action: 'record', outcome: 'ok' }, 1],
       [{ action: 'record', outcome: 'unchanged' }, 1],
       [{ action: 'undo', outcome: 'refused' }, 1],
+    ]);
+  });
+
+  it('counts and logs each request to say which unit arrived, by choice and outcome', () => {
+    const signals = booted();
+
+    signals.arrivedFirstEnded(CTX, '4', 'paid', { outcome: 'ok', codOrderId: '5', variantId: '7' });
+    signals.arrivedFirstEnded(CTX, '4', 'refused', { outcome: 'refused', code: C.NOTHING_TO_CHOOSE });
+
+    expect(of(M.arrivedFirst)).toEqual([
+      [{ first: 'paid', outcome: 'ok' }, 1],
+      [{ first: 'refused', outcome: 'refused' }, 1],
+    ]);
+    const facts = { businessId: '9', returnId: '4' };
+    expect(lines).toEqual([
+      { event: 'returns.arrived_first_chosen', ...facts, first: 'paid', codOrderId: '5', variantId: '7' },
+      { event: 'returns.arrived_first_refused', ...facts, first: 'refused', code: C.NOTHING_TO_CHOOSE },
     ]);
   });
 

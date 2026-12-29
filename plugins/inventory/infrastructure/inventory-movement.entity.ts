@@ -63,4 +63,13 @@ export class InventoryMovementEntity extends TenantEntity {
 
   @Column({ type: 'boolean', default: false })
   isAlreadyPaid!: boolean;
+
+  @Column({ type: 'bigint', nullable: true })
+  locationId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  closedLocationId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  transferId!: string | null;
 }

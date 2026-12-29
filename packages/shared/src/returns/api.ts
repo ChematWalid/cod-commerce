@@ -22,6 +22,7 @@ export const RETURN_ROUTES = {
   process: '/orders/returns/process/:id',
   bulk: '/orders/returns/process',
   cancel: '/orders/returns/:id/cancel',
+  arrivedFirst: '/orders/returns/:id/arrived-first',
   returnable: '/orders/:id/returnable',
   open: '/orders/:id/returns',
   exchangePrefill: '/orders/:id/exchange-prefill',
@@ -75,6 +76,8 @@ export const processReturnBodySchema = z.strictObject({
     .refine((products) => allDifferent(products.map(({ variantId }) => variantId)), { message: 'duplicate variants' }),
   /** Written as a comment of the order (D5304). */
   notes: orderCommentRequestSchema.shape.body.optional(),
+  /** The stock location of the good units; without it they go back where the parcel left from. */
+  locationId: idSchema.optional(),
 });
 export type ProcessReturnBody = z.output<typeof processReturnBodySchema>;
 
@@ -98,6 +101,13 @@ export const bulkProcessBodySchema = z.strictObject({
   outcome: z.enum(BULK_RETURN_OUTCOMES),
 });
 export type BulkProcessBody = z.output<typeof bulkProcessBodySchema>;
+
+/** Which of the awaited units of one variant are counted first among those that arrived. */
+export const ARRIVED_FIRST = ['paid', 'refused'] as const;
+export type ArrivedFirst = (typeof ARRIVED_FIRST)[number];
+
+export const arrivedFirstBodySchema = z.strictObject({ variantId: coreIdSchema, first: z.enum(ARRIVED_FIRST) });
+export type ArrivedFirstBody = z.output<typeof arrivedFirstBodySchema>;
 
 /** One return's outcome in a bulk answer, in request order; `code` says why it failed. */
 export interface BulkProcessResult {
@@ -133,6 +143,14 @@ export const RETURN_ERROR_CODES = {
   PACK_PRODUCT_REQUIRED: 'returns.pack-product-required',
   /** Only an open return that staff opened can be cancelled (409). */
   NOT_CANCELLABLE: 'returns.not-cancellable',
+  /** No paid unit is awaited beside a refused one, so there is nothing to say which arrived (409). */
+  NOTHING_TO_CHOOSE: 'returns.nothing-to-choose',
+  /** The member may not see the store's stock locations, so may not name one (403). */
+  LOCATION_FORBIDDEN: 'returns.location-forbidden',
+  /** The named stock location is not one of the order's store (422). */
+  LOCATION_NOT_FOUND: 'returns.location-not-found',
+  /** The named stock location is closed (422). */
+  LOCATION_CLOSED: 'returns.location-closed',
   /** A fault of the server on one return of a bulk; nothing of that return was written (500). */
   INTERNAL: 'returns.internal',
 } as const;

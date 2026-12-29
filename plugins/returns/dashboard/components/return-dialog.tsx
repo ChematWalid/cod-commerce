@@ -50,9 +50,9 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   return (
     <>
       {isOpen && actions.canProcess ? (
-        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} />
+        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} scope={actions.scope} />
       ) : (
-        <ReadOnlyReturn row={row} />
+        <ReadOnlyReturn row={row} scope={actions.scope} canProcess={actions.canProcess} />
       )}
       {actions.notice}
       {error !== null && (
@@ -100,7 +100,7 @@ export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row
     label: i18n._('returns.process-return'),
     pending: process.pending,
     onSubmit: () => {
-      process.submit(bodyOf(row.items, draft.arrivals, draft.notes));
+      process.submit(bodyOf(row.items, draft.arrivals, draft));
     },
   };
   return (

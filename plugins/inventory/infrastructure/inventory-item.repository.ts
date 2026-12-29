@@ -9,16 +9,18 @@ import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { StockItemNotFoundError } from '../domain/errors';
-import { damagedAfter, totalAfter } from '../domain/movement';
+import { damagedAfter } from '../domain/movement';
 import type {
   BucketCounts,
-  CountedBucket,
+  CountedPart,
   DamagedGoods,
   ItemRef,
   StockItems,
 } from '../domain/ports/movement-recorder.port';
 import type { StockCaller, StockItem, StockItemBook, StockVariant } from '../domain/ports/stock-desk.port';
 import { InventoryItemEntity } from './inventory-item.entity';
+import type { UnitsAtPlace } from '../domain/locations/placed-units';
+import { ShelfCountRepository } from './locations/shelf-count.repository';
 
 @Injectable()
 export class InventoryItemRepository implements StockItems, StockItemBook {
@@ -27,6 +29,7 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
   constructor(
     repositories: TenantRepositoryFactory,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
+    private readonly shelfCounts: ShelfCountRepository,
   ) {
     this.items = repositories.for(InventoryItemEntity);
   }
@@ -37,24 +40,37 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
 
   async countsOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<BucketCounts | null> {
     const item = await this.items.findOne(scope, { storeId, variantId });
-    return item === null ? null : { shelf: item.shelfCounts, damaged: item.damagedCounts };
+    if (item === null) return null;
+    const perLocation = await this.shelfCounts.lastCountsOf(scope, { storeId, variantId });
+    const lastShelfCounts = { everywhere: item.lastWholeCount, ...perLocation };
+    return { shelf: item.shelfCounts, damaged: item.damagedCounts, lastShelfCounts };
   }
 
-  async counted(scope: TenantScope, { storeId, variantId }: ItemRef, bucket: CountedBucket): Promise<void> {
-    const { id, shelfCounts, damagedCounts } = await this.lockedItem(scope, { storeId, variantId });
-    const change =
-      bucket === 'shelf' ? { shelfCounts: shelfCounts + 1, mendedSinceCount: 0 } : { damagedCounts: damagedCounts + 1 };
-    await this.items.update(scope, { id }, change);
+  async counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void> {
+    const { id, shelfCounts, damagedCounts } = await this.lockedItem(scope, item);
+    if (part === 'damaged') {
+      await this.items.update(scope, { id }, { damagedCounts: damagedCounts + 1 });
+      return;
+    }
+    const count = shelfCounts + 1;
+    if (part === 'every-location') {
+      await this.items.update(scope, { id }, { shelfCounts: count, lastWholeCount: count });
+      await this.shelfCounts.forget(scope, item);
+      return;
+    }
+    await this.items.update(scope, { id }, { shelfCounts: count });
+    await this.shelfCounts.counted(scope, item, part.locationId, count);
   }
 
   async damagedOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<DamagedGoods> {
     const item = await this.items.findOne(scope, { storeId, variantId });
-    return { damagedQty: item?.damagedQty ?? 0, mendedSinceCount: item?.mendedSinceCount ?? 0 };
+    const mendedAt = await this.shelfCounts.mendedAt(scope, { storeId, variantId });
+    return { damagedQty: item?.damagedQty ?? 0, mendedAt };
   }
 
-  async mended(scope: TenantScope, item: ItemRef, quantity: number): Promise<void> {
-    const { id, mendedSinceCount } = await this.lockedItem(scope, item);
-    await this.items.update(scope, { id }, { mendedSinceCount: totalAfter(mendedSinceCount, quantity) });
+  async mended(scope: TenantScope, item: ItemRef, mended: UnitsAtPlace): Promise<void> {
+    await this.lockedItem(scope, item);
+    await this.shelfCounts.mended(scope, item, mended);
   }
 
   async changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void> {

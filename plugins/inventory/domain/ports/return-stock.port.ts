@@ -1,4 +1,5 @@
 import type { TenantScope } from '@cod/shared';
+import type { UnitsAtPlace } from '../locations/placed-units';
 import type { StockedOrder } from './order-stock.port';
 
 export interface GoodsBack {
@@ -10,6 +11,8 @@ export interface GoodsBack {
   readonly missingSince: Date | null;
   readonly writtenOffQty: number;
   readonly shelfMoved: number;
+  /** What of `shelfMoved` each location gained or gave; empty for a return from before there were locations. */
+  readonly shelfPlaces: readonly UnitsAtPlace[];
   readonly damagedMoved: number;
   readonly shelfCounts: number;
   readonly damagedCounts: number;
