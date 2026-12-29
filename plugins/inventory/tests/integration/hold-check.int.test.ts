@@ -237,6 +237,21 @@ describe('a hold changed behind our back', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await foundOf(variantId)).toEqual([{ ...storeOfA(), variantId, ...figures }]);
   });
 
+  it('is not written back when the product is counted again', async () => {
+    const { variantId, itemId } = await kit.counted('Counted again');
+    const { codOrderId } = await kit.ordered(variantId, 2);
+    await kit.ordered(variantId, 1);
+    await kit.sql(`UPDATE cod_order SET status = 'Cancelled' WHERE id = $1`, [codOrderId]);
+    const before = await foundOf(variantId);
+
+    expect((await stock.stop(itemId)).status).toBeLessThan(300);
+    await stock.counted({ variantId, quantity: 5 });
+
+    expect(before).toMatchObject([{ allocated: 3, owed: 1 }]);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 1 });
+    expect(await foundOf(variantId)).toEqual([]);
+  });
+
   it("is told with the ids of its own business, and leaves the other business's product alone", async () => {
     const own = (await kit.counted('Of business A')).variantId;
     await kit.ordered(own);

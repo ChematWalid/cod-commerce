@@ -149,9 +149,10 @@ export const RAW_DATA_ACCESS_FILES = [
   // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
   // start of counting finds none (D6102); all in the caller's transaction.
   '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
-  // Vendure's stock ledger rows of order lines or of a variant the caller already reached: ids and unit sums only.
+  // Vendure's stock ledger rows of order lines the caller already reached: ids and unit sums only.
   '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
-  // Vendure's variant, stock level and stock ledger rows of variants found in the caller's store or item table first.
+  // Vendure's variant and stock level rows of variants found in the caller's store or item table first, and what the
+  // unfinished orders of the scope's business hold of one, when its count begins (D6169).
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
   // One read, for variants locked for counting: their orders with a `Pending` fulfilment. The order's row is joined on the
   // scope's business and store, its parcel on that order; ids, order numbers and a yes or no only (D6104).
