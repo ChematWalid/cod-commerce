@@ -42,7 +42,13 @@ export type { CodOrderEditItem, CodOrderNewItem, ReadModelScope } from './domain
 // The one writer of what is in an order's packs (D6728): order-ops' edit writes through it, with its own Vendure side.
 export { OrderGoodsWriter } from './application/order-goods.writer';
 export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure/saleable-stock';
-export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastructure/vendure/held-units';
+export {
+  HELD_UNITS_SQL,
+  type HeldUnits,
+  heldUnitsOfLines,
+  heldUnitsOfVariant,
+  SOLD_UNITS_SQL,
+} from './infrastructure/vendure/held-units';
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';

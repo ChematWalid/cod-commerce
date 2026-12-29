@@ -171,6 +171,9 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/inventory/infrastructure/locations/units-away.query.ts',
   // Platform gauge: one count across businesses of counted variants whose resting location is below 0; no ids.
   '**/plugins/inventory/infrastructure/locations/short-places.query.ts',
+  // The nightly hold check, one store per statement across businesses: Vendure's stock levels, order lines and stock
+  // ledger of the open orders of its counted variants; ids and unit sums only, and it writes nothing (D6169).
+  '**/plugins/inventory/infrastructure/hold-check/hold-figures.reader.ts',
   // One statement bound to the scope's business: its open orders, with Vendure's order lines, variants, stock levels and
   // stock ledger rows they reference; ids, unit sums and yes or no only (D6118).
   '**/plugins/order-intake/infrastructure/order-stock.reader.ts',

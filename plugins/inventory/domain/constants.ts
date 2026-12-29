@@ -12,11 +12,19 @@ export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
+  holdMismatches: 'inventory_hold_mismatch_items',
 } as const;
 export const INVENTORY_SPANS = {
   transfer: 'inventory.transfer',
   consolidate: 'inventory.consolidate',
 } as const;
+
+export const HOLD_CHECK_TASK_ID = 'inventory-hold-check';
+export const HOLD_CHECK_SCHEDULE = '0 4 * * *';
+export const HOLD_CHECK_TIMEOUT_MS = 600_000;
+export const HOLD_CHECK_STORES_PER_PAGE = 100;
+export const HOLD_MISMATCHES_NAMED = 100;
+export const HOLD_MISMATCHES_NAMED_PER_STORE = 20;
 
 export const STOCK_EVENT_TOPICS = [
   'order.fulfilment_changed',

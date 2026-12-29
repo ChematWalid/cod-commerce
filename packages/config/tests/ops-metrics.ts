@@ -204,6 +204,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
   { source: 'inventory', name: 'stock_transfers_total', unit: '', kind: 'counter' },
+  { source: 'inventory', name: 'inventory_hold_mismatch_items', unit: '', kind: 'gauge' },
   { source: 'carriers', name: 'dispatch_location_short_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_events_total', unit: '', kind: 'counter' },

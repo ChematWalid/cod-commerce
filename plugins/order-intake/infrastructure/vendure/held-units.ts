@@ -1,7 +1,9 @@
 import { Allocation, type ID, type RequestContext, type TransactionalConnection } from '@vendure/core';
 
+/** The units the `stock_movement` rows of one order line hold, for another plugin's statement. */
 export const HELD_UNITS_SQL = `COALESCE(sum(CASE type WHEN 'RELEASE' THEN -quantity ELSE quantity END)
   FILTER (WHERE type IN ('ALLOCATION', 'RELEASE', 'SALE')), 0)::int`;
+/** The units of one order line that left and did not come back, from the same rows. */
 export const SOLD_UNITS_SQL = `COALESCE(sum(-quantity) FILTER (WHERE type IN ('SALE', 'CANCELLATION')), 0)::int`;
 
 const heldBy = (column: 'orderLineId' | 'productVariantId'): string => `
