@@ -18,7 +18,6 @@ export interface MissingSettlement extends UnitsToSettle, SettledUnits {
   readonly settledAt: Date;
 }
 
-/** The units of returns that were not undone. */
 export interface MissingGoodsBook {
   find(store: StoreScope, id: string): Promise<MissingGoods | null>;
   settle(store: StoreScope, goods: MissingGoods, settlement: MissingSettlement): Promise<void>;
