@@ -53,10 +53,10 @@ export class PackOptionsKit {
     return reader.of(await this.contextOn(store.channelToken), scopeOf(business, store), variantIds.map(rawTestId));
   }
 
-  async packsHolding(variantId: string, business = this.suite.fixtures.a): Promise<readonly HoldingPack[]> {
+  async packsHolding(product: ProductResult, business = this.suite.fixtures.a): Promise<readonly HoldingPack[]> {
     const [store] = business.stores;
     const reader = this.suite.kit.app.get(PacksHoldingReader);
-    return reader.of(await this.contextOn(store.channelToken), scopeOf(business, store), [rawTestId(variantId)]);
+    return reader.of(await this.contextOn(store.channelToken), scopeOf(business, store), rawTestId(product.id));
   }
 
   async positionsOf(pack: ProductResult): Promise<readonly PackPosition[]> {

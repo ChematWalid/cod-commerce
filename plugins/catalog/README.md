@@ -48,8 +48,8 @@ another store's or business's product is left out.
 `catalog_pack_option` holds one row per pack variant and position, by id; catalog-packs hands the rows over in
 `PackValues.options`, written with the price. `PackOptionsReader.of(ctx, scope, variantIds)` answers the positions of
 each asked pack variant with the variants to pick from now and their price. An empty list means the pack cannot be
-packed. `PacksHoldingReader.of(ctx, scope, variantIds)` names the pack variants a variant can
-go into. Both need a context on the store's channel.
+packed. `PacksHoldingReader.of(ctx, scope, productId)` names the packs holding a product and
+whether each is sold out. Both need a context on the store's channel.
 
 A pack is sold out when a position cannot be filled from what is free of its products, or when the merchant switches it
 off (`infrastructure/sold-out.sql.ts`, D6714). It can still be ordered while every short product takes orders when out;
