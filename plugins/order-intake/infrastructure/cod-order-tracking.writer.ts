@@ -2,6 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import { TERMINAL_TRACKING_STATUSES, type TenantScope, type TrackingStatus } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import { CodOrderAcceptanceWriter } from './cod-order-acceptance.writer';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** What tracking copies onto the order; the parcel owns the stage. */
@@ -53,7 +54,10 @@ const NO_TRACKING = {
 export class CodOrderTrackingWriter {
   private readonly orders: TenantRepository<CodOrderEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly acceptances: CodOrderAcceptanceWriter,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
   }
 
@@ -67,9 +71,10 @@ export class CodOrderTrackingWriter {
     return this.write(scope, codOrderId, NO_TRACKING);
   }
 
-  /** Forgets how the parcel ended: it is back at the stage before. @throws Error as {@link apply}. */
-  takeBackEnd(scope: TenantScope, codOrderId: string, before: StageBeforeEnd): Promise<void> {
-    return this.write(scope, codOrderId, { ...NO_END, ...before });
+  /** Forgets how the parcel ended, with what the buyer kept or paid: it is back at the stage before. @throws Error as {@link apply}. */
+  async takeBackEnd(scope: TenantScope, codOrderId: string, before: StageBeforeEnd): Promise<void> {
+    await this.acceptances.takeBack(scope, codOrderId);
+    await this.write(scope, codOrderId, { ...NO_END, ...before });
   }
 
   /**

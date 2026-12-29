@@ -138,6 +138,7 @@ describe('order intake entities', () => {
       expect.arrayContaining([
         '"acceptedTotal" BETWEEN 0 AND "total"',
         '"returnedCash" > 0 AND "returnedCash" <= "total"',
+        '("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash")',
       ]),
     );
     for (const entity of [CodOrderItemEntity, CodOrderItemComponentEntity]) {
