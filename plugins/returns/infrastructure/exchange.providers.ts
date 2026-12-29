@@ -20,6 +20,7 @@ import { ReturnRefunds } from '../application/return-refunds';
 import { ReturnSettlement } from '../application/return-settlement';
 import type { ExchangeParcels, OrderCopies } from '../domain/ports/exchanges.port';
 import { ExchangeConflictLookup } from './exchange-conflicts';
+import { RegisteredReturnedStock } from './returned-stock.registry';
 import { ReturnRepository } from './return.repository';
 import { ExchangeReturnedGoods } from './returned-goods';
 import { ReturnedOrdersAdapter } from './returned-orders.adapter';
@@ -36,6 +37,7 @@ type ExchangeDeps = [
   ReturnSettlement,
   OpenReturnService<RequestContext>,
   ReturnRepository,
+  RegisteredReturnedStock,
 ];
 
 /** What processing by the exchange is built over, in `inject` order. */
@@ -77,16 +79,17 @@ const copiesOf = (duplicates: DuplicateOrderService): OrderCopies => ({
 export const EXCHANGE_PROVIDERS: Provider[] = [
   {
     provide: ReturnRefunds,
-    useFactory: (orders: ReturnedOrdersAdapter, returns: ReturnRepository) => new ReturnRefunds(orders, returns),
-    inject: [ReturnedOrdersAdapter, ReturnRepository],
+    useFactory: (orders: ReturnedOrdersAdapter, returns: ReturnRepository, stock: RegisteredReturnedStock) =>
+      new ReturnRefunds(orders, returns, stock),
+    inject: [ReturnedOrdersAdapter, ReturnRepository, RegisteredReturnedStock],
   },
   ExchangeConflictLookup,
   ExchangeReturnedGoods,
   {
     provide: ExchangeService,
     useFactory: (...deps: ExchangeDeps) => {
-      const [orders, parcels, shipments, duplicates, links, signals, settlement, opening, returns] = deps;
-      const kept = { orders, journal: orders, links, signals, credit: new ExchangeCredit(orders, returns) };
+      const [orders, parcels, shipments, duplicates, links, signals, settlement, opening, returns, stock] = deps;
+      const kept = { orders, journal: orders, links, signals, credit: new ExchangeCredit(orders, returns, stock) };
       const ports = { ...kept, parcels: exchangeParcelsOf(parcels, shipments), copies: copiesOf(duplicates) };
       return new ExchangeService<RequestContext>(ports, settlement, opening);
     },
@@ -100,6 +103,7 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
       ReturnSettlement,
       OpenReturnService,
       ReturnRepository,
+      RegisteredReturnedStock,
     ],
   },
   {

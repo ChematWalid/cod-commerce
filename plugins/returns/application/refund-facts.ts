@@ -11,9 +11,10 @@ import {
   type StandingCredit,
   type TenantScope,
 } from '@cod/shared';
-import { arrivedUnitsOf } from '../domain/arrived';
+import { arrivedUnitsOf, withFound } from '../domain/arrived';
 import { type CreditUse, creditUsesOf } from '../domain/credit-use';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
+import type { ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import type { ChosenUnits } from '../domain/units';
 
@@ -66,6 +67,7 @@ export class RefundFactsReader {
   constructor(
     private readonly orders: Pick<ReturnedOrders<never>, 'find'>,
     private readonly returns: Pick<ReturnsStore, 'linesOf'>,
+    private readonly stock: Pick<ReturnedStock, 'foundOf'>,
   ) {}
 
   async of(scope: TenantScope, order: ReturnedOrder, returns: readonly ReturnRecord[]): Promise<RefundFacts> {
@@ -112,15 +114,22 @@ export class RefundFactsReader {
     returns: readonly ReturnRecord[],
   ): Promise<readonly RefundableReturn[]> {
     const refundable: RefundableReturn[] = [];
-    for (const { id, processedAt, items: expected } of returns) {
+    for (const record of returns) {
+      const { id, processedAt, items: expected } = record;
       if (processedAt === null) throw new Error(`Processed return ${id} has no date`);
       refundable.push({
         id,
         processedAt,
-        arrived: arrivedUnitsOf(items, expected, await this.returns.linesOf(scope, id)),
+        arrived: arrivedUnitsOf(items, expected, await this.arrivedLinesOf(scope, record)),
       });
     }
     return refundable;
+  }
+
+  private async arrivedLinesOf(scope: TenantScope, { id: returnId, storeId }: ReturnRecord) {
+    const lines = await this.returns.linesOf(scope, returnId);
+    if (lines.every(({ missingQty }) => missingQty === 0)) return lines;
+    return withFound(lines, await this.stock.foundOf(scope, { returnId, storeId, lines }));
   }
 
   private async exchangeOf(scope: TenantScope, storeId: string, id: string): Promise<ReturnedOrder> {

@@ -1,5 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
+import type { ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import type { ChosenUnits } from '../domain/units';
 import { paidUnitsOfChosen, proposalsOf, type RefundFacts, RefundFactsReader } from './refund-facts';
@@ -14,8 +15,12 @@ const latestOf = ({ refundable, credits }: RefundFacts): Date =>
 export class ExchangeCredit {
   private readonly facts: RefundFactsReader;
 
-  constructor(orders: Pick<ReturnedOrders<never>, 'find'>, returns: Pick<ReturnsStore, 'linesOf'>) {
-    this.facts = new RefundFactsReader(orders, returns);
+  constructor(
+    orders: Pick<ReturnedOrders<never>, 'find'>,
+    returns: Pick<ReturnsStore, 'linesOf'>,
+    stock: Pick<ReturnedStock, 'foundOf'>,
+  ) {
+    this.facts = new RefundFactsReader(orders, returns, stock);
   }
 
   async of(

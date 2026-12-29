@@ -1,5 +1,6 @@
 import type { ReturnKind, TenantScope } from '@cod/shared';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
+import type { ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnsStore } from '../domain/ports/returns-store.port';
 import { proposalsOf, RefundFactsReader } from './refund-facts';
 
@@ -17,8 +18,9 @@ export class ReturnRefunds {
   constructor(
     private readonly orders: Pick<ReturnedOrders<never>, 'find'>,
     private readonly returns: Pick<ReturnsStore, 'ofOrder' | 'ofExchange' | 'linesOf'>,
+    stock: Pick<ReturnedStock, 'foundOf'>,
   ) {
-    this.facts = new RefundFactsReader(orders, returns);
+    this.facts = new RefundFactsReader(orders, returns, stock);
   }
 
   async ofOrder(scope: TenantScope, codOrderId: string): Promise<readonly ReturnRefund[]> {

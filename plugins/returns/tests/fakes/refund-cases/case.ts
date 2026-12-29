@@ -29,6 +29,7 @@ export interface CaseReturn {
   readonly refused?: Goods;
   readonly damaged?: Goods;
   readonly missing?: Goods;
+  readonly found?: Goods;
   readonly exchange?: string;
   readonly processedOn?: number;
 }

@@ -90,6 +90,18 @@ export function refundWorld({ orders, returns }: RefundStep) {
           Object.entries(returns).flatMap(([key, came]) => (idIn(returnIds, key) === id ? linesOf(came) : [])),
         ),
     },
+    {
+      foundOf: (_scope, { returnId }) =>
+        Promise.resolve(
+          new Map(
+            Object.entries(returns).flatMap(([key, { found = {} }]) =>
+              idIn(returnIds, key) === returnId
+                ? Object.entries(found).map(([unit, quantity]) => [variantOf(unit), quantity] as const)
+                : [],
+            ),
+          ),
+        ),
+    },
   );
   const keyOf = (ids: ReadonlyMap<string, string>, id: string): string =>
     [...ids].find(([, value]) => value === id)?.[0] ?? id;

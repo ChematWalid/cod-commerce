@@ -4,10 +4,18 @@ import type { ReturnedUnits } from './units';
 const byDearer = (left: PaidItem, right: PaidItem): number =>
   right.total * left.quantity - left.total * right.quantity || compareLockIds(left.id, right.id);
 
+type ArrivedLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty'>;
+
+export const withFound = (lines: readonly ArrivedLine[], found: ReadonlyMap<string, number>): readonly ArrivedLine[] =>
+  lines.map(({ variantId, restockQty, damagedQty }) => ({
+    ...{ variantId, damagedQty },
+    restockQty: restockQty + (found.get(variantId) ?? 0),
+  }));
+
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],
   expected: readonly ReturnedUnits[],
-  lines: readonly Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty'>[],
+  lines: readonly ArrivedLine[],
 ): ArrivedUnits[] {
   const left = new Map(lines.map(({ variantId, restockQty, damagedQty }) => [variantId, restockQty + damagedQty]));
   return [...ordered].sort(byDearer).flatMap(({ id, variantId }) => {

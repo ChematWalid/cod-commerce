@@ -1,3 +1,4 @@
+import type { ReturnLine } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import {
   caseDay,
@@ -100,6 +101,29 @@ export function refundSeed({ sql, newId, placed }: Kit, business: BusinessFixtur
     }
   };
 
+  const keepStock = async (
+    { returnId, variantId, ...went }: Omit<ReturnLine, 'productId'> & { readonly returnId: string },
+    unit: string,
+    came: CaseReturn,
+  ): Promise<void> => {
+    if (came.found === undefined) return;
+    const [codOrderId, found] = [idOf(came.of), amountOf(came.found, unit)];
+    await sql(
+      `INSERT INTO product_variant (id, sku, "trackInventory") VALUES ($1, 'SEEDED', 'FALSE') ON CONFLICT DO NOTHING`,
+      [variantId],
+    );
+    await sql(
+      `INSERT INTO goods_out ("businessId", "storeId", id, "codOrderId", "variantId", "isCounted")
+         VALUES ($1, $2, $3, $4, $5, false) ON CONFLICT DO NOTHING`,
+      [business.businessId, storeId, newId(), codOrderId, variantId],
+    );
+    await insert('goods_back', {
+      ...{ id: newId(), returnId, codOrderId, variantId, missingSince: HERE },
+      ...{ restockedQty: went.restockQty + found, damagedQty: went.damagedQty, missingQty: went.missingQty - found },
+      reversedAt: came.state === 'reversed' ? HERE : null,
+    });
+  };
+
   const record = async (key: string, came: CaseReturn, order: CaseOrder): Promise<void> => {
     const id = idOf(key);
     const isProcessed = came.state === 'processed' || came.state === 'reversed';
@@ -119,7 +143,9 @@ export function refundSeed({ sql, newId, placed }: Kit, business: BusinessFixtur
       });
       if (!isProcessed) continue;
       const restockQty = quantity - damagedQty - missingQty;
-      await insert('return_record_line', { ...goods, id: newId(), restockQty, damagedQty, missingQty });
+      const line = { ...goods, restockQty, damagedQty, missingQty };
+      await insert('return_record_line', { ...line, id: newId() });
+      await keepStock(line, unit, came);
     }
   };
 

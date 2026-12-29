@@ -26,10 +26,16 @@ const DELIVERED = { status: 'Delivered', deliveredAt: NOW } as const;
 const creditOver = ({
   orders = [],
   lines = {},
-}: { orders?: readonly ReturnedOrder[]; lines?: Readonly<Record<string, ReturnLine[]>> } = {}) =>
+  found = [],
+}: {
+  orders?: readonly ReturnedOrder[];
+  lines?: Readonly<Record<string, ReturnLine[]>>;
+  found?: readonly (readonly [string, number])[];
+} = {}) =>
   new ExchangeCredit(
     { find: (_scope, _stores, id) => Promise.resolve(orders.find((order) => order.id === id) ?? null) },
     { linesOf: (_scope, id) => Promise.resolve(lines[id] ?? []) },
+    { foundOf: () => Promise.resolve(new Map(found)) },
   );
 
 describe('the credit of an exchange (D5307, D6331)', () => {
@@ -67,6 +73,14 @@ describe('the credit of an exchange (D5307, D6331)', () => {
     const earlier = aReturn('after-delivery', 'processed', { items: [expected] });
 
     expect(await creditOver({ lines: { '1': went } }).of(TX, order, [earlier], [units('1', 1)])).toBe(33);
+  });
+
+  it('counts a missing unit found since as given before, so the last unit takes the rest', async () => {
+    const order = anOrder('5', { ...DELIVERED, total: 600, shippingPrice: 500, items: [line('1', 3, 100)] });
+    const earlier = aReturn('after-delivery', 'processed', { items: [units('1', 2)] });
+    const credit = creditOver({ lines: { '1': [wentTo('v1', 1, 1)] }, found: [['v1', 1]] });
+
+    expect(await credit.of(TX, order, [earlier], [units('1', 1)])).toBe(34);
   });
 
   it.each([

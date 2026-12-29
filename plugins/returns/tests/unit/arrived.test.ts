@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedUnitsOf } from '../../domain/arrived';
+import { arrivedUnitsOf, withFound } from '../../domain/arrived';
 
 const line = (id: string, variantId: string, quantity: number, total: number) => ({
   ...{ id, variantId, quantity, total, acceptedQuantity: null },
@@ -44,6 +44,17 @@ describe('the units of a return that arrived, by order line (D6323)', () => {
 
     const byId = new Map(went.map(({ id, quantity }) => [id, quantity]));
     expect({ alone: byId.get('8'), packed: byId.get('91') }).toEqual(arrived);
+  });
+
+  it('gives a unit found later to the dearer of two lines still waiting for one', () => {
+    const ordered = [line('91', '7', 1, 1_000), line('8', '7', 1, 2_000)];
+    const expected = [packedUnits('91', '7', 1), units('8', '7', 1)];
+    const lines = withFound([{ variantId: '7', restockQty: 0, damagedQty: 0 }], new Map([['7', 1]]));
+
+    expect(arrivedUnitsOf(ordered, expected, lines).map(({ id, quantity }) => [id, quantity])).toEqual([
+      ['8', 1],
+      ['91', 0],
+    ]);
   });
 
   it('leaves out the lines the return does not name', () => {
