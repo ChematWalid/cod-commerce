@@ -26,6 +26,7 @@ import { TagsController } from './api/tags.controller';
 import { TaxonomyActions } from './api/taxonomy-actions';
 import { TaxonomyResolver } from './api/taxonomy.resolver';
 import { CatalogReadService } from './application/catalog-read.service';
+import { PackChoicesService } from './application/pack-choices.service';
 import { DemoCatalogSeedService } from './application/demo-catalog-seed.service';
 import { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
 import {
@@ -118,6 +119,7 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogSellPastStock,
     CatalogStockVariants,
     PackOptionsReader,
+    PackChoicesService,
     PacksHoldingReader,
     CatalogPackUpkeep,
     CatalogOrderability,
