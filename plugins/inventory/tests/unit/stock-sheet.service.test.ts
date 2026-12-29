@@ -213,7 +213,8 @@ describe('a stock sheet', () => {
   });
 
   it('starts no count while an order of the variant is being sent, and still counts the others', async () => {
-    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', isBeingSent: true, isInDoubt: false });
+    const sent = { isBeingSent: true, isWaitingItsTurn: false, isInDoubt: false };
+    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', ...sent });
 
     const hidden = await world.review([HEADER, '41,,3,,', '42,,4,,']);
     world.visibleOrderIds.add('70');
@@ -222,6 +223,15 @@ describe('a stock sheet', () => {
     expect(hidden.changes).toHaveLength(1);
     expect(hidden.problems).toEqual([expect.objectContaining({ problem: 'order-being-sent', orderNumber: null })]);
     expect(named.problems).toEqual([expect.objectContaining({ orderNumber: '1001' })]);
+  });
+
+  it('leaves a variant out by its own reason while an order of it waits to be sent', async () => {
+    const waiting = { isBeingSent: false, isWaitingItsTurn: true, isInDoubt: false };
+    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', ...waiting });
+
+    const { problems } = await world.review([HEADER, '42,,4,,']);
+
+    expect(problems).toEqual([expect.objectContaining({ problem: 'order-waiting' })]);
   });
 
   it('never undoes a sale made after the preview', async () => {

@@ -27,3 +27,7 @@ const limitsFileSchema = z.strictObject({
 
 /** The caps of carrier requests, read from `limit-data.json` (data over constants). */
 export const CARRIER_LIMITS = limitsFileSchema.parse(limitsData);
+
+const MINUTES_PER_HOUR = 60;
+/** How long a dispatch may wait for its turn at the carrier before it ends. */
+export const DISPATCH_WAIT_HOURS = CARRIER_LIMITS.dispatchWaitMinutes / MINUTES_PER_HOUR;

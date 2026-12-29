@@ -884,6 +884,14 @@ msgid "inventory.code-order-being-sent-named"
 msgstr "الطلب {number} قيد الإرسال إلى شركة التوصيل. أعد المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتح الطلب."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-order-waiting"
+msgstr "طلب لهذا المنتج ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting-named"
+msgstr "الطلب {number} ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-order-in-doubt"
 msgstr "لم تؤكد شركة التوصيل طردًا لطلب فيه هذا المنتج. افتح ذلك الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
 
