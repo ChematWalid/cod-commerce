@@ -1,6 +1,8 @@
 import type { Collection, NewCollection } from '../../domain/collections/collection';
 import { periodOf } from '../../domain/collections/coverage';
+import type { StandingCoverage } from '../../domain/ports/collections.port';
 import type { CarrierCollectionDifferenceEntity } from './carrier-collection-difference.entity';
+import type { CarrierCollectionOrderEntity } from './carrier-collection-order.entity';
 import type { CarrierCollectionEntity } from './carrier-collection.entity';
 
 const textOf = (id: number | null): string | null => (id === null ? null : String(id));
@@ -47,4 +49,12 @@ export const collectionOf = (
   undoneAt: row.undoneAt,
   undoneById: textOf(row.undoneById),
   undoNote: row.undoNote,
+});
+
+export const coverageOf = (row: CarrierCollectionOrderEntity): StandingCoverage => ({
+  id: row.id,
+  collectionId: row.collectionId,
+  storeId: String(row.storeId),
+  amount: Number(row.amount),
+  isUnpaid: row.isUnpaid,
 });

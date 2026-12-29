@@ -781,11 +781,11 @@ msgstr "تغيير السعر"
 
 #. js-lingui-explicit-id
 msgid "inventory.reason-parcel-lost"
-msgstr "طرد ضائع"
+msgstr "طرد مفقود"
 
 #. js-lingui-explicit-id
 msgid "inventory.reason-parcel-lost-reversed"
-msgstr "تصحيح طرد ضائع"
+msgstr "تصحيح طرد مفقود"
 
 #. js-lingui-explicit-id
 msgid "inventory.reason-missing-found"

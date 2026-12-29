@@ -71,7 +71,7 @@ describe('paying refunds', () => {
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
 
     expect(refusalOf(await enter(refundId, payment(walletId, 100, { occurredAt: tomorrow })))).toEqual([
-      ...[422, C.INVALID_INPUT],
+      ...[422, C.DATE_IN_FUTURE],
     ]);
     expect(refusalOf(await enter(refundId, payment(dollars, 100)))).toEqual([422, C.CURRENCY_MISMATCH]);
     expect(await standing(refundId)).toMatchObject({ paid: 0, left: 500 });

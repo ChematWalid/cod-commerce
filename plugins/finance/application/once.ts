@@ -27,13 +27,16 @@ export async function onceOrNothing(
   return { id, isNew };
 }
 
+export function requireResult(operation: Operation | null): Operation {
+  if (operation === null) throw new FinanceResultMissingError();
+  return operation;
+}
+
 export async function once(
   keys: FinanceKeys,
   tx: TenantScope,
   request: OperationRequest,
   work: () => Promise<string>,
 ): Promise<Operation> {
-  const operation = await onceOrNothing(keys, tx, request, work);
-  if (operation === null) throw new FinanceResultMissingError();
-  return operation;
+  return requireResult(await onceOrNothing(keys, tx, request, work));
 }

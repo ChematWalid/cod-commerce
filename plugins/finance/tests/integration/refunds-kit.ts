@@ -36,6 +36,26 @@ export function refundsKit({ app, newId, sql, inTransaction }: Kit) {
       [codOrderIds],
     );
 
+  const enteredOn = async (
+    due: { readonly id: string; readonly businessId: string; readonly storeId: string },
+    entries: readonly CaseDueEntry[],
+  ): Promise<void> => {
+    const idsAgainstTheirOrder = entries.map(newId).reverse();
+    for (const [index, { kind, amount, correctsIndex }] of entries.entries()) {
+      const paid = kind === 'payment' ? { walletId: '1', method: 'cash' } : { walletId: null, method: null };
+      const corrects = correctsIndex === undefined ? null : idsAgainstTheirOrder[correctsIndex];
+      await sql(
+        `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", sequence, kind, amount, "walletId", method,
+           "occurredAt", "correctsId", note, "createdAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'seeded', now())`,
+        [
+          ...[due.businessId, due.storeId, idsAgainstTheirOrder[index], due.id, index + 1, kind, amount],
+          ...[paid.walletId, paid.method, PAID_ON, corrects],
+        ],
+      );
+    }
+  };
+
   const dueWith = async (
     { businessId, stores }: BusinessFixture,
     entries: readonly CaseDueEntry[],
@@ -48,22 +68,9 @@ export function refundsKit({ app, newId, sql, inTransaction }: Kit) {
          VALUES ($1, $2, $3, 'buyer-refund', $4, $3, $5, now())`,
       [businessId, storeId, id, codOrderId, dueAt],
     );
-    const idsAgainstTheirOrder = entries.map(newId).reverse();
-    for (const [index, { kind, amount, correctsIndex }] of entries.entries()) {
-      const paid = kind === 'payment' ? { walletId: '1', method: 'cash' } : { walletId: null, method: null };
-      const corrects = correctsIndex === undefined ? null : idsAgainstTheirOrder[correctsIndex];
-      await sql(
-        `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", sequence, kind, amount, "walletId", method,
-           "occurredAt", "correctsId", note, "createdAt")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'seeded', now())`,
-        [
-          ...[businessId, storeId, idsAgainstTheirOrder[index], id, index + 1, kind, amount],
-          ...[paid.walletId, paid.method, PAID_ON, corrects],
-        ],
-      );
-    }
+    await enteredOn({ id, businessId, storeId }, entries);
     return id;
   };
 
-  return { handling, hear, proposalsOf, dueWith };
+  return { handling, hear, proposalsOf, enteredOn, dueWith };
 }

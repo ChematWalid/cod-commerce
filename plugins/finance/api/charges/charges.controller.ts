@@ -12,7 +12,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseFil
 import { Ctx, type RequestContext } from '@vendure/core';
 import { ChargeListService } from '../../application/charges/charge-list.service';
 import type { CarrierEntryRef } from '../../application/charges/charge-ports';
-import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
@@ -42,7 +42,7 @@ export class ChargesController {
     private readonly desk: FinanceDesk,
     private readonly charges: ChargeListService,
     private readonly payments: PayChargesService,
-    private readonly corrections: CorrectFeeService,
+    private readonly corrections: CorrectChargeService,
     private readonly undos: UndoPaymentService,
     private readonly overdrafts: OverdraftCheck,
   ) {}

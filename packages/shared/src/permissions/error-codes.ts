@@ -111,6 +111,7 @@ export const ACTIVITY_ACTIONS = {
   CAPITAL_REDUCED: 'finance.capital.reduced',
   CARRIER_CHARGE_PAID: 'finance.carrier-charge.paid',
   CARRIER_CHARGE_CORRECTED: 'finance.carrier-charge.corrected',
+  CARRIER_PAYOUT_OWED_BACK_CORRECTED: 'finance.carrier-charge.owed-back-corrected',
   CARRIER_CHARGE_PAYMENT_UNDONE: 'finance.carrier-charge.payment-undone',
   CARRIER_COLLECTION_RECORDED: 'finance.carrier-collection.recorded',
   CARRIER_COLLECTION_UNDONE: 'finance.carrier-collection.undone',
@@ -118,6 +119,11 @@ export const ACTIVITY_ACTIONS = {
   REFUND_PAID: 'finance.refund.paid',
   REFUND_PAYMENT_CORRECTED: 'finance.refund.payment-corrected',
   REFUND_AMOUNT_CHANGED: 'finance.refund.amount-changed',
+  COMPENSATION_AMOUNT_CHANGED: 'finance.compensation.amount-changed',
+  COMPENSATION_RECEIVED: 'finance.compensation.received',
+  COMPENSATION_GIVEN_BACK: 'finance.compensation.given-back',
+  COMPENSATION_KEPT: 'finance.compensation.kept',
+  COMPENSATION_CORRECTED: 'finance.compensation.corrected',
   RETURN_FEE_CHANGED: 'finance.return-fee.changed',
 } as const;
 
@@ -155,6 +161,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   CARRIER_CHARGE: 'carrier-charge',
   CARRIER_COLLECTION: 'carrier-collection',
   REFUND_ENTRY: 'refund-entry',
+  COMPENSATION_ENTRY: 'compensation-entry',
   FINANCE_SETTINGS: 'finance-settings',
 } as const;
 

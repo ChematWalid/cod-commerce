@@ -1,6 +1,6 @@
 import { settlementOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { REFUND_CASES, type RefundStep } from '../fakes/refund-cases';
+import { ONE_OF_TWO_RETURNS_REVERSED, REFUND_CASES, type RefundStep } from '../fakes/refund-cases';
 import { TX } from './corrected-returns-world';
 import { refundWorld } from './refund-world';
 
@@ -27,8 +27,7 @@ describe('what a business owes the buyers of its returned goods (D6322, D6331)',
   });
 
   it('names a reversed return with nothing owed, and leaves other kinds out', async () => {
-    const [, steps] = REFUND_CASES.find(([name]) => name.startsWith('two returns')) ?? ['', []];
-    const [, step] = steps;
+    const [, [, step]] = ONE_OF_TWO_RETURNS_REVERSED;
     if (step === undefined) throw new Error('no case with a reversed return');
     const { refunds, rows } = refundWorld(step);
 

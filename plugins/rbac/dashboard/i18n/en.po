@@ -256,6 +256,10 @@ msgid "rbac.target-refund-entry"
 msgstr "Buyer refund"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-compensation-entry"
+msgstr "Compensation for a lost parcel"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "Finance settings"
 
@@ -576,6 +580,10 @@ msgid "finance.carrier-charge.corrected"
 msgstr "Billed return fee corrected"
 
 #. js-lingui-explicit-id
+msgid "finance.carrier-charge.owed-back-corrected"
+msgstr "Amount owed back to a delivery company corrected"
+
+#. js-lingui-explicit-id
 msgid "finance.carrier-charge.payment-undone"
 msgstr "Payment of delivery company charges undone"
 
@@ -602,6 +610,26 @@ msgstr "Payment of a refund corrected"
 #. js-lingui-explicit-id
 msgid "finance.refund.amount-changed"
 msgstr "Amount of a refund changed"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.amount-changed"
+msgstr "Expected compensation for a lost parcel changed"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.received"
+msgstr "Compensation for a lost parcel received"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.given-back"
+msgstr "Compensation given back to a delivery company"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.kept"
+msgstr "Compensation kept for a parcel that is not lost"
+
+#. js-lingui-explicit-id
+msgid "finance.compensation.corrected"
+msgstr "Entry of a compensation corrected"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"
