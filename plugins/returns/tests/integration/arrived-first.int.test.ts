@@ -6,10 +6,11 @@ import {
   RETURN_ERROR_CODES as C,
   RETURN_ROUTES as R,
   type ReturnRow,
+  TRACKING_ROUTES,
 } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { acceptanceKit } from './acceptance-kit';
 import { codeOf, processKit } from './process-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
@@ -29,9 +30,19 @@ describe('saying that the unit that arrived is the paid one (issue 838)', { time
   const a = () => suite.fixtures.a;
   beforeEach(() => kit.api().asOwner(a()));
 
-  /** One refused and one paid unit awaited in one return, `arrived` of them back. */
-  const oneOfEach = async (arrived = 1) => {
-    const { codOrderId } = await kit.aDelivered(3);
+  const deliveredByStaff = async () => {
+    const order = await kit.confirmed(undefined, 3);
+    await kit.hear(await kit.dispatched(order), 'delivered', { source: 'staff', actorId: 1 });
+    return order;
+  };
+  const correctEnd = async (order: ConfirmedOrder, to: 'returned' | 'delivered') => {
+    const endId = String((await kit.orderRowOf(order))['endId']);
+    const answer = await kit.api().rest('POST', pathOf(TRACKING_ROUTES.correctEnd, order.codOrderId), { endId, to });
+    expect(answer.status, answer.text).toBe(201);
+  };
+  const oneOfEach = async (arrived = 1, deliver: () => Promise<ConfirmedOrder> = () => kit.aDelivered(3)) => {
+    const order = await deliver();
+    const { codOrderId } = order;
     await kit.api().asOwner(a());
     const returnId = await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity: 2 });
     const goods = await kit.goodsOf(codOrderId);
@@ -39,7 +50,7 @@ describe('saying that the unit that arrived is the paid one (issue 838)', { time
     expect((await kit.processReturn(returnId, { products })).status).toBe(200);
     const kept = await kit.keptOf(codOrderId, 2);
     const { version, acceptanceId } = await kit.accepted(codOrderId, { kept, cash: 4_000 });
-    return { codOrderId, returnId, variantId: goods.variantId, version, acceptanceId };
+    return { order, codOrderId, returnId, variantId: goods.variantId, kept, version, acceptanceId };
   };
   const choose = (returnId: string, variantId: string, first: ArrivedFirst) =>
     kit.api().rest('PUT', pathOf(R.arrivedFirst, returnId), { variantId, first });
@@ -70,9 +81,11 @@ describe('saying that the unit that arrived is the paid one (issue 838)', { time
     const refused = await choose(returnId, variantId, 'refused');
 
     expect(before).toMatchObject({ short: { countedAsRefused: 1, paidAwaited: 1 } });
-    expect(before).not.toHaveProperty('isPaidFirst');
+    expect(before).not.toHaveProperty('paidFirst');
     expect([paid.status, paid.body]).toEqual([200, { id: returnId, variantId, first: 'paid' }]);
-    expect(chosen).toMatchObject({ isPaidFirst: true });
+    expect(chosen).toMatchObject({
+      paidFirst: { paidArrived: 1, paidAwaited: 0, refusedArrived: 0, refusedAwaited: 1 },
+    });
     expect(chosen).not.toHaveProperty('short');
     expect(refused.status).toBe(200);
     expect(await lineOf(returnId)).toEqual(before);
@@ -143,6 +156,36 @@ describe('saying that the unit that arrived is the paid one (issue 838)', { time
 
     expect(codeOf(answer)).toEqual([409, C.NOTHING_TO_CHOOSE]);
     expect(await writes(codOrderId)).toEqual(before);
+  });
+
+  it('is forgotten with the refusal it was said about, and kept when only the cash is corrected', async () => {
+    const { codOrderId, returnId, variantId, kept, version } = await oneOfEach();
+    await choose(returnId, variantId, 'paid');
+
+    const cash = { kept, cash: 3_500, seen: version, reason: 'Counted again' };
+    const corrected = await kit.accepted(codOrderId, cash);
+    const afterCash = await lineOf(returnId);
+    const { body } = await kit.undo(codOrderId, { seen: corrected.version, reason: 'Wrong order' });
+    await kit.accepted(codOrderId, { kept, cash: 4_000, seen: body['version'] });
+    const afterUndo = await lineOf(returnId);
+
+    expect(afterCash).toHaveProperty('paidFirst');
+    expect(afterUndo).not.toHaveProperty('paidFirst');
+    expect(afterUndo).toMatchObject({ short: { countedAsRefused: 1, paidAwaited: 1 } });
+  });
+
+  it('is forgotten when the end of the parcel is corrected away and back', async () => {
+    const { order, codOrderId, returnId, variantId, kept } = await oneOfEach(1, deliveredByStaff);
+    await choose(returnId, variantId, 'paid');
+
+    await correctEnd(order, 'returned');
+    await correctEnd(order, 'delivered');
+    const { version: seen } = await kit.formOf(codOrderId);
+    await kit.accepted(codOrderId, { kept, cash: 4_000, seen });
+
+    const line = await lineOf(returnId);
+    expect(line).not.toHaveProperty('paidFirst');
+    expect(line).toMatchObject({ short: { countedAsRefused: 1, paidAwaited: 1 } });
   });
 
   it('is for who may process returns on the order’s store, and hides everybody else’s', async () => {

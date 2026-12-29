@@ -59,6 +59,5 @@ export type ArrivedFirstEnd =
   { readonly outcome: 'ok' | 'unchanged'; readonly codOrderId: string; readonly variantId: string } | Failure;
 
 export interface ArrivedFirstSignals<C> {
-  /** Runs once per request, after its commit or rollback. */
   arrivedFirstEnded(ctx: C, returnId: string, first: ArrivedFirst, end: ArrivedFirstEnd): void;
 }

@@ -1,6 +1,6 @@
 import { type ArrivedUnits, paidUnitsOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { arrivedUnitsOf, canChooseFirst, shortOf } from '../../domain/arrived';
+import { arrivedUnitsOf, canChooseFirst, paidFirstOf, shortOf } from '../../domain/arrived';
 
 const line = (id: string, variantId: string, quantity: number, total: number) => ({
   ...{ id, variantId, quantity, total, acceptedQuantity: null },
@@ -138,6 +138,20 @@ describe('a return whose arrived unit staff say is the paid one (issue 838)', ()
     expect(canChooseFirst(EXPECTED, went('7', 1))).toBe(true);
     expect(canChooseFirst(EXPECTED, went('7', 2))).toBe(false);
     expect(canChooseFirst(EXPECTED, went('8', 1))).toBe(false);
+  });
+
+  it.each([
+    ['two refused and one paid, two arrived', [2, 1, 2], [1, 0, 1, 1]],
+    ['one refused and two paid, one arrived', [1, 2, 1], [1, 1, 0, 1]],
+  ] as const)('says what arrived and what is awaited of each kind: %s', (_case, [refused, paid, arrived], counts) => {
+    const expected = [units('1', '7', refused, refused), units('2', '7', paid)];
+    const [paidArrived, paidAwaited, refusedArrived, refusedAwaited] = counts;
+
+    expect(paidFirstOf(expected, went('7', arrived, { isPaidFirst: true }))).toEqual({
+      ...{ paidArrived, paidAwaited, refusedArrived, refusedAwaited },
+    });
+    expect(paidFirstOf(expected, went('7', arrived))).toBeUndefined();
+    expect(paidFirstOf(expected, went('7', refused + paid, { isPaidFirst: true }))).toBeUndefined();
   });
 
   it('changes which units arrived, never how many, and nothing once all did', () => {

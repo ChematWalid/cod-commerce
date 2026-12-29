@@ -17,16 +17,13 @@ export interface ArrivedFirstPorts<Ctx> {
   readonly now: () => Date;
 }
 
-/** The choice that stands for one variant of a processed return. */
 export interface ArrivedFirstView extends ArrivedFirstBody {
   readonly id: string;
 }
 
-/** Lets staff say whether the unit that arrived is the paid or the refused one, when fewer arrived than expected. */
 export class ArrivedFirstService<Ctx> {
   constructor(private readonly ports: ArrivedFirstPorts<Ctx>) {}
 
-  /** @throws {ReturnRefusalError} `NOT_FOUND` or `NOTHING_TO_CHOOSE`. */
   async choose(ctx: Ctx, returnId: string, body: ArrivedFirstBody): Promise<ArrivedFirstView> {
     const { orders, signals } = this.ports;
     const { codOrderId, isChanged } = await orders

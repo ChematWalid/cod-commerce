@@ -15,14 +15,14 @@ export interface ArrivedFirstProps {
 export function ArrivedFirst({ scope, returnId, line, canProcess }: ArrivedFirstProps): ReactNode {
   const { i18n } = useLingui();
   const { choose, pending } = useArrivedFirst(scope, returnId);
-  const { variantId, short, isPaidFirst = false } = line;
-  if (short === undefined && !isPaidFirst) return null;
+  const { variantId, short, paidFirst } = line;
+  if (short === undefined && paidFirst === undefined) return null;
+  const isPaidFirst = paidFirst !== undefined;
   return (
     <>
       <span className="text-muted-foreground">
-        {short === undefined
-          ? i18n._('returns.paid-first')
-          : i18n._('returns.short', { refused: short.countedAsRefused, paid: short.paidAwaited })}
+        {short !== undefined && i18n._('returns.short', { refused: short.countedAsRefused, paid: short.paidAwaited })}
+        {paidFirst !== undefined && i18n._('returns.paid-first', { ...paidFirst })}
       </span>
       {canProcess && (
         <TapButton

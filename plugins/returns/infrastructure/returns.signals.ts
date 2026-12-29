@@ -42,7 +42,6 @@ const ACCEPTANCE_EVENTS: Readonly<Record<AcceptanceEnd['outcome'], string>> = {
   failed: 'returns.acceptance_failed',
 };
 
-/** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
 const ARRIVED_FIRST_EVENTS: Readonly<Record<ArrivedFirstEnd['outcome'], string>> = {
   ok: 'returns.arrived_first_chosen',
   unchanged: 'returns.arrived_first_unchanged',
@@ -50,6 +49,7 @@ const ARRIVED_FIRST_EVENTS: Readonly<Record<ArrivedFirstEnd['outcome'], string>>
   failed: 'returns.arrived_first_failed',
 };
 
+/** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
 class ExchangeConflictEvent extends VendureEvent {
   constructor(
     readonly ctx: RequestContext,

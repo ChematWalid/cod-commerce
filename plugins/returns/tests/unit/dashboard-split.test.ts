@@ -88,8 +88,7 @@ describe('a processed return', () => {
     const short = { countedAsRefused: 1, paidAwaited: 2 };
 
     expect(resultOf({ items: products, result: [{ ...line, short }] })).toMatchObject([{ short }]);
-    expect(resultOf({ items: products, result: [{ ...line, isPaidFirst: true }] })).toMatchObject([
-      { isPaidFirst: true },
-    ]);
+    const paidFirst = { paidArrived: 1, paidAwaited: 1, refusedArrived: 0, refusedAwaited: 1 };
+    expect(resultOf({ items: products, result: [{ ...line, paidFirst }] })).toMatchObject([{ paidFirst }]);
   });
 });

@@ -1,4 +1,11 @@
-import { type ArrivedUnits, compareLockIds, type PaidItem, returnedUnitIdOf, type ReturnResultLine } from '@cod/shared';
+import {
+  type ArrivedUnits,
+  compareLockIds,
+  type PaidFirstCounts,
+  type PaidItem,
+  returnedUnitIdOf,
+  type ReturnResultLine,
+} from '@cod/shared';
 import type { ArrivedLine, ReturnedUnits } from './units';
 
 const byDearer = (left: PaidItem, right: PaidItem): number =>
@@ -6,21 +13,29 @@ const byDearer = (left: PaidItem, right: PaidItem): number =>
 
 type CountedLine = Pick<ArrivedLine, 'variantId' | 'restockQty' | 'damagedQty' | 'isPaidFirst'>;
 
-export function shortOf(
+function countsOf(
   expected: readonly ReturnedUnits[],
   { variantId, restockQty, damagedQty, isPaidFirst }: CountedLine,
-): ReturnResultLine['short'] {
+): PaidFirstCounts {
   const units = expected.filter((back) => back.variantId === variantId);
   const refused = units.reduce((sum, { refusedQuantity }) => sum + refusedQuantity, 0);
   const paid = units.reduce((sum, { quantity }) => sum + quantity, 0) - refused;
   const arrived = restockQty + damagedQty;
-  const countedAsRefused = isPaidFirst ? Math.max(0, arrived - paid) : Math.min(arrived, refused);
-  const paidAwaited = paid - (arrived - countedAsRefused);
+  const refusedArrived = isPaidFirst ? Math.max(0, arrived - paid) : Math.min(arrived, refused);
+  const paidArrived = arrived - refusedArrived;
+  return { paidArrived, paidAwaited: paid - paidArrived, refusedArrived, refusedAwaited: refused - refusedArrived };
+}
+
+export function shortOf(expected: readonly ReturnedUnits[], line: CountedLine): ReturnResultLine['short'] {
+  const { refusedArrived: countedAsRefused, paidAwaited } = countsOf(expected, line);
   return countedAsRefused > 0 && paidAwaited > 0 ? { countedAsRefused, paidAwaited } : undefined;
 }
 
 export const canChooseFirst = (expected: readonly ReturnedUnits[], line: CountedLine): boolean =>
   shortOf(expected, { ...line, isPaidFirst: false }) !== undefined;
+
+export const paidFirstOf = (expected: readonly ReturnedUnits[], line: CountedLine): PaidFirstCounts | undefined =>
+  line.isPaidFirst && canChooseFirst(expected, line) ? countsOf(expected, line) : undefined;
 
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],

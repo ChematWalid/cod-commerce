@@ -4,9 +4,9 @@ import {
   type TenantRepository,
   TenantRepositoryFactory,
 } from '@cod/plugin-tenancy';
-import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
+import { returnedUnitIdOf, type ReturnLine, type ReturnState, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, IsNull, MoreThan } from 'typeorm';
+import { In, MoreThan } from 'typeorm';
 import type { ArrivedLine, ExpectedUnits, RefusedMark } from '../domain/units';
 import type {
   ArrivedChoice,
@@ -69,18 +69,20 @@ export class ReturnRepository implements ReturnsStore {
   }
 
   async markRefused(scope: TenantScope, { returnId, unitId, refusedQuantity }: RefusedMark): Promise<void> {
-    const packed = await this.items.update(scope, { returnId, componentId: unitId }, { refusedQuantity });
-    if (packed > 0) return;
-    const plain = { returnId, itemId: unitId, componentId: IsNull() };
-    if ((await this.items.update(scope, plain, { refusedQuantity })) === 0) {
-      throw new Error(`Return ${returnId} expects no units ${unitId}`);
-    }
+    const items = await this.items.find(scope, { where: { returnId } });
+    const marked = items.find((item) => returnedUnitIdOf(item) === unitId);
+    if (marked === undefined) throw new Error(`Return ${returnId} expects no units ${unitId}`);
+    if (marked.refusedQuantity === refusedQuantity) return;
+    const { id, variantId } = marked;
+    await this.items.update(scope, { id }, { refusedQuantity });
+    await this.lines.update(scope, { returnId, variantId, isPaidFirst: true }, { isPaidFirst: false });
   }
 
   async clearRefused(scope: TenantScope, codOrderId: string): Promise<void> {
     const returns = await this.records.find(scope, { where: { codOrderId } });
-    const marked = { returnId: In(returns.map(({ id }) => id)), refusedQuantity: MoreThan(0) };
-    await this.items.update(scope, marked, { refusedQuantity: 0 });
+    const returnId = In(returns.map(({ id }) => id));
+    await this.items.update(scope, { returnId, refusedQuantity: MoreThan(0) }, { refusedQuantity: 0 });
+    await this.lines.update(scope, { returnId, isPaidFirst: true }, { isPaidFirst: false });
   }
 
   async linesOf(scope: TenantScope, returnId: string): Promise<readonly ArrivedLine[]> {

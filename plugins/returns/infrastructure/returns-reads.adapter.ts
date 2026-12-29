@@ -31,7 +31,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
-import { canChooseFirst, shortOf } from '../domain/arrived';
+import { paidFirstOf, shortOf } from '../domain/arrived';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
 import { isCancellable } from '../domain/return-state';
@@ -113,9 +113,9 @@ function resultLineOf(
 ): ReturnResultLine {
   const line = { productId, variantId, restockQty, damagedQty, missingQty };
   const counted = { ...line, isPaidFirst };
-  if (isPaidFirst) return canChooseFirst(expected, counted) ? { ...line, isPaidFirst } : line;
   const short = shortOf(expected, counted);
-  return short === undefined ? line : { ...line, short };
+  const paidFirst = paidFirstOf(expected, counted);
+  return { ...line, ...(short && { short }), ...(paidFirst && { paidFirst }) };
 }
 
 function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): ReturnRow {

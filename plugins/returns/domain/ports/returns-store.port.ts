@@ -52,9 +52,9 @@ export interface ReturnsStore {
   ): Promise<boolean>;
   /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
   claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
-  /** Writes how many units of a return were refused ones. */
+  /** Writes how many units of a return were refused ones; a changed count forgets which kind staff said arrived first. */
   markRefused(scope: TenantScope, mark: RefusedMark): Promise<void>;
-  /** Forgets every refused unit marked on the returns of the order. */
+  /** Forgets every refused unit marked on the returns of the order, and which kind staff said arrived first. */
   clearRefused(scope: TenantScope, codOrderId: string): Promise<void>;
   linesOf(scope: TenantScope, returnId: string): Promise<readonly ArrivedLine[]>;
   choose(scope: TenantScope, choice: ArrivedChoice): Promise<void>;
