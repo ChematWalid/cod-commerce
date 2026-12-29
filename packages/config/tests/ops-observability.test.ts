@@ -51,6 +51,7 @@ const DASHBOARD_FILES = [
   'auth.json',
   'catalog.json',
   'finance.json',
+  'inventory.json',
 ] as const;
 const rules = (parse(read('ops/alerts/rules.yml')) as RuleFile).groups.flatMap((group) => group.rules);
 const dashboards = DASHBOARD_FILES.map((file) => JSON.parse(read(`${DASHBOARD_DIR}/${file}`)) as Dashboard);
@@ -147,7 +148,7 @@ describe('metricNamesIn', () => {
 
 describe('ops/alerts/rules.yml (ADR 0015, system-design §8)', () => {
   it.each(
-    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ReturnStockFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing StockEventsFailing'.split(
+    'ApiServerErrorRate ReadyzDown OutboxLag WebhookBacklog ValkeyMemoryHigh ValkeyMemoryCritical QueueOldestWaitingCritical QueueOldestWaitingBulk WorkerAbsent OrderExportFailures OrderListSlow DispatchFailureRatioHigh DispatchStuck ParcelActionStuck ParcelEventFailures UndispatchFailing LateParcelScanStalled ReturnProcessingFailing ReturnStockFailing ExchangeReturnConflict ParcelTakeoverFaulted CarrierTasksStalled CarrierAuthRefused ReturnOpenFailing ParcelLabelsFailing StockEventsFailing PackUnitsMismatch'.split(
       ' ',
     ),
   )('has the %s alert', (name) => {

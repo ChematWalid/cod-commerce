@@ -26,7 +26,7 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
-| An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
+| An `OrderReadModelDrift`, `PackUnitsMismatch`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
@@ -472,6 +472,13 @@ follows orders through the outbox consumer `inventory-orders`, on the `order-eff
 `inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
 that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
 
+Packs (P6.S7): dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `pack_lines_priced_total{outcome}` counts
+each pack line of a quote once; a cart priced again (order submit, staff order, hold release, order edit) adds only the
+lines it refuses. `pack.refused` names the store, the variant and the reason. `pack.unavailable` names a pack that went off
+sale because a product in it is gone, unpublished or no longer fits. `pack_orders_total{channel}` counts the orders placed
+with a pack. A rise of `pack_changed` after a merchant edits a pack is normal; of `choice_needed`, look at the last
+storefront or dashboard deploy. The nightly check of the units in packs is [`PackUnitsMismatch`](#order-operations).
+
 | Alert | What it means | Do |
 |---|---|---|
 | `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
@@ -526,6 +533,7 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 | Alert | What it means | Do |
 |---|---|---|
 | `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, and fix the cause. Nothing repairs the row today: while the two states differ, every move of the order is rolled back with `order-ops.move-conflict`, or refused as an illegal one, and an action asking for the state the row already shows does nothing. Do not edit rows: file an issue with the order ids and both states, and tell the business its order is stuck. The alert stays until a repair exists. |
+| `PackUnitsMismatch` (notify) | The same nightly check found open orders whose Vendure lines for the products of their packs (`isPackContent`) hold other units than the recorded ones (`cod_order_item_component`). The stock held, or the goods sent, may be wrong. An order recorded before packs kept their products has neither and is not counted. | `order_ops.pack_units.mismatch` in the worker logs names each order (first 100). Only `OrderGoodsWriter` writes both, in one transaction, so a finding is a bug or a change made around it: look at the order's history and the last deploy, and fix the cause. Nothing repairs the order: tell the business to check what it packs, and file an issue with the order ids. The alert follows the last check, so it ends after the next clean run; with several workers, a worker that found some reports them until it checks again or restarts. |
 | `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
 | `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |

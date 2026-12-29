@@ -65,6 +65,16 @@ describe('RecomputePacksService (D2203)', () => {
     expect(catalog.writes).toEqual([]);
   });
 
+  it('tells once that a pack went off sale, not at each later change of a pack already off', async () => {
+    const { catalog, service, wentOff } = arranged();
+    catalog.remove(SCOPE_A, '12');
+
+    await service.recompute(CTX, SCOPE_A, '12');
+    await service.recompute(CTX, SCOPE_A, '11');
+
+    expect(wentOff).toEqual([`${SCOPE_A.storeId}:20`]);
+  });
+
   it('a stale pack whose components are back is ok again', async () => {
     // Arrange
     const { packs, service } = arranged();

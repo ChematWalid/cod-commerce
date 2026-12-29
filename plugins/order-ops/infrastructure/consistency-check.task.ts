@@ -12,6 +12,8 @@ import {
 } from '../domain/constants';
 import { driftOf } from '../domain/drift';
 import { ConsistencyCheckReader } from './consistency-check.reader';
+import { checkPackUnits } from './pack-units.check';
+import { PackUnitsReader } from './pack-units.reader';
 
 const LOG_CONTEXT = 'OrderConsistencyCheck';
 let counter: Counter | undefined;
@@ -65,13 +67,16 @@ export async function checkConsistency(
   return { scanned, drifted };
 }
 
-/** Nightly: compares `cod_order.status` with the Vendure order state of every order and reports drift. */
+/** Nightly: compares `cod_order.status` with the Vendure order state of every order, then the units in open orders' packs. */
 export const consistencyCheckTask: ScheduledTask = catchUpTask({
   id: CONSISTENCY_CHECK_TASK_ID,
   schedule: CONSISTENCY_CHECK_SCHEDULE,
   description: 'Compares the cod_order read model with the Vendure order states',
   timeoutMs: CONSISTENCY_CHECK_TIMEOUT_MS,
-  run: async (injector) => ({ ...(await checkConsistency(injector.get(ConsistencyCheckReader))) }),
+  run: async (injector) => ({
+    ...(await checkConsistency(injector.get(ConsistencyCheckReader))),
+    ...(await checkPackUnits(injector.get(PackUnitsReader))),
+  }),
 });
 
 /** Registers {@link consistencyCheckTask} once, replacing an earlier registration of the same id. */

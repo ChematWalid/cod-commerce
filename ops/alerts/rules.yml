@@ -340,6 +340,13 @@ groups:
         annotations:
           summary: The order read model drifted from Vendure's order states
           description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+      - alert: PackUnitsMismatch
+        expr: max(last_over_time(order_pack_units_mismatch_orders[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Open orders hold other stock than the products of their packs
+          description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
       # More than 30 % of order edits refused or failed over 5 minutes, with at least 10 of them: an expected total that
       # moved (stale_409) is the agent's normal retry and is left out. The second clause counts edits, not edit kinds:
       # the duration histogram counts each edit once, the kinds counter once per kind.

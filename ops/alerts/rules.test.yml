@@ -187,6 +187,27 @@ tests:
               summary: The order read model drifted from Vendure's order states
               description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
 
+  - name: PackUnitsMismatch notifies while the last nightly check found an order, also after a restart
+    interval: 1h
+    input_series:
+      - series: 'order_pack_units_mismatch_orders{job="cod/cod-worker"}'
+        values: '0 0 0 2 2 _x10 0 0'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: PackUnitsMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Open orders hold other stock than the products of their packs
+              description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
+      - eval_time: 16h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
+
   - name: Order edit refusals notify above 30 % with traffic, and a moved total does not count
     interval: 1m
     input_series:

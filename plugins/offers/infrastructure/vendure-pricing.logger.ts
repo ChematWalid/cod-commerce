@@ -2,7 +2,7 @@ import { Logger } from '@vendure/core';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 
 /** The log context of the offers' operator reports. */
-const OFFERS_LOG_CONTEXT = 'OffersPlugin';
+export const OFFERS_LOG_CONTEXT = 'OffersPlugin';
 
 /** {@link PricingLogger} on Vendure's `Logger` (D2404): ids and stored keys only, never buyer data. */
 export const VENDURE_PRICING_LOGGER: PricingLogger = {

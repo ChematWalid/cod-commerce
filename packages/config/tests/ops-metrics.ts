@@ -80,18 +80,18 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
-  // The submit path and the honoured-drift counter (plugins/order-intake/domain/constants.ts, P4 phase-end S1, issue 507).
   { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
-  // The submit's phases and the flows around it (issue 553).
   { source: 'order-intake', name: 'intake_phase_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-intake', name: 'intake_spool_replay_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'abandoned_checkout_events_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'visitor_flush_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'pack_orders_total', unit: '', kind: 'counter' },
   // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
   // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
   { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_pack_units_mismatch_orders', unit: '', kind: 'gauge' },
   { source: 'order-ops', name: 'order_ops_edits_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_reprices_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_edit_duration_seconds', unit: 's', kind: 'histogram' },
@@ -221,6 +221,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'quote-token', name: 'quote_token_verifications_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'offer_code_attempts_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'offer_limit_hits_total', unit: '', kind: 'counter' },
+  { source: 'offers', name: 'pack_lines_priced_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'quote_signing_key_info', unit: '', kind: 'gauge' },
   { source: 'delivery-pricing', name: 'delivery_quote_unresolved_total', unit: '', kind: 'counter' },
   { source: 'storefront-api', name: 'cart_quotes_total', unit: '', kind: 'counter' },

@@ -2,10 +2,12 @@ import { type CodeRejectReason, type Quote, quietly } from '@cod/shared';
 import type { QuoteKeyRing } from '@cod/shared/quote-keys';
 import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, metrics, type Span, SpanStatusCode, trace } from '@opentelemetry/api';
+import { Logger } from '@vendure/core';
 import { QUOTE_KEY_RING } from '../application/tokens';
 import {
   OFFER_CODE_ATTEMPTS_METRIC,
   OFFER_LIMIT_HITS_METRIC,
+  PACK_LINES_PRICED_METRIC,
   PLATFORM_METER_NAME,
   QUOTE_SIGNING_KEY_METRIC,
 } from '../domain/constants';
@@ -14,8 +16,12 @@ import {
   OFFER_LIMITS,
   type OfferCodeResult,
   type OfferLimit,
+  PACK_LINE_OUTCOMES,
+  type PackLineAnswer,
   type PricingSignalsPort,
 } from '../domain/ports/pricing-signals.port';
+import type { StoreScope } from '../domain/store-scope';
+import { OFFERS_LOG_CONTEXT } from './vendure-pricing.logger';
 
 const CODE_RESULT: Readonly<Record<CodeRejectReason, OfferCodeResult>> = {
   not_found: 'invalid',
@@ -41,6 +47,7 @@ const LIMIT_OF: Readonly<Record<string, OfferLimit>> = {
 interface Instruments {
   readonly codes: Counter;
   readonly limits: Counter;
+  readonly packLines: Counter;
 }
 
 /**
@@ -55,9 +62,10 @@ export class OtelPricingSignals implements PricingSignalsPort, OnApplicationBoot
 
   onApplicationBootstrap(): void {
     quietly(() => {
-      const { codes, limits } = this.instruments();
+      const { codes, limits, packLines } = this.instruments();
       for (const result of OFFER_CODE_RESULTS) codes.add(0, { result });
       for (const limit of OFFER_LIMITS) limits.add(0, { limit });
+      for (const outcome of PACK_LINE_OUTCOMES) packLines.add(0, { outcome });
       metrics
         .getMeter(PLATFORM_METER_NAME)
         .createObservableGauge(QUOTE_SIGNING_KEY_METRIC, { description: '1 for the key id that signs quotes' })
@@ -84,6 +92,17 @@ export class OtelPricingSignals implements PricingSignalsPort, OnApplicationBoot
     };
   }
 
+  packLinesPriced({ businessId, storeId }: StoreScope, answers: readonly PackLineAnswer[]): void {
+    for (const { variantId, outcome } of answers) {
+      quietly(() => {
+        this.instruments().packLines.add(1, { outcome });
+      });
+      if (outcome === 'ok') continue;
+      const facts = { businessId, storeId, variantId, reason: outcome };
+      Logger.info(JSON.stringify({ event: 'pack.refused', ...facts }), OFFERS_LOG_CONTEXT);
+    }
+  }
+
   private count(quote: Quote, knowsBuyer: boolean): void {
     const { codes, limits } = this.instruments();
     for (const { code } of quote.applied) if (code !== undefined) codes.add(1, { result: 'applied' });
@@ -103,6 +122,7 @@ export class OtelPricingSignals implements PricingSignalsPort, OnApplicationBoot
     this.cached ??= {
       codes: meter.createCounter(OFFER_CODE_ATTEMPTS_METRIC, { description: 'Promo codes priced, by result' }),
       limits: meter.createCounter(OFFER_LIMIT_HITS_METRIC, { description: 'Offers refused for a spent usage limit' }),
+      packLines: meter.createCounter(PACK_LINES_PRICED_METRIC, { description: 'Pack lines priced, by outcome' }),
     };
     return this.cached;
   }

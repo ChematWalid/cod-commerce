@@ -18,6 +18,7 @@ import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-sou
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
 import { type ContentsCheck, eachProblemOnce, lineProblemsOf, refusedLinesOf } from './line-problems';
+import { type AnsweredCart, packLineAnswersOf } from './pack-line-answers';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
 import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
@@ -54,7 +55,11 @@ export interface ScopedQuoteOptions {
   readonly buyerHistory?: BuyerHistoryMode;
   readonly acceptedContents?: readonly AcceptedContents[];
   readonly orderedBy: 'buyer' | 'staff';
+  readonly packLines?: PackLinesTold;
 }
+
+/** Which pack lines the signals hear of: a quote tells all, a cart priced again only those it refuses. */
+export type PackLinesTold = 'all' | 'refused';
 
 export type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 
@@ -196,6 +201,7 @@ export class PricingService {
       release: { ...usage, ownBuyer },
       contents: 'checked',
     });
+    this.tellPackLines(scope, { lines: next.lines, packs: after.packs, problems: after.refusedLines }, 'refused');
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
     const lineProblems = eachProblemOnce([...before.refusedLines, ...after.refusedLines]);
     if (lineProblems.length > 0) return { available: false, before: beforeQuote, after: afterQuote, lineProblems };
@@ -227,6 +233,7 @@ export class PricingService {
       stock: this.deps.stock,
       orderedBy: options.orderedBy,
     });
+    this.tellPackLines(scope, { lines: request.lines, packs: evaluated.packs, problems }, options.packLines);
     if (problems.length > 0) return { priced, quote: unsignedQuoteOf(priced, problems) };
     const signed = this.deps.signer.sign(scope, priced, tokenCartOf(request), options.buyerHistory ?? 'read');
     const expiresAt = new Date(signed.expiresAt * MS_PER_SECOND).toISOString();
@@ -260,7 +267,16 @@ export class PricingService {
     const snapshot = release === null ? read : releaseOrderUsage(read, release);
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
     const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents });
-    return { priced, refusedLines, buyerOrdersBefore: snapshot.buyerOrderCount };
+    return { priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount };
+  }
+
+  private tellPackLines(scope: StoreScope, cart: AnsweredCart, told: PackLinesTold | undefined): void {
+    if (told === undefined) return;
+    const answers = packLineAnswersOf(cart);
+    this.deps.signals.packLinesPriced(
+      scope,
+      told === 'all' ? answers : answers.filter(({ outcome }) => outcome !== 'ok'),
+    );
   }
 
   private async activeStore(ctx: OperationContext): Promise<StoreScope> {

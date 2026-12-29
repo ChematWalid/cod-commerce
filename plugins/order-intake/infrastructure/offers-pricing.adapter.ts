@@ -39,10 +39,15 @@ async function translating<T>(work: () => Promise<T>): Promise<T> {
 
 /** Checkout's options read the buyer's history (`bh:1`); the public ones price every phone as new (`bh:0`, D3317). */
 const OPTIONS_OF_MODE: Readonly<Record<IntakePricingMode, (request: QuoteRequestInput) => ScopedQuoteOptions>> = {
-  read: () => ({ addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'buyer' }),
+  read: () => ({ addonPlacement: 'order_form', buyerHistory: 'read', orderedBy: 'buyer', packLines: 'refused' }),
   assume_new_buyer: () => PUBLIC_QUOTE_OPTIONS,
-  staff: () => STAFF_QUOTE_OPTIONS,
-  release_hold: ({ lines }) => ({ ...STAFF_QUOTE_OPTIONS, acceptedContents: contentsHeldBy(lines) }),
+  staff: () => ({ ...STAFF_QUOTE_OPTIONS, packLines: 'all' }),
+  staff_order: () => ({ ...STAFF_QUOTE_OPTIONS, packLines: 'refused' }),
+  release_hold: ({ lines }) => ({
+    ...STAFF_QUOTE_OPTIONS,
+    packLines: 'refused',
+    acceptedContents: contentsHeldBy(lines),
+  }),
 };
 
 type PayloadLine = QuotePayload['l'][number];

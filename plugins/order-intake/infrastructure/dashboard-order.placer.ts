@@ -69,10 +69,19 @@ export class DashboardOrderPlacer {
    * @throws {DashboardOrderRefusedError} `store_unavailable` for an archived store, `invalid` for details today's rules
    * refuse (an old order's buyer, D4123).
    */
-  async quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
+  quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
+    return this.quoteFor('staff', ctx, store, order);
+  }
+
+  private async quoteFor(
+    mode: 'staff' | 'staff_order',
+    ctx: RequestContext,
+    store: ReadModelScope,
+    order: DashboardOrder,
+  ): Promise<Quote> {
     const request = dashboardQuoteRequestOf(order);
     try {
-      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, 'staff');
+      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, mode);
     } catch (error: unknown) {
       if (error instanceof IntakeStoreUnavailableError) throw new DashboardOrderRefusedError('store_unavailable');
       if (error instanceof IntakeDraftInvalidError) throw new DashboardOrderRefusedError('invalid');
@@ -113,7 +122,7 @@ export class DashboardOrderPlacer {
     store: ReadModelScope,
     order: DashboardOrder,
   ): Promise<{ quote: Quote; token: VerifiedQuoteToken }> {
-    const quote = await this.quote(ctx, store, order);
+    const quote = await this.quoteFor('staff_order', ctx, store, order);
     const request = dashboardQuoteRequestOf(order);
     const verdict = this.pricing.verifySignature({
       scope: intakeScopeOf(store),

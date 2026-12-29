@@ -164,6 +164,8 @@ export const CONSISTENCY_DRIFT_LOG_MAX = 100;
 /** The OTel counter of drifted orders found per run, on the platform meter. */
 export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
 export const CONSISTENCY_METER_NAME = 'cod-platform';
+export const PACK_UNITS_MISMATCH_METRIC = 'order_pack_units_mismatch_orders';
+export const PACK_UNITS_CHECK_STORES = 100;
 
 /** The note a customer block's cancel records (D4705). */
 export const BLOCK_CANCEL_NOTE = 'customer blocked';

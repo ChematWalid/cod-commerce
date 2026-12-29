@@ -25,7 +25,10 @@ import { T0 } from './builders';
 import { aQuoteKeyRing } from './quote-keys';
 
 /** Signals nobody reads; `pricing.signals.test.ts` checks the real ones. */
-export const NO_SIGNALS: PricingSignalsPort = { quoteStarted: () => () => undefined };
+export const NO_SIGNALS: PricingSignalsPort = {
+  quoteStarted: () => () => undefined,
+  packLinesPriced: () => undefined,
+};
 
 export const NO_PROBLEMS: LineStockPort = { problemsOf: () => Promise.resolve([]) };
 
@@ -89,7 +92,14 @@ export function setUpPricing() {
     },
   };
   const signer = new QuoteSigner({ ring: aQuoteKeyRing(['k1'], 'k1'), clock, nonce: () => FIXED_NONCE });
-  const service = new PricingService({ stores, snapshots: loader, signer, kinds, stock, signals: NO_SIGNALS });
+  const packLinesTold: unknown[] = [];
+  const signals: PricingSignalsPort = {
+    ...NO_SIGNALS,
+    packLinesPriced: ({ storeId }, answers) => {
+      packLinesTold.push(...answers.map(({ variantId, outcome }) => [storeId, variantId, outcome]));
+    },
+  };
+  const service = new PricingService({ stores, snapshots: loader, signer, kinds, stock, signals });
   const seed = (scope: StoreScope, ...offers: OfferRecord[]) =>
     tables.offerRows.push(...offers.map((value) => ({ ...scope, value })));
   return {
@@ -108,6 +118,7 @@ export function setUpPricing() {
     kinds,
     stockProblems,
     stockAsked,
+    packLinesTold,
     setNow: (instant: Date) => (now = instant),
   };
 }

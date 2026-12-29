@@ -41,11 +41,12 @@ function adapter(): OffersIntakePricing {
 
 describe('who a quote is for', () => {
   it.each([
-    ['read', 'buyer'],
-    ['assume_new_buyer', 'buyer'],
-    ['staff', 'staff'],
-    ['release_hold', 'staff'],
-  ] as const)('a %s quote is ordered by %s', async (mode, orderedBy) => {
+    ['read', 'buyer', 'refused'],
+    ['assume_new_buyer', 'buyer', undefined],
+    ['staff', 'staff', 'all'],
+    ['staff_order', 'staff', 'refused'],
+    ['release_hold', 'staff', 'refused'],
+  ] as const)('a %s quote is ordered by %s and tells of %s pack lines', async (mode, orderedBy, packLines) => {
     const quoteForScope = vi.fn(() => Promise.resolve(aQuote()));
     const pricing = new OffersIntakePricing({ quoteForScope } as unknown as PricingService, new OtelIntakeFlowMeter());
 
@@ -55,7 +56,7 @@ describe('who a quote is for', () => {
       expect.anything(),
       SCOPE,
       { lines: [] },
-      expect.objectContaining({ orderedBy }),
+      expect.objectContaining({ orderedBy, ...(packLines && { packLines }) }),
     );
   });
 });

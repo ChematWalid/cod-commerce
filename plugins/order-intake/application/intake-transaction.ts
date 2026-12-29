@@ -14,7 +14,12 @@ import { abandonedCaptureOfDraft } from '../domain/abandoned-rules';
 import type { AbandonedConversionPort } from '../domain/ports/abandoned-checkout-store.port';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { IntakeHoldStore } from '../domain/ports/intake-hold-store.port';
-import type { OfferUsagePort, OrderNumberPort, OrderPlacedPublisher } from '../domain/ports/intake-effects.port';
+import type {
+  OfferUsagePort,
+  OrderNumberPort,
+  OrderPlacedPublisher,
+  PackOrdersPort,
+} from '../domain/ports/intake-effects.port';
 import type { IntakeTransactionPort, IntakeTx } from '../domain/ports/intake-transaction.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { BuiltOrder } from '../domain/order-build';
@@ -40,6 +45,7 @@ export interface IntakeTransactionPorts {
   readonly abandoned: AbandonedConversionPort;
   readonly carriers: StoreCarrierPort;
   readonly products: OrderableProductsPort;
+  readonly packOrders: PackOrdersPort;
 }
 
 /** One verified, priced intake to place: the token, the draft, and the buyer history it was priced with. */
@@ -96,7 +102,12 @@ export class IntakeTransaction {
 
   async place(ctx: OperationContext, placement: Placement): Promise<PlacementOutcome> {
     try {
-      return await this.ports.transactions.run(ctx, placement.scope, (tx) => this.inTransaction(tx, placement));
+      const outcome = await this.ports.transactions.run(ctx, placement.scope, (tx) =>
+        this.inTransaction(tx, placement),
+      );
+      const holdsPack = placement.draft.orderItems.some(({ contents }) => contents);
+      if (outcome.kind === 'placed' && holdsPack) await this.ports.packOrders.placed(ctx, placement.channel);
+      return outcome;
     } catch (error: unknown) {
       if (error instanceof IntakeRaceLostError) return { kind: 'race_lost' };
       const { scope, quoteHash } = placement;

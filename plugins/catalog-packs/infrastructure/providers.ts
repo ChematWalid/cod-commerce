@@ -68,9 +68,9 @@ export const PACK_PROVIDERS: Provider[] = [
   useCase(PackPricesService),
   {
     provide: RecomputePacksService,
-    useFactory: (upkeep: CatalogPackUpkeep, ports: PackPorts) =>
-      new RecomputePacksService({ ...ports, catalog: new PackProductsAdapter(upkeep) }),
-    inject: [CatalogPackUpkeep, PACK_PORTS],
+    useFactory: (upkeep: CatalogPackUpkeep, ports: PackPorts, signals: OtelPackSignals) =>
+      new RecomputePacksService({ ...ports, catalog: new PackProductsAdapter(upkeep), signals }),
+    inject: [CatalogPackUpkeep, PACK_PORTS, OtelPackSignals],
   },
   {
     provide: PackRecomputeConsumer,

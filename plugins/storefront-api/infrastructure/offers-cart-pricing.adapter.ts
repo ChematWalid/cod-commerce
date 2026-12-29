@@ -52,7 +52,10 @@ export class OffersCartPricingAdapter implements CartPricingPort {
   async quote(ctx: OperationContext, scope: StoreScope, body: StorefrontCartQuoteBody): Promise<Quote> {
     try {
       const request = pricingRequestOf(body);
-      return await this.pricing.quoteForScope(asOffersContext(ctx), scope, request, PUBLIC_QUOTE_OPTIONS);
+      return await this.pricing.quoteForScope(asOffersContext(ctx), scope, request, {
+        ...PUBLIC_QUOTE_OPTIONS,
+        packLines: 'all',
+      });
     } catch (error: unknown) {
       throw translated(error);
     }

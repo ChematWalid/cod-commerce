@@ -53,6 +53,7 @@ import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
 import { INTAKE_SUBMIT_METER } from '../domain/ports/intake-submit-meter.port';
 import { OtelIntakeFlowMeter } from './intake-flow.signals';
+import { PackOrderSignals } from './pack-order.signals';
 import { withPhaseSignals } from './intake-phase.signals';
 import { IntakeSubmitSignals } from './intake-submit.signals';
 import { OrderDbConflictSignals } from './order-db-conflict.signals';
@@ -120,6 +121,7 @@ const ADAPTERS: Provider[] = [
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
   OtelIntakeFlowMeter,
+  PackOrderSignals,
   IntakeSubmitSignals,
   { provide: INTAKE_SUBMIT_METER, useExisting: IntakeSubmitSignals },
   ValkeyReplayGuard,
@@ -159,6 +161,7 @@ const TRANSACTION_PORTS = {
   abandoned: PgAbandonedCheckoutWriter,
   carriers: TenancyStoreCarrier,
   products: CatalogOrderableProducts,
+  packOrders: PackOrderSignals,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {

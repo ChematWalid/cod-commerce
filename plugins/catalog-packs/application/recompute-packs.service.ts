@@ -75,6 +75,7 @@ export class RecomputePacksService {
   private async takeOffSale(ctx: OperationContext, scope: StoreScope, pack: PackRecord): Promise<void> {
     await this.mark(ctx, scope, pack, 'stale');
     await this.ports.catalog.clearPackOptions(ctx, scope, pack.productId);
+    if (pack.status !== 'stale') this.ports.signals.unavailable(scope, pack.productId);
   }
 
   private async mark(ctx: OperationContext, scope: StoreScope, pack: PackRecord, status: PackRecord['status']) {
