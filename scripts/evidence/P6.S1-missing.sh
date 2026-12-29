@@ -4,23 +4,33 @@ MISSING_SCREEN_COUNT=36
 MISSING_FOR_DAYS=12
 MISSING_COURIER='Ends courier'
 MISSING_KEYS='inventory.missing.view inventory.missing.settle'
-SENT_WAIT_SECONDS=120
+WORKER_WAIT_SECONDS=120
 declare -A MISSING_UNITS=()
 
 settle_missing_path() { printf '/inventory/missing/%s/settle' "${MISSING_UNITS[$1]}"; }
 settle_missing_body() { printf '{"from":"%s","outcome":"%s","quantity":%s,"seen":%s}' "$@"; }
 
 wait_goods_out() {
-  local deadline=$((SECONDS + SENT_WAIT_SECONDS))
+  local deadline=$((SECONDS + WORKER_WAIT_SECONDS))
   until [[ "$(sql_one "SELECT count(*) FROM goods_out WHERE \"codOrderId\" = ${IDS[$1]}")" == 1 ]]; do
     ((SECONDS < deadline)) || fail "the goods of $1 did not leave the shelf"
     sleep 2
   done
 }
 
+wait_open_return() {
+  local deadline=$((SECONDS + WORKER_WAIT_SECONDS))
+  while true; do
+    RETURN_ID=$(sql_one "SELECT id FROM return_record WHERE \"codOrderId\" = ${IDS[$1]} AND state = 'open'")
+    [[ -n "$RETURN_ID" ]] && break
+    ((SECONDS < deadline)) || fail "no return opened for $1"
+    sleep 2
+  done
+}
+
 process_with_missing() {
   local key=$1 arrived=$2
-  RETURN_ID=$(sql_one "SELECT id FROM return_record WHERE \"codOrderId\" = ${IDS[$key]}")
+  wait_open_return "$key"
   rest POST "/orders/returns/process/$RETURN_ID" \
     "{\"products\":[{\"variantId\":\"${VARIANTS[$key]}\",\"totalQuantity\":$arrived,\"damageQuantity\":0}]}" "$owner" "$demo"
   expect_status "process the return of $key" 200
@@ -70,17 +80,20 @@ as_missing_member() {
 }
 
 missing_list_api() {
-  local f="$out/api/missing-list.md"
+  local f="$out/api/missing-list.md" first last
   as_owner
   reset_limits
   begin "$f" "GET /inventory/missing" "The units a return recorded missing, longest missing first, with the units of every delivery company. Needs \`inventory.missing.view\`; values also \`inventory.buy-prices\`; the order is named only to a member who may see it."
   step "$f" "What is missing" GET '/inventory/missing' - 200 \
     "b.items.length===3&&b.items[0].id==='${MISSING_UNITS[screens]}'&&b.items[0].units===5&&b.items[0].value==='4500'&&b.items[0].order.id==='${IDS[screens]}'&&b.totals.length===2"
+  first=$(js 'b.pageInfo.startCursor' "$work/b") last=$(js 'b.pageInfo.endCursor' "$work/b")
   step "$f" "Of one delivery company: the totals stay whole" GET "/inventory/missing?carrierAccountId=$missing_account" - 200 \
     "b.items.length===2&&b.items.every((i)=>i.carrierAccount.id==='$missing_account')&&b.totals.length===2"
   step "$f" "Units no parcel brought: the buyer returned them, and one was not there" GET \
     '/inventory/missing?carrierAccountId=none' - 200 'b.items.length===1&&b.items[0].carrierAccount===null&&b.items[0].units===1'
-  step "$f" "Both ways at once: 422" GET '/inventory/missing?after=a&before=b' - 422 'b.code==="inventory.invalid-input"'
+  step "$f" "After the first row" GET "/inventory/missing?after=$first" - 200 'b.items.length===2&&b.pageInfo.hasPreviousPage'
+  step "$f" "Before the last row" GET "/inventory/missing?before=$last" - 200 'b.items.length===2&&b.pageInfo.hasNextPage'
+  step "$f" "Both at once: 422" GET "/inventory/missing?after=$first&before=$last" - 422 'b.code==="inventory.invalid-input"'
   step "$f" "A store of another business: 403" GET "/inventory/missing?storeIds=$second_store" - 403 \
     'b.code==="inventory.store-stock-forbidden"'
   as_other_business
