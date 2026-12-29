@@ -40,6 +40,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     closeLocation: (id: string) => rest('POST', pathOf(L.close, id)),
     reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
     transfer: (body: object, key?: string) => once(L.transfer, body, key),
+    settleMissing: (id: string, body: object, key?: string) => once(pathOf(R.settleMissing, id), body, key),
     consolidate: (toLocationId: string) => rest('POST', L.consolidate, { toLocationId }),
   };
 
@@ -99,6 +100,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
       placed: await of('movement_place', 'id'),
       origins: await of('parcel_origin', 'id'),
       returned: await of('goods_back_place', 'id'),
+      goodsBack: await of('goods_back', 'id'),
+      settled: await of('missing_settlement', 'id'),
       events: await kit
         .api()
         .sql('SELECT id, topic, payload FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
