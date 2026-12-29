@@ -9,10 +9,17 @@ import {
   unplacedUnitsToTell,
   untoldOf,
 } from '../domain/goods-out';
-import { rowsOf } from '../domain/locations/placed-units';
-import { type Loss, lossOf } from '../domain/lost-goods';
+import { type PlaceUnits, rowsOf } from '../domain/locations/placed-units';
+import { NEVER_COUNTED } from '../domain/locations/shelf-counts';
+import { type Loss, lossOf, lossUnchanged } from '../domain/lost-goods';
 import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
-import type { GoodsBook, LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
+import type {
+  GoodsBook,
+  LockedOrderRow,
+  LostPlaces,
+  OrderStockLocks,
+  StockedOrder,
+} from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
@@ -23,6 +30,7 @@ export interface OrderStockPorts extends CountedPorts {
   readonly goods: GoodsBook;
   readonly back: Pick<GoodsBackBook, 'ofOrder'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly lost: Pick<LostPlaces, 'of'>;
   readonly losses: Pick<LossJournal, 'tell'>;
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
 }
@@ -42,6 +50,11 @@ interface SentVariant {
   readonly sent: GoodsOut;
   readonly moves: readonly GoodsMove[];
   readonly back: readonly GoodsBack[];
+}
+
+interface UnitsToTell {
+  readonly unplaced: number;
+  readonly placed: PlaceUnits;
 }
 
 const wasNeverOut = ({ outQty, journalledLost, journalledLostFromShelf }: GoodsOut): boolean =>
@@ -86,31 +99,40 @@ export class OrderStockSync {
       const item = { storeId: order.storeId, variantId, name: row.names.get(variantId) ?? sku, sku };
       const loss = await this.lossOf(scope, locked, { item, sent, moves: ofVariant, back: ofReturns });
       const after = { ...sent, ...loss.goods };
-      const hasNoLine = unplacedUnitsToTell(ofVariant) === 0 && placedUnitsToTell(ofVariant).size === 0;
-      if (before === undefined && wasNeverOut(after) && hasNoLine) continue;
+      const toTell = await this.toTell(scope, item, ofVariant);
+      const hasNoLine = toTell.unplaced === 0 && toTell.placed.size === 0;
+      if (before === undefined && wasNeverOut(after) && hasNoLine && !loss.isShelfLeftAlone) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const followed = { item, before, after, loss, moves: ofVariant };
-      await this.tellMoves(scope, order, followed);
+      await this.tellMoves(scope, order, { ...followed, ...toTell });
       await this.ports.losses.tell(scope, order, followed);
     }
   }
 
   private async lossOf(
     scope: TenantScope,
-    { row: { lostEndId }, parcel }: LockedOrder,
+    { order, row: { lostEndId }, parcel }: LockedOrder,
     { item, sent, moves, back }: SentVariant,
   ): Promise<Loss> {
-    if (lostEndId === null && sent.lostEndId === null) return { goods: sent, isShelfLeftAlone: false };
+    if (lostEndId === null && sent.lostEndId === null) return lossUnchanged(sent);
     const counts = await countsNow(this.ports, scope, item);
-    return lossOf(sent, { moves, back, parcel, lostEndId, counts });
+    const lostPlaces = await this.ports.lost.of(scope, order, item.variantId);
+    return lossOf(sent, { moves, back, parcel, lostEndId, lostPlaces, counts });
   }
 
-  private async tellMoves(scope: TenantScope, order: StockedOrder, goods: FollowedLoss): Promise<void> {
-    const { moves } = goods;
-    const unplaced = unplacedUnitsToTell(moves);
+  private async toTell(scope: TenantScope, item: ItemRef, moves: readonly GoodsMove[]): Promise<UnitsToTell> {
+    const { lastShelfCounts = NEVER_COUNTED } = (await this.ports.items.countsOf(scope, item)) ?? {};
+    return {
+      unplaced: unplacedUnitsToTell(moves, lastShelfCounts),
+      placed: placedUnitsToTell(moves, lastShelfCounts),
+    };
+  }
+
+  private async tellMoves(scope: TenantScope, order: StockedOrder, goods: FollowedLoss & UnitsToTell): Promise<void> {
+    const { moves, unplaced, placed } = goods;
     if (unplaced !== 0) await this.recordLeft(scope, order, goods, unplaced);
     const reroutes = reroutesToTell(moves);
-    for (const { locationId, units } of rowsOf(placedUnitsToTell(moves))) {
+    for (const { locationId, units } of rowsOf(placed)) {
       const rerouted = units < 0 ? reroutes.findLast((route) => route.locationId === locationId) : undefined;
       const at = { locationId, ...(rerouted === undefined ? {} : { closedLocationId: rerouted.closedId }) };
       await this.recordLeft(scope, order, goods, units, at);

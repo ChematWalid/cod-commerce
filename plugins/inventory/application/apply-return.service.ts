@@ -1,16 +1,17 @@
 import type { ReturnLine, TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, nothingOutOf } from '../domain/goods-out';
-import { movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
+import { isPlaced, netPerPlace } from '../domain/locations/placed-units';
+import { netParts, type ShelfPart } from '../domain/locations/shelf-parts';
 import type { BucketCounts, ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { GoodsBook, LockedOrderRow, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
 import {
+  lastPutBack,
   movementsOfReturn,
   NOTHING_MOVED,
-  putBackAt,
   type ReturnEffect,
   returnEffectOf,
-  sentGoodsOf,
+  shelfMovesOf,
 } from '../domain/return-effect';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
@@ -46,6 +47,7 @@ interface ReturnedVariant {
 
 interface PlacedEffect extends ReturnEffect {
   readonly parts: readonly ShelfPart[];
+  readonly counts: BucketCounts | null;
 }
 
 const variantIdsOf = ({ lines }: ProcessedReturn): string[] => lines.map(({ variantId }) => variantId);
@@ -66,9 +68,9 @@ export class ApplyReturnService {
     for (const variant of await this.returnedVariants(scope, processed, names)) {
       const counts = await countsNow(this.ports, scope, variant.item);
       const effect = this.effectOf(variant, counts);
-      const parts = await this.partsOf(scope, processed, variant, effect);
+      const parts = counts === null ? [] : await this.partsOf(scope, processed, variant, { ...effect, counts });
       await this.keepFigures(scope, processed, variant.line, { ...effect, counts, parts });
-      await this.moveStock(scope, processed, variant, { ...effect, parts });
+      await this.moveStock(scope, processed, variant, { ...effect, counts, parts });
     }
     await this.ports.settlement.settle(scope, processed, place);
   }
@@ -105,34 +107,33 @@ export class ApplyReturnService {
 
   private effectOf({ line, moves, sent, earlier }: ReturnedVariant, counts: BucketCounts | null): ReturnEffect {
     if (counts === null) return NOTHING_MOVED;
-    return returnEffectOf(sentGoodsOf(sent.outQty, unitsOf(earlier), moves, counts.shelf), line);
+    const putBack = lastPutBack(moves, counts.lastShelfCounts);
+    return returnEffectOf({ outQty: sent.outQty, backQty: unitsOf(earlier), putBack }, line);
   }
 
   private async partsOf(
     scope: TenantScope,
-    { storeId, locationId, parcelId }: ProcessedReturn,
-    { item: { variantId }, moves, sent }: ReturnedVariant,
-    { shelfDelta }: ReturnEffect,
+    { storeId, locationId = null, parcelId }: ProcessedReturn,
+    { item: { variantId }, moves, sent, earlier }: ReturnedVariant,
+    { counts, ...effect }: ReturnEffect & { readonly counts: BucketCounts },
   ): Promise<readonly ShelfPart[]> {
     const { placer } = this.ports;
-    if (shelfDelta === 0) return [];
-    if (shelfDelta < 0) {
-      return placer.take({ scope, storeId }, { variantId, units: -shelfDelta, from: putBackAt(moves) });
-    }
+    const store = { scope, storeId };
+    const { offQty, ontoQty } = shelfMovesOf(effect, locationId !== null);
+    const putBack = lastPutBack(moves, counts.lastShelfCounts).onShelf.filter(isPlaced);
+    const takenEarlier = earlier.flatMap(({ shelfPlaces }) => shelfPlaces.filter(({ units }) => units < 0));
+    const from = netPerPlace([...putBack, ...takenEarlier]);
+    const taken = offQty === 0 ? [] : await placer.take(store, { variantId, units: offQty, from });
+    if (ontoQty === 0) return netParts([], taken);
     const wantedId = locationId ?? (await placer.originOf(scope, parcelId ?? sent.parcelId));
-    return placer.give({ scope, storeId }, [{ locationId: wantedId, units: shelfDelta }]);
+    return netParts(await placer.give(store, [{ locationId: wantedId, units: ontoQty }]), taken);
   }
 
   private keepFigures(
     scope: TenantScope,
     processed: ProcessedReturn,
     { variantId, restockQty: restockedQty, damagedQty, missingQty }: ReturnLine,
-    {
-      shelfDelta: shelfMoved,
-      damagedDelta: damagedMoved,
-      counts,
-      parts,
-    }: PlacedEffect & { counts: BucketCounts | null },
+    { shelfDelta: shelfMoved, damagedDelta: damagedMoved, counts, parts }: PlacedEffect,
   ): Promise<void> {
     return this.ports.back.add(scope, processed, {
       returnId: processed.returnId,
@@ -143,7 +144,7 @@ export class ApplyReturnService {
       missingSince: missingQty > 0 ? processed.at : null,
       writtenOffQty: 0,
       shelfMoved,
-      shelfPlaces: parts.map(({ locationId, units }) => ({ locationId, units: shelfMoved > 0 ? units : -units })),
+      shelfPlaces: parts.map(({ locationId, units }) => ({ locationId, units })),
       damagedMoved,
       shelfCounts: counts?.shelf ?? 0,
       damagedCounts: counts?.damaged ?? 0,
@@ -156,10 +157,7 @@ export class ApplyReturnService {
     { item, sent }: ReturnedVariant,
     { parts, ...effect }: PlacedEffect,
   ): Promise<void> {
-    const placed = movementsOfReturn(effect).flatMap((movement) =>
-      movementsAt(movement, movement.bucket === 'shelf' ? parts : []),
-    );
-    for (const { movement, at } of placed) {
+    for (const { movement, at } of movementsOfReturn(effect, parts)) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,

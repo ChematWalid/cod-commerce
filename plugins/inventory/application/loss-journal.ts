@@ -1,17 +1,16 @@
 import type { TenantScope } from '@cod/shared';
 import { type GoodsMove, type GoodsOut, leftFrom } from '../domain/goods-out';
-import { netPerPlace, rowsOf, type UnitsAtPlace } from '../domain/locations/placed-units';
-import { firstOf, type MovementAt, movementsAt } from '../domain/locations/shelf-parts';
-import { type Loss, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
+import { negated, netPerPlace, rowsOf, type UnitsAtPlace } from '../domain/locations/placed-units';
+import { atMost, firstOf, type MovementAt, movementsAt } from '../domain/locations/shelf-parts';
+import { type Loss, type LossPlaces, movementsOfLoss, NOTHING_LOST } from '../domain/lost-goods';
 import type { Movement } from '../domain/movement-types';
 import type { ItemRef, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { LostPlaces, StockedOrder } from '../domain/ports/order-stock.port';
-import { putBackAt } from '../domain/return-effect';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
 
 export interface LossJournalPorts {
   readonly placer: Pick<ShelfPlacer, 'give' | 'take'>;
-  readonly lost: LostPlaces;
+  readonly lost: Pick<LostPlaces, 'replace'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
@@ -21,6 +20,11 @@ export interface FollowedLoss {
   readonly after: GoodsOut;
   readonly loss: Loss;
   readonly moves: readonly GoodsMove[];
+}
+
+interface ShelfLoss extends Pick<FollowedLoss, 'item'> {
+  readonly movement: Movement;
+  readonly places: LossPlaces;
 }
 
 export class LossJournal {
@@ -33,7 +37,7 @@ export class LossJournal {
     for (const lost of movementsOfLoss(before ?? NOTHING_LOST, loss)) {
       const placed =
         lost.bucket === 'shelf'
-          ? await this.offTheShelf(scope, order, { movement: lost, item, moves })
+          ? await this.offTheShelf(scope, order, { movement: lost, item, places: loss.places })
           : movementsAt(lost, firstOf(lost.quantity, leftFrom(moves)));
       for (const { movement, at } of placed) {
         const links = { codOrderId: order.codOrderId, parcelId, endId, ...at };
@@ -45,31 +49,22 @@ export class LossJournal {
   private async offTheShelf(
     scope: TenantScope,
     order: StockedOrder,
-    { movement, item: { variantId }, moves }: Pick<FollowedLoss, 'item' | 'moves'> & { readonly movement: Movement },
+    { movement, item: { variantId }, places }: ShelfLoss,
   ): Promise<readonly MovementAt[]> {
     const { quantity, direction } = movement;
     if (quantity === 0) return movementsAt(movement, []);
     const store = { scope, storeId: order.storeId };
-    const taken = await this.ports.lost.of(scope, order, variantId);
+    const { putBackAt, takenFrom, shelfCounts } = places;
+    const keep = (rows: readonly UnitsAtPlace[]): Promise<void> => {
+      const kept = rowsOf(netPerPlace(rows)).map((row) => ({ ...row, shelfCounts }));
+      return this.ports.lost.replace(scope, order, variantId, kept);
+    };
     if (direction === 'out') {
-      const parts = await this.ports.placer.take(store, { variantId, units: quantity, from: putBackAt(moves) });
-      await this.keep(scope, order, variantId, [...taken, ...parts]);
+      const parts = await this.ports.placer.take(store, { variantId, units: quantity, from: putBackAt });
+      await keep([...takenFrom, ...parts]);
       return movementsAt(movement, parts);
     }
-    const given = firstOf(quantity, taken);
-    const undone = given.flatMap(({ locationId, units }) =>
-      locationId === null ? [] : [{ locationId, units: -units }],
-    );
-    await this.keep(scope, order, variantId, [...taken, ...undone]);
-    return movementsAt(movement, await this.ports.placer.give(store, given));
-  }
-
-  private keep(
-    scope: TenantScope,
-    order: StockedOrder,
-    variantId: string,
-    places: readonly UnitsAtPlace[],
-  ): Promise<void> {
-    return this.ports.lost.replace(scope, order, variantId, rowsOf(netPerPlace(places)));
+    await keep([...takenFrom, ...negated(atMost(quantity, takenFrom))]);
+    return movementsAt(movement, await this.ports.placer.give(store, atMost(quantity, takenFrom)));
   }
 }

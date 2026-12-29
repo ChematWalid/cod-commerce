@@ -25,6 +25,9 @@ export class GoodsLostPlaceEntity extends TenantEntity {
   @Column({ type: 'integer' })
   units!: number;
 
+  @Column({ type: 'integer', default: 0 })
+  shelfCounts!: number;
+
   @ManyToOne(() => GoodsOutEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

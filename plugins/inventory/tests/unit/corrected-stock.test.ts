@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { CorrectedStockService } from '../../application/corrected-stock.service';
 import { type GoodsMove, nothingOutOf } from '../../domain/goods-out';
 import type { BucketCounts } from '../../domain/ports/movement-recorder.port';
+import type { UnitsAtPlace } from '../../domain/locations/placed-units';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { wholeCounts } from '../fakes/bucket-counts';
 
 const scope = { businessId: toBusinessId('7') };
 const ORDER = { codOrderId: '900', storeId: '5' };
@@ -21,7 +23,7 @@ const taken = { journalledLost: 0, journalledLostFromShelf: 3, lostEndId: '600' 
 
 function correcting(
   counts: BucketCounts,
-  { back = [returned], lost = {}, isCounted = true, damaged = { damagedQty: 1, mendedSinceCount: 0 } } = {},
+  { back = [returned], lost = {}, isCounted = true, damaged = { damagedQty: 1, mendedAt: [] as UnitsAtPlace[] } } = {},
 ) {
   const left = [{ endId: '600', name: 'Kaftan', bucket: 'shelf' as const }];
   return new CorrectedStockService({
@@ -37,6 +39,7 @@ function correcting(
       ofOrder: () => Promise.resolve(back),
       ofReturns: () => Promise.resolve(back.map((row) => ({ ...row, codOrderId: '900' }))),
     },
+    lost: { of: () => Promise.resolve([{ locationId: '5', units: 3, shelfCounts: 0 }]) },
     items: {
       countsOf: () => Promise.resolve(counts),
       damagedOf: () => Promise.resolve(damaged),
@@ -48,9 +51,9 @@ function correcting(
 
 describe('what a corrected parcel end leaves as it was counted', () => {
   it.each([
-    ['nothing while nobody counted', { shelf: 0, damaged: 0 }, ['off-shelf 2', 'off-damaged 1'], []],
-    ['a shelf counted since', { shelf: 1, damaged: 0 }, ['off-damaged 1'], ['shelf']],
-    ['damaged units counted since', { shelf: 0, damaged: 1 }, ['off-shelf 2'], ['damaged']],
+    ['nothing while nobody counted', wholeCounts(0, 0), ['off-shelf 2', 'off-damaged 1'], []],
+    ['a shelf counted since', wholeCounts(1, 0), ['off-damaged 1'], ['shelf']],
+    ['damaged units counted since', wholeCounts(0, 1), ['off-shelf 2'], ['damaged']],
   ])('is, before a return is undone, %s, beside what moves', async (_case, counts, moved, buckets) => {
     const [found, ...others] = await correcting(counts).undoing(scope, '5', ['80']);
 
@@ -69,8 +72,8 @@ describe('what a corrected parcel end leaves as it was counted', () => {
       { ...returned, ...only, returnId: '81' },
       { ...returned, ...only },
     ];
-    const damaged = { damagedQty: 1, mendedSinceCount: 1 };
-    const found = await correcting({ shelf: 1, damaged: 0 }, { back, damaged }).undoing(scope, '5', ['80', '81']);
+    const damaged = { damagedQty: 1, mendedAt: [{ locationId: '5', units: 1 }] };
+    const found = await correcting(wholeCounts(1, 0), { back, damaged }).undoing(scope, '5', ['80', '81']);
 
     expect(found).toEqual([
       {
@@ -88,20 +91,20 @@ describe('what a corrected parcel end leaves as it was counted', () => {
   it('names the shelf a loss took units off, once it was counted since', async () => {
     const lost = { back: [], lost: taken };
 
-    expect(await correcting({ shelf: 0, damaged: 0 }, lost).countedSince(scope, ORDER)).toEqual([]);
-    expect(await correcting({ shelf: 1, damaged: 0 }, lost).countedSince(scope, ORDER)).toEqual([
+    expect(await correcting(wholeCounts(0, 0), lost).countedSince(scope, ORDER)).toEqual([]);
+    expect(await correcting(wholeCounts(1, 0), lost).countedSince(scope, ORDER)).toEqual([
       { name: 'Kaftan', bucket: 'shelf' },
     ]);
   });
 
   it('names nothing of a variant that is not counted now', async () => {
-    const counts = { shelf: 1, damaged: 1 };
+    const counts = wholeCounts(1, 1);
 
     expect(await correcting(counts, { isCounted: false }).undoing(scope, '5', ['80'])).toEqual([]);
   });
 
   it('tells afterwards what the journal noted', async () => {
-    const service = correcting({ shelf: 0, damaged: 0 });
+    const service = correcting(wholeCounts(0, 0));
 
     expect(await service.leftAsCounted(scope, ORDER)).toEqual([{ endId: '600', name: 'Kaftan', bucket: 'shelf' }]);
   });

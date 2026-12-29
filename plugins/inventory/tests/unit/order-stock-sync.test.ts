@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wholeCounts } from '../fakes/bucket-counts';
 import { left, OrderWorld } from '../fakes/order-world';
 
 describe('stock following an order', () => {
@@ -194,7 +195,7 @@ describe('stock following a lost parcel', () => {
     world.isCounted = false;
     await world.hear();
     world.isCounted = true;
-    world.shelfCounts = 1;
+    world.counts = wholeCounts(1);
     world.lostEndId = null;
 
     await world.hear();
@@ -204,7 +205,7 @@ describe('stock following a lost parcel', () => {
 
   it('leaves a shelf alone that was counted after the loss took units off it, and notes it once', async () => {
     const world = await putBackThenLost();
-    world.shelfCounts = 1;
+    world.counts = wholeCounts(1);
     await world.hear();
     world.lostEndId = null;
 

@@ -38,12 +38,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
         writes.push(['damaged', variantId, change]);
         return Promise.resolve();
       },
-      mended: (_scope, { variantId }, quantity) => {
-        writes.push(['mended', variantId, quantity]);
+      mended: (_scope, { variantId }, { locationId, units }) => {
+        writes.push(['mended', variantId, locationId, units]);
         return Promise.resolve();
       },
-      counted: (_scope, { variantId }, bucket) => {
-        writes.push(['counted', variantId, bucket]);
+      counted: (_scope, { variantId }, part) => {
+        writes.push(['counted', variantId, part]);
         return Promise.resolve();
       },
     },
@@ -134,18 +134,26 @@ describe('recording a stock movement', () => {
     await recorder.record(scope, { ...received, reason, ...change });
 
     expect(writes.filter((write) => (write as unknown[])[0] === 'counted')).toEqual(
-      isCount ? [['counted', '42', 'shelf']] : [],
+      isCount ? [['counted', '42', { locationId: '5' }]] : [],
     );
   });
 
+  it('remembers a count of every location', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason: 'stock_count' }, { countsEveryLocation: true });
+
+    expect(writes).toContainEqual(['counted', '42', 'every-location']);
+  });
+
   it.each([
-    ['put back on the shelf by hand', { reason: 'damaged', direction: 'out' }, [['mended', '42', 3]]],
-    ['found broken', { reason: 'damaged', direction: 'in' }, []],
+    ['put back on the shelf by hand', { reason: 'damaged', direction: 'in' }, [['mended', '42', '5', 3]]],
+    ['found broken', { reason: 'damaged', direction: 'out' }, []],
     ['of a return that never happened', { reason: 'return_reversed', direction: 'out' }, []],
   ] as const)('remembers damaged units %s', async (_case, change, expected) => {
     const { recorder, writes } = recorderOver();
 
-    await recorder.record(scope, { ...received, bucket: 'damaged', ...change });
+    await recorder.record(scope, { ...received, ...change });
 
     expect(writes.filter((write) => (write as unknown[])[0] === 'mended')).toEqual(expected);
   });
@@ -181,6 +189,12 @@ describe('recording a stock movement', () => {
     ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
     ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
     ['units that name no location', {}, { links: {} }, MovementPlaceRequiredError],
+    [
+      'a count that names no location',
+      {},
+      { links: {}, reason: 'stock_count', direction: 'none', quantity: 0 },
+      MovementPlaceRequiredError,
+    ],
     ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
   ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
     const { recorder, writes } = recorderOver(world);

@@ -4,10 +4,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
 import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
 import { LostPlaces1799650000000 } from '../../src/migrations/1799650000000-lost-places';
+import { CountsPerLocation1799660000000 } from '../../src/migrations/1799660000000-counts-per-location';
 
 type EntityClass = abstract new (...args: never[]) => object;
 
-const TABLES = ['movement_place', 'parcel_origin', 'goods_back_place', 'goods_lost_place'];
+const TABLES = ['movement_place', 'parcel_origin', 'goods_back_place', 'goods_lost_place', 'shelf_count'];
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];
 let statementsOfGoodsPlaces = 0;
@@ -24,6 +25,7 @@ beforeAll(async () => {
   statementsOfGoodsPlaces = statements.length;
   await new ReturnPlaces1799640000000().up(runner);
   await new LostPlaces1799650000000().up(runner);
+  await new CountsPerLocation1799660000000().up(runner);
 });
 
 describe('the goods places migrations', () => {
@@ -33,7 +35,7 @@ describe('the goods places migrations', () => {
       return table === undefined ? [] : [{ table, sql: `CONSTRAINT "${String(name)}" CHECK (${expression})` }];
     });
 
-    expect(checks).toHaveLength(7);
+    expect(checks).toHaveLength(9);
     for (const { table, sql } of checks) {
       expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}"`))).toContain(sql);
     }
@@ -47,7 +49,7 @@ describe('the goods places migrations', () => {
       return [`CREATE ${kind} "${String(name)}" ON "${table}" (${columns.map((column) => `"${column}"`).join(', ')})`];
     });
 
-    expect(indexes).toHaveLength(8);
+    expect(indexes).toHaveLength(9);
     expect(statements).toEqual(expect.arrayContaining(indexes));
   });
 

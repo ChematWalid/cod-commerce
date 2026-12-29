@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { countsAt } from '../fakes/bucket-counts';
 import { DEPOT } from '../fakes/location-world';
 import { left } from '../fakes/order-world';
 import { lineOf, ReturnWorld } from '../fakes/return-world';
@@ -55,6 +56,63 @@ describe('a processed return at a location', () => {
       ['damaged', 1, undefined],
       ['carrier', 1, undefined],
     ]);
+  });
+
+  describe('of units a cancellation had put back at a depot', () => {
+    const putBackAtDepot = async () => {
+      const world = new ReturnWorld();
+      const depot = await world.locationWorld.added(DEPOT);
+      const shop = await world.locationWorld.added(DEPOT);
+      world.locationWorld.onHand.set('42', 9);
+      world.locationWorld.unitsAt('42', depot, 3);
+      world.moves = [
+        left({ fulfilmentState: 'Cancelled', places: [{ locationId: depot, units: 2 }] }),
+        left({ units: -2, fulfilmentState: 'Cancelled', places: [{ locationId: depot, units: -2 }] }),
+      ];
+      world.counts = countsAt({});
+      world.out.clear();
+      return { world, depot, shop };
+    };
+    const moved = ({ journal }: ReturnWorld) =>
+      journal.map(({ direction, quantity, links }) => [direction, quantity, links.locationId]);
+
+    it('moves them to the location staff name, and leaves the total', async () => {
+      const { world, depot, shop } = await putBackAtDepot();
+
+      await world.arrivedAt(shop, '80', allGood);
+
+      expect(moved(world)).toEqual([
+        ['in', 2, shop],
+        ['out', 2, depot],
+      ]);
+      expect(world.back[0]).toMatchObject({
+        shelfMoved: 0,
+        shelfPlaces: [
+          { locationId: shop, units: 2 },
+          { locationId: depot, units: -2 },
+        ],
+      });
+    });
+
+    it('moves nothing when staff name the depot itself, or no location', async () => {
+      const { world, depot } = await putBackAtDepot();
+
+      await world.arrivedAt(depot, '80', lineOf({ restockQty: 1, damagedQty: 0, missingQty: 0 }));
+      await world.arrived('81', lineOf({ restockQty: 1, damagedQty: 0, missingQty: 0 }));
+
+      expect(world.journal).toEqual([]);
+    });
+
+    it('restocks them after a count of the depot, and not after one elsewhere', async () => {
+      for (const isDepotCounted of [true, false]) {
+        const { world, depot, shop } = await putBackAtDepot();
+        world.counts = countsAt({ [isDepotCounted ? depot : shop]: 1 });
+
+        await world.arrived('80', allGood);
+
+        expect(moved(world)).toEqual(isDepotCounted ? [['in', 2, world.main]] : []);
+      }
+    });
   });
 
   it('takes units Vendure had put back from where it put them, and the rest from what is left', async () => {

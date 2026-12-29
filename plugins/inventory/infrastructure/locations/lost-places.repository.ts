@@ -6,8 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { UnitsAtPlace } from '../../domain/locations/placed-units';
-import type { LostPlaces, StockedOrder } from '../../domain/ports/order-stock.port';
+import type { LostPlace, LostPlaces, StockedOrder } from '../../domain/ports/order-stock.port';
 import { GoodsLostPlaceEntity } from './goods-lost-place.entity';
 
 @Injectable()
@@ -21,7 +20,7 @@ export class LostPlacesRepository implements LostPlaces {
     this.rows = repositories.for(GoodsLostPlaceEntity);
   }
 
-  of(scope: TenantScope, { codOrderId, storeId }: StockedOrder, variantId: string): Promise<readonly UnitsAtPlace[]> {
+  of(scope: TenantScope, { codOrderId, storeId }: StockedOrder, variantId: string): Promise<readonly LostPlace[]> {
     return this.rows.find(scope, { where: { codOrderId, storeId, variantId }, order: { id: 'ASC' } });
   }
 
@@ -29,12 +28,12 @@ export class LostPlacesRepository implements LostPlaces {
     scope: TenantScope,
     { codOrderId, storeId }: StockedOrder,
     variantId: string,
-    places: readonly UnitsAtPlace[],
+    places: readonly LostPlace[],
   ): Promise<void> {
     const goods = { codOrderId, storeId, variantId };
     await this.rows.delete(scope, goods);
-    for (const { locationId, units } of places) {
-      await this.rows.insert(scope, { ...goods, id: this.ids.next(), locationId, units });
+    for (const { locationId, units, shelfCounts } of places) {
+      await this.rows.insert(scope, { ...goods, id: this.ids.next(), locationId, units, shelfCounts });
     }
   }
 }

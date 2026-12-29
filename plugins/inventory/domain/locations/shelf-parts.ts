@@ -1,24 +1,33 @@
 import type { Movement } from '../movement-types';
-import type { PlaceUnits, UnitsAtPlace } from './placed-units';
+import {
+  negated,
+  netPerPlace,
+  type PlaceUnits,
+  rowsOf,
+  type UnitsAtPlace,
+  type UnitsFor,
+  unitsIn,
+} from './placed-units';
 import type { StorePlaces } from './store-places';
 
 export interface ShelfPart extends UnitsAtPlace {
   readonly closedLocationId?: string;
 }
 
-export interface UnitsFor {
-  readonly locationId: string | null;
-  readonly units: number;
-}
-
-export function firstOf(units: number, places: readonly UnitsAtPlace[]): readonly UnitsFor[] {
+export function atMost(units: number, places: readonly UnitsAtPlace[]): readonly UnitsAtPlace[] {
   let left = units;
-  const firsts: UnitsFor[] = [];
+  const firsts: UnitsAtPlace[] = [];
   for (const { locationId, units: there } of places) {
     const part = Math.min(left, Math.max(0, there));
     if (part > 0) firsts.push({ locationId, units: part });
     left -= part;
   }
+  return firsts;
+}
+
+export function firstOf(units: number, places: readonly UnitsAtPlace[]): readonly UnitsFor[] {
+  const firsts = atMost(units, places);
+  const left = units - unitsIn(firsts);
   return left > 0 ? [...firsts, { locationId: null, units: left }] : firsts;
 }
 
@@ -33,6 +42,12 @@ export const givenTo = (wanted: readonly UnitsFor[], { openOrDefault }: StorePla
     const isRerouted = wantedId !== null && wantedId !== locationId;
     return { locationId, units, ...(isRerouted ? { closedLocationId: wantedId } : {}) };
   });
+
+export const netParts = (given: readonly ShelfPart[], taken: readonly ShelfPart[]): readonly ShelfPart[] =>
+  rowsOf(netPerPlace([...given, ...negated(taken)])).map((net) => ({
+    ...given.find(({ locationId }) => net.units > 0 && locationId === net.locationId),
+    ...net,
+  }));
 
 export interface HeldUnits {
   readonly held: PlaceUnits;

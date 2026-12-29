@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { movementsOfReversal } from '../../domain/return-reversal';
+import { countsAt, wholeCounts } from '../fakes/bucket-counts';
 
 const told = ({ movements }: ReturnType<typeof movementsOfReversal>) =>
   movements.map(({ reason, bucket, direction, quantity }) => [reason, bucket, direction, quantity]);
 const moved = (shelfMoved: number, damagedMoved: number, missingQty = 0) => ({
-  ...{ shelfMoved, damagedMoved, missingQty, shelfCounts: 4, damagedCounts: 7 },
+  ...{ shelfMoved, shelfPlaces: [], damagedMoved, missingQty, shelfCounts: 4, damagedCounts: 7 },
 });
 const now = (damagedQty: number, { shelf = 4, damaged = 7, mended = 0 } = {}) => ({
-  ...{ damagedQty, mendedSinceCount: mended, counts: { shelf, damaged } },
+  ...{ damagedQty, mendedAt: mended === 0 ? [] : [{ locationId: '5', units: mended }] },
+  counts: wholeCounts(shelf, damaged),
 });
 
 describe('undoing what a return moved', () => {
@@ -80,5 +82,65 @@ describe('undoing what a return moved', () => {
 
   it('says nothing of a bucket the return had not moved', () => {
     expect(told(movementsOfReversal(moved(0, 0), now(0, { shelf: 5, damaged: 8 })))).toEqual([]);
+  });
+
+  describe('at the locations it used', () => {
+    const put = (...shelfPlaces: readonly { locationId: string; units: number }[]) => ({
+      ...moved(0, 0),
+      ...{ shelfPlaces, shelfCounts: 0, damagedCounts: 0 },
+    });
+    const stock = (counts = countsAt({})) => ({ damagedQty: 0, mendedAt: [], counts });
+
+    it('leaves alone only what is at a location counted since', () => {
+      const there = put({ locationId: '8', units: 2 }, { locationId: '9', units: 1 });
+      const { offShelf, movements } = movementsOfReversal(there, stock(countsAt({ '8': 1 })));
+
+      expect(offShelf).toEqual([{ locationId: '9', units: 1 }]);
+      expect(movements.map(({ direction, quantity }) => [direction, quantity])).toEqual([
+        ['out', 1],
+        ['none', 0],
+      ]);
+    });
+
+    it('takes no notice of a count elsewhere, also for units from before there were locations', () => {
+      const unplaced = { ...put(), shelfMoved: 2 };
+
+      expect(movementsOfReversal(put({ locationId: '8', units: 2 }), stock(countsAt({ '9': 1 }, 1))).offShelf).toEqual([
+        { locationId: '8', units: 2 },
+      ]);
+      expect(movementsOfReversal(unplaced, stock(countsAt({ '9': 1 }))).offShelf).toEqual([
+        { locationId: null, units: 2 },
+      ]);
+      expect(movementsOfReversal(unplaced, stock(countsAt({ '5': 1 }, 1))).offShelf).toEqual([]);
+    });
+
+    it('moves units a return had moved between two locations back, though the total stays', () => {
+      const between = put({ locationId: '9', units: 2 }, { locationId: '8', units: -2 });
+
+      expect(movementsOfReversal(between, stock())).toMatchObject({
+        backOnShelf: [{ locationId: '8', units: 2 }],
+        offShelf: [{ locationId: '9', units: 2 }],
+        movements: [
+          { direction: 'in', quantity: 2 },
+          { direction: 'out', quantity: 2 },
+        ],
+      });
+    });
+
+    it('takes mended units from where they were mended, and leaves the others for the next return', () => {
+      const mendedAt = [
+        { locationId: '8', units: 1 },
+        { locationId: '9', units: 2 },
+      ];
+      const damaged = { ...put(), damagedMoved: 2 };
+
+      const { offShelf, stockAfter } = movementsOfReversal(damaged, { ...stock(), mendedAt });
+
+      expect(offShelf).toEqual([
+        { locationId: '8', units: 1 },
+        { locationId: '9', units: 1 },
+      ]);
+      expect(stockAfter.mendedAt).toEqual([{ locationId: '9', units: 1 }]);
+    });
   });
 });

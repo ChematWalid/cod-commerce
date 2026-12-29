@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
-import type { PlaceUnits } from '../../domain/locations/placed-units';
-import { givenTo, type ShelfPart, takenFrom, type UnitsFor } from '../../domain/locations/shelf-parts';
+import type { PlaceUnits, UnitsFor } from '../../domain/locations/placed-units';
+import { givenTo, type ShelfPart, takenFrom } from '../../domain/locations/shelf-parts';
 import { storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations } from '../../domain/ports/locations.port';
 import type { ParcelOrigins } from '../../domain/ports/placed-moves.port';

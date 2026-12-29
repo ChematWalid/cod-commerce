@@ -23,7 +23,7 @@ export class AdjustStockService {
     for (const movement of movementsOfAdjustment(adjustment)) {
       await this.writer.record(caller, counted, movement, { note: adjustment.note ?? null, locationId });
     }
-    if (adjustment.delta === 0) await this.writer.counted(caller, variant, 'shelf');
+    if (adjustment.delta === 0) await this.writer.counted(caller, variant, { locationId });
     await this.writer.adjusted(caller, variant, adjustment.reason);
   }
 

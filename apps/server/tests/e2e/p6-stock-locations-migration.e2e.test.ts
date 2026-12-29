@@ -9,6 +9,7 @@ import { StockTransfers1799620000000 } from '../../src/migrations/1799620000000-
 import { ToldMoves1799630000000 } from '../../src/migrations/1799630000000-told-moves';
 import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
 import { LostPlaces1799650000000 } from '../../src/migrations/1799650000000-lost-places';
+import { CountsPerLocation1799660000000 } from '../../src/migrations/1799660000000-counts-per-location';
 import { UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
 import { type IntakeBusiness, provisionIntakeBusiness, sqlOf } from '../isolation/intake-world';
 import { runMigrationStep } from '../isolation/stock-world';
@@ -52,6 +53,7 @@ describe('the stock locations migration on stores that exist already', () => {
   it('gives each one the location a new store gets, and can be undone and run again', async () => {
     const madeWithTheStores = await firstLocations();
 
+    await runMigrationStep(server.app, new CountsPerLocation1799660000000(), 'down');
     await runMigrationStep(server.app, new LostPlaces1799650000000(), 'down');
     await runMigrationStep(server.app, new ReturnPlaces1799640000000(), 'down');
     await runMigrationStep(server.app, new ToldMoves1799630000000(), 'down');
@@ -64,6 +66,7 @@ describe('the stock locations migration on stores that exist already', () => {
     await runMigrationStep(server.app, new ToldMoves1799630000000(), 'up');
     await runMigrationStep(server.app, new ReturnPlaces1799640000000(), 'up');
     await runMigrationStep(server.app, new LostPlaces1799650000000(), 'up');
+    await runMigrationStep(server.app, new CountsPerLocation1799660000000(), 'up');
 
     expect(madeWithTheStores.map(({ storeId }) => storeId)).toEqual(
       expect.arrayContaining(businesses.map(({ storeId }) => storeId)),
@@ -89,6 +92,56 @@ describe('the stock locations migration on stores that exist already', () => {
         ...{ kind: 'warehouse', holdsRest: true, isDefault: true, shipsFromHere: true, isOpen: true, closedAt: null },
       },
     ]);
+  });
+
+  it('takes earlier counts as counts of every location, and mended and lost units as at the rest', async () => {
+    const [business] = businesses;
+    const runner = server.app.get(TransactionalConnection).rawConnection.createQueryRunner();
+    const migration = new CountsPerLocation1799660000000();
+    await runner.startTransaction();
+    try {
+      await migration.down(runner);
+      await runner.query(`SET LOCAL session_replication_role = replica`);
+      const scope = [business?.businessId, business?.storeId, 900_042];
+      await runner.query(
+        `INSERT INTO "inventory_item" ("businessId", "storeId", "id", "variantId", "shelfCounts", "mendedSinceCount")
+         VALUES ($1, $2, 71, $3, 3, 2)`,
+        scope,
+      );
+      await runner.query(
+        `INSERT INTO "goods_out" ("businessId", "storeId", "id", "codOrderId", "variantId", "isCounted", "countedVariantId",
+           "journalledLostFromShelf") VALUES ($1, $2, 72, 73, $3, true, $3, 4)`,
+        scope,
+      );
+      await runner.query(
+        `INSERT INTO "goods_move" ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units",
+           "isCounted", "countedVariantId", "shelfCounts") VALUES ($1, $2, 900074, 73, $3, 900075, -4, true, $3, 1)`,
+        scope,
+      );
+
+      await migration.up(runner);
+
+      const rowsOf = (columns: string, table: string): Promise<unknown> =>
+        runner.query(
+          `SELECT ${columns} FROM "${table}" WHERE "businessId" = $1 AND "storeId" = $2 AND "variantId" = $3`,
+          scope,
+        );
+      const rest = business?.storeId;
+      expect(await rowsOf('"shelfCounts", "lastWholeCount"', 'inventory_item')).toEqual([
+        { shelfCounts: 3, lastWholeCount: 3 },
+      ]);
+      expect(await rowsOf('"locationId", "lastCount", "mendedSinceCount"', 'shelf_count')).toEqual([
+        { locationId: rest, lastCount: 0, mendedSinceCount: 2 },
+      ]);
+      expect(await rowsOf('"locationId", units, "shelfCounts"', 'goods_lost_place')).toEqual([
+        { locationId: rest, units: 4, shelfCounts: 1 },
+      ]);
+      await migration.down(runner);
+      expect(await rowsOf('"mendedSinceCount"', 'inventory_item')).toEqual([{ mendedSinceCount: 2 }]);
+    } finally {
+      await runner.rollbackTransaction();
+      await runner.release();
+    }
   });
 
   describe('the moves the history has, worked out from the net it was told', () => {

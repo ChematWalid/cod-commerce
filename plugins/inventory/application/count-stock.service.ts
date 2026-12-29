@@ -58,7 +58,7 @@ export class CountStockService {
   async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {
     await this.ports.shelf.startCounting(caller.scope, variant.variantId);
     const item = await this.ports.items.startCounting(caller, variant);
-    await this.writer.write(caller, { item, variant }, goods);
+    await this.writer.write(caller, { item, variant }, { ...goods, countsEveryLocation: true });
     await this.ports.storefront.changed(caller.scope, caller.storeId, variant.productId);
   }
 

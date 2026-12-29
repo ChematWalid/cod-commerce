@@ -32,6 +32,7 @@ export class StockWorld {
   readonly calls: string[] = [];
   readonly movements: RecordedMovement[] = [];
   readonly counted: string[] = [];
+  readonly mended: unknown[] = [];
   readonly activities: StockActivity[] = [];
   readonly changedProducts: string[] = [];
   readonly shelf = new Map<string, ShelfRow>();
@@ -218,10 +219,10 @@ export class StockWorld {
           this.changeItem(id, change);
           return Promise.resolve();
         },
-        counted: (_scope, { variantId }, bucket) => {
-          this.counted.push(`${variantId} ${bucket}`);
+        counted: (_scope, { variantId }, part) => {
+          this.counted.push(`${variantId} ${typeof part === 'string' ? part : `at ${part.locationId}`}`);
           const { id, shelfCounts } = this.itemOf(variantId);
-          if (bucket === 'shelf') this.changeItem(id, { shelfCounts: shelfCounts + 1 });
+          if (part !== 'damaged') this.changeItem(id, { shelfCounts: shelfCounts + 1 });
           return Promise.resolve();
         },
       },
@@ -259,7 +260,10 @@ export class StockWorld {
         counted: this.ports.items.counted,
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
-        mended: () => Promise.resolve(),
+        mended: (_scope, { variantId }, { locationId, units }) => {
+          this.mended.push([variantId, locationId, units]);
+          return Promise.resolve();
+        },
         changeDamaged: (_scope, { variantId }, change) => {
           const { id, damagedQty } = this.itemOf(variantId);
           this.changeItem(id, { damagedQty: damagedAfter(damagedQty, change) });

@@ -10,6 +10,7 @@ import { InventoryItemEntity } from '../../infrastructure/inventory-item.entity'
 import { InventoryMovementEntity } from '../../infrastructure/inventory-movement.entity';
 import { InventoryElsewhereEntity } from '../../infrastructure/locations/inventory-elsewhere.entity';
 import { InventoryLocationEntity } from '../../infrastructure/locations/inventory-location.entity';
+import { ShelfCountEntity } from '../../infrastructure/locations/shelf-count.entity';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { stockKit, stockSuite } from './stock-kit';
 
@@ -188,6 +189,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       await rowsOf(InventoryElsewhereEntity).insert(scope, {
         ...{ id: newId(), storeId, variantId: line.variantId, locationId, quantity: 1 },
       });
+      await rowsOf(ShelfCountEntity).insert(scope, { id: newId(), storeId, variantId: line.variantId, locationId });
       await inTransaction(a(), (tx) => record(tx, draftFor(a())));
     };
 
@@ -199,6 +201,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       ['inventory_movement', InventoryMovementEntity],
       ['inventory_location', InventoryLocationEntity],
       ['inventory_elsewhere', InventoryElsewhereEntity],
+      ['shelf_count', ShelfCountEntity],
     ])("business B reads and changes nothing of A's %s", async (_table, entity) => {
       await seeded();
       const rows = rowsOf(entity);

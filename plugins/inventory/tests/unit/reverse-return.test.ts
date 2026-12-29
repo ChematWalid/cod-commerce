@@ -2,9 +2,11 @@ import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
 import { ReverseReturnService } from '../../application/reverse-return.service';
+import { netPerPlace } from '../../domain/locations/placed-units';
 import { nothingOutOf } from '../../domain/goods-out';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { wholeCounts } from '../fakes/bucket-counts';
 import { MAIN_LOCATION } from '../fakes/location-rows';
 import { DEPOT, LocationWorld } from '../fakes/location-world';
 
@@ -23,7 +25,7 @@ const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => (
 
 function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended = 0, moved = {} } = {}) {
   let rows = [rowOf('80', moved), rowOf('81', moved)];
-  let mendedSinceCount = mended;
+  let mendedAt = mended === 0 ? [] : [{ locationId: MAIN_LOCATION.id, units: mended }];
   const locationWorld = new LocationWorld();
   const main = locationWorld.opened();
   const calls: string[] = [];
@@ -51,11 +53,11 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
       },
     },
     items: {
-      countsOf: () => Promise.resolve({ shelf: shelfCounts, damaged: 0 }),
-      damagedOf: () => Promise.resolve({ damagedQty: damaged, mendedSinceCount }),
-      mended: (_scope, _item, quantity) => {
-        mendedSinceCount += quantity;
-        return called(`mended ${String(quantity)}`, undefined);
+      countsOf: () => Promise.resolve(wholeCounts(shelfCounts)),
+      damagedOf: () => Promise.resolve({ damagedQty: damaged, mendedAt }),
+      mended: (_scope, _item, taken) => {
+        mendedAt = [...netPerPlace([...mendedAt, taken])].map(([locationId, units]) => ({ locationId, units }));
+        return called(`mended ${String(taken.units)}`, undefined);
       },
     },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },

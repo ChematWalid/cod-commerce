@@ -38,7 +38,7 @@ describe('adjusting stock', () => {
     async (reason) => {
       await world.adjust(itemId, { delta: 0, reason });
 
-      expect([world.movements, world.counted]).toEqual([[], ['42 shelf']]);
+      expect([world.movements, world.counted]).toEqual([[], ['42 at 5']]);
       expect(world.activities).toEqual([expect.objectContaining({ action: A.STOCK_ADJUSTED, reason })]);
     },
   );
@@ -47,7 +47,7 @@ describe('adjusting stock', () => {
     await world.stop(itemId);
     await world.add({ variantId, quantity: 0 });
 
-    expect(world.counted).toEqual(['42 damaged', '42 shelf']);
+    expect(world.counted).toEqual(['42 damaged', '42 every-location']);
   });
 
   it('moves damaged units from the shelf to damaged, and back', async () => {
@@ -93,6 +93,25 @@ describe('adjusting stock', () => {
 
   describe('at a location', () => {
     const at = (locationId: string) => ({ locationId: toSnowflake(locationId) });
+
+    it.each(['correction', 'stock_count'] as const)('counts the one a "%s" names, and no other', async (reason) => {
+      const depot = world.depot();
+
+      await world.adjust(itemId, { delta: 2, reason, ...at(depot) });
+      await world.adjust(itemId, { delta: 0, reason, ...at(depot) });
+      await world.adjust(itemId, { delta: -1, reason });
+
+      expect(world.counted).toEqual(['42 at 8', '42 at 8', '42 at 5']);
+    });
+
+    it('remembers where damaged units were mended', async () => {
+      const depot = world.depot();
+      await world.adjust(itemId, { delta: -2, reason: 'damaged' });
+
+      await world.adjust(itemId, { delta: 2, reason: 'damaged', ...at(depot) });
+
+      expect(world.mended).toEqual([['42', depot, 2]]);
+    });
 
     it('changes the named one, else the default', async () => {
       const depot = world.depot();

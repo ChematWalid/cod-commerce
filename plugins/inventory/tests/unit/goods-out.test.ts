@@ -6,6 +6,7 @@ import {
   nothingOutOf,
   unplacedUnitsToTell,
 } from '../../domain/goods-out';
+import { NEVER_COUNTED } from '../../domain/locations/shelf-counts';
 
 const AT = new Date('2026-12-28T10:00:00Z');
 const LATER = new Date('2026-12-29T10:00:00Z');
@@ -82,7 +83,7 @@ describe('what of a variant is out for an order', () => {
     const uncounted = { isCounted: false, unitCost: null };
 
     expect(after(undefined, [sale(uncounted)])).toEqual({ ...OUT, ...uncounted });
-    expect(unplacedUnitsToTell([sale(uncounted)])).toBe(0);
+    expect(unplacedUnitsToTell([sale(uncounted)], NEVER_COUNTED)).toBe(0);
   });
 
   it('sold uncounted, taken back counted, sold again: the level rose once and fell once', () => {
@@ -90,16 +91,16 @@ describe('what of a variant is out for an order', () => {
     const back = sale({ units: -2, fulfilmentState: 'Cancelled' });
 
     expect(after(undefined, [uncounted, back], null)).toMatchObject({ outQty: 0 });
-    expect(unplacedUnitsToTell([uncounted, back])).toBe(-2);
+    expect(unplacedUnitsToTell([uncounted, back], NEVER_COUNTED)).toBe(-2);
     expect(after(undefined, [uncounted, back, sale()])).toMatchObject({ outQty: 2, isCounted: true });
-    expect(unplacedUnitsToTell([uncounted, back, sale()])).toBe(0);
+    expect(unplacedUnitsToTell([uncounted, back, sale()], NEVER_COUNTED)).toBe(0);
   });
 
   it('sold counted, taken back uncounted: nothing is out and the level never rose', () => {
     const moves = [sale({ fulfilmentState: 'Cancelled' }), sale({ units: -2, isCounted: false, unitCost: null })];
 
     expect(after(OUT, moves, null)).toMatchObject({ outQty: 0 });
-    expect(unplacedUnitsToTell(moves)).toBe(2);
+    expect(unplacedUnitsToTell(moves, NEVER_COUNTED)).toBe(2);
   });
 });
 

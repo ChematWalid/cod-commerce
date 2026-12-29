@@ -19,10 +19,13 @@ export interface OrderStockLocks {
   stock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }
 
-/** Where the shelf units a loss took had been, per order and variant. */
+export interface LostPlace extends UnitsAtPlace {
+  readonly shelfCounts: number;
+}
+
 export interface LostPlaces {
-  of(scope: TenantScope, order: StockedOrder, variantId: string): Promise<readonly UnitsAtPlace[]>;
-  replace(scope: TenantScope, order: StockedOrder, variantId: string, places: readonly UnitsAtPlace[]): Promise<void>;
+  of(scope: TenantScope, order: StockedOrder, variantId: string): Promise<readonly LostPlace[]>;
+  replace(scope: TenantScope, order: StockedOrder, variantId: string, places: readonly LostPlace[]): Promise<void>;
 }
 
 export interface GoodsBook {

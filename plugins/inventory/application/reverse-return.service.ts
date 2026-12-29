@@ -4,10 +4,10 @@ import type { DamagedGoods, ItemRef, MovementDraft, StockItems } from '../domain
 import type { GoodsBook, OrderStockLocks } from '../domain/ports/order-stock.port';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port';
-import { netPerPlace } from '../domain/locations/placed-units';
-import { firstOf, type MovementAt, movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
+import { isPlaced, netPerPlace } from '../domain/locations/placed-units';
+import { type MovementAt, movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
 import type { Movement } from '../domain/movement-types';
-import { movementsOfReversal } from '../domain/return-reversal';
+import { movementsOfReversal, type Reversal } from '../domain/return-reversal';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
@@ -89,11 +89,13 @@ export class ReverseReturnService {
     const counts = await countsNow(this.ports, scope, item);
     if (counts === null) return;
     const damaged = await this.ports.items.damagedOf(scope, item);
-    const { movements, mendedTaken } = movementsOfReversal(row, { ...damaged, counts });
-    if (mendedTaken > 0) await this.ports.items.mended(scope, item, -mendedTaken);
+    const reversal = movementsOfReversal(row, { ...damaged, counts });
+    for (const { locationId, units } of reversal.mendedTaken) {
+      await this.ports.items.mended(scope, item, { locationId, units: -units });
+    }
     const placed: MovementAt[] = [];
-    for (const movement of movements) {
-      const parts = await this.partsOf({ scope, storeId }, movement, row);
+    for (const movement of reversal.movements) {
+      const parts = await this.partsOf({ scope, storeId }, movement, { variantId: item.variantId, ...reversal });
       placed.push(...movementsAt(movement, parts));
     }
     for (const { movement, at } of placed) {
@@ -110,13 +112,10 @@ export class ReverseReturnService {
   private async partsOf(
     store: StoreScope,
     { bucket, direction, quantity }: Movement,
-    { variantId, shelfPlaces }: GoodsBack,
+    { variantId, backOnShelf, offShelf }: Pick<Reversal, 'backOnShelf' | 'offShelf'> & Pick<ItemRef, 'variantId'>,
   ): Promise<readonly ShelfPart[]> {
     if (bucket !== 'shelf' || quantity === 0) return [];
-    if (direction === 'out') {
-      return this.ports.placer.take(store, { variantId, units: quantity, from: netPerPlace(shelfPlaces) });
-    }
-    const given = shelfPlaces.map(({ locationId, units }) => ({ locationId, units: -units }));
-    return this.ports.placer.give(store, firstOf(quantity, given));
+    if (direction === 'in') return this.ports.placer.give(store, backOnShelf);
+    return this.ports.placer.take(store, { variantId, units: quantity, from: netPerPlace(offShelf.filter(isPlaced)) });
   }
 }

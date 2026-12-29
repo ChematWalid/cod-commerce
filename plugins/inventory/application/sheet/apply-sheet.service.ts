@@ -88,7 +88,7 @@ export class ApplySheetService {
       return;
     }
     const counted: { readonly item: StockItem; readonly variant: NamedRow['variant'] } = { item, variant };
-    if (quantity === undefined) await this.writer.write(caller, counted, { ...terms, quantity: 0 });
-    else await this.writer.write(caller, counted, { ...terms, quantity: quantity - now.onHand, reason: COUNTED });
+    const count = { quantity: (quantity ?? 0) - now.onHand, reason: COUNTED, countsEveryLocation: true } as const;
+    await this.writer.write(caller, counted, { ...terms, ...(quantity === undefined ? { quantity: 0 } : count) });
   }
 }

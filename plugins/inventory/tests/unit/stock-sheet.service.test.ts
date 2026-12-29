@@ -89,6 +89,12 @@ describe('a stock sheet', () => {
     expect(world.movements).toEqual([]);
   });
 
+  it('counts every location, for it says the total of the product', async () => {
+    await applied('41,,3,,', '42,,4,,');
+
+    expect(world.counted).toEqual(['41 every-location', '42 every-location']);
+  });
+
   it('changes a price without counting the shelf', async () => {
     await applied('41,,5,,950');
 

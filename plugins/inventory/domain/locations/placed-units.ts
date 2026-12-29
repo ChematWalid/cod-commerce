@@ -3,15 +3,32 @@ export interface UnitsAtPlace {
   readonly units: number;
 }
 
+export interface UnitsFor {
+  readonly locationId: string | null;
+  readonly units: number;
+}
+
 export type PlaceUnits = ReadonlyMap<string, number>;
 
-export function netPerPlace(rows: readonly UnitsAtPlace[]): PlaceUnits {
-  const net = new Map<string, number>();
+export const isPlaced = (row: UnitsFor): row is UnitsAtPlace => row.locationId !== null;
+
+export const unitsIn = (rows: readonly Pick<UnitsFor, 'units'>[]): number =>
+  rows.reduce((sum, { units }) => sum + units, 0);
+
+export const negated = <Row extends UnitsFor>(rows: readonly Row[]): readonly Row[] =>
+  rows.map((row) => ({ ...row, units: -row.units }));
+
+export function netPerPlace<Id extends string | null>(
+  rows: readonly { readonly locationId: Id; readonly units: number }[],
+): ReadonlyMap<Id, number> {
+  const net = new Map<Id, number>();
   for (const { locationId, units } of rows) net.set(locationId, (net.get(locationId) ?? 0) + units);
   return new Map([...net].filter(([, units]) => units !== 0));
 }
 
-export const rowsOf = (places: PlaceUnits): readonly UnitsAtPlace[] =>
+export const rowsOf = <Id extends string | null>(
+  places: ReadonlyMap<Id, number>,
+): readonly { readonly locationId: Id; readonly units: number }[] =>
   [...places].map(([locationId, units]) => ({ locationId, units }));
 
 export function changesBetween(before: PlaceUnits, after: PlaceUnits): readonly UnitsAtPlace[] {

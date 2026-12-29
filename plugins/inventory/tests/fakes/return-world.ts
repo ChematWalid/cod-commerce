@@ -4,6 +4,7 @@ import { ApplyReturnService } from '../../application/apply-return.service';
 import type { GoodsMove, GoodsOut } from '../../domain/goods-out';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { wholeCounts } from './bucket-counts';
 import { LocationWorld } from './location-world';
 
 const scope = { businessId: toBusinessId('7') };
@@ -50,6 +51,7 @@ export class ReturnWorld {
   readonly items = new Set(['42']);
   readonly counted = new Set(['42']);
   moves: GoodsMove[] = [];
+  counts = wholeCounts(3, 1);
   heardBySync: ReadonlyMap<string, GoodsOut> = new Map();
   readonly origins = new Map<string, string>();
   readonly locationWorld = new LocationWorld();
@@ -87,7 +89,7 @@ export class ReturnWorld {
       },
     },
     items: {
-      countsOf: (_scope, { variantId }) => Promise.resolve(this.items.has(variantId) ? { shelf: 3, damaged: 1 } : null),
+      countsOf: (_scope, { variantId }) => Promise.resolve(this.items.has(variantId) ? this.counts : null),
     },
     shelf: {
       variantOf: (_scope, variantId) => Promise.resolve({ productId: '1', isCounted: this.counted.has(variantId) }),

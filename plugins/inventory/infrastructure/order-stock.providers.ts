@@ -27,6 +27,7 @@ type SyncDependencies = [
   MovementRecorder,
   GoodsSettlement,
   LossJournal,
+  LostPlacesRepository,
 ];
 
 export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader, StockItemLookup];
@@ -53,8 +54,8 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
   },
   {
     provide: OrderStockSync,
-    useFactory: (...[locks, goods, back, items, shelf, movements, settlement, losses]: SyncDependencies) =>
-      new OrderStockSync({ locks, goods, back, items, shelf, movements, settlement, losses }),
+    useFactory: (...[locks, goods, back, items, shelf, movements, settlement, losses, lost]: SyncDependencies) =>
+      new OrderStockSync({ locks, goods, back, items, shelf, movements, settlement, losses, lost }),
     inject: [
       OrderStockLocksAdapter,
       GoodsBookRepository,
@@ -64,6 +65,7 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
       MovementRecorder,
       GoodsSettlement,
       LossJournal,
+      LostPlacesRepository,
     ],
   },
 ];

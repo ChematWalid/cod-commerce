@@ -4,8 +4,9 @@ import { LossJournal } from '../../application/loss-journal';
 import { OrderStockSync } from '../../application/order-stock-sync.service';
 import type { DispatchedParcel, GoodsMove, GoodsOut } from '../../domain/goods-out';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { UnitsAtPlace } from '../../domain/locations/placed-units';
+import type { LostPlace } from '../../domain/ports/order-stock.port';
 import type { GoodsBack } from '../../domain/ports/return-stock.port';
+import { wholeCounts } from './bucket-counts';
 import { LocationWorld } from './location-world';
 
 const scope = { businessId: toBusinessId('7') };
@@ -30,7 +31,7 @@ export class OrderWorld {
   moves: GoodsMove[] = [];
   parcel: DispatchedParcel | null = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
   lostEndId: string | null = null;
-  shelfCounts = 0;
+  counts = wholeCounts();
   back: GoodsBack[] = [];
   isCounted = true;
   name: string | null = 'Kaftan';
@@ -40,7 +41,7 @@ export class OrderWorld {
   readonly journal: MovementDraft[] = [];
   readonly locationWorld = new LocationWorld();
   readonly main = this.locationWorld.opened();
-  lostPlaces: readonly UnitsAtPlace[] = [];
+  lostPlaces: readonly LostPlace[] = [];
   private readonly movements = {
     record: (_scope: unknown, draft: MovementDraft) => {
       this.journal.push(draft);
@@ -69,7 +70,7 @@ export class OrderWorld {
       },
     },
     back: { ofOrder: () => Promise.resolve(this.back) },
-    items: { countsOf: () => Promise.resolve({ shelf: this.shelfCounts, damaged: 0 }) },
+    items: { countsOf: () => Promise.resolve(this.counts) },
     shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted: this.isCounted }) },
     movements: this.movements,
     losses: new LossJournal({
@@ -80,13 +81,13 @@ export class OrderWorld {
         origins: { of: () => Promise.resolve(null) },
       }),
       lost: {
-        of: () => Promise.resolve(this.lostPlaces),
         replace: (_scope, _order, _variantId, places) => {
           this.lostPlaces = places;
           return Promise.resolve();
         },
       },
     }),
+    lost: { of: () => Promise.resolve(this.lostPlaces) },
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
   });
 
