@@ -56,8 +56,8 @@ export interface DispatchedGoods {
 }
 
 export function goodsCostOf(goods: readonly DispatchedGoods[]): number | null {
-  if (goods.length === 0) return null;
   const sent = goods.filter(({ dispatchedQty }) => dispatchedQty > 0);
+  if (sent.length === 0) return null;
   return sent.reduce<number | null>(
     (sum, { dispatchedQty, unitCost }) => (sum === null || unitCost === null ? null : sum + dispatchedQty * unitCost),
     0,

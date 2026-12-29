@@ -31,6 +31,7 @@ describe('the buy price of the goods in a lost parcel', () => {
       ],
       null,
     ],
+    ['is unknown when nothing counts as sent, as after a cancelled order', [[0, 900]], null],
     ['is unknown when no goods are known', [], null],
     [
       'leaves out goods that were not sent',
