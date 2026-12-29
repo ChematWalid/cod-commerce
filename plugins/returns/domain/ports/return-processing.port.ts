@@ -25,7 +25,7 @@ export interface ProcessedReturn {
 
 export interface ReversedReturn {
   readonly record: ReturnRecord;
-  readonly endId: string;
+  readonly endId: string | null;
   readonly at: Date;
 }
 

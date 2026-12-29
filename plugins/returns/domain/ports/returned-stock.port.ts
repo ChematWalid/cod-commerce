@@ -15,7 +15,8 @@ export interface ArrivedGoods extends StockedReturn {
 }
 
 export interface UndoneGoods extends StockedReturn {
-  readonly endId: string;
+  /** Null when it was undone because what the buyer kept was corrected. */
+  readonly endId: string | null;
 }
 
 export type ReturnPlaceRefusal = 'unknownLocation' | 'locationClosed';

@@ -21,10 +21,14 @@ describe('the money of an exchange (D5307, D5322)', () => {
 });
 
 describe('the cash a courier collects', () => {
-  it('is the total of an ordinary order, whatever became of it', () => {
-    for (const status of ['Pending', 'Delivered', 'Returned', 'Cancelled'] as const) {
-      expect(cashToCollectOf({ ...PLACED, status, total: 9_600, exchangeCredit: null })).toBe(9_600);
+  it('is the total of an ordinary order until its goods come back or are lost', () => {
+    const order = { ...PLACED, total: 9_600, exchangeCredit: null };
+    for (const status of ['Pending', 'Shipped', 'Delivered', 'Cancelled'] as const) {
+      expect(cashToCollectOf({ ...order, status })).toBe(9_600);
     }
+    expect(cashToCollectOf({ ...order, status: 'Returned' })).toBe(0);
+    expect(cashToCollectOf({ ...order, status: 'Returned', returnedAt: AT })).toBe(0);
+    expect(cashToCollectOf({ ...order, status: 'Returned', lostAt: AT })).toBe(0);
   });
 
   it('is what the credit leaves of an exchange, and nothing once it did not happen', () => {

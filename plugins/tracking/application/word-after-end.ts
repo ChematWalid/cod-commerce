@@ -12,7 +12,7 @@ export interface WordAfterEndPorts {
   readonly history: Pick<ParcelHistory, 'append'> & Pick<HeardOfParcel, 'lastSaidAt'>;
   readonly ends: Pick<ParcelEnds, 'memberOverruledCarrier'>;
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
-  readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
+  readonly returns: Pick<CorrectedReturns, 'contradictedBy' | 'needsPerson'>;
 }
 
 const otherEndOf = ({ parcel, input: { status } }: Held): ParcelEnd | null =>
@@ -56,6 +56,7 @@ export class WordAfterEnd {
   private async isWrong({ tx, parcel }: Held, { source }: RecordedEnd, to: ParcelEnd): Promise<boolean> {
     if (source !== 'staff' || (await this.ports.ends.memberOverruledCarrier(tx, parcel.id))) return false;
     const { codOrderId, storeId } = parcel;
+    if (await this.ports.returns.needsPerson(tx, { codOrderId, storeId })) return false;
     return (await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to })).length === 0;
   }
 

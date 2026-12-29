@@ -31,6 +31,7 @@ export const OUTBOX_TOPICS = [
   DOMAIN_EVENT_NAMES.ParcelEndCorrected,
   DOMAIN_EVENT_NAMES.ReturnReversed,
   DOMAIN_EVENT_NAMES.CarrierCollectionRecorded,
+  DOMAIN_EVENT_NAMES.OrderAcceptanceChanged,
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

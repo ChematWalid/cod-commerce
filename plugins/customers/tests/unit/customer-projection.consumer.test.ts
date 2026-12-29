@@ -101,6 +101,15 @@ describe('customer projection consumer (D4700, D4706)', () => {
     expect(calls).toEqual(['order:904']);
   });
 
+  it.each(['77', null])('recounts the order whose accepted goods changed, acceptance %s', async (acceptanceId) => {
+    const { consumer, calls } = consumerWith();
+    const facts = { changeId: '78', codOrderId: '906', orderId: '12', storeId: '3', acceptanceId };
+
+    await consumer.handle(delivery('order.acceptance_changed', { ...facts, recordedAt: STATUS.at }, '906'), SCOPE);
+
+    expect(calls).toEqual(['order:906']);
+  });
+
   it('recounts the order of a parcel whose recorded end was wrong, whose own state may not move', async () => {
     const { consumer, calls } = consumerWith();
     const facts = { orderId: '12', codOrderId: '905', storeId: '3', parcelId: '77', carrierAccountId: '8' };

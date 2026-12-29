@@ -5,8 +5,9 @@ import type { RequestContext } from '@vendure/core';
 import { BulkProcessService } from '../application/bulk-process.service';
 import { ProcessReturnService } from '../application/process-return.service';
 import { ReturnSettlement } from '../application/return-settlement';
-import type { CarrierParcels, ReturnNotes } from '../domain/ports/return-processing.port';
+import type { CarrierParcels } from '../domain/ports/return-processing.port';
 import { RETURNED_STOCK_REGISTRAR } from '../domain/ports/returned-stock.port';
+import { notesOf } from './return-notes';
 import { ReturnProcessedOutbox } from './return-processed.outbox';
 import { RegisteredReturnedStock } from './returned-stock.registry';
 import { ReturnRepository } from './return.repository';
@@ -24,12 +25,6 @@ type ProcessDeps = [
   ReturnSettlement,
   ParcelRepository,
 ];
-
-const notesOf = (comments: OrderCommentsService): ReturnNotes => ({
-  add: async (caller, codOrderId, body, at) => {
-    await comments.add(caller, codOrderId, { body }, at);
-  },
-});
 
 const carrierParcelsOf = (parcels: ParcelRepository): CarrierParcels => ({
   // An order has one parcel at a carrier at most (D5109); a failed or withdrawn one brought nothing.

@@ -13,6 +13,7 @@ import {
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
+import { AcceptanceChecks } from './acceptance-checks';
 import { CORE_ID_COLUMN } from './core-id.column';
 import { STORE_REQUIRED_CHECK } from './store-required';
 
@@ -24,8 +25,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
  */
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
-@Check('CHK_cod_order_accepted_total', '"acceptedTotal" BETWEEN 0 AND "total"')
-@Check('CHK_cod_order_returned_cash', '"returnedCash" > 0 AND "returnedCash" <= "total"')
+@AcceptanceChecks
 @Check('CHK_cod_order_payout_state', `"payoutState" IN ('paid', 'withdrawn')`)
 @Index(['businessId', 'storeId', 'id'], { unique: true })
 @Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
@@ -51,9 +51,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })
 @Index('cod_order_list_search', { synchronize: false })
-// Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
 @Index('cod_order_open_assignee', { synchronize: false })
-// The tracking list and its search by tracking number (P5.S2), built concurrently.
 @Index('cod_order_tracking_list', { synchronize: false })
 @Index('cod_order_tracking_number', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
@@ -296,4 +294,7 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   returnedCash!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  acceptanceId!: string | null;
 }

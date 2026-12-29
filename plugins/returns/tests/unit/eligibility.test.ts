@@ -11,6 +11,7 @@ const ORDER = { status: 'Delivered', deliveredAt: AT, returnedAt: null, lostAt: 
 const READY: ExchangeStanding = { order: ORDER, returns: [], delivered: { canExchange: true }, earlier: [] };
 
 const returned = (state: 'planned' | 'open' | 'processed' | 'void', quantity: number) => ({
+  kind: 'after-delivery' as const,
   state,
   items: [{ itemId: '1', componentId: null, productId: '70', variantId: '7', quantity, refusedQuantity: 0 }],
 });

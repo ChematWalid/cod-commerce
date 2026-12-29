@@ -27,6 +27,7 @@ export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): Returne
   assigneeId: null,
   status: 'Shipped',
   ...{ total: 600, shippingPrice: 400, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
+  ...{ endId: null, acceptanceId: null, payoutState: null },
   dispatchedAt: NOW,
   deliveredAt: null,
   returnedAt: null,
@@ -91,6 +92,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         Object.assign(found ?? {}, patch);
         return Promise.resolve(found !== undefined);
       },
+      clearRefused: () => Promise.resolve(),
       linesOf: () => Promise.resolve([{ productId: '3', variantId: '7', restockQty: 1, damagedQty: 1, missingQty: 0 }]),
     },
     journal: { moved: tell('moved'), asked: tell('asked'), conflicted: tell('conflict') },
