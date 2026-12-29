@@ -265,14 +265,17 @@ async function reopen(page) {
 async function consolidate(page) {
   await openAction(page, facts.depotName, 'inventory.location-consolidate');
   await snap(page, 'consolidate');
+  const second = Promise.withResolvers();
   let steps = 0;
   await page.route('**/inventory/locations/consolidate', (route) => {
     steps += 1;
-    return steps === 1 ? route.fulfill({ status: 200, json: { left: 2 } }) : undefined;
+    return steps === 1 ? route.fulfill({ status: 200, json: { left: 2 } }) : second.resolve(route);
   });
   await button(dialogOf(page), 'inventory.location-consolidate').click();
   await dialogOf(page).locator('[aria-live="polite"]').getByText('2').waitFor();
   await snap(page, 'consolidate-left');
+  await (await second.promise).abort();
+  await page.unrouteAll({ behavior: 'wait' });
 }
 
 async function openDispatch(page) {
