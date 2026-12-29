@@ -217,7 +217,10 @@ describe('packs in the dashboard', () => {
 
     await page.unroute(ADMIN_API);
     await linesOf(page).getByRole('button', { name: TEXTS.en.choose }).click();
-    await packDialog(page).getByRole('button', { pressed: false }).first().click();
+    await packDialog(page)
+      .getByRole('button', { name: /^(Red|Blue)$/, pressed: false })
+      .first()
+      .click();
     await packDialog(page).getByRole('button', { name: TEXTS.en.use }).click();
     await expect.poll(() => save.isEnabled()).toBe(true);
     expect(await reason.count()).toBe(0);
