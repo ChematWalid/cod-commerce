@@ -5,7 +5,11 @@ import { PRODUCT_EDITOR_TEST_ID, PRODUCT_LIST_TEST_ID } from '@cod/plugin-catalo
 import { CATALOG_IMPORT_PAGE_TEST_ID } from '@cod/plugin-catalog-import';
 import { TRACKING_PAGE_TEST_ID } from '@cod/plugin-tracking';
 import { RETURNS_PAGE_TEST_ID } from '@cod/plugin-returns';
-import { INVENTORY_MOVEMENTS_PAGE_TEST_ID, INVENTORY_STOCK_PAGE_TEST_ID } from '@cod/plugin-inventory';
+import {
+  INVENTORY_MISSING_PAGE_TEST_ID,
+  INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+  INVENTORY_STOCK_PAGE_TEST_ID,
+} from '@cod/plugin-inventory';
 import { BUSINESS_CARD_TEST_ID, SETTINGS_PATH } from '@cod/plugin-merchant-shell';
 import { COLLECTION_EDITOR_TEST_ID, COLLECTION_LIST_TEST_ID } from '@cod/plugin-collections-rules';
 import { OFFER_EDITOR_TEST_ID, OFFER_LIST_TEST_ID } from '@cod/plugin-offers';
@@ -44,6 +48,7 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   { path: '/tracking/returns', readyTestId: RETURNS_PAGE_TEST_ID, slug: 'returns' },
   { path: '/inventory', readyTestId: INVENTORY_STOCK_PAGE_TEST_ID, slug: 'inventory' },
   { path: '/inventory/movements', readyTestId: INVENTORY_MOVEMENTS_PAGE_TEST_ID, slug: 'inventory-movements' },
+  { path: '/inventory/missing', readyTestId: INVENTORY_MISSING_PAGE_TEST_ID, slug: 'inventory-missing' },
   { path: '/finance/study', readyTestId: SIMULATOR_PAGE_TEST_ID, slug: 'product-study' },
 ];
 

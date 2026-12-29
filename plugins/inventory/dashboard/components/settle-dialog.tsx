@@ -1,0 +1,139 @@
+import { Modal, type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { INVENTORY_ROUTES, isolateLtr, isolateName, type MissingKind, type MissingUnitsView } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { routeOf } from '../api';
+import { DIALOG_TEST_ID } from '../constants';
+import { useItemWrite } from '../hooks/use-item-write';
+import { useRequestKey } from '../hooks/use-request-key';
+import {
+  FIRST_SETTLE_FORM,
+  isCountChanged,
+  type OpenUnits,
+  outcomesOf,
+  settleBodyOf,
+  settleErrorsOf,
+  type SettleForm,
+  shownUnitsOf,
+} from '../model/settle-form';
+import { Problem } from './atoms';
+import { NoteField } from './note-field';
+import { OutcomeField } from './outcome-field';
+
+const OPEN_IDS: Readonly<Record<MissingKind, string>> = {
+  missing: 'inventory.open-missing',
+  'written-off': 'inventory.open-written-off',
+};
+
+interface SettleFieldsProps {
+  readonly form: SettleForm;
+  readonly open: OpenUnits;
+  readonly isAsked: boolean;
+  readonly onChange: (form: SettleForm) => void;
+}
+
+function SettleFields({ form, open, isAsked, onChange }: SettleFieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  const errors = isAsked ? settleErrorsOf(form, open) : {};
+  return (
+    <>
+      <p role="status" className="text-sm font-medium">
+        {i18n._(OPEN_IDS[open.from], { count: open.units })}
+      </p>
+      <OutcomeField
+        outcomes={outcomesOf(open.from)}
+        value={form.outcome}
+        errorId={errors.outcome}
+        onChange={(outcome) => {
+          onChange({ ...form, outcome });
+        }}
+      />
+      <TextField
+        label={i18n._('inventory.settle-units')}
+        errorId={errors.units}
+        inputMode="numeric"
+        autoComplete="off"
+        dir="ltr"
+        className="min-h-11"
+        value={shownUnitsOf(form, open)}
+        onChange={(event) => {
+          onChange({ ...form, units: event.target.value });
+        }}
+      />
+      <NoteField
+        note={form.note}
+        onChange={(note) => {
+          onChange({ ...form, note });
+        }}
+      />
+    </>
+  );
+}
+
+interface SettleDialogProps {
+  readonly scope: StoreScope | null;
+  readonly from: MissingKind;
+  readonly opened: MissingUnitsView;
+  readonly now: MissingUnitsView | undefined;
+  readonly list: RefObject<HTMLElement | null>;
+  readonly onClose: () => void;
+}
+
+function useSettlement({ scope, from, opened, now, onClose }: SettleDialogProps) {
+  const keyOf = useRequestKey();
+  const [seen, setSeen] = useState(opened.units);
+  const [form, setForm] = useState(FIRST_SETTLE_FORM);
+  const [isAsked, setIsAsked] = useState(false);
+  const isSettled = useRef(false);
+  const { save, isSaving, error } = useItemWrite(scope, 'inventory.settled', () => {
+    isSettled.current = true;
+    onClose();
+  });
+  const units = isCountChanged(error) ? now?.units : seen;
+  const open = units === undefined ? null : { from, units };
+  const submit = (): void => {
+    setIsAsked(true);
+    const body = open && settleBodyOf(form, open);
+    if (body === null) return;
+    setSeen(body.seen);
+    save({ path: routeOf(INVENTORY_ROUTES.settleMissing, opened.id), body, idempotencyKey: keyOf(body) });
+  };
+  return { open, form, setForm, isAsked, submit, isSaving, error, isSettled };
+}
+
+export function SettleDialog(props: SettleDialogProps): ReactNode {
+  const { i18n } = useLingui();
+  const { opened, list, onClose } = props;
+  const { open, form, setForm, isAsked, submit, isSaving, error, isSettled } = useSettlement(props);
+  const number = opened.order?.orderNumber ?? null;
+  return (
+    <Modal
+      testId={DIALOG_TEST_ID}
+      title={i18n._('inventory.settle-title', { name: isolateName(opened.name) })}
+      description={
+        number === null
+          ? i18n._('inventory.settle-body')
+          : i18n._('inventory.settle-body-of-order', { number: isolateLtr(number) })
+      }
+      closeLabel={i18n._('inventory.cancel')}
+      {...(open !== null && {
+        submit: { label: i18n._('inventory.settle-save'), pending: isSaving, onSubmit: submit },
+      })}
+      finalFocus={() => (isSettled.current ? (list.current ?? true) : true)}
+      onClose={onClose}
+    >
+      <div className="grid gap-4">
+        {open === null ? (
+          <p role="alert" className="text-sm">
+            {i18n._('inventory.settle-gone')}
+          </p>
+        ) : (
+          <>
+            <SettleFields form={form} open={open} isAsked={isAsked} onChange={setForm} />
+            <Problem error={error} />
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
