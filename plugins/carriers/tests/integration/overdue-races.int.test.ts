@@ -10,7 +10,7 @@ import { holding } from './row-holder';
 const PARCEL = 'SELECT 1 FROM parcel WHERE id = $1 FOR UPDATE';
 const ANY_STATEMENT = '';
 
-const suite = dispatchSuite(915);
+const suite = dispatchSuite(890);
 const kit = dispatchKit(suite);
 const runTask = () => suite.app.get(OverdueDispatches).endAll();
 
