@@ -61,7 +61,7 @@ const metricsDump = read('docs/evidence/P3.S5a/otel/metrics-dump.md');
 const PLATFORM_METRICS = 'plugins/platform-metrics';
 /** Gauges created after the P3.S5a dump was recorded; the dump is evidence and is not rewritten. */
 const ADDED_AFTER_DUMP = new Set(
-  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds parcels_in_doubt parcel_in_doubt_oldest_seconds parcels_not_adopted outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state inventory_locations_short'.split(
+  'intake_spool_dead_letter_length dispatch_oldest_dispatching_seconds parcel_action_oldest_open_seconds parcels_in_doubt parcel_in_doubt_oldest_seconds parcels_not_adopted parcels_dispatch_overdue outbox_parked outbox_failed inbound_webhook_backlog webhooks_kill_switch_state inventory_locations_short'.split(
     ' ',
   ),
 );
@@ -101,7 +101,7 @@ describe('the platform gauges read from plugins/platform-metrics', () => {
     const gauges = platformGauges();
 
     // Assert
-    expect(gauges.length).toBe(18);
+    expect(gauges.length).toBe(19);
     for (const gauge of gauges.filter(({ name }) => !ADDED_AFTER_DUMP.has(name))) {
       expect(metricsDump, gauge.name).toContain(`-> Name: ${gauge.name}\n-> Unit: ${gauge.unit}\n`);
     }

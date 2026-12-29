@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RunDispatchService } from '../../application/run-dispatch.service';
+import { DispatchAgainError, RunDispatchService } from '../../application/run-dispatch.service';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { DispatchSignals } from '../../domain/ports/dispatch-job.port';
 import { SCOPE } from './accounts-world';
@@ -14,7 +14,8 @@ async function failedAttempt(held: boolean): Promise<string[]> {
   const service = new RunDispatchService({
     settlement: {
       claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-      abandon: () => Promise.resolve(null),
+      endAfterError: () => Promise.resolve(null),
+      endInsteadOfPutOff: () => Promise.resolve(null),
     } as never,
     handover: { run: () => Promise.reject(new TypeError('synthetic')) } as never,
     accounts: { find: () => Promise.resolve(null) },
@@ -54,7 +55,10 @@ describe('RunDispatchService, a parcel put off', () => {
     const saved: unknown[] = [];
     const parcel = { ...PARCEL, attempts: 3, callStartedAt };
     const service = new RunDispatchService({
-      settlement: { claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel, lease: NOW } }) } as never,
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel, lease: NOW } }),
+        endInsteadOfPutOff: () => Promise.resolve(null),
+      } as never,
       handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt }) } as never,
       accounts: { find: () => Promise.resolve(null) },
       parcels: { updateHeld: (_scope, _id, _lease, patch) => Promise.resolve(saved.push(patch) > 0) },
@@ -79,6 +83,42 @@ describe('RunDispatchService, a parcel put off', () => {
   });
 });
 
+describe('RunDispatchService, a parcel that waited too long', () => {
+  it.each([
+    ['bucket_empty', 'carrierRateLimited'],
+    ['rate_limited', 'carrierRateLimited'],
+    ['breaker_open', 'carrierUnavailable'],
+    ['not_reached', 'carrierUnavailable'],
+    ['account_changed', 'dispatchFailed'],
+    ['create_grace', 'dispatchFailed'],
+  ])('ends instead of being put off for %s', async (why, reason) => {
+    const told: string[] = [];
+    const written: string[] = [];
+    const service = new RunDispatchService({
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+        endInsteadOfPutOff: (_scope: unknown, _claim: unknown, failure: { reason: string }) =>
+          Promise.resolve({ parcel: PARCEL, reason: failure.reason }),
+      } as never,
+      handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: null }) } as never,
+      accounts: { find: () => Promise.resolve(null) },
+      parcels: { updateHeld: () => Promise.resolve(written.push('row') > 0) },
+      queue: { later: () => Promise.resolve(void written.push('job')) },
+      signals: {
+        parcel: (work: () => Promise<void>) => work(),
+        started: () => undefined,
+        failed: (failed: { reason: string }) => told.push(failed.reason),
+      } as unknown as DispatchSignals,
+      now: () => NOW,
+      random: () => 0,
+    });
+
+    await service.run(SCOPE, JOB);
+
+    expect({ told, written }).toEqual({ told: [reason], written: [] });
+  });
+});
+
 describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
   it("frees the parcel, so the queue's own retry finds it", async () => {
     // Arrange: a row that is only written by whoever holds it
@@ -86,7 +126,8 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
     const service = new RunDispatchService({
       settlement: {
         claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-        abandon: () => Promise.resolve(null),
+        endAfterError: () => Promise.resolve(null),
+        endInsteadOfPutOff: () => Promise.resolve(null),
       } as never,
       handover: {
         run: () => Promise.resolve({ kind: 'later', why: 'rate_limited', delaySeconds: 60, callStartedAt: null }),
@@ -118,11 +159,11 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
 });
 
 describe('RunDispatchService, a claim that fails (issue 627)', () => {
-  /** A job whose claim throws; `abandon` answers what giving up came to. */
-  function broken(abandon: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
+  /** A job whose claim throws; `endAfterError` answers what giving up came to. */
+  function broken(endAfterError: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
     const told: string[] = [];
     const service = new RunDispatchService({
-      settlement: { claim: () => Promise.reject(error), abandon } as never,
+      settlement: { claim: () => Promise.reject(error), endAfterError } as never,
       handover: {} as never,
       accounts: { find: () => Promise.resolve(null) },
       parcels: { updateHeld: () => Promise.resolve(true) },
@@ -145,12 +186,21 @@ describe('RunDispatchService, a claim that fails (issue 627)', () => {
       'dispatchFailed',
     ],
     ['says so when giving up fails too', () => Promise.reject(new RangeError('other')), 'RangeError'],
-  ])('%s, and throws its own error', async (_name, abandon, told) => {
-    const world = broken(abandon);
+  ])('%s, and throws its own error', async (_name, endAfterError, told) => {
+    const world = broken(endAfterError);
 
     await expect(world.run()).rejects.toThrow('synthetic');
 
     expect(world.told).toEqual([told]);
+  });
+
+  it('gives nothing up when the attempt itself asks to be run again, since its calls are counted', async () => {
+    let asked = 0;
+    const world = broken(() => ((asked += 1), Promise.resolve(null)), new DispatchAgainError('5', 'no_answer'));
+
+    await expect(world.run()).rejects.toThrow('no_answer');
+
+    expect(asked).toBe(0);
   });
 
   it('gives nothing up when the database was only away', async () => {

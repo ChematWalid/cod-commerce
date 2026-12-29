@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { DispatchReason, TenantScope } from '@cod/shared';
 import { DISPATCH_RETRY_HOLD_MS, PUT_OFF_MARGIN_MS } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
@@ -12,7 +12,7 @@ import type {
 import { isTransientError } from '../domain/transient-error';
 import type { CarrierHandover } from './carrier-handover';
 import type { Handover } from './handover-ends';
-import type { FailedParcel, ParcelClaim, ParcelSettlement } from './parcel-settlement';
+import type { FailedParcel, ParcelClaim, ParcelFailure, ParcelSettlement } from './parcel-settlement';
 
 /** What {@link RunDispatchService} works with. */
 export interface RunDispatchPorts {
@@ -36,6 +36,14 @@ export class DispatchAgainError extends Error {
   }
 }
 
+interface RunningAttempt {
+  readonly job: DispatchJob;
+  readonly claim: ParcelClaim;
+  readonly signal: DispatchSignal;
+}
+
+type PutOff = Extract<Handover, { kind: 'later' }>;
+
 const SECOND_MS = 1_000;
 /**
  * How many tries a put-off that never reached the carrier uses up; the handover counted the others itself. An empty
@@ -44,6 +52,12 @@ const SECOND_MS = 1_000;
 const UNCOUNTED_TRIES: ReadonlyMap<string, number> = new Map([
   ['bucket_empty', 0],
   ['breaker_open', 1],
+]);
+const REASON_AFTER_WAITING: ReadonlyMap<string, DispatchReason> = new Map([
+  ['bucket_empty', 'carrierRateLimited'],
+  ['rate_limited', 'carrierRateLimited'],
+  ['breaker_open', 'carrierUnavailable'],
+  ['not_reached', 'carrierUnavailable'],
 ]);
 /** A parcel whose account's system cannot be read any more. */
 const UNKNOWN_SYSTEM = 'unknown';
@@ -72,7 +86,7 @@ export class RunDispatchService {
   /** A failed attempt may be one too many; a failure to give up is told, and the attempt's own error is thrown. */
   private async giveUp(scope: TenantScope, parcelId: string): Promise<void> {
     try {
-      const failed = await this.ports.settlement.abandon(scope, parcelId);
+      const failed = await this.ports.settlement.endAfterError(scope, parcelId);
       if (failed !== null) await this.reportFailed(scope, failed);
     } catch (error: unknown) {
       const why = error instanceof Error ? error.name : 'unknown';
@@ -103,6 +117,12 @@ export class RunDispatchService {
     if (failed !== null) await this.reportFailed(scope, failed);
   }
 
+  async endOverdue(scope: TenantScope, parcelId: string): Promise<boolean> {
+    const failed = await this.ports.settlement.endOverdue(scope, parcelId);
+    if (failed !== null) await this.reportFailed(scope, failed);
+    return failed !== null;
+  }
+
   private async attempt(scope: TenantScope, job: DispatchJob, claim: ParcelClaim): Promise<void> {
     const { parcel } = claim;
     const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
@@ -118,17 +138,24 @@ export class RunDispatchService {
 
   private async settle(
     scope: TenantScope,
-    { job, claim, signal }: { job: DispatchJob; claim: ParcelClaim; signal: DispatchSignal },
+    running: RunningAttempt,
     handover: Exclude<Handover, { kind: 'accepted' }>,
   ): Promise<void> {
-    const { parcel, lease } = claim;
-    if (handover.kind === 'failed') {
-      const failed = await this.ports.settlement.fail(scope, parcel.id, lease, () => handover);
-      if (failed !== null) this.ports.signals.failed({ ...signal, reason: failed.reason });
-      return;
-    }
+    const { parcel, lease } = running.claim;
     if (handover.kind === 'again') throw new DispatchAgainError(parcel.id, handover.why);
-    const { why, delaySeconds, callStartedAt } = handover;
+    const failed =
+      handover.kind === 'failed'
+        ? await this.ports.settlement.fail(scope, parcel.id, lease, () => handover)
+        : await this.ports.settlement.endInsteadOfPutOff(scope, running.claim, failureAfterWaiting(handover));
+    if (failed !== null) this.ports.signals.failed({ ...running.signal, reason: failed.reason });
+    else if (handover.kind === 'later') await this.putOff(scope, running, handover);
+  }
+
+  private async putOff(
+    scope: TenantScope,
+    { job, claim: { parcel, lease }, signal }: RunningAttempt,
+    { why, delaySeconds, callStartedAt }: PutOff,
+  ): Promise<void> {
     const delayMs = Math.ceil(delaySeconds * SECOND_MS * (1 + this.ports.random()));
     // Saved before the job is added, or the reconciler would take the waiting parcel for a lost one (B2).
     const nextAttemptAt = new Date(this.ports.now().getTime() + delayMs);
@@ -170,6 +197,12 @@ export class RunDispatchService {
     this.ports.signals.failed({ ...signalOf(scope, parcel, account?.system), reason });
   }
 }
+
+const failureAfterWaiting = ({ why, callStartedAt }: PutOff): ParcelFailure => ({
+  reason: REASON_AFTER_WAITING.get(why) ?? 'dispatchFailed',
+  detail: null,
+  callStartedAt,
+});
 
 const signalOf = (
   { businessId }: TenantScope,
