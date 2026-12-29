@@ -160,7 +160,7 @@ export class AcceptanceService<Ctx> {
     const acceptanceId = asked.action === 'undo' ? null : changeId;
     const standing = { acceptanceId, acceptanceVersion: changeId, ...amounts };
     await this.ports.accepted.write(scope, order.id, { ...standing, units: this.unitsOf(order, kept) });
-    if (asked.reason !== undefined) await this.ports.notes.add(member.caller, order.id, asked.reason, at);
+    await this.keepReason(member, order.id, asked, at);
     const refusedUnits = refusedUnitsOf(order, kept);
     const change = { action: asked.action, changeId, order, standing, refusedUnits, actorId, at };
     await this.ports.journal.accepted(scope, change);
@@ -168,6 +168,17 @@ export class AcceptanceService<Ctx> {
     await this.flows.settlement.openWaiting(scope, order);
     if (reversed.length > 0) await this.flows.reversal.takeBackStock(scope, reversed, null);
     return { acceptanceId, version: changeId, refusedReturnId, isUnchanged: false, refusedUnits };
+  }
+
+  private async keepReason(
+    { caller }: AcceptanceMember,
+    orderId: string,
+    { action, reason }: DecidedChange,
+    at: Date,
+  ): Promise<void> {
+    if (reason === undefined) return;
+    if (action === 'record') await this.ports.notes.add(caller, orderId, reason, at);
+    else await this.ports.notes.addRequiredReason(caller, orderId, reason, at);
   }
 
   private async goodsFollow(

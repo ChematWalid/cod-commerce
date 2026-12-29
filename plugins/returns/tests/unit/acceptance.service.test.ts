@@ -16,6 +16,7 @@ const EVERY_KEY: readonly PermissionKey[] = ['orders.acceptance.record', 'orders
 function acceptanceWorld() {
   const state = { order: anOrder('5', { status: 'Delivered', deliveredAt: NOW }), keys: EVERY_KEY };
   const written: AcceptanceAction[] = [];
+  const noted: [string, string][] = [];
   const counted: [AcceptanceAction, string][] = [];
   let lastId = 70;
   const nextId = () => String((lastId += 1));
@@ -33,7 +34,11 @@ function acceptanceWorld() {
     members: { run: (_ctx: unknown, work: (who: typeof member) => unknown) => Promise.resolve(work(member)) },
     orders: { actorOf: () => Promise.resolve(11) },
     accepted: { write },
-    notes: { add: () => Promise.resolve() },
+    notes: {
+      add: (_who: unknown, _id: string, body: string) => Promise.resolve(void noted.push(['comment', body])),
+      addRequiredReason: (_who: unknown, _id: string, body: string) =>
+        Promise.resolve(void noted.push(['required', body])),
+    },
     journal: { accepted: () => Promise.resolve() },
     events: {
       accepted: (_tx: unknown, { action }: { action: AcceptanceAction }) => Promise.resolve(void written.push(action)),
@@ -57,7 +62,7 @@ function acceptanceWorld() {
     const nothing = { acceptanceId: null, acceptedTotal: null, returnedCash: null };
     state.order = { ...state.order, ...nothing, acceptanceVersion: nextId() };
   };
-  return { service, state, written, counted, endCorrected };
+  return { service, state, written, noted, counted, endCorrected };
 }
 
 describe('an acceptance asked for again (issue 841)', () => {
@@ -111,6 +116,18 @@ describe('an acceptance asked for again (issue 841)', () => {
     await expect(record()).rejects.toMatchObject(CHANGED);
     await expect(record({ cash: 400, seen: version, reason: 'Counted again' })).rejects.toMatchObject(CHANGED);
     expect(world.written).toEqual(['record']);
+  });
+
+  it('writes the reason of a change as one the system requires, and that of a first record as a comment', async () => {
+    const { version } = await record({ reason: 'Said by phone' });
+    const corrected = await record({ cash: 400, seen: version, reason: 'Counted again' });
+    await undo(corrected.version);
+
+    expect(world.noted).toEqual([
+      ['comment', 'Said by phone'],
+      ['required', 'Counted again'],
+      ['required', 'Wrong order'],
+    ]);
   });
 
   it('answers an undo sent twice and writes once', async () => {

@@ -7,6 +7,7 @@ import type { ReturnRecord } from './returns-store.port';
 /** The team's notes on a return: a comment of its order, kept nowhere else (D5304). */
 export interface ReturnNotes {
   add(caller: ReturnCaller, codOrderId: string, body: string, at: Date): Promise<void>;
+  addRequiredReason(caller: ReturnCaller, codOrderId: string, reason: string, at: Date): Promise<void>;
 }
 
 /** The parcels orders were handed to carriers in. */
