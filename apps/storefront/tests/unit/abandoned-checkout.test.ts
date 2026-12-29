@@ -44,6 +44,12 @@ describe('the abandoned checkout send (D3422)', () => {
     expect(abandonedSendOf(VALID, [], DEVICE_ID)).toBeNull();
   });
 
+  it('keeps what is in a pack', () => {
+    const lines = [{ variantId: '12', quantity: 1, contents: [{ variantId: '71', quantity: 2 }] }];
+
+    expect(abandonedSendOf(VALID, lines, DEVICE_ID)?.body.orderItems).toEqual(lines);
+  });
+
   it('keys a send by the four fields only, so an address edit is not a new send', () => {
     // Act
     const first = abandonedSendOf(VALID, LINES, DEVICE_ID);
@@ -94,6 +100,20 @@ describe('the debounced abandoned sender', () => {
     // Assert
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith(send?.body);
+  });
+
+  it("sends again once a pack's contents become known, and when they change, but not for a new quantity", () => {
+    const { post, sender } = senderWith();
+    const pack = (quantity: number, variantId?: string) => [
+      { variantId: '12', quantity, ...(variantId !== undefined && { contents: [{ variantId, quantity: 2 }] }) },
+    ];
+
+    for (const lines of [pack(1), pack(1, '71'), pack(3, '71'), pack(3, '72')]) {
+      sender.update(abandonedSendOf(VALID, lines, DEVICE_ID));
+      vi.advanceTimersByTime(ABANDONED_DEBOUNCE_MS);
+    }
+
+    expect(post.mock.calls.map(([{ orderItems }]) => orderItems)).toEqual([pack(1), pack(1, '71'), pack(3, '72')]);
   });
 
   it('sends again when the four fields change after a send, and drops a pending send when paused', () => {

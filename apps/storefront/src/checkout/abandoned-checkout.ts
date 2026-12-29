@@ -1,13 +1,13 @@
-import { abandonedCheckoutBodySchema, type AbandonedCheckoutBodyInput, STOREFRONT_RELAY_PATHS } from '@cod/shared';
+import {
+  abandonedCheckoutBodySchema,
+  type AbandonedCheckoutBodyInput,
+  cartLineKeyOf,
+  quoteLineOf,
+  STOREFRONT_RELAY_PATHS,
+} from '@cod/shared';
 import type { FormValues } from './form-state';
 import type { QuoteLine } from './quote-request';
 import { logClientIssue } from '../log/client-issue';
-
-/*
- * The abandoned checkout send (D3422): once the form's name, phone, wilaya and commune are valid by the shared
- * contract, the form posts them with its cart, once per debounced change of those four fields. Best effort: a send
- * never blocks or fails the form, and the server keeps one row per device and phone (an upsert).
- */
 
 /** The form values a send reads. The note never leaves the form: it belongs to the order alone. */
 export type AbandonedFormValues = Pick<
@@ -15,10 +15,10 @@ export type AbandonedFormValues = Pick<
   'name' | 'phone' | 'address' | 'provinceCode' | 'commune' | 'deliveryType'
 >;
 
-/** One body to send and the four fields that decide whether it is new. */
+/** One body to send and what decides whether it is new. */
 export interface AbandonedSend {
   readonly body: AbandonedCheckoutBodyInput;
-  /** The name, phone, wilaya and commune as sent: a change of these alone sends again. */
+  /** The name, phone, wilaya, commune and packs' contents as sent: a change of these alone sends again. */
   readonly key: string;
 }
 
@@ -44,14 +44,15 @@ export function abandonedSendOf(
       townOns: values.commune.townOns,
       ...(address !== '' && { address }),
     },
-    orderItems: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    orderItems: lines.map(quoteLineOf),
   };
   const parsed = abandonedCheckoutBodySchema.safeParse(body);
   if (!parsed.success) return null;
-  const { orderClient } = parsed.data;
+  const { orderClient, orderItems } = parsed.data;
+  const packs = orderItems.filter(({ contents }) => contents !== undefined).map(cartLineKeyOf);
   return {
     body,
-    key: JSON.stringify([orderClient.name, orderClient.phone, orderClient.provinceCode, orderClient.townOns]),
+    key: JSON.stringify([orderClient.name, orderClient.phone, orderClient.provinceCode, orderClient.townOns, packs]),
   };
 }
 
@@ -90,7 +91,7 @@ export interface AbandonedSender {
 }
 
 /**
- * Sends the latest send `delayMs` after the last change, and only when its four fields differ from the last send's.
+ * Sends the latest send `delayMs` after the last change, and only when its key differs from the last send's.
  */
 export function createAbandonedSender(deps: AbandonedSenderDeps): AbandonedSender {
   let pending: ReturnType<typeof setTimeout> | null = null;

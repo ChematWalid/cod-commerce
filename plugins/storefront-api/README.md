@@ -9,6 +9,7 @@ HMAC-signed REST under `/store` (the internal-only middleware signs every call, 
 | `GET /store/products?skip&take&sort&collection` | a page of listed products (`StorefrontProductPage`) |
 | `GET /store/product/search?q&skip&take` | search (ADR 0014 Phase 1: word similarity over the projection's `searchText`, widened by the business's Darija synonyms; a query under 2 characters answers an empty page), declared before `product/:slug` |
 | `GET /store/product/:slug` | a product page (`StorefrontProduct`) |
+| `GET /store/pack/:variantId` | what the pack of a variant holds now and what can be chosen in it (`StorefrontPack`), for a cart line to be chosen again |
 | `GET /store/collections` | the visible collections (`StorefrontCollectionList`) |
 | `GET /store/collection/:slug` | a collection and a page of its products (`StorefrontCollectionPage`) |
 

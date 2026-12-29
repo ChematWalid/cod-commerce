@@ -17,18 +17,26 @@ export const duplicateAdminApiSchema = gql`
     variantId: String!
     productId: String
     quantity: Int!
+    contents: [CodOrderPackedUnits!]
   }
 
   type CodOrderOriginalTotal {
     total: Int!
   }
 
-  "Today's price of the cart's available lines, whole DZD: final only when unavailableVariantIds is empty and deliveryPriced is true."
+  "Why a line cannot be ordered today; \`line\` is the index of the line as sent, for a pack."
+  type CodOrderLineProblem {
+    variantId: String!
+    reason: String!
+    line: Int
+  }
+
+  "Today's price of the cart's available lines, whole DZD: final only when lineProblems is empty and deliveryPriced is true."
   type CodOrderCalculatedTotals {
     total: Int!
     shipping: Int!
     discounts: Int!
-    unavailableVariantIds: [String!]!
+    lineProblems: [CodOrderLineProblem!]!
     deliveryPriced: Boolean!
   }
 
@@ -68,10 +76,17 @@ export const duplicateAdminApiSchema = gql`
     note: String
   }
 
+  input CodOrderPackedUnitsInput {
+    variantId: String!
+    quantity: Int!
+  }
+
+  "A line of a pack names what is in one pack in \`contents\`; any other line leaves it out."
   input CodOrderItemInput {
     variantId: String!
     quantity: Int!
     productId: String
+    contents: [CodOrderPackedUnitsInput!]
   }
 
   "No price or total: the order is placed at the server's calculated total."

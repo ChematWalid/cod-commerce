@@ -13,6 +13,7 @@ import { OffersCartPricingAdapter } from './offers-cart-pricing.adapter';
 import { PgProjectionLock } from './pg-projection-lock';
 import { ProjectionBackfill } from './projection-backfill';
 import { StorefrontProjectionConsumer } from './projection.consumer';
+import { StorefrontPacksReader } from './storefront-packs.reader';
 import { CatalogStorefrontReads } from './storefront-reads.adapter';
 import { TypeOrmStorefrontSearch } from './storefront-search.query';
 import { TenancyStorefrontStore } from './tenancy-storefront-store.adapter';
@@ -26,6 +27,7 @@ import { TypeOrmSynonymRepository } from './typeorm-synonym.repository';
 export const STOREFRONT_API_PROVIDERS: Provider[] = [
   TenancyStorefrontStore,
   CatalogProjectionSource,
+  StorefrontPacksReader,
   CatalogStorefrontReads,
   PgProjectionLock,
   {

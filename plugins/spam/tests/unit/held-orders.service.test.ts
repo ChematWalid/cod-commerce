@@ -58,6 +58,15 @@ function rulesOf(namesByStore: Readonly<Record<string, string>>, asked: string[]
   };
 }
 
+const NAMES: HeldOrdersPorts['goods'] = {
+  namesOf: (_scope, goods) =>
+    Promise.resolve(({ storeId, variantId }) =>
+      goods.some((asked) => asked.storeId === storeId && asked.variantId === variantId) && variantId !== '404'
+        ? `${variantId} in ${storeId}`
+        : null,
+    ),
+};
+
 /** A held store of `records`, recording what each call was asked. */
 function fakeHeld(records: HeldOrderRecord[]) {
   const calls: { list: { storeIds: readonly StoreId[]; query: HeldOrderListQuery }[]; discarded: string[] } = {
@@ -106,7 +115,7 @@ describe('held orders service', () => {
   it('masks the phone on a store without view-phone and shows it where granted', async () => {
     // Arrange
     const { port } = fakeHeld([aRecord('3', S1), aRecord('2', S2)]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
 
     // Act
     const page = await service.list(callerOf({ viewPhone: [S2] }), { limit: 50 });
@@ -121,7 +130,7 @@ describe('held orders service', () => {
     const asked: string[] = [];
     const { port } = fakeHeld([ruleRecord('3', S1), aRecord('2', S2)]);
     const rules = rulesOf({ [S1]: 'Big quantity', [S2]: 'Another store rule' }, asked);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules, goods: NAMES });
 
     // Act
     const page = await service.list(callerOf({}), { limit: 50 });
@@ -133,11 +142,46 @@ describe('held orders service', () => {
     expect(asked).toEqual([S1]);
   });
 
+  it('names what was ordered and what one pack of it holds, in the store of the hold', async () => {
+    const contents = [
+      { variantId: '31', quantity: 1 },
+      { variantId: '404', quantity: 2 },
+    ];
+    const held = aRecord('3', S2);
+    const draft = {
+      ...held.draft,
+      orderItems: [
+        { variantId: '90', quantity: 2, contents },
+        { variantId: '7', quantity: 1 },
+      ],
+    };
+    const { port } = fakeHeld([{ ...held, draft }]);
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
+
+    const page = await service.list(callerOf({}), { limit: 50 });
+
+    expect(page.items[0]?.items).toEqual([
+      {
+        ...{ variantId: '90', label: `90 in ${S2}`, quantity: 2 },
+        contents: [
+          { variantId: '31', label: `31 in ${S2}`, quantity: 1 },
+          { variantId: '404', label: null, quantity: 2 },
+        ],
+      },
+      { variantId: '7', label: `7 in ${S2}`, quantity: 1, contents: null },
+    ]);
+  });
+
   it('leaves a deleted rule unnamed and never reads the rules of a store the caller cannot view', async () => {
     // Arrange
     const asked: string[] = [];
     const { port } = fakeHeld([ruleRecord('3', S1), ruleRecord('2', S2)]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}, asked) });
+    const service = new HeldOrdersService({
+      held: port,
+      bans: bansThat(true),
+      rules: rulesOf({}, asked),
+      goods: NAMES,
+    });
 
     // Act
     const page = await service.list(callerOf({ view: [S1] }), { limit: 50 });
@@ -151,7 +195,7 @@ describe('held orders service', () => {
   it('refuses a store the caller does not view, and searches phones only where every store shows them', async () => {
     // Arrange
     const { port, calls } = fakeHeld([]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
     const caller = callerOf({ view: [S1], viewPhone: [S1] });
 
     // Act
@@ -170,7 +214,7 @@ describe('held orders service', () => {
   it('gives the next page cursor when the page is full', async () => {
     // Arrange
     const { port } = fakeHeld([aRecord('3', S1), aRecord('2', S1), aRecord('1', S1)]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
 
     // Act
     const page = await service.list(callerOf({}), { limit: 2 });
@@ -183,7 +227,7 @@ describe('held orders service', () => {
     // Arrange
     const many = Array.from({ length: 205 }, (_, index) => aRecord(String(1000 + index), S1));
     const { port, calls } = fakeHeld([...many, aRecord('5', S2)]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
     const caller = callerOf({ manage: [S1] });
 
     // Act
@@ -202,7 +246,7 @@ describe('held orders service', () => {
   it('blocks and discards a device only for a caller managing every store of the business', async () => {
     // Arrange
     const { port } = fakeHeld([aRecord('2', S1), aRecord('1', S2)]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
     const body = { deviceKey: DEVICE, reason: 'fake_orders' as const };
 
     // Act
@@ -217,7 +261,7 @@ describe('held orders service', () => {
   it('says in the summary whether the caller may block devices: only when managing every store', async () => {
     // Arrange
     const { port } = fakeHeld([]);
-    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}) });
+    const service = new HeldOrdersService({ held: port, bans: bansThat(true), rules: rulesOf({}), goods: NAMES });
 
     // Act
     const everyStore = await service.summary(callerOf({}));

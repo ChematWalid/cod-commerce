@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { type PublicOrderDraft, type QuoteRequestInput, quoteRequestOfDraft } from '@cod/shared';
+import { type PublicOrderDraft, quoteLineOf, type QuoteRequestInput, quoteRequestOfDraft } from '@cod/shared';
 
 /** The quote hash of a token (D3409): the lowercase hex SHA-256, the key of every claim, lock and cache entry. */
 export const quoteHashOf = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex');
@@ -13,7 +13,7 @@ export function intakeQuoteRequestOf(draft: PublicOrderDraft): QuoteRequestInput
   const body = quoteRequestOfDraft(draft);
   return {
     channel: 'storefront',
-    lines: body.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines: body.lines.map(quoteLineOf),
     ...(body.destination === undefined ? {} : { destination: body.destination }),
     ...(body.phone === undefined ? {} : { phone: body.phone }),
     codes: [...(body.codes ?? [])],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unitsPerVariant } from '../../src/orders/units-per-variant';
+import { unitsPerVariant, unitsTakenBy } from '../../src/orders/units-per-variant';
 
 describe('unitsPerVariant', () => {
   it('sums the lines of one variant and leaves out lines cancelled to zero', () => {
@@ -25,5 +25,28 @@ describe('unitsPerVariant', () => {
     ]);
 
     expect([...units]).toEqual([['20', 2]]);
+  });
+});
+
+describe('unitsTakenBy', () => {
+  it('adds the products of every pack to the units the same product takes alone', () => {
+    const units = unitsTakenBy([
+      { variantId: '20', quantity: 1 },
+      {
+        variantId: '90',
+        quantity: 2,
+        contents: [
+          { variantId: '20', quantity: 3 },
+          { variantId: '30', quantity: 1 },
+        ],
+      },
+      { variantId: '90', quantity: 1, contents: [{ variantId: '20', quantity: 4 }] },
+    ]);
+
+    expect(units).toEqual([
+      { variantId: '20', quantity: 11 },
+      { variantId: '90', quantity: 3 },
+      { variantId: '30', quantity: 2 },
+    ]);
   });
 });

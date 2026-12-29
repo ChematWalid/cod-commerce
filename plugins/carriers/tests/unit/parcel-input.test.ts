@@ -7,7 +7,15 @@ const item = (productId: string | null, label: string | null = 'Red / M') => ({
   productId,
   label,
   quantity: 2,
+  components: [],
 });
+const packed = (variantId: string, productId: string, label: string, quantity = 2) => ({
+  variantId,
+  productId,
+  label,
+  quantity,
+});
+const pack = (...components: ReturnType<typeof packed>[]) => ({ ...item('9', 'Summer pack'), components });
 const facts = (more: object = {}) => ({ allowParcelOpening: true, nameInDelivery: null, weightGrams: 300, ...more });
 
 const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
@@ -58,7 +66,7 @@ describe('parcelInputOf (D5107, #509)', () => {
   it('names the parcel an exchange gives back, its goods and the new value, which makes it another parcel', () => {
     const input = parcelInputOf(sources({ exchange }));
 
-    const members = { exchangeOf: parcel, exchangeGoods: 'Blue / S x1', goodsValue: 4_500 };
+    const members = { exchangeOf: parcel, exchangeGoods: [{ label: 'Blue / S', quantity: 1 }], goodsValue: 4_500 };
     expect(input).toEqual({ ...parcelInputOf(sources()), ...members });
     expect(hashOf(input)).not.toBe(hashOf(parcelInputOf(sources())));
   });
@@ -83,7 +91,10 @@ describe('parcelInputOf (D5107, #509)', () => {
 
     const input = parcelInputOf(sources({ products, exchange: { ...exchange, returned } }));
 
-    expect(input.exchangeGoods).toBe(`Scarf x1, ${PARCEL_TEXTS.unnamedItem} x2`);
+    expect(input.exchangeGoods).toEqual([
+      { label: 'Scarf', quantity: 1 },
+      { label: PARCEL_TEXTS.unnamedItem, quantity: 2 },
+    ]);
   });
 
   it.each<[string, Partial<ParcelSources>]>([
@@ -125,6 +136,57 @@ describe('parcelInputOf (D5107, #509)', () => {
     const order = orderWith({ items: [item('3'), item('4')], orderNumber: null });
 
     expect(parcelInputOf(sources({ products, order }))).toMatchObject({ weightGrams: null, orderNumber: '1001' });
+  });
+
+  describe('with a pack', () => {
+    const cap = packed('9', '4', 'Cap');
+    const shirt = packed('72', '3', 'Shirt / M', 4);
+    const products = new Map([
+      ['9', facts({ weightGrams: 500, nameInDelivery: 'Gift box' })],
+      ['3', facts({ weightGrams: null })],
+      ['4', facts({ nameInDelivery: 'Hat' })],
+    ]);
+    const inputOf = (items: ParcelSources['order']['items'], known: ParcelSources['products'] = products) =>
+      parcelInputOf(sources({ products: known, order: orderWith({ items }) }));
+
+    it("names the products of the pack by variant id, each for the whole line, and weighs the pack's own weight", () => {
+      const input = inputOf([pack(shirt, cap), item('4', 'Cap')]);
+
+      expect(input.items).toEqual([
+        { variantId: '9', label: 'Hat', quantity: 2 },
+        { variantId: '72', label: 'Shirt / M', quantity: 4 },
+        { variantId: '71', label: 'Hat', quantity: 2 },
+      ]);
+      expect(input.weightGrams).toBe(1_600);
+    });
+
+    it('is the same parcel in whatever order the products were read', () => {
+      expect(hashOf(inputOf([pack(shirt, cap)]))).toBe(hashOf(inputOf([pack(cap, shirt)])));
+    });
+
+    it('is another parcel when another product is packed', () => {
+      expect(hashOf(inputOf([pack(shirt)]))).not.toBe(hashOf(inputOf([pack(cap)])));
+    });
+
+    it.each<[string, readonly [string, object][], boolean]>([
+      ['the pack and all its products allow it', [], true],
+      ['one of its products refuses', [['4', { allowParcelOpening: false }]], false],
+      ['the pack itself refuses', [['9', { allowParcelOpening: false }]], false],
+    ])('opens: %s', (_case, changes, isAllowed) => {
+      const known = new Map([...products, ...changes.map(([id, change]) => [id, facts(change)] as const)]);
+
+      expect(inputOf([pack(shirt, cap)], known).openingAllowed).toBe(isAllowed);
+    });
+
+    it('forbids opening when a product of the pack is gone', () => {
+      const known = new Map([...products].filter(([id]) => id !== '4'));
+
+      expect(inputOf([pack(shirt, cap)], known).openingAllowed).toBe(false);
+    });
+  });
+
+  it('an order without packs keeps its parcel hash', () => {
+    expect(hashOf(parcelInputOf(sources()))).toBe('2ab1684ff232323e2f51cfea0e77500d4f76b66747b4bd35fc6cd4ec666dc582');
   });
 
   it('hashes to the same value until something the carrier is told changes', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
+import { packParcelOf, parcelOf } from '../../../carriers/tests/fixtures/adapter-kit/parcels';
 import { payloadOf } from '../../domain/parcel-payload';
 
 const ROUTE = { wilayaId: 'w', communeId: 'c', hubId: null, stateId: 's', customerId: 'u' };
@@ -17,6 +17,17 @@ describe('payloadOf', () => {
       stateId: 's',
       weight: { weight: 1.2 },
       externalId: '9001',
+    });
+  });
+
+  it("names the products of a pack, and weighs the pack's own weight", () => {
+    expect(payloadOf(packParcelOf(), ROUTE)).toMatchObject({
+      orderedProducts: [
+        { productName: 'Cap', quantity: 2 },
+        { productName: 'Shirt', quantity: 4 },
+      ],
+      description: 'Cap x2, Shirt x4',
+      weight: { weight: 2.6 },
     });
   });
 
@@ -54,8 +65,7 @@ describe('payloadOf', () => {
     // Assert
     expect(customer.name).toHaveLength(100);
     expect(orderedProducts.map(({ productName }) => productName)).toEqual(['a b', 'p'.repeat(100)]);
-    expect(description).toHaveLength(250);
-    expect(description.endsWith('. Sonner')).toBe(true);
+    expect(description).toBe('a|b x1, +1. Sonner');
     expect(payloadOf(parcelOf({ note: 'n'.repeat(400) }), ROUTE).description).toHaveLength(250);
   });
 

@@ -1,6 +1,7 @@
 import {
   type SoldOutBehavior,
   type StorefrontCollection,
+  type StorefrontPack,
   type StorefrontProduct,
   toBusinessId,
   toSnowflake,
@@ -102,11 +103,16 @@ export class FakeProjectionSource implements ProjectionSourcePort {
 /** Product pages and collections of each store, by slug. */
 export class FakeStorefrontReads implements StorefrontReadsPort {
   readonly products = new Map<string, StorefrontProduct>();
+  readonly packs = new Map<string, StorefrontPack>();
   readonly collectionList: StorefrontCollection[] = [];
   readonly members = new Map<string, readonly string[]>();
 
   productBySlug(_ctx: OperationContext, slug: string): Promise<StorefrontProduct | undefined> {
     return Promise.resolve(this.products.get(slug));
+  }
+
+  packOfVariant(_ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined> {
+    return Promise.resolve(this.packs.get(variantId));
   }
 
   collections(_ctx: OperationContext, take: number): Promise<readonly StorefrontCollection[]> {

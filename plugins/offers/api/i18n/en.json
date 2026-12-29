@@ -18,6 +18,7 @@
     "offers-order-not-editable": "This order can no longer take an add-on.",
     "offers-order-not-found": "Order not found.",
     "offers-addon-not-offered": "This add-on is not offered for this order.",
+    "offers-addon-pack-unsupported": "A pack can't be an add-on yet. Choose a product instead.",
     "offers-internal": "The request could not be completed."
   }
 }

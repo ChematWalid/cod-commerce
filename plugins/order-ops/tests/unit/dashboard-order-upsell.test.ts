@@ -34,7 +34,7 @@ const ORDER = {
     deliveryType: 'home',
     note: null,
   },
-  allowedActions: ['confirm', 'edit'],
+  allowedActions: ['confirm', 'edit_items'],
 } as unknown as OrderDetailDto;
 
 const totalChanged = (preview: unknown) => ({ extensions: { code: 'order-ops.order-total-changed', preview } });
@@ -65,6 +65,15 @@ describe('order page upsell: the Switch flow', () => {
     expect(input).toEqual({ lines: [{ variantId: '7', quantity: 3 }], expectedTotal: 8_820 });
   });
 
+  it('sends a pack with what is in it', () => {
+    const contents = [{ variantId: '31', quantity: 1 }];
+    const items = ORDER.items.map((item) => ({ ...item, contents }));
+
+    const input = switchInputOf({ ...ORDER, items }, confirmStepOf(OPTION));
+
+    expect(input).toMatchObject({ lines: [{ variantId: '7', quantity: 3, contents }] });
+  });
+
   it('reads the total to re-send from a changed-total refusal of any write, and nothing from another refusal', () => {
     expect(freshTotalOf(totalChanged({ after: { total: 2_400 }, delta: 0 }))).toEqual({ total: 2_400, delta: 0 });
     expect(freshTotalOf({ extensions: { code: 'order-ops.order-not-editable' } })).toBeNull();
@@ -80,11 +89,11 @@ describe('order page upsell: the Switch flow', () => {
     const masked = { ...ORDER, buyer: { ...ORDER.buyer, phone: null } };
     const giftOnly = { ...ORDER, items: ORDER.items.filter((item) => item.kind !== 'cart') };
 
-    expect([canSwitchOf(ORDER), canSwitchOf({ ...ORDER, allowedActions: ['confirm'] }), canSwitchOf(masked)]).toEqual([
-      true,
-      false,
-      true,
-    ]);
+    expect([
+      canSwitchOf(ORDER),
+      canSwitchOf({ ...ORDER, allowedActions: ['confirm', 'edit'] }),
+      canSwitchOf(masked),
+    ]).toEqual([true, false, true]);
     expect([canSwitchOf(giftOnly), switchInputOf(giftOnly, confirmStepOf(OPTION))]).toEqual([false, null]);
   });
 });

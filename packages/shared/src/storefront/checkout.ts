@@ -3,8 +3,9 @@ import { MONEY_MAX_DZD } from '../catalog/money';
 import { ORDER_PRICING_MODES } from '../pricing/channels';
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES, MAX_QUOTE_TOKEN_LENGTH, TOWN_ONS_MAX_LENGTH } from '../pricing/constants';
 import { invalidQuoteRequest } from '../pricing/error-codes';
+import { pricingIdSchema } from '../pricing/core-id';
 import { lineProblemsSchema } from '../pricing/line-problems';
-import { pricingIdSchema, quoteRequestSchema } from '../pricing/quote-request';
+import { quoteRequestSchema } from '../pricing/quote-request';
 import { ADDON_REJECT_REASONS, type CodeRejectReason, type SkipReason } from '../pricing/reasons';
 import { CURRENCY_CODE_PATTERN, PROVINCE_CODE_MAX_LENGTH, TOWN_ONS_PATTERN } from './checkout-constants';
 

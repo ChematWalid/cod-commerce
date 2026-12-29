@@ -9,7 +9,7 @@ export { OrderIntakePlugin } from './order-intake.plugin';
 // Re-exported so the built `.d.ts` chain loads the `CustomOrderStates` augmentation for packages built against dist.
 export { COD_PENDING_STATE } from './infrastructure/vendure/cod-order-process';
 // Re-exported for the same reason: order-ops reads `quoteDiscounts`, `quotedUnitPrice` and the gift and add-on fields.
-export { ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
+export { isPackContentLine, ORDER_CUSTOM_FIELDS } from './infrastructure/vendure/order-custom-fields';
 export type { OrderIntakePluginOptions } from './infrastructure/plugin-options';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context.port';
 export { type OrderChannelConvergeFailure, OrderChannelConvergeFailedError } from './domain/errors';
@@ -21,6 +21,7 @@ export {
 export { VISITOR_EVENT_SCHEMA } from './infrastructure/visitor-event-schema';
 export { VisitorFlushService } from './application/visitor-flush.service';
 export type { CodOrderEditFields } from './infrastructure/cod-order-edit.patch';
+export type { CodOrderEditSource } from './infrastructure/cod-order-edit.source';
 export {
   type CodOrderCancel,
   type CodOrderProjection,
@@ -29,7 +30,6 @@ export {
 } from './infrastructure/cod-order.projector';
 export {
   type CancelReasonCount,
-  type CodOrderEditSource,
   type CodOrderHistoryRow,
   type CodOrderLineView,
   type CodOrderPhoneHistory,
@@ -38,12 +38,15 @@ export {
   CodOrderReader,
   type CodOrderView,
 } from './infrastructure/cod-order.reader';
-export type { CodOrderEditItem, ReadModelScope } from './domain/rows';
+export type { CodOrderEditItem, CodOrderNewItem, ReadModelScope } from './domain/rows';
+// The one writer of what is in an order's packs (D6728): order-ops' edit writes through it, with its own Vendure side.
+export { OrderGoodsWriter } from './application/order-goods.writer';
 export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure/saleable-stock';
 export { type HeldUnits, heldUnitsOfLines, heldUnitsOfVariant } from './infrastructure/vendure/held-units';
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 export { stockUnitsOf } from './domain/stock-units';
+export { type ItemWithComponents, type OrderUnit, orderUnitsOf } from './domain/order-units';
 export type { OrderLineStock } from './domain/order-line-stock';
 export { OrderStockReader } from './infrastructure/order-stock.reader';
 export { codOrderScopeOf } from './domain/cod-order-reach';
@@ -68,10 +71,12 @@ export { listCallerOf } from './api/list-caller';
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
 // What carriers send of an order (P5.S1, #509): never read the buyer from the Vendure order.
 export {
+  type CodOrderDispatchGoods,
   type CodOrderDispatchItem,
   CodOrderDispatchReader,
   type CodOrderForDispatch,
   type CodOrderPlace,
+  variantKeyOf,
 } from './infrastructure/cod-order-dispatch.reader';
 // Carriers' writes of an order's carrier and its dispatch copies (P5.S1, D5119).
 export { CodOrderCarrierWriter, type CodOrderDispatch } from './infrastructure/cod-order-carrier.writer';

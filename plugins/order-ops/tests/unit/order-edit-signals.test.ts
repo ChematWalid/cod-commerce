@@ -3,7 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActionCaller, ActionReachPort } from '../../application/action-caller';
 import { OrderEditService } from '../../application/edit/order-edit.service';
-import type { ActionStores } from '../../api/action-stores';
+import type { ActionStores, StoresHolding } from '../../api/action-stores';
 import { OrderEdits } from '../../api/edit/order-edits';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
@@ -19,8 +19,12 @@ const noReach: ActionReachPort<RequestContext> = { reachOf: () => Promise.resolv
 /** `ActionStores` that runs as `caller`, then commits with `commit` (a rejection is a failed commit). */
 const storesAs = (caller: ActionCaller, commit: () => Promise<void> = () => Promise.resolve()) =>
   ({
-    run: async (_ctx: unknown, _permission: string, work: (c: ActionCaller) => Promise<unknown>) => {
-      const result = await work(caller);
+    runWithAny: async (
+      _ctx: unknown,
+      _permissions: unknown,
+      work: (c: ActionCaller, held: StoresHolding) => unknown,
+    ) => {
+      const result = await work(caller, () => caller.storeIds);
       await commit();
       return result;
     },
@@ -46,6 +50,7 @@ describe('order edit signals (issue 507)', () => {
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recording.signals,
     });

@@ -1,4 +1,10 @@
-import { abandonedCheckoutBodySchema, type QuoteRequestInput } from '@cod/shared';
+import {
+  abandonedCheckoutBodySchema,
+  type LineProblemReason,
+  type Quote,
+  quoteLineOf,
+  type QuoteRequestInput,
+} from '@cod/shared';
 import { AbandonedBodyInvalidError, type AbandonedCapture } from './abandoned-checkout';
 import { ABANDONED_RETENTION_DAYS } from './constants';
 import type { HeldDraft } from './rows';
@@ -25,7 +31,7 @@ export function abandonedCaptureOf(raw: unknown): AbandonedCapture {
     communeOns: Number(orderClient.townOns),
     address: orderClient.address ?? null,
     stopdesk,
-    items: orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    items: orderItems.map(quoteLineOf),
     fbp: fbp ?? null,
   };
 }
@@ -41,7 +47,7 @@ export function abandonedCaptureOfDraft(draft: HeldDraft): AbandonedCapture {
     communeOns: Number(orderClient.townOns),
     address: orderClient.address ?? null,
     stopdesk,
-    items: orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    items: orderItems.map(quoteLineOf),
     fbp: fbp ?? null,
   };
 }
@@ -56,19 +62,30 @@ export function abandonedPurgeCutoff(now: Date): Date {
  * alone, with no destination, phone, code or add-on, so it reads no fee table and no buyer history.
  */
 export function abandonedQuoteRequestOf(capture: AbandonedCapture): QuoteRequestInput {
-  return { channel: 'storefront', lines: capture.items.map(({ variantId, quantity }) => ({ variantId, quantity })) };
+  return { channel: 'storefront', lines: capture.items.map(quoteLineOf) };
 }
 
 /**
- * The capture without the items whose variant the signed store does not sell (`refusedVariantIds`: unknown, another
- * store's, disabled, hidden or unpriced), or null when none is left (#340). A forged body can then never store another
- * store's variant id, which a later re-price or name lookup could resolve outside the row's own store.
+ * The capture without the items whose variant the signed store does not sell (unknown, another store's, disabled,
+ * hidden or unpriced), or null when none is left (#340), and without the contents of a refused pack. A forged body can
+ * then never store another store's variant id, which a later re-price or name lookup could resolve outside the row's
+ * own store.
  */
 export function withSellableItems(
   capture: AbandonedCapture,
-  refusedVariantIds: readonly string[],
+  { lines, lineProblems }: Pick<Quote, 'lines' | 'lineProblems'>,
 ): AbandonedCapture | null {
-  const refused = new Set(refusedVariantIds);
-  const items = capture.items.filter((item) => !refused.has(item.variantId));
+  const refusedFor = (...reasons: readonly LineProblemReason[]) =>
+    lineProblems.filter(({ reason }) => reasons.includes(reason));
+  const sold = new Set(lines.map(({ variantId }) => variantId));
+  const misfits = refusedFor('not-available', 'choice-needed', 'pack-changed');
+  const isUnchecked = refusedFor('too-many-units', 'too-many-products').length > 0;
+  const isMisfit = (variantId: string, at: number) =>
+    misfits.some((problem) => (problem.line == null ? problem.variantId === variantId : problem.line === at));
+  const items = capture.items
+    .map(({ variantId, quantity, contents }, at) =>
+      quoteLineOf({ variantId, quantity, contents: isUnchecked || isMisfit(variantId, at) ? null : contents }),
+    )
+    .filter(({ variantId }) => sold.has(variantId));
   return items.length === 0 ? null : { ...capture, items };
 }

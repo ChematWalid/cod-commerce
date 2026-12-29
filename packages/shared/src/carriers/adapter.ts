@@ -3,6 +3,7 @@ import type { CarrierTrackingStatus } from '../statuses/tracking-statuses';
 import type { WilayaCode } from '../wilayas/wilayas';
 import type { CarrierRejection } from './dispatch';
 import type { CarrierField } from './fields';
+import type { GoodsToName } from './goods-text';
 import type { CarrierCall } from './http';
 
 /** One connected account as an adapter sees it for a call. `credentials` are revealed: never log or return them. */
@@ -37,8 +38,8 @@ export interface ParcelInput {
   readonly weightGrams: number | null;
   /** The delivered parcel this one is exchanged for, or null; set only for an adapter with `supportsExchange`. */
   readonly exchangeOf: ParcelRef | null;
-  /** The goods the courier takes back for `exchangeOf`, in words, as `items` are labelled. */
-  readonly exchangeGoods?: string;
+  /** The goods the courier takes back for `exchangeOf`, as `items` are labelled. */
+  readonly exchangeGoods?: readonly GoodsToName[];
   /** What the goods are worth, whole DZD, when that is not `collect`: an exchange may collect nothing (D5307). */
   readonly goodsValue?: number;
 }

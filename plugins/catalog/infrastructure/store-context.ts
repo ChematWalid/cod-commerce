@@ -57,13 +57,24 @@ export class CatalogStoreContexts {
     if (!idsAreEqual(store.channelId, ctx.channelId)) throw new ProductNotFoundError();
   }
 
+  protected opensTo(ctx: RequestContext, scope: StoreScope): Promise<boolean> {
+    return this.directory.isActiveBusiness(asTenancyContext(ctx), scope.businessId);
+  }
+
   /** The scope's store when it and its business are live: a suspended business writes nothing, as with the guard. */
   private async liveStore(ctx: RequestContext, scope: StoreScope): Promise<StoreChannel> {
     const tenancyCtx = asTenancyContext(ctx);
-    if (!(await this.directory.isActiveBusiness(tenancyCtx, scope.businessId))) throw new ProductNotFoundError();
+    if (!(await this.opensTo(ctx, scope))) throw new ProductNotFoundError();
     const stores = await this.directory.storesOf(tenancyCtx, scope.businessId);
     const store = stores.find((held) => held.id === scope.storeId);
     if (store?.status !== 'active') throw new ProductNotFoundError();
     return store;
+  }
+}
+
+@Injectable()
+export class CatalogUpkeepContexts extends CatalogStoreContexts {
+  protected override opensTo(): Promise<boolean> {
+    return Promise.resolve(true);
   }
 }

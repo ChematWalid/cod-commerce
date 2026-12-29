@@ -73,7 +73,7 @@ function linesOf(command: OfferCommand, cart: PreviewCart, price: number): Price
 function addonOf(command: OfferCommand, price: number): CartAddon {
   const { variantId, productId, collectionIds } = itemOf(command, 'addon');
   const priced = { productId, originalPrice: price, collectionIds };
-  return { offerId: PREVIEW_OFFER_ID, variantId, quantity: PREVIEW_ADDON_PIECES, priced };
+  return { offerId: PREVIEW_OFFER_ID, variantId, quantity: PREVIEW_ADDON_PIECES, priced, isPack: false };
 }
 
 /**

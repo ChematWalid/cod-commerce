@@ -20,7 +20,7 @@ describe('DemoCatalogSeedService', () => {
   const allProducts = async (scope = scopeA) =>
     (await world.products.list(world.ctxOf(scope), { skip: 0, take: 100 })).items;
 
-  it('creates the ten demo products of the store language', async () => {
+  it('creates the eleven demo products of the store language', async () => {
     // Act
     const created = await service.seedStore(world.ctxOf(scopeA), scopeA, 'ar');
 
@@ -29,6 +29,13 @@ describe('DemoCatalogSeedService', () => {
     expect(created).toEqual(expected.map((spec) => spec.sku));
     const titles = (await allProducts()).map((product) => product.title).sort();
     expect(titles).toEqual(expected.map((spec) => spec.title).sort());
+  });
+
+  it('creates the demo pack as a pack, for catalog-packs to fill', async () => {
+    await service.seedStore(world.ctxOf(scopeA), scopeA, 'en');
+
+    const packs = (await allProducts()).filter(({ type }) => type === 'pack');
+    expect(packs.map(({ sku }) => sku)).toEqual(['DEMO-PACK']);
   });
 
   it('skips a product whose sku already exists in the store', async () => {
@@ -41,7 +48,7 @@ describe('DemoCatalogSeedService', () => {
 
     // Assert
     expect(created).toEqual([]);
-    expect(await allProducts()).toHaveLength(10);
+    expect(await allProducts()).toHaveLength(11);
   });
 
   it('links the brand, the tag and three highlights of the branded product', async () => {
@@ -111,14 +118,14 @@ describe('DemoCatalogSeedService', () => {
     const created = await service.seedStore(world.ctxOf(scopeB), scopeB, 'en');
 
     // Assert
-    expect(created).toHaveLength(10);
-    expect(await allProducts(scopeB)).toHaveLength(10);
+    expect(created).toHaveLength(11);
+    expect(await allProducts(scopeB)).toHaveLength(11);
     const ofB = await taxonomyOf(scopeB);
     expect(ofB.brands).toHaveLength(1);
     expect(ofB.brands[0]?.id).not.toBe(before.brands[0]?.id);
     expect(ofB.tags).toHaveLength(1);
     expect(ofB.highlights).toHaveLength(3);
-    expect(await allProducts()).toHaveLength(10);
+    expect(await allProducts()).toHaveLength(11);
     expect(await taxonomyOf()).toEqual(before);
   });
 
@@ -131,10 +138,10 @@ describe('DemoCatalogSeedService', () => {
     const created = await service.seedStore(world.ctxOf(scopeA2), scopeA2, 'en');
 
     // Assert
-    expect(created).toHaveLength(10);
-    expect(await allProducts(scopeA2)).toHaveLength(10);
+    expect(created).toHaveLength(11);
+    expect(await allProducts(scopeA2)).toHaveLength(11);
     expect(await world.brands.list(world.ctxOf(scopeA2), scopeA2)).toHaveLength(1);
-    expect(await allProducts()).toHaveLength(10);
+    expect(await allProducts()).toHaveLength(11);
   });
 
   it("refuses a scope whose store is not the context's channel, before writing anything", async () => {

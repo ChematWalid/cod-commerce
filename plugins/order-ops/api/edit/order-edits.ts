@@ -8,7 +8,8 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionReachPort } from '../../application/action-caller';
-import { type EditRequest, type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import type { OrderEditCaller } from '../../application/edit/edit-request';
+import { type EditRequest, OrderEditService } from '../../application/edit/order-edit.service';
 import { observeEdit } from '../../application/signals/observe';
 import { contactEditOf } from '../../domain/edit/contact';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -19,11 +20,6 @@ import { idOf, parseInput } from '../request-body';
 
 type EditWork = (caller: OrderEditCaller, orderId: string, input: OrderEditInput) => Promise<OrderEditPreview>;
 
-/**
- * One path per edit handler for both API surfaces: parse with the shared schema (no business, store, channel or
- * price from the body), then run the use case as the caller limited to the stores holding `orders.edit`, in one tenant
- * transaction. A shipping source in the body also reads where the caller holds `orders.discount` (D4303).
- */
 @Injectable()
 export class OrderEdits {
   constructor(
@@ -40,7 +36,7 @@ export class OrderEdits {
   /** Records the edit's signal after its transaction settles: a commit that fails is never counted `ok`. */
   edit(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderEditPreview> {
     return observeEdit(this.signals, (seen) =>
-      this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input, seen)),
+      this.run(ctx, id, body, (caller, orderId, input) => this.edits.edit(caller, orderId, input, { seen })),
     );
   }
 
@@ -57,7 +53,12 @@ export class OrderEdits {
     const request: EditRequest = (order) => contactEditOf(order, contact);
     const preview = await observeEdit(this.signals, (seen) =>
       this.stores.run(ctx, P.edit, (caller) =>
-        this.edits.edit({ ...caller, discountStoreIds: [] }, orderId, request, seen),
+        this.edits.edit(
+          { ...caller, detailStoreIds: caller.storeIds, itemStoreIds: [], discountStoreIds: [] },
+          orderId,
+          request,
+          { seen },
+        ),
       ),
     );
     // shortcut: no carrier is told of a new contact yet, P5 wires the carrier call for a dispatched parcel.
@@ -68,8 +69,9 @@ export class OrderEdits {
     const orderId = idOf(id, () => new OrderNotFoundError());
     const input = parseInput(orderEditInputSchema, body);
     const discount = input.shippingPriceSource === undefined ? undefined : await this.reach.reachOf(ctx, P.discount);
-    return this.stores.run(ctx, P.edit, (caller) =>
-      work({ ...caller, discountStoreIds: discount?.storeIds ?? [] }, orderId, input),
-    );
+    return this.stores.runWithAny(ctx, [P.edit, P.itemsEdit], (caller, storesHolding) => {
+      const held = { detailStoreIds: storesHolding(P.edit), itemStoreIds: storesHolding(P.itemsEdit) };
+      return work({ ...caller, ...held, discountStoreIds: discount?.storeIds ?? [] }, orderId, input);
+    });
   }
 }

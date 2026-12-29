@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PackedUnits } from '@cod/shared';
 import {
   CustomerService,
   isGraphQlErrorResult,
@@ -11,16 +12,24 @@ import {
   COD_PAYMENT_METHOD_CODE,
   COD_SHIPPING_METHOD_CODE,
   ORDER_COUNTRY_CODE,
+  PACK_CONTENTS_STEP,
   STOCK_REFUSAL_STEP,
 } from '../domain/constants';
 import { OrderBuildRefusedError, OrderTotalMismatchError } from '../domain/errors';
-import type { BuiltOrder, OrderBuildRequest, OrderRecipient, ProductIdsByVariant } from '../domain/order-build';
+import type {
+  BuiltOrder,
+  OrderBuildRequest,
+  OrderRecipient,
+  ProductIdsByVariant,
+  QuotedLine,
+} from '../domain/order-build';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import { serializeQuoteDiscounts } from '../domain/quote-discounts';
 import { toRequestContext } from './request-context';
 import { COD_PENDING_STATE } from './vendure/cod-order-process';
 import { ensureGuestCustomer } from './vendure/guest-customer';
+import { isPackContentLine } from './vendure/order-custom-fields';
 import { markIntakeContext } from './vendure/intake-context';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 
@@ -34,6 +43,32 @@ const PRODUCT_RELATIONS = [
   'lines.productVariant.product',
   'lines.productVariant.product.translations',
 ] as const;
+
+type NewOrderLine = Parameters<OrderService['addItemsToOrder']>[2][number];
+
+const soldLineOf = ({ variantId, quantity, unitPrice, giftOfferId, addon }: QuotedLine): NewOrderLine => ({
+  productVariantId: variantId,
+  quantity,
+  customFields: {
+    quotedUnitPrice: unitPrice,
+    giftOfferId: giftOfferId ?? null,
+    addonOfferId: addon?.offerId ?? null,
+    addonParentVariantId: addon?.parentVariantId ?? null,
+    isPackContent: null,
+  },
+});
+
+const contentLineOf = ({ variantId, quantity }: PackedUnits): NewOrderLine => ({
+  productVariantId: variantId,
+  quantity,
+  customFields: {
+    quotedUnitPrice: 0,
+    giftOfferId: null,
+    addonOfferId: null,
+    addonParentVariantId: null,
+    isPackContent: true,
+  },
+});
 
 /** What Vendure answers for a refused step: an order, or an error result carrying a message. */
 type StepResult = Order | { readonly message: string; readonly errorCode: string };
@@ -76,10 +111,24 @@ export class VendureOrderWriter implements OrderWriterPort {
     await this.orders.updateOrderCustomer(toRequestContext(ctx), { orderId, customerId });
   }
 
-  async buildOrder(ctx: OperationContext, request: OrderBuildRequest): Promise<BuiltOrder> {
+  async openOrder(ctx: OperationContext, lines: readonly QuotedLine[]): Promise<string> {
     const requestContext = toRequestContext(ctx);
     const { id } = await this.orders.create(requestContext);
-    await this.addLines(requestContext, id, request);
+    await this.addLines(requestContext, id, lines.map(soldLineOf));
+    return String(id);
+  }
+
+  async setContents(ctx: OperationContext, orderId: string, contents: readonly PackedUnits[]): Promise<void> {
+    const requestContext = toRequestContext(ctx);
+    const order = await this.orders.findOne(requestContext, orderId, ['lines']);
+    if (order === undefined) throw new OrderBuildRefusedError(PACK_CONTENTS_STEP, 'the order is gone');
+    if (order.lines.some(isPackContentLine))
+      throw new OrderBuildRefusedError(PACK_CONTENTS_STEP, 'the order already holds the products of its packs');
+    if (contents.length > 0) await this.addLines(requestContext, orderId, contents.map(contentLineOf));
+  }
+
+  async arrangeOrder(ctx: OperationContext, id: string, request: OrderBuildRequest): Promise<BuiltOrder> {
+    const requestContext = toRequestContext(ctx);
     await this.orders.updateCustomFields(requestContext, id, {
       quotedShipping: request.shipping,
       quoteDiscounts: request.discounts.length === 0 ? null : serializeQuoteDiscounts(request.discounts),
@@ -100,7 +149,7 @@ export class VendureOrderWriter implements OrderWriterPort {
     const withProducts = await this.orders.findOne(requestContext, id, [...PRODUCT_RELATIONS]);
     if (withProducts === undefined) throw new OrderBuildRefusedError('ArrangingPayment', 'the order is gone');
     return {
-      orderId: String(id),
+      orderId: id,
       totalWithTax: arranged.totalWithTax,
       productIds: productIdsOf(withProducts),
       productNames: productNamesOf(withProducts.lines),
@@ -136,17 +185,7 @@ export class VendureOrderWriter implements OrderWriterPort {
     await this.orders.updateCustomFields(toRequestContext(ctx), orderId, { orderNumber });
   }
 
-  private async addLines(ctx: RequestContext, orderId: Order['id'], request: OrderBuildRequest): Promise<void> {
-    const items = request.lines.map((line) => ({
-      productVariantId: line.variantId,
-      quantity: line.quantity,
-      customFields: {
-        quotedUnitPrice: line.unitPrice,
-        giftOfferId: line.giftOfferId ?? null,
-        addonOfferId: line.addon?.offerId ?? null,
-        addonParentVariantId: line.addon?.parentVariantId ?? null,
-      },
-    }));
+  private async addLines(ctx: RequestContext, orderId: Order['id'], items: NewOrderLine[]): Promise<void> {
     const { errorResults } = await this.orders.addItemsToOrder(ctx, orderId, items);
     const [refused] = errorResults;
     if (refused === undefined) return;

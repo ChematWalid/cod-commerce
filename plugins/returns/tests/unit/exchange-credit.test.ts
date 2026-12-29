@@ -5,10 +5,18 @@ import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
 import { anOrder, aReturn, NOW, TX } from './corrected-returns-world';
 
 const line = (id: string, quantity: number, total: number, acceptedQuantity: number | null = null) => ({
-  ...{ id, productId: '3', variantId: `v${id}`, quantity, label: null, total, acceptedQuantity },
+  ...{ id, itemId: id, componentId: null, productId: '3', variantId: `v${id}`, quantity },
+  ...{ label: null, pack: null, total, acceptedQuantity },
+});
+const packed = (id: string, quantity: number, total: number, variantId = `v${id}`) => ({
+  ...{ ...line(id, quantity, total), itemId: '9', componentId: id, variantId },
+  pack: { variantId: 'v9', label: null, packs: 1, contents: [] },
 });
 const units = (itemId: string, quantity: number, refusedQuantity = 0) => ({
-  ...{ itemId, productId: '3', variantId: `v${itemId}`, quantity, refusedQuantity },
+  ...{ itemId, componentId: null, productId: '3', variantId: `v${itemId}`, quantity, refusedQuantity },
+});
+const packedUnits = (componentId: string, quantity: number, variantId = `v${componentId}`) => ({
+  ...{ ...units('9', quantity), componentId, variantId },
 });
 const wentTo = (variantId: string, restockQty: number, missingQty = 0): ReturnLine => ({
   ...{ productId: '3', variantId, restockQty, damagedQty: 0, missingQty },
@@ -104,6 +112,36 @@ describe('the credit of an exchange (D5307, D6331)', () => {
       const failed = aReturn('exchange', 'void', { items: [units('1', 1)] });
 
       expect(await creditOver({ orders: earlier(33) }).of(TX, order, [failed], [units('1', 1)])).toBe(33);
+    });
+  });
+
+  describe('of the products of a pack (D6344)', () => {
+    const PACK = [packed('91', 1, 1_600), packed('92', 1, 800)];
+    const order = anOrder('5', { ...DELIVERED, total: 2_900, shippingPrice: 500, items: PACK });
+
+    it('is the share of the one that comes back', async () => {
+      expect(await creditOver().of(TX, order, [], [packedUnits('91', 1)])).toBe(1_600);
+      expect(await creditOver().of(TX, order, [], [packedUnits('92', 1)])).toBe(800);
+    });
+
+    it('leaves out what an earlier return of the same pack refunded', async () => {
+      const three = anOrder('5', {
+        ...{ ...DELIVERED, total: 2_200, shippingPrice: 500 },
+        items: [packed('91', 1, 1_600), packed('92', 3, 100)],
+      });
+      const refunded = aReturn('after-delivery', 'processed', { items: [packedUnits('92', 1)] });
+      const lines = { '1': [wentTo('v92', 1)] };
+
+      expect(await creditOver({ lines }).of(TX, three, [refunded], [packedUnits('92', 2)])).toBe(67);
+      expect(await creditOver({ lines }).of(TX, three, [refunded], [packedUnits('91', 1)])).toBe(1_600);
+    });
+
+    it('tells the same shirt alone from the one in the pack', async () => {
+      const alone = { ...line('8', 1, 2_000), variantId: 'v91' };
+      const both = anOrder('5', { ...DELIVERED, total: 4_900, shippingPrice: 500, items: [...PACK, alone] });
+
+      expect(await creditOver().of(TX, both, [], [packedUnits('91', 1)])).toBe(1_600);
+      expect(await creditOver().of(TX, both, [], [units('8', 1)])).toBe(2_000);
     });
   });
 

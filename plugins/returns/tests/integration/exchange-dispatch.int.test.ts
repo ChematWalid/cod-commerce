@@ -80,7 +80,7 @@ describe('dispatching an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(fakes.finds.creates.at(-1)).toMatchObject({
       collect: 0,
       goodsValue: goods?.value,
-      exchangeGoods: `${sentLabel} x1`,
+      exchangeGoods: [{ label: sentLabel, quantity: 1 }],
     });
   });
 

@@ -74,3 +74,32 @@ describe('VendureOfferTargetCatalog collections (D2342)', () => {
     expect(found.collectionIds).toEqual(['404']);
   });
 });
+
+describe('VendureOfferTargetCatalog packs (D6718)', () => {
+  const products = [
+    { id: 9, customFields: { type: 'pack' } },
+    { id: 2, customFields: { type: 'physical' } },
+  ];
+  const variants = [
+    { id: 90, productId: 9 },
+    { id: 12, productId: 2 },
+  ];
+  const rowsOf = (rows: readonly { id: number }[]) => ({
+    findByIds: (_ctx: unknown, ids: readonly string[]) =>
+      Promise.resolve(rows.filter(({ id }) => ids.includes(String(id)))),
+  });
+  const catalog = new VendureOfferTargetCatalog(
+    rowsOf(variants) as unknown as ProductVariantService,
+    rowsOf(products) as unknown as ProductService,
+    newCollectionMembershipRegistry(),
+  );
+
+  it.each([
+    ['a pack product', { variantIds: [], productIds: ['9'] }, true],
+    ['a variant of a pack', { variantIds: ['12', '90'], productIds: [] }, true],
+    ['plain products and variants', { variantIds: ['12'], productIds: ['2'] }, false],
+    ['nothing', { variantIds: [], productIds: [] }, false],
+  ])('tells whether the targets name %s', async (_name, refs, named) => {
+    expect(await catalog.namesPack(ctx, refs)).toBe(named);
+  });
+});

@@ -388,6 +388,10 @@ msgid "offers.unknown-targets"
 msgstr "بعض المنتجات المختارة لم تعد موجودة في هذا المتجر."
 
 #. js-lingui-explicit-id
+msgid "offers.addon-pack-unsupported"
+msgstr "لا يمكن استعمال حزمة كعرض إضافي حاليًا. اختر منتجًا بدلًا منها."
+
+#. js-lingui-explicit-id
 msgid "offers.publish-invalid"
 msgstr "العرض غير مكتمل بما يكفي لنشره."
 

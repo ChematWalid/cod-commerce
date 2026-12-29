@@ -152,6 +152,7 @@ describe('OrderTimelineService', () => {
       shippingSource: 'quote',
       manualDiscount: 0,
       qtyChanges: ['7:1:2'],
+      contentsChanged: ['90'],
     };
     await notes.append(A, anEvent({ kind: 'edit', payload }));
 
@@ -169,6 +170,7 @@ describe('OrderTimelineService', () => {
         shippingSource: 'quote',
         manualDiscount: 0,
         qtyChanges: ['7:1:2'],
+        contentsChanged: ['90'],
       },
     });
   });

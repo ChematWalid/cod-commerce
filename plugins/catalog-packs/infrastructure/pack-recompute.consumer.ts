@@ -18,7 +18,7 @@ import { parseProductId } from '../domain/product-id';
 import type { StoreScope } from '../domain/store-scope';
 
 /**
- * What the consumer needs of catalog's facade: the store-channel context of a scope (D2201), joining the transaction
+ * What the consumer needs of catalog's pack upkeep: the store-channel context of a scope (D2201), joining the transaction
  * of `within` when given (D2282).
  */
 export interface StoreContexts {
@@ -59,7 +59,7 @@ export class PackRecomputeConsumer implements OutboxConsumer {
    * store context, transaction or lock. A rerun recomputes the same values (idempotent).
    *
    * @throws {OutboxParkError} for a payload that names no product or store, or (when a pack holds the product) a store
-   * catalog refuses (archived, suspended business): retrying would not help.
+   * catalog refuses (archived or unknown): retrying would not help.
    */
   async handle(delivery: OutboxDelivery, outer: TenantScope): Promise<void> {
     const change = changeOf(delivery);

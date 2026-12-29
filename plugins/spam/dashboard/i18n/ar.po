@@ -260,6 +260,18 @@ msgid "spam.error-cart-unavailable"
 msgstr "أحد منتجات هذا الطلب لم يعد متوفرًا، لذا يبقى موقوفًا."
 
 #. js-lingui-explicit-id
+msgid "spam.error-pack-changed"
+msgstr "حزمة في هذا الطلب لم تعد تطابق ما اختاره الزبون، لذا يبقى الطلب موقوفًا. اتصل بالزبون ثم أنشئ الطلب بالاختيار الجديد."
+
+#. js-lingui-explicit-id
+msgid "spam.error-too-many-units"
+msgstr "يتجاوز هذا الطلب 5000 قطعة، وهو الحد الأقصى للطلب الواحد، لذا يبقى موقوفًا. اتصل بالزبون ثم أنشئ طلبات أصغر."
+
+#. js-lingui-explicit-id
+msgid "spam.error-too-many-products"
+msgstr "تحتوي حزم هذا الطلب على أكثر من 200 منتج مختلف، وهو الحد الأقصى للطلب الواحد، لذا يبقى موقوفًا. اتصل بالزبون ثم أنشئ طلبين."
+
+#. js-lingui-explicit-id
 msgid "spam.error-delivery-unavailable"
 msgstr "التوصيل إلى بلدية الزبون بلا سعر، لذا يبقى الطلب موقوفًا. حدّده في التوصيل."
 
@@ -1250,3 +1262,15 @@ msgstr "لا ولاية تطابق بحثك."
 #. js-lingui-explicit-id
 msgid "spam.rule.op.in_list.wilaya"
 msgstr "هي إحدى"
+
+#. js-lingui-explicit-id
+msgid "spam.order-goods"
+msgstr "المنتجات المطلوبة"
+
+#. js-lingui-explicit-id
+msgid "spam.order-line"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "spam.product-removed"
+msgstr "منتج محذوف"

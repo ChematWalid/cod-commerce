@@ -16,6 +16,12 @@ export interface DemoCollectionSpec {
   readonly position: number;
 }
 
+/** Units of another demo product inside one demo pack; the buyer picks the variants. */
+export interface DemoPackedProduct {
+  readonly sku: string;
+  readonly quantity: number;
+}
+
 /** One synthetic product of a demo store (D2129): what the seed creates, in the store's language. */
 export interface DemoProductSpec {
   /** Marks the product as seeded: a store already holding it is left alone. */
@@ -32,6 +38,8 @@ export interface DemoProductSpec {
   readonly imageColor: string | null;
   /** The demo collections the product belongs to. */
   readonly collectionKeys: readonly DemoCollectionKey[];
+  /** What one pack holds; empty for a product that is no pack. */
+  readonly packed: readonly DemoPackedProduct[];
 }
 
 /** The language whose words a store of another language gets. */
@@ -48,6 +56,7 @@ const plain = {
   highlightTexts: [],
   imageColor: null,
   collectionKeys: [],
+  packed: [],
 } as const;
 
 /** The five products of the first demo catalog (D2129): a matrix, a draft, a hidden product, a branded one, an old price. */
@@ -128,18 +137,32 @@ function showcaseSpecsOf(words: DemoWords): readonly DemoProductSpec[] {
   ];
 }
 
+const packSpecOf = (words: DemoWords): DemoProductSpec => ({
+  ...plain,
+  sku: 'DEMO-PACK',
+  title: words.pack,
+  status: 'active',
+  price: 6900,
+  imageColor: '#5b2c6f',
+  collectionKeys: ['home'],
+  packed: [
+    { sku: 'DEMO-DRESS', quantity: 1 },
+    { sku: 'DEMO-CUSHION', quantity: 2 },
+  ],
+});
+
 const wordsOf = (language: string): DemoWords =>
   DEMO_WORDS[isPlatformLanguageCode(language) ? language : FALLBACK_LANGUAGE];
 
 /**
- * The ten demo products of a store whose language is `language` (D2129, P3.S2): a Color × Size matrix, a draft, a
- * hidden product, a product with a brand, a tag and three highlights, a simple product with an old price, and five
- * showcase products, so eight are listed on the storefront, each with an image and most in a demo collection. Names
+ * The eleven demo products of a store whose language is `language` (D2129, P3.S2): a Color × Size matrix, a draft, a
+ * hidden product, a product with a brand, a tag and three highlights, a simple product with an old price, five
+ * showcase products and a pack of two of them, so nine are listed on the storefront, each with an image and most in a demo collection. Names
  * are neutral and synthetic; an unknown language gets the English ones.
  */
 export function demoProductsFor(language: string): readonly DemoProductSpec[] {
   const words = wordsOf(language);
-  return [...firstSpecsOf(words), ...showcaseSpecsOf(words)];
+  return [...firstSpecsOf(words), packSpecOf(words), ...showcaseSpecsOf(words)];
 }
 
 /** The two demo collections of a store whose language is `language`, by position; an unknown language gets English. */

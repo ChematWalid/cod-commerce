@@ -114,7 +114,11 @@ describe('parcel labels (P5.S2)', { timeout: TEST_TIMEOUT_MS }, () => {
             ...sheet.label,
             recipient: long(page, 10),
             address: long(page, 80),
-            items: Array.from({ length: 20 }, (__, item) => ({ label: long(page * 100 + item, 10), quantity: 1 })),
+            items: Array.from({ length: 20 }, (__, item) => ({
+              label: long(page * 100 + item, 10),
+              quantity: 1,
+              components: [],
+            })),
           },
         })),
       );

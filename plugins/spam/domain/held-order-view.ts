@@ -1,25 +1,44 @@
-import { type HeldOrderRecord, type HeldOrderView, type HoldReason, maskPhone } from '@cod/shared';
+import {
+  cartLineOf,
+  type HeldOrderLine,
+  type HeldOrderRecord,
+  type HeldOrderView,
+  type HoldReason,
+  maskPhone,
+  type PackedUnits,
+} from '@cod/shared';
 
-/** The names of a store's rules, by id; a rule deleted since the hold has none. */
 export type RuleNames = ReadonlyMap<string, string>;
 
-/** The `RULE` reasons name their rule while it exists; every other reason is served as it is. */
+export interface HeldNames {
+  readonly rules: RuleNames;
+  readonly goodsOf: (variantId: string) => string | null;
+}
+
 function namedReason(reason: HoldReason, ruleNames: RuleNames): HoldReason {
   const ruleId = reason.code === 'RULE' ? reason.params?.['ruleId'] : undefined;
   const ruleName = typeof ruleId === 'string' ? ruleNames.get(ruleId) : undefined;
   return ruleName === undefined ? reason : { ...reason, params: { ...reason.params, ruleName } };
 }
 
-/**
- * A held submit as the held list sends it: the buyer's name, phone, wilaya and commune, the lines, total, reasons and
- * device. The phone is masked unless `seesPhone` (D4510): the server masks, the dashboard never gets the full number.
- */
-export function heldOrderViewOf(
-  record: HeldOrderRecord,
-  seesPhone: boolean,
-  ruleNames: RuleNames = new Map(),
-): HeldOrderView {
-  const { orderClient, orderItems } = record.draft;
+const linesOf = ({ draft }: HeldOrderRecord) => draft.orderItems.map(cartLineOf);
+
+export const heldVariantIdsOf = (record: HeldOrderRecord): readonly string[] => [
+  ...new Set(
+    linesOf(record).flatMap(({ variantId, contents }) => [
+      variantId,
+      ...(contents ?? []).map((packed) => packed.variantId),
+    ]),
+  ),
+];
+
+function heldLinesOf(record: HeldOrderRecord, { goodsOf }: HeldNames): HeldOrderLine[] {
+  const named = ({ variantId, quantity }: PackedUnits) => ({ variantId, label: goodsOf(variantId), quantity });
+  return linesOf(record).map((line) => ({ ...named(line), contents: line.contents?.map(named) ?? null }));
+}
+
+export function heldOrderViewOf(record: HeldOrderRecord, seesPhone: boolean, names: HeldNames): HeldOrderView {
+  const { orderClient } = record.draft;
   return {
     id: record.id,
     storeId: record.storeId,
@@ -31,9 +50,9 @@ export function heldOrderViewOf(
       provinceCode: orderClient.provinceCode,
       townOns: orderClient.townOns,
     },
-    items: orderItems.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    items: heldLinesOf(record, names),
     total: record.total,
-    reasons: record.reasons.map((reason) => namedReason(reason, ruleNames)),
+    reasons: record.reasons.map((reason) => namedReason(reason, names.rules)),
     device: record.device,
   };
 }

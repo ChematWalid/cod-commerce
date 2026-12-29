@@ -23,11 +23,12 @@ import type {
 } from './dto';
 
 const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(id: $id) {
-  id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId carrierAccountId editable editReach
+  id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId carrierAccountId editable editReach paymentEditable
   exchange { ofOrderId siblingOrderId conflictWith money { credit state collect owed } }
   customStatus { id name color }
   pills { delivery payment }
-  items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind }
+  items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind contents { variantId quantity }
+    components { variantId name sku quantity shareTotal } isPack }
   totals { subtotal shipping shippingPriceSource discountTotal total itemCount }
   discounts { kind amount offerId code id note actorId createdAt }
   buyer { name phone wilayaCode communeOns communeName { name arabicName } address deliveryType note }
@@ -41,7 +42,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
 } }`;
 const TIMELINE_QUERY = `query OrderOpsOrderTimeline($id: String!) { codOrderTimeline(id: $id) {
   statusHistory { date status duration }
-  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter } mergedWith exchangeWith exchangeCode returnState }
+  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter contentsChanged } mergedWith exchangeWith exchangeCode returnState }
 } }`;
 const COMMENTS_QUERY = `query OrderOpsOrderComments($id: String!) { codOrderComments(id: $id) {
   id body authorId createdAt } }`;

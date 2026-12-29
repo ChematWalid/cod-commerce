@@ -7,6 +7,10 @@ export interface PackView {
   readonly weightGrams: number | null;
 }
 
+export interface SavedPack extends PackView {
+  readonly wentOffSale: boolean;
+}
+
 /** One value of a shared-option pack and its price. */
 export interface PackPreviewValue {
   readonly value: string;

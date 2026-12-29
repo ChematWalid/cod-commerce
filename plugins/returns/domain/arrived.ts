@@ -1,4 +1,4 @@
-import { type ArrivedUnits, compareLockIds, type PaidItem, type ReturnLine } from '@cod/shared';
+import { type ArrivedUnits, compareLockIds, type PaidItem, returnedUnitIdOf, type ReturnLine } from '@cod/shared';
 import type { ReturnedUnits } from './units';
 
 const byDearer = (left: PaidItem, right: PaidItem): number =>
@@ -11,7 +11,7 @@ export function arrivedUnitsOf(
 ): ArrivedUnits[] {
   const left = new Map(lines.map(({ variantId, restockQty, damagedQty }) => [variantId, restockQty + damagedQty]));
   return [...ordered].sort(byDearer).flatMap(({ id, variantId }) => {
-    const units = expected.find(({ itemId }) => itemId === id);
+    const units = expected.find((back) => returnedUnitIdOf(back) === id);
     if (units === undefined) return [];
     const arrived = left.get(variantId) ?? 0;
     const quantity = Math.min(units.quantity, arrived);

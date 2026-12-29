@@ -34,8 +34,8 @@ const orderOf = (id: string, device: HeldOrderView['device'] = null): HeldOrderV
   expiresAt: '2026-12-19T10:00:00.000Z',
   customer: { name: 'Ali', phone: '0555 •• •• 55', provinceCode: '16', townOns: '1601' },
   items: [
-    { variantId: '1', quantity: 2 },
-    { variantId: '2', quantity: 3 },
+    { variantId: '1', label: 'Tee', quantity: 2, contents: null },
+    { variantId: '2', label: null, quantity: 3, contents: null },
   ],
   total: 4500,
   reasons: [],

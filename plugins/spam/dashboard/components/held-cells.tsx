@@ -1,5 +1,5 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import type { HeldOrderView } from '@cod/shared';
+import { LtrRun, PackContents } from '@cod/plugin-merchant-shell/shell-api';
+import { type HeldOrderView, isolateLtr, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -36,6 +36,23 @@ export function OrderCell({ order }: { readonly order: HeldOrderView }): ReactNo
       </span>
       <span className="text-muted-foreground text-xs">{i18n._('spam.order-items', { count: itemCountOf(order) })}</span>
     </div>
+  );
+}
+
+export function HeldGoodsList({ order }: { readonly order: HeldOrderView }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <ul aria-label={i18n._('spam.order-goods')} className="grid gap-1.5 text-sm">
+      {order.items.map(({ label, quantity, contents }, index) => (
+        <li key={index} className="[overflow-wrap:anywhere]">
+          {i18n._('spam.order-line', {
+            units: isolateLtr(quantity),
+            product: isolateName(label ?? i18n._('spam.product-removed')),
+          })}
+          <PackContents contents={contents ?? []} packs={quantity} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

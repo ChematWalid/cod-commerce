@@ -26,6 +26,29 @@ export async function untilSessionsWaitOnALock(app: INestApplication, table: str
   throw new Error(`fewer than ${String(sessions)} requests waited on a lock`);
 }
 
+export async function whileStockIsHeld<T>(
+  app: INestApplication,
+  variantId: string,
+  requests: readonly (() => Promise<T>)[],
+): Promise<T[]> {
+  const holder = app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  await holder.connect();
+  await holder.startTransaction();
+  try {
+    await holder.query('SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE', [variantId]);
+    const running: Promise<T>[] = [];
+    for (const request of requests) {
+      running.push(request());
+      await untilSessionsWaitOnALock(app, 'stock_level', running.length);
+    }
+    await holder.commitTransaction();
+    return await Promise.all(running);
+  } finally {
+    if (holder.isTransactionActive) await holder.rollbackTransaction();
+    await holder.release();
+  }
+}
+
 export interface CountingStart {
   readonly variantId: string;
   readonly onHand: number;

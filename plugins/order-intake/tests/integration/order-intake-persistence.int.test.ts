@@ -114,14 +114,11 @@ function sameVariantToken(withGift: boolean): VerifiedQuoteToken {
   return { ...tokenWithAddon(ADDON_OFFER), total: 3_000 * (lines.length + 1) + 500, lines, addons };
 }
 
-/**
- * Places a verified token through the intake transaction itself (the storefront sends no add-ons yet), for a buyer
- * `phone` that has not ordered yet.
- */
 async function placeToken(token: VerifiedQuoteToken, phone: string): Promise<string> {
   const store = storeA();
   const extra = clientWith({ phone, address: ADDRESS, note: NOTE });
-  const draft = publicOrderDraftSchema.parse(aDraftOf({ variantId: held.plain, extra }));
+  const parsed = publicOrderDraftSchema.parse(aDraftOf({ variantId: held.plain, extra }));
+  const draft = { ...parsed, orderItems: token.lines.map(({ variantId, quantity }) => ({ variantId, quantity })) };
   const placement: Placement = {
     scope: { businessId: toBusinessId(suite.fixtures.a.businessId), storeId: toStoreId(store.id) },
     quoteHash: randomBytes(32).toString('hex'),

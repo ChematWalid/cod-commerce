@@ -35,6 +35,26 @@ export interface ProductSaveResult {
   readonly warnings: readonly string[];
 }
 
+export type ProductSaleView = Pick<ProductView, 'id' | 'title' | 'variants' | 'settings'>;
+
+export async function saleViewsOf(
+  ports: ProductPorts,
+  ctx: OperationContext,
+  scope: StoreScope,
+  records: readonly ProductRecord[],
+): Promise<ProductSaleView[]> {
+  const ids = records.map(({ id }) => id);
+  const states = await ports.saleStates.of(ctx, scope, ids);
+  return Promise.all(
+    records.map(async (record) => ({
+      id: record.id,
+      title: record.title,
+      variants: variantViewsOf(record, stateOf(states, record.id)),
+      settings: await settingsOf({ ports, ctx, scope }, record.id),
+    })),
+  );
+}
+
 export async function viewOf(
   ports: ProductPorts,
   ctx: OperationContext,
@@ -62,28 +82,42 @@ interface ViewSource {
   readonly scope: StoreScope;
 }
 
+function stateOf(states: ReadonlyMap<CoreId, ProductSaleState>, id: CoreId): ProductSaleState {
+  const state = states.get(id);
+  if (state === undefined) throw new Error(`Product ${id} has no sale state in its store`);
+  return state;
+}
+
+const variantViewsOf = (record: ProductRecord, state: ProductSaleState): VariantView[] =>
+  record.variants.map((variant) => ({ ...variant, soldOut: isVariantSoldOut(state, variant.id) }));
+
+async function settingsOf({ ports, ctx, scope }: ViewSource, id: CoreId): Promise<ProductSettingsValues> {
+  const settings = await ports.settings.findByProduct(ctx, scope, id);
+  return settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings);
+}
+
 async function viewWith(
-  { ports, ctx, scope }: ViewSource,
+  source: ViewSource,
   record: ProductRecord,
   states: ReadonlyMap<CoreId, ProductSaleState>,
 ): Promise<ProductView> {
-  const state = states.get(record.id);
-  if (state === undefined) throw new Error(`Product ${record.id} has no sale state in its store`);
+  const { ports, ctx, scope } = source;
+  const state = stateOf(states, record.id);
   const [tagIds, highlightIds, collectionIds, settings] = await Promise.all([
     ports.tags.tagIdsOf(ctx, scope, record.id),
     ports.highlights.highlightIdsOf(ctx, scope, record.id),
     ports.collections.collectionIdsOf(ctx, scope, record.id),
-    ports.settings.findByProduct(ctx, scope, record.id),
+    settingsOf(source, record.id),
   ]);
   return {
     ...record,
-    variants: record.variants.map((variant) => ({ ...variant, soldOut: isVariantSoldOut(state, variant.id) })),
+    variants: variantViewsOf(record, state),
     soldOut: state.soldOut,
     countedFromStock: state.countedFromStock,
     tagIds,
     highlightIds,
     collectionIds,
-    settings: settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings),
+    settings,
   };
 }
 

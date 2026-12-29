@@ -4,19 +4,26 @@ import { PRICING_DEBOUNCE_MS } from '../constants';
 import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
 import { fieldErrorsOf, type OrderForm } from '../model/form';
 import {
+  keepingProblems,
+  type KnownProblems,
+  type LineProblems,
   pricingOfExchangeQuote,
   pricingOfPreview,
   pricingOfQuote,
   type PricingView,
   pricingViewOf,
+  sameProblems,
 } from '../model/pricing';
-import { type ChosenUnits, editBodyOf, exchangeQuoteBodyOf, placementOf } from '../model/requests';
+import type { PickedUnits } from '../../order-detail/model/line-picks';
+import { editBodyOf, type EditRights, exchangeQuoteBodyOf, placementOf } from '../model/requests';
 import { useEditPreview, useExchangeQuote, useOrderQuote } from '../queries';
+import { useState } from 'react';
 import { useDebounced } from './use-debounced';
 
 interface PricingBase {
   readonly scope: StoreScope | null;
   readonly form: OrderForm;
+  readonly prefillProblems?: LineProblems;
 }
 
 /**
@@ -25,12 +32,12 @@ interface PricingBase {
  */
 export type PricingTarget =
   | (PricingBase & { readonly kind: 'quote'; readonly storeId: string })
-  | (PricingBase & { readonly kind: 'exchange'; readonly orderId: string; readonly returned: readonly ChosenUnits[] })
+  | (PricingBase & { readonly kind: 'exchange'; readonly orderId: string; readonly returned: readonly PickedUnits[] })
   | (PricingBase & {
       readonly kind: 'edit';
       readonly orderId: string;
       readonly storedTotal: number;
-      readonly mayTypeShipping: boolean;
+      readonly rights: EditRights;
       /** False while the form still equals the order: the preview has nothing to price. */
       readonly changed: boolean;
     });
@@ -45,9 +52,10 @@ const answerOf = (
   quote: QuoteDto | undefined,
   preview: EditPreviewDto | undefined,
   exchange: ExchangeQuoteDto | undefined,
+  lines: OrderForm['lines'],
 ): PricingView | null => {
-  if (quote !== undefined) return pricingOfQuote(quote);
-  if (exchange !== undefined) return pricingOfExchangeQuote(exchange);
+  if (quote !== undefined) return pricingOfQuote(quote, lines);
+  if (exchange !== undefined) return pricingOfExchangeQuote(exchange, lines);
   return preview === undefined ? null : pricingOfPreview(preview);
 };
 
@@ -55,7 +63,7 @@ const answerOf = (
 const inputOf = (target: PricingTarget): object => {
   if (target.kind === 'quote') return placementOf(target.storeId, target.form);
   if (target.kind === 'exchange') return exchangeQuoteBodyOf(target.form, target.returned);
-  return editBodyOf(target.form, target.storedTotal, target.mayTypeShipping);
+  return editBodyOf(target.form, target.storedTotal, target.rights);
 };
 
 /** Whether there is anything to price: a whole form, and a change for an edit or returned goods for an exchange. */
@@ -73,7 +81,16 @@ function useServerPrice(target: PricingTarget, settled: object, enabled: boolean
   const preview = useEditPreview(scope, orderId, settled, enabled && kind === 'edit');
   const exchange = useExchangeQuote(scope, orderId, settled, enabled && kind === 'exchange');
   const query = { quote, edit: preview, exchange }[kind];
-  return { query, answer: answerOf(quote.data, preview.data, exchange.data) };
+  return { query, answer: answerOf(quote.data, preview.data, exchange.data, target.form.lines) };
+}
+
+const NO_PROBLEMS: LineProblems = new Map();
+
+function useKeptProblems(pricing: PricingView, { form: { lines }, prefillProblems }: PricingBase): PricingView {
+  const [known, setKnown] = useState<KnownProblems>({ problems: prefillProblems ?? NO_PROBLEMS, lines });
+  const shown = keepingProblems(pricing, known, lines);
+  if (!sameProblems(shown.problems, known.problems)) setKnown({ problems: shown.problems, lines });
+  return shown;
 }
 
 /**
@@ -85,15 +102,17 @@ export function useOrderPricing(target: PricingTarget): OrderPricing {
   const settled = useDebounced(input, PRICING_DEBOUNCE_MS);
   const enabled = isComplete(target) && target.scope !== null;
   const { query, answer } = useServerPrice(target, settled, enabled);
-  const pricing = pricingViewOf({
+  const current = pricingViewOf({
     enabled,
     caughtUp: JSON.stringify(settled) === JSON.stringify(input),
     fetching: query.isFetching,
     failed: query.isError,
     error: query.error,
     errorId: errorMessageIdOf(query.error),
+    lines: target.form.lines,
     answer,
   });
+  const pricing = useKeptProblems(current, target);
   return {
     pricing,
     refresh: () => {

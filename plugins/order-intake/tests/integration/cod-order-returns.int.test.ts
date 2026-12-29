@@ -41,7 +41,10 @@ describe('cod order returns reader and writer', () => {
          "dispatchedAt" = $2, "deliveredAt" = $3 WHERE id = $1`,
       [id, DISPATCHED_AT, DELIVERED_AT],
     );
-    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+    const [line] = await kit.sql<{ id: string; total: number }>(
+      'SELECT id, "totalPrice" AS total FROM cod_order_item WHERE "codOrderId" = $1',
+      [id],
+    );
 
     // Act
     const found = await reader().find(await kit.scopeOf(a), storesOf(a), id, { names: true });
@@ -63,15 +66,53 @@ describe('cod order returns reader and writer', () => {
       items: [
         {
           id: line?.id,
+          itemId: line?.id,
+          componentId: null,
           productId: '3',
           variantId,
           label: 'Blue scarf',
+          pack: null,
           quantity: 2,
           total: 9_100,
           acceptedQuantity: null,
         },
       ],
     });
+  });
+
+  it('answers the products packed in a line in place of it, each with the pack it is in and its share', async () => {
+    const { a } = fixtures;
+    const [store] = a.stores;
+    const { id } = await kit.seedOrder(a, store, { status: 'Delivered' });
+    const pack = await aVariant(server.app, store, 'Summer pack', 2_400);
+    const shirt = await aVariant(server.app, store, 'Packed shirt', 2_000);
+    const cap = await aVariant(server.app, store, 'Packed cap', 1_000);
+    await kit.sql('UPDATE cod_order_item SET "variantId" = $2 WHERE "codOrderId" = $1', [id, pack]);
+    await kit.packInto(id, cap, 2);
+    await kit.packInto(id, shirt, 4);
+    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+    const scope = await kit.scopeOf(a);
+
+    const named = await reader().find(scope, storesOf(a), id, { names: true });
+    const unnamed = await reader().find(scope, storesOf(a), id);
+
+    const contents = [
+      { variantId: shirt, label: 'Packed shirt', quantity: 2 },
+      { variantId: cap, label: 'Packed cap', quantity: 1 },
+    ];
+    const packed = {
+      ...{ itemId: line?.id, productId: '4', total: 100 },
+      pack: { variantId: pack, label: 'Summer pack', packs: 2, contents },
+    };
+    expect(named?.items).toMatchObject([
+      { ...packed, variantId: shirt, label: 'Packed shirt', quantity: 4 },
+      { ...packed, variantId: cap, label: 'Packed cap', quantity: 2 },
+    ]);
+    expect(named?.items.every((unit) => unit.id === unit.componentId)).toBe(true);
+    expect(unnamed?.items).toMatchObject([
+      { variantId: shirt, label: null, pack: { variantId: pack, label: null } },
+      { variantId: cap, label: null, pack: { variantId: pack, label: null } },
+    ]);
   });
 
   it('loads no variant under the lock for lines that have their product id, unless their names are asked', async () => {

@@ -5,7 +5,10 @@ const line = (id: string, variantId: string, quantity: number, total: number) =>
   ...{ id, variantId, quantity, total, acceptedQuantity: null },
 });
 const units = (itemId: string, variantId: string, quantity: number, refusedQuantity = 0) => ({
-  ...{ itemId, variantId, quantity, refusedQuantity, productId: null },
+  ...{ itemId, componentId: null, variantId, quantity, refusedQuantity, productId: null },
+});
+const packedUnits = (componentId: string, variantId: string, quantity: number) => ({
+  ...{ ...units('5', variantId, quantity), componentId },
 });
 
 describe('the units of a return that arrived, by order line (D6323)', () => {
@@ -28,6 +31,19 @@ describe('the units of a return that arrived, by order line (D6323)', () => {
       ['11', 1],
       ['9', 0],
     ]);
+  });
+
+  it.each([
+    ['alone', 2_000, 3_000, { alone: 1, packed: 1 }],
+    ['in the pack', 1_000, 3_000, { alone: 0, packed: 2 }],
+  ])('takes the dearer unit of one shirt first, %s, by what one unit cost', (_case, alone, packed, arrived) => {
+    const ordered = [line('91', '7', 2, packed), line('8', '7', 1, alone)];
+    const expected = [packedUnits('91', '7', 2), units('8', '7', 1)];
+
+    const went = arrivedUnitsOf(ordered, expected, [{ variantId: '7', restockQty: 1, damagedQty: 1 }]);
+
+    const byId = new Map(went.map(({ id, quantity }) => [id, quantity]));
+    expect({ alone: byId.get('8'), packed: byId.get('91') }).toEqual(arrived);
   });
 
   it('leaves out the lines the return does not name', () => {

@@ -14,6 +14,9 @@ export const STOREFRONT_SEARCH_MIN_QUERY = 2;
 /** Longest search query read; the rest is cut off. */
 export const STOREFRONT_SEARCH_MAX_QUERY = 100;
 
+/** What joins a product's name and its options, or the options alone, on one line ("Wool Scarf · Red"). */
+export const DISPLAY_NAME_SEPARATOR = ' · ';
+
 /** The orders a storefront product list can take; an unknown sort falls back to the first. */
 export const STOREFRONT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 
@@ -59,6 +62,27 @@ const storefrontOptionGroupSchema = z.object({
   options: z.array(z.object({ code: z.string().min(1), name: z.string().min(1) })),
 });
 
+const packChoiceSchema = z.object({
+  variantId: storefrontIdSchema,
+  label: z.string(),
+  imagePath: z.string().min(1).nullable(),
+  soldOut: z.boolean(),
+  orderable: z.boolean(),
+});
+
+const packPositionSchema = z.object({
+  position: z.int().nonnegative(),
+  productName: z.string(),
+  quantity: z.int().positive(),
+  choices: z.array(packChoiceSchema).min(1),
+});
+
+/** What one pack holds and what can be chosen in it; without positions it cannot be packed now. */
+export const storefrontPackSchema = z.object({ positions: z.array(packPositionSchema) });
+
+/** What one pack holds; see {@link storefrontPackSchema}. */
+export type StorefrontPack = z.output<typeof storefrontPackSchema>;
+
 const storefrontVariantSchema = z
   .object({
     id: storefrontIdSchema,
@@ -69,6 +93,7 @@ const storefrontVariantSchema = z
     imagePath: z.string().min(1).nullable(),
     soldOut: z.boolean(),
     orderable: z.boolean().optional(),
+    pack: storefrontPackSchema.nullable().default(null),
   })
   .transform((variant) => ({ ...variant, orderable: variant.orderable ?? !variant.soldOut }));
 

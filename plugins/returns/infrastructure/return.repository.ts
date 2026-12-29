@@ -96,8 +96,8 @@ export class ReturnRepository implements ReturnsStore {
       conflictAt: row.conflictAt,
       items: items
         .filter(({ returnId }) => returnId === row.id)
-        .map(({ itemId, productId, variantId, quantity, refusedQuantity }) => ({
-          ...{ itemId, productId, variantId, quantity, refusedQuantity },
+        .map(({ itemId, componentId, productId, variantId, quantity, refusedQuantity }) => ({
+          ...{ itemId, componentId, productId, variantId, quantity, refusedQuantity },
         })),
     }));
   }

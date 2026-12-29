@@ -1,6 +1,5 @@
-import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
+import { DISPLAY_NAME_SEPARATOR, type StorefrontLocale, type StorefrontProduct } from '@cod/shared';
 import { lineTitle } from '../cart/cart-lines';
-import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
 import { type LineProblemTexts, lineProblemTextsOf } from '../i18n/line-problem-texts';
 import type { SubmitNoticeLabels } from './checkout-notice';
@@ -39,6 +38,13 @@ function errorLabelsOf(locale: StorefrontLocale): Readonly<Record<CheckoutErrorK
   return Object.fromEntries(entries) as Record<CheckoutErrorKey, string>;
 }
 
+const noticesOf = (locale: StorefrontLocale): CodFormLabels['notices'] => ({
+  notDelivered: t(locale, 'checkout.notDelivered'),
+  unavailable: t(locale, 'checkout.lineProblem.not-available'),
+  chooseAgain: t(locale, 'checkout.lineProblem.choice-needed'),
+  quoteFailed: t(locale, 'checkout.quoteFailed'),
+});
+
 /** Every label of the COD form in the store's language, written on the server (ADR 0005). */
 export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
   return {
@@ -71,11 +77,7 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     codeApply: t(locale, 'checkout.codeApply'),
     codeRemove: t(locale, 'cart.remove'),
     lineFallback: t(locale, 'cart.lineFallback'),
-    notices: {
-      notDelivered: t(locale, 'checkout.notDelivered'),
-      unavailable: t(locale, 'checkout.lineProblem.not-available'),
-      quoteFailed: t(locale, 'checkout.quoteFailed'),
-    },
+    notices: noticesOf(locale),
     lineProblems: lineProblemTextsOf(locale),
     errors: errorLabelsOf(locale),
   };

@@ -1,4 +1,5 @@
 import { GENERIC_ERROR_MESSAGE_ID } from '../../model/api-error';
+import type { PricingView } from './pricing';
 
 /** The server's code for "the total is not the one you saw": the page asks again before placing. */
 export const TOTAL_CHANGED_MESSAGE_ID = 'order-ops.order-total-changed';
@@ -18,14 +19,25 @@ export const attemptOf = (held: Attempt | null, body: string, newKey: () => stri
 
 /** What a refused submit means for the next attempt. */
 export interface RefusalOutcome {
-  /** The server named a code, so nothing was placed and the next attempt is a new request with a new key. */
-  readonly freshKey: boolean;
+  /** The server named a code: nothing was placed, so the form is priced again and the next attempt has a new key. */
+  readonly startsAgain: boolean;
   /** The total moved: the page prices again and asks the agent to confirm the new total. */
   readonly asksAgain: boolean;
 }
 
 /** A failure with no code (the network) keeps the key, so a retry of the same request places one order. */
 export const refusalOutcomeOf = (messageId: string): RefusalOutcome => ({
-  freshKey: messageId !== GENERIC_ERROR_MESSAGE_ID,
+  startsAgain: messageId !== GENERIC_ERROR_MESSAGE_ID,
   asksAgain: messageId === TOTAL_CHANGED_MESSAGE_ID,
 });
+
+export function noticeIdsOf(
+  { deliveryPriced, errorId }: Pick<PricingView, 'deliveryPriced' | 'errorId'>,
+  refusalId: string | null,
+): Readonly<Record<'pricing' | 'refusal', string | null>> {
+  const pricing = errorId ?? (deliveryPriced ? null : 'order-ops.form-delivery-unavailable');
+  return {
+    pricing: pricing === refusalId ? null : pricing,
+    refusal: refusalId === TOTAL_CHANGED_MESSAGE_ID ? null : refusalId,
+  };
+}

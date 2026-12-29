@@ -33,7 +33,7 @@ const answered = (
 });
 
 const blocking = (lines: readonly CartLine[], snapshot: LiveQuoteSnapshot) =>
-  blockingLineOf(cartLineViews(lines, snapshot.quote, 'Item'), snapshot, bodyOf(lines))?.variantId;
+  blockingLineOf(cartLineViews(lines, snapshot, 'Item'), snapshot, bodyOf(lines))?.key;
 
 describe('the cart line that keeps the buyer from the checkout', () => {
   it('is none when the quote refuses no line', () => {
@@ -41,11 +41,11 @@ describe('the cart line that keeps the buyer from the checkout', () => {
   });
 
   it('is the refused line', () => {
-    expect(blocking(CART, answered(CART, [SECOND]))).toBe('6002');
+    expect(blocking(CART, answered(CART, [SECOND]))).toBe('cart:6002');
   });
 
   it('is the first refused line of the cart, whatever order the quote names them in', () => {
-    expect(blocking(CART, answered(CART, [SECOND, FIRST]))).toBe('6001');
+    expect(blocking(CART, answered(CART, [SECOND, FIRST]))).toBe('cart:6001');
   });
 
   it('is none while the answer is for an older cart', () => {
@@ -66,7 +66,7 @@ describe('the cart line that keeps the buyer from the checkout', () => {
   });
 
   it('is gone once the lowered cart is quoted clean', () => {
-    expect(blocking(CART, answered(CART, [SECOND]))).toBe('6002');
+    expect(blocking(CART, answered(CART, [SECOND]))).toBe('cart:6002');
     expect(blocking(LOWERED, answered(LOWERED, []))).toBeUndefined();
   });
 });

@@ -18,9 +18,11 @@ const failingWith = (error: Error): CatalogProductsAdapter =>
     byId: () => Promise.reject(error),
     writePackValues: () => Promise.reject(error),
     lockForPackSave: () => Promise.reject(error),
+    packOptionsOf: () => Promise.reject(error),
+    clearPackOptions: () => Promise.reject(error),
   } as unknown as CatalogProductCommands);
 
-const WRITE = { productId: '20', price: 1, weight: 0, sharedOption: null };
+const WRITE = { productId: '20', price: 1, weight: 0, sharedOption: null, options: [] };
 
 describe('CatalogProductsAdapter error translation', () => {
   it("answers catalog's not found as the pack's not found", async () => {
@@ -43,6 +45,19 @@ describe('CatalogProductsAdapter error translation', () => {
 
     // Assert
     await expect(locking).rejects.toThrow(PackNotFoundError);
+  });
+
+  it("answers catalog's not found for a pack's options, read or cleared, as the pack's not found", async () => {
+    // Arrange
+    const adapter = failingWith(new CatalogRefusal(CATALOG_ERROR_CODES.PRODUCT_NOT_FOUND));
+
+    // Act
+    const reading = adapter.packOptionsOf(CTX, SCOPE_A, '20');
+    const clearing = adapter.clearPackOptions(CTX, SCOPE_A, '20');
+
+    // Assert
+    await expect(reading).rejects.toThrow(PackNotFoundError);
+    await expect(clearing).rejects.toThrow(PackNotFoundError);
   });
 
   it('answers any other catalog refusal as invalid pack input', async () => {
