@@ -33,16 +33,17 @@ FROM (
   FROM "product" item WHERE item."id" = ${productId}
 ) own
 CROSS JOIN LATERAL (
-  SELECT COALESCE(bool_and(unit."left" IS NOT NULL) FILTER (WHERE unit."isVisible"), false) AS "countedFromStock",
-    COALESCE(bool_and(unit."left" <= 0) FILTER (WHERE unit."isVisible"), false) AS "isEmpty",
-    COALESCE(json_object_agg(unit."id", unit."left") FILTER (WHERE unit."left" IS NOT NULL), '{}') AS "unitsLeft",
-    array_agg(unit."id"::text) FILTER (WHERE unit."isVisible") AS "shownIds"
-  FROM (
+  WITH unit AS MATERIALIZED (
     SELECT variant."id", variant."customFieldsIshidden" IS NOT TRUE AS "isVisible",
       CASE WHEN NOT own."isPack" THEN ${unitsLeftSql('variant')} END AS "left"
     FROM "product_variant" variant
     WHERE variant."productId" = own."id" AND variant."deletedAt" IS NULL
-  ) unit
+  )
+  SELECT COALESCE(bool_and(unit."left" IS NOT NULL) FILTER (WHERE unit."isVisible"), false) AS "countedFromStock",
+    COALESCE(bool_and(unit."left" <= 0) FILTER (WHERE unit."isVisible"), false) AS "isEmpty",
+    COALESCE(json_object_agg(unit."id", unit."left") FILTER (WHERE unit."left" IS NOT NULL), '{}') AS "unitsLeft",
+    array_agg(unit."id"::text) FILTER (WHERE unit."isVisible") AS "shownIds"
+  FROM unit
 ) stock
 LEFT JOIN "catalog_product_settings" settings ON settings."businessId" = ${businessId}
   AND settings."storeId" = ${storeId} AND settings."productId" = own."id"`;
