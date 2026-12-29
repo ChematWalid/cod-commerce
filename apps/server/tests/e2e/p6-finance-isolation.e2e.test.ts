@@ -5,6 +5,7 @@ import {
   type CollectionsView,
   FINANCE_ROUTES as R,
   type LedgerPageView,
+  type RefundsView,
   type WalletsView,
 } from '@cod/shared';
 import { expect } from 'vitest';
@@ -29,6 +30,21 @@ async function seedReturnFee(sql: Sql, businessId: string, carrierId: string): P
   return feeId;
 }
 
+async function seedRefund(sql: Sql, businessId: string, storeId: string, carrierId: string): Promise<string> {
+  const [refundId, proposalId] = [String(BigInt(carrierId) + 2n), String(BigInt(carrierId) + 3n)];
+  await sql(
+    `INSERT INTO finance_due ("businessId", "storeId", id, kind, "codOrderId", "dueAt", "createdAt")
+       VALUES ($1, $2, $3, 'buyer-refund', $3, now(), now())`,
+    [businessId, storeId, refundId],
+  );
+  await sql(
+    `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", kind, amount, "occurredAt", "createdAt")
+       VALUES ($1, $2, $3, $4, 'proposal', 500, now(), now())`,
+    [businessId, storeId, proposalId, refundId],
+  );
+  return refundId;
+}
+
 describeP5Sweep<FinanceRows>(
   'P6 isolation: wallets, their entries and the charges of carriers stay inside their business',
   {
@@ -47,6 +63,9 @@ describeP5Sweep<FinanceRows>(
       'finance.carrier-balance.correct',
       'finance.collections.undo',
       'finance.settings.edit',
+      'finance.refunds.view',
+      'finance.refunds.record',
+      'finance.refunds.correct',
       'inventory.buy-prices',
     ],
     unknownRows: UNKNOWN_FINANCE_ROWS,
@@ -59,6 +78,8 @@ describeP5Sweep<FinanceRows>(
       differences: of('carrier_collection_difference'),
       coverage: of('carrier_collection_order'),
       settings: of('finance_settings'),
+      refunds: of('finance_due'),
+      refundEntries: of('finance_due_entry'),
     },
     seed: async ({ http, sql }, business) => {
       const { businessId } = business;
@@ -83,6 +104,7 @@ describeP5Sweep<FinanceRows>(
       return {
         ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
         collectionId,
+        refundId: await seedRefund(sql, businessId, business.stores[0].id, carrierId),
       };
     },
     ownReads: async ({ http, business, own }) => {
@@ -98,6 +120,8 @@ describeP5Sweep<FinanceRows>(
       expect(charges).toMatchObject({ rows: [{ id: own.paymentId }, { id: own.feeId }], open: String(OPEN_CHARGES) });
       const payouts = (await asOwner(http, business, 'GET', { path: R.payouts })) as unknown as CollectionsView;
       expect(payouts.rows).toMatchObject([{ id: own.collectionId, receivedAmount: 70, walletId: own.walletId }]);
+      const refunds = (await asOwner(http, business, 'GET', { path: R.refunds })) as unknown as RefundsView;
+      expect(refunds).toMatchObject({ rows: [{ id: own.refundId, proposed: 500, left: 500 }], total: '500' });
       const cash = (await asOwner(http, business, 'GET', {
         path: R.cashSummary,
       })) as unknown as CarrierCashSummaryView;

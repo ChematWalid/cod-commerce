@@ -36,6 +36,8 @@ const DECLARED_KEYS = {
   'POST /finance/cashout/delivery': ['finance.collections.record'],
   'POST /finance/cashout/delivery/opening-balance': ['finance.carrier-balance.correct'],
   'POST /finance/cashout/delivery/:collectionId/undo': ['finance.collections.undo'],
+  'GET /finance/refunds': ['finance.refunds.view'],
+  'POST /finance/refunds/:id/entries': ['finance.refunds.record', 'finance.refunds.correct'],
   'GET /finance/settings': ['finance.carrier-cash.view'],
   'PUT /finance/settings': ['finance.settings.edit'],
 } as const;
@@ -58,6 +60,7 @@ describe('the finance isolation sweep', () => {
       'GET /finance/wallets',
       'GET /finance/cashout/delivery/summary',
       'GET /finance/cashout/delivery/payouts',
+      'GET /finance/refunds',
       'GET /finance/settings',
     ]);
   });

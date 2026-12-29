@@ -1,0 +1,65 @@
+import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+
+export class RefundNotFoundError extends DomainError {
+  readonly code = C.REFUND_NOT_FOUND;
+
+  constructor() {
+    super('The business owes no such refund');
+  }
+}
+
+export class RefundPaymentNotFoundError extends DomainError {
+  readonly code = C.REFUND_PAYMENT_NOT_FOUND;
+
+  constructor() {
+    super('The refund has no such payment');
+  }
+}
+
+export class MoreThanOwedError extends DomainError {
+  readonly code = C.MORE_THAN_OWED;
+
+  constructor() {
+    super('A payment is at most what is still owed');
+  }
+}
+
+export class CorrectionAbovePaymentError extends DomainError {
+  readonly code = C.CORRECTION_ABOVE_PAYMENT;
+
+  constructor() {
+    super('A correction takes off at most what the payment still holds');
+  }
+}
+
+export class RefundAboveProposalError extends DomainError {
+  readonly code = C.REFUND_ABOVE_PROPOSAL;
+
+  constructor() {
+    super('Staff lower a refund, never raise it above what was proposed');
+  }
+}
+
+export class RefundBelowPaidError extends DomainError {
+  readonly code = C.REFUND_BELOW_PAID;
+
+  constructor() {
+    super('A refund is never lowered below what was paid');
+  }
+}
+
+export class RefundOrderNotFoundError extends DomainError {
+  readonly code = 'finance.refund-order-not-found';
+
+  constructor(codOrderId: string) {
+    super(`The business has no order ${codOrderId} whose refunds are worked out`);
+  }
+}
+
+export class DueMissingError extends DomainError {
+  readonly code = 'finance.due-missing';
+
+  constructor() {
+    super('A refund that was just opened cannot be read');
+  }
+}

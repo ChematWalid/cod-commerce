@@ -1,0 +1,91 @@
+import type { DuePorts } from '../../application/dues/due-ports';
+import type { Due, DueEntry, NewDueEntry } from '../../domain/dues/due';
+import type { RefundOrder } from '../../domain/dues/proposal';
+import type { ReturnedGoodsRefund } from '../../domain/ports/refund-sources.port';
+import { walletWorld } from './wallet-world';
+
+export const DAY = new Date('2026-12-10T10:00:00Z');
+
+export const refundOrder = (id: string, change: Partial<RefundOrder> = {}): RefundOrder => ({
+  ...{ id, storeId: '5', status: 'Delivered', statusSince: DAY, total: 3_500, acceptedTotal: null },
+  ...{ returnedCash: null, exchangeCredit: null, dispatchedAt: DAY, deliveredAt: DAY, returnedAt: null, lostAt: null },
+  ...change,
+});
+
+export interface Facts {
+  readonly family: readonly RefundOrder[];
+  readonly returns?: Readonly<Record<string, readonly ReturnedGoodsRefund[]>>;
+  readonly standing?: readonly string[];
+}
+
+export function dueWorld() {
+  const wallets = walletWorld();
+  const { nextId } = wallets.ports;
+  const dues: Due[] = [];
+  const entries: DueEntry[] = [];
+  const locked: (readonly string[])[] = [];
+  const stores: (string | undefined)[] = [];
+  let facts: Facts = { family: [] };
+
+  const append = (dueId: string, { actorId, ...entry }: NewDueEntry): string => {
+    const id = nextId();
+    const plain = { walletId: null, method: null, correctsId: null, note: null };
+    entries.push({ ...plain, ...entry, id, dueId, actorId: actorId === undefined ? null : String(actorId) });
+    return id;
+  };
+  const open = (change: Partial<Due> = {}): Due => {
+    const due: Due = {
+      ...{ id: nextId(), kind: 'buyer-refund', storeId: '5', codOrderId: '10', returnId: null, dueAt: DAY },
+      ...change,
+    };
+    dues.push(due);
+    return due;
+  };
+  const refundOf = ({ codOrderId, returnId }: Pick<Due, 'codOrderId' | 'returnId'>): Due | null =>
+    dues.find((due) => due.codOrderId === codOrderId && due.returnId === returnId) ?? null;
+  const entriesOf = (id: string): readonly DueEntry[] => entries.filter(({ dueId }) => dueId === id);
+
+  const ports: DuePorts = {
+    keys: wallets.ports.keys,
+    ledger: wallets.ports.ledger,
+    activity: {
+      record: (caller, change, id, storeId) => {
+        stores.push(storeId);
+        return wallets.ports.activity.record(caller, change, id);
+      },
+    },
+    dues: {
+      lockRefund: (_tx, id) => Promise.resolve(dues.find((due) => due.id === id) ?? null),
+      lockRefundOf: (_tx, refund) => Promise.resolve(refundOf(refund)),
+      openRefund: (_tx, refund) => Promise.resolve(open(refund)),
+      entriesOf: (_scope, id) => Promise.resolve(entriesOf(id)),
+      append: (_tx, due, entry) => Promise.resolve(append(due.id, entry)),
+      oldestFirst: (_scope, _state, { limit }) =>
+        Promise.resolve({ refunds: dues.slice(0, limit), entries: [...entries] }),
+      leftIn: () => Promise.resolve(0n),
+    },
+    sources: {
+      familyOf: () => Promise.resolve(facts.family),
+      lockOrders: (_tx, ids) => {
+        locked.push(ids);
+        return Promise.resolve();
+      },
+      refundsOfReturns: (_scope, id) => Promise.resolve(facts.returns?.[id] ?? []),
+      creditStands: (_scope, id) => Promise.resolve(facts.standing?.includes(id) ?? false),
+      orderNumbersOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `N-${id}`]))),
+    },
+  };
+
+  const owed = (amount: number): Due => {
+    const due = open();
+    append(due.id, { kind: 'proposal', amount, occurredAt: DAY });
+    return due;
+  };
+  const nowThat = (change: Facts): void => {
+    facts = change;
+  };
+  const told = () =>
+    dues.map((due) => [due.codOrderId, due.returnId, ...entriesOf(due.id).map(({ amount }) => amount)]);
+
+  return { wallets, ports, dues, entries, entriesOf, locked, stores, open, owed, append, nowThat, told };
+}

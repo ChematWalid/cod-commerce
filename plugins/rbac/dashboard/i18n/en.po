@@ -248,6 +248,10 @@ msgid "rbac.target-carrier-collection"
 msgstr "Delivery company payout"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-refund-entry"
+msgstr "Buyer refund"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "Finance settings"
 
@@ -554,6 +558,18 @@ msgstr "Delivery company payout undone"
 #. js-lingui-explicit-id
 msgid "finance.carrier-collection.opening-balance-recorded"
 msgstr "Delivery company opening balance recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.paid"
+msgstr "Refund paid to a buyer"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.payment-corrected"
+msgstr "Payment of a refund corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.amount-changed"
+msgstr "Amount of a refund changed"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

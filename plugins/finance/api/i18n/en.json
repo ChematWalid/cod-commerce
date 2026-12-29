@@ -23,6 +23,12 @@
     "finance-opening-balance-recorded": "This delivery company already has an opening balance. Undo it first to record another one.",
     "finance-collection-not-found": "This payout was not found.",
     "finance-collection-already-undone": "This payout was already undone.",
+    "finance-refund-not-found": "This refund was not found.",
+    "finance-refund-payment-not-found": "This payment was not found on this refund.",
+    "finance-more-than-owed": "You can't pay more than is still owed to this buyer. Reload the page to see the amount.",
+    "finance-correction-above-payment": "You can't take off more than this payment still holds.",
+    "finance-refund-above-proposal": "A refund can't be more than the buyer paid for these goods.",
+    "finance-refund-below-paid": "A refund can't be lower than what you already paid. Correct the payment first.",
     "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",
     "finance-conflict": "Someone else is changing this right now. Try again."
   }

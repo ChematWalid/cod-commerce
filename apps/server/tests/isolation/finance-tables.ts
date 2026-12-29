@@ -8,5 +8,7 @@ export const FINANCE_TABLE_COUNTS = {
   carrier_collection: BY_BUSINESS('carrier_collection'),
   carrier_collection_difference: BY_BUSINESS('carrier_collection_difference'),
   carrier_collection_order: BY_BUSINESS('carrier_collection_order'),
+  finance_due: BY_BUSINESS('finance_due'),
+  finance_due_entry: BY_BUSINESS('finance_due_entry'),
   finance_settings: BY_BUSINESS('finance_settings'),
 } as const;

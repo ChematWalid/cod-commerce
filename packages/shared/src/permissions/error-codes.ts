@@ -108,6 +108,9 @@ export const ACTIVITY_ACTIONS = {
   CARRIER_COLLECTION_RECORDED: 'finance.carrier-collection.recorded',
   CARRIER_COLLECTION_UNDONE: 'finance.carrier-collection.undone',
   CARRIER_OPENING_BALANCE_RECORDED: 'finance.carrier-collection.opening-balance-recorded',
+  REFUND_PAID: 'finance.refund.paid',
+  REFUND_PAYMENT_CORRECTED: 'finance.refund.payment-corrected',
+  REFUND_AMOUNT_CHANGED: 'finance.refund.amount-changed',
   RETURN_FEE_CHANGED: 'finance.return-fee.changed',
 } as const;
 
@@ -143,6 +146,7 @@ export const ACTIVITY_ENTITY_TYPES = {
   WALLET_TRANSFER: 'wallet-transfer',
   CARRIER_CHARGE: 'carrier-charge',
   CARRIER_COLLECTION: 'carrier-collection',
+  REFUND_ENTRY: 'refund-entry',
   FINANCE_SETTINGS: 'finance-settings',
 } as const;
 
