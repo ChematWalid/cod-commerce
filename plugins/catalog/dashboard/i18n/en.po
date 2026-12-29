@@ -629,7 +629,7 @@ msgstr "Orders resumed for {count, plural, one {# product} other {# products}}{s
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-nothing-changed"
-msgstr "Nothing changed: {skipped, plural, =0 {no product is sold out} one {# product is not sold out} other {# products are not sold out}}"
+msgstr "Nothing changed: {skipped, plural, =0 {no sold-out product to change. Packs follow their products.} one {# product is not sold out} other {# products are not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

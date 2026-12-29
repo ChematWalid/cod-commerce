@@ -79,6 +79,11 @@ describe('sold-out marks in the product list (AC6)', () => {
   });
 });
 
+const messageIn = (language: string, id: string): string => {
+  const catalogue = readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
+  return catalogue.split(`msgid "${id}"\nmsgstr "`)[1]?.split('"\n')[0] ?? '';
+};
+
 describe('the message after Stop orders or Resume orders', () => {
   const told = (command: 'stop' | 'resume', changed: number, skipped: number) =>
     soldOutOrdersMessageOf(command, {
@@ -101,6 +106,13 @@ describe('the message after Stop orders or Resume orders', () => {
     expect(told(command, 0, 2)).toEqual({ tone: 'info', id, values: { count: 0, skipped: 2 } });
   });
 
+  it.each([
+    ['en', '=0 {no sold-out product to change. Packs follow their products.}'],
+    ['ar', 'zero {لا يوجد منتج نفدت كميته لتغييره. الحزم تتبع منتجاتها.}'],
+  ])('stays true in %s when only packs are sold out: they follow their products', (language, said) => {
+    expect(messageIn(language, 'catalog.orders-nothing-changed')).toContain(said);
+  });
+
   it.each(
     (['en', 'ar'] as const).flatMap((language) =>
       [
@@ -112,9 +124,7 @@ describe('the message after Stop orders or Resume orders', () => {
       ].map(([id = '', value = '']) => ({ language, id, value })),
     ),
   )('has every $language plural of $value in $id', ({ language, id, value }) => {
-    const catalogue = readFileSync(join(__dirname, `../../dashboard/i18n/${language}.po`), 'utf8');
-    const message = catalogue.split(`msgid "${id}"\nmsgstr "`)[1]?.split('"\n')[0] ?? '';
-    const forms = message.split(`{${value}, plural, `)[1]?.split(', plural, ')[0] ?? '';
+    const forms = messageIn(language, id).split(`{${value}, plural, `)[1]?.split(', plural, ')[0] ?? '';
 
     for (const form of new Intl.PluralRules(language).resolvedOptions().pluralCategories) {
       expect(forms).toContain(`${form} {`);
