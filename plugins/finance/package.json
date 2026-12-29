@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && cod-typecheck-own dashboard/tsconfig.json",
     "test": "vitest run --configLoader runner",
     "test:integration": "vitest run --configLoader runner -c vitest.integration.config.ts"
   },

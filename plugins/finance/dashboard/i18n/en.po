@@ -1,0 +1,356 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "finance.title"
+msgstr "Wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.loading"
+msgstr "Loading"
+
+#. js-lingui-explicit-id
+msgid "finance.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "finance.show-more"
+msgstr "Show more"
+
+#. js-lingui-explicit-id
+msgid "finance.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "finance.error-offline"
+msgstr "No connection. Check your internet and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.error-no-answer"
+msgstr "The server took too long to answer. Check whether it was saved before you try again."
+
+#. js-lingui-explicit-id
+msgid "finance.error-store-switched"
+msgstr "You switched to another store. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.error-too-many"
+msgstr "Too many requests. Wait a moment and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.error-forbidden"
+msgstr "You need this permission on every store of the business to see or do this. Ask the owner."
+
+#. js-lingui-explicit-id
+msgid "finance.money-now"
+msgstr "Your money right now"
+
+#. js-lingui-explicit-id
+msgid "finance.in-wallets"
+msgstr "In your wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.at-carriers"
+msgstr "At delivery companies"
+
+#. js-lingui-explicit-id
+msgid "finance.on-the-road"
+msgstr "On the road"
+
+#. js-lingui-explicit-id
+msgid "finance.on-the-road-note"
+msgstr "Cash to collect on parcels not delivered yet"
+
+#. js-lingui-explicit-id
+msgid "finance.in-stock"
+msgstr "In stock, at buy price"
+
+#. js-lingui-explicit-id
+msgid "finance.working-money"
+msgstr "Working money"
+
+#. js-lingui-explicit-id
+msgid "finance.working-money-note"
+msgstr "At delivery companies, on the road and in stock"
+
+#. js-lingui-explicit-id
+msgid "finance.units-without-price"
+msgstr "{count, plural, one {# unit has no buy price} other {# units have no buy price}}"
+
+#. js-lingui-explicit-id
+msgid "finance.last-collection"
+msgstr "Last collection: {amount},"
+
+#. js-lingui-explicit-id
+msgid "finance.owes-you"
+msgstr "Owes you"
+
+#. js-lingui-explicit-id
+msgid "finance.you-owe"
+msgstr "You owe"
+
+#. js-lingui-explicit-id
+msgid "finance.nothing-owed"
+msgstr "Nothing owed"
+
+#. js-lingui-explicit-id
+msgid "finance.below-zero-by"
+msgstr "Below zero by"
+
+#. js-lingui-explicit-id
+msgid "finance.flow-in"
+msgstr "In"
+
+#. js-lingui-explicit-id
+msgid "finance.flow-out"
+msgstr "Out"
+
+#. js-lingui-explicit-id
+msgid "finance.default-wallet"
+msgstr "Cash"
+
+#. js-lingui-explicit-id
+msgid "finance.open-order"
+msgstr "Open the order"
+
+#. js-lingui-explicit-id
+msgid "finance.order"
+msgstr "Order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook"
+msgstr "What's coming"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-window"
+msgstr "How far ahead"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-days"
+msgstr "{days} days"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-now"
+msgstr "Cash now"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-due"
+msgstr "Falls due"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-after"
+msgstr "Cash after that"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-empty"
+msgstr "Nothing falls due yet. Add your rent and salaries to see what your cash must cover."
+
+#. js-lingui-explicit-id
+msgid "finance.go-to-costs"
+msgstr "Go to Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tabs"
+msgstr "Parts of your money"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-wallets"
+msgstr "Wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-carrier-cash"
+msgstr "Carrier cash"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-to-give-back"
+msgstr "To give back"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-lost-parcels"
+msgstr "Lost parcels"
+
+#. js-lingui-explicit-id
+msgid "finance.no-tab"
+msgstr "Your permissions open none of these parts on this store. Ask the owner for the one you need."
+
+#. js-lingui-explicit-id
+msgid "finance.code-invalid-input"
+msgstr "Some of the details are not valid."
+
+#. js-lingui-explicit-id
+msgid "finance.code-invalid-amount"
+msgstr "This amount can't be recorded. Check it and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-currency-mismatch"
+msgstr "The currencies don't match. Choose a wallet in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.code-same-wallet"
+msgstr "Choose two different wallets."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-not-found"
+msgstr "This wallet was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-archived"
+msgstr "This wallet is archived. Bring it back first, or choose another one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-is-default"
+msgstr "This is your main wallet. It can't be archived."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-not-empty"
+msgstr "This wallet's balance must be 0 before you can archive it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-in-use"
+msgstr "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-carrier-not-found"
+msgstr "This delivery company was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-found"
+msgstr "This charge was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-above-open"
+msgstr "You can't pay more than you owe this delivery company now. Reload the page to see the amount."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-a-payment"
+msgstr "Only a payment of charges can be undone here."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-a-fee"
+msgstr "Only a return fee, or a payout the delivery company takes back, can be corrected here."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-of-lost-parcel"
+msgstr "This amount belongs to a lost parcel. Correct it there, under Lost parcels."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-already-undone"
+msgstr "This payment was already undone."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-payout-undone"
+msgstr "The payout this amount came from was undone, so there is nothing left to correct."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-above-payout"
+msgstr "The delivery company can't take back more than it paid you for this order."
+
+#. js-lingui-explicit-id
+msgid "finance.code-held-changed"
+msgstr "What this delivery company holds changed while you were here. Check the new amounts and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charges-out-of-range"
+msgstr "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect."
+
+#. js-lingui-explicit-id
+msgid "finance.code-difference-unexplained"
+msgstr "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid."
+
+#. js-lingui-explicit-id
+msgid "finance.code-parcel-end-unknown"
+msgstr "It is not known how the parcels of some orders ended. Leave those orders out and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-nothing-to-collect"
+msgstr "There is nothing to record: no order, no charge and no money."
+
+#. js-lingui-explicit-id
+msgid "finance.code-opening-balance-recorded"
+msgstr "This delivery company already has an opening balance. Undo it first to record another one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-collection-not-found"
+msgstr "This payout was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-collection-already-undone"
+msgstr "This payout was already undone."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-not-found"
+msgstr "This refund was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-payment-not-found"
+msgstr "This payment was not found on this refund."
+
+#. js-lingui-explicit-id
+msgid "finance.code-more-than-owed"
+msgstr "You can't pay more than is still owed to this buyer. Reload the page to see the amount."
+
+#. js-lingui-explicit-id
+msgid "finance.code-correction-above-payment"
+msgstr "You can't take off more than this payment still holds."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-above-proposal"
+msgstr "A refund can't be more than the amount worked out for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-changed"
+msgstr "The amount worked out for this refund changed. Check it again before saving."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-below-paid"
+msgstr "A refund can't be lower than what you already paid. Correct the payment first."
+
+#. js-lingui-explicit-id
+msgid "finance.code-date-in-future"
+msgstr "This date and time are still to come. Choose when the money really moved."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-not-found"
+msgstr "This compensation was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-entry-not-found"
+msgstr "This entry was not found on this compensation, or it can't be corrected."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-changed"
+msgstr "The amount expected for this parcel changed. Check it again before saving."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-note-required"
+msgstr "Add a note that says why you expect less."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-reversed"
+msgstr "This parcel isn't lost, so no compensation is expected for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-not-reversed"
+msgstr "This parcel is still marked as lost, so there is nothing to give back or keep."
+
+#. js-lingui-explicit-id
+msgid "finance.code-more-than-to-answer"
+msgstr "This is more than what is left of the money you received for this parcel. Reload the page to see the amount."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-answered"
+msgstr "Part of this payment was already given back or kept. Correct that entry first."
+
+#. js-lingui-explicit-id
+msgid "finance.code-correction-above-entry"
+msgstr "You can't take off more than this entry still holds."
+
+#. js-lingui-explicit-id
+msgid "finance.code-idempotency-key-reused"
+msgstr "This form was already used for something else. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-conflict"
+msgstr "Someone else is changing this right now. Try again."

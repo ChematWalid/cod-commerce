@@ -52,6 +52,25 @@ function storeLeaf<const Id extends string>(
   return { ...leaf(id, path, permissions, ownerSession), storeScoped: true };
 }
 
+const WALLETS_PAGE_KEYS: readonly PermissionKey[] = [
+  'finance.carrier-cash.view',
+  'finance.wallets.view',
+  'finance.wallets.manage',
+  'finance.wallets.correct',
+  'finance.entries.record',
+  'finance.transfers.record',
+  'finance.collections.record',
+  'finance.carrier-charges.pay',
+  'finance.collections.undo',
+  'finance.carrier-balance.correct',
+  'finance.settings.edit',
+  'finance.refunds.view',
+  'finance.refunds.record',
+  'finance.refunds.correct',
+  'finance.compensations.record',
+  'finance.compensations.correct',
+];
+
 function group<const Id extends ShellIconName, const Leaves extends readonly ShellLeaf[]>(
   id: Id,
   leaves: Leaves,
@@ -97,7 +116,7 @@ export const SHELL_TREE = [
     leaf('finance.products', '/finance/products', ['finance.records.view'], 'P6.S4'),
     leaf('finance.wilayas', '/finance/wilayas', ['finance.records.view'], 'P6.S4'),
     leaf('finance.ads', '/finance/ads', ['finance.records.view'], 'P6.S4'),
-    leaf('finance.wallets', '/finance/wallets', ['finance.records.view'], 'P6.S3'),
+    leaf('finance.wallets', '/finance/wallets', WALLETS_PAGE_KEYS, 'P6.S3'),
     leaf('finance.study', '/finance/study', ['finance.study.view'], 'P6.S5'),
   ]),
   group('team', [

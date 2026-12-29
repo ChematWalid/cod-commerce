@@ -34,7 +34,6 @@ export const SKELETON_LEAVES = [
   '/finance/products',
   '/finance/wilayas',
   '/finance/ads',
-  '/finance/wallets',
   '/apps',
   '/sourcing',
   '/stores/active/settings/pixels',

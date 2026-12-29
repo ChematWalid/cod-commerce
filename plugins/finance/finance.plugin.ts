@@ -102,6 +102,7 @@ const CONTROLLERS = [
     ...MEMBER_NAMES_PROVIDERS,
   ],
   controllers: CONTROLLERS,
+  dashboard: './dashboard/index.tsx',
   exports: [FinanceSettingsRepository],
   compatibility: '^3.8.0',
 })
