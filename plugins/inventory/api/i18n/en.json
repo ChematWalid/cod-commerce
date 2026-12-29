@@ -8,6 +8,7 @@
     "inventory-pack-not-counted": "A pack has no stock of its own. Count the products in it.",
     "inventory-not-enough-on-shelf": "There are not that many units on the shelf.",
     "inventory-not-enough-damaged": "There are not that many damaged units.",
+    "inventory-already-paid-not-received": "Only goods you received can be marked as already paid for.",
     "inventory-idempotency-key-required": "This form expired. Reload the page and try again.",
     "inventory-idempotency-key-reused": "This form was already used for another change. Reload the page and try again.",
     "inventory-order-being-sent": "{order} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order.",

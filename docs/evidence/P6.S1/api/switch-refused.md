@@ -5,7 +5,7 @@ Every size is counted, so the stock decides. Needs `catalog.products.edit`.
 ### Marked sold out by hand (en): 409
 
 ```http
-PATCH http://127.0.0.1:23100/catalog/products/51?languageCode=en
+PATCH http://127.0.0.1:23100/catalog/products/52?languageCode=en
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -18,21 +18,21 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"ac-blh+LMU3sZTVgkwlXzK+9pLqJxg"
-date: Tue, 29 Dec 2026 00:30:16 GMT
+etag: W/"ac-3h2rzjWcpI/C1rcQOdJJhQAoGs4"
+date: Tue, 29 Dec 2026 00:55:13 GMT
 
 {
   "statusCode": 409,
   "code": "catalog.sold-out-from-stock",
   "message": "This product's stock is counted, so its stock decides when it is sold out.",
-  "path": "/catalog/products/51"
+  "path": "/catalog/products/52"
 }
 ```
 
 ### Marked sold out by hand (ar): 409
 
 ```http
-PATCH http://127.0.0.1:23100/catalog/products/51?languageCode=ar
+PATCH http://127.0.0.1:23100/catalog/products/52?languageCode=ar
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -45,31 +45,31 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"c8-kLlnti+vJoebCw1zHX7j9ANGbU4"
-date: Tue, 29 Dec 2026 00:30:17 GMT
+etag: W/"c8-InjQWshl9z4clOq6e1SVhPRo92g"
+date: Tue, 29 Dec 2026 00:55:14 GMT
 
 {
   "statusCode": 409,
   "code": "catalog.sold-out-from-stock",
   "message": "مخزون هذا المنتج محسوب، لذا يحدد المخزون متى تنفد كميته.",
-  "path": "/catalog/products/51"
+  "path": "/catalog/products/52"
 }
 ```
 
 ### The product is unchanged
 
 ```http
-GET http://127.0.0.1:23100/catalog/products/51
+GET http://127.0.0.1:23100/catalog/products/52
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b9-Qwa7dLhgQy+Z6dA7VQfmrj/TDX8"
-date: Tue, 29 Dec 2026 00:30:17 GMT
+etag: W/"3b9-E3caal6FLHnnNXnlpKikbaQVnow"
+date: Tue, 29 Dec 2026 00:55:14 GMT
 
 {
-  "id": "51",
+  "id": "52",
   "title": "Synthetic counted switch",
   "slug": "synthetic-counted-switch",
   "description": null,
@@ -89,8 +89,8 @@ date: Tue, 29 Dec 2026 00:30:17 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-29T00:30:16.524Z",
-  "updatedAt": "2026-12-29T00:30:16.524Z",
+  "createdAt": "2026-12-29T00:55:13.546Z",
+  "updatedAt": "2026-12-29T00:55:13.546Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
@@ -114,7 +114,7 @@ date: Tue, 29 Dec 2026 00:30:17 GMT
   "assets": [],
   "variants": [
     {
-      "id": "79",
+      "id": "80",
       "name": "Synthetic counted switch",
       "sku": "",
       "price": 2500,

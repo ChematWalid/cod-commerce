@@ -11,13 +11,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"a8a-xHWBmevlx0x1KnGNbsb/ntgZOCU"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"b24-bX8zXb42jE577hJ739Y84l+oiIQ"
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [
     {
-      "id": "263462015689822208",
+      "id": "263468438704361472",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -28,7 +28,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.428Z",
+      "recordedAt": "2026-12-29T00:49:30.794Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -36,10 +36,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462015287169024",
+      "id": "263468438230405120",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -50,7 +51,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.332Z",
+      "recordedAt": "2026-12-29T00:49:30.681Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -58,10 +59,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462014884515840",
+      "id": "263468437701922816",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -72,7 +74,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.236Z",
+      "recordedAt": "2026-12-29T00:49:30.555Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -80,10 +82,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462006525267968",
+      "id": "263468428193435648",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -94,7 +97,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:57.243Z",
+      "recordedAt": "2026-12-29T00:49:28.288Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -102,10 +105,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": 900
+      "previousPrice": 900,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462004193234944",
+      "id": "263468424779272192",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -116,7 +120,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:56.687Z",
+      "recordedAt": "2026-12-29T00:49:27.474Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -124,10 +128,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462001802481664",
+      "id": "263468421730013184",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -138,7 +143,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:56.117Z",
+      "recordedAt": "2026-12-29T00:49:26.747Z",
       "quantity": 3,
       "member": {
         "id": "2",
@@ -146,10 +151,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263461998807748609",
+      "id": "263468417166610432",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -160,7 +166,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:55.403Z",
+      "recordedAt": "2026-12-29T00:49:25.659Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -168,12 +174,106 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.428Z_263462015689822208",
-    "endCursor": "2026-12-29T00:23:55.403Z_263461998807748609",
+    "startCursor": "2026-12-29T00:49:30.794Z_263468438704361472",
+    "endCursor": "2026-12-29T00:49:25.659Z_263468417166610432",
+    "hasNextPage": false,
+    "hasPreviousPage": false
+  }
+}
+```
+
+### Of goods that were already paid for
+
+```http
+GET http://127.0.0.1:23100/inventory/history?variantId=72
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"534-3mSgJSFeTh1oCa4vnL7dYFIXrQc"
+date: Tue, 29 Dec 2026 00:49:33 GMT
+
+{
+  "items": [
+    {
+      "id": "263468426012397568",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:27.768Z",
+      "quantity": 1,
+      "member": {
+        "id": "2",
+        "name": "Demo Owner"
+      },
+      "order": null,
+      "price": 700,
+      "previousPrice": null,
+      "isAlreadyPaid": true
+    },
+    {
+      "id": "263468422958944256",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:27.040Z",
+      "quantity": 2,
+      "member": {
+        "id": "2",
+        "name": "Demo Owner"
+      },
+      "order": null,
+      "price": 700,
+      "previousPrice": null,
+      "isAlreadyPaid": true
+    },
+    {
+      "id": "263468419901296641",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:26.311Z",
+      "quantity": 4,
+      "member": {
+        "id": "2",
+        "name": "Demo Owner"
+      },
+      "order": null,
+      "price": 700,
+      "previousPrice": null,
+      "isAlreadyPaid": true
+    }
+  ],
+  "pageInfo": {
+    "startCursor": "2026-12-29T00:49:27.768Z_263468426012397568",
+    "endCursor": "2026-12-29T00:49:26.311Z_263468419901296641",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -189,13 +289,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"386-DrZWe1VkIpHt0dugYMbC+AJ/ZuU"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"3b2-2TqWvPszODMss6NL/koQrCwzifE"
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [
     {
-      "id": "263462017304629249",
+      "id": "263468440499523585",
       "storeId": "<STORE_DEMO>",
       "productId": "43",
       "variantId": "71",
@@ -206,7 +306,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.814Z",
+      "recordedAt": "2026-12-29T00:49:31.222Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -214,10 +314,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462015689822208",
+      "id": "263468438704361472",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -228,7 +329,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.428Z",
+      "recordedAt": "2026-12-29T00:49:30.794Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -236,12 +337,13 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.814Z_263462017304629249",
-    "endCursor": "2026-12-29T00:23:59.428Z_263462015689822208",
+    "startCursor": "2026-12-29T00:49:31.222Z_263468440499523585",
+    "endCursor": "2026-12-29T00:49:30.794Z_263468438704361472",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -251,19 +353,19 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
 ### The next page
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?limit=2&after=2026-12-29T00:23:59.428Z_263462015689822208
+GET http://127.0.0.1:23100/inventory/history?limit=2&after=2026-12-29T00:49:30.794Z_263468438704361472
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"386-NCwtbqXGAmj5qsFF+aWzeTENm5A"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"3b2-zoPlFiNb4zlD2Ot/tJT2+AsP+5g"
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [
     {
-      "id": "263462015287169024",
+      "id": "263468438230405120",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -274,7 +376,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.332Z",
+      "recordedAt": "2026-12-29T00:49:30.681Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -282,10 +384,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462014884515840",
+      "id": "263468437701922816",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -296,7 +399,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.236Z",
+      "recordedAt": "2026-12-29T00:49:30.555Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -304,12 +407,13 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.332Z_263462015287169024",
-    "endCursor": "2026-12-29T00:23:59.236Z_263462014884515840",
+    "startCursor": "2026-12-29T00:49:30.681Z_263468438230405120",
+    "endCursor": "2026-12-29T00:49:30.555Z_263468437701922816",
     "hasNextPage": true,
     "hasPreviousPage": true
   }
@@ -319,19 +423,19 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
 ### Back to the page before
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?limit=2&before=2026-12-29T00:23:59.332Z_263462015287169024
+GET http://127.0.0.1:23100/inventory/history?limit=2&before=2026-12-29T00:49:30.681Z_263468438230405120
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"386-DrZWe1VkIpHt0dugYMbC+AJ/ZuU"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"3b2-2TqWvPszODMss6NL/koQrCwzifE"
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [
     {
-      "id": "263462017304629249",
+      "id": "263468440499523585",
       "storeId": "<STORE_DEMO>",
       "productId": "43",
       "variantId": "71",
@@ -342,7 +446,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.814Z",
+      "recordedAt": "2026-12-29T00:49:31.222Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -350,10 +454,11 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462015689822208",
+      "id": "263468438704361472",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -364,7 +469,7 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.428Z",
+      "recordedAt": "2026-12-29T00:49:30.794Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -372,12 +477,13 @@ date: Tue, 29 Dec 2026 00:24:01 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.814Z_263462017304629249",
-    "endCursor": "2026-12-29T00:23:59.428Z_263462015689822208",
+    "startCursor": "2026-12-29T00:49:31.222Z_263468440499523585",
+    "endCursor": "2026-12-29T00:49:30.794Z_263468438704361472",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -393,13 +499,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"38a-4wVw7vDTZHFmJR1VVEgNoBxLzA0"
-date: Tue, 29 Dec 2026 00:24:02 GMT
+etag: W/"3b6-lt8rJoYiL3TjHw5CJryvCqXL1KM"
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [
     {
-      "id": "263462015689822208",
+      "id": "263468438704361472",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -410,7 +516,7 @@ date: Tue, 29 Dec 2026 00:24:02 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.428Z",
+      "recordedAt": "2026-12-29T00:49:30.794Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -418,10 +524,11 @@ date: Tue, 29 Dec 2026 00:24:02 GMT
       },
       "order": null,
       "price": 1100,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     },
     {
-      "id": "263462004193234944",
+      "id": "263468424779272192",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -432,7 +539,7 @@ date: Tue, 29 Dec 2026 00:24:02 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:56.687Z",
+      "recordedAt": "2026-12-29T00:49:27.474Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -440,12 +547,13 @@ date: Tue, 29 Dec 2026 00:24:02 GMT
       },
       "order": null,
       "price": 900,
-      "previousPrice": null
+      "previousPrice": null,
+      "isAlreadyPaid": false
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.428Z_263462015689822208",
-    "endCursor": "2026-12-29T00:23:56.687Z_263462004193234944",
+    "startCursor": "2026-12-29T00:49:30.794Z_263468438704361472",
+    "endCursor": "2026-12-29T00:49:27.474Z_263468424779272192",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -462,7 +570,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 00:24:02 GMT
+date: Tue, 29 Dec 2026 00:49:33 GMT
 
 {
   "items": [],
@@ -484,13 +592,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"d3d-+RDjU5FKbCuwf4Bnh3R2AtsMMTk"
-date: Tue, 29 Dec 2026 00:24:03 GMT
+etag: W/"10fd-+Aku0sWWBt0xtSvCHrDtUx7x5uc"
+date: Tue, 29 Dec 2026 00:49:34 GMT
 
 {
   "items": [
     {
-      "id": "263462017304629249",
+      "id": "263468440499523585",
       "storeId": "<STORE_DEMO>",
       "productId": "43",
       "variantId": "71",
@@ -501,7 +609,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.814Z",
+      "recordedAt": "2026-12-29T00:49:31.222Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -510,7 +618,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462015689822208",
+      "id": "263468438704361472",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -521,7 +629,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.428Z",
+      "recordedAt": "2026-12-29T00:49:30.794Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -530,7 +638,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462015287169024",
+      "id": "263468438230405120",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -541,7 +649,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.332Z",
+      "recordedAt": "2026-12-29T00:49:30.681Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -550,7 +658,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462014884515840",
+      "id": "263468437701922816",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -561,7 +669,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:59.236Z",
+      "recordedAt": "2026-12-29T00:49:30.555Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -570,7 +678,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462006525267968",
+      "id": "263468428193435648",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -581,7 +689,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:57.243Z",
+      "recordedAt": "2026-12-29T00:49:28.288Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -590,7 +698,27 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462004193234944",
+      "id": "263468426012397568",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:27.768Z",
+      "quantity": 1,
+      "member": {
+        "id": "2",
+        "name": null
+      },
+      "order": null
+    },
+    {
+      "id": "263468424779272192",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -601,7 +729,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:56.687Z",
+      "recordedAt": "2026-12-29T00:49:27.474Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -610,7 +738,27 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263462001802481664",
+      "id": "263468422958944256",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:27.040Z",
+      "quantity": 2,
+      "member": {
+        "id": "2",
+        "name": null
+      },
+      "order": null
+    },
+    {
+      "id": "263468421730013184",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -621,7 +769,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:56.117Z",
+      "recordedAt": "2026-12-29T00:49:26.747Z",
       "quantity": 3,
       "member": {
         "id": "2",
@@ -630,7 +778,27 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263461998870663168",
+      "id": "263468419901296641",
+      "storeId": "<STORE_DEMO>",
+      "productId": "44",
+      "variantId": "72",
+      "itemName": "Synthetic owned goods",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "received",
+      "bucket": "shelf",
+      "direction": "in",
+      "note": null,
+      "recordedAt": "2026-12-29T00:49:26.311Z",
+      "quantity": 4,
+      "member": {
+        "id": "2",
+        "name": null
+      },
+      "order": null
+    },
+    {
+      "id": "263468417267273728",
       "storeId": "<STORE_DEMO>",
       "productId": "42",
       "variantId": "70",
@@ -641,7 +809,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:55.418Z",
+      "recordedAt": "2026-12-29T00:49:25.683Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -650,7 +818,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263461998807748609",
+      "id": "263468417166610432",
       "storeId": "<STORE_DEMO>",
       "productId": "41",
       "variantId": "69",
@@ -661,7 +829,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:55.403Z",
+      "recordedAt": "2026-12-29T00:49:25.659Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -670,10 +838,10 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "order": null
     },
     {
-      "id": "263461996681236480",
+      "id": "263468415216259072",
       "storeId": "<STORE_DEMO>",
-      "productId": "44",
-      "variantId": "72",
+      "productId": "45",
+      "variantId": "73",
       "itemName": "Synthetic full shelf",
       "itemSku": "",
       "kind": "units",
@@ -681,7 +849,7 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T00:23:54.896Z",
+      "recordedAt": "2026-12-29T00:49:25.194Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -691,8 +859,8 @@ date: Tue, 29 Dec 2026 00:24:03 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T00:23:59.814Z_263462017304629249",
-    "endCursor": "2026-12-29T00:23:54.896Z_263461996681236480",
+    "startCursor": "2026-12-29T00:49:31.222Z_263468440499523585",
+    "endCursor": "2026-12-29T00:49:25.194Z_263468415216259072",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -708,13 +876,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-0m89XS62RC+CnIQv0uR78u88DIM"
-date: Tue, 29 Dec 2026 00:24:04 GMT
+etag: W/"7c-EmF+E4ATuSP58pz8VL9hPK3lBDM"
+date: Tue, 29 Dec 2026 00:49:35 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:24:04.009Z",
+  "timestamp": "2026-12-29T00:49:35.929Z",
   "path": "/inventory/history"
 }
 ```

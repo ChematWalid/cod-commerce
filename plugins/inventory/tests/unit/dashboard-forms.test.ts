@@ -1,8 +1,16 @@
 import { MANUAL_STOCK_REASONS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { addErrorsOf, addRowsOf, appliedToAll, NO_FIELDS } from '../../dashboard/model/add-form';
+import {
+  addBodyOf,
+  addErrorsOf,
+  addRowsOf,
+  appliedToAll,
+  NO_FIELDS,
+  receivesUnits,
+} from '../../dashboard/model/add-form';
 import {
   adjustBodyOf,
+  asksWhoPays,
   directionsOf,
   FIRST_ADJUST_FORM,
   mayBeZero,
@@ -35,6 +43,16 @@ describe('adding stock', () => {
     ]);
   });
 
+  it('asks about the wallet once units are typed on any variant, with or without a price', () => {
+    const none = { '1': fields({ quantity: '0', price: '900' }), '2': fields({ price: '900' }) };
+    const some = { ...none, '3': fields({ quantity: '5' }) };
+
+    expect([receivesUnits({}), receivesUnits(none), receivesUnits(some)]).toEqual([false, false, true]);
+    expect(addBodyOf(some, true)).toEqual({ inventories: addRowsOf(some), isAlreadyPaid: false });
+    expect(addBodyOf(some, false).isAlreadyPaid).toBe(true);
+    expect(addBodyOf(none, false).isAlreadyPaid).toBe(false);
+  });
+
   it('never drops a price or a level typed without a quantity', () => {
     const form = { '1': fields({ price: '900' }), '2': fields({ quantity: '1.000', lowQuantity: 'x' }) };
 
@@ -56,14 +74,32 @@ describe('adding stock', () => {
 
 describe('adjusting stock', () => {
   it('sends the change with its sign, and the note only when one is written', () => {
-    const form = { reason: 'theft_or_loss', direction: 'out', units: '3', note: ' ' } as const;
+    const form = { ...FIRST_ADJUST_FORM, reason: 'theft_or_loss', direction: 'out', units: '3', note: ' ' } as const;
 
-    expect(adjustBodyOf(form)).toEqual({ reason: 'theft_or_loss', delta: -3 });
+    expect(adjustBodyOf(form)).toEqual({ reason: 'theft_or_loss', delta: -3, isAlreadyPaid: false });
     expect(adjustBodyOf({ ...form, note: ' lost box ' })).toEqual({
       reason: 'theft_or_loss',
       delta: -3,
       note: 'lost box',
+      isAlreadyPaid: false,
     });
+  });
+
+  it('asks about the wallet only for goods received at a buy price the member sees', () => {
+    const correction = { ...FIRST_ADJUST_FORM, reason: 'correction' } as const;
+
+    expect([900, 0, null, undefined].map((price) => asksWhoPays(FIRST_ADJUST_FORM, price))).toEqual([
+      ...[true, false, false, false],
+    ]);
+    expect(asksWhoPays(correction, 900)).toBe(false);
+  });
+
+  it('says goods were already paid for when the wallet is switched off, and forgets it for another reason', () => {
+    const form = { ...FIRST_ADJUST_FORM, units: '3' };
+    const paid = { ...form, isFromWallet: false };
+
+    expect([adjustBodyOf(form), adjustBodyOf(paid)]).toMatchObject([{ isAlreadyPaid: false }, { isAlreadyPaid: true }]);
+    expect(adjustBodyOf(withReason(paid, 'correction'))).toMatchObject({ isAlreadyPaid: false });
   });
 
   it('offers only what the API takes: goods received are never taken off', () => {

@@ -32,6 +32,7 @@ const COLUMNS = [
   'reason',
   'unitCost',
   'previousUnitCost',
+  'isAlreadyPaid',
   'note',
   'actorId',
   'codOrderId',
