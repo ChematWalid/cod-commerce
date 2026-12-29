@@ -103,37 +103,32 @@ function useSettlement({ scope, from, opened, now, onClose }: SettleDialogProps)
 
 export function SettleDialog(props: SettleDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const { opened, list, onClose } = props;
+  const { opened, now, list, onClose } = props;
   const { open, form, setForm, isAsked, submit, isSaving, error, isSettled } = useSettlement(props);
   const number = opened.order?.orderNumber ?? null;
+  const body =
+    number === null
+      ? i18n._('inventory.settle-body')
+      : i18n._('inventory.settle-body-of-order', { number: isolateLtr(number) });
+  const isRowLeaving = (): boolean => isSettled.current || now === undefined;
   return (
     <Modal
       testId={DIALOG_TEST_ID}
       title={i18n._('inventory.settle-title', { name: isolateName(opened.name) })}
-      description={
-        number === null
-          ? i18n._('inventory.settle-body')
-          : i18n._('inventory.settle-body-of-order', { number: isolateLtr(number) })
-      }
-      closeLabel={i18n._('inventory.cancel')}
+      description={open === null ? <span role="alert">{i18n._('inventory.settle-gone')}</span> : body}
+      closeLabel={i18n._(open === null ? 'inventory.close' : 'inventory.cancel')}
       {...(open !== null && {
         submit: { label: i18n._('inventory.settle-save'), pending: isSaving, onSubmit: submit },
       })}
-      finalFocus={() => (isSettled.current ? (list.current ?? true) : true)}
+      finalFocus={() => (isRowLeaving() ? (list.current ?? true) : true)}
       onClose={onClose}
     >
-      <div className="grid gap-4">
-        {open === null ? (
-          <p role="alert" className="text-sm">
-            {i18n._('inventory.settle-gone')}
-          </p>
-        ) : (
-          <>
-            <SettleFields form={form} open={open} isAsked={isAsked} onChange={setForm} />
-            <Problem error={error} />
-          </>
-        )}
-      </div>
+      {open !== null && (
+        <div className="grid gap-4">
+          <SettleFields form={form} open={open} isAsked={isAsked} onChange={setForm} />
+          <Problem error={error} />
+        </div>
+      )}
     </Modal>
   );
 }

@@ -237,7 +237,11 @@ msgstr "Settle the units"
 
 #. js-lingui-explicit-id
 msgid "inventory.settle-gone"
-msgstr "These units are no longer in this list: someone else has settled them, or their return was undone. Close this window and check the list."
+msgstr "These units are no longer in this list: they were already settled, or their return was undone. Close this window and check the list."
+
+#. js-lingui-explicit-id
+msgid "inventory.close"
+msgstr "Close"
 
 #. js-lingui-explicit-id
 msgid "inventory.settled"

@@ -237,7 +237,11 @@ msgstr "تسوية الوحدات"
 
 #. js-lingui-explicit-id
 msgid "inventory.settle-gone"
-msgstr "لم تعد هذه الوحدات في القائمة: سوّاها شخص آخر، أو أُلغي مرتجعها. أغلق هذه النافذة وراجع القائمة."
+msgstr "لم تعد هذه الوحدات في القائمة: سبق أن سُوّيت، أو أُلغي مرتجعها. أغلق هذه النافذة وراجع القائمة."
+
+#. js-lingui-explicit-id
+msgid "inventory.close"
+msgstr "إغلاق"
 
 #. js-lingui-explicit-id
 msgid "inventory.settled"
