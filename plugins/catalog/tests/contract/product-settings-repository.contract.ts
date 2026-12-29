@@ -36,6 +36,15 @@ export function describeProductSettingsRepositoryContract(
       await expect(repo.findByProduct(ctx, scopeA, productId)).resolves.toEqual(expected);
     });
 
+    it('keeps no stock setting for a pack', async () => {
+      const { repo, ctx } = await make();
+      const pack = settingsOf(scopeA, newCoreId(), { allowOutOfStockOrders: null });
+
+      await repo.upsert(ctx, scopeA, pack);
+
+      await expect(repo.findByProduct(ctx, scopeA, pack.productId)).resolves.toEqual(pack);
+    });
+
     it("never reads another store's or business's settings", async () => {
       // Arrange
       const { repo, ctx } = await make();

@@ -28,7 +28,7 @@ describe('the picker of a pack', () => {
   it('names the units of a position of more, and says how many are chosen', () => {
     const caps = html(CAPS, { 0: [{ variantId: '71', quantity: 1 }] });
 
-    expect(caps).toContain('<legend>2 × \u2068Cap\u2069</legend>');
+    expect(caps).toContain('<legend>2\u00a0×\u00a0\u2068Cap\u2069</legend>');
     expect(caps).toMatch(/role="status">1 of 2 chosen</);
     expect(caps).toContain('data-pack-open');
     expect(caps).toContain('aria-label="One more: \u2068Blue\u2069"');
@@ -53,7 +53,7 @@ describe('the picker of a pack', () => {
   it('shows a position with one choice and asks nothing', () => {
     const mugs = html(MUGS);
 
-    expect(mugs).toContain('3 × \u2068Mug\u2069');
+    expect(mugs).toContain('3\u00a0×\u00a0\u2068Mug\u2069');
     expect(mugs).toContain('Red');
     expect(mugs).not.toMatch(/<button|<fieldset/);
   });

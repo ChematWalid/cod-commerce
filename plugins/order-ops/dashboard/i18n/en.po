@@ -2741,7 +2741,7 @@ msgstr "Choose what goes in one pack."
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-units"
-msgstr "{units} × {product}"
+msgstr "{units} × {product}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-chosen"

@@ -41,7 +41,12 @@ export class CreateProductService {
       });
       const draft = { ...fields, slug: slugOf(command.slug), optionGroups: command.optionGroups };
       const record = await this.ports.products.create(tx, draft, plan);
-      await saveLinks(this.ports, tx, { scope, productId: record.id }, { refs, settings: command.settings });
+      await saveLinks(
+        this.ports,
+        tx,
+        { scope, productId: record.id, type: record.type },
+        { refs, settings: command.settings },
+      );
       await this.ports.events.publish(tx, scope, record.id, 'created');
       return { product: await viewOf(this.ports, tx, scope, record), warnings: warningsOf(record) };
     });

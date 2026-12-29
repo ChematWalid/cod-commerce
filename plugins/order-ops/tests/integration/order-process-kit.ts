@@ -75,8 +75,8 @@ export function orderProcessKit(suite: IntakeSuite) {
   };
 
   /** Places `quantity` of `variantId` in `store` (of business A or B) through `POST /store/orders`, as a buyer does. */
-  const place = async (store: StoreFixture, variantId: string, quantity = 1): Promise<PlacedOrder> => {
-    const { draft } = await aQuotedDraft(app(), businessOf(store), store, { variantId, quantity });
+  const place = async (store: StoreFixture, variantId: string, quantity = 1, phone?: string): Promise<PlacedOrder> => {
+    const { draft } = await aQuotedDraft(app(), businessOf(store), store, { variantId, quantity, phone });
     const answer = await submit(app(), store.id, draft);
     if (answer.status !== 201) {
       throw new Error(`placement answered ${String(answer.status)}: ${JSON.stringify(answer.body)}`);

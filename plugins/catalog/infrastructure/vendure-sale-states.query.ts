@@ -10,16 +10,22 @@ import { saleStateSql } from './sold-out.sql';
 
 interface SaleStateRow {
   readonly productId: string;
+  readonly isPack: boolean;
   readonly countedFromStock: boolean;
+  readonly isSwitchedOff: boolean;
   readonly soldOut: boolean;
   readonly unitsLeft: Readonly<Record<string, number>>;
+  readonly shortPacks: readonly string[];
+  readonly stoppedPacks: readonly string[];
 }
+
+const SALE_STATE = saleStateSql({ productId: 'product."id"', businessId: '$2', storeId: '$3', channelId: '$1' });
 
 const SALE_STATES_SQL = `
 SELECT product."id"::text AS "productId", state.*
 FROM "product" product
 JOIN "product_channels_channel" listed ON listed."productId" = product."id" AND listed."channelId" = $1
-CROSS JOIN LATERAL (${saleStateSql({ productId: 'product."id"', businessId: '$2', storeId: '$3' })}) state
+CROSS JOIN LATERAL (${SALE_STATE}) state
 WHERE product."id" = ANY($4::int[])`;
 
 @Injectable()
@@ -37,9 +43,14 @@ export class VendureSaleStates implements SaleStatesPort {
       .getRepository(ctx, Product)
       .query<SaleStateRow[]>(SALE_STATES_SQL, [ctx.channelId, businessId, storeId, [...productIds]]);
     return new Map(
-      rows.map(({ productId, countedFromStock, soldOut, unitsLeft }) => [
+      rows.map(({ productId, unitsLeft, shortPacks, stoppedPacks, ...state }) => [
         toCoreId(productId),
-        { countedFromStock, soldOut, unitsLeft: new Map(Object.entries(unitsLeft)) },
+        {
+          ...state,
+          unitsLeft: new Map(Object.entries(unitsLeft)),
+          shortPacks: new Set(shortPacks),
+          stoppedPacks: new Set(stoppedPacks),
+        },
       ]),
     );
   }

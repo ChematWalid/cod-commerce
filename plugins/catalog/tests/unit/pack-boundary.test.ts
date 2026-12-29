@@ -31,6 +31,13 @@ describe('keepsPackBoundary (D2227)', () => {
     expect(keepsPackBoundary('pack', { weight: null })).toBe(false);
   });
 
+  it("refuses a pack its own stock setting, never another setting: its products' settings decide", () => {
+    expect(keepsPackBoundary('pack', { settings: { allowOutOfStockOrders: true } })).toBe(false);
+    expect(keepsPackBoundary('pack', { settings: { allowOutOfStockOrders: false } })).toBe(false);
+    expect(keepsPackBoundary('pack', { settings: {} })).toBe(true);
+    expect(keepsPackBoundary('physical', { settings: { allowOutOfStockOrders: false } })).toBe(true);
+  });
+
   it('lets a physical product edit its options and weight', () => {
     expect(keepsPackBoundary('physical', { optionGroups: [{ name: 'Size', values: ['S'] }], weight: 1 })).toBe(true);
   });
@@ -47,6 +54,14 @@ describe('createsWithinPackBoundary (D2227)', () => {
     expect(createsWithinPackBoundary({ type: 'pack', optionGroups: size })).toBe(false);
     expect(createsWithinPackBoundary({ type: 'pack', optionGroups: [], weight: 500 })).toBe(false);
     expect(createsWithinPackBoundary({ type: 'pack', optionGroups: [], oldPrice: 3000 })).toBe(false);
+  });
+
+  it('refuses a pack created with a stock setting of its own', () => {
+    const settings = { allowOutOfStockOrders: true };
+
+    expect(createsWithinPackBoundary({ type: 'pack', optionGroups: [], settings })).toBe(false);
+    expect(createsWithinPackBoundary({ type: 'pack', optionGroups: [], settings: {} })).toBe(true);
+    expect(createsWithinPackBoundary({ type: 'physical', optionGroups: [], settings })).toBe(true);
   });
 
   it('lets a physical product be created with options, a weight and an old price', () => {
@@ -130,6 +145,22 @@ describe('UpdateProductService and packs (D2227)', () => {
     await expect(options).rejects.toBeInstanceOf(InvalidCatalogInputError);
     await expect(weight).rejects.toBeInstanceOf(InvalidCatalogInputError);
     expect(world.products.calls.filter((call) => call.startsWith('update:'))).toEqual([]);
+  });
+
+  it('writing the stock setting for a pack is refused, and nothing of the save is kept', async () => {
+    const refused = update(pack.id, { settings: { allowOutOfStockOrders: true, isFragile: true } });
+
+    await expect(refused).rejects.toBeInstanceOf(InvalidCatalogInputError);
+    expect((await update(pack.id, { title: 'Duo' })).product.settings).toEqual(pack.settings);
+  });
+
+  it('keeps no stock setting for a pack, whatever else of its settings is saved', async () => {
+    const { product } = await update(pack.id, { settings: { isFragile: true } });
+
+    expect(pack.settings.allowOutOfStockOrders).toBeNull();
+    expect(product.settings).toMatchObject({ isFragile: true, allowOutOfStockOrders: null });
+    expect(physical.settings.allowOutOfStockOrders).toBe(true);
+    expect(world.soldPastStock).toEqual([]);
   });
 
   it('still edits the other fields of a pack', async () => {

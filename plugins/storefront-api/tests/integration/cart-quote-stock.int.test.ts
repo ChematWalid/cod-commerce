@@ -1,5 +1,5 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { type PublicQuote, publicQuoteSchema } from '@cod/shared';
+import { type PublicQuote, publicQuoteSchema, storefrontProductSchema } from '@cod/shared';
 import { makePack } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { aCartBody, aVariantOf, cartQuote, convergeDeliveryDefaults } from './cart-quote-kit';
@@ -15,15 +15,7 @@ const parsed = (answer: RestAnswer): PublicQuote => publicQuoteSchema.parse(answ
 const problemsOf = async (variantId: string, quantity = 1) =>
   parsed(await quoted(aCartBody(variantId, quantity))).lineProblems;
 
-async function count(variantId: string, units: number): Promise<void> {
-  await suite.kit.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
-  await suite.kit.query('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
-  await suite.kit.query(
-    `INSERT INTO stock_level ("productVariantId", "stockLocationId", "stockOnHand", "stockAllocated")
-     SELECT $1, min(id), $2 + 3, 3 FROM stock_location`,
-    [variantId, units],
-  );
-}
+const count = (variantId: string, units: number) => suite.kit.countStock(variantId, units);
 
 async function settle(variantId: string, settings: Readonly<Record<string, boolean>>, owner: Owner = 'a') {
   await suite.kit.asOwner(suite.fixtures[owner], storeOf(owner));
@@ -129,17 +121,45 @@ describe("POST /store/cart-quote for a pack that holds what can't be ordered now
     return { pack, red, blue };
   }
 
+  const productPageOf = async (variantId: string) => {
+    const [row] = await suite.kit.query<{ slug: string }>(
+      `SELECT t.slug FROM product_translation t JOIN product_variant v ON v."productId" = t."baseId" WHERE v.id = $1`,
+      [variantId],
+    );
+    const { body } = await suite.kit.store(`/store/product/${row?.slug ?? ''}`, storeOf('a').id);
+    return storefrontProductSchema.parse(body);
+  };
+
   it.each([
-    ['chosen', false, 'pack-changed'],
-    ['pinned', true, 'sold-out'],
-  ])('refuses an uncounted dress stopped by hand, %s in a pack, without naming it', async (how, isPinned, reason) => {
+    ['chosen', false],
+    ['pinned', true],
+  ])('refuses an uncounted dress stopped by hand, %s in a pack, without naming it', async (how, isPinned) => {
     const { pack, red } = await aPackOfDresses(`Stopped ${how}`, { ...STOPPED, soldOut: true }, isPinned);
 
     const answer = await quotedLines(packLine(pack, red));
 
     expect(parsed(answer)).toMatchObject({ available: false, quoteToken: null });
-    expect(rawProblems(answer)).toEqual([{ variantId: pack, reason, line: 0 }]);
+    expect(rawProblems(answer)).toEqual([{ variantId: pack, reason: 'sold-out' }]);
     expect(answer.text).not.toContain(`"${red}"`);
+  });
+
+  it('calls a pack that needs two with one left sold out, as its page does, until its products keep selling', async () => {
+    const [pack, red] = [await aVariant('Two of red pack'), await aVariant('Two of red')];
+    await settle(red, STOPPED);
+    await count(red, 1);
+    const where = { business: suite.fixtures.a, store: storeOf('a'), packVariantId: pack };
+    await makePack((sql, parameters) => suite.kit.query(sql, parameters), where, [{ variantIds: [red], quantity: 2 }]);
+    const line = { variantId: pack, quantity: 1, contents: [{ variantId: red, quantity: 2 }] };
+
+    const [stopped, stoppedPage] = [await quotedLines(line), await productPageOf(pack)];
+    await settle(red, { allowOutOfStockOrders: true });
+    const [selling, sellingPage] = [await quoted(aCartBody(pack, 1, { lines: [line] })), await productPageOf(pack)];
+
+    expect(rawProblems(stopped)).toEqual([{ variantId: pack, reason: 'sold-out' }]);
+    expect(stoppedPage.variants[0]).toMatchObject({ soldOut: true, orderable: false });
+    expect(parsed(selling)).toMatchObject({ available: true, lineProblems: [] });
+    expect(parsed(selling).quoteToken).not.toBeNull();
+    expect(sellingPage.variants[0]).toMatchObject({ soldOut: true, orderable: true });
   });
 
   it('refuses the colour that is out and takes the other one', async () => {

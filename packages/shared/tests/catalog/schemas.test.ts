@@ -157,6 +157,13 @@ describe('productSettingsSchema', () => {
     expect(productSettingsSchema.parse(validSettings)).toMatchObject({ orderManagerIds: [], customAttributes: [] });
   });
 
+  it('leaves out whether orders go on without stock when it is not sent: a pack has no such setting', () => {
+    const sent = { ...validSettings, allowOutOfStockOrders: undefined };
+
+    expect(productSettingsSchema.parse(sent).allowOutOfStockOrders).toBeUndefined();
+    expect(productSettingsSchema.safeParse({ ...validSettings, allowOutOfStockOrders: null }).success).toBe(false);
+  });
+
   it('refuses a quantity step of 0', () => {
     const quantityRules = { enabled: true, min: 1, step: 0 };
 

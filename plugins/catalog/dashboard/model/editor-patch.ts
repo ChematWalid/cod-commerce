@@ -1,5 +1,5 @@
 import { catalogNameKey, type ProductStatus, type ProductType, wholeNumberOf } from '@cod/shared';
-import { type EditorForm, type SettingsDraft, type VariantDraft } from './editor-form';
+import { type EditorForm, type VariantDraft } from './editor-form';
 import { isPackForm, withoutPackComputed } from './editor-pack';
 import { type OptionDraft, type OptionsDraft, resetsVariants } from './options-draft';
 
@@ -32,7 +32,7 @@ export interface SettingsInput {
   readonly nameInDelivery: string | null;
   readonly isFragile: boolean;
   readonly allowParcelOpening: boolean;
-  readonly allowOutOfStockOrders: boolean;
+  readonly allowOutOfStockOrders?: boolean;
   readonly soldOut: boolean;
   readonly quantityRules: { readonly enabled: boolean; readonly min: number; readonly step: number };
   readonly orderManagerIds: readonly string[];
@@ -107,11 +107,11 @@ function fieldsOf(form: EditorForm): ProductFieldsInput {
   };
 }
 
-const settingsOf = (settings: SettingsDraft): SettingsInput => ({
+const settingsOf = ({ type, settings }: EditorForm): SettingsInput => ({
   nameInDelivery: textOrNull(settings.nameInDelivery),
   isFragile: settings.isFragile,
   allowParcelOpening: settings.allowParcelOpening,
-  allowOutOfStockOrders: settings.allowOutOfStockOrders,
+  ...(!isPackForm({ type }) && { allowOutOfStockOrders: settings.allowOutOfStockOrders }),
   soldOut: settings.soldOut,
   quantityRules: {
     enabled: settings.quantityEnabled,
@@ -129,7 +129,7 @@ const settingsOf = (settings: SettingsDraft): SettingsInput => ({
 export function createInputOf(form: EditorForm): CreateProductInput {
   const fields = fieldsOf(form);
   const packed = isPackForm(form) ? { ...fields, price: 0, optionGroups: [], weight: null, oldPrice: null } : fields;
-  return { ...packed, type: form.type, settings: settingsOf(form.settings) };
+  return { ...packed, type: form.type, settings: settingsOf(form) };
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -187,7 +187,7 @@ function changedFieldsOf(saved: EditorForm, form: EditorForm): Partial<ProductFi
  */
 export function patchOf(saved: EditorForm, form: EditorForm): ProductPatchInput {
   const fields = changedFieldsOf(saved, form);
-  const settings = changedEntries(settingsOf(saved.settings), settingsOf(form.settings));
+  const settings = changedEntries(settingsOf(saved), settingsOf(form));
   const edits = variantPatchesOf(saved, form);
   const variants = isPackForm(saved) ? packVariantPatchesOf(edits) : edits;
   return {

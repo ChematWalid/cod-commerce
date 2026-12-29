@@ -16,7 +16,7 @@ import type { ReactNode } from 'react';
 import { EMPTY_VALUE, PRODUCT_ROW_TEST_ID, SOLD_OUT_BADGE_TEST_ID } from '../constants';
 import type { CatalogProductRowDto } from '../dto';
 import { STATUS_LABEL_IDS } from '../model/list-view';
-import { soldOutBadgesOf } from '../model/sold-out-view';
+import { FOLLOWS_PRODUCTS_LABEL_ID, soldOutBadgesOf } from '../model/sold-out-view';
 import { RowActions, type RowCommand } from './row-actions';
 import { SelectPageHead, SelectRowCell, type TableSelection } from './selection-cells';
 
@@ -59,14 +59,17 @@ function ProductCell({
   );
 }
 
-/** The status, then "Sold out" and "Orders stopped" when they apply (D2108). */
 function StatusCell({ product }: { readonly product: CatalogProductRowDto }): ReactNode {
   const { i18n } = useLingui();
   return (
     <span className="flex flex-wrap gap-1">
       <Badge variant={BADGE_OF_STATUS[product.status]}>{i18n._(STATUS_LABEL_IDS[product.status])}</Badge>
-      {soldOutBadgesOf({ ...product.settings, soldOut: product.soldOut }).map((labelId) => (
-        <Badge key={labelId} variant="destructive" data-testid={SOLD_OUT_BADGE_TEST_ID}>
+      {soldOutBadgesOf(product).map((labelId) => (
+        <Badge
+          key={labelId}
+          variant={labelId === FOLLOWS_PRODUCTS_LABEL_ID ? 'outline' : 'destructive'}
+          data-testid={SOLD_OUT_BADGE_TEST_ID}
+        >
           {i18n._(labelId)}
         </Badge>
       ))}

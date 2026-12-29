@@ -6,7 +6,7 @@ The most an order may hold (`MAX_ORDER_PACKED_PRODUCTS`), in 20 packs. Measured 
 
 ```console
 $ POST /orders/quote, then POST /orders
-quoted in 1918 ms
-placed in 7250 ms (201, 200 products recorded)
+quoted in 1986 ms
+placed in 6695 ms (201, 200 products recorded)
 ```
 

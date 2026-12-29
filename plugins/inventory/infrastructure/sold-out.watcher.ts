@@ -11,7 +11,6 @@ import {
   TransactionalConnection,
 } from '@vendure/core';
 import type { StorefrontNews } from '../domain/ports/movement-recorder.port';
-import { flipsSoldOut } from '../domain/sellable';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventoryItemEntity } from './inventory-item.entity';
 
@@ -60,20 +59,23 @@ export class SoldOutWatcher implements OnModuleInit {
     this.events.registerBlockingEventHandler({
       event: StockMovementEvent,
       id: 'inventory-sold-out',
-      handler: ({ ctx, stockMovements }) => this.tellFlips(ctx, changesByVariant(stockMovements)),
+      handler: ({ ctx, stockMovements }) => this.tellChanges(ctx, changesByVariant(stockMovements)),
     });
   }
 
-  private async tellFlips(ctx: RequestContext, changes: ReadonlyMap<string, number>): Promise<void> {
+  private async tellChanges(ctx: RequestContext, changes: ReadonlyMap<string, number>): Promise<void> {
     if (changes.size === 0) return;
     const rows = await this.connection
       .getRepository(ctx, InventoryItemEntity)
       .query<SellableRow[]>(SELLABLE_SQL, [[...changes.keys()]]);
-    const flipped = rows.filter(({ variantId, sellable }) =>
-      flipsSoldOut({ before: sellable - (changes.get(variantId) ?? 0), after: sellable }),
-    );
-    for (const { businessId, storeId, productId } of new Map(flipped.map((row) => [row.productId, row])).values()) {
-      await this.storefront.changed(new RequestTenantScope(ctx, toBusinessId(businessId)), storeId, productId);
+    for (const { businessId, storeId } of new Map(rows.map((row) => [row.storeId, row])).values()) {
+      const moved = rows
+        .filter((row) => row.storeId === storeId)
+        .map(({ productId, variantId, sellable }) => {
+          const before = sellable - (changes.get(variantId) ?? 0);
+          return { productId, variantId, before, after: sellable };
+        });
+      await this.storefront.stockChanged(new RequestTenantScope(ctx, toBusinessId(businessId)), storeId, moved);
     }
   }
 }
