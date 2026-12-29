@@ -27,7 +27,7 @@ export function endedParcelWorld() {
     world.change(orderId, { endId, amount, endedAt: ENDED_AT });
   };
   const correctionOf = (endId: string, end: ParcelEnd) =>
-    new VoidEndService(new ReverseReturnFeeService(ports), new ReleaseDeliveryService(ports)).apply(scope, {
+    new VoidEndService(ports.cash, new ReverseReturnFeeService(ports), new ReleaseDeliveryService(ports)).apply(scope, {
       ...{ ...parcel, endId, end, carrierAccountId },
     });
   const correct = (kind: string, billed: number, change: object = {}) => {
@@ -65,6 +65,13 @@ export function endedParcelWorld() {
       const payoutState = world.orders.get(orderId)?.payoutState ?? null;
       return Promise.resolve({ held, open, wallet, payoutState });
     },
+    coverage: () =>
+      Promise.resolve(
+        collections
+          .flatMap(world.coverageOf)
+          .filter(({ codOrderId }) => codOrderId === orderId)
+          .map(({ id, isUnpaid }) => ({ isUnpaid, isReleased: world.released.has(id) })),
+      ),
     charges: () => Promise.resolve(entries.map(({ kind, amount }) => [kind, amount] as const)),
   };
   const collectionOf = (index: number) => found(collections[index] ?? '');

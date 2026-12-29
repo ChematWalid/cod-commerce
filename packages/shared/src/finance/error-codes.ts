@@ -14,6 +14,8 @@ export const FINANCE_ERROR_CODES = {
   CHARGE_NOT_A_PAYMENT: 'finance.charge-not-a-payment',
   CHARGE_NOT_A_FEE: 'finance.charge-not-a-fee',
   CHARGE_ALREADY_UNDONE: 'finance.charge-already-undone',
+  CHARGE_PAYOUT_UNDONE: 'finance.charge-payout-undone',
+  CHARGE_ABOVE_PAYOUT: 'finance.charge-above-payout',
   HELD_CHANGED: 'finance.held-changed',
   PARCEL_END_UNKNOWN: 'finance.parcel-end-unknown',
   CHARGES_OUT_OF_RANGE: 'finance.charges-out-of-range',

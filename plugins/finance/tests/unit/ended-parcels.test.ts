@@ -44,7 +44,7 @@ describe('a payout owed back', () => {
     await correct('payout-owed-back', 0);
     await correct('payout-owed-back', 3_500);
 
-    await expect(correct('payout-owed-back', 3_501)).rejects.toMatchObject({ code: C.INVALID_INPUT });
+    await expect(correct('payout-owed-back', 3_501)).rejects.toMatchObject({ code: C.CHARGE_ABOVE_PAYOUT });
     expect(state().open).toBe(3_500);
   });
 
@@ -52,12 +52,12 @@ describe('a payout owed back', () => {
     const { correct, cases, state } = await owedBack();
     await cases.undone(0);
 
-    await expect(correct('payout-owed-back', 0)).rejects.toMatchObject({ code: C.CHARGE_ALREADY_UNDONE });
+    await expect(correct('payout-owed-back', 0)).rejects.toMatchObject({ code: C.CHARGE_PAYOUT_UNDONE });
     expect(state().open).toBe(0);
   });
 
   it('is not written for a payout undone while the correction waited for its locks', async () => {
-    const { cases, whileNextLockWaits, steps, orderId, carrierAccountId, entries, orders } = endedParcelWorld();
+    const { cases, whileNextLockWaits, steps, orderId, entries, orders } = endedParcelWorld();
     await cases.delivered('d1', 3_500);
     await cases.collected(true, {});
     await cases.endTakenBack();
@@ -68,7 +68,7 @@ describe('a payout owed back', () => {
 
     await cases.heardCorrection('d1', 'delivered');
 
-    expect(steps).toEqual([`orders ${orderId}`, `carrier ${carrierAccountId}`, 'collection']);
+    expect(steps).toEqual([`orders ${orderId}`]);
     expect([entries, orders.get(orderId)?.payoutState]).toEqual([[], null]);
   });
 });
@@ -97,12 +97,13 @@ describe('a fee reversed', () => {
     expect(entries.map(({ amount }) => amount)).toEqual([350, -50, -300]);
   });
 
-  it('claims its key before it locks the order, and the order before the carrier', async () => {
+  it('claims its key after it locked the order, as a return told without its end does, and before the carrier', async () => {
     const { cases, ports, steps, orderId, carrierAccountId } = endedParcelWorld();
     await cases.cameBack('r1', 500);
     await cases.heardReturn('r1');
     await cases.collected(true, { charges: 0 });
     const [claimed, orders] = [vi.spyOn(ports.keys, 'claim'), vi.spyOn(ports.cash, 'lockOrders')];
+    const read = vi.spyOn(ports.collections, 'standingCoverageOf');
     steps.length = 0;
 
     await cases.heardCorrection('r1', 'returned');
@@ -110,6 +111,7 @@ describe('a fee reversed', () => {
     const carrier = `carrier ${carrierAccountId}`;
     expect(steps).toEqual([`orders ${orderId}`, carrier, 'collection', carrier]);
     expect(claimed.mock.lastCall).toEqual([CALLER.scope, 'fee:r1']);
-    expect(claimed.mock.invocationCallOrder[0]).toBeLessThan(orders.mock.invocationCallOrder[0] ?? 0);
+    expect(claimed.mock.invocationCallOrder[0]).toBeGreaterThan(orders.mock.invocationCallOrder[0] ?? Infinity);
+    expect(claimed.mock.invocationCallOrder[0]).toBeLessThan(read.mock.invocationCallOrder[0] ?? 0);
   });
 });

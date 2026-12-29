@@ -1,7 +1,7 @@
 import { FINANCE_ERROR_CODES as C, type PostedView, type RefundsView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
-import { ENDED_PARCEL_CASES, type EndedParcelWorld } from '../fakes/ended-parcel-cases';
+import { type CoverageShown, ENDED_PARCEL_CASES, type EndedParcelWorld } from '../fakes/ended-parcel-cases';
 import { collectionsKit, refusalOf } from './collections-kit';
 import { endedParcelsKit } from './ended-parcels-kit';
 import { DELIVERED, ON_THE_WAY, RETURNED } from './held-orders-kit';
@@ -38,7 +38,8 @@ async function endedParcelWorld() {
   const cases: EndedParcelWorld = {
     orderId,
     delivered: (end, cash) => now(`${endedAs(DELIVERED, end)}, total = ${String(cash)}`),
-    cameBack: (end, cash) => now(`${endedAs(RETURNED, end)}, "returnedCash" = ${cash === 0 ? 'NULL' : String(cash)}`),
+    cameBack: (end, cash) =>
+      now(`${endedAs(RETURNED, end)}${cash === 0 ? '' : `, "acceptanceId" = 1, "returnedCash" = ${String(cash)}`}`),
     endTakenBack: () => now(ON_THE_WAY),
     otherDelivered: (cash) => order(a(), carrier, cash),
     heardReturn: (end) => hearReturn(a(), parcel, idOf(end)),
@@ -69,6 +70,12 @@ async function endedParcelWorld() {
       };
     },
     charges: () => chargesIn(carrier),
+    coverage: () =>
+      sql<CoverageShown>(
+        `SELECT "isUnpaid", "releasedAt" IS NOT NULL AS "isReleased" FROM carrier_collection_order
+           WHERE "codOrderId" = $1 ORDER BY id`,
+        [orderId],
+      ),
   };
   return { carrier, walletId, orderId, parcel, collections, idOf, cases };
 }
@@ -129,8 +136,8 @@ describe('a payout owed back', () => {
 
     expect(refused.map(refusalOf)).toEqual([
       [422, C.INVALID_INPUT],
-      [422, C.INVALID_INPUT],
-      [409, C.CHARGE_ALREADY_UNDONE],
+      [422, C.CHARGE_ABOVE_PAYOUT],
+      [409, C.CHARGE_PAYOUT_UNDONE],
     ]);
   });
 
@@ -145,7 +152,7 @@ describe('a payout owed back', () => {
       [(corrected.body as PostedView).id],
     );
     expect(rows).toEqual([
-      { summary: 'Payout a delivery company takes back corrected', diff: {}, storeId: null, hasActor: true },
+      { summary: 'Amount owed back to a delivery company corrected', diff: {}, storeId: null, hasActor: true },
     ]);
   });
 });

@@ -9,6 +9,11 @@ export interface MoneyShown {
   readonly payoutState: PayoutState | null;
 }
 
+export interface CoverageShown {
+  readonly isUnpaid: boolean;
+  readonly isReleased: boolean;
+}
+
 export type ChargeShown = readonly [kind: CarrierChargeKind, amount: number];
 type CasePayout = Partial<Pick<Payout, 'amount' | 'charges' | 'differences'>>;
 
@@ -27,6 +32,7 @@ export interface EndedParcelWorld {
   corrected(kind: CarrierChargeKind, amount: number): Promise<unknown>;
   shown(): Promise<MoneyShown>;
   charges(): Promise<readonly ChargeShown[]>;
+  coverage(): Promise<readonly CoverageShown[]>;
 }
 
 type Step = (world: EndedParcelWorld) => unknown;
@@ -84,6 +90,11 @@ const charges =
   async (world) => {
     expect(await world.charges()).toEqual(entries);
   };
+const covered =
+  (isUnpaid: boolean, isReleased: boolean): Step =>
+  async (world) => {
+    expect(await world.coverage()).toEqual([{ isUnpaid, isReleased }]);
+  };
 const missing: Step = (world) =>
   world.collected(true, {
     amount: CASH,
@@ -139,7 +150,10 @@ export const ENDED_PARCEL_CASES: readonly EndedParcelCase[] = [
   ],
   [
     'a delivery named as missing was never paid, so it is released and nothing is owed back',
-    [delivered('d1'), other, missing, takenBack, heardWrong('d1'), shows(0, 0, 3_500), charges()],
+    [
+      ...[delivered('d1'), other, missing, covered(true, false), takenBack, heardWrong('d1')],
+      ...[covered(true, true), shows(0, 0, 3_500), charges()],
+    ],
   ],
   [
     'a payout the carrier does not ask back is owed no more, and its undo leaves 0',
@@ -199,6 +213,14 @@ export const ENDED_PARCEL_CASES: readonly EndedParcelCase[] = [
     [
       ...[cameBack('r1', 500), heardReturn('r1'), collected({ charges: 0 }), shows(0, 350, 500, 'withdrawn')],
       ...[takenBack, heardNotReturned('r1'), shows(0, 500, 500), charges(FEE, ['payout-owed-back', 500], REVERSED)],
+    ],
+  ],
+  [
+    'cash a returned parcel brought is owed back once it was delivered after all, whose full cash is held',
+    [
+      ...[cameBack('r1', 500), heardReturn('r1'), collected({ charges: 0 }), takenBack, delivered('d1')],
+      ...[heardNotReturned('r1'), heardNotReturned('r1'), shows(3_500, 500, 500), covered(false, true)],
+      ...[charges(FEE, ['payout-owed-back', 500], REVERSED), collected(), shows(0, 0, 3_500, 'withdrawn')],
     ],
   ],
   [

@@ -46,7 +46,7 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
   'payout-owed-back-corrected': {
     action: A.CARRIER_PAYOUT_OWED_BACK_CORRECTED,
     entityType: T.CARRIER_CHARGE,
-    summary: 'Payout a delivery company takes back corrected',
+    summary: 'Amount owed back to a delivery company corrected',
   },
   'charge-payment-undone': {
     action: A.CARRIER_CHARGE_PAYMENT_UNDONE,

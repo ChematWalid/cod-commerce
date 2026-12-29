@@ -1,3 +1,4 @@
+import { CodOrderLocks } from '@cod/plugin-order-intake';
 import { FINANCE_ERROR_CODES as C, type ParcelEnd, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -104,16 +105,19 @@ describe('a corrected delivery and the undo of its payout at once', () => {
 
 describe('a corrected delivery and another payout at once', () => {
   it('the payout waits, then is refused with the order held again and the cash owed back', async () => {
-    const { correcting, collecting, collect, shown, now, endId, state } = await collectedThenCorrected();
+    const { correcting, collecting, shown, now, endId, state } = await collectedThenCorrected();
     await now(DELIVERED, newId());
     const { heldKey } = await shown();
 
-    expect(await first(correcting(endId), collecting(heldKey))).toMatchObject({
-      ...{ status: 'rejected', reason: { code: C.HELD_CHANGED } },
+    const refused = await first(correcting(endId), collecting(heldKey));
+
+    const figures = { held: '3500', orderCount: 1, openCharges: '3500', heldKey: (await shown()).heldKey };
+    expect(refused).toMatchObject({
+      ...{ status: 'rejected', reason: { code: C.HELD_CHANGED, details: { held: figures } } },
     });
 
     expect(await state()).toEqual({ held: '3500', open: '3500', wallet: '3500', payoutState: null });
-    await collect();
+    await inTransaction(a.businessId, collecting(figures.heldKey));
     expect(await state()).toEqual({ held: '0', open: '0', wallet: '3500', payoutState: 'withdrawn' });
   });
 
@@ -175,5 +179,31 @@ describe('a return and its correction heard at once', () => {
 
     expect(settled).toMatchObject({ status: 'fulfilled' });
     expect(await chargesIn(carrierAccountId)).toEqual(charges);
+  });
+});
+
+describe('a return told without its end, which locks the order first, and its correction at once', () => {
+  it('end without a deadlock, the cash owed back and the fee reversed', async () => {
+    const { correcting, parcel, now, collect, state, carrierAccountId } = await parcelWorld();
+    const endId = newId();
+    await now(`${RETURNED}, "acceptanceId" = 1, "returnedCash" = 500`, endId);
+    await collect();
+    await now(ON_THE_WAY);
+
+    const corrected = await inTransaction(a.businessId, async (tx) => {
+      await app().get(CodOrderLocks).byIdAscending(tx, [parcel.codOrderId]);
+      const waiting = Promise.allSettled([inTransaction(a.businessId, correcting(endId, 'returned'))]);
+      await untilWaiting(kit);
+      await hearingReturn(parcel, endId)(tx);
+      return { waiting };
+    });
+
+    expect(await corrected.waiting).toMatchObject([{ status: 'fulfilled' }]);
+    expect(await state()).toMatchObject({ held: '0', open: '500', payoutState: null });
+    expect(await chargesIn(carrierAccountId)).toEqual([
+      ['return-fee', 350],
+      ['payout-owed-back', 500],
+      ['fee-reversed', -350],
+    ]);
   });
 });

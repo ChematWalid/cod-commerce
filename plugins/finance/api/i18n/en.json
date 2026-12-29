@@ -15,6 +15,8 @@
     "finance-charge-not-a-payment": "Only a payment of charges can be undone here.",
     "finance-charge-not-a-fee": "Only a return fee, or a payout the delivery company takes back, can be corrected here.",
     "finance-charge-already-undone": "This payment was already undone.",
+    "finance-charge-payout-undone": "The payout this amount came from was undone, so there is nothing left to correct.",
+    "finance-charge-above-payout": "The delivery company can't take back more than it paid you for this order.",
     "finance-held-changed": "What this delivery company holds changed while you were here. Check the new amounts and save again.",
     "finance-charges-out-of-range": "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect.",
     "finance-difference-unexplained": "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid.",

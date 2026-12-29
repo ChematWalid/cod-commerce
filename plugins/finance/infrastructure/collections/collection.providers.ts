@@ -57,9 +57,9 @@ export const COLLECTION_PROVIDERS: Provider[] = [
   EndCorrectedConsumer,
   {
     provide: VoidEndService,
-    useFactory: (fees: ReverseReturnFeeService, deliveries: ReleaseDeliveryService) =>
-      new VoidEndService(fees, deliveries),
-    inject: [ReverseReturnFeeService, ReleaseDeliveryService],
+    useFactory: (orders: HeldCashAdapter, fees: ReverseReturnFeeService, deliveries: ReleaseDeliveryService) =>
+      new VoidEndService(orders, fees, deliveries),
+    inject: [HeldCashAdapter, ReverseReturnFeeService, ReleaseDeliveryService],
   },
   {
     provide: COLLECTION_PORTS,

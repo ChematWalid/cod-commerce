@@ -1,5 +1,6 @@
 import { chargedSoFar, CORRECTABLE_CHARGES } from '../../domain/charges/charge';
-import { ChargeAlreadyUndoneError, ChargeNotAFeeError, FinanceInputInvalidError } from '../../domain/errors';
+import { ChargeAbovePayoutError, ChargePayoutUndoneError } from '../../domain/charges/charge-errors';
+import { ChargeNotAFeeError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { onceOrNothing, type Operation, type OperationRequest } from '../once';
 import { type CarrierEntryRef, type ChargePorts, lockedEntry } from './charge-ports';
@@ -23,9 +24,9 @@ export class CorrectChargeService {
       const charge = await lockedEntry(this.ports, scope, ref);
       const correction = CORRECTABLE_CHARGES.get(charge.kind);
       if (correction === undefined) throw new ChargeNotAFeeError();
-      if (correction.isOnlyLowered && billed > charge.amount) throw new FinanceInputInvalidError();
+      if (correction.isOnlyLowered && billed > charge.amount) throw new ChargeAbovePayoutError();
       const about = await charges.about(scope, charge.id);
-      if (about.some(({ kind }) => kind === 'undo')) throw new ChargeAlreadyUndoneError();
+      if (about.some(({ kind }) => kind === 'undo')) throw new ChargePayoutUndoneError();
       const amount = billed - chargedSoFar([charge, ...about]);
       if (amount === 0) return null;
       const { carrierAccountId, occurredAt, storeId, codOrderId, parcelId } = charge;
