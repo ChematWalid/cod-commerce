@@ -1,6 +1,10 @@
 import { FINANCE_ERROR_CODES as C, type PostedView, type RefundsView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
+import {
+  CAME_BACK_INSTEAD,
+  EXCHANGE_OF_ORDER_NEVER_DELIVERED,
+  WRONG_DELIVERY,
+} from '../../../returns/tests/fakes/refund-cases';
 import { type CoverageShown, ENDED_PARCEL_CASES, type EndedParcelWorld } from '../fakes/ended-parcel-cases';
 import { collectionsKit, refusalOf } from './collections-kit';
 import { endedParcelsKit } from './ended-parcels-kit';
@@ -190,12 +194,12 @@ describe('a dialog opened before a delivery was corrected', () => {
 
 describe('a refund paid before the delivery was corrected', () => {
   it.each([
-    ['goods of a delivery that was wrong are owed nothing, the order first', 'a', 2_000],
-    ['goods of an order that came back instead', 'a', 2_000],
-    ['an exchange of an order that was never delivered', 'exchange', 500],
-  ])('stays paid, and shows as too much: %s', async (start, key, paid) => {
-    const [before, ...after] = REFUND_CASES.find(([name]) => name.startsWith(start))?.[1] ?? [];
-    if (before === undefined) throw new Error(`no case that starts with ${start}`);
+    [...WRONG_DELIVERY, 'a', 2_000],
+    [...CAME_BACK_INSTEAD, 'a', 2_000],
+    [...EXCHANGE_OF_ORDER_NEVER_DELIVERED, 'exchange', 500],
+  ] as const)('stays paid, and shows as too much: %s', async (name, steps, key, paid) => {
+    const [before, ...after] = steps;
+    if (before === undefined) throw new Error(`no step in "${name}"`);
     const { stage, idOf } = refundSeed(kit, a());
     const { hear } = refundsKit(kit);
     await stage(before);

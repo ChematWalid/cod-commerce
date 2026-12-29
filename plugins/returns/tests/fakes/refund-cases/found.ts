@@ -7,18 +7,20 @@ const TWO_OF_THREE = sold({ C: { quantity: 3, total: 3_000 } }, { acceptedTotal:
 const A_MISSING = { missing: { A: 1 } } as const;
 const A_FOUND = { ...A_MISSING, found: { A: 1 } } as const;
 
-export const FOUND: readonly RefundCase[] = [
+export const MISSING_UNIT_FOUND: RefundCase = [
+  'a missing unit found later is owed as if it had come with the others',
   [
-    'a missing unit found later is owed as if it had come with the others',
-    [
-      { orders: { order: TWO }, returns: { a: back({ C: 2 }, 10, { missing: { C: 1 } }) }, owed: { a: 1_000 } },
-      {
-        orders: { order: TWO },
-        returns: { a: back({ C: 2 }, 10, { missing: { C: 1 }, found: { C: 1 } }) },
-        owed: { a: 2_000 },
-      },
-    ],
+    { orders: { order: TWO }, returns: { a: back({ C: 2 }, 10, { missing: { C: 1 } }) }, owed: { a: 1_000 } },
+    {
+      orders: { order: TWO },
+      returns: { a: back({ C: 2 }, 10, { missing: { C: 1 }, found: { C: 1 } }) },
+      owed: { a: 2_000 },
+    },
   ],
+];
+
+export const FOUND: readonly RefundCase[] = [
+  MISSING_UNIT_FOUND,
   [
     'only the units found are owed, not those still missing',
     [

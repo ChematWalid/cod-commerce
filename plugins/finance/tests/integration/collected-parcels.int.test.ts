@@ -25,6 +25,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { fileRowsOf } from '../../../order-ops/tests/integration/order-export-kit';
+import { acceptanceKit } from '../../../returns/tests/integration/acceptance-kit';
 import { correctEndKit } from '../../../tracking/tests/integration/correct-end-kit';
 import { ReturnFeeConsumer } from '../../infrastructure/charges/return-fee.consumer';
 import { EndCorrectedConsumer } from '../../infrastructure/collections/end-corrected.consumer';
@@ -36,7 +37,7 @@ const suite = dispatchSuite(955, {
   statementsBeforeStores: [...STORE_FIRST_LOCATION_SQL, ...MOVEMENT_PLACES_ADD_UP_SQL],
 });
 const dispatching = dispatchKit(suite);
-const kit = { ...dispatching, ...correctEndKit(suite, dispatching) };
+const kit = { ...dispatching, ...correctEndKit(suite, dispatching), ...acceptanceKit(dispatching) };
 
 const heldBy = async (carrierId: string) => {
   const answer = await kit.api().rest('GET', R.cashSummary);
@@ -151,5 +152,26 @@ describe('the cash of parcels a carrier really carried', { timeout: TEST_TIMEOUT
     const occurredAt = new Date(returned.at);
     expect(charged).toEqual([{ kind: 'return-fee', amount: 200, occurredAt }]);
     expect(await chargesOf(carrierId)).toEqual([...charged, { kind: 'fee-reversed', amount: -200, occurredAt }]);
+  });
+
+  it('is the cash a returned parcel brought, owed back once it was delivered after all, and then the full price', async () => {
+    const made = await kit.ended('staff', 'returned');
+    const { codOrderId } = made.order;
+    const carrierId = await carrierOf(made);
+    await kit.accepted(codOrderId, { kept: [], cash: 500 });
+    const { coveredAmount } = await collected(carrierId);
+    expect((await kit.correct(made, 'delivered')).status).toBe(201);
+    const stillCovered = await heldBy(carrierId);
+    const corrected = await correctionOf(made);
+
+    for (let told = 0; told < 2; told += 1) {
+      await heardBy(EndCorrectedConsumer, 'parcel.end_corrected', corrected);
+    }
+
+    const stored = await kit.storedOf(codOrderId);
+    expect([coveredAmount, stillCovered]).toEqual([500, '0']);
+    expect(stored).toMatchObject({ status: 'Delivered', returnedCash: null, cash: stored?.total });
+    expect(await heldBy(carrierId)).toBe(String(stored?.total));
+    expect(await chargesOf(carrierId)).toMatchObject([{ kind: 'payout-owed-back', amount: 500 }]);
   });
 });
