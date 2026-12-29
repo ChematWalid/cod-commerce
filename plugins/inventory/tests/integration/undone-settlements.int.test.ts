@@ -53,7 +53,7 @@ describe('a return undone after its missing units were settled', { timeout: TEST
     const { id, variantId, order, parcelId, returnId } = await kit.missingAfter('Back twice', { end: 'delivered' });
     await kit.settled(id);
     await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
-    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1, eventKey: 'delivered-again' });
     const second = await kit.idOf(await kit.cameBack(order, 3, { arrived: 1 }));
 
     await kit.settled(second);
