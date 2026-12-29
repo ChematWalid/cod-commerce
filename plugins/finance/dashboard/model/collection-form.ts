@@ -1,0 +1,122 @@
+import {
+  COLLECTION_DIFFERENCE_CATEGORIES,
+  COLLECTION_DIFFERENCES,
+  type CarrierHeldOrderView,
+  type CollectionDifferenceCategory,
+  type CollectionPreviewView,
+} from '@cod/shared';
+import { HOME_CURRENCY, signOf, typedAmountOf } from './amount';
+
+export const MISSING_PARCELS = 'missing-parcels' satisfies CollectionDifferenceCategory;
+export type TypedReason = Exclude<CollectionDifferenceCategory, typeof MISSING_PARCELS>;
+
+export interface CollectionForm {
+  readonly walletId: string;
+  readonly amount: string;
+  readonly charges: string;
+  readonly note: string;
+  readonly reasons: Partial<Readonly<Record<TypedReason, string>>>;
+  readonly isLeftOut: Readonly<Record<string, boolean>>;
+  readonly isUnpaid: Readonly<Record<string, boolean>>;
+}
+
+export const EMPTY_COLLECTION: CollectionForm = {
+  ...{ walletId: '', amount: '', charges: '', note: '' },
+  ...{ reasons: {}, isLeftOut: {}, isUnpaid: {} },
+};
+
+type HeldOrder = Pick<CarrierHeldOrderView, 'id' | 'suggestLeaveOut'>;
+type Choices = Readonly<Record<string, boolean>>;
+
+export const isOrderLeftOut = ({ id, suggestLeaveOut }: HeldOrder, chosen: Choices): boolean =>
+  chosen[id] ?? suggestLeaveOut;
+
+export function leftOutIdsOf(orders: readonly HeldOrder[], chosen: Choices): readonly string[] {
+  const shown = new Set(orders.map(({ id }) => id));
+  const others = Object.keys(chosen).filter((id) => chosen[id] === true && !shown.has(id));
+  return [...orders.filter((order) => isOrderLeftOut(order, chosen)).map(({ id }) => id), ...others].sort();
+}
+
+export interface CollectionFacts {
+  readonly carrierAccountId: string;
+  readonly heldKey: string;
+  readonly openCharges: string;
+  readonly orders: readonly HeldOrder[];
+}
+
+export type Direction = 'plus' | 'minus';
+
+const signIn = (category: TypedReason, direction: Direction): 1 | -1 => {
+  const { sign } = COLLECTION_DIFFERENCES[category];
+  return (sign === 'either' ? direction : sign) === 'plus' ? 1 : -1;
+};
+
+const isTyped = (category: CollectionDifferenceCategory): category is TypedReason => category !== MISSING_PARCELS;
+
+export const reasonsFor = (direction: Direction): readonly TypedReason[] =>
+  COLLECTION_DIFFERENCE_CATEGORIES.filter(isTyped).filter((category) =>
+    ['either', direction].includes(COLLECTION_DIFFERENCES[category].sign),
+  );
+
+const typedOf = (text: string | undefined): number | null | undefined => typedAmountOf(text ?? '', HOME_CURRENCY);
+
+export interface CollectionDraft {
+  readonly deliveryAgentId: string;
+  readonly heldKey: string;
+  readonly amount?: number;
+  readonly charges?: number;
+  readonly leaveOutOrderIds: readonly string[];
+  readonly differences: readonly { readonly category: TypedReason; readonly amount: number }[];
+  readonly unpaidOrderIds: readonly string[];
+}
+
+export type CollectionProblems = Partial<Record<'amount' | 'charges' | TypedReason, string>>;
+
+const reasonLinesOf = (reasons: CollectionForm['reasons'], direction: Direction | null) =>
+  (direction === null ? [] : reasonsFor(direction)).flatMap((category) => {
+    const amount = typedOf(reasons[category]);
+    return typeof amount === 'number' && amount > 0
+      ? [{ category, amount: amount * signIn(category, direction ?? 'plus') }]
+      : [];
+  });
+
+export function draftOf(form: CollectionForm, facts: CollectionFacts, direction: Direction | null): CollectionDraft {
+  const [amount, charges] = [typedOf(form.amount), typedOf(form.charges)];
+  const leaveOutOrderIds = leftOutIdsOf(facts.orders, form.isLeftOut);
+  const isLeftOut = new Set(leaveOutOrderIds);
+  const side = signOf(facts.openCharges) === 'minus' ? -1 : 1;
+  const unpaid = direction === 'minus' ? Object.keys(form.isUnpaid) : [];
+  return {
+    ...{ deliveryAgentId: facts.carrierAccountId, heldKey: facts.heldKey, leaveOutOrderIds },
+    ...(typeof amount === 'number' ? { amount } : {}),
+    ...(typeof charges === 'number' ? { charges: charges === 0 ? 0 : charges * side } : {}),
+    differences: reasonLinesOf(form.reasons, direction),
+    unpaidOrderIds: unpaid.filter((id) => form.isUnpaid[id] === true && !isLeftOut.has(id)).sort(),
+  };
+}
+
+export function problemsOf({ amount, charges, reasons }: CollectionForm): CollectionProblems {
+  const typed = Object.entries({ amount, charges, ...reasons });
+  return Object.fromEntries(
+    typed.flatMap(([field, text]) => (typedOf(text) === undefined ? [[field, 'finance.amount-invalid']] : [])),
+  );
+}
+
+export function directionOf(preview: Pick<CollectionPreviewView, 'difference'> | undefined): Direction | null {
+  const sign = signOf(preview?.difference ?? 0);
+  return sign === 'none' ? null : sign;
+}
+
+export function collectionBodyOf(
+  { unpaidOrderIds, differences, ...draft }: CollectionDraft,
+  { unpaidAmount }: Pick<CollectionPreviewView, 'unpaidAmount'>,
+  { walletId, note }: { readonly walletId: string | null; readonly note: string },
+) {
+  const missing = { category: MISSING_PARCELS, amount: -unpaidAmount, orderIds: unpaidOrderIds };
+  const written = note.trim();
+  return {
+    ...{ ...draft, walletId },
+    differences: [...differences, ...(unpaidOrderIds.length === 0 ? [] : [missing])],
+    ...(written === '' ? {} : { note: written }),
+  };
+}

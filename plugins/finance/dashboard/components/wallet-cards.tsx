@@ -1,5 +1,4 @@
-import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateName, type WalletView } from '@cod/shared';
+import type { WalletView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { WALLET_TEST_ID } from '../constants';
@@ -7,6 +6,7 @@ import type { Access } from '../model/access';
 import { signOf } from '../model/amount';
 import type { EntrySpec } from '../model/entry';
 import { archiveOf, bringBackOf, renameOf, setBalanceOf } from '../model/wallet-entries';
+import { ActionButton } from './action-button';
 import { SignedMoney, WALLET_BALANCE } from './atoms';
 import { WalletName } from './wallet-name';
 
@@ -54,17 +54,14 @@ function WalletCard(props: CardProps): ReactNode {
         {actionsOf(props)
           .filter(([isOpen]) => isOpen)
           .map(([, labelId, specOf]) => (
-            <TapButton
+            <ActionButton
               key={labelId}
-              variant="outline"
-              className="h-auto whitespace-normal"
-              aria-label={i18n._('finance.action-on', { action: i18n._(labelId), name: isolateName(name) })}
-              onClick={() => {
+              labelId={labelId}
+              of={name}
+              onPress={() => {
                 onOpen(specOf(wallet, name));
               }}
-            >
-              {i18n._(labelId)}
-            </TapButton>
+            />
           ))}
       </div>
     </li>

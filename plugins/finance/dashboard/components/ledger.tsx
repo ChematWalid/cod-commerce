@@ -13,7 +13,7 @@ import { LEDGER_ROW_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { isNarrowed, ledgerParamsOf, NO_LEDGER_FILTERS } from '../model/finance-search';
 import { LEDGER_TYPE_IDS } from '../model/ledger-view';
-import { usePages } from '../queries';
+import { membersOf, usePages } from '../queries';
 import { Count, Day, Money, MONEY_FLOW, Name, OrderLink, SignedMoney } from './atoms';
 import { LedgerFilters } from './ledger-filters';
 import { Loaded, NothingHere, Section, ShowMore } from './list-states';
@@ -105,7 +105,7 @@ export function Ledger({ scope, wallets, search, change }: LedgerProps): ReactNo
       <Loaded answer={ledger}>
         {({ pages }) => {
           const rows = pages.flatMap((page) => page.rows);
-          const members = Object.assign({}, ...pages.map((page) => page.members)) as MemberNamesView;
+          const members = membersOf(pages);
           if (rows.length === 0) {
             return isNarrowed(search) ? (
               <NothingHere titleId="finance.no-match" onClear={clear} />

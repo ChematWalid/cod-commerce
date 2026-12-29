@@ -9,6 +9,7 @@ import {
   type CarrierCashSummaryView,
   FINANCE_ROUTES,
   type FinanceSettingsView,
+  type MemberNamesView,
   type MoneyMapView,
   type OutlookView,
   type WalletsView,
@@ -62,6 +63,9 @@ export const usePages = <P extends Paged>(scope: StoreScope | null, path: string
   });
 
 export type PagesQuery<P extends Paged> = ReturnType<typeof usePages<P>>;
+
+export const membersOf = (pages: readonly { readonly members: MemberNamesView }[]): MemberNamesView =>
+  Object.fromEntries(pages.flatMap(({ members }) => Object.entries(members)));
 
 export function useRefreshFinance(): () => Promise<void> {
   const client = useQueryClient();

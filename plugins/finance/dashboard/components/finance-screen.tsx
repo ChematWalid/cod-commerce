@@ -5,6 +5,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
 import { type SearchState, useFinanceSearch } from '../hooks/use-finance-search';
 import { type Access, accessOf, FINANCE_TABS, type FinanceTab, tabShown, tabsFor } from '../model/access';
+import { CarrierTab } from './carrier-tab';
 import { Quiet } from './list-states';
 import { MoneyMap } from './money-map';
 import { WalletsTab } from './wallets-tab';
@@ -23,6 +24,7 @@ const TAB_LABEL_IDS: Readonly<Record<FinanceTab, string>> = {
 
 const SCREENS: Partial<Readonly<Record<FinanceTab, ComponentType<TabProps>>>> = {
   wallets: WalletsTab,
+  'carrier-cash': CarrierTab,
 };
 
 function FinanceTabs(props: TabProps): ReactNode {

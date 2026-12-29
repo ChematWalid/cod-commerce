@@ -22,6 +22,7 @@ export const FINANCE_KEYS = {
 } as const satisfies Record<string, PermissionKey>;
 
 export const FINANCE_QUERY_KEY = ['finance'] as const;
+export const COLLECTION_PREVIEW_QUERY_KEY = ['finance-collection-preview'] as const;
 export const TYPING_DELAY_MS = 400;
 export const COSTS_PATH = '/finance/costs';
 
