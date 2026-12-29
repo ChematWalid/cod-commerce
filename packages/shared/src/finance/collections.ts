@@ -10,6 +10,7 @@ import {
   signedAmountSchema,
 } from './fields';
 import { COLLECTION_ORDER_IDS_MAX, HELD_KEY_MAX_LENGTH } from './limits';
+import type { MemberNamesView } from './members';
 
 export type CollectionDifferenceCategory = keyof typeof differences;
 
@@ -57,6 +58,17 @@ export const collectionBodySchema = z.strictObject({
   note: noteSchema.optional(),
   ...once,
 });
+
+/** A collection as typed so far, worked out and not saved: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid. */
+export const collectionPreviewBodySchema = collectionBodySchema
+  .pick({ deliveryAgentId: true, amount: true, heldKey: true, charges: true, leaveOutOrderIds: true })
+  .extend({
+    differences: z
+      .array(collectionDifferenceSchema.omit({ orderIds: true }))
+      .max(COLLECTION_DIFFERENCE_CATEGORIES.length)
+      .optional(),
+    unpaidOrderIds: orderIdsSchema.optional(),
+  });
 
 /** `deliveredBefore` is a day in the business's time zone, today at the latest. */
 export const openingBalanceBodySchema = z.strictObject({
@@ -161,9 +173,24 @@ export interface CollectionView {
   readonly undoNote: string | null;
 }
 
+/** What a collection would save, in whole DZD. */
+export interface CollectionPreviewView {
+  readonly orderCount: number;
+  readonly coveredAmount: number;
+  readonly charges: number;
+  readonly expectedAmount: number;
+  readonly receivedAmount: number;
+  readonly difference: number;
+  /** The cash of the parcels ticked as not paid. */
+  readonly unpaidAmount: number;
+  /** The part of `difference` that neither those parcels nor a typed reason tells. */
+  readonly unexplained: number;
+}
+
 export interface CollectionsView {
   readonly rows: readonly CollectionView[];
   readonly nextCursor: string | null;
+  readonly members: MemberNamesView;
 }
 
 export interface UndoneCollectionView extends CollectionView {

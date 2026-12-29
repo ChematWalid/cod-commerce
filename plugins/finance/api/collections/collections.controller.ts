@@ -3,6 +3,8 @@ import {
   BUSINESS_TIME_ZONE,
   type CarrierCashSummaryView,
   collectionBodySchema,
+  collectionPreviewBodySchema,
+  type CollectionPreviewView,
   collectionsQuerySchema,
   type CollectionsView,
   collectionUndoBodySchema,
@@ -14,13 +16,14 @@ import {
   openingBalanceBodySchema,
   type UndoneCollectionView,
 } from '@cod/shared';
-import { Body, Controller, Get, Param, Post, Query, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { CollectionListService } from '../../application/collections/collection-list.service';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -45,6 +48,7 @@ export class CollectionsController {
     private readonly openings: OpeningBalanceService,
     private readonly undoing: UndoCollectionService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.cashSummary)
@@ -73,7 +77,11 @@ export class CollectionsController {
     await this.gate.require(ctx, K.viewCarrierCash);
     const { cursor: afterId, limit } = parsed(collectionsQuerySchema, query);
     const { rows, nextAfterId } = await this.payouts.page(scopeOf(ctx), { afterId, limit });
-    return { rows: rows.map(collectionView), nextCursor: nextAfterId };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.flatMap(({ actorId, undoneById }) => [actorId, undoneById]),
+    );
+    return { rows: rows.map(collectionView), nextCursor: nextAfterId, members };
   }
 
   @Post(R.collections)
@@ -86,6 +94,15 @@ export class CollectionsController {
       this.recording.record(caller, { carrierAccountId, ...payout }, request),
     );
     return this.viewOf(ctx, id);
+  }
+
+  @Post(R.collectionPreview)
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(K.recordCollections)
+  async preview(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionPreviewView> {
+    await this.gate.require(ctx, K.recordCollections, K.viewCarrierCash);
+    const { deliveryAgentId: carrierAccountId, ...payout } = parsed(collectionPreviewBodySchema, body);
+    return this.desk.run(ctx, ({ scope }) => this.recording.preview(scope, { carrierAccountId, ...payout }));
   }
 
   @Post(R.openingBalance)

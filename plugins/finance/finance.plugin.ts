@@ -38,6 +38,7 @@ import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
 import { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 import { FinanceSignals } from './infrastructure/finance.signals';
+import { MEMBER_NAMES_PROVIDERS } from './infrastructure/member-names.providers';
 import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
 import { LedgerRepository } from './infrastructure/wallets/ledger.repository';
@@ -98,6 +99,7 @@ const CONTROLLERS = [
     ...COLLECTION_PROVIDERS,
     ...DUE_PROVIDERS,
     ...OUTLOOK_PROVIDERS,
+    ...MEMBER_NAMES_PROVIDERS,
   ],
   controllers: CONTROLLERS,
   exports: [FinanceSettingsRepository],

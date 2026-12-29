@@ -40,6 +40,7 @@ export function financeApiKit(snowflakeWorkerId: number) {
     heldOrders: (carrierId: string, query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${ofCarrier(R.heldOrders, carrierId)}?${new URLSearchParams(query).toString()}`),
     collect: (body: Body) => once('POST', R.collections, body),
+    previewCollection: (body: Body) => store.rest('POST', R.collectionPreview, body),
     openBalance: (body: Body) => once('POST', R.openingBalance, body),
     payouts: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.payouts}?${new URLSearchParams(query).toString()}`),

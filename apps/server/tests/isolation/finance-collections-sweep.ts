@@ -35,6 +35,11 @@ const payout = (deliveryAgentId: string, walletId: string): CarrierCall => ({
   },
 });
 
+const preview = ({ carrierId }: FinanceRows): CarrierCall => ({
+  path: R.collectionPreview,
+  body: { deliveryAgentId: carrierId, heldKey: KEY_OF_NO_ORDER_HELD },
+});
+
 const openingBalance = ({ carrierId }: FinanceRows): CarrierCall => ({
   path: R.openingBalance,
   body: {
@@ -93,6 +98,7 @@ export const COLLECTION_SWEEP: readonly Route[] = [
     ],
     secondStoreMember: NEEDS_EVERY_STORE,
   },
+  naming('POST', R.collectionPreview, preview, THEIR_CARRIER),
   naming('POST', R.openingBalance, openingBalance, THEIR_CARRIER),
   naming('POST', R.collectionUndo, undo, { label: 'their payout', refusal: NO_COLLECTION }),
 ];

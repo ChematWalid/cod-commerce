@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import type { DueEntryKind, DueEntryView, DueState } from './dues';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import type { MemberNamesView } from './members';
 
 /** What a compensation is listed by: `to-answer` are the parcels that are not lost, whose money was neither given back nor kept. */
 export const COMPENSATION_STATES = ['owed', 'to-answer', 'settled'] as const satisfies readonly DueState[];
@@ -79,4 +80,5 @@ export interface CompensationsView {
   readonly nextCursor: string | null;
   /** The `left` of every compensation in this state, not of this page, as decimal text. */
   readonly total: string;
+  readonly members: MemberNamesView;
 }

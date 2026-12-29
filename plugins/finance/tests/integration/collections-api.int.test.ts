@@ -22,6 +22,7 @@ const {
   order,
   ordersOf,
   payoutStateOf,
+  previewCollection,
   toldOf,
 } = kit;
 
@@ -67,6 +68,25 @@ describe('recording what a carrier paid', () => {
       ...{ held: '0', balance: '0', paidToday: '6800' },
       lastCollection: { id: collection.id, receivedAmount: 6_800 },
     });
+  });
+
+  it('works a payout out without saving anything', async () => {
+    const carrier = await newCarrier();
+    const [left] = [await order(a(), carrier, 2_000), await order(a(), carrier, 3_000)];
+    await fee(a(), carrier, 200);
+    const asked = { deliveryAgentId: carrier, heldKey: await keyOf(carrier), leaveOutOrderIds: [left], amount: 2_500 };
+
+    const answer = await previewCollection(asked);
+
+    expect([answer.status, answer.body]).toEqual([
+      200,
+      {
+        ...{ orderCount: 1, coveredAmount: 3_000, charges: 200, expectedAmount: 2_800, receivedAmount: 2_500 },
+        ...{ difference: -300, unpaidAmount: 0, unexplained: -300 },
+      },
+    ]);
+    expect(await payoutStateOf(left)).toBeNull();
+    expect(await cashOf(carrier)).toMatchObject({ held: '5000', openCharges: '200', lastCollection: null });
   });
 
   it('leaves an order out, also with ids that are not held or not ours', async () => {

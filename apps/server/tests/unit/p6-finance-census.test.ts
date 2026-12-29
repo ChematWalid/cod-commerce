@@ -34,6 +34,7 @@ const DECLARED_KEYS = {
   'GET /finance/cashout/delivery/:agentId/orders': ['finance.carrier-cash.view'],
   'GET /finance/cashout/delivery/payouts': ['finance.carrier-cash.view'],
   'POST /finance/cashout/delivery': ['finance.collections.record'],
+  'POST /finance/cashout/delivery/preview': ['finance.collections.record'],
   'POST /finance/cashout/delivery/opening-balance': ['finance.carrier-balance.correct'],
   'POST /finance/cashout/delivery/:collectionId/undo': ['finance.collections.undo'],
   'GET /finance/refunds': ['finance.refunds.view'],

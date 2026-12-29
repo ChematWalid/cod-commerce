@@ -16,6 +16,7 @@ import { Ctx, ForbiddenError, type RequestContext } from '@vendure/core';
 import { CompensationListService } from '../../application/dues/compensation-list.service';
 import { compensationView } from '../../application/dues/compensation-view';
 import { RecordCompensationEntryService } from '../../application/dues/record-compensation-entry.service';
+import { NamedMembers } from '../../application/named-members.service';
 import type { Operation } from '../../application/once';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import type { AmountChange } from '../../domain/dues/compensation';
@@ -46,6 +47,7 @@ export class CompensationsController {
     private readonly compensations: CompensationListService,
     private readonly entries: RecordCompensationEntryService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.compensations)
@@ -56,7 +58,11 @@ export class CompensationsController {
     const { rows, next, total } = await this.compensations.page(scopeOf(ctx), state, windowOf(page), {
       seesBuyPrices: holds(K.viewBuyPrices),
     });
-    return { rows: rows.map(compensationView), nextCursor: nextCursorOf(next), total };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.flatMap(({ entries }) => entries.map(({ actorId }) => actorId)),
+    );
+    return { rows: rows.map(compensationView), nextCursor: nextCursorOf(next), total, members };
   }
 
   @Post(R.compensationEntries)

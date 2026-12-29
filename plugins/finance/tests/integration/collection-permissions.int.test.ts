@@ -14,7 +14,7 @@ import { heldOrdersKit } from './held-orders-kit';
 import { BUY_PRICES, EVERY_KEY, refusalsKit } from './refusals-kit';
 
 const kit = financeApiKit(952);
-const { a, b, store, cashSummary, heldOrders, payouts, collect, openBalance, undoCollection } = kit;
+const { a, b, store, cashSummary, heldOrders, payouts, collect, openBalance, previewCollection, undoCollection } = kit;
 const { refusedWithoutAWrite, anonymously, without } = refusalsKit(kit);
 const { order } = heldOrdersKit(kit, 952_000);
 
@@ -54,6 +54,11 @@ const ROUTES: readonly Route[] = [
   { name: 'see what carriers hold', needs: [VIEW], call: () => cashSummary() },
   { name: 'list held orders', needs: [VIEW], call: ({ carrier }) => heldOrders(carrier) },
   { name: 'list payouts', needs: [VIEW], call: () => payouts() },
+  {
+    name: 'work out a payout',
+    needs: ['finance.collections.record', VIEW],
+    call: ({ carrier, heldKey }) => previewCollection({ deliveryAgentId: carrier, heldKey }),
+  },
   ...WRITES,
 ];
 const MISSING_ONE = ROUTES.flatMap((route) => route.needs.map((missing) => ({ ...route, missing })));
@@ -124,6 +129,7 @@ describe('who may use a route of carrier cash', () => {
 
   it.each<[string, Partial<Record<keyof Rows, true>>, string]>([
     ['list held orders', { carrier: true }, C.CARRIER_NOT_FOUND],
+    ['work out a payout', { carrier: true }, C.CARRIER_NOT_FOUND],
     ['record a payout', { carrier: true }, C.CARRIER_NOT_FOUND],
     ['record a payout', { wallet: true }, C.WALLET_NOT_FOUND],
     ['record an opening balance', { carrier: true }, C.CARRIER_NOT_FOUND],
@@ -159,7 +165,7 @@ describe('who may use a route of carrier cash', () => {
     for (const theirs of [rowsOfB.carrier, rowsOfB.collection, rowsOfB.wallet]) expect(shown).not.toContain(theirs);
   });
 
-  it.each([R.collections, R.openingBalance, R.collectionUndo])(
+  it.each([R.collections, R.collectionPreview, R.openingBalance, R.collectionUndo])(
     'POST %s refuses a body that does not say it is JSON',
     async (route) => {
       await store().asOwner(a());
