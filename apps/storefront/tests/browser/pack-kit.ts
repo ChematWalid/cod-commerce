@@ -1,16 +1,41 @@
 import { formatMessage, STOREFRONT_RELAY_PATHS, type StorefrontLocale, type StorefrontPack } from '@cod/shared';
 import type { Locator, Page } from 'playwright-core';
 import { CART_STORAGE_KEY } from '../../src/client/cart-store';
-import { type AdminSession, createProduct, type MadeProduct, onStore, savePack, signIn } from './admin-api';
+import {
+  type AdminSession,
+  createProduct,
+  deleteProduct,
+  type MadeProduct,
+  onStore,
+  savePack,
+  signIn,
+} from './admin-api';
 import { ADD_TO_CART, untilHydrated, urlOf } from './cod-form';
 
 const DEMO_OWNER_EMAIL = 'owner@demo.example.test';
 export const SETTLE_MS = 20_000;
+export const TEST_MS = 120_000;
+export const NAME = '#cod-form input[name="name"]';
+export const PHONE = '#cod-form input[name="phone"]';
+export const SUBMIT = '#cod-form button[type="submit"]';
 
 export interface PackStore {
   readonly subdomain: string;
   readonly locale: StorefrontLocale;
 }
+
+const STORES: readonly PackStore[] = [
+  { subdomain: 'demo', locale: 'ar' },
+  { subdomain: 'demo2', locale: 'en' },
+];
+const SIZES = [
+  { size: 'phone', viewport: { width: 375, height: 812 } },
+  { size: 'desktop', viewport: { width: 1280, height: 900 } },
+] as const;
+export const SCREENS = STORES.flatMap((store) => SIZES.map((size) => ({ ...store, ...size })));
+
+export const isAsWideAsTheScreen = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 export const hostOf = ({ subdomain }: PackStore): string => `${subdomain}.localhost`;
 
@@ -38,6 +63,10 @@ export async function twoCapsAndAMug(store: PackStore): Promise<SoldPack> {
     { productId: mug.id, quantity: 1 },
   ]);
   return { session, pack, cap, mug };
+}
+
+export async function removePack({ session, pack, cap, mug }: SoldPack): Promise<void> {
+  for (const { id } of [pack, cap, mug]) await deleteProduct(session, id);
 }
 
 export function variantIdOf({ variants }: MadeProduct, value?: string): string {
@@ -92,7 +121,7 @@ export async function contentsOrdered(page: Page): Promise<unknown> {
     (request) => request.url().endsWith(STOREFRONT_RELAY_PATHS.orders) && request.method() === 'POST',
     { timeout: SETTLE_MS },
   );
-  await page.locator('#cod-form button[type="submit"]').press('Enter');
+  await page.locator(SUBMIT).press('Enter');
   const { orderItems } = (await sent).postDataJSON() as { orderItems: { contents?: unknown }[] };
   return orderItems.map(({ contents }) => contents);
 }

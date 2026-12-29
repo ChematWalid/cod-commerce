@@ -173,10 +173,33 @@ async function soldOutChoice(page) {
   await shot(page, 'sold-out-choice');
 }
 
+const isClosed = (button) => button.evaluate((element) => element.disabled);
+
+async function packSoldOut(page) {
+  const badge = page.locator('.variant-picker .sold-out-badge');
+  await openPack(page, async () => (await badge.count()) === 1);
+  if ((await badge.innerText()) !== texts['product.soldOut']) fail(`the badge says "${await badge.innerText()}"`);
+  for (const key of ['product.addToCart', 'checkout.buyNow']) {
+    const button = page.locator('.variant-picker').getByRole('button', { name: texts[key], exact: true });
+    if (!(await isClosed(button))) fail(`"${texts[key]}" is open for a sold-out pack`);
+  }
+  await frame(page, '.variant-picker .pack', 'center');
+  await shot(page, 'pack-sold-out');
+}
+
+async function packCardSoldOut(page) {
+  const badge = page.locator(`li.product-card[data-product-id="${store.pack.id}"] .sold-out-badge`);
+  await until(page, urlOf(store, '/products'), async () => (await badge.count()) === 1, `${store.key} pack card`);
+  if ((await badge.innerText()) !== texts['product.soldOut']) fail(`the card says "${await badge.innerText()}"`);
+  await badge.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await shot(page, 'pack-card-sold-out');
+}
+
 const GROUPS = {
   open: [untouched, twoUnitsSplit, missingChoice, packChanged, cartThenSummary, cartAsksAgain],
   one: [twoUnitsSplit],
   'sold-out': [soldOutChoice],
+  'pack-sold-out': [packSoldOut, packCardSoldOut],
 };
 
 const browser = await chromium.launch();

@@ -67,4 +67,10 @@ describe('workflow steps that load the server config', () => {
       expect(() => loadEnv(stepEnv(jobOf('browser.yml', job), name)), name).not.toThrow();
     }
   });
+
+  it('points the browser.yml worker at the storefront, so a change of the catalogue refreshes its cached pages', () => {
+    const env = loadEnv(stepEnv(jobOf('browser.yml', 'browser'), 'Start the worker'));
+
+    expect(env.STOREFRONT_INTERNAL_URL).toBe('http://localhost:3001');
+  });
 });

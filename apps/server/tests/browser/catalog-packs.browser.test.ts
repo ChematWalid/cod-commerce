@@ -3,6 +3,8 @@ import {
   EDITOR_SAVE_TEST_ID,
   EDITOR_TITLE_TEST_ID,
   PRODUCT_EDITOR_TEST_ID,
+  PRODUCT_ROW_TEST_ID,
+  PRODUCT_TABS_TEST_ID,
 } from '@cod/plugin-catalog';
 import {
   PACK_BLOCK_TEST_ID,
@@ -18,11 +20,36 @@ import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { assertNoPageError, loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
+import { countStock, createStockStore, openStore, removeStockStore } from './inventory-fixtures';
+import { type ColourPack, createColourPack } from './packs-fixtures';
 import { adminApi, byTestId } from './store-switcher-fixtures';
 
-const NEW_PRODUCT_PATH = '/stores/active/products/new';
+const PRODUCTS_PATH = '/stores/active/products';
+const NEW_PRODUCT_PATH = `${PRODUCTS_PATH}/new`;
 const EDITED_PRODUCT_URL = /\/stores\/[^/]+\/products\/(\d+)$/;
 const runId = Date.now().toString(36);
+const DESKTOP = { width: 1280, height: 800 };
+const PHONE = { width: 375, height: 812 };
+const TEXTS = {
+  en: {
+    ...{ soldOut: 'Sold out', follows: 'Follows its products', stopped: 'Orders stopped', stop: 'Stop orders' },
+    ...{ nothingChanged: 'Nothing changed: no sold-out product to change. Packs follow their products.' },
+    ...{ markSoldOut: 'Mark as sold out', sellWhenOut: 'Accept orders while sold out' },
+    whySoldOut: 'Sold out now: a product in this pack is out',
+  },
+  ar: {
+    ...{ soldOut: 'نفدت الكمية', follows: 'تتبع منتجاتها', stopped: 'الطلبات متوقفة', stop: 'إيقاف الطلبات' },
+    ...{ nothingChanged: 'لم يتغير شيء: لا يوجد منتج نفدت كميته لتغييره. الحزم تتبع منتجاتها.' },
+    ...{ markSoldOut: 'تعيين كنفد من المخزون', sellWhenOut: 'قبول الطلبات عند النفاد' },
+    whySoldOut: 'نفدت كميتها الآن: نفد أحد منتجات هذه الحزمة',
+  },
+} as const;
+const SCREENS = [
+  { language: 'en', device: 'desktop' },
+  { language: 'en', device: 'phone' },
+  { language: 'ar', device: 'desktop' },
+  { language: 'ar', device: 'phone' },
+] as const;
 
 const open = (page: Page, path: string) => page.goto(`${DASHBOARD_URL}${path}`, { waitUntil: 'domcontentloaded' });
 
@@ -113,5 +140,82 @@ describe('pack editor block', () => {
     // The editor's own read-only price follows the block's save without a reload (D2249).
     await expect.poll(() => byTestId(page, EDITOR_PRICE_TEST_ID).inputValue()).toBe('3150');
     await assertNoPageError(page);
+  });
+});
+
+describe('a pack that needs two caps, with one left', () => {
+  const subdomain = `packs${runId}`;
+  let browser: Browser;
+  let page: Page;
+  let pack: ColourPack;
+  let storeId = '';
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+    storeId = await createStockStore(browser, subdomain);
+    const setup = await openStore(browser, subdomain);
+    pack = await createColourPack(setup, runId);
+    await countStock(setup, [{ variantId: pack.capVariantId, quantity: 1 }]);
+    await setup.context().close();
+  }, 240_000);
+
+  afterAll(async () => {
+    if (storeId !== '') await removeStockStore(browser, storeId);
+    await browser.close();
+  });
+
+  beforeEach(async () => {
+    page = await openStore(browser, subdomain);
+  });
+
+  afterEach(async () => {
+    await page.context().close();
+  });
+
+  describe.each(SCREENS)('in $language on a $device', ({ language, device }) => {
+    const texts = TEXTS[language];
+    const switchOf = (name: string) => page.getByRole('switch', { name, exact: true });
+    const isAsWideAsTheScreen = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    const isOnlyRowOfSoldOutTab = async (): Promise<void> => {
+      await open(page, PRODUCTS_PATH);
+      await byTestId(page, PRODUCT_TABS_TEST_ID).getByRole('tab', { name: texts.soldOut, exact: true }).click();
+      const rows = byTestId(page, PRODUCT_ROW_TEST_ID);
+      await expect.poll(() => rows.allInnerTexts()).toEqual([expect.stringContaining(pack.title)]);
+      const row = await rows.innerText();
+      expect(row).toContain(texts.soldOut);
+      expect(row).toContain(texts.follows);
+      expect(row).not.toContain(texts.stopped);
+    };
+
+    beforeEach(async () => {
+      await setDisplayLanguage(page, language);
+      await page.setViewportSize(device === 'phone' ? PHONE : DESKTOP);
+    });
+
+    it('stands in the Sold out tab as following its products, and Stop orders leaves it so', async () => {
+      await isOnlyRowOfSoldOutTab();
+      expect(await isAsWideAsTheScreen()).toBe(true);
+
+      await page.getByRole('button', { name: texts.stop, exact: true }).click();
+      await page.getByText(texts.nothingChanged, { exact: true }).waitFor();
+
+      await isOnlyRowOfSoldOutTab();
+      await assertNoPageError(page);
+    });
+
+    it('has no switch in its editor to keep selling, which says why it is sold out', async () => {
+      await open(page, `${PRODUCTS_PATH}/${pack.capId}`);
+      await switchOf(texts.sellWhenOut).waitFor();
+
+      await open(page, `${PRODUCTS_PATH}/${pack.packId}`);
+      const why = page.getByText(texts.whySoldOut, { exact: true });
+      await why.waitFor();
+
+      expect(await switchOf(texts.markSoldOut).getAttribute('aria-describedby')).toBe(await why.getAttribute('id'));
+      expect(await switchOf(texts.sellWhenOut).count()).toBe(0);
+      expect(await isAsWideAsTheScreen()).toBe(true);
+      await assertNoPageError(page);
+    });
   });
 });
