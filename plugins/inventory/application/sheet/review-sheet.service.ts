@@ -31,6 +31,7 @@ export interface SheetReview {
   readonly changes: readonly ReviewedChange[];
   readonly problems: readonly StockSheetProblem[];
   readonly unchangedRows: readonly number[];
+  readonly firstRows: ReadonlyMap<number, number>;
   readonly keptLowQuantityCount: number;
 }
 
@@ -99,7 +100,7 @@ export class ReviewSheetService {
       if (now !== undefined) judged.judge(each, now);
     }
     const { changes, problems, unchangedRows, keptLowQuantityCount } = judged;
-    return { changes, problems, unchangedRows, keptLowQuantityCount };
+    return { changes, problems, unchangedRows, firstRows: firstRowsOf(named), keptLowQuantityCount };
   }
 
   private async heldUpAmong(
@@ -121,6 +122,17 @@ export class ReviewSheetService {
       }),
     );
   }
+}
+
+function firstRowsOf(named: readonly NamedRow[]): ReadonlyMap<number, number> {
+  const firstOf = new Map<string, number>();
+  return new Map(
+    named.map(({ row, variant }) => {
+      const first = firstOf.get(variant.variantId) ?? row.row;
+      firstOf.set(variant.variantId, first);
+      return [row.row, first] as const;
+    }),
+  );
 }
 
 function changeViewOf(

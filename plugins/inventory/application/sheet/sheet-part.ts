@@ -10,12 +10,16 @@ export interface SheetPart {
   readonly nextAfter: number | null;
 }
 
-export function partOf({ changes, problems, unchangedRows }: SheetReview, after: number): SheetPart {
-  const ahead = changes.filter(({ row }) => row.row > after).sort((one, other) => one.row.row - other.row.row);
+export function partOf({ changes, problems, unchangedRows, firstRows }: SheetReview, after: number): SheetPart {
+  const firstRowOf = (row: number): number => firstRows.get(row) ?? row;
+  const ahead = changes
+    .filter(({ row }) => firstRowOf(row.row) > after)
+    .sort((one, other) => firstRowOf(one.row.row) - firstRowOf(other.row.row) || one.row.row - other.row.row);
   const part = ahead.slice(0, partLengthOf(ahead));
   const leftCount = ahead.length - part.length;
-  const nextAfter = leftCount === 0 ? null : (part.at(-1)?.row.row ?? null);
-  const isInPart = (row: number): boolean => row > after && (nextAfter === null || row <= nextAfter);
+  const nextAfter = leftCount === 0 ? null : firstRowOf(part.at(-1)?.row.row ?? after);
+  const isInPart = (row: number): boolean =>
+    firstRowOf(row) > after && (nextAfter === null || firstRowOf(row) <= nextAfter);
   return {
     changes: part,
     problems: problems.filter(({ row }) => isInPart(row)),
