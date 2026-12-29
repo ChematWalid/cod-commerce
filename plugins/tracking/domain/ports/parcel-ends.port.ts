@@ -40,7 +40,7 @@ export interface ParcelEnds {
   correct(scope: TenantScope, correction: NewEndCorrection): Promise<void>;
   correctionsOf(scope: TenantScope, parcelId: string): Promise<readonly RecordedCorrection[]>;
   memberOverruledCarrier(scope: TenantScope, parcelId: string): Promise<boolean>;
-  lastCorrectedEndAt(scope: TenantScope, parcelId: string): Promise<Date | null>;
+  lastCorrectedAt(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, Date>>;
   correctedWithWord(
     scope: TenantScope,
     parcelId: string,
@@ -48,7 +48,10 @@ export interface ParcelEnds {
   ): Promise<{ readonly endedAt: Date } | null>;
 }
 
+export type HeardWord = Pick<ParcelHistoryRow, 'parcelId' | 'rawStatus'> & { readonly recordedAt: Date };
+
 export interface HeardOfParcel {
+  wordsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<readonly HeardWord[]>;
   inOrderHeard(scope: TenantScope, parcelId: string): Promise<readonly ParcelHistoryRow[]>;
   lastSaidAt(scope: TenantScope, parcelId: string): Promise<Date | null>;
 }

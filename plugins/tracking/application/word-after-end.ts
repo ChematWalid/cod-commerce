@@ -1,24 +1,24 @@
-import { isParcelEnd, type ParcelEnd, type ParcelEventOutcome, type TenantScope } from '@cod/shared';
-import { saidPartlyAccepted, saysPartlyAccepted } from '../domain/partly-accepted';
+import { isParcelEnd, type ParcelEnd, type ParcelEventOutcome } from '@cod/shared';
 import type {
   ParcelAccounts,
   ParcelHistory,
   TrackedOrders,
-  TrackedParcel,
   TrackedParcels,
 } from '../domain/ports/apply-parcel-event.port';
 import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
-import type { HeardOfParcel, ParcelEnds, RecordedEnd } from '../domain/ports/parcel-ends.port';
+import type { ParcelEnds, RecordedEnd } from '../domain/ports/parcel-ends.port';
 import type { EndCorrection } from './end-correction';
-import { type Held, rawCopyOf, rawOf, rowOf } from './parcel-mover';
+import type { PartialWords } from './partial-words';
+import { type Held, type HeldWord, rawCopyOf, rawOf, rowOf } from './parcel-mover';
 import type { RecordedEnds } from './recorded-ends';
 
 export interface WordAfterEndPorts {
   readonly parcels: Pick<TrackedParcels, 'update'>;
   readonly accounts: ParcelAccounts;
   readonly orders: Pick<TrackedOrders, 'copy'>;
-  readonly history: Pick<ParcelHistory, 'append'> & HeardOfParcel;
-  readonly ends: Pick<ParcelEnds, 'memberOverruledCarrier' | 'lastCorrectedEndAt'>;
+  readonly history: Pick<ParcelHistory, 'append'>;
+  readonly partialWords: Pick<PartialWords, 'saidOf'>;
+  readonly ends: Pick<ParcelEnds, 'memberOverruledCarrier'>;
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy' | 'needsPerson'>;
 }
@@ -38,10 +38,9 @@ export class WordAfterEnd {
     private readonly corrections: Pick<EndCorrection, 'correct'>,
   ) {}
 
-  async hear(held: Held, at: Date): Promise<ParcelEventOutcome> {
-    const { tx, parcel, input } = held;
+  async hear(held: HeldWord, at: Date): Promise<ParcelEventOutcome> {
+    const { tx, input, saidAt } = held;
     if (!saysSomething(input)) return 'after-terminal';
-    const saidAt = await this.ports.history.lastSaidAt(tx, parcel.id);
     if (saidAt !== null && at < saidAt) {
       await this.ports.history.append(tx, rowOf(held, { status: input.status, at }, null));
       return 'after-terminal';
@@ -65,15 +64,9 @@ export class WordAfterEnd {
     if (source !== 'staff' || (await this.ports.ends.memberOverruledCarrier(tx, parcel.id))) return false;
     const { codOrderId, storeId } = parcel;
     if (await this.ports.returns.needsPerson(tx, { codOrderId, storeId })) return false;
-    if (await this.wasPartlyAccepted(tx, parcel)) return false;
+    const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
+    if (await this.ports.partialWords.saidOf(tx, { ...parcel, carrier })) return false;
     return (await this.ports.returns.contradictedBy(tx, { codOrderId, storeId, to })).length === 0;
-  }
-
-  private async wasPartlyAccepted(tx: TenantScope, { id, carrierAccountId, rawStatus }: TrackedParcel) {
-    const carrier = await this.ports.accounts.of(tx, carrierAccountId);
-    if (saysPartlyAccepted(carrier, rawStatus)) return true;
-    const since = await this.ports.ends.lastCorrectedEndAt(tx, id);
-    return saidPartlyAccepted(carrier, await this.ports.history.inOrderHeard(tx, id), since);
   }
 
   private async keep(held: Held, at: Date): Promise<void> {

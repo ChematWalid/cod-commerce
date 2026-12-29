@@ -1,16 +1,17 @@
 import type { HandMoves } from './hand-moves';
-import type { ParcelHistoryRow } from './ports/apply-parcel-event.port';
+import type { HeardWord } from './ports/parcel-ends.port';
 
-type WordReader = Pick<HandMoves, 'readsAsPartlyAccepted'>;
+export type WordReader = Pick<HandMoves, 'readsAsPartlyAccepted'>;
 
 export const saysPartlyAccepted = (carrier: WordReader | null, rawStatus: string | null): boolean =>
   rawStatus !== null && carrier?.readsAsPartlyAccepted(rawStatus) === true;
 
 export const saidPartlyAccepted = (
   carrier: WordReader | null,
-  history: readonly Pick<ParcelHistoryRow, 'rawStatus' | 'occurredAt'>[],
-  since: Date | null,
+  words: readonly HeardWord[],
+  correctedAt: Date | null,
 ): boolean =>
-  history.some(
-    ({ rawStatus, occurredAt }) => (since === null || occurredAt > since) && saysPartlyAccepted(carrier, rawStatus),
+  words.some(
+    ({ rawStatus, recordedAt }) =>
+      (correctedAt === null || recordedAt > correctedAt) && saysPartlyAccepted(carrier, rawStatus),
   );

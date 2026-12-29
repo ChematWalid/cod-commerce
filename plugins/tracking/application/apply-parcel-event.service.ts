@@ -26,6 +26,8 @@ import type { ParcelEventSignals } from '../domain/ports/signals.port';
 import {
   type HeardEvent,
   type Held,
+  type HeldWord,
+  isLate,
   newWordOf,
   NO_LONGER_REOPENED,
   type ParcelMover,
@@ -110,8 +112,11 @@ export class ApplyParcelEventService {
     if (input.isCurrent === true && isKnown(parcel, input)) return 'unchanged';
     const repeat = await this.repeatOfCorrectedEnd(held);
     if (repeat === 'known') return 'unchanged';
-    if (!(await this.isNew(held))) return 'duplicate';
-    return repeat === 'again' ? this.doubted(held) : this.judged(held);
+    if (!(await this.ports.history.claim(held.tx, parcel, input.eventKey))) return 'duplicate';
+    const saidAt = input.source === 'carrier' ? await this.ports.history.lastSaidAt(held.tx, parcel.id) : null;
+    const word = { ...held, saidAt };
+    if (input.source === 'carrier') await this.noteReport(word);
+    return repeat === 'again' ? this.doubted(word) : this.judged(word);
   }
 
   private async repeatOfCorrectedEnd({ tx, parcel, input }: Held): Promise<Repeat | null> {
@@ -137,22 +142,11 @@ export class ApplyParcelEventService {
     return noted ? 'note-only' : 'unchanged';
   }
 
-  private async isLate({ tx, parcel, input }: Held): Promise<boolean> {
-    const saidAt = await this.ports.history.lastSaidAt(tx, parcel.id);
-    return saidAt !== null && input.occurredAt < saidAt;
-  }
-
-  /** Records the event's key; false when the parcel had it already. */
-  private async isNew(held: Held): Promise<boolean> {
+  /** Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524). */
+  private async noteReport(held: HeldWord): Promise<void> {
     const { tx, parcel, input } = held;
-    if (!(await this.ports.history.claim(tx, parcel, input.eventKey))) return false;
-    // Whatever a carrier tells of a parcel, it has it: "no such parcel" is counted from the start again (D5524).
-    if (input.source === 'carrier') {
-      const isNews = saysAnother(parcel, input) && !(await this.isLate(held));
-      const reported = isNews ? { lastReportedAt: this.ports.now() } : {};
-      await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0, ...reported });
-    }
-    return true;
+    const reported = saysAnother(parcel, input) && !isLate(held) ? { lastReportedAt: this.ports.now() } : {};
+    await this.ports.parcels.update(tx, parcel.id, { unknownChecks: 0, ...reported });
   }
 
   /** Why a member may not move the parcel, read under its lock; what the carrier reports always counts (D5215). */
@@ -188,33 +182,33 @@ export class ApplyParcelEventService {
     return parcel.reopenedAt !== null && isParcelEnd(status) ? null : 'not-manual';
   }
 
-  private async judged(held: Held): Promise<ParcelEventOutcome> {
+  private async judged(held: HeldWord): Promise<ParcelEventOutcome> {
     const { trackingStatus } = held.parcel;
     const { onlyFrom } = held.input;
     if (trackingStatus === null) return 'inactive';
     if (onlyFrom !== undefined && onlyFrom !== trackingStatus) return 'unchanged';
-    const verdict = await this.verdictOn(held, trackingStatus);
+    const verdict = this.verdictOn(held, trackingStatus);
     const noted = await this.noteOf(held, verdict.at);
     const outcome = await this.enact(held, verdict);
     const moved = outcome === 'applied' || outcome === 'corrected';
     return noted && !moved ? 'note-only' : outcome;
   }
 
-  private async verdictOn(held: Held, status: TrackingStatus): Promise<ParcelEventJudgement> {
+  private verdictOn(held: HeldWord, status: TrackingStatus): ParcelEventJudgement {
     const { parcel, input } = held;
     const current = { status, lastEventAt: parcel.lastEventAt ?? new Date(0) };
     // `onlyFrom` already guards a newer stage, so the same stage heard again must not make the event stale.
     const isRepeated = input.onlyFrom !== undefined && input.occurredAt < current.lastEventAt;
     const event = isRepeated ? { ...input, occurredAt: current.lastEventAt } : input;
     const verdict = judgeParcelEvent(current, event, this.ports.now());
-    return (await this.isBeforeVoidedEnd(held)) ? { ...verdict, outcome: 'stale' } : verdict;
+    return this.isBeforeVoidedEnd(held) ? { ...verdict, outcome: 'stale' } : verdict;
   }
 
-  private async isBeforeVoidedEnd(held: Held): Promise<boolean> {
+  private isBeforeVoidedEnd(held: HeldWord): boolean {
     const { parcel, input } = held;
     if (parcel.reopenedAt === null || input.source !== 'carrier') return false;
     if (input.status !== null && isParcelEnd(input.status)) return false;
-    return this.isLate(held);
+    return isLate(held);
   }
 
   /** A courier's note is kept whatever the event does to the stage. */
@@ -226,10 +220,9 @@ export class ApplyParcelEventService {
     return true;
   }
 
-  private async enact(heard: Held, verdict: ParcelEventJudgement): Promise<ParcelEventOutcome> {
-    const { tx, parcel, input } = heard;
+  private async enact(held: HeldWord, verdict: ParcelEventJudgement): Promise<ParcelEventOutcome> {
+    const { tx, parcel, input } = held;
     const { outcome, at } = verdict;
-    const held = { ...heard, isOldWord: input.source === 'carrier' && (await this.isLate(heard)) };
     const isNewWord = newWordOf(held) !== null;
     if (outcome === 'applied') await this.ports.mover.move(held, verdict);
     if (outcome === 'unchanged') {

@@ -26,6 +26,7 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { TrackingRefusalError } from '../domain/errors';
 import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
 import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
+import { PartialWords } from '../application/partial-words';
 import { ActionReachAdapter } from './action-reach.adapter';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { ShownEnds } from './shown-ends';
@@ -90,6 +91,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly reach: ActionReachAdapter,
     private readonly ended: ShownEnds,
     private readonly everyStore: EveryStorePermissions,
+    private readonly partialWords: PartialWords,
   ) {}
 
   async page(ctx: RequestContext, search: TrackedSearch): Promise<TrackingListPage> {
@@ -112,12 +114,16 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     const read = await this.beside(ctx, items);
     const order = read.orders.get(item.id);
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
-    const live = await this.liveOf(scopeOf(ctx), item.id);
+    const scope = scopeOf(ctx);
+    const live = await this.liveOf(scope, item.id);
     return {
       row: this.rowOf(item, read),
       text: textOf(order),
       check: live === undefined ? null : parcelCheckOf(live),
-      parcel: live ?? null,
+      parcel:
+        live === undefined
+          ? null
+          : { ...live, wasPartlyAccepted: await this.partialWords.saidOf(scope, { ...live, carrier }) },
       acceptance: acceptanceOf(item),
       capabilities: carrier ?? NO_CARRIER,
     };
@@ -186,9 +192,15 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     );
     const live = parcels.filter(({ state }) => state === 'dispatched');
     const carriers = await Promise.all(accountIds.map(async (id) => [id, await this.shipments.of(scope, id)] as const));
+    const carrierOf = new Map<string, CarrierShipment | null>(carriers);
+    const cameBack = live
+      .filter(({ trackingStatus }) => trackingStatus === 'returned')
+      .map((parcel) => ({ ...parcel, carrier: carrierOf.get(parcel.carrierAccountId) ?? null }));
+    const partial = await this.partialWords.among(scope, cameBack);
     return {
+      cameBackAfterPartial: new Set(cameBack.flatMap(({ id, codOrderId }) => (partial.has(id) ? [codOrderId] : []))),
       orders: new Map<string, CodOrderForDispatch>(found.map((order) => [order.id, order])),
-      carriers: new Map<string, CarrierShipment | null>(carriers),
+      carriers: carrierOf,
       labels: await this.labels.shown(scope),
       showsPayout: (await this.everyStore.heldOf(ctx, [PAYOUT_PERMISSION])).has(PAYOUT_PERMISSION),
       goneAt: new Map(live.map(({ codOrderId, carrierDeletedAt }) => [codOrderId, carrierDeletedAt])),
@@ -199,6 +211,8 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     const carrier = read.carriers.get(item.tracking?.carrierAccountId ?? '') ?? null;
     const carrierDeletedAt = read.goneAt.get(item.id) ?? null;
     const { labels, showsPayout } = read;
-    return trackedRowOf(item, read.orders.get(item.id), { carrier, labels, carrierDeletedAt, showsPayout });
+    const cameBackAfterPartial = read.cameBackAfterPartial.has(item.id);
+    const beside = { carrier, labels, carrierDeletedAt, showsPayout, cameBackAfterPartial };
+    return trackedRowOf(item, read.orders.get(item.id), beside);
   }
 }

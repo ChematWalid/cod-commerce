@@ -9,7 +9,7 @@ import type {
   TrackingRow,
   TrackingStatus,
 } from '@cod/shared';
-import type { AskedCorrection, Silence } from '../end-correction';
+import type { AskedCorrection, CorrectableParcel, Silence } from '../end-correction';
 import type { HandMoves } from '../hand-moves';
 import type { ParcelLoss } from '../loss';
 import type { ParcelHistoryRow, TrackedParcel } from './apply-parcel-event.port';
@@ -43,10 +43,7 @@ export interface TrackedOrder {
   readonly text: TrackedOrderText;
   /** What the member must check on the live parcel. */
   readonly check: ParcelCheck | null;
-  readonly parcel: Pick<
-    TrackedParcel,
-    'carrierDeletedAt' | 'lastReportedAt' | 'disputedAt' | 'reopenedAt' | 'rawStatus'
-  > | null;
+  readonly parcel: (CorrectableParcel & Pick<TrackedParcel, 'reopenedAt' | 'rawStatus'>) | null;
   readonly acceptance: TrackingDetail['acceptance'];
   readonly capabilities: HandMoves & { readonly validation: boolean; readonly undispatch: boolean };
 }

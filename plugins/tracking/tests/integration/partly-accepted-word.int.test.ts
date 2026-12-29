@@ -12,11 +12,12 @@ import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { correctEndKit } from './correct-end-kit';
 import type { EndedParcel } from './parcel-ends-kit';
 
-const suite = dispatchSuite(1024, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
+const suite = dispatchSuite(915, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
 const kit = dispatchKit(suite);
-const { dispatched, hear, correctionsOf, standingOf } = correctEndKit(suite, kit);
+const { dispatched, hear, correct, correctionsOf, standingOf } = correctEndKit(suite, kit);
 
 const PARTIAL = { status: null, rawStatus: 'Partiel' } as const;
+const CAME_BACK = { status: 'returned', rawStatus: 'Retour remis', eventKey: 'came back' } as const;
 const TRACKER: readonly PermissionKey[] = ['orders.view', 'orders.view-all', 'tracking.view', 'tracking.view-all'];
 
 const detailOf = async ({ order }: EndedParcel) => {
@@ -30,7 +31,7 @@ const post = async (route: string, { order }: EndedParcel) => {
 };
 const partlySaid = async (kind: 'finds' | 'neither' = 'finds') => {
   const made = await dispatched(kind);
-  await hear(made.parcelId, { ...PARTIAL, eventKey: 'partial' });
+  expect(await hear(made.parcelId, { ...PARTIAL, eventKey: 'partial' })).toBe('raw-only');
   await kit.api().asOwner(suite.fixtures.a);
   return made;
 };
@@ -94,7 +95,7 @@ describe("a carrier's word that the buyer kept only part (D6617)", { timeout: TE
   it('makes a later "returned" only dispute the delivery staff said', async () => {
     const made = await markedDelivered();
 
-    await hear(made.parcelId, { status: 'returned', rawStatus: 'Retour remis' });
+    expect(await hear(made.parcelId, CAME_BACK)).toBe('after-terminal');
 
     expect(await correctionsOf(made)).toEqual([]);
     expect(await standingOf(made)).toMatchObject({
@@ -103,11 +104,37 @@ describe("a carrier's word that the buyer kept only part (D6617)", { timeout: TE
     });
   });
 
-  it('leaves the rule for a carrier that never said it: "returned" corrects by itself', async () => {
-    const made = await dispatched();
-    await hear(made.parcelId, { status: 'delivered', source: 'staff', rawStatus: null, actorId: 1 });
+  it('lets staff correct at once, with a reason, a parcel that came back before they acted', async () => {
+    const made = await partlySaid();
+    expect(await hear(made.parcelId, CAME_BACK)).toBe('applied');
+    await kit.api().asMember(suite.fixtures.a, [...TRACKER, 'orders.parcels.correct-end', 'orders.acceptance.record']);
 
-    expect(await hear(made.parcelId, { status: 'returned', rawStatus: 'Retour remis' })).toBe('corrected');
+    const before = await detailOf(made);
+    const list = (await kit.api().rest('GET', `${R.list}?limit=100`)).body as unknown as TrackingListPage;
+    const unexplained = await correct(made, 'delivered');
+    const corrected = await correct(made, 'delivered', { reason: 'The buyer kept two of three' });
+
+    expect(before).toMatchObject({
+      ...{ trackingStatus: 'returned', rawTrackingStatus: 'Retour remis', saysPartlyAccepted: true },
+      end: { end: 'returned', source: 'carrier', correction: 'with-reason' },
+    });
+    expect(list.items.find(({ id }) => id === made.order.codOrderId)).toMatchObject({ saysPartlyAccepted: true });
+    expect([unexplained.status, unexplained.body['code']]).toEqual([422, C.CORRECTION_REASON_REQUIRED]);
+    expect([corrected.status, corrected.body['code']]).toEqual([201, undefined]);
+    expect(await detailOf(made)).toMatchObject({
+      ...{ trackingStatus: 'delivered', saysPartlyAccepted: false },
+      ...{ canRecordAcceptance: true, acceptance: null },
+    });
+  });
+
+  it("keeps the usual wait for another carrier's plain return", async () => {
+    const made = await partlySaid('neither');
+    expect(await hear(made.parcelId, CAME_BACK)).toBe('applied');
+
+    const refused = await correct(made, 'delivered', { reason: 'I say so' });
+
+    expect([refused.status, refused.body['code']]).toEqual([409, C.END_IS_THE_CARRIERS]);
+    expect(await detailOf(made)).toMatchObject({ saysPartlyAccepted: false, end: { correction: null } });
   });
 });
 

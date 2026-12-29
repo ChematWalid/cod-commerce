@@ -47,8 +47,11 @@ function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
 }
 
-const mayHoldAcceptance = ({ row: { status, trackingStatus }, acceptance }: TrackedOrder): boolean =>
-  acceptance === null && (status === 'Delivered' || trackingStatus === 'delivered' || trackingStatus === 'returned');
+function mayHoldAcceptance({ row: { status, trackingStatus }, parcel, acceptance }: TrackedOrder): boolean {
+  if (acceptance !== null) return false;
+  if (trackingStatus === 'delivered' || trackingStatus === 'returned') return true;
+  return parcel === null && status === 'Delivered';
+}
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers(order: TrackedOrder, grants: TrackingGrants) {

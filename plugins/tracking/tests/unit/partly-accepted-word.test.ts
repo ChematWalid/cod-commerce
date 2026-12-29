@@ -1,3 +1,4 @@
+import { TRACKING_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { ParcelEventInput } from '../../domain/ports/apply-parcel-event.port';
 import { eventWorld, heardRow, type Known, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
@@ -102,6 +103,76 @@ describe('a word dated before the present one', () => {
   });
 });
 
+describe("a carrier's back-dated end", () => {
+  it('is the present word, though the carrier dated another word after it', async () => {
+    const { service, wrote, parcelNow } = eventWorld({
+      ...{ carrier, parcel: { rawStatus: 'Partiel' } },
+      history: [heardRow({ rawStatus: 'Partiel', occurredAt: at('10:00') })],
+    });
+
+    expect(await service.apply(SCOPE, word('delivered', 'Livrée', '09:00'))).toBe('applied');
+
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', rawStatus: 'Livrée' });
+    expect(wrote.copy).toHaveBeenCalledWith(
+      SCOPE,
+      PARCEL.codOrderId,
+      expect.objectContaining({ rawTrackingStatus: 'Livrée' }),
+    );
+  });
+});
+
+describe('when the carrier last spoke', () => {
+  const returnedByStaff: Known = { parcel: { trackingStatus: 'returned' }, ends: [recordedEnd('staff')] };
+
+  it.each<[string, Known, ParcelEventInput, number]>([
+    ['a word on the way', {}, PARTIAL, 1],
+    ['a word after the end', returnedByStaff, PARTIAL, 1],
+    ['the word it has already', { parcel: { rawStatus: 'Partiel' } }, { ...PARTIAL, isCurrent: true }, 0],
+    ['what a member says', { carrier: { manualStatus: true } }, byStaff('in-transit'), 0],
+  ])('is read at most once for %s', async (_case, known, event, reads) => {
+    const { service, lastSaidAt } = eventWorld(known);
+
+    await service.apply(SCOPE, event);
+
+    expect(lastSaidAt).toHaveBeenCalledTimes(reads);
+  });
+});
+
+describe('an end the carrier told after its partial word', () => {
+  const ask = (reason: string | null) => ({
+    ...({ codOrderId: PARCEL.codOrderId, endId: '700', to: 'delivered', actorId: 11 } as const),
+    ...{ reason, lostAt: null, reverseReturnIds: [] },
+  });
+  const cameBack = async (known: Known) => {
+    const given = eventWorld(known);
+    await given.service.apply(SCOPE, PARTIAL);
+    expect(await given.service.apply(SCOPE, RETURNED)).toBe('applied');
+    expect(given.parcelNow()).toMatchObject({ trackingStatus: 'returned', rawStatus: 'Retour remis' });
+    return given;
+  };
+
+  it('is corrected by staff at once, with a reason', async () => {
+    const { correcting, parcelNow, wrote } = await cameBack({ carrier });
+
+    await expect(correcting.correct(SCOPE, ask(null))).rejects.toMatchObject({
+      code: TRACKING_ERROR_CODES.CORRECTION_REASON_REQUIRED,
+    });
+    expect(wrote.correct).not.toHaveBeenCalled();
+    await correcting.correct(SCOPE, ask('The buyer kept two of three'));
+
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: null });
+  });
+
+  it('keeps the usual wait when another carrier said that word', async () => {
+    const { correcting, wrote } = await cameBack({});
+
+    await expect(correcting.correct(SCOPE, ask('I say so'))).rejects.toMatchObject({
+      code: TRACKING_ERROR_CODES.END_IS_THE_CARRIERS,
+    });
+    expect(wrote.correct).not.toHaveBeenCalled();
+  });
+});
+
 describe('a repeated poll of a parcel that ended', () => {
   it.each([
     ['a word we do not map', null, 'Partiel'],
@@ -148,10 +219,25 @@ describe('"returned" after the carrier said that the buyer kept part', () => {
     expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', rawStatus: 'Retour remis' });
   });
 
+  it('only disputes it when the word, though dated earlier, was heard after an earlier end was corrected', async () => {
+    const { service, wrote, parcelNow } = eventWorld({
+      ...delivered,
+      parcel: { ...delivered.parcel, rawStatus: 'En livraison' },
+      ends: [recordedEnd('staff', { id: '599', endedAt: at('09:30') }), recordedEnd('staff', { endedAt: at('10:00') })],
+      ...{ corrected: ['599'], correctedAt: at('09:45') },
+      history: [heardRow({ rawStatus: 'Partiel', occurredAt: at('09:00'), recordedAt: at('09:50') })],
+    });
+
+    expect(await service.apply(SCOPE, RETURNED)).toBe('after-terminal');
+
+    expect(wrote.correct).not.toHaveBeenCalled();
+    expect(parcelNow()).toMatchObject({ trackingStatus: 'delivered', disputedAt: at('11:00') });
+  });
+
   it.each<[string, Known]>([
     ['another carrier said the word', { ...delivered, carrier: {} }],
     [
-      'the word is older than an end that was corrected since',
+      'the word was heard before staff corrected an earlier end',
       {
         ...delivered,
         parcel: { ...delivered.parcel, rawStatus: 'En livraison' },
@@ -159,7 +245,7 @@ describe('"returned" after the carrier said that the buyer kept part', () => {
           recordedEnd('staff', { id: '599', endedAt: at('09:30') }),
           recordedEnd('staff', { endedAt: at('10:00') }),
         ],
-        corrected: ['599'],
+        ...{ corrected: ['599'], correctedAt: at('09:45') },
       },
     ],
   ])('corrects it by itself when %s', async (_case, known) => {

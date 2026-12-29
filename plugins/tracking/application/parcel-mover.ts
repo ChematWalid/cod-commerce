@@ -39,8 +39,15 @@ export interface Held {
   readonly tx: TenantScope;
   readonly parcel: TrackedParcel;
   readonly input: HeardEvent;
-  readonly isOldWord?: boolean;
+  readonly saidAt?: Date | null;
 }
+
+export interface HeldWord extends Held {
+  readonly saidAt: Date | null;
+}
+
+export const isLate = ({ input, saidAt = null }: Held): boolean =>
+  input.source === 'carrier' && saidAt !== null && input.occurredAt < saidAt;
 
 export const rowOf = (
   { parcel, input }: Held,
@@ -74,8 +81,9 @@ const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParce
 });
 
 export const NO_LONGER_REOPENED = { reopenedAt: null, disputedAt: null } as const;
-export const newWordOf = ({ input: { rawStatus }, isOldWord }: Held): string | null =>
-  isOldWord === true ? null : rawStatus;
+const tellsAnEnd = ({ input: { status } }: Held): boolean => status !== null && isParcelEnd(status);
+export const newWordOf = (held: Held): string | null =>
+  isLate(held) && !tellsAnEnd(held) ? null : held.input.rawStatus;
 export const rawOf = (held: Held) => {
   const rawStatus = newWordOf(held);
   return rawStatus === null ? {} : { rawStatus };

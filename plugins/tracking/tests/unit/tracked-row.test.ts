@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { trackedRowOf } from '../../infrastructure/tracked-row';
 import { REPORTING } from '../fixtures/event-world';
 
-const BESIDE = { carrier: null, labels: new Map(), carrierDeletedAt: null, showsPayout: true };
+const BESIDE = {
+  carrier: null,
+  labels: new Map(),
+  carrierDeletedAt: null,
+  showsPayout: true,
+  cameBackAfterPartial: false,
+};
 const ITEM = { id: '1', storeId: '11', deliveryType: 'home', total: 5_000, collect: 5_000 } as CodOrderListItem;
 
 describe('trackedRowOf', () => {
@@ -27,6 +33,16 @@ describe('trackedRowOf', () => {
     const item = { ...ITEM, tracking: { rawTrackingStatus, acceptanceId } } as CodOrderListItem;
 
     expect(trackedRowOf(item, undefined, { ...BESIDE, carrier: carrier as never }).saysPartlyAccepted).toBe(asks);
+  });
+
+  it.each([
+    ['nothing is recorded', null, true],
+    ['the cash it brought in is recorded', '900', false],
+  ])('still asks when the parcel came back after that word, while %s: %s → %s', (_case, acceptanceId, asks) => {
+    const tracking = { rawTrackingStatus: 'Retour remis', acceptanceId };
+    const item = { ...ITEM, tracking } as CodOrderListItem;
+
+    expect(trackedRowOf(item, undefined, { ...BESIDE, cameBackAfterPartial: true }).saysPartlyAccepted).toBe(asks);
   });
 
   it.each(['awaiting', 'paid', 'withdrawn', null] as const)(

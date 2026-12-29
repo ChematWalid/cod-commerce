@@ -60,7 +60,7 @@ describe("a member's right to correct an end the carrier told", () => {
   const end = recordedEnd('carrier', { endedAt: new Date('2026-12-20T10:00:00Z') });
   const silence = { days: 14, now: NOW };
   const ruleOf = (lastReportedAt: Date | null, parcel = {}) =>
-    correctionRuleOf(end, { ...PARCEL, lastReportedAt, ...parcel }, REPORTING, silence);
+    correctionRuleOf(end, { ...PARCEL, wasPartlyAccepted: false, lastReportedAt, ...parcel }, REPORTING, silence);
 
   it('says from which day it is possible, counted from the last news or else from the end', () => {
     expect([ruleOf(new Date('2026-12-21T10:00:00Z')), ruleOf(null)]).toEqual([

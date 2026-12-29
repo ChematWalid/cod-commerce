@@ -31,8 +31,9 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
 export const acceptanceOf = ({ tracking, collect }: CodOrderListItem): { readonly cash: number } | null =>
   (tracking?.acceptanceId ?? null) === null ? null : { cash: collect };
 
-const asksWhatWasKept = (item: CodOrderListItem, carrier: CarrierShipment | null): boolean =>
-  acceptanceOf(item) === null && saysPartlyAccepted(carrier, item.tracking?.rawTrackingStatus ?? null);
+const asksWhatWasKept = (item: CodOrderListItem, { carrier, cameBackAfterPartial }: ReadBeside): boolean =>
+  acceptanceOf(item) === null &&
+  (cameBackAfterPartial || saysPartlyAccepted(carrier, item.tracking?.rawTrackingStatus ?? null));
 
 /** What is read beside the order of a row. */
 export interface ReadBeside {
@@ -41,14 +42,17 @@ export interface ReadBeside {
   /** When the carrier of the order's live parcel no longer had it. */
   readonly carrierDeletedAt: Date | null;
   readonly showsPayout: boolean;
+  /** The carrier said that a part was kept, and then that the parcel came back. */
+  readonly cameBackAfterPartial: boolean;
 }
 
 /** One list item of intake's, its parcel copies and the reads beside it, as the tracking page shows it. */
 export function trackedRowOf(
   item: CodOrderListItem,
   order: CodOrderForDispatch | undefined,
-  { carrier, labels, carrierDeletedAt, showsPayout }: ReadBeside,
+  beside: ReadBeside,
 ): TrackingRow {
+  const { carrier, labels, carrierDeletedAt, showsPayout } = beside;
   const label = labels.get(item.tracking?.labelStatusId ?? '');
   return {
     id: item.id,
@@ -64,7 +68,7 @@ export function trackedRowOf(
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
-    saysPartlyAccepted: asksWhatWasKept(item, carrier),
+    saysPartlyAccepted: asksWhatWasKept(item, beside),
     ...(showsPayout ? { payoutState: item.tracking?.payoutState ?? null } : {}),
     carrierDeletedAt: isoOf(carrierDeletedAt),
     labelStatus: label === undefined ? null : { id: label.id, name: label.name, color: label.color },

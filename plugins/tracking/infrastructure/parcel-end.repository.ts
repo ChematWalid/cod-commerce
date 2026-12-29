@@ -6,6 +6,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import type { NewEndCorrection, NewParcelEnd, ParcelEnds, RecordedCorrection } from '../domain/ports/parcel-ends.port';
 import { ParcelEndCorrectionEntity } from './parcel-end-correction.entity';
 import { ParcelEndEntity } from './parcel-end.entity';
@@ -57,16 +58,14 @@ export class ParcelEndRepository implements ParcelEnds {
   }
 
   async correctedWithWord(scope: TenantScope, parcelId: string, rawStatus: string): Promise<{ endedAt: Date } | null> {
-    return (await this.correctedEndsOf(scope, parcelId)).findLast((end) => end.rawStatus === rawStatus) ?? null;
-  }
-
-  async lastCorrectedEndAt(scope: TenantScope, parcelId: string): Promise<Date | null> {
-    return (await this.correctedEndsOf(scope, parcelId)).at(-1)?.endedAt ?? null;
-  }
-
-  private async correctedEndsOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity[]> {
     const corrected = new Set((await this.madeTo(scope, parcelId)).map(({ endId }) => endId));
-    return (await this.endsOf(scope, parcelId)).filter(({ id }) => corrected.has(id));
+    const told = (await this.endsOf(scope, parcelId)).filter((end) => end.rawStatus === rawStatus);
+    return told.findLast(({ id }) => corrected.has(id)) ?? null;
+  }
+
+  async lastCorrectedAt(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, Date>> {
+    const made = await this.corrections.find(scope, { where: { parcelId: In([...parcelIds]) }, order: { id: 'ASC' } });
+    return new Map(made.map(({ parcelId, correctedAt }) => [parcelId, correctedAt]));
   }
 
   private endsOf(scope: TenantScope, parcelId: string): Promise<ParcelEndEntity[]> {

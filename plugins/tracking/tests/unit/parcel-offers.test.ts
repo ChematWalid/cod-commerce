@@ -17,7 +17,12 @@ function detailOf(
 ) {
   const found = {
     row: { id: '1', status: 'Shipped', trackingStatus: 'in-transit', ...row },
-    ...{ text: { address: null, buyerNote: null }, check: null, parcel: PARCEL, acceptance: null },
+    ...{
+      text: { address: null, buyerNote: null },
+      check: null,
+      parcel: { ...PARCEL, wasPartlyAccepted: false },
+      acceptance: null,
+    },
     ...{ capabilities: CARRIER, ...order },
   };
   const reads = {
@@ -30,14 +35,18 @@ function detailOf(
 }
 
 describe('what the drawer offers for a parcel the buyer kept part of', () => {
-  const partial = { capabilities: PARTLY, parcel: { ...PARCEL, rawStatus: 'Partiel' } };
+  const partial = { capabilities: PARTLY, parcel: { ...PARCEL, wasPartlyAccepted: true, rawStatus: 'Partiel' } };
 
   it('is to mark it delivered, and no other stage', async () => {
     expect(await detailOf(partial)).toMatchObject({ canDeliver: true, canReturn: false, canUpdateStatus: false });
   });
 
   it.each([
-    ['its carrier says another word', { ...partial, parcel: { ...PARCEL, rawStatus: 'En livraison' } }, {}],
+    [
+      'its carrier says another word',
+      { ...partial, parcel: { ...PARCEL, wasPartlyAccepted: true, rawStatus: 'En livraison' } },
+      {},
+    ],
     ['the word is of another carrier', { ...partial, capabilities: CARRIER }, {}],
     ['the parcel ended', { ...partial, row: { trackingStatus: 'delivered' } }, {}],
     ['the member may not mark deliveries', partial, { deliver: false }],
@@ -50,11 +59,18 @@ describe('recording what the buyer kept', () => {
   it.each([
     ['delivered', { trackingStatus: 'delivered' }, true],
     ['that came back', { trackingStatus: 'returned', status: 'Returned' }, true],
-    ['marked delivered by hand', { status: 'Delivered' }, true],
+    ['marked delivered while its parcel travels', { status: 'Delivered' }, false],
+    ['marked delivered with its parcel lost', { status: 'Delivered', trackingStatus: 'lost' }, false],
     ['on its way', {}, false],
     ['lost', { trackingStatus: 'lost' }, false],
   ] as const)('is offered by where the order stands: %s', async (_case, row, isOffered) => {
     expect(await detailOf({ row })).toMatchObject({ canRecordAcceptance: isOffered, acceptance: null });
+  });
+
+  it('is offered on an order marked delivered that has no parcel', async () => {
+    const detail = await detailOf({ row: { status: 'Delivered', trackingStatus: null }, parcel: null });
+
+    expect(detail.canRecordAcceptance).toBe(true);
   });
 
   it('is offered to nobody without the permission', async () => {
