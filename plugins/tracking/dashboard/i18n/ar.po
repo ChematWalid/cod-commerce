@@ -954,3 +954,15 @@ msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. إ
 #. js-lingui-explicit-id
 msgid "tracking.carrier-says"
 msgstr "تقول شركة التوصيل الآن:"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-collected"
+msgstr "المُحصَّل {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-to-collect"
+msgstr "للتحصيل {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.partly-accepted"
+msgstr "مقبول جزئيًا"

@@ -163,6 +163,8 @@ export interface TrackingRow {
   readonly deliveryType: string;
   /** The cash the courier collects, or really collected once the parcel ended with cash, whole DZD. */
   readonly total: number;
+  readonly orderTotal: number;
+  readonly isPartlyAccepted?: true;
   readonly products: readonly { readonly label: string | null; readonly quantity: number }[];
   readonly carrier: { readonly name: string; readonly system: string } | null;
   readonly trackingNumber: string | null;

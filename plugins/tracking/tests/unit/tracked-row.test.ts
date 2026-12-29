@@ -21,6 +21,14 @@ describe('trackedRowOf', () => {
     const row = trackedRowOf({ ...ITEM, collect }, undefined, BESIDE);
 
     expect(row.total).toBe(collect);
+    expect(row.orderTotal).toBe(5_000);
+  });
+
+  it('marks an order the buyer kept a part of, and no other', () => {
+    const row = trackedRowOf({ ...ITEM, collect: 2_500, isPartlyAccepted: true }, undefined, BESIDE);
+
+    expect(row).toMatchObject({ isPartlyAccepted: true, total: 2_500, orderTotal: 5_000 });
+    expect(trackedRowOf(ITEM, undefined, BESIDE)).not.toHaveProperty('isPartlyAccepted');
   });
 
   it.each([

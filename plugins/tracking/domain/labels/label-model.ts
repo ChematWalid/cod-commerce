@@ -11,7 +11,6 @@ export interface LabelItem extends LabelGoods {
 }
 
 interface Refusable {
-  /** Units the buyer refused, of all the packs together for a packed product; absent when none was. */
   readonly refusedQuantity?: number;
 }
 
@@ -27,7 +26,6 @@ const keptGoodsOf = ({ label, quantity, refusedQuantity = 0 }: LabelGoods & Refu
 const isPartOfPack = ({ components }: OrderedItem): boolean =>
   components.some(({ refusedQuantity = 0 }) => refusedQuantity > 0);
 
-/** The goods the buyer kept; a pack they kept a part of is listed as the products kept of it. */
 export const keptItemsOf = (items: readonly OrderedItem[]): LabelItem[] =>
   items
     .flatMap((item) =>

@@ -954,3 +954,15 @@ msgstr "The delivery company reported this end. If it is wrong, correcting it he
 #. js-lingui-explicit-id
 msgid "tracking.carrier-says"
 msgstr "The delivery company now says:"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-collected"
+msgstr "Collected {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-to-collect"
+msgstr "To collect {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.partly-accepted"
+msgstr "Partly accepted"

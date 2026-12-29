@@ -12,7 +12,15 @@ import {
   type TrackingStatus,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { durationOf, isTakenBack, mergeResults, stepOf, STEPS, stepsOf } from '../../dashboard/model/parcel-view';
+import {
+  cashLabelIdOf,
+  durationOf,
+  isTakenBack,
+  mergeResults,
+  stepOf,
+  STEPS,
+  stepsOf,
+} from '../../dashboard/model/parcel-view';
 import {
   codeMessageIdOf,
   errorMessageIdOf,
@@ -27,6 +35,17 @@ const catalogue = (plugin: string, language: string): Map<string, string> => {
   const po = readFileSync(join(__dirname, `../../../${plugin}/dashboard/i18n/${language}.po`), 'utf8');
   return new Map([...po.matchAll(/msgid "(.+)"\nmsgstr "(.*)"/g)].map((found) => [found[1] ?? '', found[2] ?? '']));
 };
+
+describe('the cash beside the total', () => {
+  it.each([
+    ['nothing when it is the total', 'delivered', 5_000, null],
+    ['what was collected once the parcel ended', 'delivered', 2_500, 'tracking.cash-collected'],
+    ['0 for a parcel that came back', 'returned', 0, 'tracking.cash-collected'],
+    ['what an exchange still collects', 'in-transit', 1_500, 'tracking.cash-to-collect'],
+  ] as const)('says %s', (_case, trackingStatus, total, labelId) => {
+    expect(cashLabelIdOf({ trackingStatus, total, orderTotal: 5_000 })).toBe(labelId);
+  });
+});
 
 describe('the parcel drawer', () => {
   it('places every status on the stepper', () => {

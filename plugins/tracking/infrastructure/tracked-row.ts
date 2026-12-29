@@ -31,6 +31,11 @@ function parcelFactsOf({ tracking }: CodOrderListItem) {
 export const acceptanceOf = ({ tracking, collect }: CodOrderListItem): { readonly cash: number } | null =>
   (tracking?.acceptanceId ?? null) === null ? null : { cash: collect };
 
+const moneyOf = ({ collect, total, isPartlyAccepted }: CodOrderListItem) => ({
+  ...{ total: collect, orderTotal: total },
+  ...(isPartlyAccepted ? { isPartlyAccepted } : {}),
+});
+
 const asksWhatWasKept = (item: CodOrderListItem, { carrier, cameBackAfterPartial }: ReadBeside): boolean =>
   acceptanceOf(item) === null &&
   (cameBackAfterPartial || saysPartlyAccepted(carrier, item.tracking?.rawTrackingStatus ?? null));
@@ -64,7 +69,7 @@ export function trackedRowOf(
     wilayaCode: item.wilayaCode,
     communeOns: item.communeOns,
     deliveryType: item.deliveryType,
-    total: item.collect,
+    ...moneyOf(item),
     products: (order?.items ?? []).map(({ label, quantity }) => ({ label, quantity })),
     carrier: carrier === null ? null : { name: carrier.name, system: carrier.system },
     ...parcelFactsOf(item),
