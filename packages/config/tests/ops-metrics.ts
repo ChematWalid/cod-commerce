@@ -208,6 +208,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
   { source: 'finance', name: 'finance_events_total', unit: '', kind: 'counter' },
+  { source: 'finance', name: 'finance_collections_total', unit: '', kind: 'counter' },
   { source: 'simulator', name: 'cod_simulation_writes_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },

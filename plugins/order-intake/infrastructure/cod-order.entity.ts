@@ -8,6 +8,7 @@ import {
   type IntakeSignalFlag,
   type OrderActorKind,
   type OrderChannel,
+  type PayoutState,
   type ShippingPriceSource,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
@@ -25,6 +26,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
 @Check('CHK_cod_order_accepted_total', '"acceptedTotal" BETWEEN 0 AND "total"')
 @Check('CHK_cod_order_returned_cash', '"returnedCash" > 0 AND "returnedCash" <= "total"')
+@Check('CHK_cod_order_payout_state', `"payoutState" IN ('paid', 'withdrawn')`)
 @Index(['businessId', 'storeId', 'id'], { unique: true })
 @Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
@@ -41,6 +43,9 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 })
 @Index('cod_order_goods_open', ['businessId', 'storeId', 'id'], {
   where: `"goodsSettledAt" IS NULL AND "lostAt" IS NULL AND "status" NOT IN ('Cancelled', 'Pending', 'Scheduled') AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
+})
+@Index('cod_order_held_cash', ['businessId', 'carrierAccountId', 'id'], {
+  where: `"payoutState" IS NULL AND ("deliveredAt" IS NOT NULL OR "returnedCash" IS NOT NULL)`,
 })
 // Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
@@ -269,7 +274,7 @@ export class CodOrderEntity extends TenantEntity {
   labelStatusId!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  payoutState!: string | null;
+  payoutState!: PayoutState | null;
 
   @Column({ type: 'boolean', default: false })
   hasCourierNotes!: boolean;

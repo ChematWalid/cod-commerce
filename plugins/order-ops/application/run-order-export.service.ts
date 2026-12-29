@@ -43,7 +43,7 @@ export class RunOrderExportService<C> {
 
   /**
    * Runs the export row `id`; a row that is gone, over or unreadable is left alone or failed, and so is one whose
-   * actor no longer sees every order of its store.
+   * actor lost a key the export needs.
    */
   async run(ctx: C, id: string): Promise<void> {
     const job = await this.deps.jobs.byId(ctx, id);
@@ -51,7 +51,7 @@ export class RunOrderExportService<C> {
     const { request } = job;
     if (request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
     // A role lost since the request queued the row: refused as the request would be now (D4203).
-    if (!(await this.deps.reads.holdsWholeStore(ctx, request)))
+    if (!(await this.deps.reads.mayStillExport(ctx, request)))
       return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
     await this.deps.jobs.markRunning(ctx, id, this.now());
     const ref = { exportId: id, format: job.format, mode: 'job' } as const;
@@ -70,7 +70,7 @@ export class RunOrderExportService<C> {
     const rows = await readExportCells(this.deps.reads, ctx, walk);
     if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new OrderExportTooManyRowsError();
     const ref = { storeId: job.storeId, exportId: job.id };
-    const table = withoutIdleCollect(request.template, { header: request.header, rows });
+    const table = withoutIdleCollect(request.columns, { header: request.header, rows });
     await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, table.header, table.rows));
     await this.finish(ctx, job, rows.length);
     return { rowCount: rows.length };

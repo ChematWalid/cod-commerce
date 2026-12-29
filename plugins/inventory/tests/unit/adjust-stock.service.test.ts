@@ -1,6 +1,11 @@
 import { ACTIVITY_ACTIONS as A, STOCK_TOTAL_MAX } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NotEnoughOnShelfError, StockItemNotFoundError, StockTotalTooLargeError } from '../../domain/errors';
+import {
+  AlreadyPaidNotReceivedError,
+  NotEnoughOnShelfError,
+  StockItemNotFoundError,
+  StockTotalTooLargeError,
+} from '../../domain/errors';
 import { damagedAfter } from '../../domain/movement';
 import { StockWorld } from '../fakes/stock-world';
 
@@ -88,6 +93,15 @@ describe('adjusting stock', () => {
     await world.add({ variantId, quantity: 0 });
 
     expect(world.told()).toEqual([['stock_count', 'shelf', 'none', 0]]);
+  });
+
+  it('keeps that received goods were already paid for, and refuses it for any other reason', async () => {
+    await world.adjust(itemId, { delta: 1, reason: 'received', isAlreadyPaid: true });
+    await world.adjust(itemId, { delta: 1, reason: 'received' });
+    const refused = world.adjust(itemId, { delta: 1, reason: 'correction', isAlreadyPaid: true });
+
+    await expect(refused).rejects.toBeInstanceOf(AlreadyPaidNotReceivedError);
+    expect(world.movements.map(({ isAlreadyPaid }) => isAlreadyPaid)).toEqual([true, false]);
   });
 
   it('names the reason in the activity entry', async () => {

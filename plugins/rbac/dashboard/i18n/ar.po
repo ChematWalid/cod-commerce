@@ -244,6 +244,10 @@ msgid "rbac.target-carrier-charge"
 msgstr "رسوم شركة توصيل"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-carrier-collection"
+msgstr "دفعة من شركة توصيل"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "إعدادات المالية"
 
@@ -538,6 +542,18 @@ msgstr "تصحيح رسوم إرجاع محتسبة"
 #. js-lingui-explicit-id
 msgid "finance.carrier-charge.payment-undone"
 msgstr "التراجع عن دفع رسوم شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.recorded"
+msgstr "تسجيل دفعة من شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.undone"
+msgstr "التراجع عن دفعة من شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.opening-balance-recorded"
+msgstr "تسجيل الرصيد الافتتاحي مع شركة توصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

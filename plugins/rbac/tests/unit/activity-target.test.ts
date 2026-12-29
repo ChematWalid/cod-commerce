@@ -31,6 +31,7 @@ describe('activity target', () => {
       'rbac.target-wallet-entry',
       'rbac.target-wallet-transfer',
       'rbac.target-carrier-charge',
+      'rbac.target-carrier-collection',
       'rbac.target-finance-settings',
     ]);
   });

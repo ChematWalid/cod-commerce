@@ -9,16 +9,24 @@ export interface AdjustForm {
   readonly direction: Direction;
   readonly units: string;
   readonly note: string;
+  readonly isFromWallet: boolean;
 }
 
-export const FIRST_ADJUST_FORM: AdjustForm = { reason: 'received', direction: 'in', units: '', note: '' };
+export const FIRST_ADJUST_FORM: AdjustForm = {
+  reason: 'received',
+  direction: 'in',
+  units: '',
+  note: '',
+  isFromWallet: true,
+};
 
 const ONE_UNIT = '1';
 
-const candidateOf = ({ reason, direction, units, note }: AdjustForm): unknown => {
+const candidateOf = ({ reason, direction, units, note, isFromWallet }: AdjustForm): unknown => {
   const typed = typedNumberOf(units);
   const delta = direction === 'out' && typeof typed === 'number' && typed > 0 ? -typed : typed;
-  return { reason, delta, note: note.trim() === '' ? undefined : note };
+  const isAlreadyPaid = reason === 'received' && !isFromWallet;
+  return { reason, delta, note: note.trim() === '' ? undefined : note, isAlreadyPaid };
 };
 
 export function adjustBodyOf(form: AdjustForm): AdjustStockBody | null {
@@ -45,6 +53,9 @@ export function withReason(form: AdjustForm, reason: ManualReason): AdjustForm {
   const direction = directions.includes(wanted) ? wanted : (directions[0] ?? wanted);
   return { ...form, reason, direction };
 }
+
+export const asksWhoPays = ({ reason }: AdjustForm, price: number | null | undefined): boolean =>
+  reason === 'received' && typeof price === 'number' && price > 0;
 
 export const shelfAfter = (onHand: number | undefined, form: AdjustForm): number | null => {
   const body = adjustBodyOf(form);

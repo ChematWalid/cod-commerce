@@ -19,7 +19,7 @@ import { TrackingListService } from '../application/tracking-list.service';
 import { TrackingRefusalError } from '../domain/errors';
 import { TrackingRestErrorFilter } from './error-mapping';
 import { TRACKING_PERMISSIONS as P } from './permissions';
-import { trackingQueryOf } from './tracking-query';
+import { TrackingQueries } from './tracking-queries';
 
 /**
  * The tracking page over REST (ADR 0017). The guard asks `tracking.view` on the active store; each row needs it on its
@@ -33,13 +33,14 @@ export class TrackingController {
     private readonly tracking: TrackingListService<RequestContext>,
     private readonly statuses: ParcelStatusService<RequestContext>,
     private readonly labels: LabelStatusService<RequestContext>,
+    private readonly queries: TrackingQueries,
   ) {}
 
   /** A keyset page, newest dispatch first; the query string is the dashboard's URL state. */
   @Get(R.list)
   @requirePermission(P.view)
   async page(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<TrackingListPage> {
-    const { orders, tracking } = trackingQueryOf(query);
+    const { orders, tracking } = await this.queries.read(ctx, query);
     return this.tracking.page(ctx, orders, tracking);
   }
 
@@ -47,7 +48,7 @@ export class TrackingController {
   @Get(R.counts)
   @requirePermission(P.view)
   async counts(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<TrackingViewCount[]> {
-    const { orders, tracking } = trackingQueryOf(query);
+    const { orders, tracking } = await this.queries.read(ctx, query);
     return this.tracking.counts(ctx, orders, tracking);
   }
 

@@ -1,4 +1,4 @@
-import { DomainError, type SettlementState } from '@cod/shared';
+import { DomainError, type PayoutFilter, type SettlementState } from '@cod/shared';
 import { type CodOrderListFilter, CodOrderFilterInvalidError } from './cod-order-list-filter';
 import { COD_ORDER_STATUSES, ORDER_INTAKE_ERROR_CODES } from './constants';
 import type { CodOrderRow, CodOrderStatus } from './rows';
@@ -65,11 +65,10 @@ export type CodOrderTrackingFacts = Pick<
   | 'trackingStatusSince'
   | 'dispatchedAt'
   | 'lateSince'
-  | 'payoutState'
   | 'hasCourierNotes'
   | 'labelStatusId'
   | 'deliveredAt'
->;
+> & { readonly payoutState?: PayoutFilter | null };
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {

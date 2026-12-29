@@ -10,9 +10,13 @@ export interface Wallet {
   readonly archivedAt: Date | null;
 }
 
+export function requireOpen(wallet: Wallet, currency: WalletCurrency): void {
+  if (currency !== wallet.currency) throw new CurrencyMismatchError();
+  if (wallet.archivedAt !== null) throw new WalletArchivedError(wallet);
+}
+
 export function postable(entry: LedgerEntry, wallet: Wallet): LedgerEntry {
   if (!Number.isSafeInteger(entry.amount) || entry.amount === 0) throw new InvalidAmountError();
-  if (entry.currency !== wallet.currency) throw new CurrencyMismatchError();
-  if (wallet.archivedAt !== null) throw new WalletArchivedError();
+  requireOpen(wallet, entry.currency);
   return entry;
 }

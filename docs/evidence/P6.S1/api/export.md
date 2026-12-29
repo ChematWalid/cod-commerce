@@ -12,10 +12,11 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: text/csv
 content-disposition: attachment; filename="stock.csv"
-date: Tue, 29 Dec 2026 00:24:04 GMT
+date: Tue, 29 Dec 2026 00:49:36 GMT
 
 variant_id,sku,name,quantity,low_quantity,price
-72,,Synthetic full shelf,2147483647,2,900
+73,,Synthetic full shelf,2147483647,2,900
+72,,Synthetic owned goods,7,,700
 70,,Synthetic cap,0,,
 69,,Synthetic shirt,7,3,1100
 ```
@@ -30,10 +31,11 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: text/csv
 content-disposition: attachment; filename="stock.csv"
-date: Tue, 29 Dec 2026 00:24:04 GMT
+date: Tue, 29 Dec 2026 00:49:36 GMT
 
 variant_id,sku,name,quantity,low_quantity
-72,,Synthetic full shelf,2147483647,2
+73,,Synthetic full shelf,2147483647,2
+72,,Synthetic owned goods,7,
 70,,Synthetic cap,0,
 69,,Synthetic shirt,7,3
 ```
@@ -47,13 +49,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"86-QF+4eb0EGRqrZhjEvyp8GZZmWSU"
-date: Tue, 29 Dec 2026 00:24:05 GMT
+etag: W/"86-3+7+8mx4d3ofviFt5cAebx9TyfM"
+date: Tue, 29 Dec 2026 00:49:37 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:24:05.752Z",
+  "timestamp": "2026-12-29T00:49:37.739Z",
   "path": "/inventory/export?format=csv"
 }
 ```

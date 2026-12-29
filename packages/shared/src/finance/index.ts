@@ -1,4 +1,5 @@
 export * from './charges';
+export * from './collections';
 export * from './currencies';
 export * from './finance-defaults';
 export * from './error-codes';

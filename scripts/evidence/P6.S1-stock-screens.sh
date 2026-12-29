@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 
-STOCK_SCREEN_COUNT=104
+STOCK_SCREEN_COUNT=116
 
 stock_screens_setup() {
-  local red blue green
+  local red blue green blue_item
   as_owner
   reset_limits
   sold_product "$owner" "$demo" 'Synthetic rain jacket' Color '["Red","Blue","Green"]'
@@ -12,9 +12,12 @@ stock_screens_setup() {
     "{\"inventories\":[{\"variantId\":\"$red\",\"quantity\":0,\"price\":1800},{\"variantId\":\"$blue\",\"quantity\":3,\"price\":1800,\"lowQuantity\":5},{\"variantId\":\"$green\",\"quantity\":30}]}" \
     "$owner" "$demo" "$(new_key)"
   expect_status "count the jackets" 200
+  blue_item=$(js "b.items.find((i)=>i.variantId==='$blue').id" "$work/b")
   rest POST "/inventory/adjust/$(js "b.items.find((i)=>i.variantId==='$green').id" "$work/b")" \
     '{"delta":-2,"reason":"damaged","note":"Torn sleeve"}' "$owner" "$demo" "$(new_key)"
   expect_status "two damaged jackets" 200
+  rest POST "/inventory/adjust/$blue_item" '{"delta":1,"reason":"received","isAlreadyPaid":true}' "$owner" "$demo" "$(new_key)"
+  expect_status "a jacket already paid for" 200
   printf '{"owner":"%s","member":"%s","otherOwner":"%s","demo":"%s","untouched":"second2","product":"Synthetic rain jacket","variants":{"red":"%s","blue":"%s","green":"%s"}}' \
     "$OWNER" "$CLERK" "$SECOND_OWNER" "$demo" "$red" "$blue" "$green" >"$work/stock-pages.json"
 }

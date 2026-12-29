@@ -1,0 +1,79 @@
+import type { Provider } from '@nestjs/common';
+import { CollectionListService } from '../../application/collections/collection-list.service';
+import type { CollectionPorts } from '../../application/collections/collection-ports';
+import { HeldCashService } from '../../application/collections/held-cash.service';
+import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
+import { RecordCollectionService } from '../../application/collections/record-collection.service';
+import { UndoCollectionService } from '../../application/collections/undo-collection.service';
+import { FINANCE_KEYS } from '../../domain/ports/keys.port';
+import { LEDGER } from '../../domain/ports/ledger.port';
+import { WALLETS } from '../../domain/ports/wallets.port';
+import { CarriersAdapter } from '../charges/carriers.adapter';
+import { ChargesRepository } from '../charges/charges.repository';
+import { PgCarrierLock } from '../charges/pg-carrier-lock';
+import { FinanceActivityAdapter } from '../finance-activity.adapter';
+import { CollectionRecordedOutbox } from './collection-recorded.outbox';
+import { OtelCollectionSignals } from './collection.signals';
+import { CollectionsRepository } from './collections.repository';
+import { HeldCashAdapter } from './held-cash.adapter';
+import { ParcelEndsAdapter } from './parcel-ends.adapter';
+
+const COLLECTION_PORTS = Symbol('CollectionPorts');
+
+const SERVICES = [
+  HeldCashService,
+  RecordCollectionService,
+  OpeningBalanceService,
+  UndoCollectionService,
+  CollectionListService,
+] as const;
+
+type Ports = [
+  CollectionPorts['cash'],
+  CollectionPorts['ends'],
+  CollectionPorts['collections'],
+  CollectionPorts['events'],
+  CollectionPorts['signals'],
+  CollectionPorts['carriers'],
+  CollectionPorts['lock'],
+  CollectionPorts['charges'],
+  CollectionPorts['wallets'],
+  CollectionPorts['ledger'],
+  CollectionPorts['keys'],
+  CollectionPorts['activity'],
+];
+
+export const COLLECTION_PROVIDERS: Provider[] = [
+  HeldCashAdapter,
+  CollectionsRepository,
+  CollectionRecordedOutbox,
+  OtelCollectionSignals,
+  ParcelEndsAdapter,
+  {
+    provide: COLLECTION_PORTS,
+    useFactory: (...ports: Ports): CollectionPorts => {
+      const [cash, ends, collections, events, signals, carriers, lock, charges, wallets, ledger, keys, activity] =
+        ports;
+      return { cash, ends, collections, events, signals, carriers, lock, charges, wallets, ledger, keys, activity };
+    },
+    inject: [
+      HeldCashAdapter,
+      ParcelEndsAdapter,
+      CollectionsRepository,
+      CollectionRecordedOutbox,
+      OtelCollectionSignals,
+      CarriersAdapter,
+      PgCarrierLock,
+      ChargesRepository,
+      WALLETS,
+      LEDGER,
+      FINANCE_KEYS,
+      FinanceActivityAdapter,
+    ],
+  },
+  ...SERVICES.map((Service) => ({
+    provide: Service,
+    useFactory: (ports: CollectionPorts) => new Service(ports),
+    inject: [COLLECTION_PORTS],
+  })),
+];
