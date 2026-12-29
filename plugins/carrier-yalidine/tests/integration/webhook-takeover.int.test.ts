@@ -94,7 +94,7 @@ describe('Yalidine webhooks, parcels we never had confirmed (issue 662)', { time
     expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
   });
 
-  it("looks up only its own business's unconfirmed parcel when both have one (issue 662)", async () => {
+  it("follows only its own business's unconfirmed parcel when both have one (issue 662)", async () => {
     // Arrange
     const ofA = await unconfirmed('yal-both-a');
     const ofB = await unconfirmed('yal-both-b', 'b');
@@ -109,6 +109,6 @@ describe('Yalidine webhooks, parcels we never had confirmed (issue 662)', { time
     expect(asked).toContain(ofB.reference);
     expect(asked).not.toContain(ofA.reference);
     expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
-    expect(await kit.rowOf(ofB.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
+    expect(await kit.rowOf(ofB.parcelId)).toMatchObject({ state: 'dispatched', trackingNumber: 'yal-both-b' });
   });
 });

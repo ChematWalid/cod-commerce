@@ -7,7 +7,7 @@ import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite } from './dispatch-kit';
 
-const suite = dispatchSuite(1032);
+const suite = dispatchSuite(932);
 const kit = dispatchKit(suite);
 
 const UNKNOWN = `state = 'failed', "callStartedAt" = now()`;

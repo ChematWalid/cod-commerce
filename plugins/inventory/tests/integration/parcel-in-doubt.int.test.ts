@@ -14,7 +14,7 @@ import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit'
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
 
-const suite = orderStockSuite(1031);
+const suite = orderStockSuite(930);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);

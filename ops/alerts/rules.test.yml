@@ -2149,15 +2149,15 @@ tests:
               description: 'A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".'
 
   - name: ParcelInDoubtLong notifies once a parcel is in doubt for more than a day
-    interval: 1h
+    interval: 1m
     input_series:
       - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
-        values: '0+3600x30'
+        values: '82800+60x120'
     alert_rule_test:
-      - eval_time: 24h
+      - eval_time: 50m
         alertname: ParcelInDoubtLong
         exp_alerts: []
-      - eval_time: 27h
+      - eval_time: 70m
         alertname: ParcelInDoubtLong
         exp_alerts:
           - exp_labels:
@@ -2167,17 +2167,17 @@ tests:
               description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
 
   - name: ParcelInDoubtLong stops once the order is finished, though its parcel is still counted, and rings for a new one
-    interval: 1h
+    interval: 1m
     input_series:
       - series: 'parcels_in_doubt{job="cod/cod-worker"}'
-        values: '1x70'
+        values: '1x240'
       - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
-        values: '0+3600x30 0x9 0+3600x30'
+        values: '82800+60x90 0x29 82800+60x120'
     alert_rule_test:
-      - eval_time: 32h
+      - eval_time: 100m
         alertname: ParcelInDoubtLong
         exp_alerts: []
-      - eval_time: 68h
+      - eval_time: 195m
         alertname: ParcelInDoubtLong
         exp_alerts:
           - exp_labels:

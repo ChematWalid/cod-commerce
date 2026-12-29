@@ -8,12 +8,12 @@ import { failing, losing } from '../fixtures/dispatching-carrier';
 import { type ConfirmedOrder, type dispatchKit, fakes } from './dispatch-kit';
 
 export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {
-  const unconfirmed = async (isAtCarrier: boolean, ofOrder?: ConfirmedOrder) => {
-    const order = ofOrder ?? (await kit.confirmed());
-    const accountId = await kit.account('finds');
+  const unconfirmed = async (isAtCarrier: boolean, exchange?: ConfirmedOrder) => {
+    const order = exchange ?? (await kit.confirmed());
+    const agent = exchange === undefined ? { agentId: await kit.account('finds') } : {};
     const script = isAtCarrier ? losing : failing;
     fakes.finds.script.push(script(new CarrierNoAnswerError()));
-    await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
+    await kit.dispatch({ ids: [order.codOrderId], ...agent });
     const parcelId = kit.jobs[0]?.parcelId ?? '';
     await kit.run(parcelId).catch(() => undefined);
     await kit.api().sql('UPDATE parcel SET attempts = 5 WHERE id = $1', [parcelId]);
@@ -22,7 +22,7 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     const row = await kit.rowOf(parcelId);
     expect(row).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', trackingNumber: null });
     const made = fakes.finds.parcels.find(({ input }) => input.reference === row['reference']);
-    return { order, accountId, parcelId, numberAtCarrier: made?.trackingNumber ?? '' };
+    return { order, accountId: String(row['carrierAccountId']), parcelId, numberAtCarrier: made?.trackingNumber ?? '' };
   };
 
   const saidNeverSent = async (parcelId: string): Promise<void> => {
@@ -30,8 +30,8 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     expect(await suite.app.get(DoubtSettlement).neverSent(scope, parcelId, 'member')).toBe('settled');
   };
 
-  const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, ofOrder?: ConfirmedOrder) => {
-    const lost = await unconfirmed(true, ofOrder);
+  const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, exchange?: ConfirmedOrder) => {
+    const lost = await unconfirmed(true, exchange);
     const { parcelId, numberAtCarrier: trackingNumber } = lost;
     await saidNeverSent(parcelId);
     await meanwhile(lost.order);

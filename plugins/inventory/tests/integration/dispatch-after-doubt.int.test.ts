@@ -5,7 +5,7 @@ import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-ki
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
 
-const suite = orderStockSuite(1033);
+const suite = orderStockSuite(931);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
