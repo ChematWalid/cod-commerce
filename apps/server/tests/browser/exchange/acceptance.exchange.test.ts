@@ -6,9 +6,9 @@ import {
   ACCEPTANCE_TEXTS,
   acceptanceCard,
   acceptanceDialog,
+  openListIn,
   openOrder,
   shootAcceptance,
-  showIn,
 } from '../acceptance-fixtures';
 import { carriersApi, removeAccountsNamed } from '../carriers-fixtures';
 import { DASHBOARD_URL } from '../dashboard-pages';
@@ -58,8 +58,7 @@ describe('what a buyer kept, around an exchange', () => {
     async () => {
       for (const screen of ACCEPTANCE_SCREENS) {
         const texts = ACCEPTANCE_TEXTS[screen.language];
-        await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
-        await showIn(page, screen);
+        await openListIn(page, screen);
         await page.goto(formUrl(shop.first), { waitUntil: 'domcontentloaded' });
         await page.getByRole('button', { name: texts.yes, exact: true }).waitFor();
         await shootAcceptance(page, 'exchange-asks', screen);
@@ -78,8 +77,7 @@ describe('what a buyer kept, around an exchange', () => {
       const dialog = acceptanceDialog(page);
       for (const screen of ACCEPTANCE_SCREENS) {
         const texts = ACCEPTANCE_TEXTS[screen.language];
-        await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
-        await showIn(page, screen);
+        await openListIn(page, screen);
         await page.goto(`${DASHBOARD_URL}/cod-orders/${exchange.id}?ask=kept`, { waitUntil: 'domcontentloaded' });
         const answered = page.waitForResponse((response) => response.url().endsWith('/acceptance-quote'));
         await dialog.getByRole('button', { name: texts.less, exact: true, disabled: false }).first().click();
@@ -91,8 +89,7 @@ describe('what a buyer kept, around an exchange', () => {
         expect(await dialog.getByLabel(texts.cash).count()).toBe(0);
         await shootAcceptance(page, 'exchange-amounts', screen);
       }
-      await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
-      await showIn(page, { language: 'en', device: 'desktop' });
+      await openListIn(page, { language: 'en', device: 'desktop' });
       await page.goto(`${DASHBOARD_URL}/cod-orders/${exchange.id}?ask=kept`, { waitUntil: 'domcontentloaded' });
       await dialog.getByRole('button', { name: EN.less, exact: true }).first().click();
       const save = dialog.getByRole('button', { name: EN.save, exact: true });

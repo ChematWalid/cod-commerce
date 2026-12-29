@@ -48,6 +48,12 @@ export async function showIn(page: Page, { language, device }: AcceptanceScreen)
   await page.setViewportSize(device === 'phone' ? PHONE : DESKTOP);
 }
 
+export async function openListIn(page: Page, screen: AcceptanceScreen): Promise<void> {
+  await page.setViewportSize(DESKTOP);
+  await page.goto(`${DASHBOARD_URL}/cod-orders`, { waitUntil: 'domcontentloaded' });
+  await showIn(page, screen);
+}
+
 export async function shootAcceptance(page: Page, name: string, { language, device }: AcceptanceScreen) {
   const isWider = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -74,7 +80,7 @@ export async function quotedAfter(page: Page, words: string, lower: () => Promis
   const answered = page.waitForResponse((response) => response.url().endsWith('/acceptance-quote'));
   await lower();
   const { collect } = (await (await answered).json()) as AcceptanceQuote;
-  const hint = acceptanceDialog(page).getByText(words);
+  const hint = acceptanceDialog(page).getByText(words).and(page.locator('p:not([role])'));
   await expect.poll(async () => (await hint.innerText()).replace(/\D/g, '')).toBe(String(collect));
   return String(collect);
 }
