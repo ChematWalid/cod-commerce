@@ -18,13 +18,14 @@ export class AdjustStockService {
     const counted = await lockCountedItem(this.ports, caller, itemId);
     const { variant } = counted;
     const { note = null, isAlreadyPaid } = adjustment;
-    const levels = await this.ports.shelf.levelsOf(caller.scope, [variant.variantId]);
-    assertShelfHolds(levels.get(variant.variantId)?.onHand ?? 0, adjustment.delta);
+    const { id: locationId } = await this.ports.places.openAt(caller, adjustment.locationId);
+    const units = await this.ports.places.unitsAt(caller, [variant.variantId], locationId);
+    assertShelfHolds(units.get(variant.variantId) ?? 0, adjustment.delta);
 
     for (const movement of movementsOfAdjustment(adjustment)) {
-      await this.writer.record(caller, counted, movement, { note, isAlreadyPaid });
+      await this.writer.record(caller, counted, movement, { note, isAlreadyPaid, locationId });
     }
-    if (adjustment.delta === 0) await this.writer.counted(caller, variant, 'shelf');
+    if (adjustment.delta === 0) await this.writer.counted(caller, variant, { locationId });
     await this.writer.adjusted(caller, variant, adjustment.reason);
   }
 
@@ -33,6 +34,7 @@ export class AdjustStockService {
     await assertNoOpenShipment(this.ports, caller, [variant.variantId]);
     await this.ports.shelf.stopCounting(caller.scope, variant.variantId);
     await this.ports.items.change(caller, item.id, { damagedQty: 0 });
+    await this.ports.places.forget(caller, variant.variantId);
     await this.writer.counted(caller, variant, 'damaged');
     await this.ports.storefront.changed(caller.scope, caller.storeId, variant.productId);
     await this.ports.activity.record(caller, {

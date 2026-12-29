@@ -8,13 +8,13 @@ import { failing, losing } from '../fixtures/dispatching-carrier';
 import { type ConfirmedOrder, type dispatchKit, fakes } from './dispatch-kit';
 
 export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {
-  const unconfirmed = async (isAtCarrier: boolean, ofOrder?: ConfirmedOrder) => {
+  const unconfirmed = async (isAtCarrier: boolean, ofOrder?: ConfirmedOrder, choices: object = {}) => {
     const order = ofOrder ?? (await kit.confirmed());
     const { carrierAccountId: own } = await kit.orderRowOf(order);
     const agent = typeof own === 'string' ? {} : { agentId: await kit.account('finds') };
     const script = isAtCarrier ? losing : failing;
     fakes.finds.script.push(script(new CarrierNoAnswerError()));
-    await kit.dispatch({ ids: [order.codOrderId], ...agent });
+    await kit.dispatch({ ids: [order.codOrderId], ...agent, ...choices });
     const parcelId = kit.jobs[0]?.parcelId ?? '';
     await kit.run(parcelId).catch(() => undefined);
     await kit.api().sql('UPDATE parcel SET attempts = 5 WHERE id = $1', [parcelId]);
@@ -31,8 +31,12 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     expect(await suite.app.get(DoubtSettlement).neverSent(scope, parcelId, 'member')).toBe('settled');
   };
 
-  const takenOver = async (meanwhile: (order: ConfirmedOrder) => Promise<unknown>, ofOrder?: ConfirmedOrder) => {
-    const lost = await unconfirmed(true, ofOrder);
+  const takenOver = async (
+    meanwhile: (order: ConfirmedOrder) => Promise<unknown>,
+    ofOrder?: ConfirmedOrder,
+    choices: object = {},
+  ) => {
+    const lost = await unconfirmed(true, ofOrder, choices);
     const { parcelId, numberAtCarrier: trackingNumber } = lost;
     await saidNeverSent(parcelId);
     await meanwhile(lost.order);

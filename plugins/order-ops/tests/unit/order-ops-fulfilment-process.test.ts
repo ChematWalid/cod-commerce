@@ -9,6 +9,7 @@ import {
 } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FulfilmentCancelGuard } from '../../infrastructure/vendure/fulfilment-cancel-guard';
+import { FulfilmentPlacing } from '../../infrastructure/vendure/fulfilment-placing';
 import { FulfilmentStockQueue } from '../../infrastructure/vendure/fulfilment-stock-queue';
 import { GoodsMoveRecorder } from '../../infrastructure/vendure/goods-move-recorder';
 import { orderOpsFulfilmentProcess } from '../../infrastructure/vendure/order-ops-fulfilment-process';
@@ -40,10 +41,12 @@ const aFulfilment = {
 describe('orderOpsFulfilmentProcess', () => {
   let locked: string[][];
   let refusal: string | undefined;
+  let steps: string[];
 
   beforeEach(async () => {
     locked = [];
     refusal = undefined;
+    steps = [];
     const rows = {
       lockForOrder: (_ctx: unknown, variantIds: Iterable<string>) => {
         locked.push([...variantIds]);
@@ -53,8 +56,9 @@ describe('orderOpsFulfilmentProcess', () => {
     const services = new Map<unknown, unknown>([
       [FulfilmentCancelGuard, { refusalOf: () => Promise.resolve(refusal) }],
       [FulfilmentStockQueue, new FulfilmentStockQueue(rows as never)],
-      [SaleWithinHold, {}],
-      [GoodsMoveRecorder, {}],
+      [SaleWithinHold, { assertFor: () => Promise.resolve(steps.push('check the hold')) }],
+      [GoodsMoveRecorder, { record: () => Promise.resolve(steps.push('record')) }],
+      [FulfilmentPlacing, { placeFor: () => Promise.resolve(steps.push('place')) }],
     ]);
     await orderOpsFulfilmentProcess.init?.({ get: (token: unknown) => services.get(token) } as unknown as Injector);
   });
@@ -69,6 +73,12 @@ describe('orderOpsFulfilmentProcess', () => {
 
     expect(answer).toBeUndefined();
     expect(locked).toEqual([['20', '3']]);
+  });
+
+  it('places the units once the sale is checked and its move is told', async () => {
+    await orderOpsFulfilmentProcess.onTransitionEnd?.('Created', 'Pending', aFulfilment);
+
+    expect(steps).toEqual(['check the hold', 'record', 'place']);
   });
 
   it('answers a refusal before it queues for any stock', async () => {

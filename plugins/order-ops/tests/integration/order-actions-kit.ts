@@ -3,7 +3,11 @@ import type { StoreFixture } from '@cod/testing';
 import gql from 'graphql-tag';
 import { randomUUID } from 'node:crypto';
 import { beforeAll } from 'vitest';
-import { type IntakeSuite, intakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
+import {
+  type IntakeSuite,
+  intakeSuite,
+  type IntakeSuiteOptions,
+} from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
@@ -34,11 +38,16 @@ interface ClientErrorShape {
  * The intake's real server with rbac and order-ops after it, so the order actions run with a buyer's real placed
  * order, the guard, the activity log and the process hooks as on the server.
  */
-export const orderActionsSuite = (snowflakeWorkerId: number, appEnv: string, rbac: RbacModules): IntakeSuite =>
+export const orderActionsSuite = (
+  snowflakeWorkerId: number,
+  appEnv: string,
+  rbac: RbacModules & Pick<IntakeSuiteOptions, 'statementsBeforeStores'>,
+): IntakeSuite =>
   intakeSuite(snowflakeWorkerId, appEnv, {
     extra: [...rbac.plugins, CATALOG_IMPORT_TEST_PLUGIN, OrderOpsPlugin, ...(rbac.after ?? [])],
     partitionedSchemas: [...rbac.partitionedSchemas, ORDER_EVENT_SCHEMA],
     ...(rbac.clientIpHeader === undefined ? {} : { clientIpHeader: rbac.clientIpHeader }),
+    statementsBeforeStores: rbac.statementsBeforeStores ?? [],
   });
 
 /**

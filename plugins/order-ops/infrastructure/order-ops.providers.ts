@@ -11,8 +11,10 @@ import { OrderEventsBootstrap } from './order-events-bootstrap';
 import { TypeOrmOrderSettingsStore } from './order-settings.repository';
 import { ORDER_OPS_SIGNALS } from '../domain/ports/order-signals.port';
 import { orderOpsSignals } from './metrics/otel-order-ops-signals';
+import { FULFILMENT_PLACES_REGISTRAR, RegisteredFulfilmentPlaces } from './fulfilment-places.registry';
 import { LIVE_PARCEL_REGISTRAR, RegisteredLiveParcels } from './live-parcel.registry';
 import { FulfilmentCancelGuard } from './vendure/fulfilment-cancel-guard';
+import { FulfilmentPlacing } from './vendure/fulfilment-placing';
 import { FulfilmentStockQueue } from './vendure/fulfilment-stock-queue';
 import { GoodsMoveRecorder } from './vendure/goods-move-recorder';
 import { OrderMoveRecorder } from './vendure/order-move-recorder';
@@ -33,6 +35,9 @@ export const ORDER_OPS_PROVIDERS: Provider[] = [
   OrderMoveRecorder,
   RegisteredLiveParcels,
   { provide: LIVE_PARCEL_REGISTRAR, useExisting: RegisteredLiveParcels },
+  RegisteredFulfilmentPlaces,
+  { provide: FULFILMENT_PLACES_REGISTRAR, useExisting: RegisteredFulfilmentPlaces },
+  FulfilmentPlacing,
   FulfilmentCancelGuard,
   FulfilmentStockQueue,
   GoodsMoveRecorder,

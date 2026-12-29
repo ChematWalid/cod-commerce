@@ -10,4 +10,7 @@ export const INVENTORY_KEYS = {
   editLowStock: 'inventory.low-stock.edit',
   viewPrices: 'inventory.buy-prices',
   editPrices: 'inventory.buy-prices.edit',
+  viewLocations: 'inventory.locations.view',
+  manageLocations: 'inventory.locations.manage',
+  transfer: 'inventory.stock.transfer',
 } as const satisfies Record<string, PermissionKey>;

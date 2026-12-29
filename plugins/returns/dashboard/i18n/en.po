@@ -482,3 +482,31 @@ msgstr "Search by product name"
 #. js-lingui-explicit-id
 msgid "returns.all-missing"
 msgstr "All units are already counted as not arrived."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-forbidden"
+msgstr "You may not choose a stock location in this store."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-not-found"
+msgstr "This stock location is not in the order's store. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-closed"
+msgstr "This stock location is closed. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "returns.location"
+msgstr "Put good items at"
+
+#. js-lingui-explicit-id
+msgid "returns.location-origin"
+msgstr "Where the parcel left from"
+
+#. js-lingui-explicit-id
+msgid "returns.location-hint"
+msgstr "If that location is closed, they go to the default one. Damaged items have no location."
+
+#. js-lingui-explicit-id
+msgid "returns.locations-failed"
+msgstr "The stock locations could not be loaded. Good items go back where the parcel left from."

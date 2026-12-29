@@ -17,7 +17,7 @@ export class CountStockService {
 
   async addAll(
     caller: StockCaller,
-    { inventories: rows, isAlreadyPaid }: AddStockBatchBody,
+    { inventories: rows, locationId, isAlreadyPaid }: AddStockBatchBody,
     request: StockRequest,
   ): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
@@ -33,8 +33,9 @@ export class CountStockService {
       await assertNoOpenShipment(this.ports, caller, starting);
     }
 
-    for (const { variantId, ...row } of rows) {
-      const goods = { ...row, isAlreadyPaid };
+    const { id: at } = await this.ports.places.openAt(caller, locationId);
+    for (const { variantId, ...received } of rows) {
+      const goods = { ...received, locationId: at, isAlreadyPaid };
       const variant = variantIn(variants, variantId);
       const item = known.get(variantId);
       if (item !== undefined && counted.has(variantId)) await this.writer.write(caller, { item, variant }, goods);
@@ -44,7 +45,9 @@ export class CountStockService {
 
   async addTo(caller: StockCaller, itemId: string, goods: GoodsReceived, request: StockRequest): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
-    await this.edit(caller, itemId, goods);
+    const counted = await lockCountedItem(this.ports, caller, itemId);
+    const { id: locationId } = await this.ports.places.openAt(caller, goods.locationId);
+    await this.writer.write(caller, counted, { ...goods, locationId });
   }
 
   async edit(caller: StockCaller, itemId: string, goods: GoodsReceived): Promise<void> {
@@ -54,7 +57,7 @@ export class CountStockService {
   async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {
     await this.ports.shelf.startCounting(caller.scope, variant.variantId);
     const item = await this.ports.items.startCounting(caller, variant);
-    await this.writer.write(caller, { item, variant }, goods);
+    await this.writer.write(caller, { item, variant }, { ...goods, countsEveryLocation: true });
     await this.ports.storefront.changed(caller.scope, caller.storeId, variant.productId);
   }
 

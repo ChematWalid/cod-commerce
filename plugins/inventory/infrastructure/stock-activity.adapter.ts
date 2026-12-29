@@ -1,8 +1,9 @@
 import { ClientIpResolver } from '@cod/plugin-rate-limit';
-import { ActivityRecordEvent } from '@cod/plugin-rbac/member-access';
+import { ActivityRecordEvent, requestOrigin } from '@cod/plugin-rbac/member-access';
 import { ACTIVITY_ENTITY_TYPES as T, type ActivityAction, type ActivityEntityType, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
+import type { LocationActivity, LocationActivityLog } from '../domain/ports/locations.port';
 import type { StockActivity, StockActivityLog, StockCaller } from '../domain/ports/stock-desk.port';
 import type { SheetActivity, SheetActivityLog } from '../domain/ports/stock-sheet.port';
 import { contextOf } from './scope-context';
@@ -16,19 +17,30 @@ interface ActivityEntry {
 }
 
 @Injectable()
-export class StockActivityAdapter implements StockActivityLog, SheetActivityLog {
+export class StockActivityAdapter implements StockActivityLog, LocationActivityLog, SheetActivityLog {
   constructor(
     private readonly events: EventBus,
     private readonly ips: ClientIpResolver,
   ) {}
 
-  record(caller: StockCaller, { action, variant, summary, reason }: StockActivity): Promise<void> {
+  record(caller: StockCaller, { action, variant, summary, reason, moved }: StockActivity): Promise<void> {
     return this.publish(caller, {
       action,
       summary,
       entityType: T.STOCK_ITEM,
       entityId: variant.variantId,
-      diff: { name: variant.name, ...(reason === undefined ? {} : { reason }) },
+      diff: { name: variant.name, ...(reason === undefined ? {} : { reason }), ...moved },
+    });
+  }
+
+  recordLocation(caller: StockCaller, activity: LocationActivity): Promise<void> {
+    const { action, locationId, name, changedFields, summary = `Stock location changed: ${name}` } = activity;
+    return this.publish(caller, {
+      action,
+      summary,
+      entityType: T.STOCK_LOCATION,
+      entityId: locationId,
+      diff: { name, ...(changedFields === undefined ? {} : { changedFields }) },
     });
   }
 
@@ -49,8 +61,7 @@ export class StockActivityAdapter implements StockActivityLog, SheetActivityLog 
         ...entry,
         storeId: toStoreId(storeId),
         actorAdministratorId: actorId,
-        ip: ctx.req === undefined ? null : this.ips.resolve(ctx.req),
-        userAgent: ctx.req?.headers['user-agent'] ?? null,
+        ...requestOrigin(ctx, this.ips),
       }),
     );
   }

@@ -18,6 +18,7 @@ import {
 import type { Provider } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { RegisteredDispatchOrigins } from '../application/dispatch-origins.registry';
 import { DoubtSettlement } from '../application/doubt-settlement';
 import { ParcelDoubtViews } from '../application/parcel-doubt-views';
 import { ParcelSteps } from '../application/parcel-steps';
@@ -75,13 +76,21 @@ const shortItemsOf = (stock: OrderStockReader): ShortItems => ({
 
 const STEPS: Provider = {
   provide: ParcelSteps,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
     transactions: TenantScopedTransactions,
     parcels: ParcelRepository,
     fulfilments: OrderOpsFulfilments,
     announcer: OutboxDispatchAnnouncer,
-  ) => new ParcelSteps({ transactions, parcels, fulfilments, announcer, now }),
-  inject: [TenantScopedTransactions, ParcelRepository, OrderOpsFulfilments, OutboxDispatchAnnouncer],
+    origins: RegisteredDispatchOrigins,
+  ) => new ParcelSteps({ transactions, parcels, fulfilments, announcer, origins, now }),
+  inject: [
+    TenantScopedTransactions,
+    ParcelRepository,
+    OrderOpsFulfilments,
+    OutboxDispatchAnnouncer,
+    RegisteredDispatchOrigins,
+  ],
 };
 
 const DOUBTS: Provider = {

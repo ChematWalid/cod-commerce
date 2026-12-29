@@ -31,6 +31,7 @@ const BATCH = {
     failed('12', 'carrierAuthFailed'),
     failed('13', 'carrierRateLimited'),
     failed('14', 'senderBalanceRequired'),
+    failed('15', 'locationShort'),
   ],
 };
 
@@ -46,16 +47,17 @@ describe('batchResultOf (D5109)', () => {
       dispatchedOrders: ['3', '4'],
       validationQueued: ['4'],
       pending: ['5'],
-      nonDispatchedOrders: ['1', '2', '6', '7', '8', '10', '11', '12', '13', '14'],
+      nonDispatchedOrders: ['1', '2', '6', '7', '8', '10', '11', '12', '13', '14', '15'],
       wrongPhone: ['1', '7'],
       provinceUnavailable: ['8'],
       townUnavailable: ['10'],
       stockShort: ['11'],
+      locationShort: ['15'],
       carrierAuthFailed: ['12'],
       carrierRateLimited: ['13'],
       senderBalanceRequired: ['14'],
     });
-    expect(result.failureReasons).toHaveLength(10);
+    expect(result.failureReasons).toHaveLength(11);
     expect(result.failureReasons).toContainEqual({
       codOrderId: '6',
       reason: 'carrierRejected',

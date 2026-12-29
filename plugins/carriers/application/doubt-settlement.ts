@@ -89,9 +89,9 @@ export class DoubtSettlement {
   }
 
   private async unitsAsSent(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
-    const { codOrderId, storeId, fulfilmentId } = parcel;
+    const { fulfilmentId } = parcel;
     if (fulfilmentId === null) return null;
-    const opening = await this.ports.steps.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId });
+    const opening = await this.ports.steps.openAsSentAtOrigin(tx, { ...parcel, fulfilmentId });
     return opening.kind === 'opened' ? opening.fulfilmentId : null;
   }
 

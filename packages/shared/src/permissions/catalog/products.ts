@@ -45,4 +45,16 @@ export const INVENTORY_PERMISSIONS = [
   inventory.full('inventory.low-stock.edit', 'Set low-stock alerts', 'ضبط تنبيهات انخفاض المخزون'),
   inventory.sensitive('inventory.buy-prices', 'See purchase prices', 'الاطلاع على أسعار الشراء'),
   inventory.full('inventory.buy-prices.edit', 'Set purchase prices', 'ضبط أسعار الشراء'),
+  inventory.view('inventory.locations.view', 'See stock locations', 'عرض مواقع المخزون', {
+    en: 'Shows where the store keeps its stock. How many units each location holds also needs “See stock levels”.',
+    ar: 'يعرض أين يحفظ المتجر مخزونه. لرؤية عدد الوحدات في كل موقع يلزم أيضًا «عرض مستويات المخزون».',
+  }),
+  inventory.full('inventory.locations.manage', 'Manage stock locations', 'إدارة مواقع المخزون', {
+    en: 'Add, edit, close and reopen locations, and choose the one orders leave from by default.',
+    ar: 'إضافة المواقع وتعديلها وإغلاقها وإعادة فتحها، واختيار الموقع الذي تخرج منه الطلبات افتراضيًا.',
+  }),
+  inventory.full('inventory.stock.transfer', 'Move stock between locations', 'نقل المخزون بين المواقع', {
+    en: 'Moves units from one location to another. The total stock does not change. Also needs “See stock locations”.',
+    ar: 'ينقل الوحدات من موقع إلى آخر دون تغيير المخزون الإجمالي. يلزم أيضًا «عرض مواقع المخزون».',
+  }),
 ] as const;

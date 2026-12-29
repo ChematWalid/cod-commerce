@@ -12,6 +12,7 @@ import {
   damagedAfter,
   damagedChangeOf,
   eventItemName,
+  leavesCountsAlone,
   shelfChangeOf,
 } from '../../domain/movement';
 import type { Movement } from '../../domain/movement-types';
@@ -55,6 +56,7 @@ describe('what a stock movement may touch', () => {
     ['missing_found', ['shelf in']],
     ['missing_damaged', ['damaged in']],
     ['missing_written_off', ['carrier out']],
+    ['transfer', ['shelf in', 'shelf out']],
   ])('%s: %j', (reason, expected) => {
     expect(allowedFor(reason)).toEqual(expected);
   });
@@ -86,12 +88,14 @@ describe('what a stock movement changes', () => {
     expect([toShelf, fromShelf, toDamaged, atCarrier].map(damagedChangeOf)).toEqual([0, 0, 2, 0]);
   });
 
-  it('leaves the shelf alone for a sale and its cancellation, which Vendure counted already', () => {
+  it('leaves the shelf alone for a sale and its cancellation, which Vendure counted already, and for a transfer', () => {
     const left = { reason: 'order_dispatched', bucket: 'shelf', direction: 'out', quantity: 2 } as const;
     const back = { reason: 'dispatch_cancelled', bucket: 'shelf', direction: 'in', quantity: 2 } as const;
-    const others = EVENT_STOCK_REASONS.filter((reason) => reason !== left.reason && reason !== back.reason);
+    const moved = { reason: 'transfer', bucket: 'shelf', direction: 'in', quantity: 2 } as const;
+    const others = EVENT_STOCK_REASONS.filter((reason) => ![left, back, moved].some((each) => each.reason === reason));
 
-    expect([left, back].map(shelfChangeOf)).toEqual([0, 0]);
+    expect([left, back, moved].map(shelfChangeOf)).toEqual([0, 0, 0]);
+    expect([left, back, moved].map(leavesCountsAlone)).toEqual([true, true, false]);
     expect(others.map((reason) => shelfChangeOf({ reason, bucket: 'shelf', direction: 'in', quantity: 1 }))).toEqual(
       others.map(() => 1),
     );

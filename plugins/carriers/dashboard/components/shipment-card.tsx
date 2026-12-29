@@ -1,5 +1,11 @@
 import { LtrRun, type ShipmentCardProps } from '@cod/plugin-merchant-shell/shell-api';
-import { type DispatchAgentView, ORDER_CARRIER_ROUTE, type OrderParcelView, type ParcelState } from '@cod/shared';
+import {
+  type DispatchAgentView,
+  isolateName,
+  ORDER_CARRIER_ROUTE,
+  type OrderParcelView,
+  type ParcelState,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription, useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useEffect, useRef } from 'react';
@@ -113,6 +119,16 @@ function ParcelAlerts({
       {needsRecall(cancelled, parcel) && (
         <Alert variant="destructive">
           <AlertDescription>{i18n._('carriers.shipment-cancelled-recall')}</AlertDescription>
+        </Alert>
+      )}
+      {parcel !== null && parcel.rerouted !== null && (
+        <Alert>
+          <AlertDescription>
+            {i18n._('carriers.shipment-rerouted', {
+              closed: isolateName(parcel.rerouted.closedLocation),
+              location: isolateName(parcel.rerouted.location),
+            })}
+          </AlertDescription>
         </Alert>
       )}
       {parcel?.orderDisagrees === true && (

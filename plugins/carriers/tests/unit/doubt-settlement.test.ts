@@ -120,11 +120,12 @@ describe('a parcel that was never sent', () => {
 
 describe('taking back the parcel that carried the order beside one in doubt', () => {
   it('keeps the units of the one in doubt off the shelf', async () => {
-    const { doubts, rows } = doubtsOf({}, { sentAgain: { kind: 'opened', fulfilmentId: '71' } });
+    const { doubts, rows, sentFrom } = doubtsOf({}, { sentAgain: { kind: 'opened', fulfilmentId: '71' } });
 
     await doubts.keepUnitsOffTheShelf(SCOPE, { codOrderId: '1001', storeId: '11' });
 
     expect(rows.get('5')).toMatchObject({ state: 'failed', fulfilmentId: '71' });
+    expect(sentFrom).toEqual(['origin of 5']);
   });
 
   it('leaves an order without one alone', async () => {

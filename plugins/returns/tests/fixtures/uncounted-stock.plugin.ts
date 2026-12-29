@@ -7,6 +7,10 @@ export class UncountedStockPlugin {
   constructor(@Inject(RETURNED_STOCK_REGISTRAR) private readonly registrar: ReturnedStockRegistrar) {}
 
   onModuleInit(): void {
-    this.registrar.register({ processed: () => Promise.resolve(), reversed: () => Promise.resolve() });
+    this.registrar.register({
+      processed: () => Promise.resolve(),
+      reversed: () => Promise.resolve(),
+      refusalOf: () => Promise.resolve(null),
+    });
   }
 }

@@ -42,6 +42,9 @@ export class PlatformGaugesService {
       this.guarded('webhook backlog', async () => [
         reading(METRIC_NAMES.inboundWebhookBacklog, await this.sources.webhooks.backlog()),
       ]),
+      this.guarded('short locations', async () => [
+        reading(METRIC_NAMES.inventoryLocationsShort, await this.sources.locations.countShort()),
+      ]),
       this.guarded('webhook kill switch', async () => [
         reading(METRIC_NAMES.webhooksKillSwitch, (await this.sources.webhooks.isEnabled()) ? 0 : 1),
       ]),

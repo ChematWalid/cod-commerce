@@ -86,6 +86,10 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     return this.reader.find(scope, storeIds, id, options);
   }
 
+  async storesWith(ctx: RequestContext, permission: PermissionKey): Promise<ReadonlySet<string>> {
+    return (await this.stores.holdings(ctx, [permission])).get(permission) ?? new Set();
+  }
+
   isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean> {
     return this.reader.isExchange(scope, storeId, id);
   }

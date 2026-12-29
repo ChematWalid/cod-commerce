@@ -44,6 +44,14 @@ export {
 } from './application/parcel-action-handlers';
 export type { ParcelActionEnd, ParcelActionOutcomes } from './domain/parcel-action';
 export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
+export { DISPATCH_ORIGINS_REGISTRAR, type DispatchOriginsRegistrar } from './application/dispatch-origins.registry';
+export type {
+  DispatchOrigins,
+  OrderOrigin,
+  OriginsFound,
+  ParcelOrigin,
+  TakenBackParcel,
+} from './domain/ports/dispatch-origins.port';
 export { ownStep, OwnStepError } from './application/own-step';
 // The kit a networked adapter is built from (P5.S6): the paced client, the signals, the places, the create gate and the
 // signed webhook. See `plugins/carrier-yalidine`.
