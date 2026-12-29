@@ -2680,6 +2680,14 @@ msgid "order-ops.stock-short"
 msgstr "مخزونها غير كافٍ"
 
 #. js-lingui-explicit-id
+msgid "order-ops.filter-parcel"
+msgstr "الطرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-filter-in-doubt"
+msgstr "طرد غير مؤكد"
+
+#. js-lingui-explicit-id
 msgid "order-ops.stock-checking"
 msgstr "جارٍ التحقق من المخزون…"
 

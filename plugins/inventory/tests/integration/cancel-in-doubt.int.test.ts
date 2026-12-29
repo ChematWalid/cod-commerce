@@ -140,7 +140,7 @@ describe('cancelling an order whose parcel is in doubt (D6143)', { timeout: TEST
     const bulkBody = { ids: [order.codOrderId], status: 'canceled', neverSentParcelIds: [parcelId] };
     const bulk = await dispatching.api().rest('POST', '/orders/bulk', bulkBody);
 
-    expect([empty.status, bulk.status]).toEqual([422, 422]);
+    expect([empty.status, bulk.status]).toEqual([400, 400]);
     expect(await statusOf(order)).toBe('Confirmed');
   });
 

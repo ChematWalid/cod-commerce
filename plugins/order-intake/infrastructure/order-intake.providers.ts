@@ -32,6 +32,7 @@ import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CatalogOrderableProducts } from './catalog-orderable-products.adapter';
 import { CodOrderListRepository } from './cod-order-list.repository';
+import { OrdersInDoubtRegistry } from './orders-in-doubt.registry';
 import { CodOrderProjector } from './cod-order.projector';
 import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './cod-order-copy.reader';
@@ -95,6 +96,7 @@ const ADAPTERS: Provider[] = [
   CodOrderHistoryRepository,
   OrderSamples,
   BuyerOrders,
+  OrdersInDoubtRegistry,
   CodOrderListRepository,
   TenancyStoreCarrier,
   CatalogOrderableProducts,

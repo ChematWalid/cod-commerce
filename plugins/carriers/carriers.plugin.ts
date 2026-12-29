@@ -1,7 +1,7 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { GeoPlugin } from '@cod/plugin-geo';
-import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderIntakePlugin, OrdersInDoubtRegistry } from '@cod/plugin-order-intake';
 import { LIVE_PARCEL_REGISTRAR, type LiveParcelRegistrar, OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
@@ -51,6 +51,7 @@ import { ORDER_CARRIER_PROVIDERS } from './infrastructure/order-carrier.provider
 import { configureParcelActionPurge } from './infrastructure/parcel-action-purge.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { PARCEL_DOUBT_PROVIDERS } from './infrastructure/parcel-doubt.providers';
+import { ordersInDoubtSql } from './infrastructure/parcel-in-doubt.sql';
 import { ParcelRepository } from './infrastructure/parcel.repository';
 import { configureParcelTakeover } from './infrastructure/parcel-takeover.task';
 import { PRICE_SYNC_PROVIDER } from './infrastructure/price-sync.providers';
@@ -140,6 +141,7 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
     @Inject(LIVE_PARCEL_REGISTRAR) private readonly liveParcels: LiveParcelRegistrar,
     @Inject(ParcelRepository) private readonly parcels: ParcelRepository,
     @Inject(SettleDoubtService) private readonly doubts: SettleDoubtService<RequestContext>,
+    @Inject(OrdersInDoubtRegistry) private readonly ordersInDoubt: OrdersInDoubtRegistry,
   ) {}
 
   /**
@@ -153,6 +155,7 @@ export class CarriersPlugin implements NestModule, OnModuleInit, OnApplicationBo
       internal: true,
     });
     this.adapters.register(PRIVATE_COURIER);
+    this.ordersInDoubt.register(ordersInDoubtSql);
     this.liveParcels.register(this.parcels, {
       lock: (scope, parcelIds) => this.doubts.lock(scope, parcelIds),
       settle: (scope, codOrderId, parcelIds) => this.doubts.settleWithCancel(scope, codOrderId, parcelIds),
