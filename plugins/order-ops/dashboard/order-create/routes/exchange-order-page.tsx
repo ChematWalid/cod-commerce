@@ -1,5 +1,6 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { ASK_KEPT_SEARCH, COD_ORDER_ROUTES, ORDER_CREATE_TEST_ID, returnedUnitIdOf } from '@cod/shared';
+import { useLingui } from '@lingui/react';
 import { useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { codeOf, errorMessageIdOf } from '../../model/api-error';
@@ -86,14 +87,15 @@ function ExchangeForm(props: ExchangeFormProps): ReactNode {
 }
 
 function PaidThenExchange(props: ExchangeFormProps): ReactNode {
-  const { source } = props;
+  const { i18n } = useLingui();
+  const { scope, source } = props;
   const navigate = useNavigate();
-  const paid = usePaidInFull(source, () => {
+  const paid = usePaidInFull(scope, source, () => {
     void navigate({ to: COD_ORDER_ROUTES.detail, params: { orderId: source.id }, search: ASK_KEPT_SEARCH });
   });
   if (paid.isAsked) return <PaidInFullQuestion paid={paid} offersYes />;
   const form = <ExchangeForm {...props} />;
-  return paid.isAnswered ? <FocusOnOpen>{form}</FocusOnOpen> : form;
+  return paid.isAnswered ? <FocusOnOpen label={i18n._('order-ops.exchange-page-title')}>{form}</FocusOnOpen> : form;
 }
 
 /** A page that cannot be used, with the way back to the order. */

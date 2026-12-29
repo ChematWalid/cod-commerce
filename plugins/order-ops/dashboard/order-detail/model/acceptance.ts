@@ -12,17 +12,27 @@ import {
   wholeNumberOf,
 } from '@cod/shared';
 import type { z } from 'zod';
-import { codeOf } from '../../model/api-error';
-import type { OrderDetailDto } from '../dto';
+import { codeOf, errorMessageIdOf, FORBIDDEN_MESSAGE_ID } from '../../model/api-error';
+import { ACCEPTANCE_FORBIDDEN_MESSAGE_ID } from '../../model/return-messages';
+import { CORRECT_ACCEPTANCE_PERMISSION_KEY, RECORD_ACCEPTANCE_PERMISSION_KEY } from '../constants';
 import type { PickedUnits, Picks } from './line-picks';
 
 export type RecordBody = z.input<typeof recordAcceptanceBodySchema>;
 export type UndoBody = z.input<typeof clearAcceptanceBodySchema>;
 
-const ACCEPTANCE_ACTIONS = ['record_acceptance', 'correct_acceptance'] as const;
+export function lacksAcceptanceKey(
+  held: ReadonlySet<string>,
+  { acceptanceId }: Pick<AcceptanceForm, 'acceptanceId'>,
+): boolean {
+  const isAnswered = held.size > 0;
+  return (
+    isAnswered &&
+    !held.has(acceptanceId === null ? RECORD_ACCEPTANCE_PERMISSION_KEY : CORRECT_ACCEPTANCE_PERMISSION_KEY)
+  );
+}
 
-export const mayRecordAcceptance = ({ allowedActions }: Pick<OrderDetailDto, 'allowedActions'>): boolean =>
-  ACCEPTANCE_ACTIONS.some((action) => allowedActions.includes(action));
+export const isReadForbidden = (error: unknown): boolean =>
+  [FORBIDDEN_MESSAGE_ID, ACCEPTANCE_FORBIDDEN_MESSAGE_ID].includes(errorMessageIdOf(error));
 
 export interface TypedAcceptance {
   readonly asks: AcceptanceForm['asks'] | null;
@@ -92,13 +102,14 @@ export interface QuoteAnswer {
   readonly asked: readonly PickedUnits[];
   readonly shown: readonly PickedUnits[];
   readonly isError: boolean;
+  readonly isPlaceholderData: boolean;
   readonly data: AcceptanceQuote | undefined;
 }
 
-export function quoteViewOf({ isWanted, asked, shown, isError, data }: QuoteAnswer): QuoteView {
+export function quoteViewOf({ isWanted, asked, shown, isError, isPlaceholderData, data }: QuoteAnswer): QuoteView {
   if (!isWanted) return { status: 'idle' };
   if (!isSameKept(asked, shown)) return { status: 'waiting' };
-  if (data !== undefined) return { status: 'ready', quote: data };
+  if (data !== undefined && !isPlaceholderData) return { status: 'ready', quote: data };
   return { status: isError ? 'failed' : 'waiting' };
 }
 
@@ -112,6 +123,7 @@ function keptWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft): string | nu
 function moneyWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null {
   if (!asksCash(form)) return quote.status === 'ready' ? null : 'order-ops.acceptance-wait-amounts';
   const cash = typedCashOf(draft);
+  if (cash === null && draft.cash.trim() !== '') return 'order-ops.acceptance-wait-cash';
   if (form.asks === 'cash-only') {
     if (cash !== null && cash > 0) return null;
     return isCorrection(form) ? 'order-ops.acceptance-wait-unpaid' : 'order-ops.acceptance-wait-paid';
@@ -138,7 +150,12 @@ export function contradictionIn(error: unknown): AcceptanceContradiction | null 
 
 export const isChangedMeanwhile = (error: unknown): boolean => codeOf(error) === ACCEPTANCE_ERROR_CODES.CHANGED;
 
+export const isAnswerLost = (error: unknown): boolean => codeOf(error) === undefined;
+
 export const seenOf = ({ version }: AcceptanceForm): string | null => version;
+
+export const isOtherVersion = (seen: string | null | undefined, form: AcceptanceForm | undefined): boolean =>
+  seen !== undefined && form !== undefined && seen !== seenOf(form);
 
 const reversedOf = (contradiction: AcceptanceContradiction | null) =>
   contradiction === null ? {} : { reverseReturnIds: contradiction.returns.map(({ id }) => id) };

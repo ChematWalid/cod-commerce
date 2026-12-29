@@ -2869,11 +2869,11 @@ msgstr "{count} refused by the buyer"
 
 #. js-lingui-explicit-id
 msgid "order-ops.action-record-acceptance"
-msgstr "Buyer kept only a part"
+msgstr "What the buyer kept or paid"
 
 #. js-lingui-explicit-id
 msgid "order-ops.action-correct-acceptance"
-msgstr "Correct what the buyer kept"
+msgstr "Correct what the buyer kept or paid"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-title"
@@ -2941,7 +2941,7 @@ msgstr "Why are you changing this?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-outcome-goods"
-msgstr "{count, plural, one {# refused unit is expected back.} other {# refused units are expected back.}}"
+msgstr "{count, plural, one {# unit was refused.} other {# units were refused.}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-outcome-cash"
@@ -3005,7 +3005,7 @@ msgstr "If the buyer kept nothing, mark the parcel as returned instead."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-cash"
-msgstr "Enter the cash the courier collected, in whole dinars."
+msgstr "Enter the cash the courier collected, in whole dinars, without separators or spaces."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-paid"
@@ -3049,7 +3049,7 @@ msgstr "A parcel of this order may still arrive. Wait until the delivery company
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-in-progress"
-msgstr "This order has a return in progress. Process it or cancel it first."
+msgstr "A return already covers products of this order. If it is still open, cancel it in Returns first; you can open it again afterwards. If it was processed, what the buyer kept can't change while that return stands."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-exchanged"

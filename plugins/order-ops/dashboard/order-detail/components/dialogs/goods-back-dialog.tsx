@@ -26,7 +26,7 @@ interface GoodsBackDialogProps {
 /** The picks and the write that opens the return; a double press is one press, and a refusal reads the lines again. */
 function useGoodsBack({ scope, order, onRecordKept }: GoodsBackDialogProps) {
   const { id: orderId } = order;
-  const paid = usePaidInFull(order, onRecordKept);
+  const paid = usePaidInFull(scope, order, onRecordKept);
   const queryClient = useQueryClient();
   const returnable = useReturnable(scope, orderId, true);
   const lines: readonly PickLine[] = goodsBackLinesOf(returnable.data?.items ?? []);

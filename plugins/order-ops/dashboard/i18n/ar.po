@@ -2869,11 +2869,11 @@ msgstr "{count, plural, zero {لم يرفض الزبون شيئًا} one {رفض
 
 #. js-lingui-explicit-id
 msgid "order-ops.action-record-acceptance"
-msgstr "احتفظ الزبون بجزء فقط"
+msgstr "ما احتفظ به الزبون أو دفعه"
 
 #. js-lingui-explicit-id
 msgid "order-ops.action-correct-acceptance"
-msgstr "تصحيح ما احتفظ به الزبون"
+msgstr "تصحيح ما احتفظ به الزبون أو دفعه"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-title"
@@ -2941,7 +2941,7 @@ msgstr "لماذا تغيّرون هذا؟"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-outcome-goods"
-msgstr "{count, plural, zero {لا ننتظر رجوع أي وحدة.} one {ننتظر رجوع وحدة مرفوضة واحدة.} two {ننتظر رجوع وحدتين مرفوضتين.} few {ننتظر رجوع # وحدات مرفوضة.} many {ننتظر رجوع # وحدة مرفوضة.} other {ننتظر رجوع # وحدة مرفوضة.}}"
+msgstr "{count, plural, zero {لم تُرفض أي وحدة.} one {رُفضت وحدة واحدة.} two {رُفضت وحدتان.} few {رُفضت # وحدات.} many {رُفضت # وحدة.} other {رُفضت # وحدة.}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-outcome-cash"
@@ -3005,7 +3005,7 @@ msgstr "إن لم يحتفظ الزبون بشيء فسجّلوا الطرد ك�
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-cash"
-msgstr "أدخلوا المبلغ الذي حصّله الموصّل، بالدينار دون فواصل."
+msgstr "أدخلوا المبلغ الذي حصّله الموصّل، بالدينار، دون فواصل أو مسافات."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-paid"
@@ -3049,7 +3049,7 @@ msgstr "قد يصل طرد من هذا الطلب بعد. انتظروا أن ت
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-in-progress"
-msgstr "لهذا الطلب مرتجع قيد المعالجة. عالجوه أو ألغوه أولًا."
+msgstr "يوجد مرتجع يشمل منتجات من هذا الطلب. إن كان ما زال مفتوحًا فألغوه أولًا من المرتجعات، ويمكنكم فتحه من جديد بعد ذلك. وإن تمت معالجته فلا يمكن تغيير ما احتفظ به الزبون ما دام ذلك المرتجع قائمًا."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-exchanged"

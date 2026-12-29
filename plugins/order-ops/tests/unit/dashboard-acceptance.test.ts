@@ -14,9 +14,12 @@ import {
   canQuote,
   contradictionIn,
   draftOf,
+  isAnswerLost,
   isChangedMeanwhile,
+  isOtherVersion,
+  isReadForbidden,
   keptGroupsOf,
-  mayRecordAcceptance,
+  lacksAcceptanceKey,
   NOTHING_TYPED,
   type QuoteView,
   quoteViewOf,
@@ -85,6 +88,7 @@ describe('why saving waits', () => {
     ['everything kept on a correction', [CORRECTION, { kept: shirts(3) }, IDLE], 'undo'],
     ['no cash', [FORM, { kept: shirts(2) }, READY], 'cash'],
     ['cash that is no whole number', [FORM, { kept: shirts(2), cash: '12.5' }, READY], 'cash'],
+    ['cash with a space on a returned parcel', [RETURNED, { cash: '2 500' }, IDLE], 'cash'],
     ['cash of 0', [FORM, { kept: shirts(2), cash: '0' }, READY], null],
     ['Arabic digits', [FORM, { kept: shirts(2), cash: '٢٥٠٠' }, READY], null],
     ['amounts that failed to load', [FORM, { kept: shirts(2), cash: '2500' }, { status: 'failed' }], null],
@@ -110,7 +114,7 @@ describe('why saving waits', () => {
 describe('the amounts of the server', () => {
   const two = [{ itemId: '10', componentId: null, quantity: 2 }];
   const one = [{ itemId: '10', componentId: null, quantity: 1 }];
-  const answer = { isWanted: true, asked: two, shown: two, isError: false, data: QUOTE };
+  const answer = { isWanted: true, asked: two, shown: two, isError: false, isPlaceholderData: false, data: QUOTE };
 
   it('are asked only while a part is kept and nothing blocks', () => {
     expect(canQuote(FORM, drafted(FORM, { kept: shirts(2) }))).toBe(true);
@@ -124,6 +128,36 @@ describe('the amounts of the server', () => {
     expect(quoteViewOf({ ...answer, asked: one })).toEqual({ status: 'waiting' });
     expect(quoteViewOf({ ...answer, isWanted: false })).toEqual(IDLE);
     expect(quoteViewOf({ ...answer, data: undefined, isError: true })).toEqual({ status: 'failed' });
+  });
+});
+
+describe('the amounts of the numbers before', () => {
+  it('are no answer for the numbers now on screen, so an exchange still waits', () => {
+    const now = [{ itemId: '10', componentId: null, quantity: 2 }];
+    const held = { asked: now, shown: now, isError: false, isPlaceholderData: true, data: QUOTE };
+    const view = quoteViewOf({ isWanted: true, ...held });
+
+    expect(view).toEqual({ status: 'waiting' });
+    expect(waits({ ...FORM, isExchange: true }, { kept: shirts(2) }, view)).toBe('amounts');
+  });
+});
+
+describe('an answer that got lost', () => {
+  it('is any failure the server put no code on', () => {
+    expect(isAnswerLost(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isAnswerLost({ status: 502, code: undefined })).toBe(true);
+    expect(isAnswerLost({ status: 409, code: ACCEPTANCE_ERROR_CODES.CHANGED })).toBe(false);
+  });
+});
+
+describe('a form read again while it is open', () => {
+  it('has moved on when its version is another than the one shown, an undo included', () => {
+    expect(isOtherVersion(null, FORM)).toBe(false);
+    expect(isOtherVersion('77', CORRECTION)).toBe(false);
+    expect(isOtherVersion(null, CORRECTION)).toBe(true);
+    expect(isOtherVersion('77', { ...FORM, version: '78' })).toBe(true);
+    expect(isOtherVersion(undefined, CORRECTION)).toBe(false);
+    expect(isOtherVersion('77', undefined)).toBe(false);
   });
 });
 
@@ -225,9 +259,20 @@ describe('the dialog', () => {
     ]);
   });
 
-  it('is for who may record or correct', () => {
-    expect(mayRecordAcceptance({ allowedActions: ['record_acceptance'] })).toBe(true);
-    expect(mayRecordAcceptance({ allowedActions: ['correct_acceptance'] })).toBe(true);
-    expect(mayRecordAcceptance({ allowedActions: ['exchange'] })).toBe(false);
+  it('is refused only for want of the key this step needs', () => {
+    const record = new Set(['orders.acceptance.record']);
+    const correct = new Set(['orders.acceptance.correct']);
+
+    expect(lacksAcceptanceKey(record, FORM)).toBe(false);
+    expect(lacksAcceptanceKey(record, CORRECTION)).toBe(true);
+    expect(lacksAcceptanceKey(correct, FORM)).toBe(true);
+    expect(lacksAcceptanceKey(correct, CORRECTION)).toBe(false);
+  });
+
+  it('is not refused before the keys are known; a read the server forbids is', () => {
+    expect(lacksAcceptanceKey(new Set(), FORM)).toBe(false);
+    expect(isReadForbidden({ status: 403 })).toBe(true);
+    expect(isReadForbidden({ status: 403, code: ACCEPTANCE_ERROR_CODES.FORBIDDEN })).toBe(true);
+    expect(isReadForbidden({ status: 500 })).toBe(false);
   });
 });

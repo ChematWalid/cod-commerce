@@ -20,6 +20,8 @@ export const EXCHANGE_REASON_MESSAGE_IDS: Readonly<Record<ExchangeReason, string
   'nothing-left': 'order-ops.exchange-reason-nothing-left',
 };
 
+export const ACCEPTANCE_FORBIDDEN_MESSAGE_ID = 'order-ops.acceptance-not-allowed';
+
 export const ACCEPTANCE_BLOCK_MESSAGE_IDS: Readonly<Record<AcceptanceBlock, string>> = {
   'not-delivered': 'order-ops.acceptance-not-delivered',
   'parcel-travelling': 'order-ops.acceptance-parcel-travelling',
@@ -37,7 +39,7 @@ export const RETURN_CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.IN_PROGRESS]: 'order-ops.returns-in-progress',
   [C.UNITS_EXCEEDED]: 'order-ops.returns-units-exceeded',
   [C.PACK_PRODUCT_REQUIRED]: 'order-ops.returns-pack-product-required',
-  [A.FORBIDDEN]: 'order-ops.acceptance-not-allowed',
+  [A.FORBIDDEN]: ACCEPTANCE_FORBIDDEN_MESSAGE_ID,
   [A.EVERYTHING]: 'order-ops.acceptance-everything',
   [A.NOTHING]: 'order-ops.acceptance-wait-nothing',
   [A.UNITS]: 'order-ops.acceptance-units',

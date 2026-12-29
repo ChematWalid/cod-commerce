@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ActionDialog, type ActionSubmit } from '../../../components/action-dialog';
-import { ACCEPTANCE_BLOCK_MESSAGE_IDS } from '../../../model/return-messages';
+import { ACCEPTANCE_BLOCK_MESSAGE_IDS, ACCEPTANCE_FORBIDDEN_MESSAGE_ID } from '../../../model/return-messages';
 import { ACCEPTANCE_DIALOG_TEST_ID } from '../../constants';
 import { type AcceptanceDialogProps, type AcceptanceState, useAcceptance } from '../../hooks/use-acceptance';
 import { asksCash, isCorrection, refusedCountOf, typedCashOf } from '../../model/acceptance';
@@ -107,7 +107,7 @@ function Fields(state: Filled): ReactNode {
   const isRefused = errorId !== null || contradiction !== null;
   if (form.blocked !== null) {
     return (
-      <FocusOnOpen>
+      <FocusOnOpen label={i18n._(TEXT_IDS[form.asks].ask[0])}>
         <p role="alert" className="text-sm text-pretty">
           {i18n._(ACCEPTANCE_BLOCK_MESSAGE_IDS[form.blocked])}
         </p>
@@ -138,7 +138,7 @@ function Body({ state }: { readonly state: AcceptanceState }): ReactNode {
   if (!state.isAllowed) {
     return (
       <p role="alert" className="text-sm text-pretty">
-        {i18n._('order-ops.acceptance-not-allowed')}
+        {i18n._(ACCEPTANCE_FORBIDDEN_MESSAGE_ID)}
       </p>
     );
   }
@@ -180,7 +180,7 @@ export function AcceptanceDialog(props: AcceptanceDialogProps): ReactNode {
       closeLabel={i18n._(submit === undefined && !isUndoing ? 'order-ops.goods-back-close' : closeId)}
       onClose={() => {
         if (isUndoing) state.undo(false);
-        else props.onClose();
+        else state.close();
       }}
       {...(submit === undefined ? {} : { submit })}
     >

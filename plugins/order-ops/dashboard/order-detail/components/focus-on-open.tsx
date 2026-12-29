@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
 interface FocusOnOpenProps {
-  readonly label?: string;
+  readonly label: string;
   readonly children: ReactNode;
 }
 

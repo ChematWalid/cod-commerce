@@ -73,6 +73,8 @@ export const PAID_IN_FULL_TEST_ID = 'order-paid-in-full';
 export const MENU_BLOCKED_TEST_ID = 'order-menu-blocked';
 
 /** The permissions the page shows controls for; the server checks each again. */
+export const RECORD_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.record';
+export const CORRECT_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.correct';
 export const OPEN_RETURN_PERMISSION_KEY: PermissionKey = 'orders.returns.create';
 export const SEE_RETURNS_PERMISSION_KEY: PermissionKey = 'orders.returns.view';
 export const COMMENT_PERMISSION_KEY: PermissionKey = 'orders.comment';
