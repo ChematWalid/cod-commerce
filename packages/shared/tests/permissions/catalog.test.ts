@@ -46,6 +46,7 @@ const SENSITIVE_KEYS = [
   ...MONEY_KEYS,
   'orders.view-all',
   'orders.delete',
+  'orders.items.edit',
   'orders.cancel',
   'orders.returns.create',
   'orders.parcels.mark-lost',
@@ -103,7 +104,7 @@ describe('permission catalog', () => {
     for (const entry of PERMISSION_CATALOG) expect(entry.key.startsWith(`${entry.area}.`)).toBe(true);
   });
 
-  it('marks exactly the 49 documented keys as sensitive', () => {
+  it('marks exactly the 50 documented keys as sensitive', () => {
     const sensitive = PERMISSION_CATALOG.filter((entry) => entry.sensitive).map((entry) => entry.key);
 
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
@@ -175,7 +176,7 @@ describe('changing the products of an order', () => {
 
     expect(entry).toMatchObject({
       level: 'full',
-      sensitive: false,
+      sensitive: true,
       label: { en: 'Change the products of an order', ar: 'تغيير منتجات الطلب' },
     });
   });

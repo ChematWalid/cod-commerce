@@ -8,7 +8,7 @@ export const ORDERS_PERMISSIONS = [
   sensitive('orders.view-all', "See every member's orders", 'عرض طلبات جميع الأعضاء'),
   sensitive('orders.delete', 'Delete orders', 'حذف الطلبات'),
   full('orders.edit', 'Edit order details', 'تعديل تفاصيل الطلب'),
-  full('orders.items.edit', 'Change the products of an order', 'تغيير منتجات الطلب'),
+  sensitive('orders.items.edit', 'Change the products of an order', 'تغيير منتجات الطلب'),
   full('orders.dispatch', 'Send orders out for delivery', 'إرسال الطلبات للتوصيل'),
   full('orders.mark-delivered', 'Mark orders as delivered', 'تأكيد تسليم الطلبات'),
   full('orders.print-labels', 'Print shipping labels', 'طباعة بطاقات الشحن'),
