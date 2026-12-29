@@ -11,19 +11,19 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2d2-ZzLcaDCfzWD16dr/hOPVWxKr7N0"
-date: Tue, 29 Dec 2026 00:49:31 GMT
+etag: W/"2d2-IE/iYnjgxPfr4uJRpdf9SbLqnv8"
+date: Tue, 29 Dec 2026 05:13:46 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "45",
+      "productId": "49",
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263468415174316032",
-          "variantId": "73",
+          "id": "263534918821216256",
+          "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
           "sellable": 2147483647,
@@ -40,12 +40,12 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "44",
+      "productId": "48",
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263468419880325120",
-          "variantId": "72",
+          "id": "263534922998743040",
+          "variantId": "76",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -62,8 +62,8 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "45",
-    "endCursor": "44",
+    "startCursor": "49",
+    "endCursor": "48",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -73,25 +73,25 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
 ### The next page
 
 ```http
-GET http://127.0.0.1:23100/inventory?limit=2&after=44
+GET http://127.0.0.1:23100/inventory?limit=2&after=48
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2a7-v2cI1MjdKNszc0RirX8Aqe3HKw0"
-date: Tue, 29 Dec 2026 00:49:31 GMT
+etag: W/"2a7-qWVxERcl+B5Fjju9uUTFCAm8VAk"
+date: Tue, 29 Dec 2026 05:13:46 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "42",
+      "productId": "46",
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263468417254690816",
-          "variantId": "70",
+          "id": "263534920700264448",
+          "variantId": "74",
           "onHand": 0,
           "allocated": 0,
           "sellable": 0,
@@ -108,12 +108,12 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "41",
+      "productId": "45",
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263468417133056000",
-          "variantId": "69",
+          "id": "263534920612184064",
+          "variantId": "73",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -130,8 +130,8 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "42",
-    "endCursor": "41",
+    "startCursor": "46",
+    "endCursor": "45",
     "hasNextPage": false,
     "hasPreviousPage": true
   }
@@ -141,25 +141,25 @@ date: Tue, 29 Dec 2026 00:49:31 GMT
 ### Back to the first page
 
 ```http
-GET http://127.0.0.1:23100/inventory?limit=2&before=42
+GET http://127.0.0.1:23100/inventory?limit=2&before=46
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2d2-ZzLcaDCfzWD16dr/hOPVWxKr7N0"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+etag: W/"2d2-IE/iYnjgxPfr4uJRpdf9SbLqnv8"
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "45",
+      "productId": "49",
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263468415174316032",
-          "variantId": "73",
+          "id": "263534918821216256",
+          "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
           "sellable": 2147483647,
@@ -176,12 +176,12 @@ date: Tue, 29 Dec 2026 00:49:32 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "44",
+      "productId": "48",
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263468419880325120",
-          "variantId": "72",
+          "id": "263534922998743040",
+          "variantId": "76",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -198,8 +198,8 @@ date: Tue, 29 Dec 2026 00:49:32 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "45",
-    "endCursor": "44",
+    "startCursor": "49",
+    "endCursor": "48",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -216,7 +216,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "statusCode": 422,
@@ -234,19 +234,19 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"187-TrF3Yz4sZaQT4Z0G5ok6w82zsp4"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+etag: W/"187-EL+/5V7yMMjjiyqjkZ+1INntMu8"
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "42",
+      "productId": "46",
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263468417254690816",
-          "variantId": "70",
+          "id": "263534920700264448",
+          "variantId": "74",
           "onHand": 0,
           "allocated": 0,
           "sellable": 0,
@@ -263,8 +263,8 @@ date: Tue, 29 Dec 2026 00:49:32 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "42",
-    "endCursor": "42",
+    "startCursor": "46",
+    "endCursor": "46",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -280,19 +280,19 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"189-Ekb7NjVWJhbcgmkwOEKHun3vfVE"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+etag: W/"189-N8QPKTonpI2QaN554cgKFCWvdhs"
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "41",
+      "productId": "45",
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263468417133056000",
-          "variantId": "69",
+          "id": "263534920612184064",
+          "variantId": "73",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -309,8 +309,8 @@ date: Tue, 29 Dec 2026 00:49:32 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "41",
-    "endCursor": "41",
+    "startCursor": "45",
+    "endCursor": "45",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -327,7 +327,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "statusCode": 422,
@@ -346,7 +346,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"b5-SwlOPTTAjKb3ywti5VYCByVKsGU"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "statusCode": 403,
@@ -365,7 +365,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 00:49:32 GMT
+date: Tue, 29 Dec 2026 05:13:47 GMT
 
 {
   "items": [],
@@ -387,19 +387,19 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4e1-On2Q4UevVbGFArHsK58U5Je069Q"
-date: Tue, 29 Dec 2026 00:49:34 GMT
+etag: W/"4e1-anHAO49HwM3Yrfcwsb63h+Tnwd4"
+date: Tue, 29 Dec 2026 05:13:49 GMT
 
 {
   "items": [
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "45",
+      "productId": "49",
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263468415174316032",
-          "variantId": "73",
+          "id": "263534918821216256",
+          "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
           "sellable": 2147483647,
@@ -415,12 +415,12 @@ date: Tue, 29 Dec 2026 00:49:34 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "44",
+      "productId": "48",
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263468419880325120",
-          "variantId": "72",
+          "id": "263534922998743040",
+          "variantId": "76",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -436,12 +436,12 @@ date: Tue, 29 Dec 2026 00:49:34 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "42",
+      "productId": "46",
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263468417254690816",
-          "variantId": "70",
+          "id": "263534920700264448",
+          "variantId": "74",
           "onHand": 0,
           "allocated": 0,
           "sellable": 0,
@@ -457,12 +457,12 @@ date: Tue, 29 Dec 2026 00:49:34 GMT
     },
     {
       "storeId": "<STORE_DEMO>",
-      "productId": "41",
+      "productId": "45",
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263468417133056000",
-          "variantId": "69",
+          "id": "263534920612184064",
+          "variantId": "73",
           "onHand": 7,
           "allocated": 0,
           "sellable": 7,
@@ -478,8 +478,8 @@ date: Tue, 29 Dec 2026 00:49:34 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "45",
-    "endCursor": "41",
+    "startCursor": "49",
+    "endCursor": "45",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -495,13 +495,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"74-kWM3vCciKHsNvm3RSp11oYxkYpA"
-date: Tue, 29 Dec 2026 00:49:35 GMT
+etag: W/"74-oBxW8T1rhmV9s2YliEgqNLXQObw"
+date: Tue, 29 Dec 2026 05:13:50 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:49:35.828Z",
+  "timestamp": "2026-12-29T05:13:50.519Z",
   "path": "/inventory"
 }
 ```

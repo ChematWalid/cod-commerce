@@ -5,25 +5,25 @@ What a sheet would change, and the rows it leaves out. Writes nothing.
 ### One change, one row left out
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468468609748992/preview
+POST http://127.0.0.1:23100/inventory/imports/263534967710023680/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1c3-CoOq7HTv/pOZPnVoJpFN5n6IIkc"
-date: Tue, 29 Dec 2026 00:49:38 GMT
+etag: W/"1c3-j3BjuCn1PWKqvatMxkNuQDBho7M"
+date: Tue, 29 Dec 2026 05:13:52 GMT
 
 {
-  "importId": "263468468609748992",
-  "etag": "\"4ff464de43a88076cb9f20d9fab673ce\"",
+  "importId": "263534967710023680",
+  "etag": "\"ba9e8dfadaac1bba404ee8367bb9ac0d\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
   "changes": [
     {
       "row": 2,
-      "variantId": "70",
+      "variantId": "74",
       "sku": "",
       "name": "Synthetic cap",
       "now": {
@@ -42,7 +42,7 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
   "problems": [
     {
       "row": 3,
-      "variantId": "69",
+      "variantId": "73",
       "sku": "",
       "name": "Synthetic shirt",
       "problem": "not-a-whole-number",
@@ -55,25 +55,25 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
 ### Seven now, twenty next
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468471193440256/preview
+POST http://127.0.0.1:23100/inventory/imports/263534969874284544/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"151-Bk8GHoqIF5WM1kv8adeJ1SFs9us"
-date: Tue, 29 Dec 2026 00:49:38 GMT
+etag: W/"151-PSTw1Q90n042fHfkIrlMtBFOe70"
+date: Tue, 29 Dec 2026 05:13:53 GMT
 
 {
-  "importId": "263468471193440256",
-  "etag": "\"841c49c46eae52fc9bd49a3c5f8d7897\"",
+  "importId": "263534969874284544",
+  "etag": "\"3c6ab9c9d024f24c03213bedcf1d6829\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
   "changes": [
     {
       "row": 2,
-      "variantId": "70",
+      "variantId": "74",
       "sku": "",
       "name": "Synthetic cap",
       "now": {
@@ -96,7 +96,7 @@ date: Tue, 29 Dec 2026 00:49:38 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468473395449856/preview
+POST http://127.0.0.1:23100/inventory/imports/263534971698806784/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -104,7 +104,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 00:49:39 GMT
+date: Tue, 29 Dec 2026 05:13:53 GMT
 
 {
   "statusCode": 404,
@@ -116,7 +116,7 @@ date: Tue, 29 Dec 2026 00:49:39 GMT
 ### A price column without inventory.buy-prices: 403
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263468473395449856/preview
+POST http://127.0.0.1:23100/inventory/imports/263534971698806784/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -124,7 +124,7 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"ad-tpHmbPM7V0OXZT83xVa2esLRokE"
-date: Tue, 29 Dec 2026 00:49:40 GMT
+date: Tue, 29 Dec 2026 05:13:54 GMT
 
 {
   "statusCode": 403,

@@ -1,20 +1,21 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh`, `P6.S1-stock-reads.sh`, `P6.S1-stock-sheet.sh` and
-`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-in-doubt.sh`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs`, `P6.S1-in-doubt-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
 - one stock total, to reach the largest countable figure;
-- the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough.
+- the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough;
+- the number a carrier found for one parcel, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered and gives no answer for four. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-3c26ad98`, last image-relevant commit `3c26ad98f90deef764825f7881acec727b7ea673`.
+- Image tagged `cod-platform:evidence-fefa6e97`, last image-relevant commit `fefa6e9789e8a1367848e0874bd73d322ffb1a5e`.
 
 ## Screens
 
@@ -46,6 +47,15 @@ Short on stock, `screens/short-<screen>-{ar,en}-{desktop,mobile}.png`, desktop a
 | `confirm` | The question before a short order is confirmed |
 | `bulk` | The same before several orders are confirmed |
 | `dispatch` | A dispatch refused because the stock is gone |
+
+Parcels in doubt, `screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
+
+| Screen | What it shows |
+| --- | --- |
+| `choices` | The page of an order whose carrier did not answer: never sent, the carrier has it, or send again |
+| `never-sent`, `has-it` | The two answers' dialogs, the second asking for the missing number |
+| `found` | A parcel the carrier has although it was said never sent |
+| `no-key` | The first page for a member who may not answer |
 
 The stock and movements pages, `screens/stock-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
 
@@ -87,9 +97,12 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/import-preview.md`](api/import-preview.md) | POST /inventory/imports/:id/preview |
 | [`api/import-upload.md`](api/import-upload.md) | POST /inventory/imports |
 | [`api/list.md`](api/list.md) | GET /inventory |
+| [`api/order-in-doubt.md`](api/order-in-doubt.md) | What waits while a parcel is in doubt |
 | [`api/order-list-short.md`](api/order-list-short.md) | GET /orders?stock=short |
 | [`api/order-stock.md`](api/order-stock.md) | GET /orders/:id/stock |
+| [`api/parcel-doubts.md`](api/parcel-doubts.md) | GET /orders/:id/parcel-doubts |
 | [`api/parcel-lost.md`](api/parcel-lost.md) | POST /orders/tracking/:id/lost |
+| [`api/settle-doubt.md`](api/settle-doubt.md) | POST /orders/:id/parcel-doubts/settle |
 | [`api/sold-out.md`](api/sold-out.md) | GET /catalog/products/:id, sold out follows stock |
 | [`api/stop-orders.md`](api/stop-orders.md) | POST /catalog/sold-out-products/stop-orders and /resume-orders |
 | [`api/stop.md`](api/stop.md) | POST /inventory/untrack/:id |

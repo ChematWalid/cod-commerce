@@ -9,18 +9,18 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
+Idempotency-Key: 3280ae96-59cd-40fa-a05e-70b4980c3078
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 5,
       "price": 900,
       "lowQuantity": 2
     },
     {
-      "variantId": "70",
+      "variantId": "74",
       "quantity": 0
     }
   ]
@@ -28,14 +28,14 @@ Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-/JI9y5GKaLGK2I10gEaH2/xjN/8"
-date: Tue, 29 Dec 2026 00:49:25 GMT
+etag: W/"105-khJKDmTV4Sk2TDsHd+ROgodBJ2U"
+date: Tue, 29 Dec 2026 05:13:41 GMT
 
 {
   "items": [
     {
-      "id": "263468417133056000",
-      "variantId": "69",
+      "id": "263534920612184064",
+      "variantId": "73",
       "onHand": 5,
       "allocated": 0,
       "sellable": 5,
@@ -44,8 +44,8 @@ date: Tue, 29 Dec 2026 00:49:25 GMT
       "price": 900
     },
     {
-      "id": "263468417254690816",
-      "variantId": "70",
+      "id": "263534920700264448",
+      "variantId": "74",
       "onHand": 0,
       "allocated": 0,
       "sellable": 0,
@@ -64,18 +64,18 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
+Idempotency-Key: 3280ae96-59cd-40fa-a05e-70b4980c3078
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 5,
       "price": 900,
       "lowQuantity": 2
     },
     {
-      "variantId": "70",
+      "variantId": "74",
       "quantity": 0
     }
   ]
@@ -83,14 +83,14 @@ Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-/JI9y5GKaLGK2I10gEaH2/xjN/8"
-date: Tue, 29 Dec 2026 00:49:25 GMT
+etag: W/"105-khJKDmTV4Sk2TDsHd+ROgodBJ2U"
+date: Tue, 29 Dec 2026 05:13:41 GMT
 
 {
   "items": [
     {
-      "id": "263468417133056000",
-      "variantId": "69",
+      "id": "263534920612184064",
+      "variantId": "73",
       "onHand": 5,
       "allocated": 0,
       "sellable": 5,
@@ -99,8 +99,8 @@ date: Tue, 29 Dec 2026 00:49:25 GMT
       "price": 900
     },
     {
-      "id": "263468417254690816",
-      "variantId": "70",
+      "id": "263534920700264448",
+      "variantId": "74",
       "onHand": 0,
       "allocated": 0,
       "sellable": 0,
@@ -119,12 +119,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
+Idempotency-Key: 3280ae96-59cd-40fa-a05e-70b4980c3078
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 6
     }
   ]
@@ -133,7 +133,7 @@ Idempotency-Key: 335b9e28-06c9-4f9d-a376-95021cc8bde5
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"96-3xZw5L1Yi20yP3j2LJUSgE4qZCs"
-date: Tue, 29 Dec 2026 00:49:26 GMT
+date: Tue, 29 Dec 2026 05:13:41 GMT
 
 {
   "statusCode": 422,
@@ -149,12 +149,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 673d8215-5ded-4ce6-91fd-86f0bcc4b151
+Idempotency-Key: 79bb4146-1c19-44ab-959f-9da4315fd53f
 
 {
   "inventories": [
     {
-      "variantId": "74",
+      "variantId": "78",
       "quantity": 1
     }
   ]
@@ -162,8 +162,8 @@ Idempotency-Key: 673d8215-5ded-4ce6-91fd-86f0bcc4b151
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"df-P+T0G2Ow7SF+mNpsiu439F9sml8"
-date: Tue, 29 Dec 2026 00:49:26 GMT
+etag: W/"df-TLXVqg96RG/uMKbd+I2ztiRccTI"
+date: Tue, 29 Dec 2026 05:13:41 GMT
 
 {
   "statusCode": 422,
@@ -171,11 +171,11 @@ date: Tue, 29 Dec 2026 00:49:26 GMT
   "message": "A pack has no stock of its own. Count the products in it.",
   "products": [
     {
-      "productId": "42",
+      "productId": "46",
       "name": "Synthetic cap"
     },
     {
-      "productId": "41",
+      "productId": "45",
       "name": "Synthetic shirt"
     }
   ]
@@ -189,12 +189,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 1ed8c363-5e4a-4894-b4b0-f36475369f4e
+Idempotency-Key: 2730d2da-18c4-4403-ad31-7ccd827511c6
 
 {
   "inventories": [
     {
-      "variantId": "72",
+      "variantId": "76",
       "quantity": 4,
       "price": 700
     }
@@ -204,14 +204,14 @@ Idempotency-Key: 1ed8c363-5e4a-4894-b4b0-f36475369f4e
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"89-qA2Sayozw2zGtlS1+2NGIb1KGiA"
-date: Tue, 29 Dec 2026 00:49:26 GMT
+etag: W/"89-+IyGTYlPPbL43I9hobIINihlyPU"
+date: Tue, 29 Dec 2026 05:13:41 GMT
 
 {
   "items": [
     {
-      "id": "263468419880325120",
-      "variantId": "72",
+      "id": "263534922998743040",
+      "variantId": "76",
       "onHand": 4,
       "allocated": 0,
       "sellable": 4,
@@ -230,12 +230,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: ac12ebb4-2482-427b-866e-acef72e49136
+Idempotency-Key: 74a01611-a745-4e5c-8d3b-b7b09f5c0562
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 1
     }
   ]
@@ -244,7 +244,7 @@ Idempotency-Key: ac12ebb4-2482-427b-866e-acef72e49136
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"6b-gQ2rUf+WPo0NbDvBGU2VssavLkg"
-date: Tue, 29 Dec 2026 00:49:26 GMT
+date: Tue, 29 Dec 2026 05:13:42 GMT
 
 {
   "statusCode": 404,
@@ -260,12 +260,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 6767e5c7-33e9-4af2-a8d3-3ce9f8b0ced5
+Idempotency-Key: 6e380f25-3888-437b-9e90-c9883d1ea33d
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 1
     }
   ]
@@ -273,13 +273,13 @@ Idempotency-Key: 6767e5c7-33e9-4af2-a8d3-3ce9f8b0ced5
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7a-TxTgGyWAYmmwflHA2gHdm4R34S4"
-date: Tue, 29 Dec 2026 00:49:29 GMT
+etag: W/"7a-gow+mbG7KLekw0hue89lFhwclfU"
+date: Tue, 29 Dec 2026 05:13:44 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:49:29.398Z",
+  "timestamp": "2026-12-29T05:13:44.651Z",
   "path": "/inventory/batch"
 }
 ```
@@ -291,12 +291,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: fd12781d-f59c-47af-99e6-4bfe9228a4a3
+Idempotency-Key: a336acbb-4a02-4f04-af13-30a925c97beb
 
 {
   "inventories": [
     {
-      "variantId": "69",
+      "variantId": "73",
       "quantity": 1
     }
   ]
@@ -304,14 +304,14 @@ Idempotency-Key: fd12781d-f59c-47af-99e6-4bfe9228a4a3
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"38-RM3MjvOhwcxjGTskdxkkAbYk2Wg"
-date: Tue, 29 Dec 2026 00:49:30 GMT
+etag: W/"38-3hRqbOJImvBjMs75mga9pPVhASQ"
+date: Tue, 29 Dec 2026 05:13:45 GMT
 
 {
   "items": [
     {
-      "id": "263468417133056000",
-      "variantId": "69"
+      "id": "263534920612184064",
+      "variantId": "73"
     }
   ]
 }
