@@ -2,6 +2,7 @@ import type { ProductListTab } from '@cod/shared';
 import { EDIT_PRODUCTS_KEY } from '../constants';
 import type { CatalogProductRowDto } from '../dto';
 import type { EditorForm } from './editor-form';
+import { isPackForm } from './editor-pack';
 
 const COUNTED_HINT_ID = 'catalog.editor-counted-from-stock';
 const SHORT_PACK_HINT_ID = 'catalog.editor-pack-short';
@@ -12,11 +13,12 @@ export const ORDERS_STOPPED_LABEL_ID = 'catalog.orders-stopped';
 export const FOLLOWS_PRODUCTS_LABEL_ID = 'catalog.follows-its-products';
 
 export function soldOutBadgesOf({
+  type,
   soldOut,
   settings,
-}: Pick<CatalogProductRowDto, 'soldOut' | 'settings'>): readonly string[] {
+}: Pick<CatalogProductRowDto, 'type' | 'soldOut' | 'settings'>): readonly string[] {
   if (!soldOut) return [];
-  if (settings.allowOutOfStockOrders === null) {
+  if (isPackForm({ type })) {
     return [SOLD_OUT_LABEL_ID, settings.soldOut ? ORDERS_STOPPED_LABEL_ID : FOLLOWS_PRODUCTS_LABEL_ID];
   }
   return settings.allowOutOfStockOrders ? [SOLD_OUT_LABEL_ID] : [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID];

@@ -7,6 +7,7 @@ export type CatalogProductListInput = ProductListQueryInput;
 export interface CatalogProductRowDto {
   readonly id: string;
   readonly title: string;
+  readonly type: ProductType;
   readonly status: ProductStatus;
   readonly price: number;
   readonly featuredAsset: { readonly id: string } | null;

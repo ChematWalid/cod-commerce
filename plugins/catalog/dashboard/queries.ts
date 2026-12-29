@@ -19,6 +19,7 @@ const PRODUCTS_QUERY = /* GraphQL */ `
       items {
         id
         title
+        type
         status
         price
         featuredAsset {

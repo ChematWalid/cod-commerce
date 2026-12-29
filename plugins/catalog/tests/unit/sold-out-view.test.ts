@@ -54,7 +54,9 @@ describe('sold-out marks in the product list (AC6)', () => {
     ['sold out with orders stopped', true, false, [SOLD_OUT_LABEL_ID, ORDERS_STOPPED_LABEL_ID]],
     ['in stock with orders stopped earlier', false, false, []],
   ])('marks a product %s', (_case, soldOut, allowOutOfStockOrders, labels) => {
-    expect(soldOutBadgesOf({ soldOut, settings: { soldOut, allowOutOfStockOrders } })).toEqual(labels);
+    const settings = { soldOut, allowOutOfStockOrders };
+
+    expect(soldOutBadgesOf({ type: 'physical', soldOut, settings })).toEqual(labels);
   });
 
   it.each([
@@ -64,7 +66,16 @@ describe('sold-out marks in the product list (AC6)', () => {
   ])('marks a pack %s', (_case, soldOut, isSwitchedOff, labels) => {
     const settings = { soldOut: isSwitchedOff, allowOutOfStockOrders: null };
 
-    expect(soldOutBadgesOf({ soldOut, settings })).toEqual(labels);
+    expect(soldOutBadgesOf({ type: 'pack', soldOut, settings })).toEqual(labels);
+  });
+
+  it('knows a pack by its type, whatever its setting holds', () => {
+    const settings = { soldOut: false, allowOutOfStockOrders: true };
+
+    expect(soldOutBadgesOf({ type: 'pack', soldOut: true, settings })).toEqual([
+      SOLD_OUT_LABEL_ID,
+      FOLLOWS_PRODUCTS_LABEL_ID,
+    ]);
   });
 
   it('offers Stop orders and Resume orders only on the sold-out tab, to an editor (D2108)', () => {
