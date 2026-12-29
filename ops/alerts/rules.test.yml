@@ -2166,6 +2166,26 @@ tests:
               summary: Nobody has known for more than a day whether a carrier has a parcel
               description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
 
+  - name: ParcelInDoubtLong stops once the order is finished, though its parcel is still counted, and rings for a new one
+    interval: 1h
+    input_series:
+      - series: 'parcels_in_doubt{job="cod/cod-worker"}'
+        values: '1x70'
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '0+3600x30 0x9 0+3600x30'
+    alert_rule_test:
+      - eval_time: 32h
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 68h
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
   - name: ParcelNotAdopted notifies on the first one, and stops by itself
     interval: 1m
     input_series:

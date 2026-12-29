@@ -1,4 +1,4 @@
-import type { BusinessId, DispatchBacklogSource } from '@cod/shared';
+import { type BusinessId, type DispatchBacklogSource, FINISHED_ORDER_STATES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { DueUnconfirmed } from '../domain/ports/takeover.port';
@@ -46,8 +46,10 @@ const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state
 
 const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_action" WHERE "status" = 'open'`;
 
-const IN_DOUBT_SQL = `SELECT count(*)::int AS "count", min("stateAt") AS "oldestAt"
-  FROM "parcel" WHERE ${parcelInDoubtSql('"parcel"')}`;
+const IN_DOUBT_SQL = `SELECT count(*)::int AS "count",
+    min("parcel"."stateAt") FILTER (WHERE ordered."status" <> ALL($1::text[])) AS "oldestAt"
+  FROM "parcel" JOIN "cod_order" ordered ON ordered."id" = "parcel"."codOrderId"
+  WHERE ${parcelInDoubtSql('"parcel"')}`;
 
 const NOT_ADOPTED_SQL = `SELECT count(*)::int AS "count" FROM "parcel" WHERE ${parcelNotAdoptedSql('"parcel"')}`;
 
@@ -72,7 +74,9 @@ export class DispatchScan implements DispatchBacklogSource, DueUnconfirmed {
   }
 
   async parcelsInDoubt(): Promise<{ count: number; oldestAt: Date | null }> {
-    const rows = await this.connection.rawConnection.query<{ count: number; oldestAt: Date | null }[]>(IN_DOUBT_SQL);
+    const rows = await this.connection.rawConnection.query<{ count: number; oldestAt: Date | null }[]>(IN_DOUBT_SQL, [
+      [...FINISHED_ORDER_STATES],
+    ]);
     return rows[0] ?? { count: 0, oldestAt: null };
   }
 

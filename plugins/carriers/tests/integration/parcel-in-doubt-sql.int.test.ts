@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ParcelRecord } from '../../domain/parcel';
 import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../../domain/unanswered';
+import { DispatchScan } from '../../infrastructure/dispatch.scan';
 import { parcelInDoubtSql, parcelNotAdoptedSql, parcelUnsettledSql } from '../../infrastructure/parcel-in-doubt.sql';
 import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
@@ -50,6 +51,21 @@ describe(
       expect(await chosenBy(parcelInDoubtSql)).toEqual(idsOf(inDoubtOf(rows)));
       expect(await chosenBy(parcelNotAdoptedSql)).toEqual(idsOf(notAdoptedOf(rows)));
       expect(await chosenBy(parcelUnsettledSql)).toEqual(idsOf(holdingUnitsOf(rows)));
+    });
+
+    it('counts the parcel of a finished order, and gives it no age', async () => {
+      const order = await kit.confirmed();
+      const id = await kit.parcel(order, await kit.account('finds'));
+      await kit.api().sql(`UPDATE parcel SET ${UNKNOWN}, "stateAt" = '2020-01-01T00:00:00Z' WHERE id = $1`, [id]);
+      const scan = suite.app.get(DispatchScan);
+      const open = await scan.parcelsInDoubt();
+      await kit.api().sql(`UPDATE cod_order SET status = 'Delivered' WHERE id = $1`, [order.codOrderId]);
+
+      const finished = await scan.parcelsInDoubt();
+
+      expect(open.oldestAt).toEqual(new Date('2020-01-01T00:00:00Z'));
+      expect(finished.count).toBe(open.count);
+      expect(finished.oldestAt).not.toEqual(open.oldestAt);
     });
 
     it('says nothing of a parcel of another business', async () => {

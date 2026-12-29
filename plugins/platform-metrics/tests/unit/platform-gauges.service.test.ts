@@ -218,6 +218,16 @@ describe('parcels in doubt', () => {
     expect(valueOf(readings, 'parcel_in_doubt_oldest_seconds')).toBe(90_000);
     expect(valueOf(readings, 'parcels_not_adopted')).toBe(1);
   });
+
+  it('counts those of finished orders without giving them an age', async () => {
+    const parcelsInDoubt = () => Promise.resolve({ count: 2, oldestAt: null });
+    const sources = fakeSources({ dispatch: { ...fakeSources().dispatch, parcelsInDoubt } });
+
+    const readings = await new PlatformGaugesService(sources).read();
+
+    expect(valueOf(readings, 'parcels_in_doubt')).toBe(2);
+    expect(valueOf(readings, 'parcel_in_doubt_oldest_seconds')).toBe(0);
+  });
 });
 
 describe('the inbound webhook gateway', () => {
