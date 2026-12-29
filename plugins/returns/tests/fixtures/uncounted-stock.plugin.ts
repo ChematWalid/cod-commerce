@@ -11,6 +11,7 @@ export class UncountedStockPlugin {
       processed: () => Promise.resolve(),
       reversed: () => Promise.resolve(),
       refusalOf: () => Promise.resolve(null),
+      foundOf: () => Promise.resolve(new Map()),
     });
   }
 }

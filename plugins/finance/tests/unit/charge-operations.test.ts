@@ -1,7 +1,7 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ChargeListService } from '../../application/charges/charge-list.service';
-import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
 import { chargeWorld } from '../fakes/charge-world';
@@ -17,7 +17,7 @@ function desk() {
   const pay = (amount: number, change: object = {}, request = newRequest()) =>
     new PayChargesService(world.ports).pay(CALLER, { ...carrier, walletId, amount, ...change }, request);
   const correct = (billed: number, change: object = {}) =>
-    new CorrectFeeService(world.ports).correct(
+    new CorrectChargeService(world.ports).correct(
       CALLER,
       { ...carrier, entryId: feeId, billed, note: 'their bill', ...change },
       newRequest(),
@@ -154,6 +154,19 @@ describe('correcting a billed return fee', () => {
 
     expect(state()).toEqual([-50n, -200n]);
   });
+
+  it.each(['compensation-returned', 'compensation-correction'] as const)(
+    'sends who corrects a %s to the lost parcel it belongs to',
+    async (kind) => {
+      const { correct, ports, carrierAccountId, entries } = desk();
+      const charge = { carrierAccountId, kind, amount: 1_000, occurredAt: RETURN_DAY };
+      const entryId = await ports.charges.append(CALLER.scope, charge);
+      const written = entries.length;
+
+      await expect(correct(100, { entryId })).rejects.toMatchObject({ code: 'finance.charge-of-lost-parcel' });
+      expect(entries).toHaveLength(written);
+    },
+  );
 
   it('is refused for an entry that is no fee, or is of another carrier', async () => {
     const { pay, correct, addCarrier } = desk();

@@ -10,6 +10,7 @@ export interface Charges {
   openByCarrier(scope: TenantScope): Promise<ReadonlyMap<string, OpenCharges>>;
   ofCollection(scope: TenantScope, collectionId: string): Promise<readonly ChargeEntry[]>;
   find(scope: TenantScope, carrierAccountId: string, id: string): Promise<ChargeEntry | null>;
+  ofDueEntry(scope: TenantScope, dueEntryId: string): Promise<ChargeEntry | null>;
   about(scope: TenantScope, entryId: string): Promise<readonly ChargeEntry[]>;
   newestFirst(scope: TenantScope, carrierAccountId: string, window: PageWindow): Promise<readonly ChargeEntry[]>;
 }

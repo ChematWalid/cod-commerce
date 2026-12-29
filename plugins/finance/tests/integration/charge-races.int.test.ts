@@ -1,6 +1,6 @@
 import { FINANCE_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CorrectFeeService } from '../../application/charges/correct-fee.service';
+import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
 import type { OperationRequest } from '../../application/once';
@@ -32,7 +32,7 @@ async function owing(amount: number) {
       app().get(PayChargesService).pay(callerOf(tx), { carrierAccountId, walletId, amount: paid }, request);
   const correct = (billed: number) => (tx: TenantScope) =>
     app()
-      .get(CorrectFeeService)
+      .get(CorrectChargeService)
       .correct(callerOf(tx), { carrierAccountId, entryId: feeId, billed, note: 'their bill' }, requestOf());
   const undo = (entryId: string) => (tx: TenantScope) =>
     app().get(UndoPaymentService).undo(callerOf(tx), { carrierAccountId, entryId, note: 'not paid' }, requestOf());

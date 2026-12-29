@@ -1,3 +1,5 @@
+import type { PayoutState } from '@cod/shared';
+import type { ChargePorts } from '../../application/charges/charge-ports';
 import type { CollectionPorts } from '../../application/collections/collection-ports';
 import type { Collection, NewCollection } from '../../domain/collections/collection';
 import { cashOf, heldKeyOf, type HeldOrder, periodOf } from '../../domain/collections/coverage';
@@ -7,7 +9,7 @@ import { chargeWorld } from './charge-world';
 
 export interface FakeHeld extends HeldOrder {
   readonly carrierAccountId: string;
-  readonly payoutState: string | null;
+  readonly payoutState: PayoutState | null;
   readonly isDisputed: boolean;
   readonly isEndKnown: boolean;
 }
@@ -46,7 +48,9 @@ export function collectionWorld() {
     return id;
   };
   const heldOf = (carrierAccountId: string): FakeHeld[] =>
-    [...orders.values()].filter((held) => held.carrierAccountId === carrierAccountId && held.payoutState === null);
+    [...orders.values()].filter(
+      (held) => held.carrierAccountId === carrierAccountId && held.payoutState === null && held.amount > 0,
+    );
   const change = (id: string, facts: Partial<FakeHeld>): void => {
     const order = orders.get(id);
     if (order === undefined) throw new Error(`no order ${id}`);
@@ -54,6 +58,17 @@ export function collectionWorld() {
   };
   const keyOf = (carrierAccountId: string): string =>
     heldKeyOf(fingerprintOf(heldOf(carrierAccountId)), world.chargesOf(carrierAccountId));
+
+  let meanwhile: (() => Promise<unknown>) | undefined;
+  const whileNextLockWaits = (work: () => Promise<unknown>): void => {
+    meanwhile = work;
+  };
+  const locked = async (step: string): Promise<void> => {
+    const work = meanwhile;
+    meanwhile = undefined;
+    await work?.();
+    if (steps.at(-1) !== step) steps.push(step);
+  };
 
   const cash: CollectionPorts['cash'] = {
     heldByCarrier: () =>
@@ -82,15 +97,34 @@ export function collectionWorld() {
       steps.push('orders');
       return Promise.resolve({ orders: heldOf(id), totals: totalsOf(heldOf(id)) });
     },
-    lockOrders: (_tx, ids) => Promise.resolve(void steps.push(`orders ${ids.join()}`)),
+    lockOrders: (_tx, ids) => locked(`orders ${ids.join()}`),
     mark: (_tx, ids, payoutState) => {
       for (const id of ids) change(id, { payoutState });
       return Promise.resolve();
     },
   };
 
-  const standing = (id: string): readonly string[] =>
-    saved.get(id)?.undoneAt === null ? (covered.get(id)?.orders ?? []).map((order) => order.id) : [];
+  const released = new Set<string>();
+  const coverageOf = (collectionId: string) =>
+    (covered.get(collectionId)?.orders ?? []).map(({ id: codOrderId, endId, storeId, amount }) => ({
+      ...{ id: `${collectionId}:${codOrderId}`, collectionId, codOrderId, endId, storeId, amount },
+      isUnpaid: covered.get(collectionId)?.unpaidOrderIds.has(codOrderId) ?? false,
+    }));
+  const standing = (id: string) =>
+    saved.get(id)?.undoneAt === null ? coverageOf(id).filter((row) => !released.has(row.id)) : [];
+  const chargesOfCollection = (id: string) => {
+    const rows = new Set(coverageOf(id).map((row) => row.id));
+    const owedBack = world.entries.filter(
+      ({ kind, coverageId = '' }) => kind === 'payout-owed-back' && rows.has(coverageId),
+    );
+    const corrected = new Set(owedBack.map((entry) => entry.id));
+    return world.entries.filter(
+      (entry) =>
+        (entry.kind === 'settled-by-collection' && entry.collectionId === id) ||
+        owedBack.includes(entry) ||
+        (entry.kind === 'payout-owed-back-correction' && corrected.has(entry.aboutEntryId ?? '')),
+    );
+  };
 
   const collections: CollectionPorts['collections'] = {
     insert: (_tx, collection) => {
@@ -131,7 +165,12 @@ export function collectionWorld() {
       Promise.resolve(
         [...saved.values()].some((one) => one.carrierAccountId === id && one.isOpeningBalance && one.undoneAt === null),
       ),
-    standingOrderIds: (_scope, id) => Promise.resolve(standing(id)),
+    standingOrderIds: (_scope, id) => Promise.resolve(standing(id).map(({ codOrderId }) => codOrderId)),
+    standingCoverageOf: (_scope, { codOrderId, endId }) =>
+      Promise.resolve(
+        [...saved.keys()].flatMap(standing).find((row) => row.codOrderId === codOrderId && row.endId === endId) ?? null,
+      ),
+    release: (_tx, id) => Promise.resolve(void released.add(id)),
     undo: (_tx, { id, at, note }) => {
       const collection = saved.get(id);
       if (collection !== undefined) saved.set(id, { ...collection, undoneAt: at, undoNote: note });
@@ -139,16 +178,14 @@ export function collectionWorld() {
     },
   };
 
-  const ports: CollectionPorts = {
+  const ports: CollectionPorts & ChargePorts = {
     ...world.ports,
+    charges: { ...world.ports.charges, ofCollection: (_scope, id) => Promise.resolve(chargesOfCollection(id)) },
     cash,
     collections,
     wallets: world.wallets.ports.wallets,
     lock: {
-      hold: (_tx, id) => {
-        if (steps.at(-1) !== `carrier ${id}`) steps.push(`carrier ${id}`);
-        return Promise.resolve();
-      },
+      hold: (_tx, id) => locked(`carrier ${id}`),
     },
     ends: {
       giveIds: (_tx, inIdOrder) => {
@@ -167,5 +204,21 @@ export function collectionWorld() {
     },
   };
 
-  return { ...world, ports, deliver, change, heldOf, keyOf, orders, saved, covered, events, outcomes, steps };
+  return {
+    ...world,
+    ports,
+    deliver,
+    change,
+    heldOf,
+    keyOf,
+    orders,
+    saved,
+    covered,
+    coverageOf,
+    released,
+    events,
+    outcomes,
+    steps,
+    whileNextLockWaits,
+  };
 }

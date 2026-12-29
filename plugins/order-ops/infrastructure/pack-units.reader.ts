@@ -1,4 +1,4 @@
-import { COD_ORDER_STATES, FINISHED_ORDER_STATES } from '@cod/shared';
+import { UNFINISHED_ORDER_STATES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 
@@ -7,8 +7,6 @@ export interface PackUnitsMismatch {
   readonly storeId: string;
   readonly codOrderId: string;
 }
-
-const OPEN_STATES = COD_ORDER_STATES.filter((state) => !FINISHED_ORDER_STATES.includes(state));
 
 const STORES_SQL = `SELECT id::text AS id FROM store WHERE id > $1::bigint ORDER BY id LIMIT $2`;
 
@@ -40,7 +38,7 @@ export const PACK_UNITS_MISMATCH_SQL = `
 
 export const packUnitsQuery = (storeIds: readonly string[]): [string, unknown[]] => [
   PACK_UNITS_MISMATCH_SQL,
-  [storeIds, OPEN_STATES],
+  [storeIds, UNFINISHED_ORDER_STATES],
 ];
 
 @Injectable()

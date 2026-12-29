@@ -2,6 +2,7 @@ import { isLockConflict, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ArrivedGoods,
+  AwaitedGoods,
   ReturnedStock,
   ReturnedStockRegistrar,
   ReturnedStockSignals,
@@ -33,6 +34,10 @@ export class RegisteredReturnedStock implements ReturnedStock, ReturnedStockRegi
 
   refusalOf(...asked: Parameters<ReturnedStock['refusalOf']>): Promise<ReturnPlaceRefusal | null> {
     return this.registered().refusalOf(...asked);
+  }
+
+  foundOf(scope: TenantScope, goods: AwaitedGoods): Promise<ReadonlyMap<string, number>> {
+    return this.registered().foundOf(scope, goods);
   }
 
   private async told(

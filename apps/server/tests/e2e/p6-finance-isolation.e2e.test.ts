@@ -3,8 +3,10 @@ import {
   type CarrierCashSummaryView,
   type CarrierChargesView,
   type CollectionsView,
+  type CompensationsView,
   FINANCE_ROUTES as R,
   type LedgerPageView,
+  type RefundsView,
   type WalletsView,
 } from '@cod/shared';
 import { expect } from 'vitest';
@@ -29,6 +31,31 @@ async function seedReturnFee(sql: Sql, businessId: string, carrierId: string): P
   return feeId;
 }
 
+async function seedRefund(sql: Sql, businessId: string, storeId: string, carrierId: string): Promise<string> {
+  const [refundId, proposalId] = [String(BigInt(carrierId) + 2n), String(BigInt(carrierId) + 3n)];
+  await sql(
+    `INSERT INTO finance_due ("businessId", "storeId", id, kind, "codOrderId", "dueAt", "createdAt")
+       VALUES ($1, $2, $3, 'buyer-refund', $3, now(), now())`,
+    [businessId, storeId, refundId],
+  );
+  await sql(
+    `INSERT INTO finance_due_entry ("businessId", "storeId", id, "dueId", sequence, kind, amount, "occurredAt", "createdAt")
+       VALUES ($1, $2, $3, $4, 1, 'proposal', 500, now(), now())`,
+    [businessId, storeId, proposalId, refundId],
+  );
+  return refundId;
+}
+
+async function seedCompensation(sql: Sql, businessId: string, storeId: string, carrierId: string): Promise<string> {
+  const compensationId = String(BigInt(carrierId) + 4n);
+  await sql(
+    `INSERT INTO finance_due ("businessId", "storeId", id, kind, "codOrderId", "parcelId", "endId", "carrierAccountId",
+       "dueAt", "createdAt") VALUES ($1, $2, $3, 'carrier-compensation', $3, $3, $3, $4, now(), now())`,
+    [businessId, storeId, compensationId, carrierId],
+  );
+  return compensationId;
+}
+
 describeP5Sweep<FinanceRows>(
   'P6 isolation: wallets, their entries and the charges of carriers stay inside their business',
   {
@@ -47,6 +74,11 @@ describeP5Sweep<FinanceRows>(
       'finance.carrier-balance.correct',
       'finance.collections.undo',
       'finance.settings.edit',
+      'finance.refunds.view',
+      'finance.refunds.record',
+      'finance.refunds.correct',
+      'finance.compensations.record',
+      'finance.compensations.correct',
       'inventory.buy-prices',
     ],
     unknownRows: UNKNOWN_FINANCE_ROWS,
@@ -59,6 +91,8 @@ describeP5Sweep<FinanceRows>(
       differences: of('carrier_collection_difference'),
       coverage: of('carrier_collection_order'),
       settings: of('finance_settings'),
+      refunds: of('finance_due'),
+      refundEntries: of('finance_due_entry'),
     },
     seed: async ({ http, sql }, business) => {
       const { businessId } = business;
@@ -83,6 +117,8 @@ describeP5Sweep<FinanceRows>(
       return {
         ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
         collectionId,
+        refundId: await seedRefund(sql, businessId, business.stores[0].id, carrierId),
+        compensationId: await seedCompensation(sql, businessId, business.stores[0].id, carrierId),
       };
     },
     ownReads: async ({ http, business, own }) => {
@@ -98,6 +134,15 @@ describeP5Sweep<FinanceRows>(
       expect(charges).toMatchObject({ rows: [{ id: own.paymentId }, { id: own.feeId }], open: String(OPEN_CHARGES) });
       const payouts = (await asOwner(http, business, 'GET', { path: R.payouts })) as unknown as CollectionsView;
       expect(payouts.rows).toMatchObject([{ id: own.collectionId, receivedAmount: 70, walletId: own.walletId }]);
+      const refunds = (await asOwner(http, business, 'GET', { path: R.refunds })) as unknown as RefundsView;
+      expect(refunds).toMatchObject({ rows: [{ id: own.refundId, proposed: 500, left: 500 }], total: '500' });
+      const compensations = (await asOwner(http, business, 'GET', {
+        path: R.compensations,
+      })) as unknown as CompensationsView;
+      expect(compensations).toMatchObject({
+        rows: [{ id: own.compensationId, carrierAccountId: own.carrierId, amount: null, goodsCost: null }],
+        total: '0',
+      });
       const cash = (await asOwner(http, business, 'GET', {
         path: R.cashSummary,
       })) as unknown as CarrierCashSummaryView;

@@ -59,7 +59,13 @@ export const OPENING_CHARGE_CASES: readonly (readonly [
   ],
   [
     'a later compensation corrected and collected, then another fee',
-    [dec('compensation-correction', -350), dec('settled-by-collection', 350), LATER_FEE],
+    [
+      dec('compensation-returned', 350),
+      dec('settled-by-collection', -350),
+      dec('compensation-correction', -350, 0),
+      dec('settled-by-collection', 350),
+      LATER_FEE,
+    ],
     0,
   ],
 ];

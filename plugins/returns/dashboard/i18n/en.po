@@ -269,7 +269,7 @@ msgstr "Didn't arrive {missing}"
 
 #. js-lingui-explicit-id
 msgid "returns.short"
-msgstr "Counted as refused at delivery, no refund: {refused}. Paid for and still awaited: {paid}. The buyer is owed a refund for what they paid once it arrives."
+msgstr "Counted as refused at delivery, no refund: {refused}. Paid for and still awaited: {paid}. The refund for what the buyer paid follows when the missing unit is found."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"

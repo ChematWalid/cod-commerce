@@ -19,6 +19,12 @@ export interface UndoneGoods extends StockedReturn {
   readonly endId: string | null;
 }
 
+export interface AwaitedGoods {
+  readonly returnId: string;
+  readonly storeId: string;
+  readonly lines: readonly Pick<ReturnLine, 'variantId' | 'missingQty'>[];
+}
+
 export type ReturnPlaceRefusal = 'unknownLocation' | 'locationClosed';
 
 /** What moves the stock of returns, in the transaction that processes or reverses them; the order rows are held. */
@@ -27,9 +33,11 @@ export interface ReturnedStock {
   reversed(tx: TenantScope, goods: readonly UndoneGoods[]): Promise<void>;
   /** Why goods cannot be put at a location staff named, or null. */
   refusalOf(scope: TenantScope, storeId: string, locationId: string): Promise<ReturnPlaceRefusal | null>;
+  /** How many units missing from a return turned up since, by variant; a variant left out has none. */
+  foundOf(scope: TenantScope, goods: AwaitedGoods): Promise<ReadonlyMap<string, number>>;
 }
 
-export type StockMove = Exclude<keyof ReturnedStock, 'refusalOf'>;
+export type StockMove = Exclude<keyof ReturnedStock, 'refusalOf' | 'foundOf'>;
 
 export interface ReturnedStockSignals {
   stockFailed(tx: TenantScope, move: StockMove, goods: readonly StockedReturn[], error: unknown): void;

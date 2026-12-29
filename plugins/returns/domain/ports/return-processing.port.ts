@@ -33,6 +33,7 @@ export interface ReversedReturn {
 export interface ReturnEvents {
   processed(scope: TenantScope, processed: ProcessedReturn): Promise<void>;
   reversed(scope: TenantScope, reversed: ReversedReturn): Promise<void>;
+  standingChanged(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }
 
 /** Whether a member processed one return by hand, or several at once. */

@@ -18,7 +18,7 @@ import type { ReturnSettlement } from './return-settlement';
 
 export interface CorrectedReturnsPorts {
   readonly orders: Pick<ReturnedOrders<never>, 'find'>;
-  readonly returns: ReturnsStore;
+  readonly returns: Pick<ReturnsStore, 'ofOrder' | 'linesOf' | 'clearRefused'>;
   readonly journal: Pick<ReturnJournal, 'moved' | 'conflicted'>;
   readonly events: Pick<ReturnEvents, 'reversed'>;
   readonly stock: Pick<ReturnedStock, 'reversed'>;
@@ -35,8 +35,6 @@ interface CorrectedOrders {
 const isUndone = (record: ReturnRecord, correction: SettledCorrection): boolean =>
   isContradicted(record, correction) || (record.kind === 'refused' && record.state === 'open');
 
-type Patch = Parameters<ReturnsStore['change']>[3];
-
 export class CorrectedReturnsService {
   private readonly reversal: ReturnReversal;
 
@@ -44,7 +42,7 @@ export class CorrectedReturnsService {
     private readonly ports: CorrectedReturnsPorts,
     private readonly settlement: Pick<
       ReturnSettlement,
-      'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
+      'changed' | 'insert' | 'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
     >,
   ) {
     this.reversal = new ReturnReversal(ports, settlement);
@@ -135,11 +133,11 @@ export class CorrectedReturnsService {
     original: ReturnedOrder,
     { returns, own, state }: { returns: readonly ReturnRecord[]; own: ReturnRecord; state: ReturnState },
   ): Promise<void> {
-    if (state === 'void' && own.conflictAt !== null) await this.change(tx, own, { conflictAt: null });
+    if (state === 'void' && own.conflictAt !== null) await this.settlement.changed(tx, own, { conflictAt: null });
     if (state === 'open') return this.settlement.reopenOrFlag(tx, original, returns, own);
     if (state !== 'planned') return;
     if (!canTakeAgain(original, returns, own)) return this.flag(tx, own);
-    await this.change(tx, own, { state, conflictAt: null });
+    await this.settlement.changed(tx, own, { state, conflictAt: null });
     await this.ports.journal.moved(tx, { ...own, state });
   }
 
@@ -166,7 +164,7 @@ export class CorrectedReturnsService {
     const isFree = canTakeAgain(original, await this.ports.returns.ofOrder(tx, original.id), kept);
     const state = isFree ? expected : 'void';
     const openedAt = state === 'open' ? this.ports.now() : null;
-    const placed = await this.ports.returns.insert(tx, { ...kept, state, openedAt, openedById: null });
+    const placed = await this.settlement.insert(tx, { ...kept, state, openedAt, openedById: null });
     if (state !== 'void') await this.ports.journal.moved(tx, placed);
     else if (expected !== 'void') await this.flag(tx, placed);
     return state === expected ? placed : { ...placed, conflictAt: this.ports.now() };
@@ -174,13 +172,8 @@ export class CorrectedReturnsService {
 
   private async flag(tx: TenantScope, record: ReturnRecord): Promise<void> {
     if (record.conflictAt !== null) return;
-    await this.change(tx, record, { conflictAt: this.ports.now() });
+    await this.settlement.changed(tx, record, { conflictAt: this.ports.now() });
     await this.ports.journal.conflicted(tx, record);
     await this.ports.signals.conflicted(tx, record);
-  }
-
-  private async change(tx: TenantScope, { id, state }: ReturnRecord, patch: Patch): Promise<void> {
-    if (await this.ports.returns.change(tx, id, state, patch)) return;
-    throw new Error(`Return ${id} left "${state}" without the lock of its order`);
   }
 }

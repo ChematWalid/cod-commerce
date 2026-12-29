@@ -25,7 +25,7 @@ export const chargePaymentBodySchema = z.strictObject({
   ...once,
 });
 
-/** `amount` is what the carrier really billed for the return, 0 when it billed nothing. */
+/** `amount` is what the carrier really billed for the return or asks back of a payout, 0 when it is nothing. */
 export const chargeCorrectionBodySchema = z.strictObject({ amount: amountOrNoneSchema, note: noteSchema, ...once });
 
 export const chargeUndoBodySchema = z.strictObject({ note: noteSchema, ...once });

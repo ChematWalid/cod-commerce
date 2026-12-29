@@ -5,6 +5,7 @@ import {
   ACTIVITY_ENTITY_TYPES as T,
   type ActivityAction,
   type ActivityEntityType,
+  toStoreId,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
@@ -42,6 +43,11 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.CARRIER_CHARGE,
     summary: 'Billed return fee corrected',
   },
+  'payout-owed-back-corrected': {
+    action: A.CARRIER_PAYOUT_OWED_BACK_CORRECTED,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Amount owed back to a delivery company corrected',
+  },
   'charge-payment-undone': {
     action: A.CARRIER_CHARGE_PAYMENT_UNDONE,
     entityType: T.CARRIER_CHARGE,
@@ -62,6 +68,42 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.CARRIER_COLLECTION,
     summary: 'Delivery company opening balance recorded',
   },
+  'refund-paid': { action: A.REFUND_PAID, entityType: T.REFUND_ENTRY, summary: 'Refund paid to a buyer' },
+  'refund-payment-corrected': {
+    action: A.REFUND_PAYMENT_CORRECTED,
+    entityType: T.REFUND_ENTRY,
+    summary: 'Payment of a refund corrected',
+  },
+  'refund-amount-changed': {
+    action: A.REFUND_AMOUNT_CHANGED,
+    entityType: T.REFUND_ENTRY,
+    summary: 'Amount of a refund changed',
+  },
+  'compensation-amount-changed': {
+    action: A.COMPENSATION_AMOUNT_CHANGED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Expected compensation for a lost parcel changed',
+  },
+  'compensation-received': {
+    action: A.COMPENSATION_RECEIVED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation for a lost parcel received',
+  },
+  'compensation-given-back': {
+    action: A.COMPENSATION_GIVEN_BACK,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation given back to a delivery company',
+  },
+  'compensation-kept': {
+    action: A.COMPENSATION_KEPT,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Compensation kept for a parcel that is not lost',
+  },
+  'compensation-corrected': {
+    action: A.COMPENSATION_CORRECTED,
+    entityType: T.COMPENSATION_ENTRY,
+    summary: 'Entry of a compensation corrected',
+  },
   'return-fee-changed': {
     action: A.RETURN_FEE_CHANGED,
     entityType: T.FINANCE_SETTINGS,
@@ -77,12 +119,18 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
     private readonly ips: ClientIpResolver,
   ) {}
 
-  async record({ scope, actorId }: FinanceCaller, change: FinanceChange, changedId: string): Promise<void> {
+  async record(
+    { scope, actorId }: FinanceCaller,
+    change: FinanceChange,
+    changedId: string,
+    storeId?: string,
+  ): Promise<void> {
     const ctx = contextOf(scope);
     await this.events.publish(
       new ActivityRecordEvent(ctx, {
         ...TEXT_OF[change],
         entityId: changedId,
+        ...(storeId === undefined ? {} : { storeId: toStoreId(storeId) }),
         diff: {},
         actorAdministratorId: actorId ?? null,
         ...requestOrigin(ctx, this.ips),

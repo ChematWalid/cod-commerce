@@ -32,6 +32,8 @@ export const OUTBOX_TOPICS = [
   DOMAIN_EVENT_NAMES.ReturnReversed,
   DOMAIN_EVENT_NAMES.CarrierCollectionRecorded,
   DOMAIN_EVENT_NAMES.OrderAcceptanceChanged,
+  DOMAIN_EVENT_NAMES.ReturnStandingChanged,
+  DOMAIN_EVENT_NAMES.ReturnMissingSettled,
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

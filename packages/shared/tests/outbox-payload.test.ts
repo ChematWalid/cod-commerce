@@ -46,6 +46,8 @@ describe('OUTBOX_TOPICS', () => {
       'return.reversed',
       'carrier.collection_recorded',
       'order.acceptance_changed',
+      'return.standing_changed',
+      'return.missing_settled',
     ]);
   });
 

@@ -2339,6 +2339,67 @@ tests:
               summary: Opening returns keeps failing
               description: 'Goods coming back are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
 
+  - name: InventoryHoldMismatch notifies while the last nightly check found a product, also after a restart
+    interval: 1h
+    input_series:
+      - series: 'inventory_hold_mismatch_items{job="cod/cod-worker"}'
+        values: '0 0 0 2 2 _x10 0 0'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: InventoryHoldMismatch
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: InventoryHoldMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Products hold other units than their open orders
+              description: The shop may sell too much or too little of them. See docs/ops/runbook.md "Stock counts differ".
+      - eval_time: 16h
+        alertname: InventoryHoldMismatch
+        exp_alerts: []
+
+  - name: The nightly hold check stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="inventory-hold-check"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: InventoryHoldCheckStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: InventoryHoldCheckStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly hold check has not succeeded for 26 hours
+              description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+      - eval_time: 25m
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts: []
+
+  - name: A nightly hold check that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: inventory-hold-check
+            exp_annotations:
+              summary: The nightly hold check has never succeeded
+              description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+
   - name: StockEventsFailing notifies at the first delivery given up, never at a retry
     interval: 1m
     input_series:

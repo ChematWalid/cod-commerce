@@ -179,7 +179,7 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
   });
 
   describe('cancelling one opened by mistake (R2)', () => {
-    it('frees its units, once, and tells the timeline but no consumer', async () => {
+    it('frees its units once, and tells consumers that it held them and no longer does, never that it was processed', async () => {
       // Arrange
       const { codOrderId } = await kit.delivered(2);
       const itemId = await kit.lineOf(codOrderId);
@@ -195,10 +195,10 @@ describe('"goods are coming back" (P5.S3, D5323)', { timeout: TEST_TIMEOUT_MS },
       expect(await kit.leftOf(codOrderId)).toEqual({ status: 'ok', left: [2] });
       const history = await kit.historyOf(codOrderId);
       expect(history.map(({ payload }) => payload['returnState'])).toEqual(['open', 'void']);
-      const events = await kit
-        .api()
-        .sql(`SELECT topic FROM outbox_event WHERE "aggregateId" = $1 AND topic LIKE 'return%'`, [codOrderId]);
-      expect(events).toEqual([]);
+      const eventsSql = `SELECT topic, payload FROM outbox_event WHERE "aggregateId" = $1 AND topic LIKE 'return%'`;
+      const events = await kit.api().sql(eventsSql, [codOrderId]);
+      const told = { topic: 'return.standing_changed', payload: { returnId, codOrderId, storeId: a().stores[0].id } };
+      expect(events).toEqual([told, told]);
       await kit.opened(codOrderId, { itemId, quantity: 2 });
     });
 
