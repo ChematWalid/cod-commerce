@@ -2428,6 +2428,10 @@ msgid "order-ops.event-exchange"
 msgstr "Exchange"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-acceptance"
+msgstr "What the buyer kept of the parcel was recorded or changed"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
 msgstr "The exchange and the return of the first order no longer fit. Check the goods and the cash."
 

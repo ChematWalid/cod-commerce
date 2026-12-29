@@ -3,6 +3,7 @@ import {
   customerBannedPayloadSchema,
   idSchema,
   isParcelEnd,
+  orderAcceptanceChangedPayloadSchema,
   orderContactEditedPayloadSchema,
   orderEditedPayloadSchema,
   orderStatusChangedPayloadSchema,
@@ -27,6 +28,7 @@ const ORDER_PAYLOADS = {
   'order.edited': orderEditedPayloadSchema,
   'order.contact_edited': orderContactEditedPayloadSchema,
   'parcel.end_corrected': parcelEndCorrectedPayloadSchema,
+  'order.acceptance_changed': orderAcceptanceChangedPayloadSchema,
 } as const;
 
 const isOrderPayloadTopic = (topic: OutboxTopic): topic is keyof typeof ORDER_PAYLOADS => topic in ORDER_PAYLOADS;
