@@ -29,7 +29,6 @@ function packStockProblemOf(
   return WHAT_NO_OTHER_CHOICE_MENDS_FIRST.find((reason) => reasons.includes(reason));
 }
 
-/** The packs that hold a product which can't be ordered now, each named by its own variant and line only (D6727). */
 export function packStockProblemsOf(
   lines: readonly SentLine[],
   packs: PacksByVariant,
