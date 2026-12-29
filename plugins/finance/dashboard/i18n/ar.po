@@ -129,7 +129,7 @@ msgstr "المدة القادمة"
 
 #. js-lingui-explicit-id
 msgid "finance.outlook-days"
-msgstr "{days} يومًا"
+msgstr "{days, plural, few {# أيام} other {# يومًا}}"
 
 #. js-lingui-explicit-id
 msgid "finance.outlook-now"
@@ -174,6 +174,386 @@ msgstr "طرود مفقودة"
 #. js-lingui-explicit-id
 msgid "finance.no-tab"
 msgstr "لا تفتح صلاحياتك أيًا من هذه الأقسام في هذا المتجر. اطلب من المالك الصلاحية التي تحتاجها."
+
+#. js-lingui-explicit-id
+msgid "finance.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "finance.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "finance.clear-filters"
+msgstr "مسح التصفية"
+
+#. js-lingui-explicit-id
+msgid "finance.note"
+msgstr "ملاحظة"
+
+#. js-lingui-explicit-id
+msgid "finance.note-optional"
+msgstr "ملاحظة (اختيارية)"
+
+#. js-lingui-explicit-id
+msgid "finance.note-needed"
+msgstr "اكتب ملاحظة قصيرة توضح السبب."
+
+#. js-lingui-explicit-id
+msgid "finance.amount"
+msgstr "المبلغ"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-needed"
+msgstr "أدخل مبلغًا."
+
+#. js-lingui-explicit-id
+msgid "finance.amount-invalid"
+msgstr "أدخل المبلغ بالأرقام فقط، مثل 1500."
+
+#. js-lingui-explicit-id
+msgid "finance.name-needed"
+msgstr "أعطِ المحفظة اسمًا."
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-needed"
+msgstr "اختر محفظة."
+
+#. js-lingui-explicit-id
+msgid "finance.target-needed"
+msgstr "تحتاج إلى محفظة أخرى مفتوحة بالعملة نفسها."
+
+#. js-lingui-explicit-id
+msgid "finance.when-needed"
+msgstr "أدخل التاريخ والوقت."
+
+#. js-lingui-explicit-id
+msgid "finance.when"
+msgstr "متى انتقل المال"
+
+#. js-lingui-explicit-id
+msgid "finance.method"
+msgstr "طريقة الدفع"
+
+#. js-lingui-explicit-id
+msgid "finance.method-cash"
+msgstr "نقدًا"
+
+#. js-lingui-explicit-id
+msgid "finance.method-bank-transfer"
+msgstr "تحويل بنكي"
+
+#. js-lingui-explicit-id
+msgid "finance.method-other"
+msgstr "طريقة أخرى"
+
+#. js-lingui-explicit-id
+msgid "finance.currency"
+msgstr "العملة"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-dzd"
+msgstr "د.ج"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-usd"
+msgstr "USD"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-eur"
+msgstr "EUR"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-name"
+msgstr "اسم المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.into-wallet"
+msgstr "إلى المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.out-of-wallet"
+msgstr "من المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash"
+msgstr "إضافة مال"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash-body"
+msgstr "سجّل مالًا يدخل إلى محفظة."
+
+#. js-lingui-explicit-id
+msgid "finance.cash-added"
+msgstr "أُضيف المال"
+
+#. js-lingui-explicit-id
+msgid "finance.spend"
+msgstr "صرف مال"
+
+#. js-lingui-explicit-id
+msgid "finance.spend-body"
+msgstr "سجّل مالًا يخرج من محفظة. لا يُحتسب هذا في ربحك. سجّل الإيجار والإعلانات وغيرها من المصاريف في صفحة التكاليف."
+
+#. js-lingui-explicit-id
+msgid "finance.spent"
+msgstr "سُجّل الصرف"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money"
+msgstr "نقل المال"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money-body"
+msgstr "انقل المال من إحدى محافظك إلى أخرى بالعملة نفسها."
+
+#. js-lingui-explicit-id
+msgid "finance.money-moved"
+msgstr "نُقل المال"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in"
+msgstr "إضافة رأس مال"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in-body"
+msgstr "مال يضعه المالك في النشاط. ليس إيرادًا."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out"
+msgstr "سحب من رأس المال"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out-body"
+msgstr "مال يسحبه المالك من النشاط. ليس مصروفًا."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-saved"
+msgstr "سُجّل رأس المال"
+
+#. js-lingui-explicit-id
+msgid "finance.capital"
+msgstr "رأس المال الذي وضعه المالكون بعد طرح ما سحبوه:"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet"
+msgstr "محفظة جديدة"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-body"
+msgstr "صندوق نقد أو حساب بنكي أو بطاقة إعلانات: أي مكان تحفظ فيه مالك."
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-save"
+msgstr "إنشاء المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-made"
+msgstr "أُنشئت المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance"
+msgstr "سجّل ما لديك فعلًا"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-of"
+msgstr "كم لديك فعلًا في {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-body"
+msgstr "عُدّ المال وأدخل المبلغ. يُضاف الفرق كتصحيح واحد، وتبقى الحركات السابقة كما هي."
+
+#. js-lingui-explicit-id
+msgid "finance.actual"
+msgstr "المال الموجود الآن"
+
+#. js-lingui-explicit-id
+msgid "finance.balance-saved"
+msgstr "سُجّل الرصيد"
+
+#. js-lingui-explicit-id
+msgid "finance.rename"
+msgstr "إعادة التسمية"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-of"
+msgstr "إعادة تسمية {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-body"
+msgstr "يتغير الاسم فقط."
+
+#. js-lingui-explicit-id
+msgid "finance.renamed"
+msgstr "تغيّر اسم المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.archive"
+msgstr "أرشفة"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-of"
+msgstr "أرشفة {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-body"
+msgstr "لن تقبل حركات جديدة، وتبقى حركاتها السابقة في القائمة. يجب أن يكون رصيدها 0. يمكنك استعادتها لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "finance.archived"
+msgstr "أُرشفت المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back"
+msgstr "استعادة"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-of"
+msgstr "استعادة {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-body"
+msgstr "يمكنك إضافة المال إليها والصرف منها من جديد."
+
+#. js-lingui-explicit-id
+msgid "finance.brought-back"
+msgstr "استُعيدت المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.archived-wallets"
+msgstr "المحافظ المؤرشفة"
+
+#. js-lingui-explicit-id
+msgid "finance.action-on"
+msgstr "{action}: {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.overdrawn"
+msgstr "خرج منها أكثر مما دخل، وغالبًا لأن المال الذي بدأت به لم يُسجَّل. سجّل ما لديك فعلًا."
+
+#. js-lingui-explicit-id
+msgid "finance.now-below-zero"
+msgstr "أصبحت هذه المحفظة أقل من الصفر، وغالبًا لأن المال الذي بدأت به لم يُسجَّل. سجّل ما لديك فعلًا في قسم المحافظ."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger"
+msgstr "الأموال الداخلة والخارجة"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-empty"
+msgstr "لم ينتقل أي مال بعد. أضف المال الذي تبدأ به."
+
+#. js-lingui-explicit-id
+msgid "finance.no-match"
+msgstr "لا شيء يطابق هذه التصفية."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-totals"
+msgstr "مجاميع هذه القائمة"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-net"
+msgstr "الفرق:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-what"
+msgstr "ماذا حدث"
+
+#. js-lingui-explicit-id
+msgid "finance.col-date"
+msgstr "التاريخ"
+
+#. js-lingui-explicit-id
+msgid "finance.col-wallet"
+msgstr "المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.by"
+msgstr "بواسطة"
+
+#. js-lingui-explicit-id
+msgid "finance.unknown-member"
+msgstr "عضو سابق"
+
+#. js-lingui-explicit-id
+msgid "finance.every-wallet"
+msgstr "كل المحافظ"
+
+#. js-lingui-explicit-id
+msgid "finance.every-type"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "finance.direction"
+msgstr "دخل أو خرج"
+
+#. js-lingui-explicit-id
+msgid "finance.in-and-out"
+msgstr "الداخل والخارج"
+
+#. js-lingui-explicit-id
+msgid "finance.from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "finance.to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase"
+msgstr "شراء مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-payout"
+msgstr "تحصيل من شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-charge-paid"
+msgstr "دفع رسوم شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.type-add-cash"
+msgstr "إضافة مال"
+
+#. js-lingui-explicit-id
+msgid "finance.type-spend"
+msgstr "صرف"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-in"
+msgstr "منقول من محفظة أخرى"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-out"
+msgstr "منقول إلى محفظة أخرى"
+
+#. js-lingui-explicit-id
+msgid "finance.type-balance-correction"
+msgstr "تصحيح رصيد"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-add"
+msgstr "رأس مال مضاف"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-reduce"
+msgstr "رأس مال مسحوب"
+
+#. js-lingui-explicit-id
+msgid "finance.type-buyer-refund"
+msgstr "مبلغ مسترد لمشترٍ"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation"
+msgstr "تعويض عن طرد مفقود"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation-returned"
+msgstr "تعويض مُعاد"
+
+#. js-lingui-explicit-id
+msgid "finance.type-undo"
+msgstr "تراجع"
 
 #. js-lingui-explicit-id
 msgid "finance.code-invalid-input"

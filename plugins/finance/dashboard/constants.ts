@@ -25,6 +25,7 @@ export const FINANCE_QUERY_KEY = ['finance'] as const;
 export const TYPING_DELAY_MS = 400;
 export const COSTS_PATH = '/finance/costs';
 
+export const PAGE_ELEMENT_ID = 'finance-page';
 export const WALLETS_PAGE_ID = 'finance-wallets';
 export const WALLETS_PAGE_TEST_ID = 'finance-wallets-page';
 export const MONEY_MAP_TEST_ID = 'finance-money-map';

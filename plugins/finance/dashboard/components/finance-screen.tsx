@@ -2,7 +2,7 @@ import { LoadingRows, type StoreScope, useHeldPermissions } from '@cod/plugin-me
 import { useLingui } from '@lingui/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
-import { WALLETS_PAGE_TEST_ID } from '../constants';
+import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
 import { type SearchState, useFinanceSearch } from '../hooks/use-finance-search';
 import { type Access, accessOf, FINANCE_TABS, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { Quiet } from './list-states';
@@ -60,7 +60,12 @@ export function FinanceScreen({ scope }: { readonly scope: StoreScope | null }):
   const held = useHeldPermissions(scope);
   const access = accessOf(held);
   return (
-    <div data-testid={WALLETS_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-6">
+    <div
+      id={PAGE_ELEMENT_ID}
+      tabIndex={-1}
+      data-testid={WALLETS_PAGE_TEST_ID}
+      className="@container grid grid-cols-1 gap-6 outline-none"
+    >
       {access.seesMoneyMap && <MoneyMap scope={scope} />}
       {held.size === 0 ? (
         <LoadingRows labelId="finance.loading" />

@@ -63,7 +63,7 @@ export const usePages = <P extends Paged>(scope: StoreScope | null, path: string
 
 export type PagesQuery<P extends Paged> = ReturnType<typeof usePages<P>>;
 
-export function useRefreshFinance(): () => void {
+export function useRefreshFinance(): () => Promise<void> {
   const client = useQueryClient();
-  return () => void client.invalidateQueries({ queryKey: FINANCE_QUERY_KEY });
+  return () => client.invalidateQueries({ queryKey: FINANCE_QUERY_KEY });
 }

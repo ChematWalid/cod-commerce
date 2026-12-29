@@ -176,6 +176,386 @@ msgid "finance.no-tab"
 msgstr "Your permissions open none of these parts on this store. Ask the owner for the one you need."
 
 #. js-lingui-explicit-id
+msgid "finance.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "finance.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "finance.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "finance.note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "finance.note-optional"
+msgstr "Note (optional)"
+
+#. js-lingui-explicit-id
+msgid "finance.note-needed"
+msgstr "Write a short note that says why."
+
+#. js-lingui-explicit-id
+msgid "finance.amount"
+msgstr "Amount"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-needed"
+msgstr "Enter an amount."
+
+#. js-lingui-explicit-id
+msgid "finance.amount-invalid"
+msgstr "Enter an amount in digits only, such as 1500."
+
+#. js-lingui-explicit-id
+msgid "finance.name-needed"
+msgstr "Give the wallet a name."
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-needed"
+msgstr "Choose a wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.target-needed"
+msgstr "You need another open wallet in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.when-needed"
+msgstr "Enter the date and time."
+
+#. js-lingui-explicit-id
+msgid "finance.when"
+msgstr "When the money moved"
+
+#. js-lingui-explicit-id
+msgid "finance.method"
+msgstr "How"
+
+#. js-lingui-explicit-id
+msgid "finance.method-cash"
+msgstr "Cash"
+
+#. js-lingui-explicit-id
+msgid "finance.method-bank-transfer"
+msgstr "Bank transfer"
+
+#. js-lingui-explicit-id
+msgid "finance.method-other"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "finance.currency"
+msgstr "Currency"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-dzd"
+msgstr "DZD"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-usd"
+msgstr "USD"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-eur"
+msgstr "EUR"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-name"
+msgstr "Wallet name"
+
+#. js-lingui-explicit-id
+msgid "finance.into-wallet"
+msgstr "Into wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.out-of-wallet"
+msgstr "Out of wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash"
+msgstr "Add cash"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash-body"
+msgstr "Record money that comes into a wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.cash-added"
+msgstr "Cash added"
+
+#. js-lingui-explicit-id
+msgid "finance.spend"
+msgstr "Spend"
+
+#. js-lingui-explicit-id
+msgid "finance.spend-body"
+msgstr "Record money that leaves a wallet. This doesn't count in your profit. Record rent, ads and other costs in Costs instead."
+
+#. js-lingui-explicit-id
+msgid "finance.spent"
+msgstr "Spending recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money"
+msgstr "Move money"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money-body"
+msgstr "Move money from one of your wallets to another in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.money-moved"
+msgstr "Money moved"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in"
+msgstr "Put in capital"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in-body"
+msgstr "Money the owner puts into the business. It is not income."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out"
+msgstr "Take out capital"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out-body"
+msgstr "Money the owner takes out of the business. It is not a cost."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-saved"
+msgstr "Capital recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.capital"
+msgstr "Capital the owners put in, less what they took out:"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet"
+msgstr "New wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-body"
+msgstr "A cash box, a bank account or an ad card: any place you keep money."
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-save"
+msgstr "Create wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-made"
+msgstr "Wallet created"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance"
+msgstr "Record what you actually have"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-of"
+msgstr "What do you actually have in {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-body"
+msgstr "Count the money and enter it. The difference is added as one correction, and past entries stay as they are."
+
+#. js-lingui-explicit-id
+msgid "finance.actual"
+msgstr "Money there now"
+
+#. js-lingui-explicit-id
+msgid "finance.balance-saved"
+msgstr "Balance recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.rename"
+msgstr "Rename"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-of"
+msgstr "Rename {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-body"
+msgstr "Only the name changes."
+
+#. js-lingui-explicit-id
+msgid "finance.renamed"
+msgstr "Wallet renamed"
+
+#. js-lingui-explicit-id
+msgid "finance.archive"
+msgstr "Archive"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-of"
+msgstr "Archive {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-body"
+msgstr "It takes no more entries, and its past ones stay in the list. Its balance must be 0. You can bring it back."
+
+#. js-lingui-explicit-id
+msgid "finance.archived"
+msgstr "Wallet archived"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back"
+msgstr "Bring back"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-of"
+msgstr "Bring back {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-body"
+msgstr "You can add money to it and spend from it again."
+
+#. js-lingui-explicit-id
+msgid "finance.brought-back"
+msgstr "Wallet brought back"
+
+#. js-lingui-explicit-id
+msgid "finance.archived-wallets"
+msgstr "Archived wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.action-on"
+msgstr "{action}: {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.overdrawn"
+msgstr "More went out than came in, usually because your starting cash was never recorded. Record what you actually have."
+
+#. js-lingui-explicit-id
+msgid "finance.now-below-zero"
+msgstr "This wallet is now below zero, usually because your starting cash was never recorded. Under Wallets, record what you actually have."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger"
+msgstr "Money in and out"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-empty"
+msgstr "No money moved yet. Add your starting cash to begin."
+
+#. js-lingui-explicit-id
+msgid "finance.no-match"
+msgstr "Nothing matches these filters."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-totals"
+msgstr "Totals of this list"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-net"
+msgstr "Difference:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-what"
+msgstr "What"
+
+#. js-lingui-explicit-id
+msgid "finance.col-date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "finance.col-wallet"
+msgstr "Wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.by"
+msgstr "By"
+
+#. js-lingui-explicit-id
+msgid "finance.unknown-member"
+msgstr "a former member"
+
+#. js-lingui-explicit-id
+msgid "finance.every-wallet"
+msgstr "Every wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.every-type"
+msgstr "Everything"
+
+#. js-lingui-explicit-id
+msgid "finance.direction"
+msgstr "In or out"
+
+#. js-lingui-explicit-id
+msgid "finance.in-and-out"
+msgstr "In and out"
+
+#. js-lingui-explicit-id
+msgid "finance.from"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "finance.to"
+msgstr "To"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase"
+msgstr "Stock bought"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-payout"
+msgstr "Collection from a delivery company"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-charge-paid"
+msgstr "Delivery company charges paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-add-cash"
+msgstr "Cash added"
+
+#. js-lingui-explicit-id
+msgid "finance.type-spend"
+msgstr "Spent"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-in"
+msgstr "Moved in from another wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-out"
+msgstr "Moved out to another wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.type-balance-correction"
+msgstr "Balance corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-add"
+msgstr "Capital put in"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-reduce"
+msgstr "Capital taken out"
+
+#. js-lingui-explicit-id
+msgid "finance.type-buyer-refund"
+msgstr "Refund to a buyer"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation"
+msgstr "Compensation for a lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation-returned"
+msgstr "Compensation given back"
+
+#. js-lingui-explicit-id
+msgid "finance.type-undo"
+msgstr "Undone"
+
+#. js-lingui-explicit-id
 msgid "finance.code-invalid-input"
 msgstr "Some of the details are not valid."
 

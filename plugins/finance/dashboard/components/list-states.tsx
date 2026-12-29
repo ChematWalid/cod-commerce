@@ -79,6 +79,25 @@ interface SectionProps {
   readonly children: ReactNode;
 }
 
+interface NothingHereProps {
+  readonly titleId: string;
+  readonly onClear?: () => void;
+}
+
+export function NothingHere({ titleId, onClear }: NothingHereProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="grid justify-items-start gap-3 py-4">
+      <p className="text-sm">{i18n._(titleId)}</p>
+      {onClear !== undefined && (
+        <TapButton variant="outline" onClick={onClear}>
+          {i18n._('finance.clear-filters')}
+        </TapButton>
+      )}
+    </div>
+  );
+}
+
 export function Quiet({ id }: { readonly id: string }): ReactNode {
   const { i18n } = useLingui();
   return <p className="text-muted-foreground text-sm">{i18n._(id)}</p>;

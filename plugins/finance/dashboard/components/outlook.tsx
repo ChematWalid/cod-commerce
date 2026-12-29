@@ -20,7 +20,7 @@ function Windows({ days, onChange }: { readonly days: string; readonly onChange:
       <TabsList aria-label={i18n._('finance.outlook-window')} className="h-auto!">
         {WINDOWS.map((value) => (
           <TabsTrigger key={value} value={value} className="min-h-11">
-            {i18n._('finance.outlook-days', { days: value })}
+            {i18n._('finance.outlook-days', { days: Number(value) })}
           </TabsTrigger>
         ))}
       </TabsList>
