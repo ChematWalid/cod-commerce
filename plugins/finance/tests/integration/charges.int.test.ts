@@ -123,11 +123,29 @@ describe('the table of the charges', () => {
   it.each([
     ['undo of one payment', { kind: 'undo', aboutEntryId: '31' }],
     ['reversal of one fee', { kind: 'fee-reversed', aboutEntryId: '32' }],
-    ['payout owed back for one order', { kind: 'payout-owed-back', coverageId: '33' }],
   ])('refuses a second %s', async (_case, values) => {
     await insert(values);
 
     await expect(insert(values)).rejects.toMatchObject({ driverError: { code: '23505' } });
+  });
+
+  it('refuses a second payout owed back for one order', async () => {
+    const [collectionId, coverageId] = [newId(), newId()];
+    await sql(
+      `INSERT INTO carrier_collection ("businessId", id, "carrierAccountId", "coveredAmount", charges, "expectedAmount",
+         "receivedAmount", difference, "orderCount", "isOpeningBalance", "createdAt")
+         VALUES ($1, $2, 8, 1, 0, 1, 1, 0, 1, false, now())`,
+      [A, collectionId],
+    );
+    await sql(
+      `INSERT INTO carrier_collection_order ("businessId", "storeId", id, "collectionId", "codOrderId", "endId", amount,
+         "isUnpaid") VALUES ($1, 5, $2, $3, 900, 1, 1, false)`,
+      [A, coverageId, collectionId],
+    );
+    const owedBack = { kind: 'payout-owed-back', coverageId };
+    await insert(owedBack);
+
+    await expect(insert(owedBack)).rejects.toMatchObject({ driverError: { code: '23505' } });
   });
 
   it.each([

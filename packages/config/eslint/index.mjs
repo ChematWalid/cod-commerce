@@ -132,7 +132,7 @@ const boundaryPolicies = [
   },
   // A returned parcel is one tracking moved (P5.S3).
   {
-    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory}' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory,finance}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
   },
   {

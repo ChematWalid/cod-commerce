@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R } from '@cod/shared';
 import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
-import type { FinanceRows } from './finance-operations';
+import type { FinanceRows } from './finance-rows';
 
 export const OPEN_CHARGES = 150;
 export const KEY_OF_NO_ORDER_HELD = `${createHash('sha256').update('').digest('hex')}.${String(OPEN_CHARGES)}`;
