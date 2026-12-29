@@ -12,6 +12,7 @@ import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { ReturnsListController } from './api/returns-list.controller';
 import { ReturnsController } from './api/returns.controller';
 import { ReturnsTranslations } from './api/returns-translations';
+import { ReturnRefunds } from './application/return-refunds';
 import { RETURNED_STOCK_REGISTRAR } from './domain/ports/returned-stock.port';
 import { CORRECTED_RETURNS_PROVIDERS } from './infrastructure/corrected-returns.adapter';
 import { EXCHANGE_PROVIDERS } from './infrastructure/exchange.providers';
@@ -45,7 +46,7 @@ const CONTROLLERS = [ReturnsListController, OrderReturnsController, ExchangeCont
     ...RETURNS_LIST_PROVIDERS,
   ],
   controllers: CONTROLLERS,
-  exports: [RETURNED_STOCK_REGISTRAR],
+  exports: [RETURNED_STOCK_REGISTRAR, ReturnRefunds],
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

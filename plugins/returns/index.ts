@@ -5,4 +5,6 @@ export {
   type ReturnedStock,
   type ReturnedStockRegistrar,
 } from './domain/ports/returned-stock.port';
+/** What a business owes the buyers of its returned goods, worked out anew on each read. */
+export { type ReturnRefund, ReturnRefunds } from './application/return-refunds';
 export { PAGE_TEST_ID as RETURNS_PAGE_TEST_ID } from './dashboard/constants';

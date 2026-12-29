@@ -23,6 +23,7 @@ export const ITEM = {
 export const anOrder = (id: string, facts: Partial<ReturnedOrder> = {}): ReturnedOrder => ({
   id,
   orderId: `v${id}`,
+  createdAt: NOW,
   storeId: '2',
   assigneeId: null,
   status: 'Shipped',

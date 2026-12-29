@@ -100,6 +100,22 @@ describe('the credit of an exchange (D5307, D6331)', () => {
       expect(await creditOver({ orders: earlier(33), lines }).of(TX, order, [kept], [units('1', 2)])).toBe(67);
     });
 
+    it('counts from the day it was placed, not from the day its old goods arrived', async () => {
+      const LATER = new Date('2026-12-30T12:00:00Z');
+      const order = anOrder('5', { ...DELIVERED, total: 603, shippingPrice: 500, items: [line('1', 4, 103)] });
+      const placed = [
+        { ...anOrder('6', { ...DELIVERED, exchangeOfOrderId: '5', exchangeCredit: 25 }), createdAt: NOW },
+      ];
+      const kept = aReturn('exchange', 'processed', { items: [units('1', 1)], processedAt: LATER });
+      const between = new Date('2026-12-29T12:00:00Z');
+      const refunded = aReturn('after-delivery', 'processed', {
+        ...{ id: '2', items: [units('1', 2)], processedAt: between },
+      });
+      const credit = creditOver({ orders: placed, lines: { '2': [wentTo('v1', 2)] } });
+
+      expect(await credit.of(TX, order, [kept, refunded], [units('1', 1)])).toBe(26);
+    });
+
     it('gives nothing once its credit is all that was paid', async () => {
       const order = anOrder('5', { ...DELIVERED, total: 2_000, acceptedTotal: 1_000, shippingPrice: 0, items: TWO });
       const kept = aReturn('exchange', 'processed', { items: [units('1', 1)] });
@@ -112,6 +128,25 @@ describe('the credit of an exchange (D5307, D6331)', () => {
       const failed = aReturn('exchange', 'void', { items: [units('1', 1)] });
 
       expect(await creditOver({ orders: earlier(33) }).of(TX, order, [failed], [units('1', 1)])).toBe(33);
+    });
+  });
+
+  describe('of an order with an earlier exchange found after it failed (D6331)', () => {
+    const PAIR = [line('1', 1, 2_000), line('2', 1, 1_000)];
+    const order = anOrder('5', { ...DELIVERED, total: 3_500, shippingPrice: 500, items: PAIR });
+    const found = anOrder('6', { ...DELIVERED, total: 1_500, exchangeCredit: 2_000, exchangeOfOrderId: '5' });
+    const second = anOrder('7', { ...DELIVERED, total: 1_500, exchangeCredit: 2_000, exchangeOfOrderId: '5' });
+    const failed = aReturn('exchange', 'void', { items: [units('1', 1)] });
+    const took = aReturn('exchange', 'processed', { id: '2', exchangeOrderId: '7', items: [units('1', 1)] });
+
+    it('gives nothing for the rest when both exchanges of the same goods were delivered', async () => {
+      expect(await creditOver({ orders: [found, second] }).of(TX, order, [failed, took], [units('2', 1)])).toBe(0);
+    });
+
+    it('gives what the rest is worth when the first one stayed lost', async () => {
+      const lost = { ...found, status: 'Returned', deliveredAt: null, lostAt: NOW } as const;
+
+      expect(await creditOver({ orders: [lost, second] }).of(TX, order, [failed, took], [units('2', 1)])).toBe(1_000);
     });
   });
 

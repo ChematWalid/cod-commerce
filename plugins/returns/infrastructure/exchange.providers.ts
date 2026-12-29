@@ -16,6 +16,7 @@ import { ExchangeReturnService } from '../application/exchange-return.service';
 import { ExchangeService } from '../application/exchange.service';
 import { OpenReturnService } from '../application/open-return.service';
 import { ProcessReturnService } from '../application/process-return.service';
+import { ReturnRefunds } from '../application/return-refunds';
 import { ReturnSettlement } from '../application/return-settlement';
 import type { ExchangeParcels, OrderCopies } from '../domain/ports/exchanges.port';
 import { ExchangeConflictLookup } from './exchange-conflicts';
@@ -74,6 +75,11 @@ const copiesOf = (duplicates: DuplicateOrderService): OrderCopies => ({
 
 /** Exchanges, over the providers that open and process returns. */
 export const EXCHANGE_PROVIDERS: Provider[] = [
+  {
+    provide: ReturnRefunds,
+    useFactory: (orders: ReturnedOrdersAdapter, returns: ReturnRepository) => new ReturnRefunds(orders, returns),
+    inject: [ReturnedOrdersAdapter, ReturnRepository],
+  },
   ExchangeConflictLookup,
   ExchangeReturnedGoods,
   {
