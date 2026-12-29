@@ -169,7 +169,7 @@ function RowDialogs({
         scope={scope}
         row={row}
         onCancel={(cancel) => actions.perform(row, { kind: 'cancel', ...cancel })}
-        onChanged={refresh}
+        onParcelAnswered={refresh}
         onClose={onClose}
       />
     );

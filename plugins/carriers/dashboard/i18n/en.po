@@ -128,6 +128,10 @@ msgid "carriers.cancel-shipped-returns"
 msgstr "The shipment cannot be cancelled here. If the buyer does not take the parcel, it comes back as a return."
 
 #. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-unknown"
+msgstr "To cancel the order after all, ask someone who may see shipments whether this one can still be cancelled."
+
+#. js-lingui-explicit-id
 msgid "carriers.cancel-shipped-open"
 msgstr "Open the shipment"
 

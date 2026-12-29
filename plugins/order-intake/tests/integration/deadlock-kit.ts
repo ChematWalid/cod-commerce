@@ -6,6 +6,7 @@ import { JOIN_AS_COUNTING_SQL } from '../../infrastructure/vendure/stock-row-loc
 import { sql } from './order-intake-http-kit';
 
 export { JOIN_AS_COUNTING_SQL };
+
 export const ORDER_QUEUE = 'pg_advisory_xact_lock_shared(6102';
 export const COUNTING_QUEUE = 'pg_advisory_xact_lock(6102';
 

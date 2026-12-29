@@ -7,6 +7,7 @@ import {
   missingNumbersOf,
   settledMessageOf,
   unansweredOf,
+  unfollowedOf,
 } from '../../../dashboard/model/parcel-doubt';
 
 const DOUBT: ParcelDoubtView = {
@@ -60,6 +61,14 @@ describe('the notice of a parcel nobody confirmed', () => {
 });
 
 describe('the question before a cancel', () => {
+  it('asks nothing about a found parcel the order cannot follow, and names it instead', () => {
+    const lost = { ...FOUND, answers: [] };
+    const saidNeverSent = { ...lost, parcelId: '6', neverSentAt: DOUBT.sentAt };
+
+    expect(unansweredOf([DOUBT, lost, saidNeverSent])).toEqual([DOUBT]);
+    expect(unfollowedOf([DOUBT, FOUND, lost, saidNeverSent])).toEqual([lost, saidNeverSent]);
+  });
+
   it('asks only about parcels nobody answered for', () => {
     const answered = { ...DOUBT, parcelId: '6', neverSentAt: DOUBT.sentAt };
 

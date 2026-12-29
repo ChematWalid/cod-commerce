@@ -1,6 +1,7 @@
 import { type CancelParcelQuestionProps, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import type { ParcelDoubtView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Dialog,
@@ -11,13 +12,14 @@ import {
   DialogTitle,
 } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
-import { CANCEL_NEVER_SENT_TEST_ID, CANCEL_QUESTION_TEST_ID, SETTLE_DOUBT_KEY } from '../constants';
+import { CANCEL_NEVER_SENT_TEST_ID, CANCEL_QUESTION_TEST_ID, CARRIERS_QUERY_KEY, SETTLE_DOUBT_KEY } from '../constants';
 import { useParcelDoubts } from '../dispatch-queries';
 import { mayAllBeNeverSent, unansweredOf } from '../model/parcel-doubt';
 import { ParcelAnswerDialog } from './parcel-answer-dialog';
 import { DoubtText } from './parcel-doubts';
 import { LoadError, LoadingRows } from './states';
 import { UndispatchOffer } from './undispatch-offer';
+import { UnfollowedParcels } from './unfollowed-parcels';
 
 type Step =
   | { readonly kind: 'question' }
@@ -97,16 +99,18 @@ function AskWhetherSent({ doubts, onStep, onClose }: AskProps): ReactNode {
         {doubts.map((doubt) => (
           <li key={doubt.parcelId} className="grid justify-items-start gap-2 rounded-md border p-3 text-sm">
             <DoubtText doubt={doubt} canSettle />
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                onStep({ kind: 'sent', doubt });
-              }}
-            >
-              {i18n._('carriers.cancel-question-yes')}
-            </Button>
+            {doubt.answers.includes('carrierHasIt') && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => {
+                  onStep({ kind: 'sent', doubt });
+                }}
+              >
+                {i18n._('carriers.cancel-question-yes')}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
@@ -114,8 +118,11 @@ function AskWhetherSent({ doubts, onStep, onClose }: AskProps): ReactNode {
   );
 }
 
-function AnswerSteps(props: CancelParcelQuestionProps): ReactNode {
-  const { scope, orderId, children, onChanged, onClose } = props;
+interface AnswerStepsProps extends Pick<CancelParcelQuestionProps, 'scope' | 'orderId' | 'onChanged' | 'onClose'> {
+  readonly formFor: (neverSentParcelIds: readonly string[]) => ReactNode;
+}
+
+function AnswerSteps({ scope, orderId, formFor, onChanged, onClose }: AnswerStepsProps): ReactNode {
   const [step, setStep] = useState<Step>({ kind: 'question' });
   const doubts = useParcelDoubts(scope, orderId, true);
   const closeAnswered = (): void => {
@@ -123,7 +130,7 @@ function AnswerSteps(props: CancelParcelQuestionProps): ReactNode {
     onClose();
   };
   if (step.kind === 'shipped') return <UndispatchOffer {...{ scope, orderId }} onClose={closeAnswered} />;
-  if (step.kind === 'neverSent') return children(step.parcelIds);
+  if (step.kind === 'neverSent') return formFor(step.parcelIds);
   if (step.kind === 'sent') {
     return (
       <ParcelAnswerDialog
@@ -151,16 +158,24 @@ function AnswerSteps(props: CancelParcelQuestionProps): ReactNode {
     );
   }
   const unanswered = unansweredOf(doubts.data);
-  if (unanswered.length === 0) return children([]);
+  if (unanswered.length === 0) return formFor([]);
   return <AskWhetherSent doubts={unanswered} onStep={setStep} onClose={onClose} />;
 }
 
 export function CancelParcelQuestion(props: CancelParcelQuestionProps): ReactNode {
-  const { scope, awaitsAnswer, children, onClose } = props;
+  const { scope, orderId, children, onChanged, onClose } = props;
+  const [awaitsAnswer] = useState(props.awaitsAnswer);
   const canSettle = useHeldPermissions(scope).has(SETTLE_DOUBT_KEY);
-  if (awaitsAnswer === false) return children([]);
-  if (canSettle) return <AnswerSteps {...props} />;
-  if (awaitsAnswer === null) return children([]);
+  const queryClient = useQueryClient();
+  const formFor = (neverSentParcelIds: readonly string[]): ReactNode =>
+    children({
+      neverSentParcelIds,
+      notice: canSettle ? <UnfollowedParcels scope={scope} orderId={orderId} /> : null,
+      onCancelled: () => void queryClient.invalidateQueries({ queryKey: CARRIERS_QUERY_KEY }),
+    });
+  if (awaitsAnswer === false) return formFor([]);
+  if (canSettle) return <AnswerSteps {...{ scope, orderId, formFor, onChanged, onClose }} />;
+  if (awaitsAnswer === null) return formFor([]);
   return (
     <QuestionDialog
       titleId="carriers.cancel-needs-answer-title"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type CancelAnswers,
   CancelParcelQuestionSlot,
   DispatchDialogSlot,
   OrderParcelNoticeSlot,
@@ -20,7 +21,7 @@ const question = {
   scope: null,
   orderId: '1',
   awaitsAnswer: null,
-  children: (ids: readonly string[]) => `cancel form of ${String(ids.length)}`,
+  children: ({ neverSentParcelIds }: CancelAnswers) => `cancel form of ${String(neverSentParcelIds.length)}`,
   onChanged: () => undefined,
   onClose: () => undefined,
 };

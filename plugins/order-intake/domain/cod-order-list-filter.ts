@@ -45,7 +45,6 @@ export interface CodOrderListFilter {
   readonly isDuplicate?: boolean;
   /** Only the open orders of these stores that are short on stock; set by the list itself, from what the caller may see. */
   readonly shortInStores?: readonly string[];
-  /** Only orders with a parcel in doubt, or one the carrier has and the order does not follow (D6144). */
   readonly hasParcelInDoubt?: boolean;
   readonly offerId?: string;
   /** A promo code as the offers store it: trimmed and upper-cased. */

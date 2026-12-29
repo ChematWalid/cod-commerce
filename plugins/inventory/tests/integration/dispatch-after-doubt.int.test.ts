@@ -4,24 +4,16 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
-import { parcelDoubtKit } from './parcel-doubt-kit';
+import { editedSinceKit, parcelDoubtKit } from './parcel-doubt-kit';
 
 const suite = orderStockSuite(931);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
-const { settle, takeOver, inDoubt, forgetAnswer } = parcelDoubtKit(suite, dispatching, kit);
+const doubts = parcelDoubtKit(suite, dispatching, kit);
+const { takeOver, forgetAnswer } = doubts;
 
-const editedSince = async (title: string) => {
-  const sent = await inDoubt(`${title}, sent`);
-  const other = await kit.counted(`${title}, edited to`);
-  const { codOrderId } = sent.order;
-  await settle(sent.order, { parcelId: sent.parcelId, answer: 'neverSent' });
-  const body = await orders.bodyOf(codOrderId, [{ variantId: other.variantId, quantity: 1 }]);
-  const { answer } = await orders.editAtPreview(codOrderId, body);
-  expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(300);
-  return { ...sent, editedTo: other.variantId };
-};
+const editedSince = editedSinceKit(orders, kit, doubts);
 
 const dispatchAgain = ({ codOrderId }: ConfirmedOrder, agentId: string, retryUnanswered: boolean) =>
   dispatching.dispatch({ ids: [codOrderId], agentId, retryUnanswered });

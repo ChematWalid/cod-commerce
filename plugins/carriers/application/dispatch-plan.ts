@@ -40,7 +40,6 @@ export interface PlannerPorts {
 export interface PlanOptions {
   readonly lock: boolean;
   readonly sight: LocationSight;
-  /** The stores for whose parcels the member may answer, and so send a second one. */
   readonly answerableStoreIds: ReadonlySet<string>;
 }
 
@@ -76,7 +75,6 @@ interface ChosenCarrier {
   readonly isExchange: boolean;
 }
 
-/** The parcel to go on with under its reference, and whether the carrier may have one that cannot be. */
 interface EarlierParcel extends Pick<PreflightFacts, 'resendNotAllowed' | 'unanswered'> {
   readonly reused: ParcelRecord | undefined;
 }

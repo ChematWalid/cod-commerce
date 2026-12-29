@@ -35,15 +35,21 @@ export interface OrderParcelNoticeProps {
   readonly onChanged: () => void;
 }
 
-/** What the question before a cancel is given. */
+/** What the host's cancel form is given: the parcels said never sent, words to show, and whom to tell once cancelled. */
+export interface CancelAnswers {
+  readonly neverSentParcelIds: readonly string[];
+  readonly notice: ReactNode;
+  readonly onCancelled: () => void;
+}
+
+const NOTHING_ASKED: CancelAnswers = { neverSentParcelIds: [], notice: null, onCancelled: () => undefined };
+
+/** What the question before a cancel is given; `awaitsAnswer` is read when it opens, null when the host has not read it. */
 export interface CancelParcelQuestionProps {
   readonly scope: StoreScope | null;
   readonly orderId: string;
-  /** Whether the order waits for an answer about its parcel; null when the host has not read it. */
   readonly awaitsAnswer: boolean | null;
-  /** The host's cancel form, given the parcels the member said were never sent. */
-  readonly children: (neverSentParcelIds: readonly string[]) => ReactNode;
-  /** Called once the question closes after an answer changed the order. */
+  readonly children: (answers: CancelAnswers) => ReactNode;
   readonly onChanged: () => void;
   readonly onClose: () => void;
 }
@@ -92,7 +98,7 @@ export function OrderParcelNoticeSlot(props: OrderParcelNoticeProps): ReactNode 
 
 /** The registered question before a cancel; the host's cancel form alone before one registers. */
 export function CancelParcelQuestionSlot(props: CancelParcelQuestionProps): ReactNode {
-  return screens === undefined ? props.children([]) : createElement(screens.CancelParcelQuestion, props);
+  return screens === undefined ? props.children(NOTHING_ASKED) : createElement(screens.CancelParcelQuestion, props);
 }
 
 /** The registered notice of a parcel already read; nothing before one registers. */

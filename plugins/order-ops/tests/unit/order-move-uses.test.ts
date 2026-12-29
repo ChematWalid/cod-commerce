@@ -63,7 +63,7 @@ describe('the uses a cancel or restore moves (D2447, D4900)', () => {
   it('locks the counters it will give back, and moves none of them', async () => {
     const { usage, uses } = fakes();
 
-    await uses.lock(ctx, order);
+    await uses.lockCounters(ctx, order);
 
     expect(usage.lockOrderCounters).toHaveBeenCalledWith(
       expect.anything(),

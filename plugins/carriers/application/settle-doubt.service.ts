@@ -29,7 +29,7 @@ export interface SettleDoubtPorts<Ctx> {
   readonly accounts: Pick<CarrierAccountStore, 'find'>;
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
-  readonly views: Pick<ParcelDoubtViews, 'of'>;
+  readonly views: Pick<ParcelDoubtViews, 'of' | 'awaitAnswer'>;
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly journal: DoubtJournal;
   readonly shortItems: ShortItems;
@@ -72,11 +72,14 @@ export class SettleDoubtService<Ctx> {
     return settled;
   }
 
+  async awaitsAnswer(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.ports.views.awaitAnswer(scope, await this.ports.parcels.ofOrders(scope, [codOrderId]));
+  }
+
   async lock(scope: TenantScope, parcelIds: readonly string[]): Promise<void> {
     for (const parcelId of [...parcelIds].sort(compareLockIds)) await this.ports.parcels.lock(scope, parcelId);
   }
 
-  /** "Never sent" for each parcel, in the caller's transaction; null when one of them is not waiting for it. */
   async settleWithCancel(
     scope: TenantScope,
     codOrderId: string,

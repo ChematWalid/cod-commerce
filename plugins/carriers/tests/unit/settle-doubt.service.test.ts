@@ -180,6 +180,25 @@ describe('what a member sees of the parcels nobody confirmed', () => {
   });
 });
 
+describe('whether an answer is still awaited', () => {
+  const FOUND = { foundNumber: 'T-1' } as const;
+
+  it.each<[string, Given, boolean]>([
+    ['a parcel nobody confirmed', {}, true],
+    ['a found parcel the order can follow', { row: FOUND }, true],
+    ['a found parcel of an order that changed', { row: FOUND, stillHeld: false }, false],
+    ['a found parcel said never sent before', { row: { ...FOUND, neverSentAt: NOW, neverSentBy: 'member' } }, false],
+    ['a parcel said never sent', { row: { neverSentAt: NOW, neverSentBy: 'member' } }, false],
+  ])('is right for %s, and what the member is offered agrees', async (_name, given, isAwaited) => {
+    const { service } = serviceOf(given);
+
+    const offered = await service.doubts(null, ORDER_ID);
+
+    expect(await service.awaitsAnswer(SCOPE, ORDER_ID)).toBe(isAwaited);
+    expect(offered.some(({ neverSentAt, answers }) => neverSentAt === null && answers.length > 0)).toBe(isAwaited);
+  });
+});
+
 describe('"never sent" said while cancelling the order', () => {
   it('settles each parcel, and reports it only when told that it is committed', async () => {
     const parcels = [{ id: '6', reference: 'r2', state: 'failed', callStartedAt: NOW }] as const;

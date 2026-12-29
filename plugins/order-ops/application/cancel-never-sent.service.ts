@@ -5,7 +5,6 @@ import type { ActionOrder, ActionOrderReader } from '../domain/ports/order-actio
 import { type ActionCaller, callerOrderOf } from './action-caller';
 import type { OrderActionResult, OrderActionsService } from './order-actions.service';
 
-/** The locks a cancel takes, for a flow that has to write between them. */
 export interface CancelLocks {
   orderRow(scope: TenantScope, order: ActionOrder): Promise<void>;
   counters(scope: TenantScope, order: ActionOrder): Promise<void>;

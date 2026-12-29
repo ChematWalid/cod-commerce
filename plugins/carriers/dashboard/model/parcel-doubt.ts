@@ -37,7 +37,10 @@ export function answerBodyOf(doubt: ParcelDoubtView, answer: DoubtAnswer, form: 
 }
 
 export const unansweredOf = (doubts: readonly ParcelDoubtView[]): readonly ParcelDoubtView[] =>
-  doubts.filter(({ neverSentAt }) => neverSentAt === null);
+  doubts.filter(({ neverSentAt, answers }) => neverSentAt === null && answers.length > 0);
+
+export const unfollowedOf = (doubts: readonly ParcelDoubtView[]): readonly ParcelDoubtView[] =>
+  doubts.filter(({ state, answers }) => state === 'notAdopted' && answers.length === 0);
 
 export const mayAllBeNeverSent = (doubts: readonly ParcelDoubtView[]): boolean =>
   doubts.every(({ answers }) => answers.includes('neverSent'));

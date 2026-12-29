@@ -9,6 +9,7 @@ export {
   registerBuyerBlockDialog,
 } from './registry/buyer-block-slot';
 export {
+  type CancelAnswers,
   CancelParcelQuestionSlot,
   type CancelParcelQuestionProps,
   DispatchDialogSlot,

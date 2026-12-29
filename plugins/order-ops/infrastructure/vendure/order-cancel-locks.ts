@@ -20,6 +20,6 @@ export class OrderCancelLocks implements CancelLocks {
   }
 
   async counters(scope: TenantScope, { storeId, orderId }: ActionOrder): Promise<void> {
-    await this.uses.lock(await this.stores.onStore(scope, storeId), new Order({ id: orderId }));
+    await this.uses.lockCounters(await this.stores.onStore(scope, storeId), new Order({ id: orderId }));
   }
 }

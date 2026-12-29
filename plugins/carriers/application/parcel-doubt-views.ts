@@ -3,7 +3,7 @@ import { TAKEOVER_WINDOW_MS } from '../domain/constants';
 import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { UnitsAsSent } from '../domain/ports/doubt.port';
-import { inDoubtOf, notAdoptedOf } from '../domain/unanswered';
+import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 
 export interface ParcelDoubtViewPorts {
@@ -26,6 +26,13 @@ export class ParcelDoubtViews {
       views.push(await this.viewOf(scope, parcel, { state: 'notAdopted', answers }));
     }
     return views;
+  }
+
+  async awaitAnswer(scope: TenantScope, ofOrder: readonly ParcelRecord[]): Promise<boolean> {
+    for (const parcel of holdingUnitsOf(ofOrder)) {
+      if (parcel.foundNumber === null || (await this.mayBeFollowed(scope, parcel, ofOrder))) return true;
+    }
+    return false;
   }
 
   private async mayBeFollowed(
