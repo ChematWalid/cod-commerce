@@ -44,7 +44,7 @@ describe("PricingService: packs that hold what can't be ordered now", () => {
       ],
     ]);
     expect(buyers).toMatchObject({ available: false, quoteToken: null });
-    expect(buyers.lineProblems).toEqual([plainToo, { variantId: PACK, reason: 'pack-changed', line: 1 }]);
+    expect(buyers.lineProblems).toEqual([plainToo, { variantId: PACK, reason: 'too-few-left', line: 1 }]);
     expect(staffs.lineProblems).toEqual([]);
   });
 

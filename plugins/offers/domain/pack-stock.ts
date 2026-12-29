@@ -1,4 +1,4 @@
-import { isAsked, type LineProblem, type LineProblemReason, type PackedUnits, unitsPerVariant } from '@cod/shared';
+import { isAsked, type LineProblem, type LineProblemReason, type PackedUnits } from '@cod/shared';
 import type { SentLine } from './pack-contents';
 import type { PackPosition, PacksByVariant } from './ports/pack-options.port';
 
@@ -6,11 +6,11 @@ const WHAT_NO_OTHER_CHOICE_MENDS_FIRST: readonly LineProblemReason[] = ['sold-ou
 
 type Shortages = ReadonlyMap<string, LineProblemReason>;
 
-const unitsWithoutChoice = (positions: readonly PackPosition[]): ReadonlyMap<string, number> =>
-  unitsPerVariant(
+const packedWithoutChoice = (positions: readonly PackPosition[]): ReadonlySet<string> =>
+  new Set(
     positions
       .filter((position) => !isAsked(position))
-      .flatMap(({ quantity, choices }) => choices.map(({ variantId }) => ({ variantId, quantity }))),
+      .flatMap(({ choices }) => choices.map(({ variantId }) => variantId)),
   );
 
 function packStockProblemOf(
@@ -18,13 +18,11 @@ function packStockProblemOf(
   contents: readonly PackedUnits[],
   shortages: Shortages,
 ): LineProblemReason | undefined {
-  const fixed = unitsWithoutChoice(positions);
-  const reasons = contents.flatMap(({ variantId, quantity }): LineProblemReason[] => {
+  const fixed = packedWithoutChoice(positions);
+  const reasons = contents.flatMap(({ variantId }): LineProblemReason[] => {
     const shortage = shortages.get(variantId);
     if (shortage === undefined) return [];
-    const fixedUnits = fixed.get(variantId) ?? 0;
-    const isAlwaysShort = shortage === 'sold-out' && fixedUnits > 0;
-    return [quantity > fixedUnits && !isAlwaysShort ? 'pack-changed' : shortage];
+    return [shortage === 'sold-out' && !fixed.has(variantId) ? 'pack-changed' : shortage];
   });
   return WHAT_NO_OTHER_CHOICE_MENDS_FIRST.find((reason) => reasons.includes(reason));
 }

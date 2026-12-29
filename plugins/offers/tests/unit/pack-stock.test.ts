@@ -23,12 +23,12 @@ const contentsWithFirstChoices = (positions: readonly PackPosition[]) => {
 describe('packStockProblemsOf', () => {
   it.each([
     ['a chosen product that is sold out', [SHIRT], [short(RED, 'sold-out')], 'pack-changed'],
-    ['a chosen product with too few left', [SHIRT], [short(RED, 'too-few-left')], 'pack-changed'],
+    ['a chosen product with too few left', [SHIRT], [short(RED, 'too-few-left')], 'too-few-left'],
     ['a pinned product that is sold out', [PINNED_CAP], [short(CAP, 'sold-out')], 'sold-out'],
     ['a pinned product with too few left', [PINNED_CAP], [short(CAP, 'too-few-left')], 'too-few-left'],
     ['the only choice of an open position', [LAST_CAP], [short(CAP, 'sold-out')], 'sold-out'],
     ['one both pinned and chosen, sold out', [SHIRT, ONLY_RED], [short(RED, 'sold-out')], 'sold-out'],
-    ['one both pinned and chosen, too few left', [SHIRT, ONLY_RED], [short(RED, 'too-few-left')], 'pack-changed'],
+    ['one both pinned and chosen, too few left', [SHIRT, ONLY_RED], [short(RED, 'too-few-left')], 'too-few-left'],
     [
       'a chosen and a pinned product at once',
       [SHIRT, PINNED_CAP],

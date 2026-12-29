@@ -165,7 +165,7 @@ describe("POST /store/cart-quote for a pack that holds what can't be ordered now
 
     expect(rawProblems(both)).toEqual([
       { variantId: red, reason: 'too-few-left' },
-      { variantId: pack, reason: 'pack-changed', line: 1 },
+      { variantId: pack, reason: 'too-few-left', line: 1 },
     ]);
     expect(rawProblems(packOnly)).toEqual([]);
   });
