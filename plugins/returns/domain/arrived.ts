@@ -26,6 +26,11 @@ export function shortOf(
   return countedAsRefused > 0 && paidAwaited > 0 ? { countedAsRefused, paidAwaited } : undefined;
 }
 
+export const withFound = (
+  { variantId, restockQty, damagedQty }: ArrivedLine,
+  found: ReadonlyMap<string, number>,
+): ArrivedLine => ({ variantId, damagedQty, restockQty: restockQty + (found.get(variantId) ?? 0) });
+
 export function arrivedUnitsOf(
   ordered: readonly PaidItem[],
   expected: readonly ReturnedUnits[],

@@ -4,12 +4,14 @@ import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { ReturnsPlugin } from '@cod/plugin-returns';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
 import { CollectionsController } from './api/collections/collections.controller';
+import { RefundsController } from './api/dues/refunds.controller';
 import { FinanceSettingsController } from './api/finance-settings.controller';
 import { FinanceDesk } from './api/finance-desk';
 import { FinanceGate } from './api/finance-gate';
@@ -26,6 +28,9 @@ import { CarrierCollectionDifferenceEntity } from './infrastructure/collections/
 import { CarrierCollectionOrderEntity } from './infrastructure/collections/carrier-collection-order.entity';
 import { CarrierCollectionEntity } from './infrastructure/collections/carrier-collection.entity';
 import { COLLECTION_PROVIDERS } from './infrastructure/collections/collection.providers';
+import { DUE_PROVIDERS } from './infrastructure/dues/due.providers';
+import { FinanceDueEntryEntity } from './infrastructure/dues/finance-due-entry.entity';
+import { FinanceDueEntity } from './infrastructure/dues/finance-due.entity';
 import { FinanceKeyEntity } from './infrastructure/finance-key.entity';
 import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
@@ -43,6 +48,7 @@ const CONTROLLERS = [
   TransactionsController,
   ChargesController,
   CollectionsController,
+  RefundsController,
   FinanceSettingsController,
 ];
 
@@ -57,6 +63,7 @@ const CONTROLLERS = [
     CarriersPlugin,
     TrackingPlugin,
     InventoryPlugin,
+    ReturnsPlugin,
   ],
   entities: [
     WalletEntity,
@@ -67,6 +74,8 @@ const CONTROLLERS = [
     CarrierCollectionEntity,
     CarrierCollectionDifferenceEntity,
     CarrierCollectionOrderEntity,
+    FinanceDueEntity,
+    FinanceDueEntryEntity,
   ],
   providers: [
     FinancePartitions,
@@ -81,6 +90,7 @@ const CONTROLLERS = [
     ...STOCK_PURCHASE_PROVIDERS,
     ...CHARGE_PROVIDERS,
     ...COLLECTION_PROVIDERS,
+    ...DUE_PROVIDERS,
   ],
   controllers: CONTROLLERS,
   compatibility: '^3.8.0',

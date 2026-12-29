@@ -215,6 +215,7 @@ describe('a return that waited for others', () => {
     settle: () =>
       new ReturnSettlement({
         orders: { find: () => Promise.resolve(exchange) },
+        events: { standingChanged: () => Promise.resolve() },
         returns: {
           ofOrder: () => Promise.resolve(records),
           change: (_tx: unknown, id: string, _from: string, patch: object) => {

@@ -3,6 +3,7 @@ import type { CarrierChargeKind } from '@cod/shared';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CarrierCollectionOrderEntity } from '../collections/carrier-collection-order.entity';
 import { CarrierCollectionEntity } from '../collections/carrier-collection.entity';
+import { FinanceDueEntryEntity } from '../dues/finance-due-entry.entity';
 
 @Entity('carrier_charge_entry')
 @Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
@@ -79,4 +80,11 @@ export class CarrierChargeEntryEntity extends TenantEntity {
     { name: 'coverageId', referencedColumnName: 'id' },
   ])
   coverage?: unknown;
+
+  @ManyToOne(() => FinanceDueEntryEntity, { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId' },
+    { name: 'dueEntryId', referencedColumnName: 'id' },
+  ])
+  dueEntry?: unknown;
 }

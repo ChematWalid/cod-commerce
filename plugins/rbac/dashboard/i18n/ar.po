@@ -252,6 +252,10 @@ msgid "rbac.target-carrier-collection"
 msgstr "دفعة من شركة توصيل"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-refund-entry"
+msgstr "استرداد لمشترٍ"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-finance-settings"
 msgstr "إعدادات المالية"
 
@@ -586,6 +590,18 @@ msgstr "التراجع عن دفعة من شركة توصيل"
 #. js-lingui-explicit-id
 msgid "finance.carrier-collection.opening-balance-recorded"
 msgstr "تسجيل الرصيد الافتتاحي مع شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.paid"
+msgstr "دفع مبلغ مسترد لمشترٍ"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.payment-corrected"
+msgstr "تصحيح دفعة مبلغ مسترد"
+
+#. js-lingui-explicit-id
+msgid "finance.refund.amount-changed"
+msgstr "تغيير قيمة مبلغ مسترد"
 
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"

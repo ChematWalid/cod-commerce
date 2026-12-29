@@ -136,7 +136,7 @@ const boundaryPolicies = [
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
   },
   {
-    from: { element: { type: 'tests', captured: { plugin: 'inventory' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{inventory,finance}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'returns' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own

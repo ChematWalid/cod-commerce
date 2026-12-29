@@ -7,6 +7,7 @@ export interface FinanceRows {
   readonly feeId: string;
   readonly paymentId: string;
   readonly collectionId: string;
+  readonly refundId: string;
 }
 
 export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
@@ -18,4 +19,5 @@ export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   feeId: '9007199254740909',
   paymentId: '9007199254740911',
   collectionId: '9007199254740913',
+  refundId: '9007199254740915',
 };
