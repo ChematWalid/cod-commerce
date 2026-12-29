@@ -19,7 +19,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"ac-blh+LMU3sZTVgkwlXzK+9pLqJxg"
-date: Mon, 28 Dec 2026 15:35:17 GMT
+date: Tue, 29 Dec 2026 00:30:16 GMT
 
 {
   "statusCode": 409,
@@ -46,7 +46,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"c8-kLlnti+vJoebCw1zHX7j9ANGbU4"
-date: Mon, 28 Dec 2026 15:35:17 GMT
+date: Tue, 29 Dec 2026 00:30:17 GMT
 
 {
   "statusCode": 409,
@@ -65,8 +65,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b9-q2s1U6RZr5/KcusmOE0nz+QJlhU"
-date: Mon, 28 Dec 2026 15:35:17 GMT
+etag: W/"3b9-Qwa7dLhgQy+Z6dA7VQfmrj/TDX8"
+date: Tue, 29 Dec 2026 00:30:17 GMT
 
 {
   "id": "51",
@@ -89,8 +89,8 @@ date: Mon, 28 Dec 2026 15:35:17 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-28T15:35:17.415Z",
-  "updatedAt": "2026-12-28T15:35:17.415Z",
+  "createdAt": "2026-12-29T00:30:16.524Z",
+  "updatedAt": "2026-12-29T00:30:16.524Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
