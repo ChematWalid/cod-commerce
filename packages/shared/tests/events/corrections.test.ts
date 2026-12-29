@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parcelEndCorrectedPayloadSchema, returnReversedPayloadSchema, validateOutboxPayload } from '../../src';
+import {
+  parcelEndCorrectedPayloadSchema,
+  returnReversedPayloadSchema,
+  returnMissingSettledPayloadSchema,
+  validateOutboxPayload,
+} from '../../src';
 
 const corrected = {
   endId: '9223372036854775807',
@@ -47,5 +52,20 @@ describe('return.reversed', () => {
 
   it('refuses one that names no return', () => {
     expect(returnReversedPayloadSchema.safeParse({ ...reversed, returnId: null }).success).toBe(false);
+  });
+});
+
+describe('return.missing_settled', () => {
+  const payload = {
+    ...{ settlementId: '71', returnId: '61', codOrderId: '51', storeId: '5', variantId: '42' },
+    recordedAt: '2026-12-29T10:00:00+01:00',
+  };
+
+  it('names the settlement, the return, its order and the variant', () => {
+    expect(returnMissingSettledPayloadSchema.parse(validateOutboxPayload(payload))).toEqual(payload);
+  });
+
+  it.each(Object.keys(payload))('is refused without its %s', (field) => {
+    expect(returnMissingSettledPayloadSchema.safeParse({ ...payload, [field]: undefined }).success).toBe(false);
   });
 });
