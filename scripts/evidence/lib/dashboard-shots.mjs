@@ -16,7 +16,7 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|returns|spam)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam)\.[a-z]+(-[a-z]+)+\b/;
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },

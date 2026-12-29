@@ -20,11 +20,21 @@ const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 
 const OLDER_ENTRIES = 5_000;
+const FORWARD = { limit: 51 };
+const BACK = { limit: 51, before: { recordedAt: new Date(0), id: '0' } };
+type Select = Parameters<StockHistoryQuery['ofStoreSelect']>;
 
 describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
   let variantId = '';
   let order: ConfirmedOrder;
   const reasonsOf = ({ items }: StockHistoryPage) => items.map(({ reason }) => reason);
+
+  const entriesRead = async (filter: Select[1], window: Select[2]): Promise<number> => {
+    const scope = await dispatching.api().scopeOf(kit.a());
+    const select = suite.app.get(StockHistoryQuery).ofStoreSelect(scope, filter, window);
+    const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
+    return rowsRead(plan, 'inventory_movement');
+  };
 
   beforeAll(async () => {
     const shirt = await kit.counted('Shirt');
@@ -38,7 +48,7 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it('tells every movement of a variant, newest first, with who, why and which order', async () => {
-    const { items: entries, nextCursor } = await reads.history({ variantId });
+    const { items: entries, pageInfo } = await reads.history({ variantId });
 
     expect(entries.map(({ kind, reason, direction, quantity }) => [kind, reason, direction, quantity])).toEqual([
       ['units', 'order_dispatched', 'out', 2],
@@ -46,7 +56,7 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
       ['units', 'correction', 'in', 3],
       ['units', 'received', 'in', 5],
     ]);
-    expect(nextCursor).toBeNull();
+    expect(pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: false });
     expect(entries[0]?.order).toMatchObject({ id: order.codOrderId, orderNumber: expect.any(String) as string });
     expect(entries[1]).toMatchObject({ price: 1_000, previousPrice: 900, order: null });
     expect(entries[2]).toMatchObject({ note: 'Found behind the shelf', itemName: expect.any(String) as string });
@@ -70,11 +80,34 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
 
   it('walks its pages without repeating or missing an entry', async () => {
     const first = await reads.history({ limit: '3' });
-    const second = await reads.history({ limit: '3', cursor: first.nextCursor ?? '' });
+    const second = await reads.history({ limit: '3', after: first.pageInfo.endCursor ?? '' });
     const whole = await reads.history();
 
-    expect([first.items.length, second.items.length, second.nextCursor]).toEqual([3, 2, null]);
+    expect([first.items.length, second.items.length, second.pageInfo.hasNextPage]).toEqual([3, 2, false]);
     expect([...first.items, ...second.items]).toEqual(whole.items);
+  });
+
+  it('goes back through pages merged from several reasons and stores', async () => {
+    const [store, other] = kit.a().stores;
+    await stock.asOwnerOf(kit.a(), other);
+    await kit.counted('Scarf');
+    await stock.asOwnerOf(kit.a());
+    const query = {
+      reasons: 'received,correction,price_change',
+      storeIds: `${store.id},${other.id}`,
+      limit: '2',
+    };
+    const first = await reads.history(query);
+    const second = await reads.history({ ...query, after: first.pageInfo.endCursor ?? '' });
+    const third = await reads.history({ ...query, after: second.pageInfo.endCursor ?? '' });
+
+    const toSecond = await reads.history({ ...query, before: third.pageInfo.startCursor ?? '' });
+    const toFirst = await reads.history({ ...query, before: toSecond.pageInfo.startCursor ?? '' });
+
+    expect([first, second, third].map(({ items }) => items.length)).toEqual([2, 2, 1]);
+    expect(first.items[0]).toMatchObject({ storeId: other.id, reason: 'received' });
+    expect([toFirst, toSecond]).toEqual([first, second]);
+    expect(third.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
   });
 
   it('says a correction left a later count alone, never that 0 units moved', async () => {
@@ -106,16 +139,20 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it("reads no other business's entries through its cursor", async () => {
-    const { nextCursor } = await reads.history({ limit: '1' });
+    const { endCursor } = (await reads.history({ limit: '1' })).pageInfo;
+    const cursor = endCursor ?? '';
     await stock.asOwnerOf(kit.b());
 
-    const { items } = await reads.history({ cursor: nextCursor ?? '' });
+    const answers = [await reads.history({ after: cursor }), await reads.history({ before: cursor })];
     await stock.asOwnerOf(kit.a());
 
-    expect([nextCursor === null, items]).toEqual([false, []]);
+    expect(cursor).not.toBe('');
+    for (const { items, pageInfo } of answers) {
+      expect([items, pageInfo.hasNextPage, pageInfo.hasPreviousPage]).toEqual([[], false, false]);
+    }
   });
 
-  it('reads a page and not the whole journal', async () => {
+  it('reads a page and not the whole journal, forward and back', async () => {
     const [store] = kit.a().stores;
     await kit.sql(`
       INSERT INTO inventory_movement SELECT (jsonb_populate_record(m, jsonb_build_object('id', 900000000000 + n,
@@ -123,26 +160,15 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
         FROM inventory_movement m, generate_series(1, ${String(OLDER_ENTRIES)}) n
         WHERE m.id = (SELECT id FROM inventory_movement WHERE "storeId" = ${store.id} ORDER BY "recordedAt" LIMIT 1);
       ANALYZE inventory_movement;`);
-    const select = suite.app
-      .get(StockHistoryQuery)
-      .ofStoreSelect(await dispatching.api().scopeOf(kit.a()), { storeId: store.id }, { limit: 51 });
 
-    const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
-
-    expect(rowsRead(plan, 'inventory_movement')).toBeLessThan(200);
+    expect(await entriesRead({ storeId: store.id }, FORWARD)).toBeLessThan(200);
+    expect(await entriesRead({ storeId: store.id }, BACK)).toBeLessThan(200);
   });
 
   it.each(['theft_or_loss', 'correction'] as const)('reads only the entries of the rare reason %s', async (reason) => {
-    const select = suite.app
-      .get(StockHistoryQuery)
-      .ofStoreSelect(
-        await dispatching.api().scopeOf(kit.a()),
-        { storeId: kit.a().stores[0].id, reasons: [reason] },
-        { limit: 51 },
-      );
+    const filter = { storeId: kit.a().stores[0].id, reasons: [reason] };
 
-    const plan = await planOf(kit.sql, select.getQueryAndParameters() as [string, unknown[]]);
-
-    expect(rowsRead(plan, 'inventory_movement')).toBeLessThan(200);
+    expect(await entriesRead(filter, FORWARD)).toBeLessThan(200);
+    expect(await entriesRead(filter, BACK)).toBeLessThan(200);
   });
 });

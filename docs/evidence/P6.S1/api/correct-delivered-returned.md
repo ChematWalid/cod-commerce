@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"511-WaW068SCUgrLlIc6VFaiqyAcRDU"
-date: Mon, 28 Dec 2026 15:40:05 GMT
+etag: W/"517-N/YSAZAAwuq0Oq0FIHhWNsBUU3Q"
+date: Tue, 29 Dec 2026 00:35:05 GMT
 
 {
   "id": "<ORDER_SWAPPED>",
@@ -39,10 +39,10 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
   "trackingNumber": "#00000008",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T15:40:05.243Z",
-  "dispatchedAt": "2026-12-28T15:38:49.971Z",
+  "trackingStatusSince": "2026-12-29T00:35:05.425Z",
+  "dispatchedAt": "2026-12-29T00:33:53.453Z",
   "late": false,
-  "payoutState": null,
+  "payoutState": "awaiting",
   "hasCourierNotes": false,
   "carrierDeletedAt": null,
   "labelStatus": null,
@@ -53,7 +53,7 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:05.243Z",
+      "occurredAt": "2026-12-29T00:35:05.425Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +63,7 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
     "id": "<END_OF_SWAPPED>",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T15:40:05.243Z",
+    "endedAt": "2026-12-29T00:35:05.425Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -113,8 +113,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"60b-27DOxYON06EGcN2jFAyT9NGCfsM"
-date: Mon, 28 Dec 2026 15:40:05 GMT
+etag: W/"60b-Fpnq++clK1qdGgM9Ovg56eoChwc"
+date: Tue, 29 Dec 2026 00:35:06 GMT
 
 {
   "id": "<ORDER_SWAPPED>",
@@ -140,8 +140,8 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
   "trackingNumber": "#00000008",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-28T15:40:05.682Z",
-  "dispatchedAt": "2026-12-28T15:38:49.971Z",
+  "trackingStatusSince": "2026-12-29T00:35:05.869Z",
+  "dispatchedAt": "2026-12-29T00:33:53.453Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -154,24 +154,24 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:05.243Z",
+      "occurredAt": "2026-12-29T00:35:05.425Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2026-12-28T15:40:05.682Z",
+      "occurredAt": "2026-12-29T00:35:05.869Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263330173284257793",
+    "id": "263464811218604033",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-28T15:40:05.682Z",
+    "endedAt": "2026-12-29T00:35:05.869Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -188,7 +188,7 @@ date: Mon, 28 Dec 2026 15:40:05 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2026-12-28T15:40:05.682Z"
+      "correctedAt": "2026-12-29T00:35:05.869Z"
     }
   ],
   "isEndRepeated": false,

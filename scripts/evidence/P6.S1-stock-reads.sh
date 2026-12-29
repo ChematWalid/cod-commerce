@@ -1,13 +1,19 @@
 # shellcheck shell=bash
 
 stock_list_api() {
-  local f="$out/api/list.md"
+  local f="$out/api/list.md" first
   as_owner
   reset_limits
   begin "$f" "GET /inventory" "The counted products, newest first, with their counted variants inside. Needs \`inventory.stock.view\`; a price also \`inventory.buy-prices\` on the product's store. Without \`storeIds\`: every store where the member may see stock."
   step "$f" "The first page of two" GET '/inventory?limit=2' - 200 \
-    'b.items.length===2&&b.nextCursor!==null&&b.items[0].variants.every((v)=>"price" in v&&"atCarrier" in v)'
-  step "$f" "The next page" GET "/inventory?limit=2&cursor=$(js 'b.nextCursor' "$work/b")" - 200 'b.items.length>0'
+    'b.items.length===2&&b.pageInfo.hasNextPage&&!b.pageInfo.hasPreviousPage&&b.items[0].variants.every((v)=>"price" in v&&"atCarrier" in v)'
+  first=$(js 'JSON.stringify(b.items)' "$work/b")
+  step "$f" "The next page" GET "/inventory?limit=2&after=$(js 'b.pageInfo.endCursor' "$work/b")" - 200 \
+    'b.items.length>0&&b.pageInfo.hasPreviousPage'
+  step "$f" "Back to the first page" GET "/inventory?limit=2&before=$(js 'b.pageInfo.startCursor' "$work/b")" - 200 \
+    '!b.pageInfo.hasPreviousPage&&b.pageInfo.hasNextPage'
+  [[ "$(js 'JSON.stringify(b.items)' "$work/b")" == "$first" ]] || MISMATCHES+=("the stock list does not go back to its first page")
+  step "$f" "Both ways at once: 422" GET '/inventory?after=9&before=3' - 422 'b.code==="inventory.invalid-input"'
   step "$f" "What is sold out" GET '/inventory?status=out' - 200 \
     'b.items.length>0&&b.items.every((p)=>p.variants.every((v)=>v.isOut))'
   step "$f" "Search by a part of the title" GET '/inventory?q=SHIRT' - 200 \
@@ -30,14 +36,18 @@ stock_summary_api() {
 }
 
 stock_history_api() {
-  local f="$out/api/history.md"
+  local f="$out/api/history.md" first
   as_owner
   reset_limits
   begin "$f" "GET /inventory/history" "Every movement, newest first. Needs \`inventory.stock.view\`; prices also \`inventory.buy-prices\`; the order is named only to a member who may see it."
   step "$f" "Of one variant" GET "/inventory/history?variantId=$shirt" - 200 \
     'b.items.length>2&&b.items.some((e)=>e.kind==="price"&&e.quantity===null)&&b.items.every((e)=>"price" in e)'
-  step "$f" "A page" GET '/inventory/history?limit=2' - 200 'b.items.length===2&&b.nextCursor!==null'
-  step "$f" "The next page" GET "/inventory/history?limit=2&cursor=$(js 'b.nextCursor' "$work/b")" - 200 'b.items.length===2'
+  step "$f" "A page" GET '/inventory/history?limit=2' - 200 'b.items.length===2&&b.pageInfo.hasNextPage&&!b.pageInfo.hasPreviousPage'
+  first=$(js 'JSON.stringify(b.items)' "$work/b")
+  step "$f" "The next page" GET "/inventory/history?limit=2&after=$(js 'b.pageInfo.endCursor' "$work/b")" - 200 'b.items.length===2'
+  step "$f" "Back to the page before" GET "/inventory/history?limit=2&before=$(js 'b.pageInfo.startCursor' "$work/b")" - 200 \
+    '!b.pageInfo.hasPreviousPage&&b.pageInfo.hasNextPage'
+  [[ "$(js 'JSON.stringify(b.items)' "$work/b")" == "$first" ]] || MISMATCHES+=("the stock history does not go back to its first page")
   step "$f" "Corrections that took units off" GET '/inventory/history?reasons=correction&direction=out' - 200 \
     'b.items.length>0&&b.items.every((e)=>e.reason==="correction"&&e.direction==="out")'
   as_other_business

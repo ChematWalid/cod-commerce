@@ -36,7 +36,7 @@ const listing = (rows: readonly StockRow[], atCarrier: Readonly<Record<string, n
 };
 
 describe('a page of the stock list', () => {
-  it('puts the variants inside their product and names the next product only when there is one', async () => {
+  it('puts the variants inside their product and says whether more products follow', async () => {
     const { service } = listing([rowOf('43', '9'), rowOf('44', '9'), rowOf('41', '8')], { '44': 3 });
 
     const first = await service.page(SCOPE, reachOf(['5'], ['5']), { limit: 1 });
@@ -47,7 +47,10 @@ describe('a page of the stock list', () => {
       ['43', 0],
       ['44', 3],
     ]);
-    expect([first.nextCursor, whole.nextCursor]).toEqual(['9', null]);
+    expect([first, whole].map(({ pageInfo }) => [pageInfo.endCursor, pageInfo.hasNextPage])).toEqual([
+      ['9', true],
+      ['8', false],
+    ]);
   });
 
   it('shows prices only of the stores where the member may see them', async () => {

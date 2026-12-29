@@ -16,6 +16,7 @@ export const stockMovementRecordedPayloadSchema = z.object({
   quantity: z.int().min(0),
   unitCost: z.int().min(0).nullable(),
   reason: z.enum(STOCK_REASONS),
+  isAlreadyPaid: z.boolean().default(false),
   codOrderId: idSchema.nullable(),
   parcelId: idSchema.nullable(),
   returnId: idSchema.nullable(),
