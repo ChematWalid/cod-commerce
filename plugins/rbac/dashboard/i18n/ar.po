@@ -464,6 +464,10 @@ msgid "inventory.stock.counting-stopped"
 msgstr "إيقاف عدّ المخزون"
 
 #. js-lingui-explicit-id
+msgid "inventory.missing.settled"
+msgstr "تسوية قطع ناقصة"
+
+#. js-lingui-explicit-id
 msgid "inventory.stock.transferred"
 msgstr "نقل مخزون بين موقعين"
 

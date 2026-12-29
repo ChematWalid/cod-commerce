@@ -928,6 +928,18 @@ msgid "inventory.code-sheet-low-level-forbidden"
 msgstr "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-missing-not-found"
+msgstr "لم يُعثر على هذه القطع الناقصة. ربما أُلغي إرجاعها. أعيدوا تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-changed"
+msgstr "تغيّر عدد القطع الناقصة. تحقّقوا منه ثم أعيدوا المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-parcel-lost"
+msgstr "هذا الطرد مسجّل كمفقود، لذلك لا يمكن تسوية قطعه هنا. إذا ظهرت، فافتحوا الطلب وصحّحوا نهاية الطرد."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-conflict"
 msgstr "يغيّر شخص آخر هذا المخزون الآن. أعد المحاولة."
 
