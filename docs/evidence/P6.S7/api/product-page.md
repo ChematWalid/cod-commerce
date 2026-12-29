@@ -13,8 +13,8 @@ x-store-id: <STORE_DEMO>
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3e2-M8gihjpNqPCXIJyaE5IKsv2dxW8"
-date: Tue, 29 Dec 2026 02:11:02 GMT
+etag: W/"3e2-pyp+bgkK6mwoECTzNnoWofL4HBY"
+date: Tue, 29 Dec 2026 09:04:04 GMT
 
 {
   "id": "6",
@@ -23,7 +23,7 @@ date: Tue, 29 Dec 2026 02:11:02 GMT
   "description": "",
   "images": [
     {
-      "path": "preview/4e/4e92a53a73adb342e2c4eeec59955d9f__preview.png",
+      "path": "preview/a3/a3671f1ab725ec7ae06341c9eb017bb6__preview.png",
       "alt": "حزمة الصيف التجريبية"
     }
   ],
