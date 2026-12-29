@@ -3,6 +3,7 @@ import {
   CatalogReadService,
   CatalogStockVariants,
   PACK_PRODUCT_TYPE,
+  packChoicesOf,
   PackOptionsReader,
   toCoreId,
   type VisibleProduct,
@@ -11,7 +12,6 @@ import type { StorefrontPack } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { toRequestContext } from './request-scope';
-import { storefrontPackOf } from './storefront-pack-of';
 import type { PacksByVariant } from './storefront-product-of';
 import { TenancyStorefrontStore } from './tenancy-storefront-store.adapter';
 
@@ -32,8 +32,7 @@ export class StorefrontPacksReader {
     const packs = await this.options.of(request, scope, variantIds);
     const productIds = [...packs.values()].flat().map(({ productId }) => toCoreId(productId));
     const packed = await this.catalog.packedProducts(asCatalogOperationContext(request), productIds);
-    const products = new Map(packed.map((each) => [String(each.id), each]));
-    return new Map([...packs].map(([variantId, positions]) => [variantId, storefrontPackOf(positions, products)]));
+    return new Map([...packs].map(([variantId, positions]) => [variantId, packChoicesOf(positions, packed)]));
   }
 
   async ofVariant(ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined> {

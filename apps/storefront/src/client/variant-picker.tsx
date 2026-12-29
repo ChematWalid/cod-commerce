@@ -1,6 +1,6 @@
 'use client';
 
-import type { StorefrontLocale } from '@cod/shared';
+import { stillOpen, type StorefrontLocale } from '@cod/shared';
 import Image from 'next/image';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { LineDisplay } from '../cart/line-display';
@@ -8,7 +8,7 @@ import { addToCart, browserCartStorage, type CartLine } from './cart-store';
 import { goToOrderForm, goToPackChoice } from './order-form-focus';
 import { StillToChoose } from './pack-picker';
 import { PackSection } from './pack-section';
-import { chosenPackOf, stillOpen } from './pack-selection';
+import { chosenPackOf } from './pack-selection';
 import { forgetPacks, usePackLoad } from './pack-store';
 import { publishSelection } from './product-selection';
 import { Quantity, type QuantityLabels } from './quantity';

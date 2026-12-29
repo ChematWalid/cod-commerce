@@ -1,7 +1,6 @@
-import type { PackedProduct, PackPosition, VisibleProduct } from '@cod/plugin-catalog';
+import { packChoicesOf, type PackedProduct, type PackPosition, type VisibleProduct } from '@cod/plugin-catalog';
 import { storefrontProductSchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { storefrontPackOf } from '../../infrastructure/storefront-pack-of';
 import { storefrontProductOf } from '../../infrastructure/storefront-product-of';
 
 const sizeOf = (id: string, name: string, stock: { soldOut: boolean; orderable: boolean }) => ({
@@ -50,10 +49,10 @@ describe('the pack a storefront reads', () => {
     ...{ id: '5', title: 'Cap' },
     variants: [variant('51', 'Red'), variant('52', 'Blue', { soldOut: true, orderable: false }), variant('53', 'Gone')],
   } as unknown as PackedProduct;
-  const packed = new Map([['5', cap]]);
+  const packed = [cap];
 
   it('names each product, its units and the choices it allows, and nothing of price or stock', () => {
-    expect(storefrontPackOf([CAPS], packed)).toEqual({
+    expect(packChoicesOf([CAPS], packed)).toEqual({
       positions: [
         {
           position: 1,
@@ -69,7 +68,7 @@ describe('the pack a storefront reads', () => {
   });
 
   it('holds nothing once one of its products is gone', () => {
-    expect(storefrontPackOf([CAPS, { ...CAPS, position: 2, productId: '6' }], packed)).toEqual({ positions: [] });
+    expect(packChoicesOf([CAPS, { ...CAPS, position: 2, productId: '6' }], packed)).toEqual({ positions: [] });
   });
 
   it.each([
@@ -82,7 +81,7 @@ describe('the pack a storefront reads', () => {
       variants: [sizeOf('90', 'Pack', { soldOut: false, orderable: true })],
     } as unknown as VisibleProduct;
 
-    const [sold] = storefrontProductOf(product, new Map([['90', storefrontPackOf(positions, packed)]])).variants;
+    const [sold] = storefrontProductOf(product, new Map([['90', packChoicesOf(positions, packed)]])).variants;
 
     expect(sold?.orderable).toBe(orderable);
     expect(sold?.pack?.positions).toHaveLength(positions.length);

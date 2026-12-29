@@ -1,8 +1,7 @@
-import type { StorefrontLocale } from '@cod/shared';
+import { type PackPicks, positionStatesOf, type StorefrontLocale } from '@cod/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PackPicker } from '../../src/client/pack-picker';
-import { type PackPicks, positionStatesOf } from '../../src/client/pack-selection';
 import { ConfirmOrder } from '../../src/checkout/confirm-order';
 import { fetchPack, forgetPacks, packLoadOf, reloadPack } from '../../src/client/pack-store';
 import { packFixture } from '../support/storefront-fixtures';
@@ -10,7 +9,7 @@ import { packFixture } from '../support/storefront-fixtures';
 const [CAPS, SHIRT, MUGS] = packFixture().positions;
 
 function html(position: typeof CAPS, picks: PackPicks = {}, locale: StorefrontLocale = 'en'): string {
-  const states = positionStatesOf({ positions: position === undefined ? [] : [position] }, picks);
+  const states = positionStatesOf(position === undefined ? [] : [position], picks);
   return renderToStaticMarkup(
     <PackPicker locale={locale} assetBase="https://assets.invalid" states={states} pick={() => undefined} />,
   );

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canTake,
   chosenContentsOf,
+  isAsked,
   type PackPicks,
   picksOfContents,
   positionStatesOf,
@@ -28,6 +29,7 @@ describe('choosing the products of a pack', () => {
     const state = stateOf(SHIRT, { 0: [{ variantId: '31', quantity: 1 }] });
 
     expect(withChoice(state, '32')).toEqual([{ variantId: '32', quantity: 1 }]);
+    expect(state.position.choices.every((each) => canTake(state, each))).toBe(true);
   });
 
   it('fills every open unit with a tap, then moves the split one by one', () => {
@@ -42,11 +44,35 @@ describe('choosing the products of a pack', () => {
     ]);
   });
 
+  it('gives a tap only the units still open', () => {
+    const state = stateOf(CAPS, { 1: [{ variantId: '41', quantity: 2 }] });
+
+    expect(withChoice(state, '42')).toEqual([
+      { variantId: '41', quantity: 2 },
+      { variantId: '42', quantity: 1 },
+    ]);
+  });
+
+  it('never goes below none', () => {
+    const one = stateOf(CAPS, { 1: [{ variantId: '41', quantity: 1 }] });
+
+    expect(withOneFewer(one, '41')).toEqual([]);
+    expect(withOneFewer(stateOf(CAPS), '41')).toEqual([]);
+    expect(unitsPicked(one, '42')).toBe(0);
+  });
+
+  it('packs a position with one choice as it is, sold out or not', () => {
+    const soldOut = { ...PINNED_RED, quantity: 3, choices: [choice('31', false)] };
+
+    expect([PINNED_RED, soldOut, SHIRT].map(isAsked)).toEqual([false, false, true]);
+    expect(stateOf(soldOut)).toMatchObject({ units: [{ variantId: '31', quantity: 3 }], open: 0 });
+  });
+
   it('takes nothing more once every unit is chosen, and nothing that cannot be ordered', () => {
     const full = stateOf(CAPS, { 1: [{ variantId: '41', quantity: 3 }] });
 
     expect(withOneMore(full, '42')).toEqual(full.units);
-    expect(canTake(full, choice('42'))).toBe(false);
+    expect(CAPS.choices.some((each) => canTake(full, each))).toBe(false);
     expect(canTake(stateOf(CAPS), choice('43', false))).toBe(false);
   });
 
@@ -60,6 +86,15 @@ describe('choosing the products of a pack', () => {
 
     expect(unitsPicked(state, '42')).toBe(2);
     expect(state.open).toBe(1);
+  });
+
+  it('opens the units of a choice that sold out, and keeps what still fits a new number of units', () => {
+    const picks = { 1: [{ variantId: '41', quantity: 3 }] };
+    const soldOut = { ...CAPS, choices: [choice('41', false), choice('42')] };
+
+    expect(stateOf(soldOut, picks).open).toBe(3);
+    expect(stateOf({ ...CAPS, quantity: 4 }, picks).open).toBe(1);
+    expect(stateOf({ ...CAPS, quantity: 2 }, picks).units).toEqual([{ variantId: '41', quantity: 2 }]);
   });
 
   it('has contents only when nothing is open, the units of one variant added up and sorted', () => {

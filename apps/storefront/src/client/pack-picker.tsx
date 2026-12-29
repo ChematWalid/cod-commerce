@@ -1,22 +1,21 @@
 'use client';
 
-import { formatMessage, type StorefrontLocale } from '@cod/shared';
-import Image from 'next/image';
-import { type ReactNode, useId } from 'react';
-import { isolated } from '../i18n/bidi';
-import { assetUrlOf } from '../images/asset-url';
 import {
   canTake,
+  formatMessage,
   isAsked,
-  type PackChoice,
-  type PackPosition,
-  type PositionState,
   stillOpen,
+  type StorefrontLocale,
   unitsPicked,
   withChoice,
   withOneFewer,
   withOneMore,
-} from './pack-selection';
+} from '@cod/shared';
+import Image from 'next/image';
+import { type ReactNode, useId } from 'react';
+import { isolated } from '../i18n/bidi';
+import { assetUrlOf } from '../images/asset-url';
+import type { ShopChoice, ShopPosition, ShopPositionState } from './pack-selection';
 import type { PackPicking } from './use-pack-picks';
 
 const CHOICE_IMAGE_SIZE = 32;
@@ -27,14 +26,14 @@ interface PackView {
 }
 
 interface PositionProps extends PackView, Pick<PackPicking, 'pick'> {
-  readonly state: PositionState;
+  readonly state: ShopPositionState;
 }
 
 interface ChoiceProps extends PositionProps {
-  readonly choice: PackChoice;
+  readonly choice: ShopChoice;
 }
 
-const unitsText = (locale: StorefrontLocale, { position }: PositionState): string =>
+const unitsText = (locale: StorefrontLocale, { position }: ShopPositionState): string =>
   formatMessage(locale, 'pack.units', { units: position.quantity, product: isolated(position.productName) });
 
 const choiceName = ({ state, choice }: Pick<ChoiceProps, 'state' | 'choice'>): string =>
@@ -131,7 +130,7 @@ function SplitChoice(props: ChoiceProps): ReactNode {
   );
 }
 
-function progressText(locale: StorefrontLocale, { position, open }: PositionState): string {
+function progressText(locale: StorefrontLocale, { position, open }: ShopPositionState): string {
   const total = position.quantity;
   if (open === 0) return formatMessage(locale, 'pack.allChosen', { total });
   const chosen = total - open;
@@ -186,7 +185,7 @@ function PinnedPosition({ locale, assetBase, state }: PositionProps): ReactNode 
   );
 }
 
-function positionViewOf(position: PackPosition): (props: PositionProps) => ReactNode {
+function positionViewOf(position: ShopPosition): (props: PositionProps) => ReactNode {
   if (!isAsked(position)) return PinnedPosition;
   return position.quantity === 1 ? OneUnit : SeveralUnits;
 }
@@ -201,7 +200,7 @@ export function PackPicker({ states, ...view }: PackView & PackPicking): ReactNo
 interface StillToChooseProps {
   readonly id: string;
   readonly locale: StorefrontLocale;
-  readonly states: readonly PositionState[];
+  readonly states: readonly ShopPositionState[];
 }
 
 export function StillToChoose({ id, locale, states }: StillToChooseProps): ReactNode {

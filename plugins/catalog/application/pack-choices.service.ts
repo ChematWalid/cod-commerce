@@ -35,6 +35,12 @@ function namedPositionOf(
   };
 }
 
+/** What may be put in a pack, as a buyer or staff may see it: named choices, never a price or a stock count. */
+export function packChoicesOf(positions: readonly PackPosition[], products: readonly PackedProduct[]): StorefrontPack {
+  const named = positions.map((position) => namedPositionOf(position, products));
+  return { positions: named.every(({ choices }) => choices.length > 0) ? named : [] };
+}
+
 export class PackChoicesService {
   constructor(private readonly ports: PackChoicesPorts) {}
 
@@ -42,8 +48,6 @@ export class PackChoicesService {
     const positions = (await this.ports.options.of(ctx, scope, [variantId])).get(variantId);
     if (positions === undefined) throw new ProductNotFoundError();
     const productIds = positions.map(({ productId }) => toCoreId(productId));
-    const products = await this.ports.products.packedProducts(ctx, productIds);
-    const named = positions.map((position) => namedPositionOf(position, products));
-    return { positions: named.every(({ choices }) => choices.length > 0) ? named : [] };
+    return packChoicesOf(positions, await this.ports.products.packedProducts(ctx, productIds));
   }
 }
