@@ -133,7 +133,11 @@ describe('exchange form state', () => {
   });
 
   it('offers each product of a pack apart, with the pack it is in, and sends the one that was chosen', () => {
-    const pack = { variantId: '90', label: 'Summer pack' };
+    const contents = [
+      { variantId: '31', label: 'Shirt', quantity: 1 },
+      { variantId: '41', label: 'Cap', quantity: 1 },
+    ];
+    const pack = { variantId: '90', label: 'Summer pack', packs: 1, contents };
     const shirt = { ...RETURNABLE, itemId: '7', componentId: '71', pack, label: 'Shirt' };
     const cap = { ...shirt, componentId: '72', label: 'Cap', suggested: 0 };
 
@@ -183,7 +187,7 @@ describe('exchange form state', () => {
       shippingOverride: '',
     };
     const quote = { goods: 5000, shipping: 400, discounts: 0, total: 5400, credit: 3000, collect: 2400, owed: 0 };
-    const priced = pricingOfExchangeQuote({ ...quote, lineProblems: [], deliveryPriced: true });
+    const priced = pricingOfExchangeQuote({ ...quote, lineProblems: [], deliveryPriced: true }, []);
 
     const body = exchangeBodyOf(form, [{ itemId: '1', componentId: null, quantity: 1 }], { total: 5400, credit: 3000 });
 

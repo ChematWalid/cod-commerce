@@ -10,7 +10,7 @@ const line = (id: string, quantity: number, total: number, acceptedQuantity: num
 });
 const packed = (id: string, quantity: number, total: number, variantId = `v${id}`) => ({
   ...{ ...line(id, quantity, total), itemId: '9', componentId: id, variantId },
-  pack: { variantId: 'v9', label: null },
+  pack: { variantId: 'v9', label: null, packs: 1, contents: [] },
 });
 const units = (itemId: string, quantity: number, refusedQuantity = 0) => ({
   ...{ itemId, componentId: null, productId: '3', variantId: `v${itemId}`, quantity, refusedQuantity },

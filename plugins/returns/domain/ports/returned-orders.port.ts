@@ -1,4 +1,4 @@
-import type { CashFacts, PackOfUnits, PaidItem, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
+import type { CashFacts, PaidItem, PermissionKey, ReturnKind, SoldPack, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedUnit } from '../units';
@@ -14,7 +14,7 @@ export interface ReturnedOrder extends CashFacts {
   readonly exchangeOfOrderId: string | null;
   readonly shippingPrice: number;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
-  readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: PackOfUnits | null }>)[];
+  readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: SoldPack | null }>)[];
 }
 
 /** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */

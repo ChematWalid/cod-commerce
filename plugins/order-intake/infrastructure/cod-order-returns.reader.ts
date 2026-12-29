@@ -1,8 +1,9 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { linesAndPackedGoodsOf, type PackOfUnits, type TenantScope } from '@cod/shared';
+import { linesAndPackedGoodsOf, type SoldPack, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
+import { contentsOf } from '../domain/order-goods';
 import { type OrderUnit, orderUnitsOf } from '../domain/order-units';
 import {
   CodOrderDispatchReader,
@@ -20,7 +21,7 @@ import { CodOrderEntity } from './cod-order.entity';
 
 export interface ReturnableOrderItem extends OrderUnit {
   readonly label: string | null;
-  readonly pack: PackOfUnits | null;
+  readonly pack: SoldPack | null;
 }
 
 /** What a return or an exchange needs to know of an order. `id` is the public id, `orderId` Vendure's. */
@@ -74,17 +75,31 @@ const orderOf = (
 
 type StoredLine = CodOrderItemEntity & { readonly components: readonly CodOrderItemComponentEntity[] };
 
+const soldPackOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): SoldPack | null => {
+  const contents = contentsOf(line);
+  if (contents === null) return null;
+  const { storeId, quantity } = line;
+  const { variantId, label } = namedGoodsOf(line, variants);
+  return {
+    ...{ variantId, label, packs: quantity },
+    contents: contents.map((packed) => ({
+      ...packed,
+      label: namedGoodsOf({ ...packed, storeId, productId: null }, variants).label,
+    })),
+  };
+};
+
 const returnableItemsOf = (
   lines: readonly StoredLine[],
   variants: ReadonlyMap<string, VariantFacts>,
 ): readonly ReturnableOrderItem[] =>
   lines.flatMap((line) => {
     const { storeId } = line;
-    const { variantId, label } = namedGoodsOf(line, variants);
+    const pack = soldPackOf(line, variants);
     return orderUnitsOf([line]).map((unit) => ({
       ...unit,
       ...namedGoodsOf({ ...unit, storeId }, variants),
-      pack: unit.componentId === null ? null : { variantId, label },
+      pack: unit.componentId === null ? null : pack,
     }));
   });
 

@@ -161,12 +161,18 @@ export interface PackOfUnits {
   readonly label: string | null;
 }
 
+/** The pack of an order line: how many the line has, and what ONE of them holds. */
+export interface SoldPack extends PackOfUnits {
+  readonly packs: number;
+  readonly contents: readonly (PackOfUnits & { readonly quantity: number })[];
+}
+
 /** One line of an order, or one product of a pack, and how many of its units can still come back. */
 export interface ReturnableItem {
   readonly itemId: string;
   /** Null for a line that is no pack. */
   readonly componentId: string | null;
-  readonly pack: PackOfUnits | null;
+  readonly pack: SoldPack | null;
   readonly productId: string | null;
   readonly variantId: string;
   /** Null for a variant deleted since. */
@@ -190,7 +196,7 @@ export interface ExchangeableItem {
   readonly itemId: string;
   /** Null for a line that is no pack. */
   readonly componentId: string | null;
-  readonly pack: PackOfUnits | null;
+  readonly pack: SoldPack | null;
   readonly productId: string | null;
   readonly variantId: string;
   /** Null for a variant deleted since. */

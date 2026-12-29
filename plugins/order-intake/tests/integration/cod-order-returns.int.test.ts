@@ -96,7 +96,14 @@ describe('cod order returns reader and writer', () => {
     const named = await reader().find(scope, storesOf(a), id, { names: true });
     const unnamed = await reader().find(scope, storesOf(a), id);
 
-    const packed = { itemId: line?.id, productId: '4', total: 100, pack: { variantId: pack, label: 'Summer pack' } };
+    const contents = [
+      { variantId: shirt, label: 'Packed shirt', quantity: 2 },
+      { variantId: cap, label: 'Packed cap', quantity: 1 },
+    ];
+    const packed = {
+      ...{ itemId: line?.id, productId: '4', total: 100 },
+      pack: { variantId: pack, label: 'Summer pack', packs: 2, contents },
+    };
     expect(named?.items).toMatchObject([
       { ...packed, variantId: shirt, label: 'Packed shirt', quantity: 4 },
       { ...packed, variantId: cap, label: 'Packed cap', quantity: 2 },

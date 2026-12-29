@@ -1,10 +1,10 @@
-import type { PackOfUnits } from '@cod/shared';
+import type { SoldPack } from '@cod/shared';
 
 export interface PickLine {
   readonly id: string;
   readonly itemId: string;
   readonly componentId: string | null;
-  readonly pack: PackOfUnits | null;
+  readonly pack: SoldPack | null;
   /** Null for a variant deleted since. */
   readonly label: string | null;
   /** The units that can still come back, as the server counted them. */
