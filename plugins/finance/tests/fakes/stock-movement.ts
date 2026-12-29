@@ -10,6 +10,7 @@ export const MOVEMENT = {
   quantity: 10,
   unitCost: 400,
   reason: 'received',
+  isAlreadyPaid: false,
   codOrderId: null,
   parcelId: null,
   returnId: null,

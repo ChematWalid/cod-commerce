@@ -59,11 +59,32 @@ describe('hearing that stock moved', () => {
     },
   );
 
+  it('posts a purchase whose event does not say if it is already paid', async () => {
+    const { consumer, posted } = consumerOver();
+
+    await consumer.handle(deliveryOf({ ...MOVEMENT, isAlreadyPaid: undefined }), SCOPE);
+
+    expect(posted).toHaveBeenCalledOnce();
+  });
+
+  it('handles goods already paid without posting, each time they are told', async () => {
+    const { consumer, posted, handled, failed } = consumerOver();
+    const delivery = deliveryOf({ ...MOVEMENT, isAlreadyPaid: true });
+
+    await consumer.handle(delivery, SCOPE);
+    await consumer.handle(delivery, SCOPE);
+
+    expect(posted).not.toHaveBeenCalled();
+    expect(handled.mock.calls).toEqual(Array(2).fill([SCOPE, 'stock-purchase', 'ignored']));
+    expect(failed).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['no price field', { unitCost: undefined }],
     ['a price in text', { unitCost: '400' }],
     ['half a unit', { quantity: 0.5 }],
     ['no reason', { reason: undefined }],
+    ['a word for already paid', { isAlreadyPaid: 'yes' }],
   ])('parks a delivery with %s, and tells of it', async (_case, change) => {
     const { consumer, posted, failed } = consumerOver();
     const malformed = deliveryOf({ ...MOVEMENT, ...change });
