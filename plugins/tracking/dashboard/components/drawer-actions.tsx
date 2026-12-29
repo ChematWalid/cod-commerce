@@ -5,9 +5,11 @@ import { Link } from '@tanstack/react-router';
 import { buttonVariants, cn } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { ParcelActions } from '../hooks/use-parcel-actions';
-import { askKeptLabelIdOf } from '../model/parcel-view';
+import { askKeptLabelIdOf, correctsEndFirst } from '../model/parcel-view';
 import type { PageDialog } from './page-dialogs';
 import { numberOf } from './parcel-cells';
+
+const CORRECT_END_ID = 'tracking.correct-end';
 
 interface DrawerActionsProps {
   readonly detail: TrackingDetail;
@@ -37,7 +39,7 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
     { shown: detail.canMarkLost, labelId: 'tracking.mark-lost', run: open({ type: 'end', detail }) },
     {
       shown: detail.end?.correction != null,
-      labelId: 'tracking.correct-end',
+      labelId: CORRECT_END_ID,
       run: open({ type: 'end', detail }),
     },
     { shown: detail.canUndispatch, labelId: 'tracking.undispatch', run: open({ type: 'undispatch', numbers }) },
@@ -46,14 +48,17 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
   ].filter((button) => button.shown);
 }
 
-function AskKeptLink({ detail }: Pick<DrawerActionsProps, 'detail'>): ReactNode {
+function AskKeptLink({ detail, isMain }: Pick<DrawerActionsProps, 'detail'> & { readonly isMain: boolean }): ReactNode {
   const { i18n } = useLingui();
   return (
     <Link
       to={COD_ORDER_ROUTES.detail}
       params={{ orderId: detail.id }}
       search={ASK_KEPT_SEARCH}
-      className={cn(buttonVariants(), 'h-auto min-h-11 whitespace-normal text-center')}
+      className={cn(
+        buttonVariants({ variant: isMain ? 'default' : 'outline' }),
+        'h-auto min-h-11 whitespace-normal text-center',
+      )}
     >
       {i18n._(askKeptLabelIdOf(detail))}
     </Link>
@@ -64,13 +69,16 @@ function AskKeptLink({ detail }: Pick<DrawerActionsProps, 'detail'>): ReactNode 
 export function DrawerActions(props: DrawerActionsProps): ReactNode {
   const { i18n } = useLingui();
   const asksKept = props.detail.canRecordAcceptance;
+  const correctsFirst = correctsEndFirst(props.detail);
+  const buttons = buttonsOf(props);
+  const mainId = correctsFirst ? CORRECT_END_ID : asksKept ? null : buttons[0]?.labelId;
   return (
     <>
-      {asksKept && <AskKeptLink detail={props.detail} />}
-      {buttonsOf(props).map(({ labelId, run }, index) => (
+      {asksKept && <AskKeptLink detail={props.detail} isMain={!correctsFirst} />}
+      {buttons.map(({ labelId, run }) => (
         <TapButton
           key={labelId}
-          variant={index === 0 && !asksKept ? 'default' : 'outline'}
+          variant={labelId === mainId ? 'default' : 'outline'}
           disabled={props.actions.busy}
           onClick={run}
         >

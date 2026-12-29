@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import {
   askKeptLabelIdOf,
   cashLabelIdOf,
+  correctsEndFirst,
   durationOf,
   isTakenBack,
   mergeResults,
@@ -52,6 +53,16 @@ describe('the parcel drawer', () => {
   it('asks what was kept of a delivered parcel, and only the cash of one that came back', () => {
     expect(askKeptLabelIdOf({ trackingStatus: 'delivered' })).toBe('tracking.ask-kept');
     expect(askKeptLabelIdOf({ trackingStatus: 'returned' })).toBe('tracking.ask-paid');
+  });
+
+  it('puts correcting the end first when the carrier said "partly" and then ended the parcel as returned', () => {
+    const correctable = { correction: 'with-reason' } as ParcelEndView;
+    const returned = { trackingStatus: 'returned', saysPartlyAccepted: true, end: correctable } as const;
+
+    expect(correctsEndFirst(returned)).toBe(true);
+    expect(correctsEndFirst({ ...returned, saysPartlyAccepted: false })).toBe(false);
+    expect(correctsEndFirst({ ...returned, trackingStatus: 'delivered' })).toBe(false);
+    expect(correctsEndFirst({ ...returned, end: { ...correctable, correction: null } })).toBe(false);
   });
 
   it('places every status on the stepper', () => {

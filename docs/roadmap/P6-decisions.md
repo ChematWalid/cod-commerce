@@ -78,6 +78,8 @@ D6600 to D6624 are in `docs/roadmap/plans/P6.S6-plan.md`, with who decided what 
 | D6631 | Exports say "Cash at delivery" and count refused products with packs opened. | "To collect" was wrong for cash already collected; packs and their products gave 1 item and 2 refused. | Two header texts. |
 | D6632 | "Did the buyer pay for everything?" is not asked when the whole parcel came back. | The dialog that follows asks for the cash. | One condition. |
 | D6633 | The check of the version ships in the same release as its column. While staging deploys, or after a rollback there, containers of the previous version can't record an acceptance. | Production gets both PRs together. | Drop `CHK_cod_order_acceptance_version`. |
+| D6634 | On a partly accepted order the drawer calls a later "returned" of the carrier expected, not a dispute (D6613); correcting the end stays free, for a parcel that really came back whole. | A red warning led staff to erase a right acceptance and its cash. | One condition in `endViewOf`. |
+| D6635 | After "Partiel" and then "returned", the drawer's first button corrects the end; the question about cash comes second. | Cash typed on the returned parcel would pay for no goods, so no refund could follow. | One function, `correctsEndFirst`. |
 
 ## P6.S7
 D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text of D6700 to D6729 is in `docs/roadmap/plans/P6.S7-plan.md`.

@@ -71,12 +71,25 @@ describe("a member's right to correct an end the carrier told", () => {
   });
 
   it('is shown only to a member who may correct', () => {
-    const order = { parcel: { ...PARCEL, trackingStatus: 'delivered' }, capabilities: REPORTING } as never;
+    const order = { row: {}, parcel: { ...PARCEL, trackingStatus: 'delivered' }, capabilities: REPORTING } as never;
     const ends = { end, corrections: [], countedSince: [], silence };
     const viewFor = (correctEnd: boolean) => endViewOf(order, ends, { correctEnd } as TrackingGrants);
 
     expect(viewFor(true)).toMatchObject({ correction: null, correctableFrom: '2027-01-03' });
     expect(viewFor(false)).toMatchObject({ correction: null, correctableFrom: null });
+  });
+
+  it('calls goods coming back a dispute, but not when the buyer kept only a part', () => {
+    const parcel = { ...PARCEL, trackingStatus: 'delivered', disputedAt: NOW };
+    const ends = { end, corrections: [], countedSince: [], silence };
+    const viewOf = (row: object) =>
+      endViewOf({ row, parcel, capabilities: REPORTING } as never, ends, { correctEnd: true } as TrackingGrants);
+
+    expect(viewOf({})).toMatchObject({ isDisputed: true, correction: 'free' });
+    expect(viewOf({})).not.toHaveProperty('isRefusedPartReported');
+    expect(viewOf({ isPartlyAccepted: true })).toMatchObject({
+      ...{ isDisputed: false, isRefusedPartReported: true, correction: 'free' },
+    });
   });
 });
 

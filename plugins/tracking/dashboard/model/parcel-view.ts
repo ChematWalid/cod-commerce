@@ -53,6 +53,13 @@ export const cashLabelIdOf = ({
 export const askKeptLabelIdOf = ({ trackingStatus }: Pick<TrackingRow, 'trackingStatus'>): string =>
   trackingStatus === 'returned' ? 'tracking.ask-paid' : 'tracking.ask-kept';
 
+export const correctsEndFirst = ({
+  trackingStatus,
+  saysPartlyAccepted,
+  end,
+}: Pick<TrackingDetail, 'trackingStatus' | 'saysPartlyAccepted' | 'end'>): boolean =>
+  trackingStatus === 'returned' && saysPartlyAccepted && (end?.correction ?? null) !== null;
+
 export const stepOf = (status: TrackingStatus): number => STEP_OF_STATUS[status];
 
 type Way = Pick<TrackingDetail, 'trackingStatus' | 'end' | 'history'>;
