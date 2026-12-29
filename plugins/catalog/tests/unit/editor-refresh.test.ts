@@ -15,6 +15,7 @@ const defaultVariant: CatalogVariantDto = {
   isHidden: false,
   optionValues: [],
   featuredAsset: null,
+  soldOut: false,
 };
 
 /** A pack at the placeholder price 0 with one default variant, as the editor opened it. */
@@ -86,6 +87,7 @@ describe('pack refresh of the product editor', () => {
       price: '0',
       isHidden: true,
       featuredAssetId: '7',
+      soldOut: false,
     };
     const current = { ...opened, form: { ...opened.form, variants: [editedRow] } };
 

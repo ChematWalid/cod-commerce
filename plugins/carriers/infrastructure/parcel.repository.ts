@@ -1,13 +1,29 @@
 import { isUniqueViolation, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { isSnowflake, type TenantScope } from '@cod/shared';
+import { isSnowflake, TERMINAL_TRACKING_STATUSES, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
+import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
 import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
-import type { UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
-import { ParcelEntity } from './parcel.entity';
+import type { CarrierWord, UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
+import { LIVE_TRACKING_INDEX, ParcelEntity } from './parcel.entity';
+import { parcelInDoubtSql, parcelUnsettledSql } from './parcel-in-doubt.sql';
+
+type ParcelPredicate = (parcel: string) => string;
+
+interface DueChecks {
+  readonly now: Date;
+  readonly limit: number;
+  readonly endedSince: Date;
+}
+
+const ENDED_BEFORE = `COALESCE(parcel.trackingStatus IN (:...ends) AND parcel.lastEventAt < :endedSince, FALSE)`;
+const endedBy = (endedSince: Date) => ({ ends: [...TERMINAL_TRACKING_STATUSES], endedSince });
+
+export const isTrackingNumberTaken = (error: unknown): boolean =>
+  error instanceof QueryFailedError &&
+  (error.driverError as { readonly constraint?: unknown }).constraint === LIVE_TRACKING_INDEX;
 
 /** A check of the table keeps `storeId` set, which the tenant base cannot say. */
 const recordOf = (row: ParcelEntity): ParcelRecord => row as ParcelEntity & { storeId: string };
@@ -36,6 +52,27 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   async hasLive(scope: TenantScope, codOrderId: string): Promise<boolean> {
     return (await this.parcels.count(scope, { codOrderId, state: In([...LIVE_PARCEL_STATES]) })) > 0;
+  }
+
+  hasInDoubt(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.hasOneThat(parcelInDoubtSql, scope, codOrderId);
+  }
+
+  hasUnsettled(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.hasOneThat(parcelUnsettledSql, scope, codOrderId);
+  }
+
+  async mayHaveLeftWith(scope: TenantScope, codOrderId: string, fulfilmentId: string): Promise<boolean> {
+    const naming = this.those(parcelUnsettledSql, scope)
+      .andWhere('parcel.codOrderId = :codOrderId', { codOrderId })
+      .andWhere('parcel.fulfilmentId = :fulfilmentId', { fulfilmentId });
+    return (await naming.getCount()) > 0;
+  }
+
+  inDoubtAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
+    return this.those(parcelInDoubtSql, scope)
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .getCount();
   }
 
   async ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly ParcelRecord[]> {
@@ -85,10 +122,9 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return rows.map(recordOf);
   }
 
-  async asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void> {
-    const answered = found === undefined ? {} : { nextAttemptAt: at, foundNumber: found };
-    const patch = { lookupAt: at, ...answered };
-    await this.parcels.update(scope, { id, state: 'failed' }, patch);
+  async asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void> {
+    const answered = word === 'answered' ? { nextAttemptAt: at } : {};
+    await this.parcels.update(scope, { id, state: 'failed' }, { lookupAt: at, ...answered });
   }
 
   async byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly ParcelRecord[]> {
@@ -110,31 +146,47 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return row === null ? null : recordOf(row);
   }
 
-  /** How many of the account's parcels are at the carrier, neither delivered, returned nor deleted there. */
   parcelsOnTheWay(scope: TenantScope, carrierAccountId: string): Promise<number> {
-    return this.onTheWay(scope, carrierAccountId).getCount();
+    return this.knownAt(scope, carrierAccountId)
+      .andWhere('parcel.trackingStatus NOT IN (:...ends)', { ends: [...TERMINAL_TRACKING_STATUSES] })
+      .getCount();
+  }
+
+  async disputedOrders(scope: TenantScope, carrierAccountId?: string): Promise<readonly string[]> {
+    const disputed = tenantQuery(scope, this.parcels, 'parcel')
+      .select('parcel.codOrderId', 'codOrderId')
+      .andWhere(
+        `parcel.state = 'dispatched' AND parcel.trackingStatus = 'delivered' AND parcel.disputedAt IS NOT NULL`,
+      );
+    if (carrierAccountId !== undefined) {
+      disputed.andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId });
+    }
+    return (await disputed.getRawMany<{ codOrderId: string }>()).map(({ codOrderId }) => codOrderId);
   }
 
   /**
    * Takes up to `limit` of the account's parcels that are due a check, the longest due first, and keeps them from any
-   * other poll until `until`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
+   * other poll until `until`; never one that ended before `endedSince`. Rows another flow holds are left for the next poll, so this waits for nobody. In the
    * caller's transaction.
    */
   async claimDue(
     scope: TenantScope,
     carrierAccountId: string,
-    { now, until, limit }: { readonly now: Date; readonly until: Date; readonly limit: number },
+    { until, endedSince, ...due }: DueChecks & { readonly until: Date },
   ): Promise<readonly ParcelRecord[]> {
-    const rows = await this.onTheWay(scope, carrierAccountId)
-      .andWhere('parcel.trackingNumber IS NOT NULL')
-      .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
-      .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
-      .addOrderBy('parcel.id', 'ASC')
-      .limit(limit)
-      .setLock('pessimistic_write')
-      .setOnLocked('skip_locked')
+    const rows = await this.dueAt(scope, carrierAccountId, due)
+      .andWhere(`NOT (${ENDED_BEFORE})`, endedBy(endedSince))
       .getMany();
     if (rows.length > 0) await this.parcels.update(scope, { id: In(rows.map(({ id }) => id)) }, { nextCheckAt: until });
+    return rows.map(recordOf);
+  }
+
+  async endedBefore(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { endedSince, ...due }: DueChecks,
+  ): Promise<readonly ParcelRecord[]> {
+    const rows = await this.dueAt(scope, carrierAccountId, due).andWhere(ENDED_BEFORE, endedBy(endedSince)).getMany();
     return rows.map(recordOf);
   }
 
@@ -170,12 +222,34 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     }
   }
 
-  /** Written as the partial index `parcel_due_check` is, which serves it. */
-  private onTheWay(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
+  private async hasOneThat(isSo: ParcelPredicate, scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return (await this.those(isSo, scope).andWhere('parcel.codOrderId = :codOrderId', { codOrderId }).getCount()) > 0;
+  }
+
+  private those(areSo: ParcelPredicate, scope: TenantScope): SelectQueryBuilder<ParcelEntity> {
+    return tenantQuery(scope, this.parcels, 'parcel').andWhere(areSo('"parcel"'));
+  }
+
+  private dueAt(
+    scope: TenantScope,
+    carrierAccountId: string,
+    { now, limit }: Pick<DueChecks, 'now' | 'limit'>,
+  ): SelectQueryBuilder<ParcelEntity> {
+    return this.knownAt(scope, carrierAccountId)
+      .andWhere('parcel.checksStoppedAt IS NULL')
+      .andWhere('parcel.trackingNumber IS NOT NULL')
+      .andWhere('(parcel.nextCheckAt IS NULL OR parcel.nextCheckAt <= :now)', { now })
+      .orderBy('parcel.nextCheckAt', 'ASC', 'NULLS FIRST')
+      .addOrderBy('parcel.id', 'ASC')
+      .limit(limit)
+      .setLock('pessimistic_write')
+      .setOnLocked('skip_locked');
+  }
+
+  private knownAt(scope: TenantScope, carrierAccountId: string): SelectQueryBuilder<ParcelEntity> {
     return tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere("parcel.state = 'dispatched'")
-      .andWhere("parcel.trackingStatus NOT IN ('delivered', 'returned')")
       .andWhere('parcel.carrierDeletedAt IS NULL');
   }
 }

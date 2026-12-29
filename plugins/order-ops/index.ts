@@ -18,6 +18,7 @@ export { SettingsGate } from './api/settings-gate';
 // Distribution's manual assign acts within the order actions' reach (orders.edit, D4401), records the actor and writes
 // the order's activity row like an order action (P4.S4, D4416).
 export { ActionStores } from './api/action-stores';
+export { VendureAdministratorNames } from './infrastructure/detail/administrator-names.adapter';
 // Returns writes the team's notes on a return as a comment of its order (P5.S3, D5304).
 export { OrderCommentsService } from './application/order-comments.service';
 export { administratorIdOf, SettingsActivityAdapter } from './infrastructure/settings-activity.adapter';
@@ -43,6 +44,7 @@ export { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability
 export type { BanCapability, BanCapabilityRegistrar, BuyerStandingView } from './domain/ports/order-detail.port';
 // Tracking reads a business's Tracking labels (P5.S2).
 export { LabelStatuses } from './infrastructure/label-statuses';
+export { CarrierSilence } from './infrastructure/carrier-silence';
 // Tracking's deliveries export runs on the orders export job (D5205) and registers the carrier names it writes.
 export { type DeliveryExportAsk, OrderExports } from './api/order-exports';
 export { ExportCarrierNames } from './infrastructure/export-carrier-names';
@@ -53,3 +55,9 @@ export { nationalPhoneOf } from './domain/order-export';
 export { DuplicateOrderService } from './application/duplicate-order.service';
 export { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 export type { ExchangeConflictRegistrar, ExchangeConflicts } from './domain/ports/order-detail.port';
+export { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
+export type { LiveParcelRegistrar, LiveParcels } from './domain/ports/live-parcels.port';
+// Inventory tells a stock request sent again from another one under the same key.
+export { bodyHashOf } from './application/idempotent-placement';
+/** What nobody may call or set through Vendure's own Admin API: the server's operations gate reads both. */
+export { GUARDED_VENDURE_FIELDS, REFUSED_VENDURE_MUTATIONS } from './domain/vendure-mutations';

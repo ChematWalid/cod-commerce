@@ -1,0 +1,200 @@
+import { toBusinessId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { MovementRecorder } from '../../application/movement-recorder.service';
+import { MovementNotAllowedError, StockItemNotFoundError, StockTransactionRequiredError } from '../../domain/errors';
+import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
+
+const scope = { businessId: toBusinessId('7') };
+const NOW = new Date('2026-12-28T10:00:00.000Z');
+const received: MovementDraft = {
+  item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'KAF-1' },
+  bucket: 'shelf',
+  direction: 'in',
+  quantity: 3,
+  reason: 'received',
+  unitCost: 900,
+  links: {},
+  actorId: 1,
+};
+
+interface World {
+  readonly inTransaction?: boolean;
+  readonly hasItem?: boolean;
+  readonly isCounted?: boolean;
+  readonly sellable?: number;
+}
+
+function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, sellable = 5 }: World = {}) {
+  const writes: unknown[] = [];
+  const recorder = new MovementRecorder({
+    items: {
+      has: () => Promise.resolve(hasItem),
+      changeDamaged: (_scope, { variantId }, change) => {
+        writes.push(['damaged', variantId, change]);
+        return Promise.resolve();
+      },
+      mended: (_scope, { variantId }, quantity) => {
+        writes.push(['mended', variantId, quantity]);
+        return Promise.resolve();
+      },
+      counted: (_scope, { variantId }, bucket) => {
+        writes.push(['counted', variantId, bucket]);
+        return Promise.resolve();
+      },
+    },
+    shelf: {
+      variantOf: () => Promise.resolve({ productId: '8', isCounted }),
+      change: (_scope, variantId, change) => {
+        writes.push(['shelf', variantId, change]);
+        return Promise.resolve({ before: sellable, after: sellable + change });
+      },
+    },
+    storefront: {
+      changed: (_scope, storeId, productId) => {
+        writes.push(['told', storeId, productId]);
+        return Promise.resolve();
+      },
+    },
+    journal: {
+      inTransaction: () => inTransaction,
+      append: (_scope, movement) => {
+        writes.push(['journal', movement]);
+        return Promise.resolve();
+      },
+    },
+    events: {
+      recorded: (_scope, movement) => {
+        writes.push(['event', movement]);
+        return Promise.resolve();
+      },
+    },
+    signals: {
+      recorded: (_scope, movement) => {
+        writes.push(['signal', movement]);
+        return Promise.resolve();
+      },
+    },
+    nextId: () => '99',
+    now: () => NOW,
+  });
+  return { recorder, writes };
+}
+
+describe('recording a stock movement', () => {
+  it('changes the shelf, then writes one journal row, one event and one signal of the same movement', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, received);
+
+    const movement: RecordedMovement = { ...received, isAlreadyPaid: false, id: '99', productId: '8', recordedAt: NOW };
+    expect(writes).toEqual([
+      ['shelf', '42', 3],
+      ['journal', movement],
+      ['event', movement],
+      ['signal', movement],
+    ]);
+  });
+
+  it.each([
+    ['received at a price', {}, true],
+    ['received without a price', { unitCost: null }, false],
+    ['received for nothing', { unitCost: 0 }, false],
+    ['a first count of 0', { quantity: 0, direction: 'none' }, false],
+    ['a stock count', { reason: 'stock_count' }, false],
+  ] as const)(
+    'keeps that goods were already paid for only where a purchase would be booked: %s',
+    async (_case, change, isKept) => {
+      const { recorder, writes } = recorderOver();
+
+      await recorder.record(scope, { ...received, isAlreadyPaid: true, ...change });
+
+      const written = writes.filter((write) => ['journal', 'event'].includes((write as [string])[0]));
+      expect(written).toEqual([
+        ['journal', expect.objectContaining({ isAlreadyPaid: isKept })],
+        ['event', expect.objectContaining({ isAlreadyPaid: isKept })],
+      ]);
+    },
+  );
+
+  it.each([
+    ['the last units leave', 3, { direction: 'out', reason: 'theft_or_loss' }, 1],
+    ['units come to an empty shelf', 0, {}, 1],
+    ['some are left', 4, { direction: 'out', reason: 'theft_or_loss' }, 0],
+    ['open orders still hold them all', -3, {}, 0],
+  ] as const)('tells the storefront only when the answer changes: %s', async (_case, sellable, change, times) => {
+    const { recorder, writes } = recorderOver({ sellable });
+
+    await recorder.record(scope, { ...received, ...change });
+
+    const told = writes.filter((write) => (write as unknown[])[0] === 'told');
+    expect(told).toEqual(Array.from({ length: times }, () => ['told', '5', '8']));
+  });
+
+  it.each([
+    ['stock_count', { quantity: 0, direction: 'none' }, true],
+    ['stock_count', {}, true],
+    ['correction', {}, true],
+    ['received', {}, false],
+    ['theft_or_loss', {}, false],
+    ['return_restocked', {}, false],
+  ] as const)('remembers that "%s" says what is on the shelf: %j, %s', async (reason, change, isCount) => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason, ...change });
+
+    expect(writes.filter((write) => (write as unknown[])[0] === 'counted')).toEqual(
+      isCount ? [['counted', '42', 'shelf']] : [],
+    );
+  });
+
+  it.each([
+    ['put back on the shelf by hand', { reason: 'damaged', direction: 'out' }, [['mended', '42', 3]]],
+    ['found broken', { reason: 'damaged', direction: 'in' }, []],
+    ['of a return that never happened', { reason: 'return_reversed', direction: 'out' }, []],
+  ] as const)('remembers damaged units %s', async (_case, change, expected) => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, bucket: 'damaged', ...change });
+
+    expect(writes.filter((write) => (write as unknown[])[0] === 'mended')).toEqual(expected);
+  });
+
+  it('changes the damaged units and not the shelf', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason: 'damaged', bucket: 'damaged' });
+
+    expect(writes).toEqual([
+      ['damaged', '42', 3],
+      ['journal', expect.anything()],
+      ['event', expect.anything()],
+      ['signal', expect.anything()],
+    ]);
+  });
+
+  it.each([
+    ['goods that left', { reason: 'order_dispatched', direction: 'out' }],
+    ['goods that came back undispatched', { reason: 'dispatch_cancelled' }],
+    ['units a carrier lost', { reason: 'parcel_lost', bucket: 'carrier', direction: 'out' }],
+  ] as const)('journals %s of a variant that is no longer counted, without a count', async (_case, change) => {
+    const { recorder, writes } = recorderOver({ isCounted: false });
+
+    await recorder.record(scope, { ...received, ...change });
+
+    expect(writes.map((write) => (write as unknown[])[0])).toEqual(['journal', 'event', 'signal']);
+  });
+
+  it.each([
+    ['a movement its reason does not allow', {}, { bucket: 'carrier' }, MovementNotAllowedError],
+    ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
+    ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
+    ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
+    ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
+  ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
+    const { recorder, writes } = recorderOver(world);
+
+    await expect(recorder.record(scope, { ...received, ...change })).rejects.toBeInstanceOf(refusal);
+
+    expect(writes).toEqual([]);
+  });
+});

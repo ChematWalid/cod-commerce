@@ -13,7 +13,7 @@ export const SOLD_OUT_OPERATIONS: readonly CatalogOperation[] = [
   ...(['stopCatalogSoldOutOrders', 'resumeCatalogSoldOutOrders'] as const).map((name): CatalogOperation => ({
     name,
     entity: 'product',
-    document: `mutation ($input: CatalogSoldOutOrdersInput!) { ${name}(input: $input) { ${SOLD_OUT_FIELDS} } }`,
+    document: `mutation ($input: CatalogSoldOutOrdersInput!) { ${name}(input: $input) { changed { ${SOLD_OUT_FIELDS} } notSoldOut } }`,
     variables: (t) => ({ input: { productIds: [t.productId] } }),
   })),
 ];

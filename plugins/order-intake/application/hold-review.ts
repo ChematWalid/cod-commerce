@@ -19,6 +19,7 @@ import {
   IntakeStoreUnavailableError,
   OrderBuildRefusedError,
 } from '../domain/errors';
+import { holdRefusalOf } from '../domain/hold-refusal';
 import type { BuyerSnapshot, IntakeScope, VerifiedQuoteToken } from '../domain/intake';
 import { heldOrderRecordOf } from '../domain/intake-hold-record';
 import { holdableToken } from '../domain/intake-pricing';
@@ -139,7 +140,7 @@ export class HoldReview {
     const request = intakeQuoteRequestOf(hold.draft);
     const quote = await this.quoteOrReason(ctx, store, request);
     if ('reason' in quote) return quote;
-    if (quote.quoteToken === null) return unavailable('cart_unavailable');
+    if (quote.quoteToken === null) return unavailable(holdRefusalOf(quote.lineProblems));
     const verdict = await this.ports.pricing.verify(ctx, { scope: store, token: quote.quoteToken, request });
     if (!verdict.ok) return unavailable('cart_unavailable');
     if (!holdableToken(verdict.token)) return unavailable('delivery_unavailable');
@@ -154,7 +155,7 @@ export class HoldReview {
     request: QuoteRequestInput,
   ): Promise<Quote | { readonly reason: HoldUnavailableReason }> {
     try {
-      return await this.ports.pricing.quote(ctx, store, request, 'read');
+      return await this.ports.pricing.quote(ctx, store, request, 'release_hold');
     } catch (error: unknown) {
       if (error instanceof IntakeDraftInvalidError) return unavailable('cart_unavailable');
       if (error instanceof IntakeStoreUnavailableError) return unavailable('store_unavailable');

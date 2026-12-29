@@ -1,4 +1,4 @@
-import { CATALOG_MAX_PAGE_SIZE, type Snowflake } from '@cod/shared';
+import { CATALOG_MAX_PAGE_SIZE, engineIdOf, type Snowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { SortOrder } from '@vendure/common/lib/generated-types';
 import {
@@ -21,17 +21,10 @@ import type {
 import type { ProductDraft, ProductFields, ProductRecord, ProductUpdate } from '../domain/product';
 import { createsDefaultVariant, type MatrixPlan } from '../domain/variant-matrix';
 import { toRequestContext } from './request-scope';
-import { listOptionsOf } from './vendure-product-list-options';
 import { derivedSlug, merchantSlug } from './stored-slug';
 import type { OptionTarget } from './vendure-option-sync';
-import {
-  brandIdOf,
-  clearableId,
-  coreIdOf,
-  engineIdOf,
-  type ProductCustomFields,
-  productRecordOf,
-} from './vendure-product-mapper';
+import { brandIdOf, clearableId, coreIdOf, type ProductCustomFields, productRecordOf } from './vendure-product-mapper';
+import { VendureProductPages } from './vendure-product-pages';
 import { VendureProductStructure } from './vendure-product-structure';
 
 /** Relations a product is read with; its variants are read apart, with their channel price. */
@@ -90,11 +83,13 @@ function productInputOf(ctx: RequestContext, fields: ProductFields, slug: string
  */
 @Injectable()
 export class VendureProductCatalog implements ProductCatalogPort {
+  // eslint-disable-next-line max-params -- Vendure's product, variant and collection services and our two parts, each one job
   constructor(
     private readonly products: ProductService,
     private readonly variants: ProductVariantService,
     private readonly collections: CollectionService,
     private readonly structure: VendureProductStructure,
+    private readonly pages: VendureProductPages,
   ) {}
 
   async create(ctx: OperationContext, draft: ProductDraft, plan: MatrixPlan): Promise<ProductRecord> {
@@ -142,11 +137,10 @@ export class VendureProductCatalog implements ProductCatalogPort {
   }
 
   async list(ctx: OperationContext, criteria: ProductCriteria): Promise<ProductPage> {
-    if (criteria.productIds?.length === 0) return { items: [], totalItems: 0 };
     const request = toRequestContext(ctx);
-    const page = await this.products.findAll(request, listOptionsOf(criteria), []);
-    const records = await Promise.all(page.items.map((product) => this.read(request, coreIdOf(product.id))));
-    return { items: records.filter((record) => record !== undefined), totalItems: page.totalItems };
+    const { ids, totalItems } = await this.pages.idsOf(request, criteria);
+    const records = await Promise.all(ids.map((id) => this.read(request, id)));
+    return { items: records.filter((record) => record !== undefined), totalItems };
   }
 
   async visibleIdsAmong(
@@ -159,9 +153,8 @@ export class VendureProductCatalog implements ProductCatalogPort {
     // A Vendure list answers at most a page, so the ids go a page at a time; each page names its ids in the filter.
     for (let start = 0; start < ids.length; start += CATALOG_MAX_PAGE_SIZE) {
       const productIds = ids.slice(start, start + CATALOG_MAX_PAGE_SIZE);
-      const options = listOptionsOf({ ...criteria, productIds, skip: 0, take: productIds.length });
-      const page = await this.products.findAll(request, options, []);
-      for (const product of page.items) found.add(coreIdOf(product.id));
+      const page = { ...criteria, productIds, skip: 0, take: productIds.length };
+      for (const id of (await this.pages.idsOf(request, page)).ids) found.add(id);
     }
     return ids.filter((id) => found.has(id));
   }

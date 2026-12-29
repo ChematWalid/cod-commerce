@@ -91,7 +91,7 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
       throw error;
     }
     for (const item of items) {
-      await this.items.insert(tenant, { ...item, id: this.ids.next(), codOrderId: id, offerIds: [...item.offerIds] });
+      await this.items.insert(tenant, { ...item, codOrderId: id, offerIds: [...item.offerIds] });
     }
     return id;
   }

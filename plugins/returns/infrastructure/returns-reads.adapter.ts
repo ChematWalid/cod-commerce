@@ -19,13 +19,20 @@ import {
   tenantOf,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { RETURN_ERROR_CODES as C, type ReturnRow, type ReturnRowItem, type TenantScope } from '@cod/shared';
+import {
+  type PackOfUnits,
+  RETURN_ERROR_CODES as C,
+  type ReturnRow,
+  type ReturnRowItem,
+  type TenantScope,
+  goodsPlaceOf,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
-import { goodsPlaceOf, isCancellable } from '../domain/return-state';
+import { isCancellable } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
@@ -57,13 +64,35 @@ const keyOf = (raw: ReturnKeyRaw): ReturnKey => ({
   cursor: encodeCodOrderCursor({ at: raw.cursorAt, id: raw.id }),
 });
 
-/** The expected units per variant, a paid line's and a gift line's added up, named as the order's lines are. */
+function namedIn(order: CodOrderForDispatch, { itemId, componentId, variantId }: ReturnRecordItemEntity) {
+  const line = order.items.find(({ id }) => id === itemId);
+  if (line === undefined || componentId === null) return { label: line?.label ?? null, pack: null };
+  const label = line.components.find((packed) => packed.variantId === variantId)?.label ?? null;
+  return { label, pack: { variantId: line.variantId, label: line.label } };
+}
+
+function withUnitsOf(
+  packs: ReturnRowItem['packs'],
+  pack: PackOfUnits | null,
+  quantity: number,
+): ReturnRowItem['packs'] {
+  if (pack === null) return packs;
+  const isSame = ({ variantId }: PackOfUnits): boolean => variantId === pack.variantId;
+  if (!packs.some(isSame)) return [...packs, { ...pack, quantity }];
+  return packs.map((known) => (isSame(known) ? { ...known, quantity: known.quantity + quantity } : known));
+}
+
 function itemsOf(items: readonly ReturnRecordItemEntity[], order: CodOrderForDispatch): ReturnRowItem[] {
   const byVariant = new Map<string, ReturnRowItem>();
-  for (const { productId, variantId, quantity } of items) {
-    const label = order.items.find((line) => line.variantId === variantId)?.label ?? null;
-    const sum = (byVariant.get(variantId)?.quantity ?? 0) + quantity;
-    byVariant.set(variantId, { productId, variantId, label, quantity: sum });
+  for (const item of items) {
+    const { productId, variantId, quantity } = item;
+    const { label, pack } = namedIn(order, item);
+    const known = byVariant.get(variantId);
+    byVariant.set(variantId, {
+      ...{ productId, variantId, label },
+      packs: withUnitsOf(known?.packs ?? [], pack, quantity),
+      quantity: (known?.quantity ?? 0) + quantity,
+    });
   }
   return [...byVariant.values()];
 }

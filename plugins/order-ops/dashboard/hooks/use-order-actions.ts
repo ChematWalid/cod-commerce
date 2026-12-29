@@ -16,6 +16,7 @@ import {
   pageWithResult,
   requestOf,
 } from '../model/row-actions';
+import { toastWarnings } from './toast-warnings';
 import { useStoreTokenOf } from './use-store-token-of';
 import { failureMessageIdOf } from './use-settings-write';
 
@@ -38,8 +39,8 @@ const failureDetailOf = (error: unknown): string | undefined =>
 
 /**
  * Confirm, cancel, schedule, set-status and merge on an order through the P4.S1 and P4.S5b routes, as the order's own
- * store. A success patches the row where it stands (no reload, no jump), refetches the tab counts and toasts, with any
- * pre-confirm warnings; a merge changes two rows, so it refetches the list instead. A refusal toasts its reason.
+ * store. A success patches the row where it stands (no reload, no jump), refetches the tab counts and toasts, with the
+ * pre-confirm warnings the caller has not seen yet; a merge changes two rows, so it refetches the list instead. A refusal toasts its reason.
  */
 export function useOrderActions(scope: StoreScope | null): OrderActions {
   const { i18n } = useLingui();
@@ -61,8 +62,7 @@ export function useOrderActions(scope: StoreScope | null): OrderActions {
           page === undefined ? page : pageWithResult(page, result),
         );
         toast.success(i18n._(doneMessageIdOf(job)));
-        for (const warning of result.warnings)
-          toast.warning(warning.message, { description: warning.lines.join(', ') });
+        if (job.kind !== 'confirm' || !job.hasSeenWarnings) toastWarnings(result.warnings, (id) => i18n._(id));
       }
       await queryClient.invalidateQueries({ queryKey: ORDER_COUNTS_QUERY_KEY });
     },

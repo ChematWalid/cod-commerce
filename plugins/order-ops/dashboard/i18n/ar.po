@@ -4,8 +4,20 @@ msgstr ""
 "Language: ar\n"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-at-carrier"
+msgstr "الطرد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-never-sent"
+msgstr "لم يُرسل الطرد قط"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "تخصيص الحالات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-in-doubt"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. أجيبوا أولًا في صفحة الطلب: هل أُرسل الطرد أم لا؟"
 
 #. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
@@ -394,6 +406,10 @@ msgstr "نوع التوصيل"
 #. js-lingui-explicit-id
 msgid "order-ops.changed-discount"
 msgstr "التخفيض"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-contents"
+msgstr "محتوى حزمة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.changed-items"
@@ -1092,6 +1108,10 @@ msgid "order-ops.status-returned"
 msgstr "مرتجعة"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "مرتجعة، مفقودة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "مجدولة"
 
@@ -1400,12 +1420,28 @@ msgid "order-ops.form-edit-blocked-closed"
 msgstr "الطلب مغلق. لا يمكن تغيير سوى ملاحظته من صفحة الطلب."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-shipped"
+msgstr "الطرد عند شركة التوصيل، لذا لم يعد ممكنًا تغيير منتجاته، ولا يسمح لك دورك بتغيير بيانات المشتري."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-denied"
 msgstr "ليست لديك صلاحية تعديل هذا الطلب."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-masked"
 msgstr "رقم هاتف هذا الطلب مخفي، لذا لا يمكن تعديله هنا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.edit-permission-required"
+msgstr "لا تسمح صلاحياتك بكل هذه التغييرات: تعديل منتجات الطلب وتعديل بقية تفاصيله لكل منهما صلاحية خاصة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-items-only"
+msgstr "يمكنك تغيير منتجات هذا الطلب. أما بيانات المشتري والتوصيل فللاطلاع فقط."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-details-only"
+msgstr "يمكنك تغيير بيانات المشتري والتوصيل لهذا الطلب. أما منتجاته فللاطلاع فقط."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-edit-reach-contact"
@@ -1438,6 +1474,18 @@ msgstr "هذان الطلبان معًا أكبر من أن يُدمجا في ط
 #. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-refused"
+msgstr "لا يمكن طلب حزمة في هذا الطلب كما هي: لم تُختر منتجاتها، أو تغيّرت، أو لم تعد متوفرة. اختر منتجاتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-units"
+msgstr "لا يمكن أن يتجاوز الطلب الواحد 5000 قطعة، بما فيها المنتجات داخل الحزم. خفّض الكميات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-products"
+msgstr "تحتوي حزم هذا الطلب على عدد كبير جدًا من المنتجات المختلفة (200 كحد أقصى). قسّمه إلى طلبين."
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
@@ -2096,6 +2144,10 @@ msgid "order-ops.export-too-many-rows"
 msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
 
 #. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "لا يمكنك معرفة الطلبات التي مخزونها غير كافٍ. أزل عامل التصفية هذا لعرض الطلبات."
+
+#. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
 msgstr "لا يمكنك تصدير طلبات هذا المتجر."
 
@@ -2336,6 +2388,10 @@ msgid "order-ops.tracking-delivery-failed"
 msgstr "فشل التوصيل"
 
 #. js-lingui-explicit-id
+msgid "order-ops.tracking-lost"
+msgstr "مفقود"
+
+#. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "في طريق الإرجاع"
 
@@ -2360,6 +2416,10 @@ msgid "order-ops.event-return-processed"
 msgstr "تمت معالجة المرتجع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-reversed"
+msgstr "أُلغي مرتجع تمت معالجته: السلع لم تعد أصلًا"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-return-void"
 msgstr "أُلغي المرتجع"
 
@@ -2369,7 +2429,7 @@ msgstr "استبدال"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
-msgstr "تم تسليم الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. تحققوا من السلع والمبلغ."
+msgstr "لم يعد الاستبدال ومرتجع الطلب الأول متوافقين. تحققوا من السلع والمبلغ."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-amounts-changed"
@@ -2393,11 +2453,11 @@ msgstr "للتحصيل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-collected"
-msgstr "المُحصَّل عند التسليم"
+msgstr "المُحصَّل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
-msgstr "تم تسليم هذا الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. قد تكون سلع الطلب الأول محسوبة من قبل في مرتجع أو استبدال آخر. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
+msgstr "لم يعد هذا الاستبدال ومرتجع الطلب الأول متوافقين: قد تكون سلعه محسوبة في مرتجع آخر، أو لم ينتهِ أحد الطردين كما سُجّل. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-credit"
@@ -2504,6 +2564,14 @@ msgid "order-ops.pick-max"
 msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.pick-from-pack"
+msgstr "من الحزمة {pack}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-pack"
+msgstr "{name}، من الحزمة {pack}: {contents}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
 msgstr "بعض المعلومات غير صحيحة. أعيدوا تحميل الصفحة ثم حاولوا مرة أخرى."
 
@@ -2522,6 +2590,10 @@ msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهوه أو�
 #. js-lingui-explicit-id
 msgid "order-ops.returns-units-exceeded"
 msgstr "اختاروا وحدات ما زال يمكن إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-pack-product-required"
+msgstr "اختاروا المنتجات التي ترجع من الحزمة، لا الحزمة كلها."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-not-delivered"
@@ -2550,3 +2622,219 @@ msgstr "لم تؤكّد شركة التوصيل طرد استبدال سابق �
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-nothing-left"
 msgstr "لم تبق في هذا الطلب أي وحدة يمكن استبدالها. أنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-title"
+msgstr "عندما تخطئ شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-description"
+msgstr "نهاية الطرد تأتي من شركة التوصيل. يمكن لفريقك تصحيحها بعد أن تسكت الشركة عن ذلك الطرد مدة كافية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days"
+msgstr "عدد الأيام دون أخبار قبل أن يصحّح فريقك"
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-hint"
+msgstr "من {min} إلى {max} يومًا. اتركه فارغًا لاعتماد {usual} يومًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-wrong"
+msgstr "أدخل عددًا صحيحًا من الأيام ضمن الحدود، أو اترك الخانة فارغة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-stock"
+msgstr "المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-short"
+msgstr "مخزونها غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-checking"
+msgstr "جارٍ التحقق من المخزون…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-check-failed"
+msgstr "تعذّر التحقق من المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough"
+msgstr "متوفر في المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough-count"
+msgstr "متوفر في المخزون · المتاح {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short"
+msgstr "المخزون غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short-count"
+msgstr "المخزون غير كافٍ · المتبقي بعد الطلبات الأخرى {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-title"
+msgstr "تحقّق قبل التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-confirm-anyway"
+msgstr "تأكيد على أي حال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short"
+msgstr "الطلبات المفتوحة تحتاج من هذه المنتجات أكثر مما لديك في المخزون:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short-then"
+msgstr "إذا أكّدت الطلب، تأخذ الطلبات التي ترسلها أولًا المخزون، وتنتظر البقية حتى تضيف كمية أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-sells-on-then"
+msgstr "يمكنك تأكيد هذا الطلب وإرساله، وسينزل المخزون تحت الصفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short"
+msgstr "{count, plural, zero {لا طلب من هذه الطلبات مخزونه غير كافٍ:} one {طلب واحد من هذه الطلبات مخزونه غير كافٍ:} two {طلبان من هذه الطلبات مخزونهما غير كافٍ:} few {# طلبات من هذه الطلبات مخزونها غير كافٍ:} many {# طلبًا من هذه الطلبات مخزونها غير كافٍ:} other {# طلب من هذه الطلبات مخزونها غير كافٍ:}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short-then"
+msgstr "يمكنك تأكيدها على أي حال. الطلبات التي ترسلها أولًا تأخذ المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-failed"
+msgstr "تعذّر التحقق من المخزون. يمكنك تأكيد هذه الطلبات على أي حال."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "تعذّر التحقق من مخزون هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "لم يُؤكَّد الطلب {order} بعد: قد لا يكفي المخزون. افتحه لتقرّر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "تم تأكيدها، لكن مخزونها غير كافٍ:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "تم تأكيدها، لكن تعذّر التحقق من مخزونها:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-title"
+msgstr "منتجات الحزمة {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-hint"
+msgstr "اختر ما يوضع في الحزمة الواحدة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-chosen"
+msgstr "تم اختيار {chosen} من {total}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-more"
+msgstr "زيادة واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-fewer"
+msgstr "إنقاص واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-sold-out"
+msgstr "نفدت الكمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-still-to-choose"
+msgstr "بقي أن تختار: {products}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-use-choice"
+msgstr "اعتمد هذا الاختيار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-unavailable"
+msgstr "لا يمكن طلب هذه الحزمة حاليًا: أحد منتجاتها لم يعد متوفرًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose"
+msgstr "اختر المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose-named"
+msgstr "اختر منتجات {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-sold-out"
+msgstr "نفدت الكمية. لا يمكن طلبه حاليًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-few-left"
+msgstr "الكمية المتبقية لا تكفي لهذا العدد. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choice-needed"
+msgstr "اختر منتجات هذه الحزمة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-changed"
+msgstr "تغيّرت هذه الحزمة. اختر منتجاتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-units"
+msgstr "لا يمكن أن يتجاوز الطلب الواحد {max} قطعة، بما فيها المنتجات داخل الحزم. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-products"
+msgstr "لا يمكن أن تضم حزم الطلب الواحد أكثر من {max} منتج مختلف. قسّمها على طلبين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pack"
+msgstr "اختر منتجات الحزم المحددة للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-too-large"
+msgstr "الطلب أكبر من المسموح. غيّر المنتج المحدد للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-payment"
+msgstr "تمت تسوية دفع هذا الطلب، لذا لم يعد ممكنًا تعديله."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share"
+msgstr "حصته من السعر: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-from-packs"
+msgstr "من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-name"
+msgstr "{name}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share-of-all"
+msgstr "حصته من سعر كل الحزم ({packs}): {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-all-chosen"
+msgstr "تم اختيار {total} من {total}. استعمل − و + للتغيير."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-packs"
+msgstr "{name}، من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-packs-name"
+msgstr "{name}، لكل حزمة: {contents}"

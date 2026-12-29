@@ -1,6 +1,7 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import gql from 'graphql-tag';
+import { OrderService, TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
 import { orderEditKit } from './order-edit-kit';
@@ -14,21 +15,11 @@ const suite = orderActionsSuite(993, 'test-order-uses-release', {
 const kit = orderEditKit(suite);
 const { limitedStoreOf, placeFor, usesOf, offerUsesOf, cancel, restore, merge } = orderUsesKit(suite, kit);
 
-/** Vendure's own whole-order `cancelOrder`, as the superadmin: the answer's type. */
-async function cancelAsSuperAdmin(orderId: string): Promise<string> {
-  const { adminClient } = suite.environment;
-  await adminClient.asSuperAdmin();
-  const answer = await adminClient.query<{ cancelOrder: { __typename: string } }>(
-    gql`
-      mutation Cancel($id: ID!) {
-        cancelOrder(input: { orderId: $id }) {
-          __typename
-        }
-      }
-    `,
-    { id: orderId },
-  );
-  return answer.cancelOrder.__typename;
+async function cancelThroughVendureService({ store }: LimitedStore, orderId: string) {
+  const admin = await storeContext(suite.app, store, 'admin');
+  return suite.app
+    .get(TransactionalConnection)
+    .withTransaction(admin, (ctx) => suite.app.get(OrderService).cancelOrder(ctx, { orderId }));
 }
 
 /**
@@ -117,7 +108,7 @@ describe('offer and code uses on cancel and restore', () => {
     expect(await offerUsesOf(a.offerId)).toBe(Number(before) + 1);
   });
 
-  it("gives the uses back on Vendure's own transitionOrderToState cancel too", async () => {
+  it("gives the uses back when Vendure's own service cancels the order as the superadmin too", async () => {
     // Arrange
     const before = await usesOf(a);
     const order = await placeFor(a, '0555710005');
@@ -130,16 +121,16 @@ describe('offer and code uses on cancel and restore', () => {
     expect(await usesOf(a)).toEqual(before);
   });
 
-  it("gives the uses and the units back on Vendure's own cancelOrder, which frees the stock first (D4905)", async () => {
+  it("gives the uses and the units back on the cancelOrder of Vendure's service, which frees the stock first (D4905)", async () => {
     // Arrange
     const before = { uses: await usesOf(a), stock: await kit.stockOf(a.plain) };
     const order = await placeFor(a, '0555710009');
 
     // Act
-    const answer = await cancelAsSuperAdmin(order.orderId);
+    const answer = await cancelThroughVendureService(a, order.orderId);
 
     // Assert
-    expect(answer).toBe('Order');
+    expect(answer).toMatchObject({ state: 'Cancelled' });
     expect(await kit.rowOf(order.codOrderId)).toMatchObject({ status: 'Cancelled' });
     expect(await usesOf(a)).toEqual(before.uses);
     expect(await kit.stockOf(a.plain)).toEqual(before.stock);

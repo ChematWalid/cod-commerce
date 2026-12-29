@@ -1,25 +1,20 @@
-import type { ExchangeFacts, PermissionKey, ReturnKind, TenantScope } from '@cod/shared';
+import type { CashFacts, PaidItem, PermissionKey, ReturnKind, SoldPack, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
-import type { OrderedLine } from '../units';
+import type { OrderedUnit } from '../units';
 import type { ReturnRecord } from './returns-store.port';
 
 /** An order whose goods may come back. `id` is its public id. */
-export interface ReturnedOrder extends ExchangeFacts {
+export interface ReturnedOrder extends CashFacts {
   readonly id: string;
   /** Vendure's id. */
   readonly orderId: string;
   readonly storeId: string;
   readonly assigneeId: string | null;
   readonly exchangeOfOrderId: string | null;
-  /** What its order-wide discounts and codes took off, whole DZD. */
-  readonly discountTotal: number;
+  readonly shippingPrice: number;
   /** `label` is null unless the order was read with `names`, and for a variant deleted since. */
-  readonly items: readonly (OrderedLine & {
-    readonly label: string | null;
-    /** After line offers, whole DZD. */
-    readonly unitPrice: number;
-  })[];
+  readonly items: readonly (OrderedUnit & PaidItem & Readonly<{ label: string | null; pack: SoldPack | null }>)[];
 }
 
 /** Who acts: the stores where they hold the asked permission; on the `assigned` ones, only their own orders (D4117). */
@@ -94,4 +89,5 @@ export interface OpenReturnSignals {
   skipped(scope: TenantScope, codOrderId: string, reason: OpenSkipReason): void;
   /** Tells once, after the commit, that the exchange of `record` was delivered and its return could not reopen. */
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
+  reversed(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }

@@ -1,0 +1,51 @@
+import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
+import type { Provider } from '@nestjs/common';
+import { MovementRecorder } from '../application/movement-recorder.service';
+import { CatalogStorefrontNews } from './catalog-storefront-news';
+import { InventorySignals } from './inventory.signals';
+import { InventoryItemRepository } from './inventory-item.repository';
+import { MovementJournalRepository } from './movement-journal.repository';
+import { MovementRecordedOutbox } from './movement-recorded.outbox';
+import { VendureShelf } from './vendure-shelf';
+
+type RecorderDependencies = [
+  VendureShelf,
+  InventoryItemRepository,
+  MovementJournalRepository,
+  MovementRecordedOutbox,
+  InventorySignals,
+  SnowflakeIdGeneratorPort,
+  CatalogStorefrontNews,
+];
+
+export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
+  VendureShelf,
+  InventoryItemRepository,
+  MovementJournalRepository,
+  MovementRecordedOutbox,
+  InventorySignals,
+  CatalogStorefrontNews,
+  {
+    provide: MovementRecorder,
+    useFactory: (...[shelf, items, journal, events, signals, ids, storefront]: RecorderDependencies) =>
+      new MovementRecorder({
+        shelf,
+        items,
+        journal,
+        events,
+        signals,
+        storefront,
+        nextId: () => ids.next(),
+        now: () => new Date(),
+      }),
+    inject: [
+      VendureShelf,
+      InventoryItemRepository,
+      MovementJournalRepository,
+      MovementRecordedOutbox,
+      InventorySignals,
+      SNOWFLAKE_ID_GENERATOR,
+      CatalogStorefrontNews,
+    ],
+  },
+];

@@ -155,7 +155,7 @@ describe('a job that is lost', { timeout: TEST_TIMEOUT_MS }, () => {
     expect((await kit.batch(batchId)).dispatchedOrders).toEqual([order.codOrderId]);
   });
 
-  it('ends after its last call: the units go back and the merchant hears the carrier may have it', async () => {
+  it('ends after its last call: the units stay in doubt and the merchant hears the carrier may have it', async () => {
     // Arrange: the fifth call's worker died
     const { order, parcelId } = await asked();
     fakes.finds.script.push(failing(new CarrierUnavailableError()));
@@ -169,7 +169,7 @@ describe('a job that is lost', { timeout: TEST_TIMEOUT_MS }, () => {
     // Assert
     expect(queued).not.toContain(parcelId);
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', claimedUntil: null });
-    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
+    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Pending' }]);
   });
 });
 

@@ -15,6 +15,8 @@ import {
   CUSTOMERS_BLOCK_IP_CAPACITY,
   CUSTOMERS_EXPORT_IP_CAPACITY,
   DAY_WINDOW_SECONDS,
+  INVENTORY_EXPORT_IP_CAPACITY,
+  INVENTORY_IMPORT_IP_CAPACITY,
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
   ORDER_EXPORT_BUSINESS_CAPACITY,
@@ -122,6 +124,8 @@ export const RATE_LIMIT_POLICIES = {
   // block cancels orders one by one, so they keep limiting from memory too.
   'customers-export-ip': perMinute(CUSTOMERS_EXPORT_IP_CAPACITY, 'in-process'),
   'customers-block-ip': perMinute(CUSTOMERS_BLOCK_IP_CAPACITY, 'in-process'),
+  'inventory-export-ip': perMinute(INVENTORY_EXPORT_IP_CAPACITY, 'in-process'),
+  'inventory-import-ip': perMinute(INVENTORY_IMPORT_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),

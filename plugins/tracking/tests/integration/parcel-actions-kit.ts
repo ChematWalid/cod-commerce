@@ -1,9 +1,11 @@
 import {
+  BUSINESS_TIME_ZONE,
+  dayOf,
   type ParcelActionBatch,
   type ParcelRef,
   type ParcelStatusEvent,
   TRACKING_ROUTES as R,
-  type TrackingStatus,
+  type CarrierTrackingStatus,
 } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, beforeEach, expect } from 'vitest';
@@ -76,7 +78,7 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
   /** Something heard of the parcel, as the carrier's webhook would bring it. */
   const hear = async (
     parcelId: string,
-    status: TrackingStatus,
+    status: CarrierTrackingStatus,
     event: Partial<ParcelEventInput> = {},
     business: BusinessFixture = suite.fixtures.a,
   ) =>
@@ -89,6 +91,14 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
       source: 'carrier',
       ...event,
     });
+
+  const markLost = async (parcelId: string): Promise<void> => {
+    await kit.api().asOwner(suite.fixtures.a);
+    const { codOrderId } = await kit.rowOf(parcelId);
+    const body = { reason: 'Stolen', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+    const answer = await kit.api().rest('POST', pathOf(R.lost, String(codOrderId)), body);
+    expect(answer.status, answer.text).toBe(201);
+  };
 
   const historyOf = async (parcelId: string) =>
     (
@@ -109,6 +119,7 @@ export function trackingActionsKit(suite: IntakeSuite, kit: ReturnType<typeof di
     asked,
     poll,
     hear,
+    markLost,
     historyOf,
   };
 }

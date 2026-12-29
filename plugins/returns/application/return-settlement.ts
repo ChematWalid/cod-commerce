@@ -1,14 +1,15 @@
-import { exchangeOutcomeOf, type TenantScope } from '@cod/shared';
-import { newReturnOf, skipReasonOf } from '../domain/opening';
+import { exchangeOutcomeOf, goodsPlaceOf, type TenantScope } from '@cod/shared';
+import { canTakeAgain, newReturnOf, skipReasonOf } from '../domain/opening';
 import type {
   OpenReturnSignals,
   ReturnedOrder,
   ReturnedOrders,
   ReturnJournal,
+  StaffMove,
 } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { isInProgress, PLANNED_BECOMES } from '../domain/return-state';
-import { allLeftOf, areLeft, unitsLeftOf } from '../domain/units';
+import { allLeftOf, unitsLeftOf } from '../domain/units';
 
 /** What opening returns works with. */
 export interface OpenReturnPorts<C> {
@@ -18,6 +19,8 @@ export interface OpenReturnPorts<C> {
   readonly signals: OpenReturnSignals;
   readonly now: () => Date;
 }
+
+type ReturnMove = Parameters<ReturnsStore['change']>[3] & Pick<ReturnRecord, 'state'>;
 
 /**
  * Brings an order's returns in line with what became of its parcel and its exchanges. `order` is always locked by the
@@ -73,12 +76,27 @@ export class ReturnSettlement {
    */
   async openWaiting(scope: TenantScope, order: ReturnedOrder): Promise<readonly ReturnRecord[]> {
     const returns = await this.ports.returns.ofOrder(scope, order.id);
-    const waiting = returns.find((record) => record.conflictAt !== null && canReopen(order, returns, record));
-    if (waiting !== undefined) await this.reopen(scope, waiting);
-    else if (skipReasonOf(order, returns) === undefined) {
+    const waiting = returns.find(
+      (record) => record.state === 'void' && record.conflictAt !== null && canTakeAgain(order, returns, record),
+    );
+    if (waiting !== undefined) {
+      if (!(await this.reopen(scope, waiting))) return this.openWaiting(scope, order);
+    } else if (skipReasonOf(order, returns) === undefined) {
       await this.insertUndelivered(scope, order, returns, { parcelId: null, openedAt: this.ports.now() });
     } else return returns;
     return this.ports.returns.ofOrder(scope, order.id);
+  }
+
+  async forgetConflicts(scope: TenantScope, order: ReturnedOrder): Promise<void> {
+    if (goodsPlaceOf(order) !== 'delivered') return;
+    for (const record of await this.conflictedInProgress(scope, order.id)) {
+      await this.changed(scope, record, { conflictAt: null });
+    }
+  }
+
+  async conflictedInProgress(scope: TenantScope, codOrderId: string): Promise<readonly ReturnRecord[]> {
+    const returns = await this.ports.returns.ofOrder(scope, codOrderId);
+    return returns.filter((record) => record.conflictAt !== null && isInProgress(record));
   }
 
   /** Reopens the void `record` of an exchange that was delivered after all, or tells staff once that it cannot (R19). */
@@ -89,7 +107,7 @@ export class ReturnSettlement {
     record: ReturnRecord,
   ): Promise<void> {
     if (record.conflictAt !== null) return;
-    if (canReopen(order, returns, record)) {
+    if (canTakeAgain(order, returns, record)) {
       await this.reopen(scope, record);
       return;
     }
@@ -97,6 +115,34 @@ export class ReturnSettlement {
     await this.changed(scope, record, { parcelId, conflictAt: this.ports.now() });
     await this.ports.journal.conflicted(scope, record);
     await this.ports.signals.conflicted(scope, record);
+  }
+
+  async leaveOpen(
+    scope: TenantScope,
+    original: ReturnedOrder,
+    record: ReturnRecord,
+    staff: StaffMove | null = null,
+  ): Promise<boolean> {
+    const exchange = await this.exchangeOf(scope, record);
+    if (record.state !== 'open' || exchange === null) return false;
+    const state = PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
+    if (state === 'open') return false;
+    await this.move(scope, record, { state, openedAt: null, conflictAt: null }, staff);
+    if (state === 'void') await this.openWaiting(scope, original);
+    return true;
+  }
+
+  async move(
+    scope: TenantScope,
+    record: ReturnRecord,
+    patch: ReturnMove,
+    staff: StaffMove | null,
+  ): Promise<ReturnRecord> {
+    await this.changed(scope, record, patch);
+    const moved = { ...record, ...patch };
+    await this.ports.journal.moved(scope, moved, staff ?? undefined);
+    if (staff !== null && moved.state !== 'planned') await this.ports.journal.asked(scope, moved);
+    return moved;
   }
 
   /** Opens the return of an order that came back undelivered, with every unit left. */
@@ -117,12 +163,15 @@ export class ReturnSettlement {
     await this.ports.returns.change(scope, record.id, 'open', { parcelId });
   }
 
-  private async reopen(scope: TenantScope, record: ReturnRecord): Promise<void> {
+  private async reopen(scope: TenantScope, record: ReturnRecord): Promise<boolean> {
     const exchange = await this.exchangeOf(scope, record);
-    const openedAt = exchange?.deliveredAt ?? this.ports.now();
-    const opened = { state: 'open', openedAt, parcelId: record.parcelId, conflictAt: null } as const;
-    await this.changed(scope, record, opened);
-    await this.ports.journal.moved(scope, { ...record, ...opened });
+    const state = exchange === null ? 'open' : PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
+    const openedAt = state === 'open' ? (exchange?.deliveredAt ?? this.ports.now()) : null;
+    const reopened = { state, openedAt, parcelId: record.parcelId, conflictAt: null } as const;
+    await this.changed(scope, record, state === 'void' ? { conflictAt: null } : reopened);
+    if (state === 'void') return false;
+    await this.ports.journal.moved(scope, { ...record, ...reopened });
+    return true;
   }
 
   private async changed(
@@ -134,7 +183,3 @@ export class ReturnSettlement {
     throw new Error(`Return ${id} left "${state}" without the lock of its order`);
   }
 }
-
-/** Whether nothing of the order is in progress and every unit of the void `record` is still left. */
-const canReopen = (order: ReturnedOrder, returns: readonly ReturnRecord[], { items }: ReturnRecord): boolean =>
-  !returns.some(isInProgress) && areLeft(items, unitsLeftOf(order.items, returns));

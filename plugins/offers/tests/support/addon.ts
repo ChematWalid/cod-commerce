@@ -36,5 +36,6 @@ export const anAddon = (overrides: Partial<CartAddon> = {}): CartAddon => ({
   variantId: ADDON_VARIANT,
   quantity: 1,
   priced: { productId: '3', originalPrice: ADDON_LIST_PRICE, collectionIds: [] },
+  isPack: false,
   ...overrides,
 });

@@ -1,0 +1,313 @@
+# GET /catalog/products/:id, sold out follows stock
+
+The same product is read before its last unit is ordered, after, and after that order is cancelled. Needs `catalog.products.view`.
+
+### One unit left: not sold out
+
+```http
+GET http://127.0.0.1:23100/catalog/products/52
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"3aa-EKH0nZ9aXvN+Af46IiNojltrpeU"
+date: Tue, 29 Dec 2026 05:20:09 GMT
+
+{
+  "id": "52",
+  "title": "Synthetic last unit",
+  "slug": "synthetic-last-unit",
+  "description": null,
+  "status": "active",
+  "type": "physical",
+  "oldPrice": null,
+  "weight": null,
+  "width": null,
+  "height": null,
+  "length": null,
+  "brandId": null,
+  "label": null,
+  "cardCaption": null,
+  "metaTitle": null,
+  "metaDescription": null,
+  "price": 2500,
+  "sku": null,
+  "barcode": null,
+  "optionGroups": [],
+  "createdAt": "2026-12-29T05:20:09.656Z",
+  "updatedAt": "2026-12-29T05:20:09.656Z",
+  "soldOut": false,
+  "countedFromStock": true,
+  "tagIds": [],
+  "highlightIds": [],
+  "collectionIds": [],
+  "settings": {
+    "nameInDelivery": null,
+    "isFragile": false,
+    "allowParcelOpening": false,
+    "allowOutOfStockOrders": true,
+    "soldOut": false,
+    "quantityRules": {
+      "enabled": false,
+      "min": 1,
+      "step": 1
+    },
+    "orderManagerIds": [],
+    "customAttributes": []
+  },
+  "featuredAsset": null,
+  "assets": [],
+  "variants": [
+    {
+      "id": "80",
+      "name": "Synthetic last unit",
+      "sku": "",
+      "price": 2500,
+      "oldPrice": null,
+      "barcode": null,
+      "isHidden": false,
+      "optionValues": [],
+      "soldOut": false,
+      "featuredAsset": null
+    }
+  ]
+}
+```
+
+### A member orders the last unit
+
+```http
+POST http://127.0.0.1:23100/orders
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+Idempotency-Key: 017a0447-5e04-40f2-8d7a-75f327f1689f
+
+{
+  "storeId": "<STORE_DEMO>",
+  "orderClient": {
+    "name": "Synthetic Buyer",
+    "phone": "+213555030001",
+    "wilayaCode": "16",
+    "communeOns": "1601",
+    "address": "1 Rue Didouche",
+    "deliveryType": "home"
+  },
+  "orderItems": [
+    {
+      "variantId": "80",
+      "quantity": 1
+    }
+  ],
+  "expectedTotal": 3000
+}
+
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+etag: W/"48-HMv/6BRIL9a3gmaiuJz+of7riBs"
+date: Tue, 29 Dec 2026 05:20:10 GMT
+
+{
+  "id": "263536553215655936",
+  "orderNumber": "#00000002",
+  "status": "pending"
+}
+```
+
+### The same product is sold out
+
+```http
+GET http://127.0.0.1:23100/catalog/products/52
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"3a8-pnTkRzFY/6YC+pLQuD9FaaVfEt4"
+date: Tue, 29 Dec 2026 05:20:10 GMT
+
+{
+  "id": "52",
+  "title": "Synthetic last unit",
+  "slug": "synthetic-last-unit",
+  "description": null,
+  "status": "active",
+  "type": "physical",
+  "oldPrice": null,
+  "weight": null,
+  "width": null,
+  "height": null,
+  "length": null,
+  "brandId": null,
+  "label": null,
+  "cardCaption": null,
+  "metaTitle": null,
+  "metaDescription": null,
+  "price": 2500,
+  "sku": null,
+  "barcode": null,
+  "optionGroups": [],
+  "createdAt": "2026-12-29T05:20:09.656Z",
+  "updatedAt": "2026-12-29T05:20:09.656Z",
+  "soldOut": true,
+  "countedFromStock": true,
+  "tagIds": [],
+  "highlightIds": [],
+  "collectionIds": [],
+  "settings": {
+    "nameInDelivery": null,
+    "isFragile": false,
+    "allowParcelOpening": false,
+    "allowOutOfStockOrders": true,
+    "soldOut": false,
+    "quantityRules": {
+      "enabled": false,
+      "min": 1,
+      "step": 1
+    },
+    "orderManagerIds": [],
+    "customAttributes": []
+  },
+  "featuredAsset": null,
+  "assets": [],
+  "variants": [
+    {
+      "id": "80",
+      "name": "Synthetic last unit",
+      "sku": "",
+      "price": 2500,
+      "oldPrice": null,
+      "barcode": null,
+      "isHidden": false,
+      "optionValues": [],
+      "soldOut": true,
+      "featuredAsset": null
+    }
+  ]
+}
+```
+
+### The order is cancelled
+
+```http
+POST http://127.0.0.1:23100/orders/cancel/263536553215655936
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+
+{}
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"fe-ebpH5fRmGKgr5eriPQl9KrSVZXY"
+date: Tue, 29 Dec 2026 05:20:10 GMT
+
+{
+  "id": "263536553215655936",
+  "orderNumber": "#00000002",
+  "storeId": "<STORE_DEMO>",
+  "status": "canceled",
+  "customStatus": null,
+  "statusSince": "2026-12-29T05:20:10.840Z",
+  "scheduledAt": null,
+  "confirmedAt": null,
+  "cancelReasonId": null,
+  "isSpam": false,
+  "warnings": []
+}
+```
+
+### The product has something to sell again
+
+```http
+GET http://127.0.0.1:23100/catalog/products/52
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"3aa-EKH0nZ9aXvN+Af46IiNojltrpeU"
+date: Tue, 29 Dec 2026 05:20:10 GMT
+
+{
+  "id": "52",
+  "title": "Synthetic last unit",
+  "slug": "synthetic-last-unit",
+  "description": null,
+  "status": "active",
+  "type": "physical",
+  "oldPrice": null,
+  "weight": null,
+  "width": null,
+  "height": null,
+  "length": null,
+  "brandId": null,
+  "label": null,
+  "cardCaption": null,
+  "metaTitle": null,
+  "metaDescription": null,
+  "price": 2500,
+  "sku": null,
+  "barcode": null,
+  "optionGroups": [],
+  "createdAt": "2026-12-29T05:20:09.656Z",
+  "updatedAt": "2026-12-29T05:20:09.656Z",
+  "soldOut": false,
+  "countedFromStock": true,
+  "tagIds": [],
+  "highlightIds": [],
+  "collectionIds": [],
+  "settings": {
+    "nameInDelivery": null,
+    "isFragile": false,
+    "allowParcelOpening": false,
+    "allowOutOfStockOrders": true,
+    "soldOut": false,
+    "quantityRules": {
+      "enabled": false,
+      "min": 1,
+      "step": 1
+    },
+    "orderManagerIds": [],
+    "customAttributes": []
+  },
+  "featuredAsset": null,
+  "assets": [],
+  "variants": [
+    {
+      "id": "80",
+      "name": "Synthetic last unit",
+      "sku": "",
+      "price": 2500,
+      "oldPrice": null,
+      "barcode": null,
+      "isHidden": false,
+      "optionValues": [],
+      "soldOut": false,
+      "featuredAsset": null
+    }
+  ]
+}
+```
+
+### Another business names the product: 404
+
+```http
+GET http://127.0.0.1:23100/catalog/products/52
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 404 Not Found
+content-type: application/json; charset=utf-8
+etag: W/"72-WFwlopm3k3vwgm+U9/gqFm0Yi9k"
+date: Tue, 29 Dec 2026 05:20:11 GMT
+
+{
+  "statusCode": 404,
+  "code": "catalog.product-not-found",
+  "message": "Product not found.",
+  "path": "/catalog/products/52"
+}
+```
+

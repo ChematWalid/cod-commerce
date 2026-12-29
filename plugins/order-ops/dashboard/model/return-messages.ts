@@ -18,6 +18,7 @@ export const RETURN_CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.NOT_DELIVERED]: 'order-ops.returns-not-delivered',
   [C.IN_PROGRESS]: 'order-ops.returns-in-progress',
   [C.UNITS_EXCEEDED]: 'order-ops.returns-units-exceeded',
+  [C.PACK_PRODUCT_REQUIRED]: 'order-ops.returns-pack-product-required',
   ...Object.fromEntries(
     EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), EXCHANGE_REASON_MESSAGE_IDS[reason]]),
   ),

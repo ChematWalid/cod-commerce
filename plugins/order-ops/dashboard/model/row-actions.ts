@@ -7,7 +7,7 @@ import {
   isLegalTransition,
   type MergeDuplicatesResult,
 } from '@cod/shared';
-import { CANCEL_KEY, CONFIRM_KEY, EDIT_KEY, SCHEDULE_KEY } from '../constants';
+import { CANCEL_KEY, CONFIRM_KEY, EDIT_KEY, ITEMS_EDIT_KEY, SCHEDULE_KEY } from '../constants';
 import type { OrderActionResultDto, OrderListPageDto, OrderListRowDto } from '../dto';
 
 /** What a row offers its caller. The server still decides; this only hides what would be refused. */
@@ -19,7 +19,6 @@ export interface RowActionPlan {
   readonly restore: boolean;
   /** Setting one of the business's custom order statuses. */
   readonly setStatus: boolean;
-  /** Merging a pending duplicate into its oldest twin (D4807: needs edit and cancel). */
   readonly merge: boolean;
 }
 
@@ -48,7 +47,7 @@ export function rowActionPlanOf(state: string, held: ReadonlySet<string>, isDupl
     cancel: may(CANCEL_KEY, 'Cancelled'),
     restore: state === 'Cancelled' && may(CANCEL_KEY, 'Pending'),
     setStatus: held.has(EDIT_KEY) && state !== 'Cancelled',
-    merge: isDuplicate && state === 'Pending' && held.has(EDIT_KEY) && held.has(CANCEL_KEY),
+    merge: isDuplicate && state === 'Pending' && held.has(ITEMS_EDIT_KEY) && held.has(CANCEL_KEY),
   };
 }
 
@@ -57,7 +56,7 @@ export const RESTORE_STATUS = 'pending';
 
 /** One change of an order's state a row asks for. */
 export type OrderActionJob =
-  | { readonly kind: 'confirm' }
+  | { readonly kind: 'confirm'; readonly hasSeenWarnings: boolean }
   | { readonly kind: 'cancel'; readonly cancelReasonId?: string; readonly note?: string }
   | { readonly kind: 'schedule'; readonly scheduleDate: string }
   | { readonly kind: 'merge' }

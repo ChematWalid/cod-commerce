@@ -4,6 +4,8 @@ import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { Button, buttonVariants, cn } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import { ConfirmCheckStatus } from '../../components/confirm-check-status';
+import type { ConfirmCheck } from '../../hooks/use-confirm-check';
 import { statusColorOf } from '../../model/colors';
 import { ORDER_CONFIRM_TEST_ID, ORDER_DISPATCH_TEST_ID } from '../constants';
 import type { OrderDetailDto } from '../dto';
@@ -20,7 +22,7 @@ interface OrderHeaderProps {
   readonly ready: boolean;
   readonly busy: boolean;
   readonly confirmPending: boolean;
-  readonly onConfirm: () => void;
+  readonly confirmCheck: ConfirmCheck;
   readonly onSelect: (action: string) => void;
   readonly onDispatch: () => void;
   /** What the member must check on the order's parcel, shown under the pills. */
@@ -75,7 +77,7 @@ function DispatchButton({ disabled, onClick }: { readonly disabled: boolean; rea
 
 /** Confirm and Edit when the server lists them, Dispatch and the More actions menu. */
 function HeaderActions(props: OrderHeaderProps): ReactNode {
-  const { order, scope, ready, busy, confirmPending, onConfirm, onSelect, onDispatch } = props;
+  const { order, scope, ready, busy, confirmPending, confirmCheck, onSelect, onDispatch } = props;
   const menu = useOrderMenu(scope, order);
   const { i18n } = useLingui();
   const allowed = new Set(order.allowedActions);
@@ -87,13 +89,13 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
           className="min-h-11"
           data-testid={ORDER_CONFIRM_TEST_ID}
           disabled={!ready || busy}
-          aria-busy={confirmPending}
-          onClick={onConfirm}
+          aria-busy={confirmPending || confirmCheck.checking}
+          onClick={confirmCheck.start}
         >
           {i18n._('order-ops.detail-confirm')}
         </Button>
       )}
-      {allowed.has('edit') && (
+      {(allowed.has('edit') || allowed.has('edit_items')) && (
         <Link
           to={COD_ORDER_ROUTES.edit}
           params={{ orderId: order.id }}
@@ -104,6 +106,7 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
       )}
       {allowed.has('dispatch') && <DispatchButton disabled={!ready || busy} onClick={onDispatch} />}
       <ActionMenu allowedActions={menu.actions} blocked={menu.blocked} disabled={!ready || busy} onSelect={onSelect} />
+      <ConfirmCheckStatus checking={confirmCheck.checking} />
     </div>
   );
 }

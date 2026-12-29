@@ -1,6 +1,5 @@
 import type { TenantScope } from '@cod/shared';
 import {
-  OUTDATED_DETAIL,
   TAKEOVER_EVENT_ASK_AGAIN_MS,
   TAKEOVER_EVENT_PARCELS,
   TAKEOVER_NONE_ASK_AGAIN_MS,
@@ -10,23 +9,24 @@ import {
   TAKEOVER_WINDOW_MS,
 } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
-import { hashOf } from '../domain/parcel-input';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-orders.port';
+import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
 import type { WorkerScopes } from '../domain/ports/price-sync.port';
-import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import type {
+  CarrierWord,
+  DoubtEnd,
   DueUnconfirmed,
   TakeoverSignals,
   UnconfirmedParcels,
   UnconfirmedQuery,
 } from '../domain/ports/takeover.port';
-import { mayBeTakenOver } from '../domain/unanswered';
-import type { CarrierAdapterRegistry } from './adapter-registry';
+import { loginStampOf } from '../domain/login-stamp';
+import { provesNotFound, unconfirmedOf } from '../domain/unanswered';
 import type { CarrierCallFailure, CarrierCalls } from './carrier-calls';
-import { acceptedOf, inputOf } from './parcel-answer';
-import type { ParcelSettlement } from './parcel-settlement';
+import { acceptedOf } from './parcel-answer';
+import type { SentVersion } from './sent-version';
+import type { DoubtSettlement } from './doubt-settlement';
 
 /** What {@link ParcelTakeoverService} works with. */
 export interface TakeoverPorts {
@@ -44,10 +44,8 @@ export interface TakeoverPorts {
   readonly accounts: Pick<CarrierAccountStore, 'find'>;
   readonly calls: Pick<CarrierCalls, 'call'>;
   readonly orders: Pick<DispatchOrders, 'findForDispatch'>;
-  readonly products: ParcelProducts;
-  readonly returnedGoods: ReturnedGoods;
-  readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
-  readonly settlement: Pick<ParcelSettlement, 'takeOver'>;
+  readonly version: Pick<SentVersion, 'isOutdated'>;
+  readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
   readonly signals: TakeoverSignals;
   readonly now: () => Date;
 }
@@ -58,16 +56,13 @@ export interface CarrierReport {
   readonly reportedAt: Date;
 }
 
-/** What asking the carrier about one parcel came to. */
 type Looked =
   | { readonly kind: 'found'; readonly accepted: AcceptedParcel }
-  /** `certain`: it has none, or says it will not carry it. */
-  | { readonly kind: 'none'; readonly certain: boolean }
-  /** No usable answer now; a later try may get one. `called`: the carrier was asked all the same. */
+  | { readonly kind: 'none'; readonly isProof: boolean }
+  | { readonly kind: 'refused' }
   | { readonly kind: 'unanswered'; readonly called: boolean };
 
-/** The carrier said whether it has the parcel. */
-const isAnswered = (looked: Looked): boolean => looked.kind === 'found' || (looked.kind === 'none' && looked.certain);
+const wordOf = ({ kind }: Looked): CarrierWord => (kind === 'found' || kind === 'none' ? 'answered' : 'silent');
 
 /** The failures after which no request reached the carrier. */
 const NOT_CALLED: ReadonlySet<CarrierCallFailure['kind']> = new Set([
@@ -84,6 +79,11 @@ const RETRYABLE: ReadonlySet<CarrierCallFailure['kind']> = new Set([
   'breaker_open',
   'account_changed',
 ]);
+
+const UNKNOWN_SYSTEM = 'unknown';
+
+const isSettled = ({ callStartedAt }: ParcelRecord, askedAt: Date): boolean =>
+  callStartedAt !== null && askedAt.getTime() - callStartedAt.getTime() >= TAKEOVER_SETTLED_AFTER_MS;
 
 /**
  * Takes over the parcels a carrier turns out to have although their create got no answer (issue 662). It asks with the
@@ -118,14 +118,13 @@ export class ParcelTakeoverService {
     return (await this.ports.parcels.unconfirmed(scope, carrierAccountId, left)).length > 0 ? 'unanswered' : 'done';
   }
 
-  /** Takes `parcel` over if it has one of the `wanted` numbers. */
   private async askFor(scope: TenantScope, parcel: ParcelRecord, wanted: Set<string>): Promise<void> {
     const looked = await this.look(scope, parcel);
-    // Nothing when no call was made: the report is heard again and may ask at once.
-    if (looked.kind !== 'unanswered' || looked.called) await this.note(scope, parcel, looked);
-    if (looked.kind === 'found' && wanted.delete(looked.accepted.trackingNumber)) {
-      await this.adopt(scope, parcel, { accepted: looked.accepted, reported: true });
-    }
+    const isLeftToAskAtOnce = looked.kind === 'unanswered' && !looked.called;
+    if (isLeftToAskAtOnce) return;
+    await this.ports.parcels.asked(scope, parcel.id, this.ports.now(), wordOf(looked));
+    if (looked.kind === 'found') wanted.delete(looked.accepted.trackingNumber);
+    await this.settle(scope, parcel, looked);
   }
 
   /** The timed check of every business; one parcel that fails does not stop the others. */
@@ -153,17 +152,12 @@ export class ParcelTakeoverService {
   private async check(scope: TenantScope, parcelId: string): Promise<void> {
     const parcel = await this.ports.parcels.find(scope, parcelId);
     if (parcel === null) return;
-    // Noted whatever came of it, a call or none: else the same parcels stay at the front of every run and one carrier's
-    // outage keeps every other parcel unchecked.
     const looked = await this.look(scope, parcel).catch(async (error: unknown) => {
-      await this.ports.parcels.asked(scope, parcelId, this.ports.now());
+      await this.ports.parcels.asked(scope, parcelId, this.ports.now(), 'silent');
       throw error;
     });
-    // Noted after the answer, so a report that arrives meanwhile still asks for itself.
-    await this.note(scope, parcel, looked);
-    if (looked.kind === 'found') {
-      await this.adopt(scope, parcel, { accepted: looked.accepted, reported: false });
-    }
+    await this.ports.parcels.asked(scope, parcelId, this.ports.now(), wordOf(looked));
+    await this.settle(scope, parcel, looked);
   }
 
   private queryOf(askAgainMs: number, limit: number): UnconfirmedQuery {
@@ -171,68 +165,65 @@ export class ParcelTakeoverService {
     return { askedBefore: new Date(now - askAgainMs), since: new Date(now - TAKEOVER_WINDOW_MS), limit };
   }
 
-  /**
-   * Notes the asking, so a carrier that does not answer about one parcel is not called again at once, and the answer:
-   * a report of another number then does not ask for this parcel again.
-   */
-  private async note(scope: TenantScope, { id }: ParcelRecord, looked: Looked): Promise<void> {
-    const number = looked.kind === 'found' ? looked.accepted.trackingNumber : null;
-    await this.ports.parcels.asked(scope, id, this.ports.now(), isAnswered(looked) ? number : undefined);
-  }
-
   private async look(scope: TenantScope, parcel: ParcelRecord): Promise<Looked> {
-    const siblings = await this.ports.parcels.ofOrders(scope, [parcel.codOrderId]);
-    if (!mayBeTakenOver(parcel, siblings)) return { kind: 'none', certain: true };
+    const ofOrder = await this.ports.parcels.ofOrders(scope, [parcel.codOrderId]);
+    if (!unconfirmedOf(ofOrder).some(({ id }) => id === parcel.id)) return { kind: 'none', isProof: false };
+    const askedAt = this.ports.now();
     const { carrierAccountId, reference } = parcel;
-    const result = await this.ports.calls.call(scope, carrierAccountId, async (adapter, account, call) =>
-      adapter.findParcel === undefined ? null : adapter.findParcel(account, reference, call),
-    );
+    const isExchange = await this.isExchange(scope, parcel);
+    const result = await this.ports.calls.call(scope, carrierAccountId, async (adapter, account, call) => {
+      if (adapter.findParcel === undefined) return { outcome: null, isNoneProof: false };
+      const outcome = await adapter.findParcel(account, reference, call);
+      const isSameLogin = parcel.loginStamp === loginStampOf(account);
+      return { outcome, isNoneProof: isSameLogin && provesNotFound(adapter, { isExchange }) };
+    });
     if (!result.ok) {
       const { kind } = result.failure;
-      if (!RETRYABLE.has(kind)) return { kind: 'none', certain: false };
-      return { kind: 'unanswered', called: !NOT_CALLED.has(kind) };
+      return RETRYABLE.has(kind) ? { kind: 'unanswered', called: !NOT_CALLED.has(kind) } : { kind: 'refused' };
     }
-    const outcome = result.value;
-    const isOurs = outcome?.kind === 'accepted' && outcome.reference === reference;
-    const accepted = isOurs ? acceptedOf(outcome) : null;
-    return accepted === null ? { kind: 'none', certain: true } : { kind: 'found', accepted };
+    const { outcome, isNoneProof } = result.value;
+    if (outcome === null) return { kind: 'none', isProof: isNoneProof && isSettled(parcel, askedAt) };
+    if (outcome.reference !== reference) return { kind: 'none', isProof: false };
+    if (outcome.kind === 'rejected') return { kind: 'none', isProof: true };
+    const accepted = acceptedOf(outcome);
+    return accepted === null ? { kind: 'none', isProof: false } : { kind: 'found', accepted };
   }
 
-  /**
-   * A parcel the carrier reports on is moving, so it is recorded whatever version it is of. The timed check leaves one of
-   * an older version failed: taking it over would pass its old amount for the order's (issue 691).
-   */
-  private async adopt(
-    scope: TenantScope,
-    parcel: ParcelRecord,
-    { accepted, reported }: { accepted: AcceptedParcel; reported: boolean },
-  ): Promise<void> {
+  private async isExchange(scope: TenantScope, { storeId, codOrderId }: ParcelRecord): Promise<boolean> {
+    const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
+    return order === undefined || order.exchange !== null;
+  }
+
+  private async settle(scope: TenantScope, parcel: ParcelRecord, looked: Looked): Promise<void> {
+    if (looked.kind === 'found') return this.adopt(scope, parcel, looked.accepted);
+    if (looked.kind !== 'none' || !looked.isProof) return;
+    const settled = await this.ports.doubts.neverSent(scope, parcel.id, 'carrier');
+    if (settled !== 'settled') return;
+    const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
+    this.doubtEnded(scope, parcel, { system: account?.system ?? UNKNOWN_SYSTEM, result: 'none' });
+  }
+
+  private async adopt(scope: TenantScope, parcel: ParcelRecord, accepted: AcceptedParcel): Promise<void> {
     const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
     if (account === null) return;
-    const ref = { parcelId: parcel.id, businessId: scope.businessId, system: account.system };
-    const version = {
-      isOutdated: async (tx: TenantScope, locked: ParcelRecord) => !(await this.isCurrent(tx, locked, account)),
-      takesOutdated: reported,
-    };
-    const taken = await this.ports.settlement.takeOver(scope, parcel.id, accepted, version);
-    if (taken === null) return;
-    if (taken === 'leftOutdated') {
-      this.ports.signals.leftOutdated(ref);
-      return;
+    const { system } = account;
+    const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
+    const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, { accepted, by: 'carrier', isOutdated });
+    if (adoption?.kind === 'notAdopted' && adoption.isNewlyFound) {
+      this.doubtEnded(scope, parcel, { system, result: 'not_adopted' });
     }
-    this.ports.signals.takenOver({ ...ref, ...taken, carrierAccountId: parcel.carrierAccountId });
+    if (adoption?.kind !== 'adopted') return;
+    const { outdated, heldIn } = adoption;
+    const { id: parcelId, carrierAccountId } = parcel;
+    const taken = { parcelId, businessId: scope.businessId, system, carrierAccountId, outdated, heldIn };
+    this.ports.signals.takenOver(taken);
   }
 
-  private async isCurrent(
-    scope: TenantScope,
-    { storeId, codOrderId, reference, inputHash, reasonDetail }: ParcelRecord,
-    account: NonNullable<Awaited<ReturnType<CarrierAccountStore['find']>>>,
-  ): Promise<boolean> {
-    if (reasonDetail === OUTDATED_DETAIL) return false;
-    const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
-    if (order === undefined) return false;
-    const adapter = this.ports.adapters.find(account.system);
-    const input = await inputOf(this.ports, scope, { reference, order, account, adapter, asSent: true });
-    return input !== null && hashOf(input) === inputHash;
+  private doubtEnded(
+    { businessId }: TenantScope,
+    { id: parcelId, codOrderId }: ParcelRecord,
+    end: Pick<DoubtEnd, 'system' | 'result'>,
+  ): void {
+    this.ports.signals.doubtEnded({ parcelId, codOrderId, businessId, ...end });
   }
 }

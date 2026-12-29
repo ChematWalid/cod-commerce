@@ -1,22 +1,31 @@
-import type { StoreFixture } from '@cod/testing';
+import type { Quote } from '@cod/shared';
+import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import type { INestApplication } from '@nestjs/common';
 import {
+  ConfigService,
   isGraphQlErrorResult,
   manualFulfillmentHandler,
   type Order,
   OrderService,
   type OrderState,
   type OrderStateTransitionError,
+  type RequestContext,
+  RequestContextService,
+  TransactionalConnection,
+  User,
 } from '@vendure/core';
-import gql from 'graphql-tag';
 import {
   accepted,
+  aDraftOf,
   aQuotedDraft,
   type IntakeSuite,
   intakeSuite,
+  publicQuoteOf,
+  type RestAnswer,
   sql,
   submit,
 } from '../../../order-intake/tests/integration/order-intake-http-kit';
+import { betweenPricingAndPlacing } from '../../../order-intake/tests/integration/late-change-kit';
 import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import type { OrderOpsAction } from '../../domain/order-moves';
 import { ORDER_EVENT_SCHEMA } from '../../infrastructure/order-event-schema';
@@ -47,10 +56,27 @@ export interface StockRow {
 export function orderProcessKit(suite: IntakeSuite) {
   const app = (): INestApplication => suite.app;
 
+  const businessOf = (store: StoreFixture): BusinessFixture => {
+    const { a, b } = suite.fixtures;
+    return b.stores.includes(store) ? b : a;
+  };
+
+  const buyerQuote = (store: StoreFixture, variantId: string): Promise<Quote> =>
+    publicQuoteOf(app(), businessOf(store), store, aDraftOf({ variantId }));
+
+  const submitAround = async (
+    store: StoreFixture,
+    variantId: string,
+    change: () => Promise<unknown>,
+  ): Promise<RestAnswer> => {
+    const { draft } = await aQuotedDraft(app(), businessOf(store), store, { variantId });
+    betweenPricingAndPlacing(app(), change);
+    return submit(app(), store.id, draft);
+  };
+
   /** Places `quantity` of `variantId` in `store` (of business A or B) through `POST /store/orders`, as a buyer does. */
   const place = async (store: StoreFixture, variantId: string, quantity = 1): Promise<PlacedOrder> => {
-    const { a, b } = suite.fixtures;
-    const { draft } = await aQuotedDraft(app(), b.stores.includes(store) ? b : a, store, { variantId, quantity });
+    const { draft } = await aQuotedDraft(app(), businessOf(store), store, { variantId, quantity });
     const answer = await submit(app(), store.id, draft);
     if (answer.status !== 201) {
       throw new Error(`placement answered ${String(answer.status)}: ${JSON.stringify(answer.body)}`);
@@ -72,29 +98,31 @@ export function orderProcessKit(suite: IntakeSuite) {
     return action === undefined ? work() : withOrderOpsAction({ ...action, orderId }, work);
   };
 
-  /** Moves the order as the superadmin through the admin API's `transitionOrderToState`; the answer's type and state. */
+  const superAdminContext = async (): Promise<RequestContext> => {
+    const user = await app()
+      .get(TransactionalConnection)
+      .rawConnection.getRepository(User)
+      .findOneOrFail({
+        where: { identifier: app().get(ConfigService).authOptions.superadminCredentials.identifier },
+        relations: { roles: { channels: true } },
+      });
+    return app().get(RequestContextService).create({ apiType: 'admin', user });
+  };
+
   const moveAsSuperAdmin = async (orderId: string, state: OrderState) => {
-    const { adminClient } = suite.environment;
-    await adminClient.asSuperAdmin();
-    const answer = await adminClient.query<{ transitionOrderToState: { __typename: string; state?: string } }>(
-      gql`
-        mutation Move($id: ID!, $state: String!) {
-          transitionOrderToState(id: $id, state: $state) {
-            __typename
-            ... on Order {
-              state
-            }
-          }
-        }
-      `,
-      { id: orderId, state },
-    );
-    return answer.transitionOrderToState;
+    const answer = await app()
+      .get(TransactionalConnection)
+      .withTransaction(await superAdminContext(), (ctx) =>
+        app().get(OrderService).transitionToState(ctx, orderId, state),
+      );
+    return isGraphQlErrorResult(answer)
+      ? { __typename: answer.__typename }
+      : { __typename: 'Order', state: answer.state };
   };
 
   /** Ships every unit of the order in one manual fulfilment, left `Pending` (Vendure records the sale there). */
-  const fulfil = async (store: StoreFixture, orderId: string): Promise<void> => {
-    const ctx = await storeContext(app(), store, 'admin');
+  const fulfil = async (store: StoreFixture, orderId: string, inTransaction?: RequestContext): Promise<void> => {
+    const ctx = inTransaction ?? (await storeContext(app(), store, 'admin'));
     const { lines } = await orderOf(app(), ctx, orderId);
     const result = await app()
       .get(OrderService)
@@ -171,5 +199,18 @@ export function orderProcessKit(suite: IntakeSuite) {
     outbox: await sql(app(), 'SELECT id, topic FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
   });
 
-  return { place, move, moveAsSuperAdmin, fulfil, stockOf, rowOf, eventsOf, topicsOf, countsOf, businessRowsOf };
+  return {
+    place,
+    buyerQuote,
+    submitAround,
+    move,
+    moveAsSuperAdmin,
+    fulfil,
+    stockOf,
+    rowOf,
+    eventsOf,
+    topicsOf,
+    countsOf,
+    businessRowsOf,
+  };
 }

@@ -1,4 +1,4 @@
-import { type CodOrderState, MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '@cod/shared';
+import { type CartLineFacts, type CodOrderState, MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from '@cod/shared';
 import { type EditItem, mergedByVariant, storedCartOf } from '../edit/cart';
 import { OrderMergeNoTwinError, OrderMergeNotPendingError, OrderMergeTooLargeError } from './errors';
 
@@ -18,8 +18,8 @@ export interface MergeSide {
 export interface MergePlan {
   readonly kept: MergeSide;
   readonly merged: MergeSide;
-  /** Both carts summed by variant, the kept order's variants first, gift units included. */
-  readonly lines: readonly { readonly variantId: string; readonly quantity: number }[];
+  /** Both carts summed by variant and what is in a pack, the kept order's variants first, gift units included. */
+  readonly lines: readonly CartLineFacts[];
   /** Names the kept order, so the cancelled one points at it. */
   readonly cancelNote: string;
 }

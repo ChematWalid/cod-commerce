@@ -14,6 +14,7 @@ export interface VariantNames {
     storeId: string,
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, VariantName>>;
+  packsAmong(scope: TenantScope, storeId: string, productIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 /** Names a commune from the geo directory. */

@@ -59,6 +59,21 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.event.after_terminal', 'parcel.event.failed']);
   });
 
+  it('counts lost parcels, and the orders a correction could not reopen, which it names', () => {
+    const { signals, of } = recording();
+
+    signals.start();
+    signals.markedLost();
+    signals.orderNotReopened({ businessId: '9', codOrderId: '900' });
+
+    expect(of(M.lost)).toEqual([[{}, 1]]);
+    expect(of(M.ordersNotReopened)).toEqual([
+      [{}, 0],
+      [{}, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'tracking.order-not-reopened', businessId: '9', codOrderId: '900' }]);
+  });
+
   it('logs an undispatch that lost to a delivery, and one that threw', async () => {
     const { signals } = recording();
 
@@ -137,6 +152,20 @@ describe('tracking signals', () => {
     signals.flagged('in-transit', 0);
 
     expect(of(M.flaggedLate)).toEqual([[{ stage: 'in-desk' }, 3]]);
+  });
+
+  it('counts the ends taken from the history, and names a parcel whose history tells none', () => {
+    const { signals, of } = recording();
+    const parcel = { businessId: '9', parcelId: '5' };
+
+    signals.endFromHistory(parcel, 'recorded');
+    signals.endFromHistory(parcel, 'unknown');
+
+    expect(of(M.endsFromHistory)).toEqual([
+      [{ outcome: 'recorded' }, 1],
+      [{ outcome: 'unknown' }, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'parcel.end.unknown', ...parcel }]);
   });
 
   it('adds a request settled here to the parcel request counter', () => {

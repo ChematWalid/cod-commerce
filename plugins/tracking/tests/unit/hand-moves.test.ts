@@ -1,4 +1,4 @@
-import { TRACKING_STATUSES } from '@cod/shared';
+import { CARRIER_TRACKING_STATUSES, TRACKING_STATUSES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { movesByHand, unheardOf } from '../../domain/hand-moves';
 
@@ -38,10 +38,10 @@ describe('what a member may set by hand', () => {
       reason: 'account-deleted',
     },
     {
-      is: 'every stage for a carrier that reports none, its account deleted or not',
+      is: 'every stage but lost for a carrier that reports none, its account deleted or not',
       carrier: { ...REPORTS, manualStatus: true, accountDeleted: true },
       goneAt: GONE,
-      allowed: TRACKING_STATUSES,
+      allowed: CARRIER_TRACKING_STATUSES,
       reason: null,
     },
     { is: 'nothing without an account', carrier: null, goneAt: GONE, allowed: [], reason: null },

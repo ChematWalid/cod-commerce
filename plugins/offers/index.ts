@@ -10,6 +10,7 @@ export {
   PricingService,
   PUBLIC_QUOTE_OPTIONS,
   type ScopedQuoteOptions,
+  STAFF_QUOTE_OPTIONS,
 } from './application/pricing.service';
 export type {
   OrderFieldLine,
@@ -27,6 +28,7 @@ export { OrderAddonService, type OrderAddonInput } from './application/order-add
 export { OfferStatsService } from './application/offer-stats.service';
 export { OfferAppTypeService, type OfferAppTypeRegistrar } from './application/offer-app-type.service';
 export { OfferPreviewService } from './application/offer-preview.service';
+export { type AcceptedContents, contentsHeldBy } from './domain/pack-contents';
 export type { OfferRecord, OfferSummaryRecord, StoredCode } from './domain/offer-record';
 export { type OrderUsage, orderUsageOf } from './domain/engine/order-usage';
 export type { TokenAddon, TokenUse } from './domain/engine/priced-quote';

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cashToCollectOf, exchangeSettlementOf } from '../src/returns/exchange';
+import { type CashFacts, cashToCollectOf, exchangeSettlementOf } from '../src/returns/exchange';
 
 const AT = new Date('2026-12-23T10:00:00Z');
-const PLACED = { status: 'Pending', deliveredAt: null, returnedAt: null, dispatchedAt: null } as const;
+const PLACED: Omit<CashFacts, 'total' | 'exchangeCredit'> = {
+  ...{ status: 'Pending', deliveredAt: null, returnedAt: null, lostAt: null, dispatchedAt: null },
+  ...{ acceptedTotal: null, returnedCash: null },
+};
 
 describe('the money of an exchange (D5307, D5322)', () => {
   it.each([
@@ -29,6 +32,18 @@ describe('the cash a courier collects', () => {
     expect(cashToCollectOf(exchange)).toBe(1_500);
     expect(cashToCollectOf({ ...exchange, status: 'Delivered', deliveredAt: AT })).toBe(1_500);
     expect(cashToCollectOf({ ...exchange, status: 'Returned', returnedAt: AT })).toBe(0);
+    expect(cashToCollectOf({ ...exchange, status: 'Returned', lostAt: AT })).toBe(0);
     expect(cashToCollectOf({ ...exchange, exchangeCredit: 0 })).toBe(4_500);
+  });
+
+  it('is what was really collected once the parcel ended with cash', () => {
+    const order = { ...PLACED, total: 3_500, exchangeCredit: null };
+    const delivered = { ...order, status: 'Delivered', deliveredAt: AT } as const;
+    const returned = { ...order, status: 'Returned', returnedAt: AT } as const;
+
+    expect(cashToCollectOf({ ...delivered, acceptedTotal: 2_500 })).toBe(2_500);
+    expect(cashToCollectOf({ ...delivered, acceptedTotal: 0 })).toBe(0);
+    expect(cashToCollectOf({ ...returned, returnedCash: 500 })).toBe(500);
+    expect(cashToCollectOf({ ...returned, returnedCash: 500, exchangeCredit: 3_000 })).toBe(500);
   });
 });

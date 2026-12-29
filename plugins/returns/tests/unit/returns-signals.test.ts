@@ -69,6 +69,10 @@ describe('returns signals', () => {
     signals.onApplicationBootstrap();
 
     expect(of(M.conflicts)).toEqual([[{}, 0]]);
+    expect(of(M.stockFailures)).toEqual([
+      [{ move: 'processed' }, 0],
+      [{ move: 'reversed' }, 0],
+    ]);
     expect(of(M.processed)).toHaveLength(8);
     expect(of(M.processed).every(([, value]) => value === 0)).toBe(true);
     expect(of(M.opened)).toEqual(
@@ -144,6 +148,22 @@ describe('returns signals', () => {
     await signals.conflicted(SCOPE, RECORD);
 
     expect(of(M.conflicts)).toEqual([[{}, 1]]);
+  });
+
+  it('counts stock that could not move once, and names each return without what the error says', () => {
+    const signals = booted();
+    const goods = ['4', '7'].map((returnId) => ({ returnId, codOrderId: '5', storeId: '2', at: new Date(0) }));
+    const error = Object.assign(new TypeError('phone 0550'), { code: '23505' });
+
+    signals.stockFailed(SCOPE, 'reversed', goods, error);
+
+    expect(of(M.stockFailures)).toEqual([[{ move: 'reversed' }, 1]]);
+    const facts = { event: 'returns.stock.failed', businessId: '9', codOrderId: '5', move: 'reversed' };
+    const fault = { errorClass: 'TypeError', sqlState: '23505' };
+    expect(lines).toEqual([
+      { ...facts, returnId: '4', ...fault },
+      { ...facts, returnId: '7', ...fault },
+    ]);
   });
 
   it('logs ids, codes and counts only', async () => {

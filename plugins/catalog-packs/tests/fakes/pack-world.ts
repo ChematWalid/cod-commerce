@@ -1,5 +1,5 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
-import type { PackPorts } from '../../application/pack-ports';
+import type { PackPorts, PackRecomputePorts } from '../../application/pack-ports';
 import { asOperationContext } from '../../domain/ports/operation-context';
 import type { StoreScope } from '../../domain/store-scope';
 import { FakeCatalogProducts } from './fake-catalog-products';
@@ -16,13 +16,17 @@ export const CTX = asOperationContext({});
 
 /** The fakes of every pack port, wired as one bundle. */
 export function packWorld(): {
-  ports: PackPorts;
+  ports: PackPorts & Pick<PackRecomputePorts, 'signals'>;
   packs: InMemoryPackRepository;
   catalog: FakeCatalogProducts;
   lock: RecordingPackLock;
+  wentOff: string[];
 } {
   const packs = new InMemoryPackRepository();
   const catalog = new FakeCatalogProducts();
   const lock = new RecordingPackLock();
-  return { ports: { packs, catalog, transaction: new InlineTransaction(), lock }, packs, catalog, lock };
+  const wentOff: string[] = [];
+  const signals = { unavailable: ({ storeId }: StoreScope, id: string) => void wentOff.push(`${storeId}:${id}`) };
+  const ports = { packs, catalog, transaction: new InlineTransaction(), lock, signals };
+  return { ports, packs, catalog, lock, wentOff };
 }

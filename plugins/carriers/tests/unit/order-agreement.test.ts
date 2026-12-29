@@ -7,6 +7,9 @@ describe('orderDisagrees', () => {
     const at = (trackingStatus: TrackingStatus | null) => ({ trackingStatus, disputedAt: null });
     expect(orderDisagrees(at('delivered'), 'Confirmed')).toBe(true);
     expect(orderDisagrees(at('returned'), 'Cancelled')).toBe(true);
+    expect(orderDisagrees(at('lost'), 'Shipped')).toBe(true);
+    expect(orderDisagrees(at('lost'), 'Returned')).toBe(false);
+    expect(orderDisagrees(at('lost'), 'Cancelled')).toBe(false);
     expect(orderDisagrees(at('delivered'), 'Delivered')).toBe(false);
     expect(orderDisagrees(at('in-transit'), 'Confirmed')).toBe(false);
     expect(orderDisagrees(at(null), 'Confirmed')).toBe(false);

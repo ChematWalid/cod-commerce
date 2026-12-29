@@ -1,5 +1,10 @@
-import { CatalogProductCommands } from '@cod/plugin-catalog';
-import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenantRepositoryFactory } from '@cod/plugin-tenancy';
+import { CatalogPackUpkeep, CatalogProductCommands } from '@cod/plugin-catalog';
+import {
+  BusinessStoreDirectory,
+  type SnowflakeIdGeneratorPort,
+  SNOWFLAKE_ID_GENERATOR,
+  TenantRepositoryFactory,
+} from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { GetPackService } from '../application/get-pack.service';
 import { PackPricesService } from '../application/pack-prices.service';
@@ -19,8 +24,11 @@ import type { CatalogProductsPort } from '../domain/ports/catalog-products.port'
 import type { PackLockPort } from '../domain/ports/pack-lock.port';
 import type { PackRepositoryPort } from '../domain/ports/pack-repository.port';
 import type { TransactionPort } from '../domain/ports/transaction.port';
-import { CatalogProductsAdapter } from './catalog-products.adapter';
+import { CatalogProductsAdapter, PackProductsAdapter } from './catalog-products.adapter';
+import { DemoPackSeedService } from './demo-pack-seed.service';
 import { OtelPackSignals } from './pack-signals';
+import { PackContentsReader } from './pack-contents.reader';
+import { PackOptionsConvergeService } from './pack-options-converge.service';
 import { PackRecomputeConsumer } from './pack-recompute.consumer';
 import { PackUnitPriceResolver } from './pack-unit-price.resolver';
 import { PgPackLock } from './pg-pack-lock';
@@ -58,15 +66,37 @@ export const PACK_PROVIDERS: Provider[] = [
   useCase(SavePackService),
   useCase(GetPackService),
   useCase(PreviewPackService),
-  useCase(RecomputePacksService),
   useCase(PackPricesService),
   {
+    provide: RecomputePacksService,
+    useFactory: (upkeep: CatalogPackUpkeep, ports: PackPorts, signals: OtelPackSignals) =>
+      new RecomputePacksService({ ...ports, catalog: new PackProductsAdapter(upkeep), signals }),
+    inject: [CatalogPackUpkeep, PACK_PORTS, OtelPackSignals],
+  },
+  {
     provide: PackRecomputeConsumer,
-    useFactory: (commands: CatalogProductCommands, recomputing: RecomputePacksService) =>
-      new PackRecomputeConsumer(commands, recomputing),
-    inject: [CatalogProductCommands, RecomputePacksService],
+    useFactory: (upkeep: CatalogPackUpkeep, recomputing: RecomputePacksService) =>
+      new PackRecomputeConsumer(upkeep, recomputing),
+    inject: [CatalogPackUpkeep, RecomputePacksService],
+  },
+  {
+    provide: PackOptionsConvergeService,
+    useFactory: (
+      directory: BusinessStoreDirectory,
+      upkeep: CatalogPackUpkeep,
+      packs: PackRepositoryPort,
+      recomputing: RecomputePacksService,
+    ) => new PackOptionsConvergeService(directory, upkeep, packs, recomputing),
+    inject: [BusinessStoreDirectory, CatalogPackUpkeep, PACK_REPOSITORY, RecomputePacksService],
+  },
+  {
+    provide: DemoPackSeedService,
+    useFactory: (products: CatalogProductCommands, getting: GetPackService, saving: SavePackService) =>
+      new DemoPackSeedService(products, getting, saving),
+    inject: [CatalogProductCommands, GetPackService, SavePackService],
   },
   PackUnitPriceResolver,
+  PackContentsReader,
   OtelPackSignals,
   { provide: PACK_SIGNALS, useExisting: OtelPackSignals },
 ];

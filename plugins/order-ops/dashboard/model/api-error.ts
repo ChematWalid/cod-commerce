@@ -22,6 +22,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.restore-lines-cancelled',
   'order-ops.restore-offer-limit',
   'order-ops.cancel-fulfilment-first',
+  'order-ops.parcel-in-doubt',
   'order-ops.pre-confirm-check-failed',
   'order-ops.device-missing',
   'order-ops.order-not-pending',
@@ -32,8 +33,12 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.nothing-to-edit',
   'order-ops.manual-discount-exceeds-goods',
   'order-ops.discount-permission-required',
+  'order-ops.edit-permission-required',
   'order-ops.client-history-refused',
   'order-ops.order-out-of-stock',
+  'order-ops.pack-refused',
+  'order-ops.too-many-units',
+  'order-ops.too-many-products',
   'order-ops.delivery-unavailable',
   'order-ops.order-changed',
   'order-ops.store-unavailable',
@@ -53,6 +58,7 @@ export const SHOWN_ERROR_CODES = [
   // What an export can refuse with.
   'order-ops.export-too-many-rows',
   'order-ops.list-store-refused',
+  'order-ops.list-stock-refused',
 ] as const;
 
 /** A pre-confirm check refused the confirm; the server's sentence says why. */

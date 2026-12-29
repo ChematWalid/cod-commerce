@@ -1,27 +1,7 @@
-import type { DashboardOrderClient, ShippingPriceSource } from '@cod/shared';
+import { type CartLineFacts, cartLineKeyOf, type ShippingPriceSource } from '@cod/shared';
 import type { OrderEventPayload } from '../ports/order-event-store.port';
-
-/** The buyer and delivery of an order as an edit compares them; their values never reach the timeline (D4309). */
-export interface EditBuyer {
-  readonly customerName: string;
-  readonly phoneE164: string;
-  readonly wilayaCode: DashboardOrderClient['wilayaCode'];
-  readonly communeOns: string;
-  readonly address: string | null;
-  readonly deliveryType: 'home' | 'stopdesk';
-  readonly buyerNote: string | null;
-}
-
-/** The buyer a merchant's form sends, as an edit compares it. */
-export const buyerOf = (client: DashboardOrderClient): EditBuyer => ({
-  customerName: client.name,
-  phoneE164: client.phone,
-  wilayaCode: client.wilayaCode,
-  communeOns: client.communeOns,
-  address: client.address ?? null,
-  deliveryType: client.deliveryType,
-  buyerNote: client.note ?? null,
-});
+import type { EditBuyer } from './buyer';
+import type { EditCart } from './cart';
 
 /** One side of an edit's audit diff: money in whole DZD, units per variant. */
 export interface EditSnapshot {
@@ -29,6 +9,7 @@ export interface EditSnapshot {
   readonly shipping: number;
   readonly shippingSource: ShippingPriceSource;
   readonly quantities: ReadonlyMap<string, number>;
+  readonly cart: EditCart;
   readonly buyer: EditBuyer;
 }
 
@@ -68,10 +49,36 @@ export function qtyChangesOf(before: ReadonlyMap<string, number>, after: Readonl
   });
 }
 
+const unitsPerLineOf = ({ lines, addons }: EditCart): ReadonlyMap<string, number> => {
+  const units = new Map(lines.map((line) => [cartLineKeyOf(line), line.quantity]));
+  for (const { offerId, variantId, quantity } of addons) {
+    const key = cartLineKeyOf({ variantId, addonOfferId: offerId });
+    units.set(key, (units.get(key) ?? 0) + quantity);
+  }
+  return units;
+};
+
+const packsOf = ({ lines }: EditCart): readonly CartLineFacts[] => lines.filter(({ contents }) => contents !== null);
+
+export function contentsChangedOf(before: EditSnapshot, after: EditSnapshot): string[] {
+  const held = unitsPerLineOf(before.cart);
+  const gained = new Map<string, number>();
+  for (const pack of packsOf(after.cart)) {
+    const rise = Math.max(0, pack.quantity - (held.get(cartLineKeyOf(pack)) ?? 0));
+    gained.set(pack.variantId, (gained.get(pack.variantId) ?? 0) + rise);
+  }
+  const added = (variantId: string) =>
+    Math.max(0, (after.quantities.get(variantId) ?? 0) - (before.quantities.get(variantId) ?? 0));
+  return [...gained].flatMap(([variantId, units]) => (units > added(variantId) ? [variantId] : []));
+}
+
 /** The fields `after` changes from `before`, in {@link EDIT_FIELDS} order; unchanged ones are left out. */
 export function changedFieldsOf(before: EditSnapshot, after: EditSnapshot): string[] {
   const fields: string[] = [];
-  if (qtyChangesOf(before.quantities, after.quantities).length > 0) fields.push(EDIT_FIELDS.items);
+  const changesItems =
+    qtyChangesOf(before.quantities, after.quantities).length > 0 ||
+    qtyChangesOf(unitsPerLineOf(before.cart), unitsPerLineOf(after.cart)).length > 0;
+  if (changesItems) fields.push(EDIT_FIELDS.items);
   for (const [key, field] of BUYER_FIELDS) if (before.buyer[key] !== after.buyer[key]) fields.push(field);
   if (before.shippingSource !== after.shippingSource) fields.push(EDIT_FIELDS.shippingSource);
   if (before.shipping !== after.shipping) fields.push(EDIT_FIELDS.shipping);
@@ -99,6 +106,7 @@ export function buildEditDiff(before: EditSnapshot, after: EditSnapshot, manualD
       shippingSource: after.shippingSource,
       manualDiscount,
       qtyChanges: qtyChangesOf(before.quantities, after.quantities),
+      contentsChanged: contentsChangedOf(before, after),
     },
   };
 }

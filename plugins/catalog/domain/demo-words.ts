@@ -24,6 +24,7 @@ export interface DemoWords {
   readonly lamp: string;
   readonly cushion: string;
   readonly perfume: string;
+  readonly pack: string;
   readonly brand: string;
   readonly tag: string;
   readonly highlights: readonly [string, string, string];
@@ -50,6 +51,7 @@ export const DEMO_WORDS: Readonly<Record<PlatformLanguageCode, DemoWords>> = {
     lamp: 'مصباح مكتب تجريبي',
     cushion: 'وسادة مطرزة تجريبية',
     perfume: 'عطر العود التجريبي',
+    pack: 'حزمة الصيف التجريبية',
     brand: 'علامة تجريبية',
     tag: 'جديد',
     highlights: ['توصيل سريع', 'الدفع عند الاستلام', 'جودة مضمونة'],
@@ -73,6 +75,7 @@ export const DEMO_WORDS: Readonly<Record<PlatformLanguageCode, DemoWords>> = {
     lamp: 'Lampe de bureau démo',
     cushion: 'Coussin brodé démo',
     perfume: 'Parfum oud démo',
+    pack: 'Pack été démo',
     brand: 'Marque démo',
     tag: 'Nouveau',
     highlights: ['Livraison rapide', 'Paiement à la livraison', 'Qualité garantie'],
@@ -96,6 +99,7 @@ export const DEMO_WORDS: Readonly<Record<PlatformLanguageCode, DemoWords>> = {
     lamp: 'Demo desk lamp',
     cushion: 'Demo embroidered cushion',
     perfume: 'Demo oud perfume',
+    pack: 'Demo summer pack',
     brand: 'Demo brand',
     tag: 'New',
     highlights: ['Fast delivery', 'Cash on delivery', 'Quality guaranteed'],

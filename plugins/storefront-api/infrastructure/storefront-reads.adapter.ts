@@ -4,11 +4,12 @@ import {
   CollectionsReadService,
   type VisibleCollection,
 } from '@cod/plugin-collections-rules';
-import { SLUG_QUERY_MAX, type StorefrontCollection, type StorefrontProduct } from '@cod/shared';
+import { SLUG_QUERY_MAX, type StorefrontCollection, type StorefrontPack, type StorefrontProduct } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StorefrontReadsPort } from '../domain/ports/storefront-reads.port';
 import { toRequestContext } from './request-scope';
+import { StorefrontPacksReader } from './storefront-packs.reader';
 import { storefrontProductOf } from './storefront-product-of';
 
 /**
@@ -35,13 +36,18 @@ export class CatalogStorefrontReads implements StorefrontReadsPort {
   constructor(
     private readonly catalog: CatalogReadService,
     private readonly collectionsRead: CollectionsReadService,
+    private readonly packs: StorefrontPacksReader,
   ) {}
 
   async productBySlug(ctx: OperationContext, slug: string): Promise<StorefrontProduct | undefined> {
     if (!isReadableSlug(slug)) return undefined;
     const request = asCatalogOperationContext(toRequestContext(ctx));
     const product = await this.catalog.findBySlug(request, slug, 'productPage');
-    return product === undefined ? undefined : storefrontProductOf(product);
+    return product === undefined ? undefined : storefrontProductOf(product, await this.packs.of(ctx, product));
+  }
+
+  packOfVariant(ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined> {
+    return this.packs.ofVariant(ctx, variantId);
   }
 
   async collections(ctx: OperationContext, take: number): Promise<readonly StorefrontCollection[]> {

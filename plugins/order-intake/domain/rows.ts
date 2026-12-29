@@ -6,6 +6,7 @@ import type {
   IntakeHoldReason,
   IntakeSignalFlag,
   OrderChannel,
+  PayoutState,
   PublicOrderAccepted,
   PublicOrderDraft,
 } from '@cod/shared';
@@ -79,7 +80,7 @@ export interface CodOrderRow extends ReadModelScope {
   readonly rawTrackingStatus?: string | null;
   readonly trackingStatusSince?: Date | null;
   readonly lateSince?: Date | null;
-  readonly payoutState?: string | null;
+  readonly payoutState?: PayoutState | null;
   readonly hasCourierNotes?: boolean;
   readonly labelStatusId?: string | null;
   readonly deliveredAt?: Date | null;
@@ -120,11 +121,23 @@ export interface CodOrderItemRow extends ReadModelScope {
   readonly parentVariantId: string | null;
 }
 
+export interface CodOrderItemComponentRow extends ReadModelScope {
+  readonly id: string;
+  readonly itemId: string;
+  readonly productId: string;
+  readonly variantId: string;
+  readonly quantity: number;
+  readonly listPrice: number;
+  readonly shareTotal: number;
+}
+
 /**
  * One line of an edited order, as its `cod_order_item` row keeps it. Lines are a list, never keyed by variant: a gift
  * or add-on line sharing a cart line's variant stays its own row (`kind`, `giftOfferId`, `addonOfferId`).
  */
 export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
+
+export type CodOrderNewItem = CodOrderEditItem & Pick<CodOrderItemRow, 'id'>;
 
 /** The {@link CodOrderEditItem} columns of `item`, named one by one so a wider object writes or reads nothing else. */
 export const editItemOf = (item: CodOrderEditItem): CodOrderEditItem => ({

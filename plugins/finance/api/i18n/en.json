@@ -1,0 +1,29 @@
+{
+  "error": {
+    "finance-invalid-input": "Some of the details are not valid.",
+    "finance-invalid-amount": "This amount can't be recorded. Check it and try again.",
+    "finance-currency-mismatch": "The currencies don't match. Choose a wallet in the same currency.",
+    "finance-same-wallet": "Choose two different wallets.",
+    "finance-wallet-not-found": "This wallet was not found.",
+    "finance-wallet-archived": "This wallet is archived. Bring it back first, or choose another one.",
+    "finance-wallet-is-default": "This is your main wallet. It can't be archived.",
+    "finance-wallet-not-empty": "This wallet's balance must be 0 before you can archive it.",
+    "finance-wallet-in-use": "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one.",
+    "finance-carrier-not-found": "This delivery company was not found.",
+    "finance-charge-not-found": "This charge was not found.",
+    "finance-charge-above-open": "You can't pay more than you owe this delivery company now. Reload the page to see the amount.",
+    "finance-charge-not-a-payment": "Only a payment of charges can be undone here.",
+    "finance-charge-not-a-fee": "Only a return fee can be corrected here.",
+    "finance-charge-already-undone": "This payment was already undone.",
+    "finance-held-changed": "What this delivery company holds changed while you were here. Check the new amounts and save again.",
+    "finance-charges-out-of-range": "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect.",
+    "finance-difference-unexplained": "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid.",
+    "finance-parcel-end-unknown": "It is not known how the parcels of some orders ended. Leave those orders out and save again.",
+    "finance-nothing-to-collect": "There is nothing to record: no order, no charge and no money.",
+    "finance-opening-balance-recorded": "This delivery company already has an opening balance. Undo it first to record another one.",
+    "finance-collection-not-found": "This payout was not found.",
+    "finance-collection-already-undone": "This payout was already undone.",
+    "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",
+    "finance-conflict": "Someone else is changing this right now. Try again."
+  }
+}

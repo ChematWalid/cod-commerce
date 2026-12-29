@@ -1,5 +1,5 @@
 import type { ReturnKind, ReturnLine, ReturnState, TenantScope } from '@cod/shared';
-import type { ExpectedUnits } from '../units';
+import type { ExpectedUnits, ReturnedUnits } from '../units';
 
 /** One return and the units it expects. */
 export interface ReturnRecord {
@@ -13,13 +13,15 @@ export interface ReturnRecord {
   readonly exchangeOrderId: string | null;
   readonly openedAt: Date | null;
   readonly openedById: number | null;
-  /** Set on a void return whose exchange was delivered while its units were taken (R19). */
+  readonly processedAt: Date | null;
   readonly conflictAt: Date | null;
-  readonly items: readonly ExpectedUnits[];
+  readonly items: readonly ReturnedUnits[];
 }
 
 /** A return to add. */
-export type NewReturn = Omit<ReturnRecord, 'id' | 'conflictAt'>;
+export type NewReturn = Omit<ReturnRecord, 'id' | 'processedAt' | 'conflictAt' | 'items'> & {
+  readonly items: readonly ExpectedUnits[];
+};
 
 /** Who processed a return, when, and the parcel that brought it. */
 export interface ProcessClaim {
@@ -44,6 +46,7 @@ export interface ReturnsStore {
   ): Promise<boolean>;
   /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
   claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
+  linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]>;
   /** Writes where the units of each variant of `record` went, in the transaction that claimed it. */
   addLines(scope: TenantScope, record: ReturnRecord, lines: readonly ReturnLine[]): Promise<void>;
 }

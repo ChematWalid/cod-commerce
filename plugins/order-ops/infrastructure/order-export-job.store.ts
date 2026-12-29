@@ -20,7 +20,7 @@ const isStatus = (value: string): value is ExportJobStatus =>
   (EXPORT_JOB_STATUSES as readonly string[]).includes(value);
 
 /** A stored row as the use cases read it; a request that no longer reads is `null`, so the worker fails the row. */
-function jobOf(row: OrderExportJobEntity): OrderExportJob {
+function jobOf(row: OrderExportJobEntity, callerId: number | null): OrderExportJob {
   const request = orderExportJobRequestSchema.safeParse(row.request);
   return {
     id: row.id,
@@ -31,6 +31,7 @@ function jobOf(row: OrderExportJobEntity): OrderExportJob {
     rowCount: row.rowCount,
     errorCode: row.errorCode,
     deliveries: isDeliveryTemplate((row.request as { template?: unknown } | null)?.template),
+    isCallers: callerId !== null && row.actorAdministratorId === callerId,
   };
 }
 
@@ -80,7 +81,7 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
 
   async byId(ctx: Ctx, id: string): Promise<OrderExportJob | undefined> {
     const row = await this.rows.findOne(scopeOf(ctx), { id });
-    return row === null ? undefined : jobOf(row);
+    return row === null ? undefined : jobOf(row, await administratorIdOf(this.administrators, ctx.request));
   }
 
   markRunning(ctx: Ctx, id: string, at: Date): Promise<void> {

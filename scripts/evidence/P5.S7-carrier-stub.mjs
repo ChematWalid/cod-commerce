@@ -1,6 +1,7 @@
 // The synthetic carrier of scripts/evidence/P5.S7.sh: it answers the shapes plugins/carrier-elogistia/API-SOURCE.md
 // describes, written by hand and never recorded from a carrier. The key `evidence-refused` gets a 401 to everything.
 // A parcel for a buyer whose first name is Nour is delivered as soon as it is asked for; any other has no history yet.
+// A create for a buyer whose first name is Mounir gets a 504, which says nothing about the parcel.
 //
 //   node P5.S7-carrier-stub.mjs <port> <geo-seed.json>
 /* global process, URL, Buffer */
@@ -36,6 +37,7 @@ function labelPdf(tracking) {
 }
 
 function create(query) {
+  if (query.get('firstname') === 'Mounir') return { status: 504 };
   const tracking = `ELO-SYN${String(parcels.size + 1).padStart(4, '0')}`;
   // Local time, one second apart.
   const at = (second) => new Date(Date.now() + 3_600_000 + second * 1_000).toISOString().slice(0, 19).replace('T', ' ');

@@ -83,14 +83,15 @@ export class OutboxReconcileSource {
   }
 
   async markExhausted(jobs: readonly DueDeliveryJob[], now: Date): Promise<void> {
-    await this.perBusiness(jobs, (scope, job) =>
-      this.ports.store.finishDelivery(scope, keyOf(job), { status: 'failed', lastError: OUTBOX_EXHAUSTED_ERROR }, now),
-    );
-    for (const job of jobs) {
+    const outcome = { status: 'failed', lastError: OUTBOX_EXHAUSTED_ERROR } as const;
+    await this.perBusiness(jobs, async (scope, job) => {
+      if (!(await this.ports.store.finishDelivery(scope, keyOf(job), outcome, now))) return;
+      const { outboxId, consumer, businessId } = job.data;
+      this.environment.meter?.delivered(consumer, outcome.status);
       this.environment.logger.error(
-        `Outbox delivery ${job.data.outboxId}:${job.data.consumer} of business ${job.data.businessId} failed: attempts exhausted`,
+        `Outbox delivery ${outboxId}:${consumer} of business ${businessId} failed: attempts exhausted`,
       );
-    }
+    });
   }
 
   private toJob(row: DueDeliveryRow): DueDeliveryJob | null {

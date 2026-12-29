@@ -3,6 +3,7 @@ import { DefaultProductVariantPriceSelectionStrategy } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { toCoreId } from '../../domain/core-id';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
+import { VendureLiveVariants } from '../../infrastructure/live-variants';
 import { VendureVariantGate } from '../../infrastructure/variant-gate';
 import { scopeA } from '../support/offer-records';
 
@@ -51,7 +52,7 @@ function aGateOver(variants: readonly ProductVariant[]): VendureVariantGate {
   const config = {
     catalogOptions: { productVariantPriceSelectionStrategy: new DefaultProductVariantPriceSelectionStrategy() },
   } as unknown as ConfigService;
-  return new VendureVariantGate(variantService, productService, config);
+  return new VendureVariantGate(new VendureLiveVariants(variantService, productService), config);
 }
 
 describe('VendureVariantGate', () => {

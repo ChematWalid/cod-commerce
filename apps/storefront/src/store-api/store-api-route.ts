@@ -29,14 +29,15 @@ const FIXED_ROUTES: Readonly<Record<string, string>> = {
 };
 
 /** The client paths that take one slug, and the api route each one maps to. */
-const SLUG_ROUTES: Readonly<Record<string, 'product' | 'collection'>> = {
+const SLUG_ROUTES: Readonly<Record<string, 'product' | 'pack' | 'collection'>> = {
   product: 'product',
+  pack: 'pack',
   collection: 'collection',
 };
 
 /**
  * The api path behind the decoded segments of `/api/store/<segments>`, from a typed table: `products`,
- * `product/search`, `product/<slug>`, `collections`, `collection/<slug>`. Every segment must be a storefront slug
+ * `product/search`, `product/<slug>`, `pack/<variant id>`, `collections`, `collection/<slug>`. Every segment must be a storefront slug
  * (no `.`, `%` or `/`), and the upstream path is built from the table with the slug encoded, never by joining the
  * client path, so no input can reach another api route.
  *

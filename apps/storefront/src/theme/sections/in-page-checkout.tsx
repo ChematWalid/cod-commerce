@@ -1,10 +1,10 @@
-import { inPageCheckoutSettingsOf, STOREFRONT_PAGE_PATHS, type StorefrontLocale } from '@cod/shared';
-import Link from 'next/link';
+import { inPageCheckoutSettingsOf, type StorefrontLocale } from '@cod/shared';
 import type { ReactNode } from 'react';
 import { CartPage, type CartPageLabels } from '../../cart/cart-page';
 import { CodForm, type CodFormSettings } from '../../checkout/cod-form';
 import { codFormLabelsOf, variantNamesOf } from '../../checkout/cod-form-labels';
 import { turnstileChallenge } from '../../config/storefront-env';
+import { lineProblemTextsOf } from '../../i18n/line-problem-texts';
 import { t } from '../../i18n/messages';
 import { assetBase } from '../../images/asset-source';
 import type { SectionProps, ThemePageData } from '../section-props';
@@ -19,6 +19,7 @@ function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
     quantity: t(locale, 'product.quantity'),
     increase: t(locale, 'product.increase'),
     decrease: t(locale, 'product.decrease'),
+    lineProblems: lineProblemTextsOf(locale),
   };
 }
 
@@ -27,18 +28,13 @@ function cartPageLabelsOf(locale: StorefrontLocale): CartPageLabels {
  * by the COD form's summary.
  */
 function CartSummary({ locale, step }: { locale: StorefrontLocale; step: 'cart' | 'checkout' }): ReactNode {
-  const toCheckout = (
-    <Link href={STOREFRONT_PAGE_PATHS.checkout} className="button">
-      {t(locale, 'cart.checkout')}
-    </Link>
-  );
   return (
     <CartPage
       locale={locale}
       labels={cartPageLabelsOf(locale)}
       assetBase={assetBase()}
       priced={step === 'cart'}
-      next={step === 'cart' ? toCheckout : undefined}
+      checkoutLabel={step === 'cart' ? t(locale, 'cart.checkout') : undefined}
     />
   );
 }
@@ -60,6 +56,7 @@ function OrderForm({ data, settings }: { data: ThemePageData; settings: CodFormS
       labels={codFormLabelsOf(data.locale)}
       settings={settings}
       lineNames={product === undefined ? NO_LINE_NAMES : variantNamesOf(product)}
+      assetBase={assetBase()}
       challengeOrigin={turnstileChallenge()?.origin ?? null}
     />
   );

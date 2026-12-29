@@ -1,4 +1,5 @@
 import type { OperationContext } from '../../domain/ports/operation-context.port';
+import type { OfferTargetRefs } from '../../domain/ports/offer-repository.port';
 import type { OfferCatalogRefs, OfferTargetCatalog } from '../../domain/ports/target-catalog.port';
 import type { StoreScope } from '../../domain/store-scope';
 
@@ -14,6 +15,7 @@ const NONE: OfferCatalogRefs = { variantIds: [], productIds: [], collectionIds: 
 export class FakeTargetCatalog implements OfferTargetCatalog {
   private readonly byStore = new Map<string, OfferCatalogRefs>();
   private restricted = false;
+  readonly packs: { variantIds: string[]; productIds: string[] } = { variantIds: [], productIds: [] };
   /** The refs of every call, in order. */
   readonly calls: OfferCatalogRefs[] = [];
 
@@ -32,6 +34,13 @@ export class FakeTargetCatalog implements OfferTargetCatalog {
   empty(scope: StoreScope): void {
     this.restricted = true;
     this.byStore.set(keyOf(scope), NONE);
+  }
+
+  namesPack(_ctx: OperationContext, { variantIds, productIds }: OfferTargetRefs): Promise<boolean> {
+    return Promise.resolve(
+      variantIds.some((id) => this.packs.variantIds.includes(id)) ||
+        productIds.some((id) => this.packs.productIds.includes(id)),
+    );
   }
 
   existing(_ctx: OperationContext, scope: StoreScope, refs: OfferCatalogRefs): Promise<OfferCatalogRefs> {

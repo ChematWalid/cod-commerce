@@ -1,4 +1,4 @@
-import { CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, type CodOrderForDispatch, heldUnitsOfLines } from '@cod/plugin-order-intake';
 import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
@@ -18,7 +18,6 @@ import {
   type OrderDispatchPort,
   type ParcelMove,
 } from '../../application/dispatch/order-dispatch.port';
-import { allocatedUnitsOf } from '../../infrastructure/vendure/vendure-order-rows';
 import type { orderEditKit } from './order-edit-kit';
 import type { PlacedOrder } from './order-process-kit';
 
@@ -58,6 +57,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   const open = (business: BusinessFixture, order: DispatchOrder, ctx?: RequestContext): Promise<DispatchOpening> =>
     inTransaction(business, (scope) => port().open(scope, order), ctx);
 
+  const openPaused = (business: BusinessFixture, order: DispatchOrder, beforeCommit: () => Promise<void>) =>
+    inTransaction(business, async (scope) => {
+      const opening = await port().open(scope, order);
+      await beforeCommit();
+      return opening;
+    });
+
   /** Opens and answers the fulfilment id. @throws Error when the order is refused. */
   const opened = async (business: BusinessFixture, order: DispatchOrder, ctx?: RequestContext): Promise<string> => {
     const opening = await open(business, order, ctx);
@@ -81,6 +87,8 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
     inTransaction(business, (scope) => port().deliver(scope, move));
   const takeBack = (business: BusinessFixture, move: ParcelMove) =>
     inTransaction(business, (scope) => port().takeBack(scope, move));
+  const reopenEnded = (business: BusinessFixture, move: ParcelMove) =>
+    inTransaction(business, (scope) => port().reopenEnded(scope, move));
   const undispatch = (business: BusinessFixture, move: ParcelMove) =>
     inTransaction(business, (scope) => port().undispatch(scope, move));
 
@@ -119,11 +127,13 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   const allocatedUnits = async (orderId: string): Promise<number> => {
     const connection = suite.app.get(TransactionalConnection);
     const ctx = await suite.app.get(RequestContextService).create({ apiType: 'admin' });
-    let units = 0;
-    for (const line of await connection.getRepository(ctx, OrderLine).find({ where: { order: { id: orderId } } })) {
-      units += await allocatedUnitsOf(connection, ctx, line);
-    }
-    return units;
+    const lines = await connection.getRepository(ctx, OrderLine).find({ where: { order: { id: orderId } } });
+    const held = await heldUnitsOfLines(
+      connection,
+      ctx,
+      lines.map(({ id }) => id),
+    );
+    return [...held.values()].reduce((sum, units) => sum + units, 0);
   };
 
   /** A fulfilment moved as an admin moves it in Vendure's own screens, past our use cases. */
@@ -137,16 +147,19 @@ export function orderDispatchKit(suite: IntakeSuite, kit: ReturnType<typeof orde
   };
 
   return {
+    inTransaction,
     byHand,
     ownerContext,
     buyerFactsOf,
     open,
+    openPaused,
     opened,
     ship,
     release,
     deliver,
     takeBack,
     undispatch,
+    reopenEnded,
     confirmed,
     fulfilmentsOf,
     movementsOf,

@@ -33,6 +33,17 @@ const LANDING = {
   referrer: 'https://m.facebook.com/',
 };
 
+describe('the lines of an order draft', () => {
+  it('carry what is in each pack, as the quote was asked', () => {
+    const contents = [{ variantId: '71', quantity: 2 }];
+    const body = { ...BODY, lines: [...BODY.lines, { variantId: '6002', quantity: 1, contents }] };
+
+    const draft = buildOrderDraft(VALUES, body, publicQuoteFixture(), { deviceId: DEVICE_ID, pageMs: 0, formMs: 0 });
+
+    expect(draft?.orderItems).toEqual(body.lines);
+  });
+});
+
 describe('order draft attribution', () => {
   it('draft carries utm attribution from the landing URL', () => {
     // Arrange
@@ -53,6 +64,16 @@ describe('order draft attribution', () => {
       referrer: 'https://m.facebook.com/',
       adId: 'AbC-1',
     });
+  });
+
+  it('clips every field of a landing to what the server keeps, so a long URL never outgrows the order', () => {
+    // Arrange
+    const long = 'x'.repeat(5_000);
+    const href = `https://demo.localhost/?utm_source=${long}&utm_medium=${long}&fbclid=${long}`;
+    // Act
+    const attribution = sessionAttribution(memoryStorage(), { href, referrer: `https://a.example/${long}` });
+    // Assert
+    expect(Object.values(attribution ?? {}).map((value) => value.length)).toEqual([200, 200, 200, 200]);
   });
 
   it('keeps the landing attribution for the whole session', () => {

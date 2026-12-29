@@ -78,6 +78,7 @@ If the image grows beyond 1.2 GB, split into two build targets from the same Doc
 |---|---|---|
 | `carrier-poll-tick` | every 5 min | enqueue `carrier-polling` batches for parcels with `next_check_at <= now()` |
 | `late-parcel-scan` | hourly | flag late parcels (P5.S2) |
+| `parcel-end-backfill` | daily 03:20 | record the end of parcels ended by a version that did not (P6.S1, D6127) |
 | `label-file-expiry` | daily 03:40 | delete our own label PDFs past their days (P5.S2, #637) |
 | `parcel-action-purge` | daily 03:50 | delete finished parcel requests past their days (P5.S2, #638) |
 | `outbox-sweeper` | every 1 min | enqueue outbox rows still `pending` 60 s after commit (relay failure safety net) |

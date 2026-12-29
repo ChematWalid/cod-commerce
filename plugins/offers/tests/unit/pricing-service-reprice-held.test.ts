@@ -1,3 +1,4 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { describe, expect, it } from 'vitest';
 import { orderUsageOf } from '../../domain/engine/order-usage';
 import { aCode, anActiveOffer, scopeA } from '../support/offer-records';
@@ -34,7 +35,12 @@ describe('PricingService held uses (D2445)', () => {
     tables.codeRows.push({ ...scopeA, value: aCode(offer.id, 'INFLU10') });
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequest(1, { codes: CODES }));
+    const quote = await service.quoteForScope(
+      stores.contextOf(scopeA),
+      scopeA,
+      aRequest(1, { codes: CODES }),
+      STAFF_QUOTE_OPTIONS,
+    );
 
     // Assert
     expect(quote.lines[0]?.unitPrice).toBe(4_410);
@@ -50,7 +56,7 @@ describe('PricingService held uses (D2445)', () => {
     tables.codeRows.push({ ...scopeA, value: code });
     const ctx = stores.contextOf(scopeA);
     const intake = payloadOf(
-      (await service.quoteForScope(ctx, scopeA, aRequest(1, { codes: CODES }))).quoteToken ?? '',
+      (await service.quoteForScope(ctx, scopeA, aRequest(1, { codes: CODES }), STAFF_QUOTE_OPTIONS)).quoteToken ?? '',
     );
     tables.codeRows[0] = { ...scopeA, value: { ...code, usageCount: 1 } };
 
@@ -74,7 +80,9 @@ describe('PricingService held uses (D2445)', () => {
     const offer = anActiveOffer({ kind: 'free_delivery', config: {}, targets: [], totalUsageLimit: 1 });
     seed(scopeA, offer);
     const ctx = stores.contextOf(scopeA);
-    const intake = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(1))).quoteToken ?? '');
+    const intake = payloadOf(
+      (await service.quoteForScope(ctx, scopeA, aRequest(1), STAFF_QUOTE_OPTIONS)).quoteToken ?? '',
+    );
     tables.offerRows[0] = { ...scopeA, value: { ...offer, usageCount: 1 } };
 
     // Act
@@ -99,7 +107,9 @@ describe('PricingService held uses (D2445)', () => {
     const offer = anActiveOffer({ config, targets: PRODUCT_1_TARGET, totalUsageLimit: 1 });
     seed(scopeA, offer);
     const ctx = stores.contextOf(scopeA);
-    const intake = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(2))).quoteToken ?? '');
+    const intake = payloadOf(
+      (await service.quoteForScope(ctx, scopeA, aRequest(2), STAFF_QUOTE_OPTIONS)).quoteToken ?? '',
+    );
     tables.offerRows[0] = { ...scopeA, value: { ...offer, usageCount: 1 } };
 
     // Act

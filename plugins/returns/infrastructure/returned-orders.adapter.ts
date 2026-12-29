@@ -1,8 +1,10 @@
-import { CodOrderReturnsReader } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, CodOrderReturnsReader } from '@cod/plugin-order-intake';
 import {
   ActionStores,
   administratorIdOf,
+  ORDER_DISPATCH,
   ORDER_TIMELINE_WRITER,
+  type OrderDispatchPort,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
@@ -34,6 +36,7 @@ const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, strin
   open: 'Return opened',
   processed: 'Return processed',
   void: 'Return cancelled',
+  reversed: 'Return undone',
 };
 
 /** {@link ReturnedOrders} and {@link ReturnJournal} over order-intake's rows and order-ops' reach and history. */
@@ -43,6 +46,8 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
   constructor(
     private readonly stores: ActionStores,
     private readonly reader: CodOrderReturnsReader,
+    private readonly places: CodOrderDispatchReader,
+    @Inject(ORDER_DISPATCH) private readonly dispatch: Pick<OrderDispatchPort, 'lock'>,
     private readonly administrators: AdministratorService,
     @Inject(ORDER_TIMELINE_WRITER) private readonly timeline: OrderTimelineWriter,
     private readonly activity: SettingsActivityAdapter,
@@ -67,12 +72,17 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     }
   }
 
-  find(
+  async find(
     scope: TenantScope,
     storeIds: readonly string[],
     id: string,
     options?: { readonly lock?: boolean; readonly names?: boolean },
   ): Promise<ReturnedOrder | null> {
+    if (options?.lock === true) {
+      const [place] = await this.places.placesOf(scope, storeIds, [id]);
+      if (place === undefined) return null;
+      await this.dispatch.lock(scope, { codOrderId: id, storeId: place.storeId });
+    }
     return this.reader.find(scope, storeIds, id, options);
   }
 

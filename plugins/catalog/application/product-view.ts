@@ -2,20 +2,27 @@ import type { Snowflake } from '@cod/shared';
 import type { CoreId } from '../domain/core-id';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { priceWarningsOf } from '../domain/price-warnings';
-import type { ProductRecord } from '../domain/product';
+import type { ProductRecord, VariantRecord } from '../domain/product';
 import {
   DEFAULT_PRODUCT_SETTINGS,
   type ProductSettingsChange,
   type ProductSettingsValues,
   settingsValuesOf,
 } from '../domain/product-settings';
+import { isVariantSoldOut, type ProductSaleState } from '../domain/sold-out';
 import type { StoreScope } from '../domain/store-scope';
 import type { ProductPorts } from './catalog-ports';
 import type { CheckedReferences } from './product-references';
 import { type ProductTarget, saveProductSettings } from './product-settings.service';
 
-/** A product with its links and settings in the store: what every read and save answers. */
+export interface VariantView extends VariantRecord {
+  readonly soldOut: boolean;
+}
+
 export interface ProductView extends ProductRecord {
+  readonly variants: readonly VariantView[];
+  readonly soldOut: boolean;
+  readonly countedFromStock: boolean;
   readonly tagIds: readonly Snowflake[];
   readonly highlightIds: readonly Snowflake[];
   readonly collectionIds: readonly CoreId[];
@@ -28,21 +35,90 @@ export interface ProductSaveResult {
   readonly warnings: readonly string[];
 }
 
-/** Reads the links and settings of `record` in the scope's store. */
+export type ProductSaleView = Pick<ProductView, 'id' | 'title' | 'variants' | 'settings'>;
+
+export async function saleViewsOf(
+  ports: ProductPorts,
+  ctx: OperationContext,
+  scope: StoreScope,
+  records: readonly ProductRecord[],
+): Promise<ProductSaleView[]> {
+  const ids = records.map(({ id }) => id);
+  const states = await ports.saleStates.of(ctx, scope, ids);
+  return Promise.all(
+    records.map(async (record) => ({
+      id: record.id,
+      title: record.title,
+      variants: variantViewsOf(record, stateOf(states, record.id)),
+      settings: await settingsOf({ ports, ctx, scope }, record.id),
+    })),
+  );
+}
+
 export async function viewOf(
   ports: ProductPorts,
   ctx: OperationContext,
   scope: StoreScope,
   record: ProductRecord,
 ): Promise<ProductView> {
+  const states = await ports.saleStates.of(ctx, scope, [record.id]);
+  return viewWith({ ports, ctx, scope }, record, states);
+}
+
+export async function viewsOf(
+  ports: ProductPorts,
+  ctx: OperationContext,
+  scope: StoreScope,
+  records: readonly ProductRecord[],
+): Promise<ProductView[]> {
+  const ids = records.map(({ id }) => id);
+  const states = await ports.saleStates.of(ctx, scope, ids);
+  return Promise.all(records.map((record) => viewWith({ ports, ctx, scope }, record, states)));
+}
+
+interface ViewSource {
+  readonly ports: ProductPorts;
+  readonly ctx: OperationContext;
+  readonly scope: StoreScope;
+}
+
+function stateOf(states: ReadonlyMap<CoreId, ProductSaleState>, id: CoreId): ProductSaleState {
+  const state = states.get(id);
+  if (state === undefined) throw new Error(`Product ${id} has no sale state in its store`);
+  return state;
+}
+
+const variantViewsOf = (record: ProductRecord, state: ProductSaleState): VariantView[] =>
+  record.variants.map((variant) => ({ ...variant, soldOut: isVariantSoldOut(state, variant.id) }));
+
+async function settingsOf({ ports, ctx, scope }: ViewSource, id: CoreId): Promise<ProductSettingsValues> {
+  const settings = await ports.settings.findByProduct(ctx, scope, id);
+  return settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings);
+}
+
+async function viewWith(
+  source: ViewSource,
+  record: ProductRecord,
+  states: ReadonlyMap<CoreId, ProductSaleState>,
+): Promise<ProductView> {
+  const { ports, ctx, scope } = source;
+  const state = stateOf(states, record.id);
   const [tagIds, highlightIds, collectionIds, settings] = await Promise.all([
     ports.tags.tagIdsOf(ctx, scope, record.id),
     ports.highlights.highlightIdsOf(ctx, scope, record.id),
     ports.collections.collectionIdsOf(ctx, scope, record.id),
-    ports.settings.findByProduct(ctx, scope, record.id),
+    settingsOf(source, record.id),
   ]);
-  const values = settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings);
-  return { ...record, tagIds, highlightIds, collectionIds, settings: values };
+  return {
+    ...record,
+    variants: variantViewsOf(record, state),
+    soldOut: state.soldOut,
+    countedFromStock: state.countedFromStock,
+    tagIds,
+    highlightIds,
+    collectionIds,
+    settings,
+  };
 }
 
 /** The distinct warning codes of a product's prices: its own and every variant's. */

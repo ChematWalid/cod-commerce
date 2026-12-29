@@ -82,6 +82,7 @@ describe('delivery pricing tab', () => {
     for (const id of groups.splice(0)) {
       await adminApi(page, 'mutation ($id: String!) { deleteDeliveryFeeGroup(id: $id) }', { id });
     }
+    await page.unrouteAll({ behavior: 'wait' });
     await page.context().close();
   });
 

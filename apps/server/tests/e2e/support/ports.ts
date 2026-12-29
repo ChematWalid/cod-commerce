@@ -63,4 +63,9 @@ export const E2E_PORTS = {
   p5TrackingIsolation: 3094,
   /** P5.S3's returns and exchange routes swept the same way. */
   p5ReturnsIsolation: 3095,
+  p6SimulatorIsolation: 3096,
+  p6OneStockLocation: 3097,
+  p6InventoryIsolation: 3098,
+  p6FinanceIsolation: 3099,
+  p6SoldOutProjection: 3100,
 } as const;

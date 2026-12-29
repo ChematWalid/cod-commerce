@@ -6,7 +6,9 @@ import {
   DELIVERY_EXPORT_TEMPLATES,
   type DeliveryExportColumnKey,
   type DeliveryExportTemplateId,
+  type PayoutFilter,
   type PermissionKey,
+  type TrackingListQuery,
   trackingListQuerySchema,
   BUYER_PHONE_FORMAT,
   type CodOrderState,
@@ -27,18 +29,32 @@ export const PLACE_NAME_SCRIPTS = ['ar', 'fr'] as const;
 /** One of the {@link PLACE_NAME_SCRIPTS}. */
 export type PlaceNameScript = (typeof PLACE_NAME_SCRIPTS)[number];
 
+const TEMPLATES: readonly { readonly id: ExportTemplateId; readonly columns: readonly ExportColumnKey[] }[] = [
+  ...ORDER_EXPORT_TEMPLATES,
+  ...DELIVERY_EXPORT_TEMPLATES,
+];
+const COLUMNS: readonly { readonly key: ExportColumnKey; readonly headerId: string }[] = [
+  ...ORDER_EXPORT_COLUMNS,
+  ...DELIVERY_EXPORT_COLUMNS,
+];
+
+const PAYOUT_COLUMN = 'payoutState' satisfies ExportColumnKey;
+
 /**
  * What a queued export's worker writes again, as its row stores it (D4207): the template, the store's list query (its
  * search text may name a buyer, so the row is read by its business only), the header already translated, the script.
  */
-export const orderExportJobRequestSchema = z.object({
-  template: z.enum([...ORDER_EXPORT_TEMPLATE_IDS, ...DELIVERY_EXPORT_TEMPLATE_IDS]),
-  query: orderListQuerySchema,
-  /** The tracking page's filters; a deliveries export only. */
-  tracking: trackingListQuerySchema.optional(),
-  header: z.array(z.string()),
-  script: z.enum(PLACE_NAME_SCRIPTS),
-});
+export const orderExportJobRequestSchema = z
+  .object({
+    template: z.enum([...ORDER_EXPORT_TEMPLATE_IDS, ...DELIVERY_EXPORT_TEMPLATE_IDS]),
+    query: orderListQuerySchema,
+    /** The tracking page's filters; a deliveries export only. */
+    tracking: trackingListQuerySchema.optional(),
+    header: z.array(z.string()),
+    script: z.enum(PLACE_NAME_SCRIPTS),
+    columns: z.array(z.enum(COLUMNS.map(({ key }) => key))).optional(),
+  })
+  .transform(({ columns, ...request }) => ({ ...request, columns: columns ?? templateColumnsOf(request.template) }));
 
 /** A valid {@link orderExportJobRequestSchema} request. */
 export type OrderExportJobRequest = z.output<typeof orderExportJobRequestSchema>;
@@ -50,11 +66,15 @@ export type ExportColumnKey = OrderExportColumnKey | DeliveryExportColumnKey;
 export const isDeliveryTemplate = (template: unknown): template is DeliveryExportTemplateId =>
   (DELIVERY_EXPORT_TEMPLATE_IDS as readonly unknown[]).includes(template);
 
-/** What a member must hold on the whole store to export with `template` (D4203, D5205). */
-export const exportPermissionsOf = (template: ExportTemplateId): readonly PermissionKey[] => [
+/** What a member must hold on the whole store to run the export (D4203, D5205). */
+export const exportPermissionsOf = ({
+  template,
+  query,
+}: Pick<OrderExportJobRequest, 'template' | 'query'>): readonly PermissionKey[] => [
   'orders.view',
   'orders.view-all',
   ...(isDeliveryTemplate(template) ? (['tracking.view', 'tracking.view-all'] as const) : []),
+  ...(query.stock === undefined ? [] : (['orders.stock-warnings.view'] as const)),
 ];
 
 /** A download's name without its extension: `orders-` or `deliveries-<storeId>-<YYYY-MM-DD>`, ascii only (D2208). */
@@ -78,7 +98,7 @@ export interface OrderExportSource {
   readonly discountTotal: number;
   /** Lines − discounts + delivery, whole DZD. */
   readonly total: number;
-  /** What the courier collects: the total, less the credit on an exchange. */
+  /** What the courier collects, or really collected once the parcel ended with cash. */
   readonly collect: number;
   /** Each applied offer's promo code, or its id when it had none. */
   readonly offers: readonly string[];
@@ -95,7 +115,7 @@ export interface DeliveryFacts {
   readonly dispatchedAt?: Date | null;
   readonly deliveredAt?: Date | null;
   readonly lateSince?: Date | null;
-  readonly payoutState?: string | null;
+  readonly payoutState?: PayoutFilter | null;
 }
 
 /** One spreadsheet cell, as the format writers take it; the writers guard text against formulas themselves. */
@@ -132,19 +152,19 @@ export function orderExportRowOf(source: OrderExportSource): OrderExportRow {
   };
 }
 
-const TEMPLATES: readonly { readonly id: ExportTemplateId; readonly columns: readonly ExportColumnKey[] }[] = [
-  ...ORDER_EXPORT_TEMPLATES,
-  ...DELIVERY_EXPORT_TEMPLATES,
-];
-const COLUMNS: readonly { readonly key: ExportColumnKey; readonly headerId: string }[] = [
-  ...ORDER_EXPORT_COLUMNS,
-  ...DELIVERY_EXPORT_COLUMNS,
-];
-
 /** The columns of a template, in file order; the shared schemas only let known template ids through. */
 export function templateColumnsOf(template: ExportTemplateId): readonly ExportColumnKey[] {
   return TEMPLATES.find((known) => known.id === template)?.columns ?? [];
 }
+
+export const exportColumnsOf = (template: ExportTemplateId, seesPayout: boolean): readonly ExportColumnKey[] =>
+  templateColumnsOf(template).filter((column) => seesPayout || column !== PAYOUT_COLUMN);
+
+export const tellsPayout = ({
+  columns,
+  tracking,
+}: Pick<OrderExportJobRequest, 'columns'> & { readonly tracking?: Pick<TrackingListQuery, 'payout'> }): boolean =>
+  columns.includes(PAYOUT_COLUMN) || tracking?.payout !== undefined;
 
 /** The i18n ids of the columns' headers, in the same order. */
 export function headerIdsOf(columns: readonly ExportColumnKey[]): readonly string[] {
@@ -157,15 +177,14 @@ export const cellsOf = (
   columns: readonly ExportColumnKey[],
 ): OrderExportCell[] => columns.map((column) => row[column] ?? '');
 
-/** The header and the rows of an export file, a cell per column of its template. */
+/** The header and the rows of an export file, a cell per column. */
 export interface ExportTable {
   readonly header: readonly string[];
   readonly rows: readonly (readonly OrderExportCell[])[];
 }
 
-/** `table` without its `collect` column when every order collects its total: only an exchange makes them differ. */
-export function withoutIdleCollect(template: ExportTemplateId, table: ExportTable): ExportTable {
-  const columns = templateColumnsOf(template);
+/** `table` without its `collect` column when every order collects its total. */
+export function withoutIdleCollect(columns: readonly ExportColumnKey[], table: ExportTable): ExportTable {
   const collect = columns.indexOf('collect');
   const total = columns.indexOf('total');
   if (collect < 0 || table.rows.some((row) => row[collect] !== row[total])) return table;

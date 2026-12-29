@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CartPage, type CartPageLabels } from '../../src/cart/cart-page';
 import { ErrorSummary } from '../../src/checkout/error-summary';
 import type { CheckoutErrorKey } from '../../src/checkout/form-state';
+import { lineProblemTextsOf } from '../../src/i18n/line-problem-texts';
 import { shownOf } from '../../src/checkout/turnstile-frame';
 
 const CART_LABELS: CartPageLabels = {
@@ -14,13 +15,14 @@ const CART_LABELS: CartPageLabels = {
   quantity: 'Quantity',
   increase: 'More',
   decrease: 'Less',
+  lineProblems: lineProblemTextsOf('en'),
 };
 
 describe('empty cart', () => {
   it('says the cart is empty and links back to the products, with no way to checkout', () => {
     // Act
     const html = renderToStaticMarkup(
-      <CartPage locale="en" labels={CART_LABELS} assetBase="https://assets.invalid" priced next={<a>Checkout</a>} />,
+      <CartPage locale="en" labels={CART_LABELS} assetBase="https://assets.invalid" priced checkoutLabel="Checkout" />,
     );
     // Assert
     expect(html).toContain('<div class="cart-empty"><p>Your cart is empty.</p>');

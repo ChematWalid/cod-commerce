@@ -152,6 +152,13 @@ export class TaxonomyLimitError extends DomainError {
   }
 }
 
+export class SoldOutFromStockError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.SOLD_OUT_FROM_STOCK;
+  constructor() {
+    super('Stock decides whether this product is sold out');
+  }
+}
+
 /**
  * A second plugin tried to register a collection membership source (D2309): two sources would silently disagree. A
  * bootstrap wiring fault, never an API answer, so it carries no `CATALOG_ERROR_CODES` code.
@@ -184,4 +191,5 @@ export const CATALOG_ERROR_CLASSES = [
   NameTakenError,
   ConcurrentUpdateError,
   TaxonomyLimitError,
+  SoldOutFromStockError,
 ] as const;

@@ -58,3 +58,11 @@ export class OutboxDeliveryMissingError extends DomainError {
 export class OutboxParkError extends DomainError {
   readonly code = 'outbox.park';
 }
+
+export class OutboxDeliveryNotFailedError extends DomainError {
+  readonly code = 'outbox.delivery-not-failed';
+
+  constructor(outboxId: string, consumer: string) {
+    super(`This business has no failed delivery of event ${outboxId} to "${consumer}" from the last 6 days`);
+  }
+}

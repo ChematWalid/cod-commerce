@@ -1,7 +1,6 @@
 /**
- * The metrics the ops dashboards and alert rules (`ops/grafana`, `ops/alerts`) may reference, and the two
- * translations the cross-check needs: OTLP name → Prometheus series (what Grafana Cloud's OTLP gateway stores) and
- * PromQL expression → the metric names it reads.
+ * The metrics the ops dashboards and alert rules (`ops/grafana`, `ops/alerts`) may reference, and their OTLP names as
+ * Prometheus series (what Grafana Cloud's OTLP gateway stores).
  */
 
 /** How an OTLP instrument maps onto Prometheus: counters get `_total`, histograms three series. */
@@ -34,6 +33,9 @@ export type MetricSource =
   | 'carriers-adapter-kit'
   | 'tracking'
   | 'returns'
+  | 'inventory'
+  | 'finance'
+  | 'simulator'
   | 'storefront-api'
   | 'storefront'
   | 'platform-secrets'
@@ -77,18 +79,18 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'httpcheck', name: 'httpcheck.error', unit: '{error}', kind: 'updown' },
   // Counters the order intake creates on the platform meter (plugins/order-intake/domain/visitor-constants.ts, #356).
   { source: 'order-intake', name: 'visitor_events_dropped_total', unit: '{event}', kind: 'counter' },
-  // The submit path and the honoured-drift counter (plugins/order-intake/domain/constants.ts, P4 phase-end S1, issue 507).
   { source: 'order-intake', name: 'orders_intake_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'order_intake_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-intake', name: 'pricing_quote_mismatch_total', unit: '', kind: 'counter' },
-  // The submit's phases and the flows around it (issue 553).
   { source: 'order-intake', name: 'intake_phase_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'order-intake', name: 'intake_spool_replay_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'abandoned_checkout_events_total', unit: '', kind: 'counter' },
   { source: 'order-intake', name: 'visitor_flush_total', unit: '', kind: 'counter' },
+  { source: 'order-intake', name: 'pack_orders_total', unit: '', kind: 'counter' },
   // The order flows on the platform meter (plugins/order-ops/domain/signals/constants.ts `ORDER_OPS_METRICS`, issue 507)
   // and the nightly consistency counter (plugins/order-ops/domain/constants.ts).
   { source: 'order-ops', name: 'order_read_model_drift_total', unit: '', kind: 'counter' },
+  { source: 'order-ops', name: 'order_pack_units_mismatch_orders', unit: '', kind: 'gauge' },
   { source: 'order-ops', name: 'order_ops_edits_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_reprices_total', unit: '', kind: 'counter' },
   { source: 'order-ops', name: 'order_ops_edit_duration_seconds', unit: 's', kind: 'histogram' },
@@ -173,7 +175,6 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'tenancy', name: 'tenancy_resolve_host_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tenancy', name: 'tenancy_snowflake_lease_events_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_host_invalidation_failures_total', unit: '', kind: 'counter' },
-  // The carriers signals on the platform meter (plugins/carriers/domain/constants.ts `CARRIERS_METRICS`, P5.S1).
   { source: 'carriers', name: 'dispatch_attempts_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_preflight_failures_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'carrier_accounts_changed_total', unit: '', kind: 'counter' },
@@ -182,26 +183,32 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'carriers', name: 'parcel_takeovers_total', unit: '', kind: 'counter' },
   { source: 'carriers', name: 'dispatch_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'carrier_call_duration_seconds', unit: 's', kind: 'histogram' },
-  // The pricing editor's refused saves (plugins/delivery-pricing/domain/constants.ts, issue 360).
   { source: 'delivery-pricing', name: 'delivery_pricing_stale_saves_total', unit: '', kind: 'counter' },
-  // Every adapter's signal (plugins/carriers/domain/adapter-kit.ts, P5.S4, P5.S6).
   { source: 'carriers-adapter-kit', name: 'carrier_adapter_problems_total', unit: '', kind: 'counter' },
-  // The tracking signals on the platform meter (plugins/tracking/domain/constants.ts `TRACKING_METRICS`, P5.S2).
   { source: 'tracking', name: 'parcel_events_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_labels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcels_flagged_late_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_ends_from_history_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_ends_corrected_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcels_lost_total', unit: '', kind: 'counter' },
+  { source: 'tracking', name: 'parcel_orders_not_reopened_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'carrier_polls_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'carrier_polled_parcels_total', unit: '', kind: 'counter' },
   { source: 'tracking', name: 'parcel_apply_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tracking', name: 'parcel_label_render_duration_seconds', unit: 's', kind: 'histogram' },
-  // The returns signals on the platform meter (plugins/returns/domain/constants.ts `RETURNS_METRICS`, P5.S3).
   { source: 'returns', name: 'returns_processed_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_units_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'exchanges_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'returns_opened_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'returns_exchange_conflicts_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'returns_reversed_total', unit: '', kind: 'counter' },
+  { source: 'returns', name: 'return_stock_failures_total', unit: '', kind: 'counter' },
   { source: 'returns', name: 'return_process_duration_seconds', unit: 's', kind: 'histogram' },
-  // The account flows' signals on the platform meter (plugins/auth/domain/constants.ts, issue 549).
+  { source: 'inventory', name: 'stock_movements_total', unit: '', kind: 'counter' },
+  { source: 'finance', name: 'finance_ledger_entries_total', unit: '', kind: 'counter' },
+  { source: 'finance', name: 'finance_events_total', unit: '', kind: 'counter' },
+  { source: 'finance', name: 'finance_collections_total', unit: '', kind: 'counter' },
+  { source: 'simulator', name: 'cod_simulation_writes_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_logins_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_registrations_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'auth_oauth_total', unit: '', kind: 'counter' },
@@ -214,6 +221,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'quote-token', name: 'quote_token_verifications_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'offer_code_attempts_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'offer_limit_hits_total', unit: '', kind: 'counter' },
+  { source: 'offers', name: 'pack_lines_priced_total', unit: '', kind: 'counter' },
   { source: 'offers', name: 'quote_signing_key_info', unit: '', kind: 'gauge' },
   { source: 'delivery-pricing', name: 'delivery_quote_unresolved_total', unit: '', kind: 'counter' },
   { source: 'storefront-api', name: 'cart_quotes_total', unit: '', kind: 'counter' },
@@ -257,36 +265,4 @@ export function prometheusNameOf(metric: OtlpMetric): string {
 export function prometheusSeriesOf(metric: OtlpMetric): string[] {
   const name = prometheusNameOf(metric);
   return metric.kind === 'histogram' ? [`${name}_bucket`, `${name}_count`, `${name}_sum`] : [name];
-}
-
-/** PromQL words that look like a metric name but are operators or modifiers. */
-const PROMQL_KEYWORDS = new Set([
-  'and',
-  'or',
-  'unless',
-  'bool',
-  'offset',
-  'by',
-  'without',
-  'on',
-  'ignoring',
-  'group_left',
-  'group_right',
-]);
-
-/**
- * The metric names a PromQL expression reads: label matchers, strings, ranges, grouping clauses, Grafana
- * variables and function calls are removed first, so what is left of each identifier is a selector.
- */
-export function metricNamesIn(expression: string): string[] {
-  const bare = expression
-    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
-    .replace(/\{[^}]*\}/g, ' ')
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)/g, ' ')
-    .replace(/\$\{?\w+\}?/g, ' ');
-  const names = [...bare.matchAll(/(?<![\w.])([A-Za-z_:][\w:]*)(\s*\()?/g)]
-    .filter((match) => match[2] === undefined && !PROMQL_KEYWORDS.has(match[1] ?? ''))
-    .map((match) => match[1] ?? '');
-  return [...new Set(names)];
 }

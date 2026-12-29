@@ -2,13 +2,16 @@ import {
   CarrierShipments,
   isDeliveredParcel,
   isLiveParcel,
+  type ParcelRecord,
   ParcelRepository,
   unansweredOf,
 } from '@cod/plugin-carriers';
 import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
 import { DuplicateOrderService } from '@cod/plugin-order-ops';
+import { isParcelEnd } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
+import { ExchangeCredit } from '../application/exchange-credit';
 import { ExchangeReturnService } from '../application/exchange-return.service';
 import { ExchangeService } from '../application/exchange.service';
 import { OpenReturnService } from '../application/open-return.service';
@@ -31,6 +34,7 @@ type ExchangeDeps = [
   ReturnsSignals,
   ReturnSettlement,
   OpenReturnService<RequestContext>,
+  ReturnRepository,
 ];
 
 /** What processing by the exchange is built over, in `inject` order. */
@@ -41,6 +45,9 @@ type ExchangeReturnDeps = [
   ProcessReturnService<RequestContext>,
   ReturnsSignals,
 ];
+
+const neverReachedBuyer = ({ trackingStatus }: Pick<ParcelRecord, 'trackingStatus'>): boolean =>
+  trackingStatus !== null && trackingStatus !== 'delivered' && isParcelEnd(trackingStatus);
 
 const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipments): ExchangeParcels => ({
   deliveredOf: async (scope, codOrderId) => {
@@ -54,7 +61,7 @@ const exchangeParcelsOf = (parcels: ParcelRepository, shipments: CarrierShipment
   },
   whereaboutsOf: async (scope, codOrderId) => {
     const sent = await parcels.ofOrders(scope, [codOrderId]);
-    if (sent.some((parcel) => isLiveParcel(parcel) && parcel.trackingStatus !== 'returned')) return 'travelling';
+    if (sent.some((parcel) => isLiveParcel(parcel) && !neverReachedBuyer(parcel))) return 'travelling';
     return unansweredOf(sent) === undefined ? 'ended' : 'unconfirmed';
   },
 });
@@ -71,8 +78,9 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
   ExchangeReturnedGoods,
   {
     provide: ExchangeService,
-    useFactory: (...[orders, parcels, shipments, duplicates, links, signals, settlement, opening]: ExchangeDeps) => {
-      const kept = { orders, journal: orders, links, signals };
+    useFactory: (...deps: ExchangeDeps) => {
+      const [orders, parcels, shipments, duplicates, links, signals, settlement, opening, returns] = deps;
+      const kept = { orders, journal: orders, links, signals, credit: new ExchangeCredit(orders, returns) };
       const ports = { ...kept, parcels: exchangeParcelsOf(parcels, shipments), copies: copiesOf(duplicates) };
       return new ExchangeService<RequestContext>(ports, settlement, opening);
     },
@@ -85,6 +93,7 @@ export const EXCHANGE_PROVIDERS: Provider[] = [
       ReturnsSignals,
       ReturnSettlement,
       OpenReturnService,
+      ReturnRepository,
     ],
   },
   {

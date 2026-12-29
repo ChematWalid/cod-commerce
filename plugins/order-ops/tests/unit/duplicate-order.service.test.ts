@@ -34,14 +34,21 @@ const COPY: OrderCopy = {
   total: 5_500,
   client: CLIENT,
   lines: [
-    { variantId: '7', productId: '70', quantity: 2, kind: 'cart' },
-    { variantId: '7', productId: '70', quantity: 1, kind: 'gift' },
-    { variantId: '8', productId: '80', quantity: 1, kind: 'addon' },
+    { variantId: '7', productId: '70', quantity: 2, kind: 'cart', contents: null },
+    { variantId: '7', productId: '70', quantity: 1, kind: 'gift', contents: null },
+    { variantId: '8', productId: '80', quantity: 1, kind: 'addon', contents: null },
   ],
 };
 
 const KEY = '0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f';
-const TOTALS = { total: 6_100, shipping: 600, discounts: 0, unavailableVariantIds: [], deliveryPriced: true };
+const PACK_LINE = { variantId: '90', quantity: 1, contents: [{ variantId: '31', quantity: 1 }] };
+const TOTALS = {
+  total: 6_100,
+  shipping: 600,
+  discounts: 0,
+  lineProblems: [],
+  deliveryPriced: true,
+};
 
 /** A placer that prices every cart at today's totals and places each order under the next number, recording both. */
 class RecordingMerchantOrders implements OrderCopyPort, OrderPlacerPort {
@@ -94,7 +101,7 @@ describe('DuplicateOrderService (D4110)', () => {
     // Assert
     expect(prefill).toEqual({
       client: CLIENT,
-      items: [{ variantId: '7', productId: '70', quantity: 3 }],
+      items: [{ variantId: '7', productId: '70', quantity: 3, contents: null }],
       deliveryAgentId: '88',
       original: { total: 5_500 },
       calculated: TOTALS,
@@ -103,14 +110,14 @@ describe('DuplicateOrderService (D4110)', () => {
     expect(merchant.quoted).toEqual([{ client: CLIENT, lines: prefill.items }]);
   });
 
-  it("places the sent buyer and lines in the source order's store and records one activity row", async () => {
+  it("places the sent buyer and lines, with what is in a pack, in the source order's store and records one activity row", async () => {
     // Act
     const placed = await service.duplicate(
       caller,
       '1001',
       {
         orderClient: CLIENT,
-        orderItems: [{ variantId: '7', quantity: 2, productId: '70' }],
+        orderItems: [{ variantId: '7', quantity: 2, productId: '70' }, PACK_LINE],
       },
       KEY,
     );
@@ -118,7 +125,14 @@ describe('DuplicateOrderService (D4110)', () => {
     // Assert
     expect(placed).toEqual({ id: '2002', orderNumber: '#00000002', status: 'pending' });
     expect(merchant.placed).toEqual([
-      { storeId: '1', order: { client: CLIENT, lines: [{ variantId: '7', quantity: 2 }], carrierAccountId: '88' } },
+      {
+        storeId: '1',
+        order: {
+          client: CLIENT,
+          lines: [{ variantId: '7', quantity: 2, contents: null }, PACK_LINE],
+          carrierAccountId: '88',
+        },
+      },
     ]);
     expect(orders.activities).toEqual([
       expect.objectContaining({
@@ -221,7 +235,7 @@ describe('DuplicateOrderService (D4110)', () => {
 
     // Assert
     expect(quoted).toEqual(TOTALS);
-    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 2 }] }]);
+    expect(merchant.quoted).toEqual([{ client: CLIENT, lines: [{ variantId: '7', quantity: 2, contents: null }] }]);
     expect(merchant.placed).toEqual([]);
   });
 
@@ -243,14 +257,14 @@ describe('DuplicateOrderService (D4110)', () => {
 });
 
 describe('PreConfirmService (D4105)', () => {
-  it('answers the warnings and the block without the failure text, and moves nothing', async () => {
+  it('answers the warnings and the block, and moves nothing', async () => {
     // Arrange
     const orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001'));
     const warning = { checkId: 'stock', message: 'Low stock', lines: ['7'] };
     orders.preConfirmOutcome = {
       warnings: [warning],
-      blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED, failure: 'db down' },
+      blocked: { checkId: 'broken', reason: C.PRE_CONFIRM_CHECK_FAILED },
     };
     const service = new PreConfirmService({ orders, preConfirm: orders });
 

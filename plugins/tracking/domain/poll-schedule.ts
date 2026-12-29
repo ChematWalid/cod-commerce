@@ -1,8 +1,15 @@
-import { TERMINAL_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '@cod/shared';
+import {
+  ENDED_PARCEL_CHECKS,
+  isParcelEnd,
+  TERMINAL_TRACKING_STATUSES,
+  TRACKING_STATUSES,
+  type TrackingStatus,
+} from '@cod/shared';
 import { z } from 'zod';
 import scheduleData from '../data/poll-schedule.json';
 
 const MS_PER_SECOND = 1000;
+const MS_PER_DAY = 86_400_000;
 /** The checks of one batch are spread over this share of their delay, so they do not all come back at once. */
 const JITTER = 0.1;
 /** How much later each further check in vain is. */
@@ -45,12 +52,13 @@ export const POLL_CLAIM_MS = schedule.claimSeconds * MS_PER_SECOND;
 const after = (now: Date, seconds: number, random: number): Date =>
   new Date(now.getTime() + Math.round(seconds * MS_PER_SECOND * (1 + JITTER * random)));
 
-/** When a parcel now at `status` is checked again; null for a finished one. */
-export function nextCheckOf(status: TrackingStatus | null, now: Date, random: number): Date | null {
-  const everySeconds: Partial<Record<TrackingStatus, number>> = schedule.checkEverySeconds;
-  const seconds = everySeconds[status ?? 'to-desk'];
-  return seconds === undefined ? null : after(now, seconds, random);
+export function nextCheckOf(status: TrackingStatus | null, now: Date, random: number): Date {
+  const stage = status ?? 'to-desk';
+  const seconds = isParcelEnd(stage) ? ENDED_PARCEL_CHECKS.everySeconds : schedule.checkEverySeconds[stage];
+  return after(now, seconds, random);
 }
+
+export const checksEndBefore = (now: Date): Date => new Date(now.getTime() - ENDED_PARCEL_CHECKS.forDays * MS_PER_DAY);
 
 /** When a parcel whose last `failedChecks` checks gave nothing is checked again: twice as late each time. */
 export function backoffOf(failedChecks: number, now: Date, random: number): Date {

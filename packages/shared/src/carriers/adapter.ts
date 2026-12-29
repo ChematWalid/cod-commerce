@@ -1,8 +1,9 @@
 import type { DeliveryType } from '../storefront/checkout-constants';
-import type { TrackingStatus } from '../statuses/tracking-statuses';
+import type { CarrierTrackingStatus } from '../statuses/tracking-statuses';
 import type { WilayaCode } from '../wilayas/wilayas';
 import type { CarrierRejection } from './dispatch';
 import type { CarrierField } from './fields';
+import type { GoodsToName } from './goods-text';
 import type { CarrierCall } from './http';
 
 /** One connected account as an adapter sees it for a call. `credentials` are revealed: never log or return them. */
@@ -37,8 +38,8 @@ export interface ParcelInput {
   readonly weightGrams: number | null;
   /** The delivered parcel this one is exchanged for, or null; set only for an adapter with `supportsExchange`. */
   readonly exchangeOf: ParcelRef | null;
-  /** The goods the courier takes back for `exchangeOf`, in words, as `items` are labelled. */
-  readonly exchangeGoods?: string;
+  /** The goods the courier takes back for `exchangeOf`, as `items` are labelled. */
+  readonly exchangeGoods?: readonly GoodsToName[];
   /** What the goods are worth, whole DZD, when that is not `collect`: an exchange may collect nothing (D5307). */
   readonly goodsValue?: number;
 }
@@ -88,7 +89,7 @@ export interface ParcelStatusEvent {
    * Null for a carrier status we do not map; `rawStatus` still says what it was. A carrier's own "cancelled" is null
    * too, never `returned`: no goods came back.
    */
-  readonly status: TrackingStatus | null;
+  readonly status: CarrierTrackingStatus | null;
   /** Empty when the event tells no stage: a courier's remark in `note`, or a parcel the carrier does not know. */
   readonly rawStatus: string;
   /** ISO 8601 with offset. */
@@ -162,6 +163,10 @@ export interface CarrierCapabilities {
    * `CARRIER_LIMITS.createGraceSeconds`; a shorter time changes nothing.
    */
   readonly lateCreateSeconds?: number;
+  /** Which parcels a null of `findParcel` proves were never made; absent means none (D6139). */
+  readonly notFoundIsProof?: 'every-parcel' | 'all-but-exchanges';
+  /** The carrier is asked about a parcel by its own id, so a tracking number alone does not name one (D6140). */
+  readonly needsCarrierParcelId?: true;
   /** The most parcels one `getStatuses` call of the poll names; absent means a hundred. */
   readonly pollBatchSize?: number;
   /** The most parcels one `validate` call names; absent means any number. */

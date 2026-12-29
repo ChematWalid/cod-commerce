@@ -66,7 +66,7 @@ step "$f" "The newer order: two pieces" GET "/orders/$newer/detail" - 200 'b.sta
 # --- order-merge-refusals.md ------------------------------------------------------------------------------------
 # Before the merge, so each refusal is seen on an order that is still pending and changes nothing.
 f="$out/api/order-merge-refusals.md"
-begin "$f" "Who may not merge (ADR 0002)" "The merge needs \`orders.cancel\` as well as \`orders.edit\`, because it cancels one order. A member with \`orders.edit\` but not \`orders.cancel\` anywhere is refused before any order is read (403); an order of another business is the same 404 an unknown id gets. Nothing is written in either case."
+begin "$f" "Who may not merge (ADR 0002)" "The merge needs \`orders.cancel\` as well as \`orders.items.edit\`, because it cancels one order. A member with \`orders.items.edit\` but not \`orders.cancel\` anywhere is refused before any order is read (403); an order of another business is the same 404 an unknown id gets. Nothing is written in either case."
 ROLE_FIELDS='id name permissionCount areaLevels { area level }'
 Q_ROLES="query { businessRoles { $ROLE_FIELDS } }"
 Q_CREATE="mutation (\$input: CreateBusinessRoleInput!) { createBusinessRole(input: \$input) { $ROLE_FIELDS } }"
@@ -77,7 +77,7 @@ orders_admin=$(psql_value "select id from administrator where \"emailAddress\" =
 gql "$Q_ROLES" '{}' "$owner" "$demo"; expect_ok roles
 clerk_role=$(js "b.data.businessRoles.find((r)=>r.name==='Demo orders clerk').id" "$work/b")
 # The orders area's "Full" level holds every key of the area, orders.cancel included; "View" plus the one edit grant does not.
-gql "$Q_CREATE" "$(vars "{input:{name:'Orders editor without cancel',areaLevels:[{area:'orders',level:'view'}],grants:['orders.edit']}}")" "$owner" "$demo"; expect_ok "create role"
+gql "$Q_CREATE" "$(vars "{input:{name:'Orders editor without cancel',areaLevels:[{area:'orders',level:'view'}],grants:['orders.items.edit']}}")" "$owner" "$demo"; expect_ok "create role"
 editor_role=$(js 'b.data.createBusinessRole.id' "$work/b")
 assert_js "the role" 'b.data.createBusinessRole.permissionCount>0' "$work/b"
 remember_id ROLE_EDITOR "$editor_role"
@@ -85,7 +85,7 @@ gql "$Q_SET_MEMBER" "$(vars "{input:{administratorId:'$orders_admin',roleIds:['$
 reset_limits
 login "$LIMITED_ORDERS_MEMBER"; orders_member=$LAST_TOKEN
 ACTOR_SESSION=$orders_member ACTOR_CHANNEL=$demo
-step "$f" "A member with orders.edit and no orders.cancel merges the newer order: 403, nothing written" POST "/orders/$newer/merge" - 403
+step "$f" "A member with orders.items.edit and no orders.cancel merges the newer order: 403, nothing written" POST "/orders/$newer/merge" - 403
 ACTOR_SESSION=$owner ACTOR_CHANNEL=$demo
 step "$f" "The pair is untouched: both still pending" GET "/orders?tab=all&q=$phone" - 200 "b.items.length===2&&b.items.every((i)=>/pending/i.test(i.status))"
 # Put the seed's member back as it was.

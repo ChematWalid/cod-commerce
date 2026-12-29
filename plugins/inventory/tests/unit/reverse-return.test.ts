@@ -1,0 +1,149 @@
+import { toBusinessId } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { ReverseReturnService } from '../../application/reverse-return.service';
+import { nothingOutOf } from '../../domain/goods-out';
+import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
+import type { GoodsBack } from '../../domain/ports/return-stock.port';
+
+const scope = { businessId: toBusinessId('7') };
+const AT = new Date('2026-12-28T10:00:00Z');
+const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
+const SOLD = {
+  ...{ variantId: '41', fulfilmentId: '31', fulfilmentState: 'Shipped', units: 1, isCounted: true },
+  ...{ unitCost: 900, soldAt: AT, shelfCounts: 0 },
+};
+const rowOf = (returnId: string, moved: Partial<GoodsBack> = {}): GoodsBack => ({
+  ...{ returnId, variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
+  ...{ writtenOffQty: 0, shelfMoved: 2, damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
+  ...moved,
+});
+
+function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended = 0, moved = {} } = {}) {
+  let rows = [rowOf('80', moved), rowOf('81', moved)];
+  let mendedSinceCount = mended;
+  const calls: string[] = [];
+  const journal: MovementDraft[] = [];
+  const called = <T>(name: string, answer: T): Promise<T> => {
+    calls.push(name);
+    return Promise.resolve(answer);
+  };
+  const service = new ReverseReturnService({
+    orders: { sync: (_scope, _order, ids) => called(`sync ${ids.join()}`, undefined) },
+    locks: {
+      order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'away' }),
+      dispatchedParcel: () => called('parcel', PARCEL),
+      stock: (_scope, ids) => called(`stock ${[...new Set(ids)].join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
+    },
+    goods: {
+      movesOf: () => Promise.resolve([SOLD]),
+      outOf: () => Promise.resolve(new Map([['42', { ...nothingOutOf([], PARCEL), unitCost: 900 }]])),
+    },
+    back: {
+      ofOrder: () => Promise.resolve(rows),
+      reverse: (_scope, _order, returnId) => {
+        rows = rows.filter((row) => row.returnId !== returnId);
+        return called(`reverse ${returnId}`, undefined);
+      },
+    },
+    items: {
+      countsOf: () => Promise.resolve({ shelf: shelfCounts, damaged: 0 }),
+      damagedOf: () => Promise.resolve({ damagedQty: damaged, mendedSinceCount }),
+      mended: (_scope, _item, quantity) => {
+        mendedSinceCount += quantity;
+        return called(`mended ${String(quantity)}`, undefined);
+      },
+    },
+    shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted }) },
+    movements: {
+      record: (_scope, draft) => {
+        journal.push(draft);
+        return Promise.resolve();
+      },
+    },
+  });
+  const undo = (...returnIds: string[]) =>
+    service.apply(
+      scope,
+      returnIds.map((returnId) => ({ codOrderId: '900', storeId: '5', returnId, endId: '600', at: AT })),
+    );
+  return { undo, calls, journal, rowsNow: () => rows };
+}
+
+describe('stock undoing a return that never happened', () => {
+  it('moves back what that return moved, once, and leaves the other', async () => {
+    const world = reversalWorld();
+
+    await world.undo('80');
+    await world.undo('80');
+
+    expect(world.journal.map(({ bucket, direction, quantity }) => [bucket, direction, quantity])).toEqual([
+      ['shelf', 'out', 2],
+      ['damaged', 'out', 1],
+      ['carrier', 'none', 1],
+    ]);
+    expect(world.journal[0]).toMatchObject({
+      item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'SKU-42' },
+      reason: 'return_reversed',
+      unitCost: 900,
+      links: { codOrderId: '900', parcelId: '70', returnId: '80', endId: '600' },
+    });
+    expect(world.rowsNow().map(({ returnId }) => returnId)).toEqual(['81']);
+  });
+
+  it('works out a loss again once the units of the return are out', async () => {
+    const { undo, calls } = reversalWorld();
+
+    await undo('80');
+
+    expect(calls.slice(3)).toEqual(['order', 'sync 42', 'reverse 80', 'stock 42', 'sync 42']);
+  });
+
+  it('locks every order, then every parcel, then all their stock at once, before it undoes the first', async () => {
+    const { undo, calls } = reversalWorld();
+
+    await undo('80', '81');
+
+    expect(calls.slice(0, 6)).toEqual(['order', 'order', 'parcel', 'parcel', 'stock 41,42', 'order']);
+    expect(calls.filter((call) => call.startsWith('reverse'))).toEqual(['reverse 80', 'reverse 81']);
+  });
+
+  it('leaves a shelf alone that was counted since, and notes it under the end that was corrected', async () => {
+    const world = reversalWorld({ shelfCounts: 1 });
+
+    await world.undo('80');
+
+    expect(world.journal[0]).toMatchObject({
+      ...{ reason: 'return_reversed', bucket: 'shelf', direction: 'none', quantity: 0 },
+      links: { endId: '600' },
+    });
+    expect(world.journal[1]).toMatchObject({ bucket: 'damaged', direction: 'out', quantity: 1 });
+  });
+
+  it.each([
+    ['80', '81'],
+    ['81', '80'],
+  ])('takes units moved to the shelf since its count off it once, for %s and then %s', async (first, second) => {
+    const moved = { shelfMoved: 0, damagedMoved: 2, missingQty: 0 };
+    const world = reversalWorld({ damaged: 0, shelfCounts: 1, mended: 2, moved });
+
+    await world.undo(first);
+    await world.undo(first);
+    await world.undo(second);
+
+    expect(
+      world.journal.map(({ links, bucket, direction, quantity }) => [links.returnId, bucket, direction, quantity]),
+    ).toEqual([
+      [first, 'shelf', 'out', 2],
+      [second, 'shelf', 'none', 0],
+    ]);
+    expect(world.calls.filter((call) => call.startsWith('mended'))).toEqual(['mended -2']);
+  });
+
+  it('moves no stock of a variant that is no longer counted', async () => {
+    const { undo, journal, rowsNow } = reversalWorld({ isCounted: false });
+
+    await undo('80');
+
+    expect([journal, rowsNow().length]).toEqual([[], 1]);
+  });
+});

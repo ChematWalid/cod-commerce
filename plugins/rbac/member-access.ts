@@ -16,5 +16,6 @@ export type { MemberSuspensionRegistry } from './application/member-suspension-r
 export { MEMBER_SUSPENSION_CHECK } from './application/tokens';
 export type { MemberSuspensionCheck } from './domain/ports/member-suspension.port';
 export type { ActivityEntryInput } from './domain/activity';
+export { requestOrigin } from './api/request-origin';
 export { ActivityRecordEvent } from './infrastructure/activity-record.event';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context';

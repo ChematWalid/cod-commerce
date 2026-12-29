@@ -216,6 +216,42 @@ msgid "rbac.target-carrier-account"
 msgstr "Delivery company account"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-stock-item"
+msgstr "Stock item"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-stock-sheet"
+msgstr "Stock sheet"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-product-study"
+msgstr "Product study"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet"
+msgstr "Wallet"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-entry"
+msgstr "Wallet entry"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-wallet-transfer"
+msgstr "Transfer between wallets"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-carrier-charge"
+msgstr "Delivery company charge"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-carrier-collection"
+msgstr "Delivery company payout"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-finance-settings"
+msgstr "Finance settings"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -410,6 +446,118 @@ msgstr "Delivery company return fees updated"
 #. js-lingui-explicit-id
 msgid "delivery.carrier-account.deleted"
 msgstr "Delivery company removed"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.added"
+msgstr "Stock added"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.adjusted"
+msgstr "Stock adjusted"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.counting-stopped"
+msgstr "Stock counting stopped"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.exported"
+msgstr "Stock downloaded as a file"
+
+#. js-lingui-explicit-id
+msgid "inventory.stock.imported"
+msgstr "Stock sheet applied"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-stock.changed"
+msgstr "Low-stock alert changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-price.changed"
+msgstr "Purchase price changed"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.created"
+msgstr "Product study created"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.updated"
+msgstr "Product study updated"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.duplicated"
+msgstr "Product study copied"
+
+#. js-lingui-explicit-id
+msgid "finance.product-study.deleted"
+msgstr "Product study deleted"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.created"
+msgstr "Wallet created"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.renamed"
+msgstr "Wallet renamed"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.archived"
+msgstr "Wallet archived"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.restored"
+msgstr "Wallet brought back"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet.balance-corrected"
+msgstr "Wallet balance corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.added"
+msgstr "Money added to a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.spent"
+msgstr "Money spent from a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.cash.moved"
+msgstr "Money moved between wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.added"
+msgstr "Owners' money put in"
+
+#. js-lingui-explicit-id
+msgid "finance.capital.reduced"
+msgstr "Owners' money taken out"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.paid"
+msgstr "Delivery company charges paid"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.corrected"
+msgstr "Billed return fee corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-charge.payment-undone"
+msgstr "Payment of delivery company charges undone"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.recorded"
+msgstr "Delivery company payout recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.undone"
+msgstr "Delivery company payout undone"
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-collection.opening-balance-recorded"
+msgstr "Delivery company opening balance recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee.changed"
+msgstr "Default return fee changed"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

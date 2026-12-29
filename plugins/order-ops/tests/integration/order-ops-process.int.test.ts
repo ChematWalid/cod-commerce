@@ -1,5 +1,5 @@
 import { OutboxService } from '@cod/plugin-platform-outbox';
-import { COD_ORDER_STATES, ORDER_TRANSITIONS } from '@cod/shared';
+import { COD_ORDER_STATES, type CodOrderState, ORDER_TRANSITIONS } from '@cod/shared';
 import {
   isGraphQlErrorResult,
   type Order,
@@ -10,11 +10,7 @@ import {
 } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import {
-  aStockLocation,
-  aTrackedVariant,
-  storeContext,
-} from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { OrderMoveRefusedError } from '../../domain/errors';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
@@ -35,6 +31,12 @@ const VENDURE_STATES: readonly string[] = [
 const refusalOf = (result: Order | OrderStateTransitionError): string | undefined =>
   isGraphQlErrorResult(result) ? result.transitionError : undefined;
 
+const ONLY_FOR_PARCELS: Partial<Record<CodOrderState, readonly string[]>> = {
+  Shipped: ['Confirmed'],
+  Delivered: ['Shipped'],
+  Returned: ['Shipped'],
+};
+
 const sorted = (states: readonly string[]): string[] => [...states].sort();
 
 describe('the merged COD order process (ADR 0009 §1, D4111)', () => {
@@ -44,9 +46,9 @@ describe('the merged COD order process (ADR 0009 §1, D4111)', () => {
   it('offers every COD state exactly the moves of the shared transition table', () => {
     // Assert
     for (const state of COD_ORDER_STATES) {
-      // An undispatch alone takes a Shipped order back (P5.S2): the shared table drives the actions, which never do.
-      const undispatch = state === 'Shipped' ? ['Confirmed'] : [];
-      expect(sorted(nextOf(state)), state).toEqual(sorted([...ORDER_TRANSITIONS[state], ...undispatch]));
+      expect(sorted(nextOf(state)), state).toEqual(
+        sorted([...ORDER_TRANSITIONS[state], ...(ONLY_FOR_PARCELS[state] ?? [])]),
+      );
     }
   });
 
@@ -73,7 +75,6 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
   let variantId: string;
 
   beforeAll(async () => {
-    await aStockLocation(suite.app, store());
     variantId = await aTrackedVariant(suite.app, store(), 'Hooked kaftan', { listPrice: 2_500, stockOnHand: 10 });
   });
 
@@ -193,7 +194,7 @@ describe('order-ops process hooks (D4107, D4109, D4112)', () => {
     expect(await kit.eventsOf(order.codOrderId)).toEqual([]);
   });
 
-  it('projects a superadmin transitionOrderToState through the order channel', async () => {
+  it("projects a superadmin's move by Vendure's service through the order channel", async () => {
     // Arrange
     const order = await kit.place(store(), variantId);
 

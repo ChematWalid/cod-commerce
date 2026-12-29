@@ -22,7 +22,6 @@ export interface ProductSettings {
   readonly allowParcelOpening: boolean;
   /** Orders stay open while the product is sold out; "stop orders" turns it off (D2108). */
   readonly allowOutOfStockOrders: boolean;
-  /** The manual sold-out flag the default sold-out source reads until stock exists (D2107). */
   readonly soldOut: boolean;
   readonly quantityRules: QuantityRulesInput;
   /** Team-member ids, never administrator ids (D2114). */

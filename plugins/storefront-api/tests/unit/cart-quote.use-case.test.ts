@@ -45,7 +45,7 @@ const A_QUOTE: Quote = {
   expiresAt: '2026-11-28T10:15:00.000Z',
   available: true,
   orderPricingMode: 'quote',
-  unavailableVariantIds: [],
+  lineProblems: [],
 };
 
 /** Records every body the use case passes on, with the scope it names. */
@@ -207,7 +207,7 @@ describe('OffersCartPricingAdapter (D3303)', () => {
     await new OffersCartPricingAdapter(service).quote(ctx, STORE_A, aParsedBody());
 
     // Assert
-    expect(options).toEqual([PUBLIC_QUOTE_OPTIONS]);
+    expect(options).toEqual([{ ...PUBLIC_QUOTE_OPTIONS, packLines: 'all' }]);
     expect(options[0]?.buyerHistory).toBe('assume_new_buyer');
   });
 

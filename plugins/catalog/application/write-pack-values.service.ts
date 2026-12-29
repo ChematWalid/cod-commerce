@@ -8,6 +8,7 @@ import type { ProductFields, ProductRecord, ProductUpdate, VariantChange } from 
 import type { StoreScope } from '../domain/store-scope';
 import { type OptionGroupSpec, planVariantMatrix } from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
+import { type PackOptionValues, packVariantOptionsOf } from './pack-variant-options';
 import { type ProductSaveResult, viewOf, warningsOf } from './product-view';
 
 /** One value of a pack's shared option and the price of the pack variant that carries it. */
@@ -26,6 +27,7 @@ export interface PackValues {
   readonly price: number;
   readonly weight: number | null;
   readonly sharedOption: { readonly name: string; readonly values: readonly PackOptionPrice[] } | null;
+  readonly options: readonly PackOptionValues[];
 }
 
 const isStorable = (value: number | null): boolean =>
@@ -74,6 +76,7 @@ export class WritePackValuesService {
       if (record === undefined) throw new ProductNotFoundError();
       if (record.type !== PACK_PRODUCT_TYPE) throw new InvalidCatalogInputError();
       const saved = await this.save(tx, record, values);
+      await this.ports.packOptions.replace(tx, scope, id, packVariantOptionsOf(saved, values.options));
       await this.ports.events.publish(tx, scope, id, 'updated');
       return { product: await viewOf(this.ports, tx, scope, saved), warnings: warningsOf(saved) };
     });

@@ -5,6 +5,7 @@ import {
   type ReturnKind,
   type ReturnLine,
   type TenantScope,
+  goodsPlaceOf,
 } from '@cod/shared';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
@@ -16,8 +17,8 @@ import type {
   ReturnNotes,
 } from '../domain/ports/return-processing.port';
 import type { ReturnCaller, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import type { ArrivedGoods, ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf } from '../domain/return-state';
 import { splitOf, totalsOf, wholeOf } from '../domain/split';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';
@@ -30,6 +31,7 @@ export interface ProcessReturnPorts<C> {
   readonly notes: ReturnNotes;
   readonly parcels: CarrierParcels;
   readonly events: ReturnEvents;
+  readonly stock: Pick<ReturnedStock, 'processed'>;
   readonly signals: ProcessReturnSignals<C>;
   readonly now: () => Date;
 }
@@ -47,10 +49,11 @@ interface ProcessRequest {
   readonly notes?: string | undefined;
 }
 
-/**
- * Processes returns, each one once (D5301): one transaction locks the order, claims the return, and writes where every
- * unit went, the notes, the history and one `return.processed` event, or nothing at all. Vendure's stock is untouched.
- */
+const goodsOf = ({ record, lines, at }: ProcessedReturn): ArrivedGoods => {
+  const { id: returnId, codOrderId, storeId, parcelId } = record;
+  return { returnId, codOrderId, storeId, parcelId, lines, at };
+};
+
 export class ProcessReturnService<Ctx> {
   constructor(
     private readonly ports: ProcessReturnPorts<Ctx>,
@@ -123,6 +126,7 @@ export class ProcessReturnService<Ctx> {
     await journal.asked(scope, record);
     await events.processed(scope, processed);
     await this.settlement.openWaiting(scope, order);
+    await this.ports.stock.processed(scope, goodsOf(processed));
     return processed;
   }
 

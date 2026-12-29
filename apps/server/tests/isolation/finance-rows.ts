@@ -1,0 +1,21 @@
+export interface FinanceRows {
+  readonly businessId: string;
+  readonly walletId: string;
+  readonly walletName: string;
+  readonly otherWalletId: string;
+  readonly carrierId: string;
+  readonly feeId: string;
+  readonly paymentId: string;
+  readonly collectionId: string;
+}
+
+export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
+  businessId: '9007199254740901',
+  walletId: '9007199254740903',
+  walletName: 'no such wallet',
+  otherWalletId: '9007199254740905',
+  carrierId: '9007199254740907',
+  feeId: '9007199254740909',
+  paymentId: '9007199254740911',
+  collectionId: '9007199254740913',
+};

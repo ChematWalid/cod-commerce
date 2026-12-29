@@ -1,4 +1,5 @@
 import { AbandonedCheckoutEntity } from './abandoned-checkout.entity';
+import { CodOrderItemComponentEntity } from './cod-order-item-component.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 import { IntakeHoldEntity } from './intake-hold.entity';
@@ -10,6 +11,7 @@ import { VisitorSessionEntity } from './visitor-session.entity';
 export const ORDER_INTAKE_ENTITIES = [
   CodOrderEntity,
   CodOrderItemEntity,
+  CodOrderItemComponentEntity,
   OrderCounterEntity,
   IntakeHoldEntity,
   AbandonedCheckoutEntity,

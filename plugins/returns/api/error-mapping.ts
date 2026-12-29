@@ -3,6 +3,7 @@ import {
   DomainError,
   EXCHANGE_REASONS,
   exchangeErrorCodeOf,
+  orderSizeLimitOf,
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
@@ -25,6 +26,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.NOT_DELIVERED, HttpStatus.CONFLICT],
   [C.IN_PROGRESS, HttpStatus.CONFLICT],
   [C.UNITS_EXCEEDED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.PACK_PRODUCT_REQUIRED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.NOT_CANCELLABLE, HttpStatus.CONFLICT],
   [C.INTERNAL, HttpStatus.INTERNAL_SERVER_ERROR],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
@@ -32,6 +34,9 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   ...EXCHANGE_REASONS.map((reason) => [exchangeErrorCodeOf(reason), HttpStatus.CONFLICT] as const),
   [PLACEMENT.INVALID_INPUT, HttpStatus.BAD_REQUEST],
   [PLACEMENT.OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.TOO_MANY_UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [PLACEMENT.TOO_MANY_PRODUCTS, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
   [PLACEMENT.ORDER_CHANGED, HttpStatus.CONFLICT],
   [PLACEMENT.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
@@ -43,6 +48,16 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
+
+const variablesOf = ({ code }: DomainError): Record<string, string> => {
+  const max = orderSizeLimitOf(code);
+  return max === undefined ? {} : { max: String(max) };
+};
+
+const detailsOf = (error: DomainError): Record<string, unknown> =>
+  'lineProblems' in error && Array.isArray(error.lineProblems) && error.lineProblems.length > 0
+    ? { lineProblems: error.lineProblems }
+    : {};
 
 /** Returns' one REST error mapping (§3a.8): the status, the stable code and the translated message. */
 @Catch()
@@ -58,7 +73,10 @@ export class ReturnsRestErrorFilter extends ServerFaultFilter {
     res.status(status).json({
       statusCode: status,
       code,
-      message: internal ? INTERNAL_MESSAGE : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code)) ?? code),
+      message: internal
+        ? INTERNAL_MESSAGE
+        : ((req as Partial<I18nRequest>).t?.(messageKeyOf(code), variablesOf(error)) ?? code),
+      ...detailsOf(error),
     });
     return undefined;
   }

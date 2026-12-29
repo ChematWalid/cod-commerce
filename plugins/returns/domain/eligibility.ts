@@ -1,8 +1,8 @@
-import type { ExchangeOutcome, ExchangeReason } from '@cod/shared';
+import { type ExchangeOutcome, type ExchangeReason, goodsPlaceOf } from '@cod/shared';
 import type { EarlierParcel } from './ports/exchanges.port';
 import type { ReturnedOrder } from './ports/returned-orders.port';
 import type { ReturnRecord } from './ports/returns-store.port';
-import { goodsPlaceOf, isInProgress } from './return-state';
+import { isInProgress } from './return-state';
 import { unitsLeftOf } from './units';
 
 /** An exchange of the order placed before: what became of it, and where its parcels are. */
@@ -13,7 +13,7 @@ export interface EarlierExchange {
 
 /** What decides whether an order can be exchanged (D5309). */
 export interface ExchangeStanding {
-  readonly order: Pick<ReturnedOrder, 'status' | 'deliveredAt' | 'returnedAt' | 'items'>;
+  readonly order: Pick<ReturnedOrder, 'status' | 'deliveredAt' | 'returnedAt' | 'lostAt' | 'items'>;
   /** The order's returns, once its planned one is settled. */
   readonly returns: readonly Pick<ReturnRecord, 'state' | 'items'>[];
   /** Null when no parcel of the order was delivered. */

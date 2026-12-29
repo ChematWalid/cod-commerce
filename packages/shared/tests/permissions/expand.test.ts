@@ -16,14 +16,20 @@ const expand = (input: Partial<Parameters<typeof expandRolePermissions>[0]>) =>
   expandRolePermissions({ base: [], areaLevels: [], grants: [], revokes: [], ...input });
 
 describe('expandRolePermissions', () => {
-  it('gives exactly the four view keys for Orders at View', () => {
+  it('gives exactly the five view keys for Orders at View', () => {
     const result = expand({ areaLevels: [{ area: 'orders', level: 'view' }] });
 
-    expect(result).toEqual(['orders.customers.view', 'orders.returns.view', 'orders.spam.view', 'orders.view']);
+    expect(result).toEqual([
+      'orders.customers.view',
+      'orders.returns.view',
+      'orders.spam.view',
+      'orders.stock-warnings.view',
+      'orders.view',
+    ]);
   });
 
-  it('gives all 22 keys for Orders at Full', () => {
-    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(22);
+  it('gives all 28 keys for Orders at Full', () => {
+    expect(expand({ areaLevels: [{ area: 'orders', level: 'full' }] })).toHaveLength(28);
   });
 
   it('gives nothing for Orders at None', () => {
@@ -48,7 +54,7 @@ describe('expandRolePermissions', () => {
     const result = expand({ areaLevels: [{ area: 'orders', level: 'view' }], grants: ['orders.view-all'] });
 
     expect(result).toContain('orders.view-all');
-    expect(result).toHaveLength(5);
+    expect(result).toHaveLength(6);
   });
 
   it('returns sorted, unique keys', () => {

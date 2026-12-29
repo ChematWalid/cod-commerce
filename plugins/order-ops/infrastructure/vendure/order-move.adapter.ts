@@ -1,21 +1,15 @@
-import type { CodOrderState, TenantScope } from '@cod/shared';
+import { type CodOrderState, isLegalTransition, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, isGraphQlErrorResult, OrderService, TransactionalConnection } from '@vendure/core';
-import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { IllegalTransitionError, OrderMoveRefusedError } from '../../domain/errors';
+import { isCodOrderState } from '../../domain/order-moves';
 import type { ActionOrder, MoveDetails, OrderMovePort } from '../../domain/ports/order-actions.port';
 import { OrderStoreChannels, actionContextOf } from '../order-store-channels';
 import { administratorIdOf } from '../settings-activity.adapter';
-import { withOrderOpsAction } from './order-ops-action.context';
+import { currentMoveRefusal, withOrderOpsAction } from './order-ops-action.context';
 import { lockOrderRow } from './vendure-order-rows';
 
-/** The refusals `onTransitionStart` answers with (`OrderOpsTransitions.refusalOf`); the effects throw theirs. */
-const HOOK_REFUSALS: ReadonlySet<string> = new Set([
-  C.RESTORE_LINES_CANCELLED,
-  C.CANCEL_FULFILMENT_FIRST,
-  C.ORDER_MERGE_RESTORE_REFUSED,
-  C.EXCHANGE_RESTORE_REFUSED,
-]);
+const isMoveOfOurs = (from: string, to: CodOrderState): boolean => isCodOrderState(from) && isLegalTransition(from, to);
 
 /**
  * {@link OrderMovePort} through Vendure's `OrderService.transitionToState` on the order's store channel, so the process
@@ -37,9 +31,14 @@ export class VendureOrderMoves implements OrderMovePort {
     await lockOrderRow(this.connection, onStore, order.orderId);
     const actorId = await administratorIdOf(this.administrators, actionContextOf(scope));
     const action = { ...details, orderId: order.orderId, actorKind: 'staff' as const, actorId };
-    const result = await withOrderOpsAction(action, () => this.orders.transitionToState(onStore, order.orderId, to));
+    const { result, refusal } = await withOrderOpsAction(action, async () => ({
+      result: await this.orders.transitionToState(onStore, order.orderId, to),
+      refusal: currentMoveRefusal(),
+    }));
     if (!isGraphQlErrorResult(result)) return;
-    if (HOOK_REFUSALS.has(result.transitionError)) throw new OrderMoveRefusedError(result.transitionError);
-    throw new IllegalTransitionError(order.status, to);
+    const { transitionError, fromState } = result;
+    if (!isMoveOfOurs(fromState, to)) throw new IllegalTransitionError(order.status, to);
+    if (refusal !== undefined) throw new OrderMoveRefusedError(refusal);
+    throw new Error(`Order ${order.orderId} could not move from ${fromState} to ${to}: ${transitionError}`);
   }
 }

@@ -27,6 +27,7 @@ const order = (status: string): OrderSample => ({
   attribution: null,
   formMs: null,
   status,
+  lostAt: null,
 });
 const PHONE_DRAFT: SpamRuleDraft = { ...DRAFT, conditions: [{ field: 'phone', op: 'starts_with', value: ['0555'] }] };
 

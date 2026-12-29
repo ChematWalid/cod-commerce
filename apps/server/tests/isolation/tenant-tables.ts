@@ -1,3 +1,7 @@
+import { BY_BUSINESS } from './by-business';
+import { FINANCE_TABLE_COUNTS } from './finance-tables';
+import { CARRIERS_TABLE_COUNTS, RETURNS_TABLE_COUNTS, TRACKING_TABLE_COUNTS } from './parcel-tables';
+
 /**
  * Every P1 table that holds one business's data, with the SQL that counts a business's rows in it. The census proves
  * the world gave both businesses something to steal before the matrix reaches for it. `custom_domain` (a stub
@@ -5,8 +9,6 @@
  * P1 and are left out; `inbound_webhook_key` is keyed by provider account, not by business. `salary_payment` stays empty:
  * only an active member other than the payer can be paid, and the only way to one is the invitation mail's token.
  */
-const BY_BUSINESS = (table: string): string => `SELECT count(*)::int AS n FROM "${table}" WHERE "businessId" = $1`;
-
 export const TENANT_TABLE_COUNTS = {
   business: 'SELECT count(*)::int AS n FROM "business" WHERE "id" = $1',
   administrator: 'SELECT count(*)::int AS n FROM "administrator" WHERE "customFieldsBusinessid" = $1',
@@ -40,6 +42,7 @@ export const CATALOG_TABLE_COUNTS = {
   catalog_product_settings: BY_BUSINESS('catalog_product_settings'),
   catalog_product_collection: BY_BUSINESS('catalog_product_collection'),
   catalog_media: BY_BUSINESS('catalog_media'),
+  catalog_pack_option: BY_BUSINESS('catalog_pack_option'),
 } as const;
 
 /** The offers tables (P2.S4, D2405): the P2 world seeds an offer with a target and a code in each business. */
@@ -104,6 +107,7 @@ export const STOREFRONT_TABLE_COUNTS = {
 export const ORDER_INTAKE_TABLE_COUNTS = {
   cod_order: BY_BUSINESS('cod_order'),
   cod_order_item: BY_BUSINESS('cod_order_item'),
+  cod_order_item_component: BY_BUSINESS('cod_order_item_component'),
   order_counter: BY_BUSINESS('order_counter'),
   intake_hold: BY_BUSINESS('intake_hold'),
   abandoned_checkout: BY_BUSINESS('abandoned_checkout'),
@@ -155,29 +159,16 @@ export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
 } as const;
 
-/** The carriers tables (P5.S1, D5105, D5109): connected accounts, dispatch batches, parcels and what is asked about them (P5.S2). Counted from P5 on. */
-export const CARRIERS_TABLE_COUNTS = {
-  carrier_account: BY_BUSINESS('carrier_account'),
-  dispatch_batch: BY_BUSINESS('dispatch_batch'),
-  parcel: BY_BUSINESS('parcel'),
-  parcel_action: BY_BUSINESS('parcel_action'),
-  // P5.S6: only a real Maystro dispatch fills it; carriers' own integration tests prove its isolation.
-  carrier_product: BY_BUSINESS('carrier_product'),
+export const INVENTORY_TABLE_COUNTS = {
+  inventory_item: BY_BUSINESS('inventory_item'),
+  goods_out: BY_BUSINESS('goods_out'),
+  goods_back: BY_BUSINESS('goods_back'),
+  goods_move: BY_BUSINESS('goods_move'),
+  inventory_event_key: BY_BUSINESS('inventory_event_key'),
+  inventory_movement: BY_BUSINESS('inventory_movement'),
 } as const;
 
-/** The tracking tables (P5.S2): a parcel's history, the event keys already heard and the label PDFs asked for. */
-export const TRACKING_TABLE_COUNTS = {
-  parcel_event: BY_BUSINESS('parcel_event'),
-  parcel_event_key: BY_BUSINESS('parcel_event_key'),
-  parcel_label_job: BY_BUSINESS('parcel_label_job'),
-} as const;
-
-/** The returns tables (P5.S3): returns, the units they expect and what became of them. */
-export const RETURNS_TABLE_COUNTS = {
-  return_record: BY_BUSINESS('return_record'),
-  return_record_item: BY_BUSINESS('return_record_item'),
-  return_record_line: BY_BUSINESS('return_record_line'),
-} as const;
+export const SIMULATOR_TABLE_COUNTS = { cod_simulation: BY_BUSINESS('cod_simulation') } as const;
 
 /** The tables the P2 world fills: P1's, the catalog's, the offers', the collections', the packs' and the import's. */
 const P2_TABLE_COUNTS = {
@@ -209,6 +200,9 @@ const ALL_TABLE_COUNTS = {
   ...CARRIERS_TABLE_COUNTS,
   ...TRACKING_TABLE_COUNTS,
   ...RETURNS_TABLE_COUNTS,
+  ...INVENTORY_TABLE_COUNTS,
+  ...SIMULATOR_TABLE_COUNTS,
+  ...FINANCE_TABLE_COUNTS,
 };
 
 export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
@@ -219,7 +213,6 @@ export type TenantTable = keyof typeof ALL_TABLE_COUNTS;
  */
 export const RETIRED_TABLES: readonly TenantTable[] = ['catalog_product_collection'];
 
-/** The P1 tenant tables: the P1 world fills each. */
 export const TENANT_TABLES = Object.keys(TENANT_TABLE_COUNTS) as TenantTable[];
 
 /**
@@ -230,34 +223,24 @@ export const P2_TENANT_TABLES = (Object.keys(P2_TABLE_COUNTS) as TenantTable[]).
   (table) => !RETIRED_TABLES.includes(table),
 );
 
-/** The delivery-pricing tables (P3.S1): the delivery-pricing P3 world fills each. */
 export const DELIVERY_PRICING_TABLES = Object.keys(DELIVERY_PRICING_TABLE_COUNTS) as TenantTable[];
 
-/** The storefront tables (P3.S2): the storefront P3 world fills each. */
 export const STOREFRONT_TABLES = Object.keys(STOREFRONT_TABLE_COUNTS) as TenantTable[];
 
-/** The order intake tables (P3.S4): the order intake P3 world fills each. */
 export const ORDER_INTAKE_TABLES = Object.keys(ORDER_INTAKE_TABLE_COUNTS) as TenantTable[];
 
-/** The P3 tables (P3.S1, P3.S2, P3.S4): each P3 world fills its own lane's, none is in P2's. */
 export const P3_TENANT_TABLES = Object.keys(P3_TABLE_COUNTS) as TenantTable[];
 
-/** The order-ops tables (P4.S1). */
 export const ORDER_OPS_TABLES = Object.keys(ORDER_OPS_TABLE_COUNTS) as TenantTable[];
 
-/** The P4 tables: none is in P2's or P3's. */
 export const P4_TENANT_TABLES = Object.keys(P4_TABLE_COUNTS) as TenantTable[];
 
-/** The distribution tables (P4.S4): none is in P2's or P3's. */
 export const DISTRIBUTION_TABLES = Object.keys(DISTRIBUTION_TABLE_COUNTS) as TenantTable[];
 
-/** The spam tables (P4.S5): none is in P2's or P3's. */
 export const SPAM_TABLES = Object.keys(SPAM_TABLE_COUNTS) as TenantTable[];
 
-/** The customers table (P4.S7). */
 export const CUSTOMERS_TABLES = Object.keys(CUSTOMERS_TABLE_COUNTS) as TenantTable[];
 
-/** The carriers tables (P5.S1): none is in an earlier phase's. */
 export const CARRIERS_TABLES = Object.keys(CARRIERS_TABLE_COUNTS) as TenantTable[];
 
 /** Runs one SQL statement with parameters; the e2e test passes TypeORM's, the evidence runner a `pg` client's. */
@@ -283,11 +266,11 @@ export async function tenantRowCounts(
   return Object.fromEntries(entries);
 }
 
-/** The tracking tables (P5.S2): none is in an earlier phase's. */
 export const TRACKING_TABLES = Object.keys(TRACKING_TABLE_COUNTS) as TenantTable[];
 
-/** The returns tables (P5.S3): none is in an earlier phase's. */
 export const RETURNS_TABLES = Object.keys(RETURNS_TABLE_COUNTS) as TenantTable[];
 
-/** The P5 tables: carriers', tracking's and returns'. */
 export const P5_TENANT_TABLES: readonly TenantTable[] = [...CARRIERS_TABLES, ...TRACKING_TABLES, ...RETURNS_TABLES];
+
+export const INVENTORY_TABLES = Object.keys(INVENTORY_TABLE_COUNTS) as TenantTable[];
+export const SIMULATOR_TABLES = Object.keys(SIMULATOR_TABLE_COUNTS) as TenantTable[];

@@ -4,7 +4,9 @@ import {
   type PermissionKey,
   RETURN_ERROR_CODES as C,
   type ReturnableOrderView,
+  returnedUnitIdOf,
   type TenantScope,
+  goodsPlaceOf,
 } from '@cod/shared';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import {
@@ -19,7 +21,7 @@ import {
 } from '../domain/opening';
 import type { ReturnedOrder } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf, isCancellable, lastFailedExchangeOf } from '../domain/return-state';
+import { isCancellable, lastFailedExchangeOf, returnOfExchange } from '../domain/return-state';
 import { type ChosenUnits, unitsLeftOf } from '../domain/units';
 import { reachedOrder } from './reached-order';
 import type { OpenReturnPorts, ReturnSettlement } from './return-settlement';
@@ -66,11 +68,8 @@ export class OpenReturnService<Ctx> {
       return {
         status: statusOf(order, returns, left),
         takesAll,
-        items: order.items.map(({ id, productId, variantId, label, quantity }) => ({
-          itemId: id,
-          productId,
-          variantId,
-          label,
+        items: order.items.map(({ id, itemId, componentId, productId, variantId, label, pack, quantity }) => ({
+          ...{ itemId, componentId, productId, variantId, label, pack },
           ordered: quantity,
           left: left.get(id) ?? 0,
           suggested: Math.min(left.get(id) ?? 0, takesAll ? quantity : (suggested.get(id) ?? 0)),
@@ -82,8 +81,6 @@ export class OpenReturnService<Ctx> {
   /**
    * Opens a return of the `chosen` units of a delivered order (D5323). An order that came back and has no return for it
    * gets that one instead, with every unit left, whatever was chosen.
-   *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; nothing is opened.
    */
   async open(ctx: Ctx, orderId: string, chosen: OpenReturnBody['items']): Promise<{ id: string }> {
     let businessId: string | undefined;
@@ -148,11 +145,6 @@ export class OpenReturnService<Ctx> {
     await this.settlement.insertUndelivered(scope, order, returns, { parcelId, openedAt: at });
   }
 
-  /**
-   * Settles the return planned for the exchange `codOrderId` once its parcel ended: open when it was delivered, void
-   * when it came back. One that was void already reopens when the exchange was delivered after all (R18). Does nothing
-   * for an order that is no exchange. `onExchange` is called as soon as the order is known to be one.
-   */
   async openExchange(
     scope: TenantScope,
     { codOrderId, storeId, parcelId }: EndedParcel,
@@ -166,18 +158,30 @@ export class OpenReturnService<Ctx> {
     if (exchange === null || exchange.exchangeOfOrderId === null) return;
     const original = await orders.find(scope, [storeId], exchange.exchangeOfOrderId, { lock: true });
     if (original === null) throw new Error(`Exchange ${codOrderId} has no original in its store`);
+    await this.followExchange(scope, { exchange, original }, parcelId);
+  }
+
+  private async followExchange(
+    scope: TenantScope,
+    { exchange, original }: { readonly exchange: ReturnedOrder; readonly original: ReturnedOrder },
+    parcelId: string | null,
+  ): Promise<void> {
     const returns = await this.settlement.settlePlanned(scope, original);
-    const own = returns.find(({ exchangeOrderId }) => exchangeOrderId === codOrderId);
-    if (own === undefined) return;
+    const own = returnOfExchange(returns, exchange.id);
+    if (own === undefined || (await this.settlement.leaveOpen(scope, original, own))) return;
     if (own.state === 'void' && exchangeOutcomeOf(exchange) === 'delivered') {
       await this.settlement.reopenOrFlag(scope, original, returns, { ...own, parcelId: own.parcelId ?? parcelId });
     } else await this.settlement.nameParcel(scope, own, parcelId);
   }
 
+  async deliveredAgain(scope: TenantScope, { codOrderId, storeId }: Omit<EndedParcel, 'parcelId' | 'at'>) {
+    if ((await this.settlement.conflictedInProgress(scope, codOrderId)).length === 0) return;
+    const order = await this.ports.orders.find(scope, [storeId], codOrderId, { lock: true });
+    if (order !== null) await this.settlement.forgetConflicts(scope, order);
+  }
+
   /**
    * Holds the goods an exchange will bring back, in the transaction that places it. `order` is locked by the caller.
-   *
-   * @throws {ReturnRefusalError} `NOT_DELIVERED`, `IN_PROGRESS` or `UNITS_EXCEEDED`; the caller must roll back.
    */
   async plan(scope: TenantScope, order: ReturnedOrder, { exchangeOrderId, items }: PlannedExchange): Promise<void> {
     const returns = await this.settlement.settlePlanned(scope, order);
@@ -196,7 +200,7 @@ export class OpenReturnService<Ctx> {
     const failed = lastFailedExchangeOf(returns);
     const exchange = await this.settlement.exchangeOf(scope, failed);
     const wasRefused = exchange !== null && goodsPlaceOf(exchange) === 'back';
-    return new Map(wasRefused ? failed?.items.map(({ itemId, quantity }) => [itemId, quantity]) : []);
+    return new Map(wasRefused ? failed?.items.map((unit) => [returnedUnitIdOf(unit), unit.quantity]) : []);
   }
 
   private async openAsStaff(scope: TenantScope, order: ReturnedOrder, asked: AskedReturn): Promise<{ id: string }> {

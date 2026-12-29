@@ -40,6 +40,11 @@ describe('OUTBOX_TOPICS', () => {
       'order.assignment_flagged',
       'order.dispatched',
       'return.processed',
+      'stock.movement_recorded',
+      'order.fulfilment_changed',
+      'parcel.end_corrected',
+      'return.reversed',
+      'carrier.collection_recorded',
     ]);
   });
 
@@ -86,7 +91,7 @@ describe('validateOutboxPayload', () => {
 
     // Assert
     expect(rejection(payload).code).toBe('outbox.payload-rejected');
-    expect(OUTBOX_PAYLOAD_MAX_BYTES).toBe(4096);
+    expect(OUTBOX_PAYLOAD_MAX_BYTES).toBe(8192);
   });
 
   it('accepts a payload exactly at the cap and counts bytes, not characters', () => {

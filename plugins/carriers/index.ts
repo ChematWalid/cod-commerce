@@ -21,6 +21,9 @@ export { type CarrierShipment, CarrierShipments } from './infrastructure/carrier
 export { ParcelRepository } from './infrastructure/parcel.repository';
 export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } from './domain/parcel';
 export { unansweredOf } from './domain/unanswered';
+export { DoubtSettlement } from './application/doubt-settlement';
+/** Whether the parcel aliased so may be at its carrier although nobody confirmed it. */
+export { parcelUnsettledSql } from './infrastructure/parcel-in-doubt.sql';
 export { parcelCheckOf } from './domain/order-agreement';
 export { parcelRefOf } from './domain/parcel-ref';
 export { waitOf } from './domain/retry-after';
@@ -40,7 +43,6 @@ export {
   ParcelActionHandlers,
 } from './application/parcel-action-handlers';
 export type { ParcelActionEnd, ParcelActionOutcomes } from './domain/parcel-action';
-// The warehouse (P6.S1) answers whether the goods of a dispatch are there by binding `STOCK_AVAILABILITY`.
 export { STOCK_AVAILABILITY, type StockAvailability, type StockOrder } from './domain/ports/stock-availability.port';
 export { ownStep, OwnStepError } from './application/own-step';
 // The kit a networked adapter is built from (P5.S6): the paced client, the signals, the places, the create gate and the

@@ -19,3 +19,10 @@ export const idSchema: z.ZodType<Snowflake> = z
  * range. The same schema as `vendureIdStringSchema`, under the name the id contracts use.
  */
 export const coreIdSchema = vendureIdStringSchema;
+
+/**
+ * A Vendure core id as its entities hold it, for every id handed to a Vendure service that saves: TypeORM takes `'3'` and
+ * `3` for two rows and would insert a second one.
+ */
+// eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
+export const engineIdOf = (id: string): number => Number(id);

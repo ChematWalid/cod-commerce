@@ -3,14 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { QUOTE_DEBOUNCE_MS } from '../../src/checkout/constants';
 import {
   createLiveQuote,
-  type LiveQuoteSnapshot,
   type QuoteAnswer,
   type QuoteClock,
   type QuoteFetch,
-  quoteRefusesOrder,
   quoteVerdict,
 } from '../../src/checkout/live-quote';
-import { publicQuoteFixture, quoteWithDelivery } from '../support/storefront-fixtures';
+import { publicQuoteFixture } from '../support/storefront-fixtures';
 
 /** A clock whose timers run only when the test advances it. */
 function fakeClock(): QuoteClock & { advance(ms: number): void } {
@@ -113,6 +111,52 @@ describe('live quote machine', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('asks again for the same body when the buyer confirms it once more', async () => {
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve(answer(publicQuoteFixture({ available: false, quoteToken: null })));
+    await flush();
+
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[1]?.resolve(answer(publicQuoteFixture()));
+    await flush();
+
+    expect(fetch.mock.calls.map(([asked]) => asked)).toEqual([body(1), body(1)]);
+    expect(live.snapshot().quote?.available).toBe(true);
+  });
+
+  it('lets an answer on its way arrive however often it is asked again', async () => {
+    const clock = fakeClock();
+    const { fetch, pending } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+    live.request(body(1));
+
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+    pending[0]?.resolve(answer(publicQuoteFixture()));
+    await flush();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(live.snapshot().status).toBe('ready');
+  });
+
+  it('has nothing to ask again before a first body', () => {
+    const clock = fakeClock();
+    const { fetch } = deferredFetch();
+    const live = createLiveQuote({ fetch, clock, debounceMs: QUOTE_DEBOUNCE_MS });
+
+    live.askAgain();
+    clock.advance(QUOTE_DEBOUNCE_MS);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('tells subscribers and reports a failed call', async () => {
     // Arrange
     const clock = fakeClock();
@@ -212,65 +256,5 @@ describe('live quote adopting a submit quote', () => {
       serverDate: 'Sat, 28 Nov 2026 10:05:00 GMT',
     });
     expect(fetch).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('quote verdict', () => {
-  const ready = (quote: PublicQuote): LiveQuoteSnapshot => ({
-    status: 'ready',
-    quote,
-    body: { lines: [{ variantId: '6001', quantity: 1 }], destination: { provinceCode: '16', stopdesk: false } },
-    receivedAt: 0,
-    serverDate: null,
-  });
-
-  it('refuses submit when the delivery is unresolved', () => {
-    // Act
-    const verdict = quoteVerdict(ready(quoteWithDelivery({ resolved: false, fee: 0, price: 0 })));
-    // Assert
-    expect(verdict).toEqual({ canSubmit: false, notice: 'notDelivered' });
-  });
-
-  it('refuses submit when a product is unavailable', () => {
-    // Act
-    const verdict = quoteVerdict(ready(publicQuoteFixture({ available: false, quoteToken: null })));
-    // Assert
-    expect(verdict).toEqual({ canSubmit: false, notice: 'unavailable' });
-  });
-
-  it('allows submit for a resolved, available, signed quote', () => {
-    // Act
-    const verdict = quoteVerdict(ready(publicQuoteFixture()));
-    // Assert
-    expect(verdict).toEqual({ canSubmit: true, notice: null });
-  });
-
-  it('shows no delivery notice before a wilaya is chosen', () => {
-    // Arrange
-    const snapshot = { ...ready(quoteWithDelivery({ resolved: false })), body: { lines: [] } };
-    // Act
-    const verdict = quoteVerdict(snapshot);
-    // Assert
-    expect(verdict).toEqual({ canSubmit: false, notice: null });
-  });
-});
-
-describe('quote refusing the order', () => {
-  it('refuses the order when the verdict blocks it with a notice', () => {
-    // Act
-    const refused = (['notDelivered', 'unavailable', 'quoteFailed'] as const).map((notice) =>
-      quoteRefusesOrder({ canSubmit: false, notice }),
-    );
-    // Assert
-    expect(refused).toEqual([true, true, true]);
-  });
-
-  it('does not refuse the order while the verdict only waits (pending quote, no wilaya yet) or allows it', () => {
-    // Act
-    const waiting = quoteRefusesOrder({ canSubmit: false, notice: null });
-    const allowed = quoteRefusesOrder({ canSubmit: true, notice: null });
-    // Assert
-    expect(waiting).toBe(false);
-    expect(allowed).toBe(false);
   });
 });

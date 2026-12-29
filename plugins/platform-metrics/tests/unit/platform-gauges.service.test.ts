@@ -170,7 +170,7 @@ describe('the oldest dispatching parcel', () => {
   ])('reports %s', async (_name, oldest, expected) => {
     // Arrange
     const sources = fakeSources({
-      dispatch: { oldestDispatchingAt: () => Promise.resolve(oldest), oldestOpenActionAt: () => Promise.resolve(null) },
+      dispatch: { ...fakeSources().dispatch, oldestDispatchingAt: () => Promise.resolve(oldest) },
     });
 
     // Act
@@ -186,7 +186,7 @@ describe('the oldest open parcel request', () => {
     // Arrange
     const sources = fakeSources({
       dispatch: {
-        oldestDispatchingAt: () => Promise.resolve(null),
+        ...fakeSources().dispatch,
         oldestOpenActionAt: () => Promise.resolve(secondsAgo(700)),
       },
     });
@@ -196,6 +196,37 @@ describe('the oldest open parcel request', () => {
 
     // Assert
     expect(valueOf(readings, 'parcel_action_oldest_open_seconds')).toBe(700);
+  });
+});
+
+describe('parcels in doubt', () => {
+  it('reports how many there are, how old the oldest is, and those no order follows', async () => {
+    // Arrange
+    const sources = fakeSources({
+      dispatch: {
+        ...fakeSources().dispatch,
+        parcelsInDoubt: () => Promise.resolve({ count: 2, oldestAt: secondsAgo(90_000) }),
+        parcelsNotAdopted: () => Promise.resolve(1),
+      },
+    });
+
+    // Act
+    const readings = await new PlatformGaugesService(sources).read();
+
+    // Assert
+    expect(valueOf(readings, 'parcels_in_doubt')).toBe(2);
+    expect(valueOf(readings, 'parcel_in_doubt_oldest_seconds')).toBe(90_000);
+    expect(valueOf(readings, 'parcels_not_adopted')).toBe(1);
+  });
+
+  it('counts those of finished orders without giving them an age', async () => {
+    const parcelsInDoubt = () => Promise.resolve({ count: 2, oldestAt: null });
+    const sources = fakeSources({ dispatch: { ...fakeSources().dispatch, parcelsInDoubt } });
+
+    const readings = await new PlatformGaugesService(sources).read();
+
+    expect(valueOf(readings, 'parcels_in_doubt')).toBe(2);
+    expect(valueOf(readings, 'parcel_in_doubt_oldest_seconds')).toBe(0);
   });
 });
 

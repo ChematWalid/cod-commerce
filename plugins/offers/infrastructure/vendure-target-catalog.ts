@@ -1,12 +1,18 @@
+import { PACK_PRODUCT_TYPE } from '@cod/plugin-catalog';
+import type { ProductType } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { ProductService, type ProductVariant, ProductVariantService } from '@vendure/core';
+import { type Product, ProductService, type ProductVariant, ProductVariantService } from '@vendure/core';
 import type { SourceHolder } from '../application/single-source.registry';
 import { COLLECTION_MEMBERSHIP } from '../application/tokens';
 import type { CollectionMembership } from '../domain/ports/collection-membership.port';
+import type { OfferTargetRefs } from '../domain/ports/offer-repository.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OfferCatalogRefs, OfferTargetCatalog } from '../domain/ports/target-catalog.port';
 import type { StoreScope } from '../domain/store-scope';
 import { toRequestContext } from './request-scope';
+
+const isPack = ({ customFields }: Product): boolean =>
+  (customFields as { readonly type?: ProductType }).type === PACK_PRODUCT_TYPE;
 
 /** A soft-deleted variant stays readable by id; it is no row an offer may name. */
 const isLive = (variant: ProductVariant): boolean => variant.deletedAt === null;
@@ -32,6 +38,14 @@ export class VendureOfferTargetCatalog implements OfferTargetCatalog {
     const productIds = await this.existingProductIds(ctx, refs.productIds);
     const collectionIds = await this.existingCollectionIds(ctx, scope, refs.collectionIds);
     return { variantIds, productIds, collectionIds };
+  }
+
+  async namesPack(ctx: OperationContext, { variantIds, productIds }: OfferTargetRefs): Promise<boolean> {
+    const request = toRequestContext(ctx);
+    const variants = variantIds.length === 0 ? [] : await this.variants.findByIds(request, [...variantIds]);
+    const named = new Set([...productIds, ...variants.map(({ productId }) => String(productId))]);
+    if (named.size === 0) return false;
+    return (await this.products.findByIds(request, [...named])).some(isPack);
   }
 
   private async existingCollectionIds(

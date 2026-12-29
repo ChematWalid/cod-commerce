@@ -9,6 +9,7 @@ import {
   CONTACT_BODY,
   DUPLICATE_BODY,
   EDIT_BODY,
+  EDIT_ORDER,
   RESULT_FIELDS,
   SETTINGS,
   VIEW,
@@ -61,7 +62,7 @@ const STATUS_FIELDS = 'id kind name description color isActive';
 /** An edit operation on the target's order, answering the preview's delta. */
 const editOperation = (operation: string, type: 'query' | 'mutation'): OperationEntry => ({
   operation,
-  access: 'orders.edit',
+  access: EDIT_ORDER,
   foreign: 'not-found',
   notFound: C.ORDER_NOT_FOUND,
   document: `${type} ($id: String!, $input: CodOrderEditInput!) { ${operation}(id: $id, input: $input) { delta } }`,

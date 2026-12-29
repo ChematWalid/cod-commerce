@@ -2,7 +2,7 @@ import type { ManualDiscount, ManualDiscountInput, OrderEditPreview, OrderTotals
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { buildEditDiff, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
-import { editReachOf } from '../../domain/edit/edit-rules';
+import { editReachOf, outOfReachCodeOf } from '../../domain/edit/edit-rules';
 import { ManualDiscountNotFoundError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import {
   adjustedTotalsOf,
@@ -142,6 +142,7 @@ export class ManualDiscountService {
     const after = adjustedTotalsOf(engine, adjustment);
     await this.ports.editor.apply(caller.scope, order.storeId, order.orderId, {
       lines: order.items,
+      packs: null,
       quotedShipping: locked.quotedShipping,
       quoteDiscounts: quoteDiscountsWith(engineDiscountsOf(locked.quoteDiscounts), adjustment),
       expectedTotal: after.total,
@@ -158,7 +159,7 @@ export class ManualDiscountService {
     const order = await this.ports.projection.find(caller.scope, reached.id);
     if (order === null) throw new OrderNotFoundError();
     if (editReachOf(order, locked.hasLiveFulfilment) !== 'all') {
-      throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
+      throw new OrderEditRefusedError(outOfReachCodeOf(order));
     }
     if (!locked.paymentEditable) throw new OrderEditRefusedError(C.EDIT_PAYMENT_LOCKED);
     const manual = await this.ports.rows.totalOf(caller.scope, order);
@@ -187,11 +188,13 @@ export class ManualDiscountService {
   /** The timeline `edit` row (the manual sum and both totals, no buyer value) and `order.edited`. */
   private async record(scope: TenantScope, held: Held, total: number, manual: number): Promise<void> {
     const { order, locked, actorId } = held;
+    const cart = storedCartOf(order.items);
     const before: EditSnapshot = {
       total: order.total,
       shipping: locked.quotedShipping,
       shippingSource: order.shippingPriceSource,
-      quantities: quantitiesOf(storedCartOf(order.items)),
+      quantities: quantitiesOf(cart),
+      cart,
       buyer: order.buyer,
     };
     const { changedFields, payload } = buildEditDiff(before, { ...before, total }, manual);

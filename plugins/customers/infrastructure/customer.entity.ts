@@ -45,7 +45,6 @@ export class CustomerEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   canceledCount!: number;
 
-  /** The delivered orders' totals, whole DZD. */
   @Column({ type: 'integer', default: 0 })
   spent!: number;
 

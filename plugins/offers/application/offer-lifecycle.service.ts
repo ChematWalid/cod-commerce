@@ -9,7 +9,7 @@ import type { OfferTargetCatalog } from '../domain/ports/target-catalog.port';
 import { assertPublishable } from '../domain/publish-check';
 import type { StoreScope } from '../domain/store-scope';
 import { loadOffer, type OfferAccessPorts, saveOffer } from './offer-access';
-import { assertTargetsInStore } from './target-check';
+import { assertNoPackAsAddon, assertTargetsInStore } from './target-check';
 
 /** What the lifecycle use case reaches the outside through. */
 export interface OfferLifecyclePorts extends OfferAccessPorts {
@@ -68,6 +68,7 @@ export class OfferLifecycleService {
    */
   async duplicate(ctx: OperationContext, scope: StoreScope, rawId: string): Promise<OfferRecord> {
     const source = await loadOffer(this.ports, ctx, scope, rawId);
+    await assertNoPackAsAddon(this.ports.targets, ctx, source.targets);
     const copy = duplicateOf(source, this.ports.ids.next(), this.ports.clock.now());
     await this.ports.offers.create(ctx, scope, copy);
     return copy;
@@ -83,7 +84,7 @@ export class OfferLifecycleService {
 
   /**
    * A move into `active`: the plan gate, the move's own source check, every publish check, the targets still in the
-   * store (D2537), then the save.
+   * store (D2537), no pack as an add-on (D6718), then the save.
    */
   private async goLive(ctx: OperationContext, scope: StoreScope, rawId: string, move: OfferMove): Promise<OfferRecord> {
     const current = await loadOffer(this.ports, ctx, scope, rawId);
@@ -92,6 +93,7 @@ export class OfferLifecycleService {
     const moved = withMove(current, move, now);
     assertPublishable(moved, this.ports.kinds, now);
     await assertTargetsInStore(this.ports.targets, ctx, scope, moved.targets);
+    await assertNoPackAsAddon(this.ports.targets, ctx, moved.targets);
     await saveOffer(this.ports, ctx, scope, { offer: moved, readVersion: current.version });
     return moved;
   }

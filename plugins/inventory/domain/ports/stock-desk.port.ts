@@ -1,0 +1,106 @@
+import type { ActivityAction, TenantScope } from '@cod/shared';
+import type { PackedProduct } from '../errors';
+import type { OpenShipment } from '../open-shipment';
+import type { Shelf, StockItems, StorefrontNews } from './movement-recorder.port';
+
+export interface StockCaller {
+  readonly scope: TenantScope;
+  readonly storeId: string;
+  readonly actorId: number | null;
+}
+
+export interface StockVariant {
+  readonly variantId: string;
+  readonly productId: string;
+  readonly isPack: boolean;
+  readonly name: string;
+  readonly sku: string;
+}
+
+export interface StockItem {
+  readonly id: string;
+  readonly variantId: string;
+  readonly damagedQty: number;
+  readonly lowQuantity: number | null;
+  readonly unitCost: number | null;
+  readonly shelfCounts: number;
+}
+
+export interface StockLevels {
+  readonly onHand: number;
+  readonly allocated: number;
+}
+
+/** The variant a SKU names in a store, compared as catalog does. */
+export type SkuHolder = { readonly kind: 'one'; readonly variantId: string } | { readonly kind: 'none' | 'several' };
+
+/** A store's own products; ids of any other store are left out. */
+export interface StockProducts {
+  variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>>;
+  ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>>;
+  productsInPack(caller: StockCaller, packProductId: string): Promise<readonly PackedProduct[]>;
+  lockIfThere(caller: StockCaller, productId: string): Promise<void>;
+}
+
+export interface CountedShelf extends Shelf {
+  lock(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>>;
+  countedAmong(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlySet<string>>;
+  startCounting(scope: TenantScope, variantId: string): Promise<void>;
+  stopCounting(scope: TenantScope, variantId: string): Promise<void>;
+  levelsOf(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockLevels>>;
+}
+
+export interface StockItemBook {
+  findById(caller: StockCaller, itemId: string): Promise<StockItem | null>;
+  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly StockItem[]>;
+  startCounting(caller: StockCaller, variant: StockVariant): Promise<StockItem>;
+  change(
+    caller: StockCaller,
+    itemId: string,
+    change: Partial<Pick<StockItem, 'damagedQty' | 'lowQuantity' | 'unitCost'>>,
+  ): Promise<void>;
+}
+
+export interface StockActivity {
+  readonly action: ActivityAction;
+  readonly variant: StockVariant;
+  readonly summary: string;
+  readonly reason?: string;
+}
+
+export interface StockActivityLog {
+  record(caller: StockCaller, activity: StockActivity): Promise<void>;
+}
+
+export interface StockRequest {
+  readonly key: string;
+  readonly target: string;
+  readonly body: unknown;
+}
+
+export type RequestClaim = 'first' | 'repeated' | 'reused';
+
+/** Claims the key in the business; `reused` when an earlier claim had another target or body. One under way is waited for. */
+export interface StockRequests {
+  claim(caller: StockCaller, request: StockRequest): Promise<RequestClaim>;
+}
+
+export interface OpenShipments {
+  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly OpenShipment[]>;
+}
+
+/** Which of the orders the caller may see in the order list. */
+export interface VisibleOrders {
+  among(caller: Pick<StockCaller, 'scope'>, codOrderIds: readonly string[]): Promise<ReadonlySet<string>>;
+}
+
+export interface StockDeskPorts {
+  readonly products: StockProducts;
+  readonly shelf: CountedShelf;
+  readonly items: StockItemBook & Pick<StockItems, 'counted'>;
+  readonly activity: StockActivityLog;
+  readonly shipments: OpenShipments;
+  readonly visibleOrders: VisibleOrders;
+  readonly requests: StockRequests;
+  readonly storefront: StorefrontNews;
+}

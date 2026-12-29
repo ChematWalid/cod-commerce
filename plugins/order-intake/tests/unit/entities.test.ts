@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AbandonedCheckoutEntity } from '../../infrastructure/abandoned-checkout.entity';
 import { CodOrderItemEntity } from '../../infrastructure/cod-order-item.entity';
 import { CodOrderEntity } from '../../infrastructure/cod-order.entity';
+import { CodOrderItemComponentEntity } from '../../infrastructure/cod-order-item-component.entity';
 import { IntakeHoldEntity } from '../../infrastructure/intake-hold.entity';
 import { ORDER_INTAKE_ENTITIES } from '../../infrastructure/order-intake-entities';
 import { OrderCounterEntity } from '../../infrastructure/order-counter.entity';
@@ -101,7 +102,7 @@ describe('order intake entities', () => {
     expect(indexes.map((index) => index.columns)).toContainEqual(['businessId', 'updatedAt']);
   });
 
-  it('registers the seven tenant tables, each store owned', () => {
+  it('registers the eight tenant tables, each store owned', () => {
     // Act
     const tables = ORDER_INTAKE_ENTITIES.map(tableOf);
 
@@ -109,6 +110,7 @@ describe('order intake entities', () => {
     expect(tables).toEqual([
       'cod_order',
       'cod_order_item',
+      'cod_order_item_component',
       'order_counter',
       'intake_hold',
       'abandoned_checkout',
@@ -117,7 +119,29 @@ describe('order intake entities', () => {
     ]);
     for (const entity of ORDER_INTAKE_ENTITIES) {
       expect(entity.prototype).toBeInstanceOf(TenantEntity);
-      expect(checksOf(entity)).toEqual(['"storeId" IS NOT NULL']);
+      expect(checksOf(entity)).toContain('"storeId" IS NOT NULL');
+    }
+  });
+
+  it('keeps what a buyer accepted or paid within the order, null for nothing special (D6339)', () => {
+    // Act
+    const names = ['acceptedTotal', 'returnedCash', 'acceptedQuantity'];
+    const columns = getMetadataArgsStorage()
+      .columns.filter(({ target }) =>
+        [CodOrderEntity, CodOrderItemEntity, CodOrderItemComponentEntity].some((entity) => entity === target),
+      )
+      .filter(({ propertyName }) => names.includes(propertyName));
+
+    // Assert
+    expect(columns.map(({ options }) => options.nullable)).toEqual([true, true, true, true]);
+    expect(checksOf(CodOrderEntity)).toEqual(
+      expect.arrayContaining([
+        '"acceptedTotal" BETWEEN 0 AND "total"',
+        '"returnedCash" > 0 AND "returnedCash" <= "total"',
+      ]),
+    );
+    for (const entity of [CodOrderItemEntity, CodOrderItemComponentEntity]) {
+      expect(checksOf(entity)).toContain('"acceptedQuantity" BETWEEN 0 AND "quantity"');
     }
   });
 
@@ -194,6 +218,40 @@ describe('order intake entities', () => {
 
     // Assert
     expect(index?.synchronize).toBe(false);
+  });
+
+  it('records each variant once per line of a pack, and finds the orders of a packed product or variant (D6705)', () => {
+    // Act
+    const indexes = indexesOf(CodOrderItemComponentEntity);
+
+    // Assert
+    expect(indexes).toEqual(
+      expect.arrayContaining([
+        { columns: ['businessId', 'itemId', 'variantId'], unique: true, where: undefined },
+        { columns: ['businessId', 'variantId', 'itemId'], unique: false, where: undefined },
+        { columns: ['businessId', 'productId', 'itemId'], unique: false, where: undefined },
+      ]),
+    );
+  });
+
+  it('references a component to its line with the whole scope, checked when the transaction ends', () => {
+    // Act
+    const storage = getMetadataArgsStorage();
+    const joins = storage.joinColumns.filter((join) => join.target === CodOrderItemComponentEntity);
+    const relation = storage.relations.find((entry) => entry.target === CodOrderItemComponentEntity);
+
+    // Assert
+    expect(joins.map((join) => [join.name, join.referencedColumnName])).toEqual([
+      ['businessId', 'businessId'],
+      ['storeId', 'storeId'],
+      ['itemId', 'id'],
+    ]);
+    expect(relation?.options).toMatchObject({ onDelete: 'CASCADE', deferrable: 'INITIALLY DEFERRED' });
+    expect(indexesOf(CodOrderItemEntity)).toContainEqual({
+      columns: ['businessId', 'storeId', 'id'],
+      unique: true,
+      where: undefined,
+    });
   });
 
   it('references an item to its order with the whole scope', () => {

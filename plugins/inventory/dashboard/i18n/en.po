@@ -1,0 +1,932 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "inventory.title"
+msgstr "Stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.movements"
+msgstr "Stock movements"
+
+#. js-lingui-explicit-id
+msgid "inventory.loading"
+msgstr "Loading"
+
+#. js-lingui-explicit-id
+msgid "inventory.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "inventory.back"
+msgstr "Back to stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "inventory.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "inventory.store"
+msgstr "Store:"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores"
+msgstr "Stores shown"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores-this"
+msgstr "This store"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores-all"
+msgstr "All my stores"
+
+#. js-lingui-explicit-id
+msgid "inventory.switch-to"
+msgstr "Open {name} to change it"
+
+#. js-lingui-explicit-id
+msgid "inventory.actions-this-store"
+msgstr "Adding, sheets and downloads are for the store you have open."
+
+#. js-lingui-explicit-id
+msgid "inventory.pager"
+msgstr "Pages"
+
+#. js-lingui-explicit-id
+msgid "inventory.previous-page"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "inventory.next-page"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "inventory.clear-filters"
+msgstr "Clear search and filters"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-match-title"
+msgstr "Nothing matches"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-match-body"
+msgstr "Try another search, or clear the filters."
+
+#. js-lingui-explicit-id
+msgid "inventory.empty-title"
+msgstr "You are not counting any product yet"
+
+#. js-lingui-explicit-id
+msgid "inventory.empty-body"
+msgstr "Add the units you have. From then on, orders and returns change the count by themselves."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-movement-title"
+msgstr "No movements yet"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-movement-body"
+msgstr "Every change of your stock will show here: who made it, when and why."
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-shelf"
+msgstr "On the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-sellable"
+msgstr "Free to sell"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-carrier"
+msgstr "With carriers"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-low"
+msgstr "Low stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-value"
+msgstr "Worth {value} at buy price"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-without-price"
+msgstr "{count, plural, one {# unit has no buy price and is not in this amount} other {# units have no buy price and are not in this amount}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-out"
+msgstr "{count, plural, one {# sold out} other {# sold out}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.statuses"
+msgstr "Stock shown"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-every"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-low"
+msgstr "Low"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-out"
+msgstr "Sold out"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-at-carrier"
+msgstr "With carriers"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.search"
+msgstr "Search by product or SKU"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-out"
+msgstr "Sold out"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-low"
+msgstr "Low"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-price"
+msgstr "No buy price"
+
+#. js-lingui-explicit-id
+msgid "inventory.alert-at"
+msgstr "Alert at {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-shelf"
+msgstr "On the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-sellable"
+msgstr "Free to sell"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-carrier"
+msgstr "With carriers"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-price"
+msgstr "Buy price"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-change"
+msgstr "Change"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-by"
+msgstr "By"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-sizes"
+msgstr "{count, plural, one {Show # variant} other {Show # variants}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-sizes"
+msgstr "{count, plural, one {Hide # variant} other {Hide # variants}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-sizes-of"
+msgstr "{count, plural, one {Show # variant} other {Show # variants}} of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-sizes-of"
+msgstr "{count, plural, one {Hide # variant} other {Hide # variants}} of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-every-size"
+msgstr "Show all variants"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-every-size"
+msgstr "Hide all variants"
+
+#. js-lingui-explicit-id
+msgid "inventory.more-of"
+msgstr "More for {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.see-movements"
+msgstr "See movements"
+
+#. js-lingui-explicit-id
+msgid "inventory.edit"
+msgstr "Change price or alert"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop"
+msgstr "Stop counting"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust"
+msgstr "Adjust"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-of"
+msgstr "Adjust {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.export"
+msgstr "Download"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-xlsx"
+msgstr "Excel (.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-csv"
+msgstr "CSV (.csv)"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-cut"
+msgstr "Only the first {max} rows are in the file."
+
+#. js-lingui-explicit-id
+msgid "inventory.add"
+msgstr "Add stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.add-pick"
+msgstr "Choose the product you received or want to start counting."
+
+#. js-lingui-explicit-id
+msgid "inventory.add-hint"
+msgstr "The units you enter are added to what you already count. Leave a quantity empty to skip it, or enter 0 to start counting at zero."
+
+#. js-lingui-explicit-id
+msgid "inventory.add-needs-products"
+msgstr "To choose a product you also need the permission to see products. Ask your team’s admin for it."
+
+#. js-lingui-explicit-id
+msgid "inventory.other-product"
+msgstr "Choose another product"
+
+#. js-lingui-explicit-id
+msgid "inventory.search-product"
+msgstr "Search for a product"
+
+#. js-lingui-explicit-id
+msgid "inventory.products"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-product"
+msgstr "No product matches. Try another name."
+
+#. js-lingui-explicit-id
+msgid "inventory.for-all"
+msgstr "For all variants"
+
+#. js-lingui-explicit-id
+msgid "inventory.apply-to-all"
+msgstr "Apply to all variants"
+
+#. js-lingui-explicit-id
+msgid "inventory.quantity"
+msgstr "Quantity"
+
+#. js-lingui-explicit-id
+msgid "inventory.price"
+msgstr "Buy price (DZD)"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-quantity"
+msgstr "Low-stock alert"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-quantity-hint"
+msgstr "You are warned when this many or fewer are left. Leave it empty for no alert."
+
+#. js-lingui-explicit-id
+msgid "inventory.nothing-to-add"
+msgstr "Enter at least one quantity. 0 starts counting at zero."
+
+#. js-lingui-explicit-id
+msgid "inventory.quantity-missing"
+msgstr "Enter a quantity too, or 0 if no units came in."
+
+#. js-lingui-explicit-id
+msgid "inventory.number-invalid"
+msgstr "Write a whole number with digits only, like 1000, without dots or commas."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-invalid"
+msgstr "Write the price in whole dinars with digits only, like 1000, without dots or commas."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-erased"
+msgstr "A buy price can be changed, not removed. Enter the new price."
+
+#. js-lingui-explicit-id
+msgid "inventory.added"
+msgstr "Stock added"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjusted"
+msgstr "Stock adjusted"
+
+#. js-lingui-explicit-id
+msgid "inventory.edited"
+msgstr "Saved"
+
+#. js-lingui-explicit-id
+msgid "inventory.stopped"
+msgstr "This product is no longer counted"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-title"
+msgstr "Adjust {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-body"
+msgstr "Say how many units to add or remove, and why."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason"
+msgstr "Reason"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-any"
+msgstr "Any reason"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction"
+msgstr "Add or remove"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-any"
+msgstr "Added and removed"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-in"
+msgstr "Added"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-out"
+msgstr "Removed"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-in"
+msgstr "Add units"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-out"
+msgstr "Remove units"
+
+#. js-lingui-explicit-id
+msgid "inventory.units"
+msgstr "Units"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-needed"
+msgstr "Enter how many units, with digits only, like 1000."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-or-zero"
+msgstr "Enter how many units, with digits only, like 1000. Enter 0 if the count is right."
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet"
+msgstr "Take the cost from a wallet"
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet-hint"
+msgstr "Turn this off for goods you already owned or already paid for. The buy price is kept either way. Without a new buy price, the saved one counts."
+
+#. js-lingui-explicit-id
+msgid "inventory.already-paid"
+msgstr "Already paid for"
+
+#. js-lingui-explicit-id
+msgid "inventory.note"
+msgstr "Note (optional)"
+
+#. js-lingui-explicit-id
+msgid "inventory.shelf-now"
+msgstr "On the shelf now:"
+
+#. js-lingui-explicit-id
+msgid "inventory.shelf-after"
+msgstr "After:"
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-received"
+msgstr "Goods you bought. To enter a new buy price as well, use “Add stock”."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-correction"
+msgstr "The number here was wrong. Enter only the difference."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-stock-count"
+msgstr "You counted the shelf. Enter only the difference, or 0 if the number is right."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-damaged"
+msgstr "Removed units go from the shelf to “Damaged”. Added units come back from “Damaged” to the shelf."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-theft-or-loss"
+msgstr "Units that disappeared, or that you found again."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-promotion-or-gift"
+msgstr "Units you gave away, or that came back."
+
+#. js-lingui-explicit-id
+msgid "inventory.edit-title"
+msgstr "Price and alert of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.edit-body"
+msgstr "A new buy price counts for the units you have now and those you sell from now on."
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-title"
+msgstr "Stop counting {name}?"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-body"
+msgstr "Its count and its damaged units are cleared, and customers can order it without a limit. Its movements stay. You can start counting again at any time."
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-keep"
+msgstr "Keep counting"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-confirm"
+msgstr "Stop counting"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet"
+msgstr "Upload a stock sheet"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-hint"
+msgstr "Change many products at once from an Excel or CSV file. You see every change before anything is saved."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-review-hint"
+msgstr "Nothing is saved yet. Check the changes, then save them."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving-hint"
+msgstr "You can open another page meanwhile, but keep this window open. A message will tell you how it ended."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-start"
+msgstr "Start from “Download” on the stock page: the file has the right columns."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-quantity"
+msgstr "The quantity in the file replaces what is on the shelf. It is not added to it."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-low"
+msgstr "An empty low_quantity keeps the alert as it is."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-numbers"
+msgstr "Write numbers like 1000, without dots or commas."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-rows"
+msgstr "Up to {max} rows per file."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-file"
+msgstr "File (Excel or CSV)"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-check"
+msgstr "Check the file"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-reading"
+msgstr "Checking the file…"
+
+#. js-lingui-explicit-id
+msgid "inventory.file-type"
+msgstr "Choose an Excel (.xlsx) or CSV file."
+
+#. js-lingui-explicit-id
+msgid "inventory.file-empty"
+msgstr "This file is empty. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-row"
+msgstr "Row {number}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-from-to"
+msgstr "From {from} to {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.not-counted"
+msgstr "not counted"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-alert"
+msgstr "no alert"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-changes"
+msgstr "{count, plural, =0 {No row changes your stock} one {# row will change} other {# rows will change}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-unchanged"
+msgstr "{count, plural, one {# row already matches your stock. It changes nothing and does not count as a stock count.} other {# rows already match your stock. They change nothing and do not count as a stock count.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-kept-low"
+msgstr "{count, plural, one {# row has no low_quantity: its alert stays as it is.} other {# rows have no low_quantity: their alerts stay as they are.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-left-out"
+msgstr "{count, plural, one {# row left out} other {# rows left out}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-left-out-hint"
+msgstr "These rows change nothing. Correct them in your file and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-confirm"
+msgstr "Save the changes"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-go-on"
+msgstr "Continue saving"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-other"
+msgstr "Choose another file"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving"
+msgstr "{count, plural, one {Saving… # change left} other {Saving… # changes left}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saved"
+msgstr "{count, plural, one {# change is now in your stock} other {# changes are now in your stock}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saved-so-far"
+msgstr "{count, plural, =0 {We have no confirmation of a saved change yet.} one {# change is saved so far.} other {# changes are saved so far.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-gone"
+msgstr "This file is no longer here: either all of it was saved, or it expired. Upload it again to check. Rows already saved will show as matching your stock."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-see-stock"
+msgstr "See the stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.row-not-found"
+msgstr "No product of this store has this variant_id or SKU."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-sku-ambiguous"
+msgstr "Several products share this SKU. Add the variant_id column to say which one."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-named-twice"
+msgstr "This product is in the file more than once. Keep one row."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-not-a-whole-number"
+msgstr "The {column} is not a whole number. Write it like 1000, without dots or commas."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-quantity"
+msgstr "The quantity is missing or too large. Write a whole number from 0 to {max}."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-low-quantity"
+msgstr "The low-stock alert is too large. The most is {max}."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-price"
+msgstr "The buy price is too large. The most is {max} DZD."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-stock-moved"
+msgstr "The stock changed since the preview, so this row was left alone. Upload the file again to see the new numbers."
+
+#. js-lingui-explicit-id
+msgid "inventory.only-of"
+msgstr "Only movements of"
+
+#. js-lingui-explicit-id
+msgid "inventory.one-product"
+msgstr "one product"
+
+#. js-lingui-explicit-id
+msgid "inventory.every-product"
+msgstr "Show every product"
+
+#. js-lingui-explicit-id
+msgid "inventory.choose-product"
+msgstr "Choose a product"
+
+#. js-lingui-explicit-id
+msgid "inventory.from"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "inventory.to"
+msgstr "To"
+
+#. js-lingui-explicit-id
+msgid "inventory.order"
+msgstr "Order {number}"
+
+#. js-lingui-explicit-id
+msgid "inventory.open-order"
+msgstr "Open the order"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-system"
+msgstr "Automatic"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-former-member"
+msgstr "A former member"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-shelf"
+msgstr "On the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-carrier"
+msgstr "With the carrier"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-since"
+msgstr "Not changed: the stock was counted after this"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-none"
+msgstr "Counted: none on the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-changed"
+msgstr "The buy price was changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-now"
+msgstr "Buy price:"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-before"
+msgstr "Before:"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-units-unknown"
+msgstr "The number of units is not known"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-received"
+msgstr "Received"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-correction"
+msgstr "Correction"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-stock-count"
+msgstr "Stock count"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-theft-or-loss"
+msgstr "Theft or loss"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-promotion-or-gift"
+msgstr "Promotion or gift"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-order-dispatched"
+msgstr "Order sent"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-dispatch-cancelled"
+msgstr "Sending cancelled"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-restocked"
+msgstr "Return back on the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-damaged"
+msgstr "Return came back damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-missing"
+msgstr "Missing from a return"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-reversed"
+msgstr "Return undone"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-price-change"
+msgstr "Price changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-parcel-lost"
+msgstr "Parcel lost"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-parcel-lost-reversed"
+msgstr "Lost parcel corrected"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-found"
+msgstr "Missing units found"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-damaged"
+msgstr "Missing units came back damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-written-off"
+msgstr "Missing units written off"
+
+#. js-lingui-explicit-id
+msgid "inventory.error-generic"
+msgstr "Something went wrong. Try again in a moment."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-offline"
+msgstr "No connection. Check your internet and try again: nothing is saved twice."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-no-answer"
+msgstr "No answer came back, so this may already be saved. You can try again: nothing is saved twice."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-store-switched"
+msgstr "You changed store in another tab. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-upload-refused"
+msgstr "The file could not be sent. Check your internet and try again. If it happens again, contact support."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-too-many"
+msgstr "Too many tries. Wait a minute, then try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-forbidden"
+msgstr "You don’t have the permission for this. Ask your team’s admin."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-invalid-input"
+msgstr "Some of the details are not valid. Check them and try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-item-not-found"
+msgstr "This product is not counted in this store any more. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-store-stock-forbidden"
+msgstr "You can’t see the stock of one of these stores."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-every-store-needed"
+msgstr "Totals of the whole business need access to the stock of every store."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-pack-not-counted"
+msgstr "A pack has no stock of its own. Count the products in it."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-pack-not-counted-named"
+msgstr "A pack has no stock of its own. Count the products in it: {products}."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-not-enough-on-shelf"
+msgstr "There are not that many units on the shelf."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-already-paid-not-received"
+msgstr "Only goods you received can be marked as already paid for."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-not-enough-damaged"
+msgstr "There are not that many damaged units."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-form-expired"
+msgstr "This form expired. Close it and start again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-being-sent"
+msgstr "An order of this product is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-being-sent-named"
+msgstr "Order {number} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt"
+msgstr "The carrier did not confirm a parcel of an order with this product. Open that order, say whether the parcel was sent, then try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt-named"
+msgstr "The carrier did not confirm the parcel of order {number}. Open the order, say whether the parcel was sent, then try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-shipment-unfinished"
+msgstr "An order of this product has an unfinished shipment. Contact support."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-shipment-unfinished-named"
+msgstr "Order {number} has an unfinished shipment. Contact support."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-total-too-large"
+msgstr "That is more units than can be counted."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-not-found"
+msgstr "This file was not found. It may have been saved already, or have expired. Upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-unreadable"
+msgstr "This file could not be read. Use an Excel (.xlsx) or CSV file."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-too-large"
+msgstr "This file is too large. Split it and upload each part."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-too-long"
+msgstr "A file can have up to {max} rows. Split it and upload each part."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-header-missing"
+msgstr "The file needs a “quantity” column, and a “variant_id” or “sku” column, each only once. Download your stock to get a file with the right columns."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-changed"
+msgstr "This file changed after the check. Upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-price-forbidden"
+msgstr "This file has buy prices you may not change. Remove the “price” column and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-low-level-forbidden"
+msgstr "This file changes low-stock alerts, which you may not do. Remove the “low_quantity” column and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-conflict"
+msgstr "Someone else is changing this stock right now. Try again."

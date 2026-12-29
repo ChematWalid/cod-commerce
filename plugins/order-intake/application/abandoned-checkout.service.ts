@@ -1,3 +1,4 @@
+import type { Quote } from '@cod/shared';
 import type { AbandonedCapture, AbandonedListItem } from '../domain/abandoned-checkout';
 import {
   abandonedCaptureOf,
@@ -114,23 +115,18 @@ export class AbandonedCheckoutService {
     capture: AbandonedCapture,
     at: Date,
   ): Promise<AbandonedSendOutcome> {
-    const refused = await this.refusedVariantIds(ctx, scope, capture);
-    if (refused === null) return 'check_failed';
-    const sellable = withSellableItems(capture, refused);
+    const quote = await this.quoteOf(ctx, scope, capture);
+    if (quote === null) return 'check_failed';
+    const sellable = withSellableItems(capture, quote);
     if (sellable === null) return 'unsellable';
     await this.ports.writer.upsert(ctx, scope, sellable, at);
     return 'stored';
   }
 
-  /** The capture's variants the store does not sell, or null when the check failed (logged); Postgres down rethrows. */
-  private async refusedVariantIds(
-    ctx: OperationContext,
-    scope: IntakeScope,
-    capture: AbandonedCapture,
-  ): Promise<readonly string[] | null> {
+  /** What the store refuses of the capture's cart, or null when the check failed (logged); Postgres down rethrows. */
+  private async quoteOf(ctx: OperationContext, scope: IntakeScope, capture: AbandonedCapture): Promise<Quote | null> {
     try {
-      const quote = await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'assume_new_buyer');
-      return quote.unavailableVariantIds;
+      return await this.ports.pricing.quote(ctx, scope, abandonedQuoteRequestOf(capture), 'capture');
     } catch (error: unknown) {
       if (isConnectionFault(error)) throw error;
       const name = error instanceof Error ? error.name : typeof error;

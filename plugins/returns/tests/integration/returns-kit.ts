@@ -18,6 +18,7 @@ import { trackingActionsKit } from '../../../tracking/tests/integration/parcel-a
 import { OpenReturnService } from '../../application/open-return.service';
 import type { ChosenUnits } from '../../domain/units';
 import { ReturnsPlugin } from '../../index';
+import { UncountedStockPlugin } from '../fixtures/uncounted-stock.plugin';
 
 const LOCK_WAIT_MS = 10_000;
 /** Ids of the lines written by SQL: above every snowflake of ours, so a later line sorts after the placed ones. */
@@ -26,11 +27,10 @@ let nextLineId = 9_000_000_000_000_000_000n;
 /** The server's chain up to returns: a buyer's real order, dispatched, tracked and returned. */
 export const returnsSuite = (snowflakeWorkerId: number): IntakeSuite =>
   dispatchSuite(snowflakeWorkerId, {
-    after: [TrackingPlugin, ReturnsPlugin],
+    after: [TrackingPlugin, ReturnsPlugin, UncountedStockPlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA],
   });
 
-/** A `return_record` row and the units it expects, by order line. */
 export interface StoredReturn {
   readonly id: string;
   readonly kind: string;
@@ -146,7 +146,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
   const returnsOf = (codOrderId: string): Promise<StoredReturn[]> =>
     api().sql<StoredReturn>(
       `SELECT r.id, r.kind, r.state, r."parcelId", r."exchangeOrderId", r."openedById", r."openedAt", r."conflictAt",
-         (SELECT json_object_agg(i."itemId", i.quantity) FROM return_record_item i WHERE i."returnId" = r.id) AS units
+         (SELECT json_object_agg(COALESCE(i."componentId", i."itemId"), i.quantity) FROM return_record_item i WHERE i."returnId" = r.id) AS units
        FROM return_record r WHERE r."codOrderId" = $1 ORDER BY r.id`,
       [codOrderId],
     );
@@ -216,6 +216,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
   return {
     hear: tracking.hear,
     acceptedThen: tracking.acceptedThen,
+    markLost: tracking.markLost,
     moveFulfilment: tracking.moveFulfilment,
     cancelOrder: tracking.cancelOrder,
     ...{ set, delivered, dispatched, arrived, aDelivered, addGift, linesOf, lineOf, inTransaction, planned, exchanged },

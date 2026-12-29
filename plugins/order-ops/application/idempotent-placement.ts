@@ -50,7 +50,8 @@ const sortedKeys = (value: unknown): unknown => {
   );
 };
 
-const bodyHashOf = (target: string, body: unknown): string =>
+/** The same for the same `target` and `body`, whatever order the body's keys came in. */
+export const bodyHashOf = (target: string, body: unknown): string =>
   createHash('sha256')
     .update(JSON.stringify([target, sortedKeys(body)]))
     .digest('hex');

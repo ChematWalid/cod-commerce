@@ -23,7 +23,7 @@ function externalReferrer(landing: URL, referrer: string): string | undefined {
   return new URL(referrer).origin === landing.origin ? undefined : referrer;
 }
 
-/** The attribution of a landing: its `utm_*`, the first ad click id, the external referrer; `{}` when none. */
+/** The attribution of a landing: its `utm_*`, the first ad click id, the external referrer, as the server would keep them. */
 function attributionOfLanding({ href, referrer }: Landing): DraftAttribution {
   if (!URL.canParse(href)) return {};
   const url = new URL(href);
@@ -38,11 +38,7 @@ function attributionOfLanding({ href, referrer }: Landing): DraftAttribution {
     return value === null || value === '' ? [] : [value];
   });
   const fromSite = externalReferrer(url, referrer);
-  return {
-    ...Object.fromEntries(utm),
-    ...(fromSite !== undefined && { referrer: fromSite }),
-    ...(adId !== undefined && { adId }),
-  };
+  return attributionSchema.parse({ ...Object.fromEntries(utm), referrer: fromSite, adId });
 }
 
 /** The stored attribution, re-checked; unreadable text another script wrote is no attribution. */

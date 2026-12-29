@@ -42,12 +42,18 @@ describe('role reads and refusals', () => {
     await team.asOwner();
 
     const { permissionCatalog } = await adminClient.query<{
-      permissionCatalog: { areas: unknown[]; permissions: { key: string; label: { fr: string; en: string } }[] };
+      permissionCatalog: {
+        areas: unknown[];
+        permissions: { key: string; label: { fr: string; en: string }; help: { fr: string; en: string } | null }[];
+      };
     }>(PERMISSION_CATALOG_QUERY);
 
     expect(permissionCatalog.areas).toHaveLength(PERMISSION_AREA_IDS.length);
     expect(permissionCatalog.permissions).toHaveLength(PERMISSION_CATALOG.length);
     expect(permissionCatalog.permissions.every(({ label }) => label.fr.length > 0)).toBe(true);
+    const helpOf = (key: string) => permissionCatalog.permissions.find((entry) => entry.key === key)?.help;
+    expect(helpOf('finance.wallets.view')?.fr).toMatch(/one employee/);
+    expect(helpOf('orders.view')).toBeNull();
   });
 
   it('answers effective permissions for the active store from our rows', async () => {

@@ -1,3 +1,4 @@
+import type { LineProblem, Quote } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
 import {
@@ -6,6 +7,7 @@ import {
   abandonedQuoteRequestOf,
   withSellableItems,
 } from '../../domain/abandoned-rules';
+import { aQuote } from '../support/intake-fixtures';
 
 const DEVICE_ID = '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c';
 
@@ -112,6 +114,70 @@ describe('abandoned items the signed store sells (#340)', () => {
       ],
     });
 
+  const quoteOf = (sold: readonly string[], ...lineProblems: LineProblem[]): Quote => {
+    const [line] = aQuote().lines;
+    if (line === undefined) throw new Error('the quote has no line');
+    return aQuote({ lines: sold.map((variantId) => ({ ...line, variantId })), lineProblems });
+  };
+  const RED = [{ variantId: '31', quantity: 1 }];
+  const aPack = () => abandonedCaptureOf({ ...aBody(), orderItems: [{ variantId: '90', quantity: 1, contents: RED }] });
+
+  it('keeps what is in a pack, in the row and in the question to the store', () => {
+    // Act
+    const kept = withSellableItems(aPack(), quoteOf(['90']));
+
+    // Assert
+    expect(kept?.items).toEqual([{ variantId: '90', quantity: 1, contents: RED }]);
+    expect(abandonedQuoteRequestOf(aPack()).lines).toEqual(kept?.items);
+  });
+
+  it.each(['pack-changed', 'choice-needed', 'not-available'] as const)(
+    'keeps a pack refused as %s without its contents, which may name anything',
+    (reason) => {
+      const kept = withSellableItems(aPack(), quoteOf(['90'], { variantId: '90', reason }));
+
+      expect(kept?.items).toEqual([{ variantId: '90', quantity: 1 }]);
+      expect(kept?.phoneE164).toBe(aPack().phoneE164);
+    },
+  );
+
+  it("never keeps another store's pack, whatever its contents", () => {
+    expect(withSellableItems(aPack(), quoteOf([], { variantId: '90', reason: 'not-available' }))).toBeNull();
+  });
+
+  it('drops only the contents of the refused line when one pack is in the cart twice', () => {
+    const BLUE = [{ variantId: '32', quantity: 1 }];
+    const twice = abandonedCaptureOf({
+      ...aBody(),
+      orderItems: [
+        { variantId: '90', quantity: 1, contents: RED },
+        { variantId: '90', quantity: 1, contents: BLUE },
+      ],
+    });
+
+    const kept = withSellableItems(twice, quoteOf(['90'], { variantId: '90', reason: 'pack-changed', line: 1 }));
+
+    expect(kept?.items).toEqual([
+      { variantId: '90', quantity: 1, contents: RED },
+      { variantId: '90', quantity: 1 },
+    ]);
+  });
+
+  it('keeps a sold-out pack with what is in it: the store sells it', () => {
+    const quote = quoteOf(['90'], { variantId: '90', reason: 'sold-out' }, { variantId: '90', reason: 'too-few-left' });
+
+    expect(withSellableItems(aPack(), quote)?.items).toEqual(aPack().items);
+  });
+
+  it.each(['too-many-units', 'too-many-products'] as const)(
+    'keeps no contents at all once the cart is refused for %s, since no pack in it was checked',
+    (reason) => {
+      const quote = quoteOf(['90'], { variantId: '12', reason });
+
+      expect(withSellableItems(aPack(), quote)?.items).toEqual([{ variantId: '90', quantity: 1 }]);
+    },
+  );
+
   it('asks the store for its cart lines alone: no destination, phone, code or add-on', () => {
     // Arrange
     const capture = twoLines();
@@ -134,7 +200,7 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, ['99']);
+    const kept = withSellableItems(capture, quoteOf(['12'], { variantId: '99', reason: 'not-available' }));
 
     // Assert
     expect(kept?.items).toEqual([{ variantId: '12', quantity: 2 }]);
@@ -146,7 +212,10 @@ describe('abandoned items the signed store sells (#340)', () => {
     const capture = twoLines();
 
     // Act
-    const kept = withSellableItems(capture, ['12', '99']);
+    const kept = withSellableItems(
+      capture,
+      quoteOf([], { variantId: '12', reason: 'not-available' }, { variantId: '99', reason: 'not-available' }),
+    );
 
     // Assert
     expect(kept).toBeNull();

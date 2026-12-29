@@ -1,0 +1,56 @@
+import type { StockListPage, StockListQuery, StockProductView, StockVariantView, TenantScope } from '@cod/shared';
+import type { GoodsAtCarriers, StockFilter, StockReach, StockRow, StockRows } from '../domain/ports/stock-reads.port';
+import { pageWithin } from './page-within';
+import { stockItemViewOf } from './stock-item-views';
+
+export interface StockListPorts {
+  readonly rows: StockRows;
+  readonly goods: GoodsAtCarriers;
+}
+
+type ListQuery = Omit<StockListQuery, 'storeIds'>;
+type UnitsOfVariant = ReadonlyMap<string, number>;
+
+export class StockListService {
+  constructor(private readonly ports: StockListPorts) {}
+
+  async page(scope: TenantScope, reach: StockReach, query: ListQuery): Promise<StockListPage> {
+    const atCarrier = await this.ports.goods.atCarrierOf(scope, reach.storeIds);
+    const filter = filterOf(reach, query, atCarrier);
+    const { rows: productIds, pageInfo } = await pageWithin<string, string>(query, {
+      read: (window) => this.ports.rows.productIds(scope, filter, window),
+      positionOf: (productId) => productId,
+      cursorOf: (productId) => productId,
+    });
+    const rows = await this.ports.rows.ofProducts(scope, filter, productIds);
+    return {
+      items: productsOf(rows, (row) => variantViewOf(row, reach, atCarrier)),
+      pageInfo,
+    };
+  }
+}
+
+function filterOf({ storeIds }: StockReach, { status, q: search }: ListQuery, atCarrier: UnitsOfVariant): StockFilter {
+  if (status !== 'at-carrier') return { storeIds, search, status };
+  const variantIds = [...atCarrier].filter(([, units]) => units > 0).map(([variantId]) => variantId);
+  return { storeIds, search, variantIds };
+}
+
+const variantViewOf = (row: StockRow, reach: StockReach, atCarrier: UnitsOfVariant): StockVariantView => ({
+  ...stockItemViewOf(row, row, { levels: true, prices: reach.pricedStoreIds.has(row.storeId) }),
+  name: row.name,
+  sku: row.sku,
+  atCarrier: atCarrier.get(row.variantId) ?? 0,
+  isLow: row.isLow,
+  isOut: row.isOut,
+});
+
+function productsOf(rows: readonly StockRow[], viewOf: (row: StockRow) => StockVariantView): StockProductView[] {
+  const products = new Map<string, StockProductView>();
+  for (const row of rows) {
+    const { storeId, productId, title } = row;
+    const variants = products.get(productId)?.variants ?? [];
+    products.set(productId, { storeId, productId, title, variants: [...variants, viewOf(row)] });
+  }
+  return [...products.values()];
+}

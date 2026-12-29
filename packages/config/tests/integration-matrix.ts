@@ -8,8 +8,8 @@ export interface MatrixPart {
 }
 
 /** The command of shard `shard` of a package that has its own matrix parts. */
-export const shardedCommand = (name: string, shard: number): string =>
-  `pnpm exec turbo run test:integration --filter=${name} -- --shard=${String(shard)}/2`;
+export const shardedCommand = (name: string, shard: number, shards = 2): string =>
+  `pnpm exec turbo run test:integration --filter=${name} -- --shard=${String(shard)}/${String(shards)}`;
 
 /** The command of a package that runs its whole integration suite in one part of its own. */
 export const unshardedCommand = (name: string): string => `pnpm exec turbo run test:integration --filter=${name}`;
@@ -80,6 +80,7 @@ const CARRIERS = '@cod/plugin-carriers';
 const TRACKING = '@cod/plugin-tracking';
 /** Returns runs in two shards: 21 files that boot Vendure test servers; one part was cancelled at its ten-minute limit. */
 const RETURNS = '@cod/plugin-returns';
+const INVENTORY = '@cod/plugin-inventory';
 /** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
 const CARRIER_YALIDINE = '@cod/plugin-carrier-yalidine';
 /** The Ecotrack adapter has a part of its own, like Yalidine's (P5.S5). */
@@ -88,6 +89,8 @@ const CARRIER_ECOTRACK = '@cod/plugin-carrier-ecotrack';
 const CARRIERS_A = ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro'] as const;
 /** So has the Elogistia adapter (P5.S7). */
 const CARRIER_ELOGISTIA = '@cod/plugin-carrier-elogistia';
+const FINANCE = '@cod/plugin-finance';
+const SIMULATOR = '@cod/plugin-simulator';
 /** The platform plugins of part `platform-1` (D118). */
 const PLATFORM_1 = [
   '@cod/plugin-platform-jobs',
@@ -122,10 +125,13 @@ const othersExclusions = [
   CARRIERS,
   TRACKING,
   RETURNS,
+  INVENTORY,
+  FINANCE,
   CARRIER_YALIDINE,
   CARRIER_ECOTRACK,
   ...CARRIERS_A,
   CARRIER_ELOGISTIA,
+  SIMULATOR,
   TEAM,
 ]
   .map((name) => `--filter=!${name}`)
@@ -157,20 +163,27 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'delivery-pricing-2', command: shardedCommand(DELIVERY_PRICING, 2) },
   { part: 'order-intake-1', command: shardedCommand(ORDER_INTAKE, 1) },
   { part: 'order-intake-2', command: shardedCommand(ORDER_INTAKE, 2) },
-  { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1) },
-  { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2) },
+  { part: 'order-ops-1', command: shardedCommand(ORDER_OPS, 1, 3) },
+  { part: 'order-ops-2', command: shardedCommand(ORDER_OPS, 2, 3) },
+  { part: 'order-ops-3', command: shardedCommand(ORDER_OPS, 3, 3) },
   { part: 'distribution', command: unshardedCommand(DISTRIBUTION) },
   { part: 'spam', command: unshardedCommand(SPAM) },
   { part: 'customers', command: unshardedCommand(CUSTOMERS) },
   { part: 'carriers-1', command: shardedCommand(CARRIERS, 1) },
   { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
-  { part: 'tracking', command: unshardedCommand(TRACKING) },
+  { part: 'tracking-1', command: shardedCommand(TRACKING, 1) },
+  { part: 'tracking-2', command: shardedCommand(TRACKING, 2) },
   { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
   { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
+  { part: 'inventory-1', command: shardedCommand(INVENTORY, 1) },
+  { part: 'inventory-2', command: shardedCommand(INVENTORY, 2) },
+  { part: 'finance-1', command: shardedCommand(FINANCE, 1) },
+  { part: 'finance-2', command: shardedCommand(FINANCE, 2) },
   { part: 'carrier-yalidine', command: unshardedCommand(CARRIER_YALIDINE) },
   { part: 'carrier-ecotrack', command: unshardedCommand(CARRIER_ECOTRACK) },
   { part: 'carriers-a', command: groupedCommand(CARRIERS_A) },
   { part: 'carrier-elogistia', command: unshardedCommand(CARRIER_ELOGISTIA) },
+  { part: 'simulator', command: unshardedCommand(SIMULATOR) },
   { part: 'team', command: unshardedCommand(TEAM) },
 ];
 
@@ -190,14 +203,19 @@ const inFileSplitParts = (commands: readonly string[], name: string): boolean =>
   return [fileGroupCommand(name, files), restOfSuiteCommand(name, files)].every((part) => commands.includes(part));
 };
 
+const inEveryShard = (commands: readonly string[], name: string, shards: number): boolean =>
+  Array.from({ length: shards }, (_, index) => shardedCommand(name, index + 1, shards)).every((shard) =>
+    commands.includes(shard),
+  );
+
 /**
- * True when `commands` give `name` a part outside `others`: an unsharded one (alone or grouped), both shards, or both
+ * True when `commands` give `name` a part outside `others`: an unsharded one (alone or grouped), every shard, or both
  * halves of its file split.
  */
 export const hasOwnPart = (commands: readonly string[], name: string): boolean =>
   inUnshardedPart(commands, name) ||
   inFileSplitParts(commands, name) ||
-  [shardedCommand(name, 1), shardedCommand(name, 2)].every((shard) => commands.includes(shard));
+  [2, 3].some((shards) => inEveryShard(commands, name, shards));
 
 /** The name of every workspace package with an integration suite. */
 export function integrationPackages(repoRoot: string): string[] {

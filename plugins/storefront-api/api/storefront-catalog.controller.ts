@@ -3,6 +3,7 @@ import { StorefrontCtx, StorefrontScoped } from '@cod/plugin-tenancy';
 import type {
   StorefrontCollectionList,
   StorefrontCollectionPage,
+  StorefrontPack,
   StorefrontProduct,
   StorefrontProductPage,
 } from '@cod/shared';
@@ -55,6 +56,13 @@ export class StorefrontCatalogController {
   @RateLimit('storefront-read')
   async product(@StorefrontCtx() ctx: RequestContext, @Param('slug') slug: unknown): Promise<StorefrontProduct> {
     return found(await this.catalog.productBySlug(asOperationContext(ctx), found(slugOf(slug))));
+  }
+
+  @Get('pack/:variantId')
+  @Allow(Permission.Public)
+  @RateLimit('storefront-read')
+  async pack(@StorefrontCtx() ctx: RequestContext, @Param('variantId') variantId: string): Promise<StorefrontPack> {
+    return found(await this.catalog.packOfVariant(asOperationContext(ctx), variantId));
   }
 
   /** The store's visible collections, by position. */

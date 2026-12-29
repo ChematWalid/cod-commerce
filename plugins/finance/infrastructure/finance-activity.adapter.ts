@@ -1,0 +1,92 @@
+import { ClientIpResolver } from '@cod/plugin-rate-limit';
+import { ActivityRecordEvent, requestOrigin } from '@cod/plugin-rbac/member-access';
+import {
+  ACTIVITY_ACTIONS as A,
+  ACTIVITY_ENTITY_TYPES as T,
+  type ActivityAction,
+  type ActivityEntityType,
+} from '@cod/shared';
+import { Injectable } from '@nestjs/common';
+import { EventBus } from '@vendure/core';
+import type { FinanceCaller } from '../domain/finance-caller';
+import type { FinanceActivityLog, FinanceChange } from '../domain/ports/finance-activity.port';
+import { contextOf } from './scope-context';
+
+interface ActivityText {
+  readonly action: ActivityAction;
+  readonly entityType: ActivityEntityType;
+  readonly summary: string;
+}
+
+const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
+  'add-cash': { action: A.CASH_ADDED, entityType: T.WALLET_ENTRY, summary: 'Cash added to a wallet' },
+  spend: { action: A.CASH_SPENT, entityType: T.WALLET_ENTRY, summary: 'Cash spent from a wallet' },
+  'capital-add': { action: A.CAPITAL_ADDED, entityType: T.WALLET_ENTRY, summary: 'Capital added' },
+  'capital-reduce': { action: A.CAPITAL_REDUCED, entityType: T.WALLET_ENTRY, summary: 'Capital taken out' },
+  transfer: { action: A.CASH_MOVED, entityType: T.WALLET_TRANSFER, summary: 'Money moved between wallets' },
+  'balance-correction': {
+    action: A.WALLET_BALANCE_CORRECTED,
+    entityType: T.WALLET_ENTRY,
+    summary: 'Wallet balance corrected',
+  },
+  'wallet-created': { action: A.WALLET_CREATED, entityType: T.WALLET, summary: 'Wallet created' },
+  'wallet-renamed': { action: A.WALLET_RENAMED, entityType: T.WALLET, summary: 'Wallet renamed' },
+  'wallet-archived': { action: A.WALLET_ARCHIVED, entityType: T.WALLET, summary: 'Wallet archived' },
+  'charge-paid': {
+    action: A.CARRIER_CHARGE_PAID,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Delivery company charges paid',
+  },
+  'charge-corrected': {
+    action: A.CARRIER_CHARGE_CORRECTED,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Billed return fee corrected',
+  },
+  'charge-payment-undone': {
+    action: A.CARRIER_CHARGE_PAYMENT_UNDONE,
+    entityType: T.CARRIER_CHARGE,
+    summary: 'Payment of delivery company charges undone',
+  },
+  'collection-recorded': {
+    action: A.CARRIER_COLLECTION_RECORDED,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company payout recorded',
+  },
+  'collection-undone': {
+    action: A.CARRIER_COLLECTION_UNDONE,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company payout undone',
+  },
+  'opening-balance-recorded': {
+    action: A.CARRIER_OPENING_BALANCE_RECORDED,
+    entityType: T.CARRIER_COLLECTION,
+    summary: 'Delivery company opening balance recorded',
+  },
+  'return-fee-changed': {
+    action: A.RETURN_FEE_CHANGED,
+    entityType: T.FINANCE_SETTINGS,
+    summary: 'Default return fee changed',
+  },
+  'wallet-restored': { action: A.WALLET_RESTORED, entityType: T.WALLET, summary: 'Wallet brought back' },
+};
+
+@Injectable()
+export class FinanceActivityAdapter implements FinanceActivityLog {
+  constructor(
+    private readonly events: EventBus,
+    private readonly ips: ClientIpResolver,
+  ) {}
+
+  async record({ scope, actorId }: FinanceCaller, change: FinanceChange, changedId: string): Promise<void> {
+    const ctx = contextOf(scope);
+    await this.events.publish(
+      new ActivityRecordEvent(ctx, {
+        ...TEXT_OF[change],
+        entityId: changedId,
+        diff: {},
+        actorAdministratorId: actorId ?? null,
+        ...requestOrigin(ctx, this.ips),
+      }),
+    );
+  }
+}

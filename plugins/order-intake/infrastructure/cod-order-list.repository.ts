@@ -2,6 +2,7 @@ import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, ten
 import { cashToCollectOf, orderExchangeOf, SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
+import { payoutStateOf } from '../domain/awaiting-payout';
 import type {
   CodOrderListEntry,
   CodOrderListItem,
@@ -48,7 +49,7 @@ const trackingOf = (row: CodOrderEntity): CodOrderListItem['tracking'] => ({
   trackingStatusSince: row.trackingStatusSince,
   dispatchedAt: row.dispatchedAt,
   lateSince: row.lateSince,
-  payoutState: row.payoutState,
+  payoutState: payoutStateOf(row),
   hasCourierNotes: row.hasCourierNotes,
   labelStatusId: row.labelStatusId,
   deliveredAt: row.deliveredAt,
@@ -62,6 +63,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   status: row.status,
   isSpam: row.isSpam,
   isDuplicate,
+  isLost: row.lostAt !== null,
   riskLevel: row.riskLevel,
   riskReasons: row.riskReasons ?? [],
   assigneeId: row.assigneeId,

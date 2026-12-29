@@ -167,10 +167,10 @@ describe('assign request', () => {
 });
 
 describe('payloads', () => {
-  it('the flagged payload rejects extra keys', () => {
+  it('the flagged payload leaves out extra keys', () => {
     const body = { codOrderId: ID, storeId: OTHER_ID, hops: 3 };
     expect(assignmentFlaggedPayloadSchema.safeParse(body).success).toBe(true);
-    expect(assignmentFlaggedPayloadSchema.safeParse({ ...body, name: 'x' }).success).toBe(false);
+    expect(assignmentFlaggedPayloadSchema.parse({ ...body, name: 'x' })).toEqual(body);
   });
 
   it('the assignment event payload rejects a missing ruleId', () => {

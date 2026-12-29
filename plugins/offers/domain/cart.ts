@@ -56,6 +56,7 @@ export interface CartAddon {
   readonly quantity: number;
   /** The gate's price of the variant, or null when the gate refused it (`unavailable`, never a failed quote). */
   readonly priced: AddonPricing | null;
+  readonly isPack: boolean;
 }
 
 /** An add-on an offer reads: one the buyer accepted for it, offered by it and priced by the gate (D2506). */

@@ -1,0 +1,75 @@
+import { CarriersPlugin } from '@cod/plugin-carriers';
+import { CatalogPlugin } from '@cod/plugin-catalog';
+import { CatalogImportPlugin } from '@cod/plugin-catalog-import';
+import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
+import { OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { OrderOpsPlugin } from '@cod/plugin-order-ops';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
+import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
+import { ReturnsPlugin } from '@cod/plugin-returns';
+import { TenancyPlugin } from '@cod/plugin-tenancy';
+import { TrackingPlugin } from '@cod/plugin-tracking';
+import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { InventoryController } from './api/inventory.controller';
+import { InventoryTranslations } from './api/inventory-translations';
+import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { StockDesk } from './api/stock-desk';
+import { StockReaches } from './api/stock-reaches';
+import { StockReadsController } from './api/stock-reads.controller';
+import { StockSheetDesk } from './api/stock-sheet-desk';
+import { StockSheetsController } from './api/stock-sheets.controller';
+import { CORRECTED_STOCK_PROVIDERS } from './infrastructure/corrected-stock.providers';
+import { INVENTORY_ENTITIES } from './infrastructure/inventory-entities';
+import { InventoryMovementPartitions } from './infrastructure/inventory-movement-partitions';
+import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
+import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order-stock.providers';
+import { RETURN_STOCK_PROVIDERS } from './infrastructure/return-stock.providers';
+import { SoldOutWatcher } from './infrastructure/sold-out.watcher';
+import { STOCK_DESK_PROVIDERS } from './infrastructure/stock-desk.providers';
+import { STOCK_READS_PROVIDERS } from './infrastructure/stock-reads.providers';
+import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
+
+@VendurePlugin({
+  imports: [
+    PluginCommonModule,
+    TenancyPlugin,
+    RateLimitPlugin,
+    CatalogPlugin,
+    CatalogImportPlugin,
+    CatalogPacksPlugin,
+    OrderIntakePlugin,
+    OrderOpsPlugin,
+    CarriersPlugin,
+    TrackingPlugin,
+    ReturnsPlugin,
+    PlatformOutboxPlugin,
+    PlatformPartitionsPlugin,
+  ],
+  entities: INVENTORY_ENTITIES,
+  providers: [
+    InventoryMovementPartitions,
+    InventoryTranslations,
+    StockDesk,
+    StockReaches,
+    StockSheetDesk,
+    ...MOVEMENT_RECORDER_PROVIDERS,
+    ...STOCK_DESK_PROVIDERS,
+    ...STOCK_READS_PROVIDERS,
+    ...STOCK_SHEET_PROVIDERS,
+    ...ORDER_STOCK_PROVIDERS,
+    ...RETURN_STOCK_PROVIDERS,
+    ...CORRECTED_STOCK_PROVIDERS,
+    SoldOutWatcher,
+  ],
+  exports: INVENTORY_READERS,
+  controllers: [InventoryController, StockReadsController, StockSheetsController],
+  compatibility: '^3.8.0',
+  dashboard: './dashboard/index.tsx',
+})
+export class InventoryPlugin implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RestI18nMiddleware).forRoutes(InventoryController, StockReadsController, StockSheetsController);
+  }
+}

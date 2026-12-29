@@ -1,0 +1,28 @@
+{
+  "order": { "named": "الطلب {number}", "unnamed": "طلب لهذا المنتج" },
+  "error": {
+    "inventory-invalid-input": "بعض البيانات غير صحيحة.",
+    "inventory-item-not-found": "هذا المنتج غير معدود في هذا المتجر.",
+    "inventory-store-stock-forbidden": "لا يمكنكم رؤية مخزون أحد هذه المتاجر. اختاروا متاجر أخرى، أو اطلبوا الصلاحية من مدير فريقكم.",
+    "inventory-every-store-needed": "يحتاج مجموع مخزون النشاط كله إلى صلاحية رؤية مخزون كل المتاجر. اختاروا المتاجر التي تريدون مجموعها.",
+    "inventory-pack-not-counted": "ليس للحزمة مخزون خاص بها. عدّوا المنتجات التي بداخلها.",
+    "inventory-not-enough-on-shelf": "لا يوجد هذا العدد من الوحدات على الرف.",
+    "inventory-not-enough-damaged": "لا يوجد هذا العدد من الوحدات التالفة.",
+    "inventory-already-paid-not-received": "يمكن تحديد البضاعة المستلمة فقط على أن ثمنها مدفوع من قبل.",
+    "inventory-idempotency-key-required": "انتهت صلاحية هذا النموذج. أعيدوا تحميل الصفحة وحاولوا من جديد.",
+    "inventory-idempotency-key-reused": "استُعمل هذا النموذج من قبل لتغيير آخر. أعيدوا تحميل الصفحة وحاولوا من جديد.",
+    "inventory-order-being-sent": "{order} قيد الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتحوا الطلب.",
+    "inventory-order-in-doubt": "{order} له طرد لم تؤكده شركة التوصيل، وقد يكون لديها. افتحوا الطلب وأجيبوا: هل أُرسل الطرد أم لا؟ ثم أعيدوا العدّ.",
+    "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
+    "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
+    "inventory-sheet-not-found": "لم يُعثر على هذا الملف. ربما طُبّق من قبل أو انتهت صلاحيته. ارفعه من جديد.",
+    "inventory-sheet-unreadable": "تعذرت قراءة هذا الملف. استخدم ملف Excel ‏(.xlsx) أو CSV.",
+    "inventory-sheet-too-large": "هذا الملف كبير جدًا.",
+    "inventory-sheet-too-long": "يمكن أن يحتوي الملف على {max} صف كحد أقصى. قسّمه وارفع كل جزء على حدة.",
+    "inventory-sheet-header-missing": "يحتاج الملف إلى عمود «quantity» وعمود «variant_id» أو «sku»، كل منها مرة واحدة فقط. نزّل مخزونك للحصول على ملف بالأعمدة الصحيحة.",
+    "inventory-sheet-changed": "تغيّر هذا الملف بعد المعاينة. عاينه من جديد.",
+    "inventory-sheet-price-forbidden": "يحتوي هذا الملف على أسعار شراء لا يمكنك تغييرها. احذف العمود «price» وارفعه من جديد.",
+    "inventory-sheet-low-level-forbidden": "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد.",
+    "inventory-conflict": "يغيّر شخص آخر هذا المخزون الآن. أعيدوا المحاولة."
+  }
+}

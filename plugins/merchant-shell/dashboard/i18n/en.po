@@ -490,3 +490,19 @@ msgstr "Loading…"
 #. js-lingui-explicit-id
 msgid "shell.settings.store.carrier-failed"
 msgstr "Could not load the delivery agents. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "shell.pack-contents"
+msgstr "In the pack"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-contents-each"
+msgstr "Per pack"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "shell.pack-product-removed"
+msgstr "Deleted product"

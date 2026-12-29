@@ -76,6 +76,7 @@ export const adminApiSchema = gql`
     level: String!
     sensitive: Boolean!
     label: PermissionLabel!
+    help: PermissionLabel
   }
 
   type PermissionCatalog {

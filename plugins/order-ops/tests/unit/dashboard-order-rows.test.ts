@@ -11,6 +11,7 @@ const ROW: OrderListRowDto = {
   status: 'Pending',
   customStatusId: null,
   isDuplicate: false,
+  isLost: false,
   standing: null,
   buyerOrdersBefore: 0,
   assigneeId: null,
@@ -51,6 +52,14 @@ describe('orderRowViewOf', () => {
   });
 
   it.each([
+    ['Returned', false, 'order-ops.status-returned'],
+    ['Returned', true, 'order-ops.status-returned-lost'],
+    ['Cancelled', true, 'order-ops.status-canceled'],
+  ])('says of a %s order whether its goods are lost (%s)', (status, isLost, labelId) => {
+    expect(orderRowViewOf({ ...ROW, status, isLost }, CONTEXT).status.labelId).toBe(labelId);
+  });
+
+  it.each([
     ['pending', 'order-ops.exchange-collect', 0],
     ['due', 'order-ops.exchange-collected', 0],
     ['void', 'order-ops.exchange-void-cash', null],
@@ -58,6 +67,16 @@ describe('orderRowViewOf', () => {
     const view = orderRowViewOf({ ...ROW, collect: 0, exchangeState, status: 'Cancelled' }, CONTEXT);
 
     expect(view).toMatchObject({ collect: cash, collectLabelId: labelId });
+  });
+
+  it.each([
+    ['partly accepted', 'Delivered', null],
+    ['returned by a buyer who paid the delivery', 'Returned', null],
+    ['an exchange that came back with cash', 'Returned', 'void'],
+  ] as const)('shows the cash collected on an order %s', (_case, status, exchangeState) => {
+    const view = orderRowViewOf({ ...ROW, collect: 500, exchangeState, status }, CONTEXT);
+
+    expect(view).toMatchObject({ collect: 500, collectLabelId: 'order-ops.exchange-collected' });
   });
 
   it('shows no cash line under the total of an order that collects it', () => {

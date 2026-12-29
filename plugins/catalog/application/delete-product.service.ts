@@ -21,6 +21,7 @@ export class DeleteProductService {
       await this.ports.highlights.replaceProductHighlights(tx, scope, id, []);
       await this.ports.collections.deleteProductLinks(tx, scope, id);
       await this.ports.settings.delete(tx, scope, id);
+      await this.ports.packOptions.clear(tx, scope, id);
       await this.ports.events.publish(tx, scope, id, 'deleted');
     });
   }

@@ -47,6 +47,11 @@ export const PERMISSION_CATALOG_QUERY = gql`
           ar
           fr
         }
+        help {
+          en
+          ar
+          fr
+        }
       }
     }
   }

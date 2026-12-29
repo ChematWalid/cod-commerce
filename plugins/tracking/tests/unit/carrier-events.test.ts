@@ -24,7 +24,10 @@ function world(outcome: ParcelEventOutcome = 'applied') {
         return Promise.resolve(parcels.filter(({ trackingNumber }) => numbers.includes(trackingNumber)) as never);
       },
     },
-    orders: { lock: (_scope, { orderId }) => Promise.resolve(void log.push(`lock ${orderId}`)) },
+    orders: {
+      lockWithOriginals: (_scope, locked) =>
+        Promise.resolve(void log.push(`lock ${locked.map(({ orderId }) => orderId).join()}`)),
+    },
     events: {
       apply: (_scope, { parcelId, eventKey }) => {
         log.push(`apply ${parcelId} ${eventKey}`);
@@ -37,7 +40,7 @@ function world(outcome: ParcelEventOutcome = 'applied') {
 }
 
 describe('the events a carrier reports for an account', () => {
-  it('locks every order in one order first, then applies each parcel its events, oldest first', async () => {
+  it('locks every order at once first, then applies each parcel its events, oldest first', async () => {
     // Arrange
     const { service, log } = world();
 
@@ -50,7 +53,7 @@ describe('the events a carrier reports for an account', () => {
 
     // Assert
     expect(known).toBe(3);
-    expect(log).toEqual(['find 7', 'lock 9', 'lock 10', 'apply p9 c', 'apply p10 a', 'apply p10 b']);
+    expect(log).toEqual(['find 7', 'lock 9,10', 'apply p9 c', 'apply p10 a', 'apply p10 b']);
   });
 
   it('skips a number the account has no parcel for, and reports an event without a time', async () => {

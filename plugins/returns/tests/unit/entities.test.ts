@@ -36,34 +36,53 @@ describe('returns entities', () => {
   it('allows one return in progress, one undelivered return per order and one return per exchange (D5301)', () => {
     expect(indexesOf(ReturnRecordEntity).filter((index) => (index as { unique: boolean }).unique)).toEqual([
       {
-        name: 'return_record_exchange',
-        columns: ['businessId', 'exchangeOrderId'],
-        unique: true,
-        where: '"exchangeOrderId" IS NOT NULL',
-      },
-      {
         name: 'return_record_in_progress',
         columns: ['businessId', 'codOrderId'],
         unique: true,
         where: `"state" IN ('planned', 'open')`,
       },
-      { name: 'return_record_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
       {
-        name: 'return_record_undelivered',
+        name: 'return_record_live_exchange',
+        columns: ['businessId', 'exchangeOrderId'],
+        unique: true,
+        where: `"exchangeOrderId" IS NOT NULL AND "state" <> 'reversed'`,
+      },
+      {
+        name: 'return_record_live_undelivered',
         columns: ['businessId', 'codOrderId'],
         unique: true,
-        where: `"kind" = 'undelivered' AND "state" <> 'void'`,
+        where: `"kind" = 'undelivered' AND NOT "state" IN ('void', 'reversed')`,
       },
+      {
+        name: 'return_record_order_scope',
+        columns: ['businessId', 'storeId', 'codOrderId', 'id'],
+        unique: true,
+        where: undefined,
+      },
+      { name: 'return_record_scope', columns: ['businessId', 'storeId', 'id'], unique: true, where: undefined },
     ]);
   });
 
-  it('counts an order line once per return and a variant once per result (D5320)', () => {
+  it('never records more refused units than a line of a return expects (D6339)', () => {
+    expect(checksOf(ReturnRecordItemEntity)).toContainEqual([
+      'CHK_return_record_item_refused',
+      '"refusedQuantity" BETWEEN 0 AND "quantity"',
+    ]);
+  });
+
+  it('counts an order line, and a product of a pack, once per return and a variant once per result (D5320)', () => {
     expect(indexesOf(ReturnRecordItemEntity)).toEqual([
       {
-        name: 'return_record_item_line',
+        name: 'return_record_item_packed',
+        columns: ['businessId', 'returnId', 'componentId'],
+        unique: true,
+        where: '"componentId" IS NOT NULL',
+      },
+      {
+        name: 'return_record_item_plain',
         columns: ['businessId', 'returnId', 'itemId'],
         unique: true,
-        where: undefined,
+        where: '"componentId" IS NULL',
       },
     ]);
     expect(indexesOf(ReturnRecordLineEntity)).toEqual([

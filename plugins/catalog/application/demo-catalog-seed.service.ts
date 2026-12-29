@@ -1,4 +1,5 @@
 import { type ProductInput, productInputSchema, type Snowflake } from '@cod/shared';
+import { PACK_PRODUCT_TYPE } from '../domain/constants';
 import { type DemoCollectionKey, type DemoProductSpec, demoProductsFor } from '../domain/demo-products';
 import { InvalidCatalogInputError } from '../domain/errors';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -32,7 +33,7 @@ interface DemoReferences {
 }
 
 /**
- * Gives a demo store its ten synthetic products (D2129, P3.S2), with their images and demo collections when the caller
+ * Gives a demo store its eleven synthetic products (D2129, P3.S2), with their images and demo collections when the caller
  * supplies them, through the same use cases a merchant's save runs, so the
  * seeded rows obey every catalog rule. A product whose SKU the store already holds is skipped, and a brand, tag or
  * highlight a previous run left behind is reused, so a second run creates nothing. Brands and tags are matched by name
@@ -129,6 +130,7 @@ export class DemoCatalogSeedService {
   private inputOf(spec: DemoProductSpec, references: DemoReferences): ProductInput {
     return {
       title: spec.title,
+      type: spec.packed.length > 0 ? PACK_PRODUCT_TYPE : 'physical',
       status: spec.status,
       price: spec.price,
       oldPrice: spec.oldPrice,

@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope, TrackingStatus } from '@cod/shared';
+import { TERMINAL_TRACKING_STATUSES, type TenantScope, type TrackingStatus } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
@@ -12,8 +12,24 @@ export interface CodOrderTrackingCopy {
   readonly lateSince?: Date | null;
   readonly deliveredAt?: Date;
   readonly returnedAt?: Date;
+  readonly lostAt?: Date;
+  readonly endId?: string;
   readonly hasCourierNotes?: boolean;
 }
+
+export interface StageBeforeEnd {
+  readonly trackingStatus: TrackingStatus;
+  readonly trackingStatusSince: Date;
+}
+
+const NO_END = {
+  lateSince: null,
+  deliveredAt: null,
+  returnedAt: null,
+  lostAt: null,
+  endId: null,
+  goodsSettledAt: null,
+} as const;
 
 /** The order as before any dispatch; its chosen carrier stays. */
 const NO_TRACKING = {
@@ -25,6 +41,9 @@ const NO_TRACKING = {
   lateSince: null,
   deliveredAt: null,
   returnedAt: null,
+  lostAt: null,
+  endId: null,
+  goodsSettledAt: null,
   labelStatusId: null,
   hasCourierNotes: false,
 } as const;
@@ -46,6 +65,11 @@ export class CodOrderTrackingWriter {
   /** Forgets the parcel the carrier gave up. @throws Error as {@link apply}. */
   clear(scope: TenantScope, codOrderId: string): Promise<void> {
     return this.write(scope, codOrderId, NO_TRACKING);
+  }
+
+  /** Forgets how the parcel ended: it is back at the stage before. @throws Error as {@link apply}. */
+  takeBackEnd(scope: TenantScope, codOrderId: string, before: StageBeforeEnd): Promise<void> {
+    return this.write(scope, codOrderId, { ...NO_END, ...before });
   }
 
   /**
@@ -84,10 +108,20 @@ export class CodOrderTrackingWriter {
     return this.orders.update(scope, { id: In(found.map(({ id }) => id)) }, { lateSince: at });
   }
 
+  async endedWithoutId(scope: TenantScope, { after, limit }: { after: string; limit: number }): Promise<string[]> {
+    const found = await tenantQuery(scope, this.orders, 'ended')
+      .andWhere('ended."trackingStatus" IN (:...ends)', { ends: [...TERMINAL_TRACKING_STATUSES] })
+      .andWhere('ended."endId" IS NULL AND ended.id > :after', { after })
+      .orderBy('ended.id', 'ASC')
+      .limit(limit)
+      .getMany();
+    return found.map(({ id }) => id);
+  }
+
   private async write(
     scope: TenantScope,
     codOrderId: string,
-    values: CodOrderTrackingCopy | typeof NO_TRACKING,
+    values: CodOrderTrackingCopy | typeof NO_TRACKING | (typeof NO_END & StageBeforeEnd),
   ): Promise<void> {
     if ((await this.orders.update(scope, { id: codOrderId }, { ...values })) === 0) {
       throw new Error(`No order ${codOrderId} to copy tracking onto`);

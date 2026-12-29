@@ -1,6 +1,7 @@
 import { RETURN_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { splitOf, totalsOf, wholeOf } from '../../domain/split';
+import { allLeftOf, unitsLeftOf } from '../../domain/units';
 
 const units = (variantId: string, quantity: number, productId: string | null = '3') => ({
   productId,
@@ -45,6 +46,22 @@ describe('where the expected units of a return went (D5302)', () => {
     // Assert
     expect(lines).toEqual([line('7', [2, 1, 1]), line('8', [2, 0, 0])]);
     expect(totalsOf(lines)).toEqual({ restock: 4, damaged: 1, missing: 1 });
+  });
+
+  it('tells one line per product for what comes back of packs, added to the same product sold alone (D6719)', () => {
+    const ordered = [
+      { id: '501', itemId: '201', componentId: '501', productId: '3', variantId: '7', quantity: 2 },
+      { id: '502', itemId: '201', componentId: '502', productId: '4', variantId: '9', quantity: 1 },
+      { id: '503', itemId: '202', componentId: '503', productId: '3', variantId: '7', quantity: 1 },
+      { id: '203', itemId: '203', componentId: null, productId: '3', variantId: '7', quantity: 1 },
+    ];
+    const expected = allLeftOf(ordered, unitsLeftOf(ordered, []));
+
+    const processed = splitOf(expected, [arrived('7', 3, 1), arrived('9', 1, 0)]);
+    const inBulk = wholeOf(expected, 'restock');
+
+    expect(processed).toEqual([line('7', [2, 1, 1]), line('9', [1, 0, 0], '4')]);
+    expect(inBulk).toEqual([line('7', [4, 0, 0]), line('9', [1, 0, 0], '4')]);
   });
 
   it('accepts a product nobody knows, named as null or left out', () => {

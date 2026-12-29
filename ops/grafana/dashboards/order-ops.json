@@ -1111,7 +1111,7 @@
       "id": 104,
       "type": "stat",
       "title": "Pre-confirm checks that threw (10 min)",
-      "description": "Checks that failed instead of answering: each blocks the confirm. PreConfirmCheckFailing notifies above 0.",
+      "description": "Checks that failed instead of answering: each blocks the confirm, except the stock check, which loses its warning. PreConfirmCheckFailing notifies above 0.",
       "gridPos": {
         "h": 6,
         "w": 6,

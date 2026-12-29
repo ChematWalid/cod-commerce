@@ -22,3 +22,5 @@ export const MIGRATE_LOCK_WAIT_MS = 600_000;
 
 /** How often a waiting `migrate` retries `pg_try_advisory_lock`. */
 export const MIGRATE_LOCK_POLL_MS = 1_000;
+
+export const CONVERGE_LOG_CONTEXT = 'migrate';

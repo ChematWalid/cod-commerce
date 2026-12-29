@@ -7,12 +7,16 @@ import {
   dispatchSuite,
   fakes,
 } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
+import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { trackingActionsKit } from './parcel-actions-kit';
 
 const suite = dispatchSuite(1003, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
-const dispatching = dispatchKit(suite);
+const orders = orderEditKit(suite);
+const dispatching = dispatchKit(suite, orders);
 const kit = { ...dispatching, ...trackingActionsKit(suite, dispatching) };
+const { takenOver } = takeoverKit(suite, dispatching);
 
 const VIEWER = ['orders.view', 'orders.view-all', 'tracking.view', 'tracking.view-all'] as const;
 
@@ -96,10 +100,15 @@ describe('an order left Confirmed though its parcel was delivered (#636)', { tim
   });
 
   it('is refused, and nothing changes, when no fulfilment holds its units as delivered', async () => {
-    // Arrange
-    const { order } = await leftOpen();
-    await kit.moveFulfilment(order, 'Cancelled');
+    // Arrange: not confirmed when the carrier turned out to have its parcel, so nothing was opened for it
+    const move = (orderId: string, state: 'Pending' | 'Confirmed') =>
+      orders.move(suite.fixtures.a.stores[0], orderId, state);
+    const { order, parcelId } = await takenOver(({ orderId }) => move(orderId, 'Pending'));
+    await move(order.orderId, 'Confirmed');
+    await kit.hear(parcelId, 'delivered');
+    await kit.api().asOwner(suite.fixtures.a);
     const before = await stateOf(order);
+    expect(before).toMatchObject({ status: 'Confirmed' });
 
     // Act
     const refused = await deliver(order);

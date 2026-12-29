@@ -31,6 +31,12 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
     { shown: detail.canDeliver, labelId: 'tracking.mark-delivered', run: end('deliver') },
     { shown: detail.canCloseOrder, labelId: 'tracking.close-order', run: move('close') },
     { shown: detail.canReturn, labelId: 'tracking.mark-returned', run: end('return') },
+    { shown: detail.canMarkLost, labelId: 'tracking.mark-lost', run: open({ type: 'end', detail }) },
+    {
+      shown: detail.end?.correction != null,
+      labelId: 'tracking.correct-end',
+      run: open({ type: 'end', detail }),
+    },
     { shown: detail.canUndispatch, labelId: 'tracking.undispatch', run: open({ type: 'undispatch', numbers }) },
     { shown: detail.canPrint, labelId: 'tracking.print-label', run: open({ type: 'labels', ids: [id] }) },
     { shown: detail.canRefresh, labelId: 'tracking.refresh', run: ask('refresh') },

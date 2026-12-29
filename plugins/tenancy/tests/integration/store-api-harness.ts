@@ -19,6 +19,7 @@ type TestEnvironment = ReturnType<typeof createPluginTestEnvironment>;
 export interface StoreApi {
   readonly server: TestEnvironment['server'];
   readonly adminClient: TestEnvironment['adminClient'];
+  readonly shopClient: TestEnvironment['shopClient'];
   alpha: ProvisionedBusiness;
   bravo: ProvisionedBusiness;
   readonly asAlpha: () => Promise<void>;
@@ -30,7 +31,7 @@ export interface StoreApi {
 
 /** Starts a server with businesses `alpha` and `bravo`, one store each, and resets the client after every test. */
 export function useStoreApi(snowflakeWorkerId: number): StoreApi {
-  const { server, adminClient } = createPluginTestEnvironment({
+  const { server, adminClient, shopClient } = createPluginTestEnvironment({
     plugins: tenancyTestPlugins(snowflakeWorkerId),
     db: loadPluginTestDbConfig(process.env),
   });
@@ -38,6 +39,7 @@ export function useStoreApi(snowflakeWorkerId: number): StoreApi {
   const api: StoreApi = {
     server,
     adminClient,
+    shopClient,
     alpha: undefined as unknown as ProvisionedBusiness,
     bravo: undefined as unknown as ProvisionedBusiness,
     asAlpha: (): Promise<void> => actAsOwner(server.app, adminClient, 'alpha', api.alpha.store.channelId),

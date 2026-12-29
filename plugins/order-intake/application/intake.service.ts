@@ -226,7 +226,7 @@ export class IntakeService {
       this.ports.pricing.quote(ctx, scope, request, 'assume_new_buyer'),
     ]);
     if (decideIntakePricing(token, history, newBuyer) === 'mismatch')
-      return { kind: 'mismatch', quote: toPublicQuote(history) };
+      return (await this.claims.earlier(submit)) ?? { kind: 'mismatch', quote: toPublicQuote(history) };
     // Counted when this submit commits its own order or hold, never when priced: a submit spooled after pricing and
     // priced again at replay, or one a concurrent intake placed, counts once (D3493).
     return this.gatedPlacement({ ...submit, drifted: quoteDrifted(token, history) }, gating, pricedWith);

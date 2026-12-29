@@ -19,7 +19,7 @@ export const assignmentEventPayloadSchema = z.strictObject({
 export type AssignmentEventPayload = z.output<typeof assignmentEventPayloadSchema>;
 
 /** The payload of `order.assignment_flagged` (D4415): an order that used up its hops and needs a manager. */
-export const assignmentFlaggedPayloadSchema = z.strictObject({
+export const assignmentFlaggedPayloadSchema = z.object({
   codOrderId: idSchema,
   storeId: idSchema,
   hops: z.number().int().min(1),

@@ -1,0 +1,56 @@
+import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
+import { describeFailure, quietly, type TenantScope } from '@cod/shared';
+import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { type Counter, metrics } from '@opentelemetry/api';
+import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
+import { FINANCE_FAILURE_MAX_LENGTH, FINANCE_METER_NAME, FINANCE_METRICS } from '../domain/constants';
+import { contextOf } from './scope-context';
+
+const LOG_CONTEXT = 'Finance';
+
+export type FinanceEventSource = 'stock-purchase';
+export type FinanceEventOutcome = 'posted' | 'repeated' | 'ignored' | 'failed';
+
+class FinanceEventHandledEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly source: FinanceEventSource,
+    readonly outcome: FinanceEventOutcome,
+  ) {
+    super();
+  }
+}
+
+@Injectable()
+export class FinanceEventSignals implements OnApplicationBootstrap {
+  private events: Counter | undefined;
+
+  constructor(private readonly bus: EventBus) {}
+
+  onApplicationBootstrap(): void {
+    this.bus.ofType(FinanceEventHandledEvent).subscribe(({ source, outcome }) => {
+      this.count(source, outcome);
+    });
+  }
+
+  async handled(tx: TenantScope, source: FinanceEventSource, outcome: FinanceEventOutcome): Promise<void> {
+    await this.bus.publish(new FinanceEventHandledEvent(contextOf(tx), source, outcome));
+  }
+
+  failed(source: FinanceEventSource, delivery: OutboxDelivery, error: unknown): void {
+    this.count(source, 'failed');
+    const { topic, businessId, outboxId, aggregateId } = delivery;
+    const failure = describeFailure(error, FINANCE_FAILURE_MAX_LENGTH);
+    const facts = { source, topic, businessId, outboxId, aggregateId, failure };
+    Logger.error(JSON.stringify({ event: 'finance.event.failed', ...facts }), LOG_CONTEXT);
+  }
+
+  private count(source: FinanceEventSource, outcome: FinanceEventOutcome): void {
+    quietly(() => {
+      this.events ??= metrics
+        .getMeter(FINANCE_METER_NAME)
+        .createCounter(FINANCE_METRICS.events, { description: 'Events finance heard, by source and outcome' });
+      this.events.add(1, { source, outcome });
+    });
+  }
+}

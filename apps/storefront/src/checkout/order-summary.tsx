@@ -1,7 +1,7 @@
 import { formatMessage, formatMoney, type PublicQuote, type StorefrontLocale } from '@cod/shared';
 import type { ReactNode } from 'react';
+import { PackedList, type PackedLines } from '../cart/packed-list';
 
-/** The summary's fixed labels in the store's language, written by the server. */
 export interface OrderSummaryLabels {
   readonly summary: string;
   readonly subtotal: string;
@@ -15,15 +15,12 @@ export interface OrderSummaryProps {
   readonly locale: StorefrontLocale;
   readonly quote: PublicQuote;
   readonly labels: OrderSummaryLabels;
-  /** A display name per variant id; a line without one shows its quantity only. */
   readonly lineNames: Readonly<Record<string, string>>;
-  /** True while the quote was priced for the other delivery method: its delivery and totals are not this order's. */
+  readonly packedLines?: PackedLines;
   readonly methodPending?: boolean;
-  /** True while the quote refuses the order (see `quoteRefusesOrder`): there is no delivery or total to pay to show. */
   readonly refused?: boolean;
 }
 
-/** The delivery cell of a quote: "free" when it costs nothing, else its price; none while the place is unresolved. */
 export function deliveryPriceText(locale: StorefrontLocale, quote: PublicQuote, free: string): string | null {
   const { delivery } = quote;
   if (!delivery.resolved) return null;
@@ -34,7 +31,6 @@ interface RowProps {
   readonly label: string;
   readonly value: string;
   readonly testId: string;
-  /** The order total, shown larger on a rule; hidden totals leave no row styled as one. */
   readonly total?: boolean;
 }
 
@@ -47,7 +43,11 @@ function Row({ label, value, testId, total = false }: RowProps): ReactNode {
   );
 }
 
-function SummaryLines({ locale, quote, lineNames }: Omit<OrderSummaryProps, 'labels'>): ReactNode {
+type QuoteLine = PublicQuote['lines'][number];
+
+function SummaryLines({ locale, quote, lineNames, packedLines = {} }: Omit<OrderSummaryProps, 'labels'>): ReactNode {
+  const isFirstOf = (line: QuoteLine): boolean =>
+    quote.lines.find(({ variantId }) => variantId === line.variantId) === line;
   return (
     <ul className="summary-lines">
       {quote.lines.map((line) => (
@@ -55,6 +55,9 @@ function SummaryLines({ locale, quote, lineNames }: Omit<OrderSummaryProps, 'lab
           <span>{lineNames[line.variantId] ?? ''}</span>
           <span>×{line.quantity}</span>
           <span>{formatMoney(locale, line.totalPrice, quote.currency)}</span>
+          {isFirstOf(line)
+            ? packedLines[line.variantId]?.map((list, index) => <PackedList key={index} {...list} />)
+            : null}
         </li>
       ))}
     </ul>
@@ -69,15 +72,12 @@ function Nudge({ locale, quote }: { locale: StorefrontLocale; quote: PublicQuote
   );
 }
 
-/**
- * The order summary: every amount is a field of the server's quote, formatted in the quote's currency (ADR 0017,
- * D3312). Nothing here adds, subtracts or multiplies a price.
- */
 export function OrderSummary({
   locale,
   quote,
   labels,
   lineNames,
+  packedLines,
   methodPending = false,
   refused = false,
 }: OrderSummaryProps): ReactNode {
@@ -87,7 +87,7 @@ export function OrderSummary({
   return (
     <section className="order-summary" aria-label={labels.summary}>
       <h3>{labels.summary}</h3>
-      <SummaryLines locale={locale} quote={quote} lineNames={lineNames} />
+      <SummaryLines locale={locale} quote={quote} lineNames={lineNames} {...(packedLines && { packedLines })} />
       <dl>
         <Row label={labels.subtotal} value={money(quote.subtotal)} testId="summary-subtotal" />
         {quote.discountTotal > 0 ? (

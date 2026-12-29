@@ -1,4 +1,4 @@
-import { SaleableStockCheck } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, SaleableStockCheck } from '@cod/plugin-order-intake';
 import { inOrderLockOrder } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -24,7 +24,7 @@ import {
 import { currentOrderOpsAction } from './order-ops-action.context';
 import { OrderMoveRecorder } from './order-move-recorder';
 import { OrderMoveUses } from './order-move-uses';
-import { allocatedUnitsOf, lockOrderRow } from './vendure-order-rows';
+import { lockOrderRow } from './vendure-order-rows';
 
 /** The lines that still hold units: a line Vendure's own `cancelOrder` set to 0 has nothing allocated. */
 const heldLinesOf = (order: Order) =>
@@ -66,8 +66,32 @@ export class OrderOpsTransitions {
    * checks run in the confirm use case, not here.
    */
   async refusalOf(from: OrderState, to: OrderState, { ctx, order }: OrderTransitionData): Promise<string | undefined> {
-    if (await this.fulfilmentHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
-    if (from !== 'Cancelled' || to !== 'Pending') return undefined;
+    if (
+      (from === 'Delivered' || from === 'Returned') &&
+      currentOrderOpsAction(String(order.id)).reopensEnded !== true
+    ) {
+      return ORDER_OPS_ERROR_CODES.ORDER_ENDED;
+    }
+    const holding = await this.shipmentRefusalOf(from, to, ctx, order);
+    if (holding !== undefined) return holding;
+    return from === 'Cancelled' && to === 'Pending' ? this.restoreRefusalOf(ctx, order) : undefined;
+  }
+
+  private async shipmentRefusalOf(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<string | undefined> {
+    if (await this.parcelInDoubtHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
+    if (await this.isReturnOfNothing(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING;
+    const holding = await this.holdingStatesOf(from, to, ctx, order);
+    if (holding.length === 0) return undefined;
+    const isOfParcel = holding.includes('Pending') && (await this.recorder.hasUnsettledParcel(ctx, order));
+    return isOfParcel ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT : ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST;
+  }
+
+  private async restoreRefusalOf(ctx: RequestContext, order: Order): Promise<string | undefined> {
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
     if (await this.recorder.isExchange(ctx, order)) return ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
     return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
@@ -88,7 +112,7 @@ export class OrderOpsTransitions {
       await inOrderLockOrder({
         orderRows: () => lockOrderRow(this.connection, ctx, order.id),
         counters: () => this.uses.move(ctx, order, effect),
-        stock: async () => this.moveStock(ctx, order, (await this.orphaned(to, ctx, order)) ? 'release' : effect),
+        stock: () => this.moveStock(ctx, order, effect),
       });
     } catch (error: unknown) {
       if (error instanceof OrderMoveRefusedError) this.signals.restoreRefused(error.code);
@@ -100,38 +124,60 @@ export class OrderOpsTransitions {
   }
 
   /**
-   * True when the move would release or keep allocated units a live fulfilment already sold: Vendure records the sale
+   * The live fulfilments' states when the move would release or keep allocated units a live fulfilment already sold: Vendure records the sale
    * when the fulfilment goes `Pending` (the order stays `Confirmed`), and our release does not net it out. Cancelling
    * the fulfilment first restores the allocation, after which the move is correct. A Vendure-native cancel zeroed the
    * lines and netted the stock itself, so it is let through.
    */
-  private async fulfilmentHolds(from: OrderState, to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
+  private async holdingStatesOf(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<readonly string[]> {
     const cancels = to === 'Cancelled' && isCodOrderState(from) && heldLinesOf(order).length > 0;
     const unconfirms = from === 'Confirmed' && to === 'Pending';
-    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return false;
+    if (!cancels && !unconfirms && !(from === 'Shipped' && to === 'Confirmed')) return [];
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
-    return fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled');
+    return fulfilments.map(({ state }) => state).filter((state) => state !== 'Cancelled');
   }
 
-  /**
-   * A return of an order whose fulfilment an admin cancelled: Vendure allocated its units again, and they are not sold.
-   * The offer uses stay, as for any return.
-   */
-  private async orphaned(to: OrderState, ctx: RequestContext, order: Order): Promise<boolean> {
-    if (to !== 'Returned') return false;
+  private async parcelInDoubtHolds(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<boolean> {
+    const cancels = to === 'Cancelled' && isCodOrderState(from);
+    const unconfirms = from === 'Confirmed' && to === 'Pending';
+    return (cancels || unconfirms) && this.recorder.hasParcelInDoubt(ctx, order);
+  }
+
+  private async isReturnOfNothing(
+    from: OrderState,
+    to: OrderState,
+    ctx: RequestContext,
+    order: Order,
+  ): Promise<boolean> {
+    if (from !== 'Shipped' || to !== 'Returned') return false;
     const fulfilments = await this.orders.getOrderFulfillments(ctx, order);
     return fulfilments.every((fulfilment) => fulfilment.state === 'Cancelled');
   }
 
   /** The held lines, each no larger than what it holds allocated: an allocation may have been capped by stock. */
   private async releasableOf(ctx: RequestContext, order: Order) {
-    const releasable: { orderLineId: Order['lines'][number]['id']; quantity: number }[] = [];
-    for (const line of order.lines) {
-      if (line.quantity <= 0) continue;
-      const quantity = Math.min(line.quantity, await allocatedUnitsOf(this.connection, ctx, line));
-      if (quantity > 0) releasable.push({ orderLineId: line.id, quantity });
-    }
-    return releasable;
+    const lines = heldLinesOf(order);
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      lines.map(({ orderLineId }) => orderLineId),
+    );
+    return lines
+      .map(({ orderLineId, quantity }) => ({
+        orderLineId,
+        quantity: Math.min(quantity, held.get(String(orderLineId)) ?? 0),
+      }))
+      .filter(({ quantity }) => quantity > 0);
   }
 
   /**
