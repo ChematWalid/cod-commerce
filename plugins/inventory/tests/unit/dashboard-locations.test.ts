@@ -2,13 +2,16 @@ import type { LocationView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   actionsOf,
+  atLocation,
   choicesAmong,
+  chosenAmong,
   emptyForm,
   formOf,
   locationBodyOf,
   locationChangeOf,
   locationProblemsOf,
   runConsolidate,
+  shelfAt,
 } from '../../dashboard/model/locations';
 import { firstTransferOf, transferBodyOf } from '../../dashboard/model/transfer-form';
 
@@ -119,5 +122,41 @@ describe('bringing all stock together', () => {
     );
 
     expect([told, answers]).toEqual([[7, 2, 0], []]);
+  });
+});
+
+describe('the location stock is added to or adjusted at', () => {
+  const item = {
+    onHand: 9,
+    places: [
+      { locationId: MAIN.id, name: MAIN.name, quantity: 7 },
+      { locationId: SHOP.id, name: SHOP.name, quantity: 2 },
+    ],
+  };
+
+  it('is not asked in a one-location store: the total is shown and no location is sent', () => {
+    const chosen = chosenAmong(choicesAmong([MAIN]), undefined);
+
+    expect(chosen).toBeUndefined();
+    expect(shelfAt({ onHand: 9 }, chosen)).toBe(9);
+    expect(atLocation({ quantity: 1 }, chosen)).toEqual({ quantity: 1 });
+  });
+
+  it('starts at the default of a two-location store, with its units and its id', () => {
+    const chosen = chosenAmong(choicesAmong([SHOP, MAIN]), undefined);
+
+    expect(shelfAt(item, chosen)).toBe(7);
+    expect(atLocation({ quantity: 1 }, chosen)).toEqual({ quantity: 1, locationId: MAIN.id });
+  });
+
+  it('follows the pick', () => {
+    const chosen = chosenAmong(choicesAmong([MAIN, SHOP]), SHOP.id);
+
+    expect(shelfAt(item, chosen)).toBe(2);
+    expect(atLocation({ quantity: 1 }, chosen)).toEqual({ quantity: 1, locationId: SHOP.id });
+  });
+
+  it('shows no total as the units of a location whose figure is not known', () => {
+    expect(shelfAt({ onHand: 9 }, SHOP)).toBeUndefined();
   });
 });

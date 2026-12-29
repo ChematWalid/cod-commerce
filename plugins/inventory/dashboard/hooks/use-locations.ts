@@ -1,7 +1,8 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { LocationView } from '@cod/shared';
 import { STOCK_KEYS } from '../constants';
-import { choicesAmong } from '../model/locations';
+import { useState } from 'react';
+import { choicesAmong, chosenAmong } from '../model/locations';
 import { useLocations } from '../queries';
 
 const NONE: readonly LocationView[] = [];
@@ -10,3 +11,19 @@ export function useLocationChoices(scope: StoreScope | null, held: ReadonlySet<s
   const found = useLocations(scope, held.has(STOCK_KEYS.viewLocations));
   return choicesAmong(found.data?.locations ?? NONE);
 }
+
+export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<string>) {
+  const found = useLocations(scope, held.has(STOCK_KEYS.viewLocations));
+  const [picked, pick] = useState<string | undefined>(undefined);
+  const choices = choicesAmong(found.data?.locations ?? NONE);
+  return {
+    choices,
+    location: chosenAmong(choices, picked),
+    pick,
+    isLoading: found.isLoading,
+    error: found.data === undefined ? found.error : null,
+    retry: (): void => void found.refetch(),
+  };
+}
+
+export type LocationPick = ReturnType<typeof useLocationPick>;

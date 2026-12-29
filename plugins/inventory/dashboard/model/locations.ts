@@ -4,6 +4,7 @@ import {
   type LocationDetails,
   type LocationKind,
   type LocationView,
+  type StockVariantView,
   type WilayaCode,
 } from '@cod/shared';
 import { LOCATIONS_TO_CHOOSE_MIN } from '../constants';
@@ -15,6 +16,20 @@ export function choicesAmong(locations: readonly LocationView[]): readonly Locat
   const open = openOf(locations);
   return open.length < LOCATIONS_TO_CHOOSE_MIN ? [] : open;
 }
+
+export const chosenAmong = (choices: readonly LocationView[], picked: string | undefined): LocationView | undefined =>
+  choices.find(({ id }) => id === picked) ?? choices.find(({ isDefault }) => isDefault);
+
+export const shelfAt = (
+  { onHand, places }: Pick<StockVariantView, 'onHand' | 'places'>,
+  location: LocationView | undefined,
+): number | undefined =>
+  location === undefined ? onHand : places?.find(({ locationId }) => locationId === location.id)?.quantity;
+
+export const atLocation = <Body extends object>(
+  body: Body,
+  location: LocationView | undefined,
+): Body & { readonly locationId?: string } => (location === undefined ? body : { ...body, locationId: location.id });
 
 export type LocationAction = 'edit' | 'default' | 'consolidate' | 'close' | 'reopen';
 
