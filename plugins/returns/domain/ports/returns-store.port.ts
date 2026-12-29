@@ -46,8 +46,6 @@ export interface ReturnsStore {
   ): Promise<boolean>;
   /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
   claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
-  /** Makes the open `record` expect `items` and nothing else. */
-  replaceUnits(scope: TenantScope, record: ReturnRecord, items: readonly ExpectedUnits[]): Promise<void>;
   /** Writes how many units of a return were refused ones. */
   markRefused(scope: TenantScope, mark: RefusedMark): Promise<void>;
   /** Forgets every refused unit marked on the returns of the order. */

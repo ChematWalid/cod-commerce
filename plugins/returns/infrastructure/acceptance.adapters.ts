@@ -7,7 +7,7 @@ import {
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
 import { EveryStorePermissions } from '@cod/plugin-tenancy';
-import { ParcelEndIds, RegisteredCorrectedStock } from '@cod/plugin-tracking';
+import { ParcelEndIds, RegisteredCorrectedStock, UnknownParcelEndError } from '@cod/plugin-tracking';
 import {
   ACTIVITY_ACTIONS,
   type ContradictedReturn,
@@ -96,7 +96,11 @@ export class AcceptedOrdersAdapter implements AcceptedOrders, AcceptedParcels, U
   }
 
   async nameEnd(tx: TenantScope, codOrderId: string): Promise<void> {
-    await this.ends.endIdOf(tx, codOrderId);
+    try {
+      await this.ends.endIdOf(tx, codOrderId);
+    } catch (error: unknown) {
+      if (!(error instanceof UnknownParcelEndError)) throw error;
+    }
   }
 
   async of(tx: TenantScope, storeId: string, returns: readonly UndoneReturn[]): Promise<ContradictedReturn[]> {

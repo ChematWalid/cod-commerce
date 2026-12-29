@@ -25,7 +25,7 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
   `"conflictAt" IS NULL OR ("state" IN ('void', 'planned', 'open') AND "kind" = 'exchange')`,
 )
 // Backs the order lock: never two returns of one order in progress (D5301).
-@Index('return_record_in_progress', ['businessId', 'codOrderId'], {
+@Index('return_record_one_in_progress', ['businessId', 'codOrderId'], {
   unique: true,
   where: `"kind" <> 'refused' AND ${oneOf('state', RETURNS_IN_PROGRESS)}`,
 })

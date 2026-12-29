@@ -57,6 +57,8 @@ describe('cod order returns reader and writer', () => {
       assigneeId: '42',
       status: 'Delivered',
       ...{ total: 9_600, shippingPrice: 800, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
+      acceptanceId: null,
+      payoutState: null,
       dispatchedAt: DISPATCHED_AT,
       deliveredAt: DELIVERED_AT,
       returnedAt: null,

@@ -3,6 +3,7 @@ import {
   BUSINESS_TIME_ZONE,
   dayOf,
   type PermissionKey,
+  RETURN_ERROR_CODES as C,
   TRACKING_ROUTES,
 } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -66,7 +67,7 @@ describe('correcting what a buyer kept', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
   });
 
-  it('waits for one more unit in the return that is still open, or in a new one', async () => {
+  it('waits for one more unit in a new return, so nobody processes what they read before (D6610)', async () => {
     const open = await accepted(2);
     const back = await accepted(2);
     await processed(back.refusedReturnId, 1, back.codOrderId);
@@ -75,7 +76,16 @@ describe('correcting what a buyer kept', { timeout: TEST_TIMEOUT_MS }, () => {
       await kit.accepted(codOrderId, { kept: await kit.keptOf(codOrderId, 1), cash: 2_000, seen, reason: 'One kept' });
     }
 
-    expect(await statesOf(open)).toEqual([['refused', 'open', 2]]);
+    const goods = await processing.goodsOf(open.codOrderId);
+    const stale = await processing.processReturn(open.refusedReturnId ?? '', {
+      products: [{ ...goods, totalQuantity: 1, damageQuantity: 0 }],
+    });
+
+    expect(codeOf(stale)).toEqual([409, C.NOT_RETURNED]);
+    expect(await statesOf(open)).toEqual([
+      ['refused', 'void', 1],
+      ['refused', 'open', 2],
+    ]);
     expect(await statesOf(back)).toEqual([
       ['refused', 'processed', 1],
       ['refused', 'open', 1],
@@ -240,6 +250,19 @@ describe('an acceptance whose parcel ended otherwise (D6612)', { timeout: TEST_T
 
     expect(await kit.storedOf(order.codOrderId)).toMatchObject({ status: 'Delivered', acceptedTotal: 3_000 });
     expect(await statesOf(order)).toEqual([['refused', 'open', 1]]);
+  });
+
+  it('is recorded on an order whose end nobody can name any more', async () => {
+    const { codOrderId } = await kit.aDelivered(3);
+    await kit.set(codOrderId, '"endId" = NULL');
+    for (const table of ['parcel_end', 'parcel_event']) {
+      await kit.api().sql(`DELETE FROM ${table} WHERE "codOrderId" = $1`, [codOrderId]);
+    }
+
+    const { refusedReturnId } = await kit.accepted(codOrderId, { kept: await kit.keptOf(codOrderId, 2), cash: 3_000 });
+
+    expect(refusedReturnId).not.toBeNull();
+    expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptedTotal: 3_000 });
   });
 
   it('forgets the cash of a returned parcel once it was delivered after all', async () => {

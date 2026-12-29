@@ -1,6 +1,12 @@
-import { ACCEPTANCE_ERROR_CODES as A, type PermissionKey, RETURN_ERROR_CODES as C } from '@cod/shared';
+import {
+  ACCEPTANCE_ERROR_CODES as A,
+  type PermissionKey,
+  RETURN_ERROR_CODES as C,
+  RETURN_ROUTES as R,
+  type ReturnRow,
+} from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { acceptanceKit } from './acceptance-kit';
 import { consumerKit } from './consumer-kit';
@@ -107,6 +113,22 @@ describe('recording what a buyer kept of a parcel', { timeout: TEST_TIMEOUT_MS }
     expect(codeOf(whileOpen)).toEqual([409, 'returns.acceptance-in-progress']);
     expect(refusedReturnId).toBeNull();
     expect(await kit.marksOf(codOrderId)).toEqual([['after-delivery', 1]]);
+  });
+
+  it.each([
+    ['one arrived: it is the refused one, and a paid one is still awaited', 1, { countedAsRefused: 1, paidAwaited: 1 }],
+    ['both arrived: nothing is awaited', 2, undefined],
+  ])('says of a refused and a paid unit in one return, when %s (D6622)', async (_case, arrived, short) => {
+    const { codOrderId } = await kit.aDelivered(3);
+    const returnId = await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity: 2 });
+    const goods = await processing.goodsOf(codOrderId);
+    await processing.processReturn(returnId, { products: [{ ...goods, totalQuantity: arrived, damageQuantity: 0 }] });
+
+    await kit.accepted(codOrderId, await twoOfThree(codOrderId));
+
+    const { body } = await kit.api().rest('GET', pathOf(R.one, returnId));
+    const [line] = (body as unknown as ReturnRow).result ?? [];
+    expect(line?.short).toEqual(short);
   });
 
   it.each([
@@ -235,7 +257,7 @@ describe('recording what a buyer kept of a parcel', { timeout: TEST_TIMEOUT_MS }
     expect(await as(SEES_ALL)).toEqual([403, 403, 403, 403]);
     expect(await as([...SEES_ALL, RECORD], a().stores[1])).toEqual([404, 404, 404, 403]);
     expect(await as(['orders.view', RECORD])).toEqual([404, 404, 404, 403]);
-    expect(await as([...SEES_ALL, CORRECT])).toEqual([200, 200, 403, 409]);
+    expect(await as([...SEES_ALL, CORRECT])).toEqual([200, 200, 403, 200]);
     await kit.api().asOwner(suite.fixtures.b);
     expect(await attempts()).toEqual([404, 404, 404, 404]);
     expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null });

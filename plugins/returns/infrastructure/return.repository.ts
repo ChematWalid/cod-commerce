@@ -62,15 +62,6 @@ export class ReturnRepository implements ReturnsStore {
     return (await this.records.update(scope, { id, state: 'open' }, processed)) > 0;
   }
 
-  async replaceUnits(
-    scope: TenantScope,
-    record: Pick<ReturnRecord, 'id' | 'storeId'>,
-    items: readonly ExpectedUnits[],
-  ): Promise<void> {
-    await this.items.delete(scope, { returnId: record.id });
-    await this.addItems(scope, record, items);
-  }
-
   async markRefused(scope: TenantScope, { returnId, unitId, refusedQuantity }: RefusedMark): Promise<void> {
     const packed = await this.items.update(scope, { returnId, componentId: unitId }, { refusedQuantity });
     if (packed > 0) return;

@@ -53,7 +53,9 @@ export class AcceptanceStandingReader {
   private async hasLiveExchange(scope: TenantScope, returns: readonly ReturnRecord[]): Promise<boolean> {
     for (const record of returns) {
       const exchange = await this.settlement.exchangeOf(scope, record);
-      if (exchange !== null && exchangeOutcomeOf(exchange) !== 'void') return true;
+      if (exchange === null) continue;
+      if (exchangeOutcomeOf(exchange) !== 'void') return true;
+      if (await this.ports.parcels.mayStillArrive(scope, exchange.id)) return true;
     }
     return false;
   }

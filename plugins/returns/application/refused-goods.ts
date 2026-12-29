@@ -96,16 +96,18 @@ export class RefusedGoods {
       change: { actorId },
     }: { readonly open: ReturnRecord | undefined; readonly plan: AcceptancePlan; readonly change: GoodsChange },
   ): Promise<string | null> {
-    if (open === undefined) return comingBack.length === 0 ? null : this.opened(tx, order, comingBack, actorId);
-    if (comingBack.length > 0) {
-      if (unitsKey(open.items) !== unitsKey(comingBack)) await this.ports.returns.replaceUnits(tx, open, comingBack);
-      return open.id;
+    if (open !== undefined) {
+      if (unitsKey(open.items) === unitsKey(comingBack)) return open.id;
+      await this.voided(tx, open, actorId);
     }
+    return comingBack.length === 0 ? null : this.opened(tx, order, comingBack, actorId);
+  }
+
+  private async voided(tx: TenantScope, open: ReturnRecord, actorId: number | null): Promise<void> {
     if (!(await this.ports.returns.change(tx, open.id, 'open', { state: 'void' }))) {
       throw new Error(`Return ${open.id} left "open" without the lock of its order`);
     }
     await this.ports.journal.moved(tx, { ...open, state: 'void' }, { actorId });
-    return null;
   }
 
   private async opened(

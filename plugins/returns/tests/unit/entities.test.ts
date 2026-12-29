@@ -36,12 +36,6 @@ describe('returns entities', () => {
   it('allows one return in progress and one of refused units per order, one undelivered return and one return per exchange (D5301, D6609)', () => {
     expect(indexesOf(ReturnRecordEntity).filter((index) => (index as { unique: boolean }).unique)).toEqual([
       {
-        name: 'return_record_in_progress',
-        columns: ['businessId', 'codOrderId'],
-        unique: true,
-        where: `"kind" <> 'refused' AND "state" IN ('planned', 'open')`,
-      },
-      {
         name: 'return_record_live_exchange',
         columns: ['businessId', 'exchangeOrderId'],
         unique: true,
@@ -52,6 +46,12 @@ describe('returns entities', () => {
         columns: ['businessId', 'codOrderId'],
         unique: true,
         where: `"kind" = 'undelivered' AND NOT "state" IN ('void', 'reversed')`,
+      },
+      {
+        name: 'return_record_one_in_progress',
+        columns: ['businessId', 'codOrderId'],
+        unique: true,
+        where: `"kind" <> 'refused' AND "state" IN ('planned', 'open')`,
       },
       {
         name: 'return_record_order_scope',
