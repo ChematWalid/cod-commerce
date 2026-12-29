@@ -21,6 +21,14 @@ describe('edit access', () => {
     expect(blockedReasonOf(ORDER)).toBeNull();
   });
 
+  it('names the settled payment, not the role, when nothing can be edited because of it', () => {
+    const settled = { ...ORDER, allowedActions: [], paymentEditable: false };
+
+    expect(blockedReasonOf(settled)?.bodyId).toBe('order-ops.form-edit-blocked-payment');
+    expect(blockedReasonOf({ ...settled, editReach: 'contact' })?.bodyId).toBe('order-ops.form-edit-blocked-payment');
+    expect(blockedReasonOf({ ...settled, editReach: 'note-only' })?.bodyId).toBe('order-ops.form-edit-blocked-closed');
+  });
+
   it('opens for either edit action', () => {
     expect(blockedReasonOf({ ...ORDER, allowedActions: ['edit_items'] })).toBeNull();
     expect(blockedReasonOf({ ...ORDER, allowedActions: ['edit'] })).toBeNull();

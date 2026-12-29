@@ -24,6 +24,7 @@ export const ORDER: OrderDetailDto = {
       originalUnitPrice: null,
       kind: 'cart',
       contents: null,
+      components: [],
     },
     {
       variantId: '11',
@@ -36,6 +37,7 @@ export const ORDER: OrderDetailDto = {
       originalUnitPrice: 3500,
       kind: 'gift',
       contents: null,
+      components: [],
     },
     {
       variantId: '12',
@@ -48,6 +50,7 @@ export const ORDER: OrderDetailDto = {
       originalUnitPrice: null,
       kind: 'addon',
       contents: null,
+      components: [],
     },
   ],
   totals: { subtotal: 7500, shipping: 400, shippingPriceSource: 'quote', discountTotal: 0, total: 7900, itemCount: 4 },
@@ -71,6 +74,7 @@ export const ORDER: OrderDetailDto = {
   allowedActions: ['edit', 'edit_items', 'discount'],
   editable: true,
   editReach: 'all',
+  paymentEditable: true,
   standing: null,
   capabilities: { ban: false },
 };

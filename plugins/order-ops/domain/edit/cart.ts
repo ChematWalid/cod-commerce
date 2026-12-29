@@ -31,6 +31,15 @@ export interface EditItem {
   readonly contents: readonly PackedUnits[] | null;
 }
 
+export interface PackedShare extends PackedUnits {
+  readonly productId: string;
+  readonly shareTotal: number;
+}
+
+export interface StoredEditItem extends EditItem {
+  readonly packed: readonly PackedShare[];
+}
+
 export type NewEditItem = EditItem & { readonly id: string };
 
 export interface RecordedPack {

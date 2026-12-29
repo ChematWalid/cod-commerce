@@ -46,9 +46,10 @@ const answerOf = (
   quote: QuoteDto | undefined,
   preview: EditPreviewDto | undefined,
   exchange: ExchangeQuoteDto | undefined,
+  lines: OrderForm['lines'],
 ): PricingView | null => {
-  if (quote !== undefined) return pricingOfQuote(quote);
-  if (exchange !== undefined) return pricingOfExchangeQuote(exchange);
+  if (quote !== undefined) return pricingOfQuote(quote, lines);
+  if (exchange !== undefined) return pricingOfExchangeQuote(exchange, lines);
   return preview === undefined ? null : pricingOfPreview(preview);
 };
 
@@ -74,7 +75,7 @@ function useServerPrice(target: PricingTarget, settled: object, enabled: boolean
   const preview = useEditPreview(scope, orderId, settled, enabled && kind === 'edit');
   const exchange = useExchangeQuote(scope, orderId, settled, enabled && kind === 'exchange');
   const query = { quote, edit: preview, exchange }[kind];
-  return { query, answer: answerOf(quote.data, preview.data, exchange.data) };
+  return { query, answer: answerOf(quote.data, preview.data, exchange.data, target.form.lines) };
 }
 
 /**
@@ -93,6 +94,7 @@ export function useOrderPricing(target: PricingTarget): OrderPricing {
     failed: query.isError,
     error: query.error,
     errorId: errorMessageIdOf(query.error),
+    lines: target.form.lines,
     answer,
   });
   return {

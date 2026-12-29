@@ -1,9 +1,9 @@
 import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import { type Province, RETURN_ROUTES, type Town } from '@cod/shared';
+import { type Province, RETURN_ROUTES, type StorefrontPack, type Town } from '@cod/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
-import { ordersSend } from '../api';
+import { ordersRequest, ordersSend } from '../api';
 import { orderRoute } from '../order-detail/exchange-queries';
 import { mutate } from '../queries';
 import {
@@ -12,6 +12,7 @@ import {
   EXCHANGE_QUOTE_QUERY_KEY,
   ORDER_EDIT_PREVIEW_QUERY_KEY,
   ORDER_QUOTE_QUERY_KEY,
+  PACK_OPTIONS_QUERY_KEY,
   PRODUCT_SEARCH_QUERY_KEY,
   PRODUCT_SEARCH_TAKE,
   PROVINCE_BY_CODE_ENDPOINT,
@@ -44,7 +45,7 @@ const STOPDESK_QUERY = `query OrderOpsStopdeskOptions($provinceCode: String!) {
   codOrderStopdeskOptions(provinceCode: $provinceCode) { codeOns name arabicName } }`;
 /** The catalog's Admin API, read for the picker; the catalog's code is never imported (§3a.2). */
 const PRODUCTS_QUERY = `query OrderOpsProductSearch($options: CatalogProductListInput) {
-  catalogProducts(options: $options) { items { id title status variants { id name sku price isHidden } } } }`;
+  catalogProducts(options: $options) { items { id title type status variants { id name sku price isHidden } } } }`;
 const CREATE_MUTATION = `mutation OrderOpsCreateOrder($input: CreateCodOrderInput!, $idempotencyKey: String!) {
   createCodOrder(input: $input, idempotencyKey: $idempotencyKey) { ${PLACED_FIELDS} } }`;
 const DUPLICATE_MUTATION = `mutation OrderOpsDuplicateOrder($id: String!, $input: DuplicateCodOrderInput!, $idempotencyKey: String!) {
@@ -166,6 +167,16 @@ export function useProductSearch(scope: StoreScope | null, q: string) {
     options,
   );
   return useQuery({ ...query, enabled: q.trim() !== '' });
+}
+
+export function usePackOptions(scope: StoreScope | null, variantId: string) {
+  const query = storeQuery(
+    PACK_OPTIONS_QUERY_KEY,
+    scope,
+    () => ordersRequest<StorefrontPack>(`/catalog/packs/${variantId}/options`),
+    { variantId },
+  );
+  return useQuery({ ...query, enabled: scope !== null, retry: false, staleTime: 0 });
 }
 
 /** Places a new order in `scope`'s store once per `idempotencyKey`. */

@@ -6,7 +6,7 @@ import type {
   ShippingPriceSource,
   TenantScope,
 } from '@cod/shared';
-import type { EditItem, NewEditItem, RecordedPack, SoldLine } from '../../domain/edit/cart';
+import type { NewEditItem, RecordedPack, SoldLine, StoredEditItem } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/buyer';
 import type { OrderKey } from '../../domain/ports/order-detail.port';
 
@@ -37,7 +37,7 @@ export interface EditableOrder {
   readonly hasFixedLines: boolean;
   /** It gives goods of another order back, so it is never merged (P5.S3). */
   readonly isExchange: boolean;
-  readonly items: readonly EditItem[];
+  readonly items: readonly StoredEditItem[];
   readonly recordedContents: readonly RecordedPack[];
 }
 

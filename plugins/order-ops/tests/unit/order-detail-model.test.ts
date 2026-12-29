@@ -3,10 +3,17 @@ import { join } from 'node:path';
 import { COD_ORDER_STATES, DELIVERY_PILLS, PAYMENT_PILLS, TRACKING_STATUSES } from '@cod/shared';
 import { DELIVERY_PILLS as DELIVERY_PILLS_BY_NAME, pillOf } from '../../dashboard/order-detail/model/pills';
 import { describe, expect, it } from 'vitest';
-import type { EditItem } from '../../domain/edit/cart';
-import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
+import type { StoredEditItem } from '../../domain/edit/cart';
+import {
+  buyerViewOf,
+  discountLinesOf,
+  itemViewsOf,
+  namedVariantIdsOf,
+  pillsOf,
+  totalsOf,
+} from '../../domain/detail/read-model';
 
-const item = (over: Partial<EditItem> = {}): EditItem => ({
+const item = (over: Partial<StoredEditItem> = {}): StoredEditItem => ({
   variantId: '10',
   productId: '5',
   quantity: 2,
@@ -19,6 +26,7 @@ const item = (over: Partial<EditItem> = {}): EditItem => ({
   addonOfferId: null,
   parentVariantId: null,
   contents: null,
+  packed: [],
   ...over,
 });
 
@@ -83,6 +91,27 @@ describe('itemViewsOf', () => {
       [null, null, 'cart'],
     ]);
     expect(views[0]).toMatchObject({ unitPrice: 1000, lineTotal: 2000, originalUnitPrice: 1200 });
+  });
+});
+
+describe('the products of a pack', () => {
+  it('names each packed product with its units in one pack and its share, and a deleted one without a name', () => {
+    // Arrange
+    const packed = [
+      { variantId: '31', productId: '3', quantity: 1, shareTotal: 1600 },
+      { variantId: '41', productId: '4', quantity: 2, shareTotal: 800 },
+    ];
+    const pack = item({ variantId: '90', packed });
+
+    // Act
+    const [view] = itemViewsOf([pack], new Map([['31', { name: 'Red shirt', sku: 'SH-R' }]]));
+
+    // Assert
+    expect(namedVariantIdsOf([pack, item({ variantId: '31' })])).toEqual(['90', '31', '41']);
+    expect(view?.components).toEqual([
+      { ...packed[0], name: 'Red shirt', sku: 'SH-R' },
+      { ...packed[1], name: null, sku: null },
+    ]);
   });
 });
 

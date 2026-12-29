@@ -6,26 +6,29 @@ import {
   quoteLineOf,
   wholeNumberOf,
 } from '@cod/shared';
-import type { OrderDetailDto } from '../../order-detail/dto';
+import type { OrderDetailDto, OrderDetailItemDto } from '../../order-detail/dto';
 import type { ClientDto, PickerProductDto, PickerVariantDto, PrefillDto } from '../dto';
 
-/** How a parcel reaches the buyer; the same two values the server accepts. */
 export type DeliveryType = 'home' | 'stopdesk';
 
-/** One cart line as the form holds it: what to show, and the variant and quantity the server prices. */
 export interface LineDraft {
   readonly variantId: string;
   readonly productId: string | null;
-  /** Null when the variant is gone from the catalogue. */
   readonly name: string | null;
   readonly sku: string | null;
-  /** The catalogue's price, shown as a hint only: the server prices the cart. Null when not known. */
   readonly listPrice: number | null;
   readonly quantity: number;
   readonly contents: readonly PackedUnits[] | null;
+  readonly packedNames: PackedNames;
 }
 
-/** Everything the three order forms (create, duplicate, edit) let the agent change. */
+export type PackedNames = Readonly<Record<string, string>>;
+
+export interface PackChoice {
+  readonly contents: readonly PackedUnits[];
+  readonly packedNames: PackedNames;
+}
+
 export interface OrderForm {
   readonly name: string;
   readonly phone: string;
@@ -35,14 +38,11 @@ export interface OrderForm {
   readonly deliveryType: DeliveryType;
   readonly note: string;
   readonly lines: readonly LineDraft[];
-  /** A typed delivery price in whole DZD; empty keeps the store's price. Only an edit by an allowed caller sends it. */
   readonly shippingOverride: string;
 }
 
-/** The fields a form can mark; each has its own message (`order-ops.form-error-<field>`). */
 export type FormField = 'name' | 'phone' | 'wilaya' | 'commune' | 'address' | 'note' | 'lines' | 'shipping';
 
-/** The buyer fields of the shared schema, by the form field that holds each. */
 const FIELD_OF_CLIENT_KEY: Readonly<Record<string, FormField>> = {
   name: 'name',
   phone: 'phone',
@@ -101,10 +101,22 @@ export function mergedLines(lines: readonly LineDraft[]): readonly LineDraft[] {
   return [...merged.values()];
 }
 
-/**
- * The edit form of an order: its buyer and its cart lines. Add-on lines stay the order's own (the server keeps the
- * stored add-ons); a gift line's units count in the cart line of its variant, as the server rebuilds the cart.
- */
+export const withPackChoice = (
+  lines: readonly LineDraft[],
+  changed: LineDraft,
+  choice: PackChoice,
+): readonly LineDraft[] => mergedLines(lines.map((line) => (line === changed ? { ...line, ...choice } : line)));
+
+export const packedGoodsOf = ({ contents, packedNames }: LineDraft) =>
+  (contents ?? []).map(({ variantId, quantity }) => ({ variantId, quantity, label: packedNames[variantId] ?? null }));
+
+const packedNamesOf = (items: readonly OrderDetailItemDto[]): PackedNames =>
+  Object.fromEntries(
+    items.flatMap(({ components }) =>
+      components.flatMap(({ variantId, name }) => (name === null ? [] : [[variantId, name] as const])),
+    ),
+  );
+
 export function formOfOrder(order: OrderDetailDto): OrderForm {
   const { buyer } = order;
   const lines = order.items
@@ -117,6 +129,7 @@ export function formOfOrder(order: OrderDetailDto): OrderForm {
       listPrice: item.unitPrice,
       quantity: item.quantity,
       contents: item.contents,
+      packedNames: packedNamesOf([item]),
     }));
   return {
     ...formOfClient({ ...buyer, phone: buyer.phone ?? '' }),
@@ -125,9 +138,9 @@ export function formOfOrder(order: OrderDetailDto): OrderForm {
   };
 }
 
-/** The duplicate form: the prefill's buyer and items, named from the source order's own lines. */
 export function formOfPrefill(prefill: PrefillDto, source: OrderDetailDto): OrderForm {
   const known = new Map(source.items.map((item) => [item.variantId, item]));
+  const packedNames = packedNamesOf(source.items);
   const lines = prefill.items.map((item) => {
     const line = known.get(item.variantId);
     return {
@@ -138,18 +151,17 @@ export function formOfPrefill(prefill: PrefillDto, source: OrderDetailDto): Orde
       listPrice: line?.unitPrice ?? null,
       quantity: item.quantity,
       contents: item.contents,
+      packedNames: item.contents === null ? {} : packedNames,
     };
   });
   return { ...formOfClient(prefill.client), lines: mergedLines(lines), shippingOverride: '' };
 }
 
-/** Vendure variant names already start with the product title ("title - size"); only a name that does not gets it prefixed. */
 const variantLineName = (product: PickerProductDto, variant: PickerVariantDto): string => {
   if (variant.name === '' || variant.name === product.title) return product.title;
   return variant.name.startsWith(`${product.title} `) ? variant.name : `${product.title} · ${variant.name}`;
 };
 
-/** The line a picked variant adds: one unit. */
 export const lineOfVariant = (product: PickerProductDto, variant: PickerVariantDto): LineDraft => ({
   variantId: variant.id,
   productId: product.id,
@@ -158,9 +170,9 @@ export const lineOfVariant = (product: PickerProductDto, variant: PickerVariantD
   listPrice: variant.price,
   quantity: 1,
   contents: null,
+  packedNames: {},
 });
 
-/** The buyer as the server takes it: text trimmed, an empty address or note as null. */
 export const clientOf = (form: OrderForm): ClientDto => ({
   name: form.name.trim(),
   phone: form.phone.trim(),
@@ -173,13 +185,8 @@ export const clientOf = (form: OrderForm): ClientDto => ({
 
 export const itemsOf = (form: OrderForm) => form.lines.map(quoteLineOf);
 
-/** The typed delivery price: null when empty, undefined when it is not a whole number of dinars. */
 export const shippingOverrideOf = (form: OrderForm): number | null | undefined => wholeNumberOf(form.shippingOverride);
 
-/**
- * The fields to mark. The buyer's rules are the shared schema's own (the one the server checks), so a rule changed
- * there changes here with no copy; this adds only the cart and the typed delivery price.
- */
 export function fieldErrorsOf(form: OrderForm): ReadonlySet<FormField> {
   const errors = new Set<FormField>();
   const parsed = dashboardOrderClientSchema.safeParse(clientOf(form));

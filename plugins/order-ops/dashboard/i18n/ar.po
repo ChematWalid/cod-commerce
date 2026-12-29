@@ -2553,11 +2553,11 @@ msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pick-from-pack"
-msgstr "من الحزمة {pack}"
+msgstr "من الحزمة {pack}: {contents}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pick-name-in-pack"
-msgstr "{name}، من الحزمة {pack}"
+msgstr "{name}، من الحزمة {pack}: {contents}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
@@ -2714,3 +2714,99 @@ msgstr "تم تأكيدها، لكن مخزونها غير كافٍ:"
 #. js-lingui-explicit-id
 msgid "order-ops.bulk-confirmed-unchecked"
 msgstr "تم تأكيدها، لكن تعذّر التحقق من مخزونها:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-title"
+msgstr "منتجات الحزمة {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-hint"
+msgstr "اختر ما يوضع في الحزمة الواحدة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-chosen"
+msgstr "تم اختيار {chosen} من {total}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-more"
+msgstr "زيادة واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-fewer"
+msgstr "إنقاص واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-sold-out"
+msgstr "نفدت الكمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-still-to-choose"
+msgstr "بقي أن تختار: {products}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-use-choice"
+msgstr "اعتمد هذا الاختيار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-unavailable"
+msgstr "لا يمكن طلب هذه الحزمة حاليًا: أحد منتجاتها لم يعد متوفرًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose"
+msgstr "اختر المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose-named"
+msgstr "اختر منتجات {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-sold-out"
+msgstr "نفدت الكمية. لا يمكن طلبه حاليًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-few-left"
+msgstr "الكمية المتبقية لا تكفي لهذا العدد. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choice-needed"
+msgstr "اختر منتجات هذه الحزمة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-changed"
+msgstr "تغيّرت هذه الحزمة. اختر منتجاتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-units"
+msgstr "لا يمكن أن يتجاوز الطلب الواحد {max} قطعة، بما فيها المنتجات داخل الحزم. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-products"
+msgstr "لا يمكن أن تضم حزم الطلب الواحد أكثر من {max} منتج مختلف. قسّمها على طلبين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pack"
+msgstr "اختر منتجات الحزم المحددة للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-too-large"
+msgstr "الطلب أكبر من المسموح. غيّر المنتج المحدد للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-payment"
+msgstr "تمت تسوية دفع هذا الطلب، لذا لم يعد ممكنًا تعديله."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share"
+msgstr "حصته من السعر: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-from-packs"
+msgstr "من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-name"
+msgstr "{name}: {contents}"

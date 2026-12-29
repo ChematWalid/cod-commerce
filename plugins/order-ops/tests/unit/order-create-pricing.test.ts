@@ -1,29 +1,38 @@
 import { lineKeyOf } from '../../dashboard/order-create/model/form';
-import type { LineProblem } from '@cod/shared';
+import { LINE_PROBLEM_REASONS, type LineProblem, type LineProblemReason } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { GENERIC_ERROR_MESSAGE_ID } from '../../dashboard/model/api-error';
 import {
   IDLE_PRICING,
+  lineProblemTextOf,
   pricingOfError,
   pricingOfPreview,
   pricingOfQuote,
   pricingOfStored,
   submitBlockOf,
-  unavailableIdsOf,
   withPrefillFlags,
 } from '../../dashboard/order-create/model/pricing';
 import { refusalOutcomeOf, TOTAL_CHANGED_MESSAGE_ID } from '../../dashboard/order-create/model/refusal';
 
 const NOT_SOLD: LineProblem = { variantId: '99', reason: 'not-available' };
+const plain = (variantId: string) => ({ variantId, contents: null });
+const pack = (packedId: string) => ({ variantId: '90', contents: [{ variantId: packedId, quantity: 1 }] });
+const quoteWith = (lineProblems: readonly LineProblem[]) => ({
+  ...{ total: 8100, shipping: 400, discounts: 0, deliveryPriced: true },
+  lineProblems,
+});
 
 describe('submit block', () => {
-  const ready = pricingOfQuote({
-    total: 8100,
-    shipping: 400,
-    discounts: 0,
-    lineProblems: [],
-    deliveryPriced: true,
-  });
+  const ready = pricingOfQuote(
+    {
+      total: 8100,
+      shipping: 400,
+      discounts: 0,
+      lineProblems: [],
+      deliveryPriced: true,
+    },
+    [],
+  );
   const input = { hasStore: true, errors: new Set<never>(), pricing: ready, changed: true };
 
   it('is open when the form is complete and priced', () => {
@@ -42,33 +51,64 @@ describe('submit block', () => {
   });
 
   it('stays closed until an unavailable product is removed (a duplicate)', () => {
-    const pricing = pricingOfQuote({
-      total: 8100,
-      shipping: 400,
-      discounts: 0,
-      lineProblems: [NOT_SOLD],
-      deliveryPriced: true,
-    });
+    const pricing = pricingOfQuote(quoteWith([NOT_SOLD]), [plain('99')]);
 
     expect(submitBlockOf({ ...input, pricing })).toBe('order-ops.form-block-unavailable');
   });
 
-  it('does not call a pack that is still to be chosen unavailable', () => {
-    const lineProblems: LineProblem[] = [{ variantId: '90', reason: 'choice-needed', line: 0 }];
+  it.each<[LineProblemReason, string]>([
+    ['not-available', 'order-ops.form-block-unavailable'],
+    ['sold-out', 'order-ops.form-block-unavailable'],
+    ['too-few-left', 'order-ops.form-block-unavailable'],
+    ['choice-needed', 'order-ops.form-block-pack'],
+    ['pack-changed', 'order-ops.form-block-pack'],
+    ['too-many-units', 'order-ops.form-block-too-large'],
+    ['too-many-products', 'order-ops.form-block-too-large'],
+  ])('stays closed for a line that is %s, and marks the line with that reason', (reason, blockId) => {
+    const line = pack('31');
 
-    const pricing = pricingOfQuote({ total: 0, shipping: 400, discounts: 0, lineProblems, deliveryPriced: true });
+    const pricing = pricingOfQuote(quoteWith([{ variantId: '90', reason, line: 0 }]), [line]);
 
-    expect(pricing.unavailableVariantIds).toEqual([]);
+    expect(submitBlockOf({ ...input, pricing })).toBe(blockId);
+    expect(pricing.problems.get(lineKeyOf(line))).toEqual([reason]);
+  });
+
+  it('has a text of its own for each reason', () => {
+    const ids = LINE_PROBLEM_REASONS.map((reason) => lineProblemTextOf(reason).id);
+
+    expect(new Set(ids).size).toBe(LINE_PROBLEM_REASONS.length);
+  });
+
+  it('reads a reason it does not know as not available', () => {
+    const lineProblems = [{ variantId: '11', reason: 'a-reason-of-tomorrow' }] as unknown as LineProblem[];
+
+    const pricing = pricingOfQuote(quoteWith(lineProblems), [plain('11')]);
+
+    expect(pricing.problems.get(lineKeyOf(plain('11')))).toEqual(['not-available']);
+    expect(submitBlockOf({ ...input, pricing })).toBe('order-ops.form-block-unavailable');
+  });
+
+  it('marks only the refused one of two packs of one variant, and both when the pack itself is not sold', () => {
+    const [red, blue] = [pack('31'), pack('32')];
+
+    const changed = pricingOfQuote(quoteWith([{ variantId: '90', reason: 'pack-changed', line: 1 }]), [red, blue]);
+    const unsold = pricingOfQuote(quoteWith([{ variantId: '90', reason: 'not-available' }]), [red, blue]);
+
+    expect([...changed.problems.keys()]).toEqual([lineKeyOf(blue)]);
+    expect([...unsold.problems.keys()]).toEqual([lineKeyOf(red), lineKeyOf(blue)]);
   });
 
   it('stays closed until delivery is priced', () => {
-    const pricing = pricingOfQuote({
-      total: 8100,
-      shipping: 0,
-      discounts: 0,
-      lineProblems: [],
-      deliveryPriced: false,
-    });
+    const pricing = pricingOfQuote(
+      {
+        total: 8100,
+        shipping: 0,
+        discounts: 0,
+        lineProblems: [],
+        deliveryPriced: false,
+      },
+      [],
+    );
 
     expect(submitBlockOf({ ...input, pricing })).toBe('order-ops.form-block-delivery');
   });
@@ -84,9 +124,9 @@ describe('submit block', () => {
         lineProblems: [{ variantId: '11', reason: 'not-available' }],
       },
     };
-    const pricing = pricingOfError(error, 'order-ops.edit-variant-unavailable');
+    const pricing = pricingOfError(error, 'order-ops.edit-variant-unavailable', [plain('11')]);
 
-    expect(unavailableIdsOf(error)).toEqual(['11']);
+    expect([...pricing.problems.keys()]).toEqual([lineKeyOf(plain('11'))]);
     expect(submitBlockOf({ ...input, pricing })).toBe('order-ops.form-block-unavailable');
   });
 });
@@ -111,6 +151,7 @@ describe('server pricing views', () => {
     const view = pricingOfError(
       { extensions: { code: 'order-ops.delivery-unavailable' } },
       'order-ops.delivery-unavailable',
+      [],
     );
 
     expect(view.deliveryPriced).toBe(false);
@@ -129,18 +170,20 @@ describe('a refused submit', () => {
 });
 
 describe('duplicate prefill flags', () => {
-  it("marks the prefill's unavailable products until the live quote answers, then trusts the quote", () => {
-    const pending = { ...IDLE_PRICING, status: 'pending' as const };
-    const ready = pricingOfQuote({
-      total: 1,
-      shipping: 0,
-      discounts: 0,
-      lineProblems: [],
-      deliveryPriced: true,
-    });
+  const items = [
+    { ...plain('11'), productId: '5', quantity: 1 },
+    { ...pack('31'), productId: '9', quantity: 1 },
+  ];
+  const calculated = quoteWith([{ variantId: '90', reason: 'pack-changed', line: 1 }]);
 
-    expect(withPrefillFlags(pending, [NOT_SOLD]).unavailableVariantIds).toEqual(['99']);
-    expect(withPrefillFlags(ready, [NOT_SOLD]).unavailableVariantIds).toEqual([]);
+  it("marks the prefill's refused lines until the live quote answers, then trusts the quote", () => {
+    const pending = { ...IDLE_PRICING, status: 'pending' as const };
+    const ready = pricingOfQuote(quoteWith([]), items);
+
+    expect([...withPrefillFlags(pending, { items, calculated }).problems]).toEqual([
+      [lineKeyOf(pack('31')), ['pack-changed']],
+    ]);
+    expect(withPrefillFlags(ready, { items, calculated }).problems.size).toBe(0);
   });
 });
 

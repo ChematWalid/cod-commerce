@@ -90,6 +90,7 @@ export interface PickerVariantDto {
 export interface PickerProductDto {
   readonly id: string;
   readonly title: string;
+  readonly type: string;
   readonly status: string;
   readonly variants: readonly PickerVariantDto[];
 }

@@ -8,7 +8,7 @@ import { RequestTenantScope } from '@cod/plugin-tenancy';
 import type { DashboardOrderClient, QuoteRequestInput, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { EditableOrder, EditedOrderFields, OrderEditProjection } from '../../application/edit/ports';
-import type { EditItem, NewEditItem } from '../../domain/edit/cart';
+import type { NewEditItem, StoredEditItem } from '../../domain/edit/cart';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -44,7 +44,7 @@ const editableOf = (row: CodOrderEditSource): EditableOrder => ({
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
   isExchange: row.isExchange,
-  items: row.items.map((item): EditItem => ({ ...item, kind: item.kind ?? null })),
+  items: row.items.map((item): StoredEditItem => ({ ...item, kind: item.kind ?? null })),
   recordedContents: row.recordedContents,
 });
 

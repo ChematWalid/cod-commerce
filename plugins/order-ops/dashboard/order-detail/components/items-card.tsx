@@ -1,10 +1,10 @@
-import { LtrRun, PhoneDetails, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { cartLineKeyOf, type OrderStockLine } from '@cod/shared';
+import { LtrRun, PackContents, PhoneDetails, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { cartLineKeyOf, formatDzdAmount, isolateName, type OrderStockLine } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ORDER_ITEMS_TEST_ID } from '../constants';
-import type { OrderDetailItemDto } from '../dto';
+import type { OrderDetailItemDto, OrderDetailPackedItemDto } from '../dto';
 import { useOrderStock } from '../queries';
 import { Count, Money } from './atoms';
 import { LineStock, StockReadState } from './line-stock';
@@ -32,34 +32,68 @@ function UnitPrice({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   );
 }
 
-interface ItemRowProps {
-  readonly item: OrderDetailItemDto;
-  readonly stock: OrderStockLine | undefined;
+type StockOf = (variantId: string) => OrderStockLine | undefined;
+
+interface PackedFactsProps {
+  readonly packed: OrderDetailPackedItemDto;
+  readonly stockOf: StockOf;
 }
 
-function ItemRow({ item, stock }: ItemRowProps): ReactNode {
+function PackedFacts({ packed, stockOf }: PackedFactsProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div className="text-muted-foreground">
+      {packed.sku !== null && (
+        <p>
+          <LtrRun>{packed.sku}</LtrRun>
+        </p>
+      )}
+      <p>{i18n._('order-ops.pack-share', { amount: isolateName(formatDzdAmount(packed.shareTotal, i18n.locale)) })}</p>
+      <LineStock line={stockOf(packed.variantId)} />
+    </div>
+  );
+}
+
+interface ItemRowProps {
+  readonly item: OrderDetailItemDto;
+  readonly stockOf: StockOf;
+}
+
+function ItemName({ item }: Pick<ItemRowProps, 'item'>): ReactNode {
   const { i18n } = useLingui();
   const tagId = Object.hasOwn(KIND_TAG_IDS, item.kind) ? KIND_TAG_IDS[item.kind] : undefined;
   return (
+    <>
+      <p>
+        <span className="font-medium">
+          {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
+        </span>
+        {tagId !== undefined && (
+          <span className="border-border text-muted-foreground ms-2 rounded-full border px-2 text-xs">
+            {i18n._(tagId)}
+          </span>
+        )}
+      </p>
+      {item.sku !== null && (
+        <p className="text-muted-foreground text-xs">
+          <LtrRun>{item.sku}</LtrRun>
+        </p>
+      )}
+    </>
+  );
+}
+
+function ItemRow({ item, stockOf }: ItemRowProps): ReactNode {
+  return (
     <TableRow>
       <TableCell className="break-words whitespace-normal">
-        {/* Its own block: directly in the cell, the name takes the cell's `plaintext` bidi and misses the start. */}
-        <p>
-          <span className="font-medium">
-            {item.name === null ? i18n._('order-ops.detail-item-removed') : <bdi>{item.name}</bdi>}
-          </span>
-          {tagId !== undefined && (
-            <span className="border-border text-muted-foreground ms-2 rounded-full border px-2 text-xs">
-              {i18n._(tagId)}
-            </span>
-          )}
-        </p>
-        {item.sku !== null && (
-          <p className="text-muted-foreground text-xs">
-            <LtrRun>{item.sku}</LtrRun>
-          </p>
-        )}
-        <LineStock line={stock} />
+        <ItemName item={item} />
+        <LineStock line={stockOf(item.variantId)} />
+        <PackContents
+          contents={item.components.map((packed) => ({ ...packed, label: packed.name }))}
+          packs={item.quantity}
+          factsOf={(packed) => <PackedFacts packed={packed} stockOf={stockOf} />}
+        />
         <PhoneDetails>
           <UnitPrice item={item} />
         </PhoneDetails>
@@ -87,7 +121,7 @@ interface ItemsCardProps {
 export function ItemsCard({ items, orderId, scope }: ItemsCardProps): ReactNode {
   const { i18n } = useLingui();
   const stock = useOrderStock(scope, orderId);
-  const lineOf = (variantId: string) => stock.data?.lines.find((line) => line.variantId === variantId);
+  const stockOf: StockOf = (variantId) => stock.data?.lines.find((line) => line.variantId === variantId);
   return (
     <div className="overflow-x-auto">
       <Table aria-label={i18n._('order-ops.detail-items-title')} data-testid={ORDER_ITEMS_TEST_ID}>
@@ -101,7 +135,7 @@ export function ItemsCard({ items, orderId, scope }: ItemsCardProps): ReactNode 
         </TableHeader>
         <TableBody>
           {items.map((item) => (
-            <ItemRow key={`${cartLineKeyOf(item)}-${item.kind}`} item={item} stock={lineOf(item.variantId)} />
+            <ItemRow key={`${cartLineKeyOf(item)}-${item.kind}`} item={item} stockOf={stockOf} />
           ))}
         </TableBody>
       </Table>

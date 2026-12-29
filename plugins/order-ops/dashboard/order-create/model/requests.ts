@@ -42,6 +42,8 @@ export function editBodyOf(form: OrderForm, expectedTotal: number, rights: EditR
   };
 }
 
-/** Whether `form` differs from the one the page opened with; an unchanged edit has nothing to save. */
-export const differs = (initial: OrderForm, form: OrderForm): boolean =>
-  JSON.stringify(initial) !== JSON.stringify(form);
+const sentOf = (form: OrderForm): string =>
+  JSON.stringify([clientOf(form), itemsOf(form), form.shippingOverride.trim()]);
+
+/** Whether `form` asks for something else than the one the page opened with. */
+export const differs = (initial: OrderForm, form: OrderForm): boolean => sentOf(initial) !== sentOf(form);

@@ -2553,11 +2553,11 @@ msgstr "Up to {max}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pick-from-pack"
-msgstr "From the pack {pack}"
+msgstr "From the pack {pack}: {contents}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pick-name-in-pack"
-msgstr "{name}, from the pack {pack}"
+msgstr "{name}, from the pack {pack}: {contents}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
@@ -2714,3 +2714,99 @@ msgstr "Confirmed, but short on stock:"
 #. js-lingui-explicit-id
 msgid "order-ops.bulk-confirmed-unchecked"
 msgstr "Confirmed, but we couldn't check their stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-title"
+msgstr "Products of the pack {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-hint"
+msgstr "Choose what goes in one pack."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-chosen"
+msgstr "{chosen} of {total} chosen"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-more"
+msgstr "One more: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-fewer"
+msgstr "One fewer: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-sold-out"
+msgstr "Sold out"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-still-to-choose"
+msgstr "Still to choose: {products}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-use-choice"
+msgstr "Use this choice"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-unavailable"
+msgstr "This pack can't be ordered now: one of its products is no longer available."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose"
+msgstr "Choose products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose-named"
+msgstr "Choose the products of {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-sold-out"
+msgstr "Sold out. It can't be ordered right now."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-few-left"
+msgstr "There aren't enough left for this quantity. Choose fewer."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choice-needed"
+msgstr "Choose the products of this pack."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-changed"
+msgstr "This pack has changed. Choose its products again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-units"
+msgstr "One order can hold at most {max} units, the products inside packs included. Choose fewer."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-products"
+msgstr "The packs of one order can hold at most {max} different products. Split them into two orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pack"
+msgstr "Choose the products of the marked packs to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-too-large"
+msgstr "The order is too large. Change the marked product to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-payment"
+msgstr "This order's payment is settled, so the order can no longer be edited."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share"
+msgstr "Share of the price: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-from-packs"
+msgstr "From the pack {pack}, in each: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-name"
+msgstr "{name}: {contents}"

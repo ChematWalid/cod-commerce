@@ -8,10 +8,17 @@ import {
 import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
 import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
-import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
+import {
+  buyerViewOf,
+  discountLinesOf,
+  itemViewsOf,
+  namedVariantIdsOf,
+  pillsOf,
+  totalsOf,
+} from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
-import type { EditItem } from '../../domain/edit/cart';
+import type { StoredEditItem } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/buyer';
 import { editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -106,6 +113,7 @@ export class OrderDetailService {
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
       editable: editReach === 'all',
       editReach,
+      paymentEditable: locked.paymentEditable,
     };
   }
 
@@ -149,13 +157,9 @@ export class OrderDetailService {
   private async itemsOf(
     caller: ActionCaller,
     storeId: string,
-    items: readonly EditItem[],
+    items: readonly StoredEditItem[],
   ): Promise<OrderDetail['items']> {
-    const names = await this.ports.variants.namesOf(
-      caller.scope,
-      storeId,
-      items.map((item) => item.variantId),
-    );
+    const names = await this.ports.variants.namesOf(caller.scope, storeId, namedVariantIdsOf(items));
     return itemViewsOf(items, names);
   }
 

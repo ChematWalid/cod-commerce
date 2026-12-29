@@ -98,9 +98,19 @@ export const recordedContentsOf = (items: readonly RecordedPack[]): readonly Rec
     return [{ variantId: item.variantId, contents, products }];
   });
 
-export type CodOrderStoredItem = CodOrderEditItem & Pick<GoodsLine, 'contents'>;
+type StoredComponent = Pick<CodOrderItemComponentRow, 'variantId' | 'productId' | 'quantity' | 'shareTotal'>;
 
-export const storedItemOf = (item: CodOrderEditItem & RecordedLine): CodOrderStoredItem => ({
+export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'> {
+  readonly packed: readonly StoredComponent[];
+}
+
+type StoredLine = CodOrderEditItem & { readonly components: readonly StoredComponent[] };
+
+export const storedItemOf = (item: StoredLine): CodOrderStoredItem => ({
   ...editItemOf(item),
   contents: contentsOf(item),
+  packed: item.components.map(({ variantId, productId, quantity, shareTotal }) => ({
+    ...{ variantId, productId, shareTotal },
+    quantity: quantity / item.quantity,
+  })),
 });

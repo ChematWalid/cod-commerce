@@ -74,6 +74,16 @@ export type PaymentPill = (typeof PAYMENT_PILLS)[number];
 /** How far an edit may reach (see order-ops' `editReachOf`). */
 export type OrderEditReach = 'all' | 'contact' | 'note-only';
 
+/** One product of a pack: `quantity` is what ONE pack holds, `shareTotal` its part of the line's total. */
+export interface OrderDetailPackedItem {
+  variantId: string;
+  productId: string;
+  name: string | null;
+  sku: string | null;
+  quantity: number;
+  shareTotal: number;
+}
+
 /** One line of an order at the price it was placed at (whole DZD); `name` is null when the variant is gone. */
 export interface OrderDetailItem {
   variantId: string;
@@ -88,6 +98,7 @@ export interface OrderDetailItem {
   kind: 'cart' | 'gift' | 'addon';
   /** What is in one pack; null for no pack, or a pack sold before it was recorded. */
   contents: PackedUnits[] | null;
+  components: OrderDetailPackedItem[];
 }
 
 /** A discount line: an offer's order discount, or a manual row an agent added (D4303). */
@@ -198,5 +209,7 @@ export interface OrderDetail {
   allowedActions: OrderDetailAction[];
   editable: boolean;
   editReach: OrderEditReach;
+  /** Whether the payment can still follow a price change; a settled one locks every edit. */
+  paymentEditable: boolean;
   capabilities: OrderDetailCapabilities;
 }

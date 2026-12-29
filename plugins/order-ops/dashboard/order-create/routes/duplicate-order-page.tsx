@@ -37,7 +37,7 @@ function DuplicateForm({ scope, source, prefill }: DuplicateFormProps): ReactNod
     pricing,
     refreshPricing: refresh,
   });
-  const shown = withPrefillFlags(pricing, prefill.calculated.lineProblems);
+  const shown = withPrefillFlags(pricing, prefill);
   const blockId = submitBlockOf({
     hasStore: scope !== null,
     errors: fieldErrorsOf(binding.form),

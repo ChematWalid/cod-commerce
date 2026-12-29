@@ -24,7 +24,7 @@ import type {
   RepriceRequest,
 } from '../../application/edit/ports';
 import type { OrderEditCaller } from '../../application/edit/edit-request';
-import type { EditItem, NewEditItem, RecordedPack } from '../../domain/edit/cart';
+import type { EditItem, NewEditItem, RecordedPack, StoredEditItem } from '../../domain/edit/cart';
 import type { OrderTimelineEntry, OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
 import { aQuote, aQuoteLine } from './quote-fakes';
 
@@ -37,8 +37,7 @@ export const anEditCaller = (over: Partial<OrderEditCaller> = {}): OrderEditCall
   ...over,
 });
 
-/** A cart line row of the read model. */
-export const anItem = (
+export const aLine = (
   variantId: string,
   quantity: number,
   unitPrice: number,
@@ -58,6 +57,13 @@ export const anItem = (
   contents: null,
   ...over,
 });
+
+export const anItem = (
+  variantId: string,
+  quantity: number,
+  unitPrice: number,
+  { packed = [], ...over }: Partial<StoredEditItem> = {},
+): StoredEditItem => ({ ...aLine(variantId, quantity, unitPrice, over), packed });
 
 export const aRecordedPack = (contents: RecordedPack['contents'], listPrice = 2_000): RecordedPack => ({
   variantId: '90',

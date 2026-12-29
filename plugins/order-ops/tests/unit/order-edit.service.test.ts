@@ -4,7 +4,7 @@ import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { EditedCartRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
-import { anEditableOrder, anEditCaller, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anEditInput, aLine, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
@@ -50,7 +50,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(preview).toMatchObject({ after: { goods: 4_500, shipping: 600, total: 5_100 }, delta: 2_000, drift: 0 });
     // Offer-use counters before Vendure's stock rows, the order intake takes them in (no deadlock).
     expect(ports.writes).toEqual(['lock', 'uses', 'vendure', 'save', 'timeline', 'outbox']);
-    const lines = [{ ...anItem('7', 2, 2_250), id: 'item-1' }];
+    const lines = [{ ...aLine('7', 2, 2_250), id: 'item-1' }];
     expect(ports.applied).toEqual([
       {
         lines,

@@ -6,6 +6,14 @@ export interface OrderExchangeDto extends OrderExchange {
   readonly conflictWith: string | null;
 }
 
+export interface OrderDetailPackedItemDto {
+  readonly variantId: string;
+  readonly name: string | null;
+  readonly sku: string | null;
+  readonly quantity: number;
+  readonly shareTotal: number;
+}
+
 export interface OrderDetailItemDto {
   readonly variantId: string;
   readonly productId: string | null;
@@ -17,6 +25,7 @@ export interface OrderDetailItemDto {
   readonly originalUnitPrice: number | null;
   readonly kind: string;
   readonly contents: readonly PackedUnits[] | null;
+  readonly components: readonly OrderDetailPackedItemDto[];
 }
 
 /** An offer's discount (`offerId`, `code`) or a manual one (`id`, `note`, `actorId`, `createdAt`). */
@@ -106,6 +115,7 @@ export interface OrderDetailDto {
   readonly allowedActions: readonly string[];
   readonly editable: boolean;
   readonly editReach: string;
+  readonly paymentEditable: boolean;
   readonly capabilities: { readonly ban: boolean };
 }
 

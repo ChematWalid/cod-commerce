@@ -23,6 +23,7 @@ const LINE: LineDraft = {
   listPrice: 3500,
   quantity: 2,
   contents: null,
+  packedNames: {},
 };
 const MONEY = { goods: 7200, shipping: 0, discounts: 0, total: 7200 };
 const VALID: OrderForm = {
@@ -135,6 +136,7 @@ describe('order form requests', () => {
   it('tells a changed form from an untouched one', () => {
     expect(differs(VALID, VALID)).toBe(false);
     expect(differs(VALID, { ...VALID, note: 'call first' })).toBe(true);
+    expect(differs(VALID, { ...VALID, lines: [{ ...LINE, name: 'Shoe, renamed' }] })).toBe(false);
   });
 });
 
@@ -173,7 +175,13 @@ describe('order form prefill', () => {
 });
 
 describe('the line a picked variant adds', () => {
-  const product: PickerProductDto = { id: '5', title: 'Linen shirt', status: 'ENABLED', variants: [] };
+  const product: PickerProductDto = {
+    id: '5',
+    title: 'Linen shirt',
+    type: 'physical',
+    status: 'ENABLED',
+    variants: [],
+  };
   const lineOf = (name: string): string =>
     lineOfVariant(product, { id: '11', name, sku: '', price: 100, isHidden: false } satisfies PickerVariantDto).name ??
     '';
