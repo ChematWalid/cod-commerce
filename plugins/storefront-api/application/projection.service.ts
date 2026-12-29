@@ -28,14 +28,14 @@ const sameStore = (expected: StoreScope, actual: StoreScope): boolean =>
  * `scope` says, and then writes nothing.
  *
  * Every method first takes its lock in `writeCtx` (#362): a product's lock before that product is read, the store's
- * before a store-wide read or a read of packs. Concurrent deliveries of one product then read in commit order, so an older read can
+ * before a store-wide read. Concurrent deliveries of one product then read in commit order, so an older read can
  * never overwrite a newer row, and a rebuild never drops a row a delivery wrote while it walked. Deliveries wait a
  * bounded time and throw `ProjectionLockBusyError` (retried by the outbox); rebuild and backfill wait unbounded.
  */
 export class ProjectionService {
   constructor(private readonly ports: ProjectionPorts) {}
 
-  /** Rewrites the row of one product, or drops it when it is gone or a draft, then marks the packs holding it. */
+  /** Rewrites the row of one product, or drops it when the product is gone or a draft. */
   async refreshProduct(
     writeCtx: OperationContext,
     scope: StoreScope,

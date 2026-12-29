@@ -7,7 +7,7 @@ export interface EditorDraftState {
   readonly saved: EditorForm;
 }
 
-/** What the server works out for a pack, never the merchant; the editor shows it read-only (D2233). */
+/** The fields the server writes for a pack; the editor shows them read-only (D2233). */
 const PACK_WRITTEN_FIELDS = ['price', 'oldPrice', 'weight', 'options', 'variants', 'stock'] as const;
 
 /** Variant fields that stay the merchant's on a pack (D2232). */
