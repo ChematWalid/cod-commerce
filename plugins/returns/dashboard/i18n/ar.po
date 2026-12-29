@@ -229,7 +229,7 @@ msgstr "رفض المشتري هذه المنتجات عند تسليم الطر
 
 #. js-lingui-explicit-id
 msgid "returns.hint-processed"
-msgstr "تمت معالجة هذا المرتجع ولا يمكن تغييره."
+msgstr "تمت معالجة هذا المرتجع. لا يمكن تغيير ما وصل."
 
 #. js-lingui-explicit-id
 msgid "returns.expected"
@@ -270,6 +270,26 @@ msgstr "لم تصل {missing}"
 #. js-lingui-explicit-id
 msgid "returns.short"
 msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يستحق المشتري استرداد ما دفعه عند وصوله."
+
+#. js-lingui-explicit-id
+msgid "returns.paid-first"
+msgstr "قال فريقكم إن ما وصل هو ما دفع المشتري ثمنه، لذلك يستحق استرداده. ما رُفض عند التسليم لم يصل بعد."
+
+#. js-lingui-explicit-id
+msgid "returns.choose-paid"
+msgstr "الوحدة التي وصلت هي المدفوعة"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-refused"
+msgstr "احتسابها الوحدة المرفوضة"
+
+#. js-lingui-explicit-id
+msgid "returns.choice-saved"
+msgstr "تم الحفظ. يُعاد حساب الاسترداد."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-to-choose"
+msgstr "لم يعد هناك ما يُختار لهذا المنتج."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"

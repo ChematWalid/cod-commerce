@@ -7,8 +7,14 @@ import {
 import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull, MoreThan } from 'typeorm';
-import type { ExpectedUnits, RefusedMark } from '../domain/units';
-import type { NewReturn, ProcessClaim, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
+import type { ArrivedLine, ExpectedUnits, RefusedMark } from '../domain/units';
+import type {
+  ArrivedChoice,
+  NewReturn,
+  ProcessClaim,
+  ReturnRecord,
+  ReturnsStore,
+} from '../domain/ports/returns-store.port';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
 import { ReturnRecordEntity } from './return-record.entity';
@@ -77,11 +83,17 @@ export class ReturnRepository implements ReturnsStore {
     await this.items.update(scope, marked, { refusedQuantity: 0 });
   }
 
-  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]> {
+  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ArrivedLine[]> {
     const lines = await this.lines.find(scope, { where: { returnId }, order: { id: 'ASC' } });
-    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
-      ...{ productId, variantId, restockQty, damagedQty, missingQty },
+    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst }) => ({
+      ...{ productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst },
     }));
+  }
+
+  async choose(scope: TenantScope, { returnId, variantId, isPaidFirst }: ArrivedChoice): Promise<void> {
+    if ((await this.lines.update(scope, { returnId, variantId }, { isPaidFirst })) === 0) {
+      throw new Error(`Return ${returnId} has no line of variant ${variantId}`);
+    }
   }
 
   async addLines(

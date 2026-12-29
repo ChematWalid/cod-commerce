@@ -1,4 +1,4 @@
-import { RETURN_ERROR_CODES, type ReturnState, returnedUnitIdOf } from '@cod/shared';
+import { RETURN_ERROR_CODES, type ReturnLine, type ReturnState, returnedUnitIdOf } from '@cod/shared';
 import { RETURNS_WITHOUT_UNITS } from './constants';
 import { ReturnRefusalError } from './errors';
 
@@ -21,6 +21,10 @@ export type ExpectedUnits = Omit<OrderedUnit, 'id'>;
 
 export interface ReturnedUnits extends ExpectedUnits {
   readonly refusedQuantity: number;
+}
+
+export interface ArrivedLine extends ReturnLine {
+  readonly isPaidFirst: boolean;
 }
 
 interface HoldingReturn {

@@ -248,6 +248,8 @@ describe('exchange timeline rows', () => {
     ['open', 'order-ops.event-return-open'],
     ['processed', 'order-ops.event-return-processed'],
     ['void', 'order-ops.event-return-void'],
+    ['paid-first', 'order-ops.event-return-paid-first'],
+    ['refused-first', 'order-ops.event-return-refused-first'],
     ['lost', 'order-ops.event-return'],
     [null, 'order-ops.event-return'],
   ])('words a return row in the state %s', (returnState, kindId) => {

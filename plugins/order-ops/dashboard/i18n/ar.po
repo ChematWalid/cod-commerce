@@ -2424,6 +2424,14 @@ msgid "order-ops.event-return-void"
 msgstr "أُلغي المرتجع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-paid-first"
+msgstr "مرتجع: الوحدة التي وصلت هي التي دفع المشتري ثمنها"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-refused-first"
+msgstr "مرتجع: الوحدة التي وصلت هي المرفوضة عند التسليم"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "استبدال"
 

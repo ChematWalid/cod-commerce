@@ -1,5 +1,5 @@
 import type { ReturnKind, ReturnLine, ReturnState, TenantScope } from '@cod/shared';
-import type { ExpectedUnits, RefusedMark, ReturnedUnits } from '../units';
+import type { ArrivedLine, ExpectedUnits, RefusedMark, ReturnedUnits } from '../units';
 
 /** One return and the units it expects. */
 export interface ReturnRecord {
@@ -30,6 +30,12 @@ export interface ProcessClaim {
   readonly actorId: number;
 }
 
+export interface ArrivedChoice {
+  readonly returnId: string;
+  readonly variantId: string;
+  readonly isPaidFirst: boolean;
+}
+
 /** The business's returns, in the caller's transaction. Whoever writes holds the lock of the return's order (D5301). */
 export interface ReturnsStore {
   /** Return `id`, or null when the business has none. */
@@ -50,7 +56,8 @@ export interface ReturnsStore {
   markRefused(scope: TenantScope, mark: RefusedMark): Promise<void>;
   /** Forgets every refused unit marked on the returns of the order. */
   clearRefused(scope: TenantScope, codOrderId: string): Promise<void>;
-  linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]>;
+  linesOf(scope: TenantScope, returnId: string): Promise<readonly ArrivedLine[]>;
+  choose(scope: TenantScope, choice: ArrivedChoice): Promise<void>;
   /** Writes where the units of each variant of `record` went, in the transaction that claimed it. */
   addLines(scope: TenantScope, record: ReturnRecord, lines: readonly ReturnLine[]): Promise<void>;
 }

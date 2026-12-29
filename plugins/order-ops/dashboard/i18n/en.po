@@ -2424,6 +2424,14 @@ msgid "order-ops.event-return-void"
 msgstr "Return cancelled"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-paid-first"
+msgstr "Return: the unit that arrived is the one the buyer paid for"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-refused-first"
+msgstr "Return: the unit that arrived is the one refused at delivery"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "Exchange"
 

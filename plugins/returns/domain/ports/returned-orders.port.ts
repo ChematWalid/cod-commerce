@@ -1,4 +1,13 @@
-import type { CashFacts, PaidItem, PayoutState, PermissionKey, ReturnKind, SoldPack, TenantScope } from '@cod/shared';
+import type {
+  ArrivedFirst,
+  CashFacts,
+  PaidItem,
+  PayoutState,
+  PermissionKey,
+  ReturnKind,
+  SoldPack,
+  TenantScope,
+} from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { OrderedUnit } from '../units';
@@ -68,12 +77,19 @@ export interface StaffMove {
   readonly units?: ReturnTotals;
 }
 
+export interface ChosenFirst {
+  readonly variantId: string;
+  readonly first: ArrivedFirst;
+  readonly actorId: number | null;
+}
+
 /** Where a return's history is kept: ids, codes and counts only. */
 export interface ReturnJournal {
   /** One row of the order's timeline: the return reached `record.state`, by a member or, without `staff`, by its parcel. */
   moved(scope: TenantScope, record: ReturnRecord, staff?: StaffMove): Promise<void>;
   /** One row of the business's activity log, for what a member asked. */
   asked(scope: TenantScope, record: ReturnRecord): Promise<void>;
+  chosen(scope: TenantScope, record: ReturnRecord, choice: ChosenFirst): Promise<void>;
   /** One row on each of both orders: the exchange was delivered and its `record` could not reopen (R19). */
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
   /** One row on each order of an exchange just placed, naming the other, and one of the activity log. */

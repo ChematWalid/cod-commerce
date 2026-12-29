@@ -53,6 +53,8 @@ export interface ReturnRowItem {
 /** Where the units of one variant went; `short` only while a paid one is awaited and another counted as refused (D6622). */
 export interface ReturnResultLine extends ReturnLine {
   readonly short?: { readonly countedAsRefused: number; readonly paidAwaited: number };
+  /** Staff said that what arrived is the paid one. */
+  readonly isPaidFirst?: true;
 }
 
 /** One return as the list, the drawer and a scan show it. */

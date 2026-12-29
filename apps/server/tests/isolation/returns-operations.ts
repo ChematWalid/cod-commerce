@@ -125,6 +125,7 @@ export const RETURNS_SWEEP: readonly Route[] = [
     assignedOnly: NOT_PROCESSED,
   },
   naming('POST', R.cancel, 'returnId', () => ({ body: {} })),
+  naming('PUT', R.arrivedFirst, 'returnId', ({ variantId }) => ({ body: { variantId, first: 'paid' } })),
   naming('GET', R.returnable, 'dispatchedOrderId'),
   naming('POST', R.open, 'dispatchedOrderId', (rows) => ({ body: { items: chosen(rows) } })),
   naming('GET', R.exchangePrefill, 'dispatchedOrderId'),

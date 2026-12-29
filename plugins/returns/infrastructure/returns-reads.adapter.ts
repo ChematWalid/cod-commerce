@@ -31,7 +31,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
-import { shortOf } from '../domain/arrived';
+import { canChooseFirst, shortOf } from '../domain/arrived';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
 import { isCancellable } from '../domain/return-state';
@@ -108,11 +108,13 @@ interface Details {
 }
 
 function resultLineOf(
-  { productId, variantId, restockQty, damagedQty, missingQty }: ReturnRecordLineEntity,
+  { productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst }: ReturnRecordLineEntity,
   expected: readonly ReturnRecordItemEntity[],
 ): ReturnResultLine {
   const line = { productId, variantId, restockQty, damagedQty, missingQty };
-  const short = shortOf(expected, line);
+  const counted = { ...line, isPaidFirst };
+  if (isPaidFirst) return canChooseFirst(expected, counted) ? { ...line, isPaidFirst } : line;
+  const short = shortOf(expected, counted);
   return short === undefined ? line : { ...line, short };
 }
 

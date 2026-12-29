@@ -93,7 +93,10 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
         return Promise.resolve(found !== undefined);
       },
       clearRefused: () => Promise.resolve(),
-      linesOf: () => Promise.resolve([{ productId: '3', variantId: '7', restockQty: 1, damagedQty: 1, missingQty: 0 }]),
+      linesOf: () =>
+        Promise.resolve([
+          { productId: '3', variantId: '7', restockQty: 1, damagedQty: 1, missingQty: 0, isPaidFirst: false },
+        ]),
     },
     journal: { moved: tell('moved'), asked: tell('asked'), conflicted: tell('conflict') },
     events: {

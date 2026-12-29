@@ -56,8 +56,13 @@ export interface AcceptanceJournal {
   accepted(tx: TenantScope, change: AcceptanceChange): Promise<void>;
 }
 
+export interface AcceptanceFacts extends Pick<AcceptanceChange, 'changeId' | 'at'> {
+  readonly order: Pick<ReturnedOrder, 'id' | 'orderId' | 'storeId'>;
+  readonly standing: Pick<StandingAcceptance, 'acceptanceId'>;
+}
+
 export interface AcceptanceEvents {
-  accepted(tx: TenantScope, change: AcceptanceChange): Promise<void>;
+  accepted(tx: TenantScope, facts: AcceptanceFacts): Promise<void>;
 }
 
 export interface UndoneStockPreview {
