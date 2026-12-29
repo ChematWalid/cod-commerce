@@ -118,6 +118,8 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
       ['a negative price', { unitCost: -1 }],
       ['a negative earlier price', { previousUnitCost: -1 }],
       ['a reason nobody knows', { reason: 'gone' as 'received' }],
+      ['goods paid for that nobody received', { isAlreadyPaid: true, unitCost: 900, reason: 'correction' as const }],
+      ['goods paid for without a price', { isAlreadyPaid: true }],
     ])('refuse a journal row with %s', async (_case, change) => {
       const { storeId, variantId, name: itemName, sku: itemSku } = draftFor(a()).item;
       const row = { id: newId(), recordedAt: new Date(), storeId, variantId, productId: '1', itemName, itemSku };

@@ -6,6 +6,7 @@ export const INVENTORY_ERROR_CODES = {
   PACK_NOT_COUNTED: 'inventory.pack-not-counted',
   NOT_ENOUGH_ON_SHELF: 'inventory.not-enough-on-shelf',
   NOT_ENOUGH_DAMAGED: 'inventory.not-enough-damaged',
+  ALREADY_PAID_NOT_RECEIVED: 'inventory.already-paid-not-received',
   IDEMPOTENCY_KEY_REQUIRED: 'inventory.idempotency-key-required',
   IDEMPOTENCY_KEY_REUSED: 'inventory.idempotency-key-reused',
   ORDER_BEING_SENT: 'inventory.order-being-sent',

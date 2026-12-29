@@ -27,22 +27,31 @@ const receivedGoods = {
   price: moneySchema.optional(),
 };
 
+const alreadyPaidSchema = z.boolean().default(false);
+
 const stockRowSchema = z.strictObject({ variantId: coreIdSchema, ...receivedGoods });
 const namesEachVariantOnce = (rows: readonly { readonly variantId: string }[]): boolean =>
   new Set(rows.map(({ variantId }) => variantId)).size === rows.length;
 
 export const addStockBatchBodySchema = z.strictObject({
   inventories: z.array(stockRowSchema).min(1).max(STOCK_BATCH_MAX).refine(namesEachVariantOnce),
+  isAlreadyPaid: alreadyPaidSchema,
 });
+export type AddStockBatchBody = z.output<typeof addStockBatchBodySchema>;
 export type AddStockRow = z.output<typeof stockRowSchema>;
 
-export const addStockBodySchema = z.strictObject({ ...receivedGoods, quantity: unitsSchema.min(1) });
+export const addStockBodySchema = z.strictObject({
+  ...receivedGoods,
+  quantity: unitsSchema.min(1),
+  isAlreadyPaid: alreadyPaidSchema,
+});
 
 export const adjustStockBodySchema = z
   .strictObject({
     delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
     reason: z.enum(MANUAL_STOCK_REASONS),
     note: z.string().trim().min(1).max(STOCK_NOTE_MAX).optional(),
+    isAlreadyPaid: alreadyPaidSchema,
   })
   .refine(({ delta, reason }) => delta !== 0 || isCountReason(reason))
   .refine(({ delta, reason }) => reason !== 'received' || delta > 0);

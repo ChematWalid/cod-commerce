@@ -5,17 +5,17 @@ The same product is read before its last unit is ordered, after, and after that 
 ### One unit left: not sold out
 
 ```http
-GET http://127.0.0.1:23100/catalog/products/47
+GET http://127.0.0.1:23100/catalog/products/48
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3aa-zpa48zZDJ7xv9ce/fr1rUoZqZmQ"
-date: Tue, 29 Dec 2026 00:30:10 GMT
+etag: W/"3aa-5j25osIyffDu53Hu9XstZ1JmeNQ"
+date: Tue, 29 Dec 2026 00:55:07 GMT
 
 {
-  "id": "47",
+  "id": "48",
   "title": "Synthetic last unit",
   "slug": "synthetic-last-unit",
   "description": null,
@@ -35,8 +35,8 @@ date: Tue, 29 Dec 2026 00:30:10 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-29T00:30:10.140Z",
-  "updatedAt": "2026-12-29T00:30:10.140Z",
+  "createdAt": "2026-12-29T00:55:07.005Z",
+  "updatedAt": "2026-12-29T00:55:07.005Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
@@ -60,7 +60,7 @@ date: Tue, 29 Dec 2026 00:30:10 GMT
   "assets": [],
   "variants": [
     {
-      "id": "75",
+      "id": "76",
       "name": "Synthetic last unit",
       "sku": "",
       "price": 2500,
@@ -82,7 +82,7 @@ POST http://127.0.0.1:23100/orders
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 1cd5d438-8a90-4742-9638-b85ef6da0abe
+Idempotency-Key: e77bb307-b5b5-48d2-aab2-0acb3db66a6c
 
 {
   "storeId": "<STORE_DEMO>",
@@ -96,7 +96,7 @@ Idempotency-Key: 1cd5d438-8a90-4742-9638-b85ef6da0abe
   },
   "orderItems": [
     {
-      "variantId": "75",
+      "variantId": "76",
       "quantity": 1
     }
   ],
@@ -105,11 +105,11 @@ Idempotency-Key: 1cd5d438-8a90-4742-9638-b85ef6da0abe
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"48-X8RPu7If/SEIh4jnqmToF40LmUs"
-date: Tue, 29 Dec 2026 00:30:11 GMT
+etag: W/"48-WN6f6CFS4RCan3v1WHbeehNPqNc"
+date: Tue, 29 Dec 2026 00:55:07 GMT
 
 {
-  "id": "263463574280605696",
+  "id": "263469852352581632",
   "orderNumber": "#00000002",
   "status": "pending"
 }
@@ -118,17 +118,17 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
 ### The same product is sold out
 
 ```http
-GET http://127.0.0.1:23100/catalog/products/47
+GET http://127.0.0.1:23100/catalog/products/48
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3a8-JDUJ0P1Wv+v9RkCShCb1j6aUTnk"
-date: Tue, 29 Dec 2026 00:30:11 GMT
+etag: W/"3a8-kHK6HF5EaTHypTs/TGku2gKI0Ls"
+date: Tue, 29 Dec 2026 00:55:08 GMT
 
 {
-  "id": "47",
+  "id": "48",
   "title": "Synthetic last unit",
   "slug": "synthetic-last-unit",
   "description": null,
@@ -148,8 +148,8 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-29T00:30:10.140Z",
-  "updatedAt": "2026-12-29T00:30:10.140Z",
+  "createdAt": "2026-12-29T00:55:07.005Z",
+  "updatedAt": "2026-12-29T00:55:07.005Z",
   "soldOut": true,
   "countedFromStock": true,
   "tagIds": [],
@@ -173,7 +173,7 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
   "assets": [],
   "variants": [
     {
-      "id": "75",
+      "id": "76",
       "name": "Synthetic last unit",
       "sku": "",
       "price": 2500,
@@ -191,7 +191,7 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
 ### The order is cancelled
 
 ```http
-POST http://127.0.0.1:23100/orders/cancel/263463574280605696
+POST http://127.0.0.1:23100/orders/cancel/263469852352581632
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -200,16 +200,16 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"fe-9R+FElijcSBp+o/TmxCCZE5BR50"
-date: Tue, 29 Dec 2026 00:30:11 GMT
+etag: W/"fe-QZCyGK60KuDx+SwHAuvkmhWz7aI"
+date: Tue, 29 Dec 2026 00:55:08 GMT
 
 {
-  "id": "263463574280605696",
+  "id": "263469852352581632",
   "orderNumber": "#00000002",
   "storeId": "<STORE_DEMO>",
   "status": "canceled",
   "customStatus": null,
-  "statusSince": "2026-12-29T00:30:11.358Z",
+  "statusSince": "2026-12-29T00:55:08.254Z",
   "scheduledAt": null,
   "confirmedAt": null,
   "cancelReasonId": null,
@@ -221,17 +221,17 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
 ### The product has something to sell again
 
 ```http
-GET http://127.0.0.1:23100/catalog/products/47
+GET http://127.0.0.1:23100/catalog/products/48
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3aa-zpa48zZDJ7xv9ce/fr1rUoZqZmQ"
-date: Tue, 29 Dec 2026 00:30:11 GMT
+etag: W/"3aa-5j25osIyffDu53Hu9XstZ1JmeNQ"
+date: Tue, 29 Dec 2026 00:55:08 GMT
 
 {
-  "id": "47",
+  "id": "48",
   "title": "Synthetic last unit",
   "slug": "synthetic-last-unit",
   "description": null,
@@ -251,8 +251,8 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
   "sku": null,
   "barcode": null,
   "optionGroups": [],
-  "createdAt": "2026-12-29T00:30:10.140Z",
-  "updatedAt": "2026-12-29T00:30:10.140Z",
+  "createdAt": "2026-12-29T00:55:07.005Z",
+  "updatedAt": "2026-12-29T00:55:07.005Z",
   "soldOut": false,
   "countedFromStock": true,
   "tagIds": [],
@@ -276,7 +276,7 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
   "assets": [],
   "variants": [
     {
-      "id": "75",
+      "id": "76",
       "name": "Synthetic last unit",
       "sku": "",
       "price": 2500,
@@ -294,20 +294,20 @@ date: Tue, 29 Dec 2026 00:30:11 GMT
 ### Another business names the product: 404
 
 ```http
-GET http://127.0.0.1:23100/catalog/products/47
+GET http://127.0.0.1:23100/catalog/products/48
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"72-RgNfyOSG3p2YWxhcfd/DyChqdvg"
-date: Tue, 29 Dec 2026 00:30:11 GMT
+etag: W/"72-CPFNKl1qV0ePySZqORcz+SsCpc8"
+date: Tue, 29 Dec 2026 00:55:08 GMT
 
 {
   "statusCode": 404,
   "code": "catalog.product-not-found",
   "message": "Product not found.",
-  "path": "/catalog/products/47"
+  "path": "/catalog/products/48"
 }
 ```
 

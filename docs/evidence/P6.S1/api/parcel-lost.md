@@ -17,13 +17,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-wYl6xefJIxXqoLcKtqrTyOTwTy0"
-date: Tue, 29 Dec 2026 00:35:03 GMT
+etag: W/"92-wQgH7nSwuvhdiAIVcnIvUpMY84o"
+date: Tue, 29 Dec 2026 01:00:04 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:35:03.622Z",
+  "timestamp": "2026-12-29T01:00:04.118Z",
   "path": "/orders/tracking/<ORDER_LOST>/lost"
 }
 ```
@@ -44,7 +44,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
-date: Tue, 29 Dec 2026 00:35:03 GMT
+date: Tue, 29 Dec 2026 01:00:04 GMT
 
 {
   "statusCode": 404,
@@ -79,8 +79,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"514-8/tsipQuRFK1gO8YLALWXf5qojk"
-date: Tue, 29 Dec 2026 00:35:04 GMT
+etag: W/"514-/Nqw2bIOdUebRzY5oDuTkJzXeT8"
+date: Tue, 29 Dec 2026 01:00:04 GMT
 
 {
   "id": "<ORDER_LOST>",
@@ -106,8 +106,8 @@ date: Tue, 29 Dec 2026 00:35:04 GMT
   "trackingNumber": "#00000006",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-29T00:35:03.982Z",
-  "dispatchedAt": "2026-12-29T00:33:53.996Z",
+  "trackingStatusSince": "2026-12-29T01:00:04.504Z",
+  "dispatchedAt": "2026-12-29T00:58:53.684Z",
   "late": false,
   "payoutState": null,
   "hasCourierNotes": false,
@@ -120,17 +120,17 @@ date: Tue, 29 Dec 2026 00:35:04 GMT
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T00:35:03.982Z",
+      "occurredAt": "2026-12-29T01:00:04.504Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263464803123597312",
+    "id": "263471096777412608",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-29T00:35:03.982Z",
+    "endedAt": "2026-12-29T01:00:04.504Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -181,7 +181,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"61-9SE92j1pUE61MZp/nghmPsODOGc"
-date: Tue, 29 Dec 2026 00:35:04 GMT
+date: Tue, 29 Dec 2026 01:00:04 GMT
 
 {
   "statusCode": 409,

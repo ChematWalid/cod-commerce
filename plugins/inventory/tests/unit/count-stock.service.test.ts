@@ -44,6 +44,22 @@ describe('adding stock', () => {
     ]);
   });
 
+  it('keeps one choice for every variant of a request, only where a price would be booked', async () => {
+    const [priced, unpriced] = [world.variant('42'), world.variant('43')];
+
+    await world.addPaid({ variantId: priced, quantity: 5, price: 900 }, { variantId: unpriced, quantity: 5 });
+    await world.add({ variantId: priced, quantity: 1 });
+    await world.stop(world.itemOf(priced).id);
+    await world.addPaid({ variantId: priced, quantity: 4 });
+
+    expect(world.movements.map(({ reason, isAlreadyPaid }) => [reason, isAlreadyPaid])).toEqual([
+      ['received', true],
+      ['received', false],
+      ['received', false],
+      ['stock_count', false],
+    ]);
+  });
+
   it('tells the storefront of a start, whatever is left', async () => {
     const variantId = world.variant('42');
     world.heldByOrders.set(variantId, 9);

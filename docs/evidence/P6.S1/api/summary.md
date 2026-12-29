@@ -11,18 +11,18 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"128-iFUYoLTwRdUCUCm6cFouV3DTVwU"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"128-6u02DISI7zxQaJMZvRcGpq4WMsU"
+date: Tue, 29 Dec 2026 00:49:32 GMT
 
 {
   "onShelf": {
-    "units": 2147483654,
-    "value": "1932735290000",
+    "units": 2147483661,
+    "value": "1932735294900",
     "unitsWithoutPrice": 0
   },
   "sellable": {
-    "units": 2147483654,
-    "value": "1932735290000",
+    "units": 2147483661,
+    "value": "1932735294900",
     "unitsWithoutPrice": 0
   },
   "atCarrier": {
@@ -49,18 +49,18 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"128-iFUYoLTwRdUCUCm6cFouV3DTVwU"
-date: Tue, 29 Dec 2026 00:24:01 GMT
+etag: W/"128-6u02DISI7zxQaJMZvRcGpq4WMsU"
+date: Tue, 29 Dec 2026 00:49:32 GMT
 
 {
   "onShelf": {
-    "units": 2147483654,
-    "value": "1932735290000",
+    "units": 2147483661,
+    "value": "1932735294900",
     "unitsWithoutPrice": 0
   },
   "sellable": {
-    "units": 2147483654,
-    "value": "1932735290000",
+    "units": 2147483661,
+    "value": "1932735294900",
     "unitsWithoutPrice": 0
   },
   "atCarrier": {
@@ -87,15 +87,15 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"88-F/H4bMC3oC2O/1r2pAArtHQYCNk"
-date: Tue, 29 Dec 2026 00:24:03 GMT
+etag: W/"88-9F7aREOVumAnioipGhF7q7id+dI"
+date: Tue, 29 Dec 2026 00:49:34 GMT
 
 {
   "onShelf": {
-    "units": 2147483654
+    "units": 2147483661
   },
   "sellable": {
-    "units": 2147483654
+    "units": 2147483661
   },
   "atCarrier": {
     "units": 0
@@ -117,13 +117,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-3hs0EPgrrO0cIrpLD6ih2vSCROY"
-date: Tue, 29 Dec 2026 00:24:03 GMT
+etag: W/"7c-lKEioSQE88JJLFo7eSKerPgWFDY"
+date: Tue, 29 Dec 2026 00:49:35 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T00:24:03.967Z",
+  "timestamp": "2026-12-29T00:49:35.881Z",
   "path": "/inventory/summary"
 }
 ```

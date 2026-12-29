@@ -1,4 +1,4 @@
-import { type AddStockRow, toBusinessId } from '@cod/shared';
+import { type AddStockRow, type AdjustStockBody, toBusinessId } from '@cod/shared';
 import { AdjustStockService } from '../../application/adjust-stock.service';
 import { CountStockService } from '../../application/count-stock.service';
 import { MovementRecorder } from '../../application/movement-recorder.service';
@@ -68,7 +68,11 @@ export class StockWorld {
   }
 
   addOnce(request: StockRequest, ...rows: readonly AddStockRow[]): Promise<void> {
-    return this.counting.addAll(CALLER, rows, request);
+    return this.counting.addAll(CALLER, { inventories: [...rows], isAlreadyPaid: false }, request);
+  }
+
+  addPaid(...rows: readonly AddStockRow[]): Promise<void> {
+    return this.counting.addAll(CALLER, { inventories: [...rows], isAlreadyPaid: true }, this.freshRequest());
   }
 
   addTo(
@@ -81,10 +85,10 @@ export class StockWorld {
 
   adjust(
     itemId: string,
-    body: Parameters<AdjustStockService['adjust']>[2],
+    body: Omit<AdjustStockBody, 'isAlreadyPaid'> & Partial<Pick<AdjustStockBody, 'isAlreadyPaid'>>,
     request = this.freshRequest(),
   ): Promise<void> {
-    return this.adjusting.adjust(CALLER, itemId, body, request);
+    return this.adjusting.adjust(CALLER, itemId, { isAlreadyPaid: false, ...body }, request);
   }
 
   private freshRequest(): StockRequest {

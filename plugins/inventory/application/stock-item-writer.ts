@@ -1,7 +1,7 @@
 import { ACTIVITY_ACTIONS, type StockReason } from '@cod/shared';
 import type { Movement } from '../domain/movement-types';
 import type { StockCaller, StockDeskPorts, StockItem, StockVariant } from '../domain/ports/stock-desk.port';
-import type { CountedBucket } from '../domain/ports/movement-recorder.port';
+import type { CountedBucket, MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { MovementRecorder } from './movement-recorder.service';
 
 export interface CountedItem {
@@ -14,6 +14,7 @@ export interface GoodsReceived {
   readonly price?: number;
   readonly lowQuantity?: number | null;
   readonly reason?: 'received' | 'stock_count';
+  readonly isAlreadyPaid?: boolean;
 }
 
 export class StockItemWriter {
@@ -33,6 +34,7 @@ export class StockItemWriter {
     await this.record(caller, { item: { ...counted.item, unitCost: price }, variant: counted.variant }, movement, {
       note: null,
       previousUnitCost: isPriceChanged ? counted.item.unitCost : null,
+      isAlreadyPaid: goods.isAlreadyPaid ?? false,
     });
     if (movement.reason === 'received') {
       await this.log(caller, counted, ACTIVITY_ACTIONS.STOCK_ADDED, 'Stock added');
@@ -57,7 +59,7 @@ export class StockItemWriter {
     { scope, storeId, actorId }: StockCaller,
     { item, variant }: CountedItem,
     movement: Movement,
-    more: { readonly note: string | null; readonly previousUnitCost?: number | null },
+    more: Pick<MovementDraft, 'note' | 'previousUnitCost' | 'isAlreadyPaid'>,
   ): Promise<void> {
     const { variantId, name, sku } = variant;
     await this.recorder.record(scope, {

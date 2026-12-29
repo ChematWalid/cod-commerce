@@ -1,4 +1,4 @@
-import { type AddStockRow, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
+import { type AddStockBatchBody, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
@@ -15,7 +15,11 @@ export class CountStockService {
     private readonly writer: StockItemWriter,
   ) {}
 
-  async addAll(caller: StockCaller, rows: readonly AddStockRow[], request: StockRequest): Promise<void> {
+  async addAll(
+    caller: StockCaller,
+    { inventories: rows, isAlreadyPaid }: AddStockBatchBody,
+    request: StockRequest,
+  ): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
     const { shelf, items } = this.ports;
     const variantIds = rows.map(({ variantId }) => variantId);
@@ -29,7 +33,8 @@ export class CountStockService {
       await assertNoOpenShipment(this.ports, caller, starting);
     }
 
-    for (const { variantId, ...goods } of rows) {
+    for (const { variantId, ...row } of rows) {
+      const goods = { ...row, isAlreadyPaid };
       const variant = variantIn(variants, variantId);
       const item = known.get(variantId);
       if (item !== undefined && counted.has(variantId)) await this.writer.write(caller, { item, variant }, goods);
