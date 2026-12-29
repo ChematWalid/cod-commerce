@@ -44,6 +44,11 @@ export function originsToChooseOf(
   return shared.length < 2 ? [] : shared;
 }
 
+export function originChoiceOf(origins: readonly DispatchOriginView[], picked: string | undefined) {
+  const locationId = origins.find(({ id }) => id === picked)?.id;
+  return { shownId: locationId ?? origins.find(({ isDefault }) => isDefault)?.id, locationId };
+}
+
 /** A batch is polled every second until nothing is pending; a failed poll waits for the member's retry. */
 export const pollIntervalOf = (result: DispatchBatchResult | undefined, failed: boolean): number | false =>
   failed || result?.pending.length === 0 ? false : POLL_MS;

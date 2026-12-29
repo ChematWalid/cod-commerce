@@ -88,7 +88,7 @@ function Body({ choices, dispatch, numbers }: BodyProps): ReactNode {
       <MissingOrders ids={choices.missing} numbers={numbers} />
       <OriginChoice
         origins={choices.origin.origins}
-        value={choices.origin.locationId ?? ''}
+        value={choices.origin.shownId ?? ''}
         onChoose={choices.origin.choose}
       />
       <DispatchChoices

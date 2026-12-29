@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   groupByAgent,
   needsRecall,
+  originChoiceOf,
   originsToChooseOf,
   outcomesOf,
   parcelSettled,
@@ -111,6 +112,19 @@ describe('the dispatch dialog model', () => {
     expect(originsToChooseOf([of(shop, depot), of(other, depot)])).toEqual([]);
     expect(originsToChooseOf([of(shop, depot), of()])).toEqual([]);
     expect(originsToChooseOf([])).toEqual([]);
+  });
+
+  it('shows the default location but names one only once the member picked it', () => {
+    const origins = [
+      { id: '1', name: 'Depot', isDefault: false },
+      { id: '2', name: 'Shop', isDefault: true },
+    ];
+
+    expect(originChoiceOf(origins, undefined)).toEqual({ shownId: '2', locationId: undefined });
+    expect(originChoiceOf(origins, '1')).toEqual({ shownId: '1', locationId: '1' });
+    expect(originChoiceOf(origins, '2')).toEqual({ shownId: '2', locationId: '2' });
+    expect(originChoiceOf(origins, 'closed since')).toEqual({ shownId: '2', locationId: undefined });
+    expect(originChoiceOf([], '1')).toEqual({ shownId: undefined, locationId: undefined });
   });
 
   it('lets a later send decide an order, and offers again only the unanswered ones', () => {
