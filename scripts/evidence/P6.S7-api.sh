@@ -47,10 +47,6 @@ packs_setup() {
   pack_product=$(js 'b.pack.id' "$f")
   black=$(js 'b.dress.variants[0].id' "$f")
   red=$(js 'b.cushion.variants[0].id' "$f") beige=$(js 'b.cushion.variants[1].id' "$f")
-  remember_id PACK "$pack"
-  remember_id BLACK_DRESS "$black"
-  remember_id RED_CUSHION "$red"
-  remember_id BEIGE_CUSHION "$beige"
   sold_count "$owner" "$demo" "$black:$COUNTED" "$red:$COUNTED" "$beige:$COUNTED"
   api_get "/store/provinces/code/$ALGIERS?storeId=$demo_store" "$demo_store"
   expect_status "Algiers" 200
