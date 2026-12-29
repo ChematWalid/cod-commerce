@@ -20,7 +20,7 @@ interface World {
   readonly isListed?: boolean;
   readonly isOfAStore?: boolean;
   readonly hasLiveParcel?: boolean;
-  readonly hasUnsettledParcel?: boolean;
+  readonly heldByDoubt?: string;
   readonly hasCarriers?: boolean;
   readonly stateNow?: string;
 }
@@ -30,7 +30,7 @@ function guardOver({
   isListed = true,
   isOfAStore = true,
   hasLiveParcel = false,
-  hasUnsettledParcel = false,
+  heldByDoubt,
   hasCarriers = true,
   stateNow = 'Shipped',
 }: World) {
@@ -61,8 +61,9 @@ function guardOver({
         steps.push(`parcel of ${codOrderId} in ${String(businessId)}`);
         return Promise.resolve(hasLiveParcel);
       },
-      hasInDoubt: () => Promise.resolve(hasUnsettledParcel),
-      hasUnsettled: () => Promise.resolve(hasUnsettledParcel),
+      hasInDoubt: () => Promise.resolve(false),
+      hasUnsettled: () => Promise.resolve(false),
+      mayHaveLeftWith: (_scope, _codOrderId, fulfilmentId) => Promise.resolve(fulfilmentId === heldByDoubt),
     });
   }
   const guard = new FulfilmentCancelGuard(
@@ -107,10 +108,11 @@ describe('cancelling a fulfilment', () => {
   });
 
   it.each([
-    ['Pending', PARCEL_IN_DOUBT],
-    ['Shipped', undefined],
-  ])('answers a %s one of an order whose other parcel may be at the carrier with %s', async (state, code) => {
-    const { guard } = guardOver({ hasUnsettledParcel: true, stateNow: state });
+    ['Pending', '5', PARCEL_IN_DOUBT],
+    ['Pending', '4', undefined],
+    ['Shipped', '5', undefined],
+  ])('answers a %s one, while a parcel that may be at the carrier names %s, with %s', async (state, named, code) => {
+    const { guard } = guardOver({ heldByDoubt: named, stateNow: state });
     const move = { ...aMove, fulfillment: { id: 5, state } } as unknown as FulfillmentTransitionData;
 
     expect(await guard.refusalOf('Cancelled', move)).toBe(code);
@@ -156,7 +158,7 @@ describe('the lookup of live parcels', () => {
   it('is registered once', () => {
     const parcels = new RegisteredLiveParcels();
     const yes = () => Promise.resolve(true);
-    const lookup = { hasLive: yes, hasInDoubt: yes, hasUnsettled: yes };
+    const lookup = { hasLive: yes, hasInDoubt: yes, hasUnsettled: yes, mayHaveLeftWith: yes };
     parcels.register(lookup);
 
     expect(() => {

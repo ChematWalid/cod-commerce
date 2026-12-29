@@ -7,6 +7,8 @@ export interface LiveParcels {
   hasInDoubt(scope: TenantScope, codOrderId: string): Promise<boolean>;
   /** Like {@link hasInDoubt}, or the carrier was found to have it and the order does not follow it yet. */
   hasUnsettled(scope: TenantScope, codOrderId: string): Promise<boolean>;
+  /** Whether an unsettled parcel of the order was sent with the units of this fulfilment. */
+  mayHaveLeftWith(scope: TenantScope, codOrderId: string, fulfilmentId: string): Promise<boolean>;
 }
 
 export interface LiveParcelRegistrar {

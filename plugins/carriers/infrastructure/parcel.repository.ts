@@ -62,6 +62,13 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return this.hasOneThat(parcelUnsettledSql, scope, codOrderId);
   }
 
+  async mayHaveLeftWith(scope: TenantScope, codOrderId: string, fulfilmentId: string): Promise<boolean> {
+    const naming = this.those(parcelUnsettledSql, scope)
+      .andWhere('parcel.codOrderId = :codOrderId', { codOrderId })
+      .andWhere('parcel.fulfilmentId = :fulfilmentId', { fulfilmentId });
+    return (await naming.getCount()) > 0;
+  }
+
   inDoubtAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
     return this.those(parcelInDoubtSql, scope)
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })

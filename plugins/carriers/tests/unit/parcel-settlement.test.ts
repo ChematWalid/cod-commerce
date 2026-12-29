@@ -127,6 +127,14 @@ describe('ParcelSettlement', () => {
     expect(steps).toEqual(['lock', 'end']);
   });
 
+  it('releases the units a refused attempt opened when the one in doubt names other units', async () => {
+    const { settlement, steps } = settlementOf(PARTLY, {}, [{ ...IN_DOUBT, fulfilmentId: '69' }]);
+
+    await settlement.fail(SCOPE, '5', null, unanswered(null));
+
+    expect(steps).toEqual(['lock', 'end', 'release 70']);
+  });
+
   it('releases when the last attempt under the same reference is refused, since it answers for both', async () => {
     const { settlement, steps } = settlementOf(PARTLY, {}, [{ ...IN_DOUBT, reference: 'r1' }]);
 

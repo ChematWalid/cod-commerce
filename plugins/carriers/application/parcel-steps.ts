@@ -25,6 +25,9 @@ export interface LockedParcel {
 
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
 
+const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
+  new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
+
 type LeavingParcel = ParcelRecord & { readonly trackingNumber: string; readonly fulfilmentId: string };
 
 export class ParcelSteps {
@@ -67,9 +70,10 @@ export class ParcelSteps {
 
   async releaseUnlessHeld(tx: TenantScope, { codOrderId, storeId }: ParcelRecord): Promise<void> {
     const ofOrder = await this.ports.parcels.ofOrders(tx, [codOrderId]);
-    if (ofOrder.some(isLiveParcel) || holdingUnitsOf(ofOrder).length > 0) return;
-    const opened = new Set(ofOrder.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
-    for (const fulfilmentId of opened) {
+    if (ofOrder.some(isLiveParcel)) return;
+    const held = namedBy(holdingUnitsOf(ofOrder));
+    for (const fulfilmentId of namedBy(ofOrder)) {
+      if (held.has(fulfilmentId)) continue;
       await this.ports.fulfilments.release(tx, { codOrderId, storeId, fulfilmentId });
     }
   }
