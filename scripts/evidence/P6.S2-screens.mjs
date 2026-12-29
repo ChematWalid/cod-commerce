@@ -65,6 +65,82 @@ async function transferInvalid(page) {
   await snap(page, 'transfer-invalid');
 }
 
+const locationPick = (scope) => scope.getByRole('combobox', { name: t('inventory.location'), exact: true });
+
+async function openAdjust(page) {
+  await sizeOf(page, 'Red')
+    .getByRole('button', { name: beginning('inventory.adjust-of') })
+    .click();
+  await button(dialogOf(page), 'inventory.save').waitFor();
+}
+
+async function openAdd(page) {
+  await open(page, '/inventory?panel=add');
+  return byTestId(page, 'inventory-add');
+}
+
+async function pickProduct(panel, title) {
+  await panel.getByLabel(t('inventory.search-product')).fill(title);
+  await panel.getByRole('button', { name: title }).click();
+  await panel.getByLabel(t('inventory.quantity')).first().waitFor();
+}
+
+async function locationSent(page, path, submit) {
+  let body;
+  await page.route(path, (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 500, json: {} });
+  });
+  const answered = page.waitForResponse(path);
+  await submit.click();
+  await answered;
+  await page.unrouteAll({ behavior: 'wait' });
+  return body?.locationId;
+}
+
+async function adjustAtLocation(page) {
+  await openStock(page);
+  await openAdjust(page);
+  const dialog = dialogOf(page);
+  await locationPick(dialog).click();
+  await page.getByRole('option', { name: facts.depotName }).click();
+  await dialog.getByLabel(t('inventory.units'), { exact: true }).fill('1');
+  await dialog.getByText(t('inventory.shelf-after')).waitFor();
+  await snap(page, 'adjust');
+  const sent = await locationSent(page, '**/inventory/adjust/*', button(dialog, 'inventory.save'));
+  if (sent !== facts.depot) fail(`the adjustment is sent to ${sent}`);
+}
+
+async function addAtLocation(page) {
+  const panel = await openAdd(page);
+  await pickProduct(panel, facts.product);
+  await locationPick(panel).waitFor();
+  await panel.getByLabel(t('inventory.quantity')).first().fill('3');
+  await snap(page, 'add-stock');
+  const sent = await locationSent(page, '**/inventory/batch', button(panel, 'inventory.add'));
+  if (sent !== facts.shop) fail(`the added stock is sent to ${sent}, not the default`);
+}
+
+async function oneAdjust(page) {
+  await open(page, `/inventory?q=${encodeURIComponent(facts.oneProduct)}`);
+  await visible(byTestId(page, 'inventory-variant'))
+    .getByRole('button', { name: beginning('inventory.adjust-of') })
+    .click();
+  const dialog = dialogOf(page);
+  await dialog.getByLabel(t('inventory.units'), { exact: true }).fill('1');
+  await page.waitForLoadState('networkidle');
+  if ((await locationPick(dialog).count()) > 0) fail('a one-location store is asked for a location');
+  await snap(page, 'one-adjust');
+}
+
+async function oneAdd(page) {
+  const panel = await openAdd(page);
+  await pickProduct(panel, facts.oneProduct);
+  await page.waitForLoadState('networkidle');
+  if ((await locationPick(panel).count()) > 0) fail('a one-location store is asked for a location');
+  await snap(page, 'one-add-stock');
+}
+
 async function openMovements(page, search) {
   await open(page, `/inventory/movements${search}`);
   await visible(byTestId(page, 'inventory-movement')).waitFor();
@@ -303,10 +379,10 @@ const RUNS = {
     [
       ...[sizes, sizeMenu, transfer, transferInvalid, movements, movementsClosed, movementsAtDepot, sheetReview],
       ...[locations, locationsLoading, locationsError, addLocation, editLocation, rowMenu, makeDefault, close, reopen],
-      ...[consolidate, dispatchOrigin, returnLocation],
+      ...[consolidate, dispatchOrigin, returnLocation, adjustAtLocation, addAtLocation],
     ],
   ],
-  'one-location': [facts.owner, facts.oneChannelToken, [oneLocations, oneStock, oneMovements]],
+  'one-location': [facts.owner, facts.oneChannelToken, [oneLocations, oneStock, oneMovements, oneAdjust, oneAdd]],
   'view-only': [facts.member, facts.channelToken, [viewOnly]],
   'no-key': [facts.member, facts.channelToken, [noKeyLocations, noKeyStock, noKeyMovements]],
 };

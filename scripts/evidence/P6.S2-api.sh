@@ -130,6 +130,24 @@ short_default() {
 
 send_short_from_main() { send_from short "$main"; }
 
+writes_at_location_api() {
+  local f="$out/api/add-adjust-location.md" batch adjust item
+  begin "$f" "POST /inventory/batch and /inventory/adjust/:id, with a location" "\`locationId\` is where the units are; without it, the default. Naming one also needs \`inventory.locations.view\`."
+  rest GET "/inventory?q=Synthetic%20linen" - "$owner" "$demo"
+  expect_status "read the bag" 200
+  item=$(js "b.items[0].variants.find((v)=>v.variantId==='$red').id" "$work/b")
+  batch="{\"inventories\":[{\"variantId\":\"$red\",\"quantity\":2}],\"locationId\":\"$depot\"}"
+  adjust="{\"delta\":-1,\"reason\":\"damaged\",\"locationId\":\"$depot\"}"
+  step "$f" "Two received at the depot" POST /inventory/batch "$batch" 200 'b.items.length===1' "$(new_key)"
+  step "$f" "One damaged at the depot" POST "/inventory/adjust/$item" "$adjust" 200 'typeof b.onHand==="number"' "$(new_key)"
+  as_member inventory.stock.view inventory.stock.add inventory.stock.adjust
+  step "$f" "Naming a location without inventory.locations.view: 403" POST /inventory/batch "$batch" 403 '' "$(new_key)"
+  step "$f" "The same for an adjustment: 403" POST "/inventory/adjust/$item" "$adjust" 403 '' "$(new_key)"
+  as_other_business
+  step "$f" "Another business: 404" POST "/inventory/adjust/$item" "$adjust" 404 '' "$(new_key)"
+  as_owner
+}
+
 reads_api() {
   local f="$out/api/stock-list.md"
   begin "$f" "GET /inventory" "A size says its units at each location (\`places\`) to a member with \`inventory.locations.view\`, once the store has two open ones."

@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S2 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-SCREEN_COUNT=120
+SCREEN_COUNT=136
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -48,7 +48,7 @@ one_location_store
 write_facts() {
   F="$work/facts.json" node -e 'require("fs").writeFileSync(process.env.F, process.argv[1])' "$(vars "{
     owner:'$OWNER',member:'$CLERK',channelToken:'$demo',storeId:'$demo_store',oneChannelToken:'$en',oneStoreId:'$en_store',
-    product:'$BAG',oneProduct:'$TOTE',red:'$red',blue:'$blue',depot:'$depot',depotName:'$DEPOT_NAME',shopName:'$SHOP_NAME',
+    product:'$BAG',oneProduct:'$TOTE',red:'$red',blue:'$blue',depot:'$depot',shop:'$shop',depotName:'$DEPOT_NAME',shopName:'$SHOP_NAME',
     hub:'$HUB_NAME',account:'Places courier',returnId:'$waiting_return',short:{id:'${IDS[short]}',number:'${NUMBERS[short]}'}}")"
 }
 
@@ -75,6 +75,7 @@ shots=$(command ls "$out/screens" | command wc -l)
 ((shots == SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots, wanted $SCREEN_COUNT")
 
 send_short_from_main
+writes_at_location_api
 reads_api
 sheet_api
 consolidate_api
