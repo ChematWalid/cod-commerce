@@ -1,6 +1,6 @@
 import { toBusinessId, toStoreId } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
-import { ListQueryBuilder } from '@vendure/core';
+import { ListQueryBuilder, Product } from '@vendure/core';
 import { vi } from 'vitest';
 import { VendureProductPages } from '../../infrastructure/vendure-product-pages';
 import { type CatalogSuite, type ProductResult, rawId, UPDATE_PRODUCT } from './catalog-kit';
@@ -111,7 +111,8 @@ export class SoldOutKit {
     const built = vi.spyOn(kit.service(ListQueryBuilder), 'build');
     const soldOut = { scope: scopeOf(business, store), is: true };
     await kit.service(VendureProductPages).idsOf(await kit.contextOf(store), { soldOut, skip: 0, take: 100 });
-    const page = built.mock.results[0]?.value as ReturnType<ListQueryBuilder['build']>;
+    const ofProducts = built.mock.calls.findIndex(([entity]) => entity === Product);
+    const page = built.mock.results[ofProducts]?.value as ReturnType<ListQueryBuilder['build']>;
     return this.readsOf(...page.getQueryAndParameters());
   }
 
