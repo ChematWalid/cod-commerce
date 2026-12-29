@@ -15,7 +15,7 @@ export class MissingSettlements1799800000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`ALTER TABLE "goods_back" DROP CONSTRAINT "${MISSING_SINCE}", ADD CONSTRAINT "${MISSING_SINCE}" CHECK ("missingQty" = 0 OR "missingSince" IS NOT NULL), DROP CONSTRAINT "${MOVED}", ADD CONSTRAINT "${MOVED}" CHECK ("shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty")`);
+    await queryRunner.query(`ALTER TABLE "goods_back" DROP CONSTRAINT "${MISSING_SINCE}", ADD CONSTRAINT "${MISSING_SINCE}" CHECK ("missingQty" = 0 OR "missingSince" IS NOT NULL), DROP CONSTRAINT "${MOVED}", ADD CONSTRAINT "${MOVED}" CHECK ("shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty") NOT VALID`);
     await queryRunner.query(`DROP TABLE "missing_settlement"`);
   }
 }

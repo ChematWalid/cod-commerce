@@ -73,6 +73,15 @@ describe('the goods places migrations', () => {
     expect(statements).toContain(`ALTER TABLE "goods_back" VALIDATE CONSTRAINT "${name}"`);
   });
 
+  it('goes back without asking old rows for the narrower bound of the shelf', async () => {
+    const undone: string[] = [];
+    const runner = { query: (sql: string) => Promise.resolve(undone.push(sql)) } as unknown as QueryRunner;
+
+    await new MissingSettlements1799800000000().down(runner);
+
+    expect(undone[0]).toMatch(/ADD CONSTRAINT "CHK_goods_back_moved" CHECK .* NOT VALID$/u);
+  });
+
   it('indexes the units written off as the entity does', () => {
     const { columns, where } = storage.indices.find(({ name }) => name === 'goods_back_written_off') ?? {};
     const listed = (columns as string[]).map((column) => `"${column}"`).join(', ');
