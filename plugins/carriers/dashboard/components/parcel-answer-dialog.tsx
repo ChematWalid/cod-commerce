@@ -20,6 +20,7 @@ interface ParcelAnswerDialogProps {
   readonly doubt: ParcelDoubtView;
   readonly answer: DoubtAnswer;
   readonly onClose: () => void;
+  readonly onAnswered: (settled: SettledDoubtView) => void;
   readonly onChanged: () => void;
 }
 
@@ -38,7 +39,7 @@ const NUMBER_FIELDS = [
   { key: 'carrierParcelId', labelId: 'carriers.doubt-carrier-parcel-id', needs: 'needsCarrierParcelId' },
 ] as const;
 
-function useAnswer({ scope, orderId, doubt, answer, onClose, onChanged }: ParcelAnswerDialogProps) {
+function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: ParcelAnswerDialogProps) {
   const [form, setForm] = useState<NumbersForm>(NO_NUMBERS);
   const [isChecked, setIsChecked] = useState(false);
   const write = useCarrierWrite(scope);
@@ -50,7 +51,15 @@ function useAnswer({ scope, orderId, doubt, answer, onClose, onChanged }: Parcel
     const path = DISPATCH_ROUTES.settleDoubt.replace(':id', orderId);
     const done = (settled: unknown) => settledMessageOf(settled as SettledDoubtView);
     const body = answerBodyOf(doubt, answer, form);
-    write.mutate({ path, method: 'POST', body, done }, { onSuccess: onClose, onSettled: onChanged });
+    write.mutate(
+      { path, method: 'POST', body, done },
+      {
+        onSuccess: (settled) => {
+          onAnswered(settled as SettledDoubtView);
+        },
+        onSettled: onChanged,
+      },
+    );
   };
   return { form, setForm, missing: isChecked ? missing : [], submit, isPending: write.isPending };
 }

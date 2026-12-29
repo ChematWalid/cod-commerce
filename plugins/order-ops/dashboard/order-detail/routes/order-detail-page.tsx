@@ -165,8 +165,8 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       <ConfirmWarningDialog check={commands.confirmCheck} label={<LtrRun>{order.orderNumber ?? order.id}</LtrRun>} />
       <OrderDialogs
         dialog={state === 'ready' ? dialog : null}
-        scope={scope}
-        order={order}
+        {...{ scope, order }}
+        onChanged={dispatch.blocks.onCarrierChanged}
         onClose={() => {
           setDialog(null);
         }}

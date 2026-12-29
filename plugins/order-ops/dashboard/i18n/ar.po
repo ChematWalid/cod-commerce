@@ -720,6 +720,10 @@ msgid "order-ops.detail-edit"
 msgstr "تعديل الطلب"
 
 #. js-lingui-explicit-id
+msgid "order-ops.detail-edit-contact-note"
+msgstr "تعديل بيانات الاتصال والملاحظة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.detail-error-amount"
 msgstr "أدخل عدداً صحيحاً من الدنانير أكبر من الصفر."
 
@@ -1456,6 +1460,10 @@ msgid "order-ops.form-edit-reach-contact"
 msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-parcel-in-doubt"
+msgstr "لا يُعرف بعد إن كان طرد هذا الطلب قد أُرسل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان إلى أن يجيب أحد في صفحة الطلب."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
 msgstr "تغيّر المجموع أثناء عملك. لم يتم إنشاء أي طلب."
 
@@ -1990,6 +1998,10 @@ msgstr "ملاحظة"
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-keep"
 msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-never-sent-hint"
+msgstr "{count, plural, one {سيُحفظ أن الطرد لم يُرسل قط، وتعود منتجاته إلى الرف.} two {سيُحفظ أن الطردين لم يُرسلا قط، وتعود منتجاتهما إلى الرف.} other {سيُحفظ أن الطرود لم تُرسل قط، وتعود منتجاتها إلى الرف.}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"

@@ -174,6 +174,8 @@ export const detailAdminApiSchema = gql`
     editable: Boolean!
     "How far an edit reaches: \`all\`, \`contact\` or \`note-only\`."
     editReach: String!
+    "Nobody has said yet whether its parcel was sent: items, delivery and a cancel wait for that answer."
+    awaitsParcelAnswer: Boolean!
     "False once the payment is settled: nothing of the order can be edited then."
     paymentEditable: Boolean!
     capabilities: CodOrderDetailCapabilities!

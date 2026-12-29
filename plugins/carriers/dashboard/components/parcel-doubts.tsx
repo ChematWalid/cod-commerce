@@ -12,7 +12,13 @@ interface ParcelDoubtsProps extends OrderParcelNoticeProps {
   readonly canSettle: boolean;
 }
 
-function DoubtText({ doubt, canSettle }: { readonly doubt: ParcelDoubtView; readonly canSettle: boolean }): ReactNode {
+export function DoubtText({
+  doubt,
+  canSettle,
+}: {
+  readonly doubt: ParcelDoubtView;
+  readonly canSettle: boolean;
+}): ReactNode {
   const { i18n } = useLingui();
   const { formatDate } = useLocalFormat();
   const isUnknown = doubt.state === 'inDoubt';
@@ -48,6 +54,9 @@ function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & 
   const { i18n } = useLingui();
   const [answer, setAnswer] = useState<DoubtAnswer | null>(null);
   const { scope, orderId, canSettle, onDispatch, onChanged } = props;
+  const close = (): void => {
+    setAnswer(null);
+  };
   const answers = canSettle ? doubt.answers : [];
   const sendAgain = canSettle && doubt.state === 'inDoubt' ? onDispatch : null;
   return (
@@ -68,12 +77,7 @@ function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & 
         </div>
       </AlertDescription>
       {answer !== null && (
-        <ParcelAnswerDialog
-          {...{ scope, orderId, doubt, answer, onChanged }}
-          onClose={() => {
-            setAnswer(null);
-          }}
-        />
+        <ParcelAnswerDialog {...{ scope, orderId, doubt, answer, onChanged }} onAnswered={close} onClose={close} />
       )}
     </Alert>
   );

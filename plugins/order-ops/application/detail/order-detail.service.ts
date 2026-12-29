@@ -21,7 +21,7 @@ import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
 import type { StoredEditItem } from '../../domain/edit/cart';
 import type { EditBuyer } from '../../domain/edit/buyer';
-import { editReachOf } from '../../domain/edit/edit-rules';
+import { awaitsParcelAnswer, editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { CustomFieldStore, OrderCustomValuesPort } from '../../domain/ports/custom-field-store.port';
 import type { CustomStatusStore } from '../../domain/ports/custom-status-store.port';
@@ -112,8 +112,8 @@ export class OrderDetailService {
       customFields: { values, missingFields },
       people: await this.peopleOf(caller, order, { manual, assignment }),
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
-      editable: editReach === 'all',
-      editReach,
+      ...{ editable: editReach === 'all', editReach },
+      awaitsParcelAnswer: awaitsParcelAnswer(held),
       paymentEditable: locked.paymentEditable,
     };
   }

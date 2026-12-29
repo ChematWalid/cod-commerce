@@ -720,6 +720,10 @@ msgid "order-ops.detail-edit"
 msgstr "Edit order"
 
 #. js-lingui-explicit-id
+msgid "order-ops.detail-edit-contact-note"
+msgstr "Edit contact and note"
+
+#. js-lingui-explicit-id
 msgid "order-ops.detail-error-amount"
 msgstr "Enter a whole number of dinars above zero."
 
@@ -1456,6 +1460,10 @@ msgid "order-ops.form-edit-reach-contact"
 msgstr "The parcel is already with the carrier. You can change the name, phone, address and note; products and delivery are locked."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-parcel-in-doubt"
+msgstr "Nobody knows yet whether this order's parcel was sent. You can change the name, phone, address and note; products and delivery are locked until someone answers on the order page."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
 msgstr "The total changed while you were working. Nothing was placed."
 
@@ -1990,6 +1998,10 @@ msgstr "Note"
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-keep"
 msgstr "Keep order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-never-sent-hint"
+msgstr "{count, plural, one {The parcel is saved as never sent, and its products go back on the shelf.} other {The parcels are saved as never sent, and their products go back on the shelf.}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"

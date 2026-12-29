@@ -76,6 +76,22 @@ describe('cancelling an order whose parcel is in doubt (D6143)', { timeout: TEST
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('says on the order that an answer is awaited, until someone gives it', async () => {
+    const { order, parcelId } = await inDoubt('Awaited');
+    const awaited = async () => {
+      const detail = await dispatching.api().rest('GET', `/orders/${order.codOrderId}/detail`);
+      return [detail.body['awaitsParcelAnswer'], detail.body['editReach']];
+    };
+
+    const before = await awaited();
+    await settle(order, { parcelId, answer: 'neverSent' });
+
+    expect([before, await awaited()]).toEqual([
+      [true, 'contact'],
+      [false, 'all'],
+    ]);
+  });
+
   it('cancels nothing when the parcel was sent: the order is Shipped, and cannot be cancelled then', async () => {
     const { variantId, order, parcelId } = await inDoubt('Sent after all', false);
 
@@ -186,8 +202,7 @@ describe('at the same time as another flow', { timeout: TEST_TIMEOUT_MS }, () =>
   ] as const)('a count and the units coming back both finish, %s first', async (first, turns) => {
     const { variantId, itemId, order, parcelId } = await inDoubt(`Counted while released, ${first}`);
     const sides = {
-      count: async (): Promise<unknown> =>
-        (await stock.adjust(itemId, { delta: -1, reason: 'stock_count' })).status,
+      count: async (): Promise<unknown> => (await stock.adjust(itemId, { delta: -1, reason: 'stock_count' })).status,
       release: async (): Promise<unknown> => (await settle(order, { parcelId, answer: 'neverSent' })).status,
     };
 

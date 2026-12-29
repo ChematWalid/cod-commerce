@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   answerBodyOf,
   doubtMessageIdOf,
+  mayAllBeNeverSent,
   missingNumbersOf,
   settledMessageOf,
+  unansweredOf,
 } from '../../../dashboard/model/parcel-doubt';
 
 const DOUBT: ParcelDoubtView = {
@@ -54,5 +56,18 @@ describe('the notice of a parcel nobody confirmed', () => {
       values: { items: 'Mug, Shawl' },
     });
     expect(settledMessageOf({ outcome: 'recorded', shortItems: [] })).toEqual({ id: 'carriers.doubt-toast-recorded' });
+  });
+});
+
+describe('the question before a cancel', () => {
+  it('asks only about parcels nobody answered for', () => {
+    const answered = { ...DOUBT, parcelId: '6', neverSentAt: DOUBT.sentAt };
+
+    expect(unansweredOf([DOUBT, answered, FOUND])).toEqual([DOUBT, FOUND]);
+  });
+
+  it('offers "never sent" only when it can be true of every one of them', () => {
+    expect(mayAllBeNeverSent([DOUBT, { ...DOUBT, parcelId: '6' }])).toBe(true);
+    expect(mayAllBeNeverSent([DOUBT, FOUND])).toBe(false);
   });
 });

@@ -80,6 +80,58 @@ msgid "carriers.doubt-unknown"
 msgstr "{name} did not confirm whether it has this parcel, sent on {date}. Its products stay off the shelf until this is known."
 
 #. js-lingui-explicit-id
+msgid "carriers.cancel-question-title"
+msgstr "Was the parcel sent?"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-body"
+msgstr "The delivery company may have a parcel of this order. Check with it before you cancel, so that products in a truck are not counted on the shelf."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-checking"
+msgstr "Checking whether the delivery company may have a parcel of this order."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-keep"
+msgstr "Keep order"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-no"
+msgstr "{count, plural, one {No, it was never sent} other {No, none was ever sent}}"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-yes"
+msgstr "Yes, the carrier has it"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-needs-answer-title"
+msgstr "Someone has to answer for the parcel first"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-needs-answer-body"
+msgstr "The delivery company did not confirm whether it has the parcel of this order. Ask someone who may answer for parcels to say on the order page whether it was sent. Then the order can be cancelled."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-title"
+msgstr "The order is shipped, not cancelled"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-body"
+msgstr "The delivery company has its parcel, and the order follows it."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-take-back"
+msgstr "The shipment can still be cancelled. Do that first; the order can be cancelled after it."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-returns"
+msgstr "The shipment cannot be cancelled here. If the buyer does not take the parcel, it comes back as a return."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-open"
+msgstr "Open the shipment"
+
+#. js-lingui-explicit-id
 msgid "carriers.error-carrier-parcel-id-required"
 msgstr "This company also needs its own parcel number. Enter both."
 

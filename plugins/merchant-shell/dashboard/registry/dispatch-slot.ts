@@ -35,6 +35,19 @@ export interface OrderParcelNoticeProps {
   readonly onChanged: () => void;
 }
 
+/** What the question before a cancel is given. */
+export interface CancelParcelQuestionProps {
+  readonly scope: StoreScope | null;
+  readonly orderId: string;
+  /** Whether the order waits for an answer about its parcel; null when the host has not read it. */
+  readonly awaitsAnswer: boolean | null;
+  /** The host's cancel form, given the parcels the member said were never sent. */
+  readonly children: (neverSentParcelIds: readonly string[]) => ReactNode;
+  /** Called once the question closes after an answer changed the order. */
+  readonly onChanged: () => void;
+  readonly onClose: () => void;
+}
+
 /** What a member must check on a parcel, or null for nothing to say. */
 export interface ParcelCheckNoticeProps {
   readonly check: ParcelCheck | null;
@@ -45,6 +58,7 @@ export interface DispatchScreens {
   readonly Dialog: ComponentType<DispatchDialogProps>;
   readonly ShipmentCard: ComponentType<ShipmentCardProps>;
   readonly OrderParcelNotice: ComponentType<OrderParcelNoticeProps>;
+  readonly CancelParcelQuestion: ComponentType<CancelParcelQuestionProps>;
   readonly ParcelCheckNotice: ComponentType<ParcelCheckNoticeProps>;
 }
 
@@ -74,6 +88,11 @@ export function ShipmentCardSlot(props: ShipmentCardProps): ReactNode {
 /** The registered notice of an order's parcel; nothing before one registers. */
 export function OrderParcelNoticeSlot(props: OrderParcelNoticeProps): ReactNode {
   return screens === undefined ? null : createElement(screens.OrderParcelNotice, props);
+}
+
+/** The registered question before a cancel; the host's cancel form alone before one registers. */
+export function CancelParcelQuestionSlot(props: CancelParcelQuestionProps): ReactNode {
+  return screens === undefined ? props.children([]) : createElement(screens.CancelParcelQuestion, props);
 }
 
 /** The registered notice of a parcel already read; nothing before one registers. */

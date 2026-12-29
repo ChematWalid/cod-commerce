@@ -28,6 +28,7 @@ const TRUST_TEXTS: ConfirmActionTexts = {
 interface DialogProps {
   readonly scope: StoreScope | null;
   readonly order: OrderDetailDto;
+  readonly onChanged: () => void;
   readonly onClose: () => void;
 }
 
@@ -52,10 +53,12 @@ function FlagDialog({ kind, scope, order, onClose }: DialogProps & { readonly ki
 
 /** The one dialog that is open, if any. Each owns its form and closes itself when its write is done. */
 export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dialog: OrderDialog | null }): ReactNode {
-  const { scope, order, onClose } = props;
+  const { scope, order, onChanged, onClose } = props;
   switch (dialog) {
     case 'cancel':
-      return <CancelDialog scope={scope} orderId={order.id} onClose={onClose} />;
+      return (
+        <CancelDialog {...{ scope, onChanged, onClose }} orderId={order.id} awaitsAnswer={order.awaitsParcelAnswer} />
+      );
     case 'schedule':
       return <ScheduleDialog scope={scope} orderId={order.id} scheduledAt={order.scheduledAt} onClose={onClose} />;
     case 'status':

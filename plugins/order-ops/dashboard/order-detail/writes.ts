@@ -39,7 +39,11 @@ export const confirmOrder = async (scope: StoreScope | null, id: string): Promis
 export const cancelOrder = (
   scope: StoreScope | null,
   id: string,
-  input: { readonly cancelReasonId: string | null; readonly note: string | null },
+  input: {
+    readonly cancelReasonId: string | null;
+    readonly note: string | null;
+    readonly neverSentParcelIds?: readonly string[];
+  },
 ): Write => mutate(scope, CANCEL, { id, input });
 
 /** `pending` restores or unschedules; any other text names an active custom order status. */

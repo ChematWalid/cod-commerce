@@ -211,6 +211,8 @@ export interface OrderDetail {
   allowedActions: OrderDetailAction[];
   editable: boolean;
   editReach: OrderEditReach;
+  /** Nobody has said yet whether its parcel was sent: items, delivery and a cancel wait for that answer (D6143). */
+  awaitsParcelAnswer: boolean;
   /** Whether the payment can still follow a price change; a settled one locks every edit. */
   paymentEditable: boolean;
   capabilities: OrderDetailCapabilities;

@@ -6,6 +6,8 @@ import {
   DISPATCH_ROUTES,
   type OrderParcelView,
   type ParcelDoubtView,
+  TRACKING_ROUTES,
+  type TrackingDetail,
 } from '@cod/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { carriersRequest } from './api';
@@ -61,6 +63,18 @@ export function useOrderParcel(scope: StoreScope | null, orderId: string, enable
     enabled,
     refetchInterval: (query) => (query.state.data?.parcel?.state === 'dispatching' ? 1000 : false),
   });
+}
+
+/** Whether the member can take the order's parcel back now; not known without the right to see its tracking. */
+export function useCanUndispatch(scope: StoreScope | null, orderId: string) {
+  return useQuery(
+    storeQuery(
+      [...CARRIERS_QUERY_KEY, 'can-undispatch'],
+      scope,
+      async () => (await carriersRequest<TrackingDetail>(TRACKING_ROUTES.parcel.replace(':id', orderId))).canUndispatch,
+      { orderId },
+    ),
+  );
 }
 
 export function useParcelDoubts(scope: StoreScope | null, orderId: string, enabled: boolean) {

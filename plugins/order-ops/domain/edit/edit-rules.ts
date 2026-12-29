@@ -60,13 +60,13 @@ export function editReachOf(
 const reaches = (reach: EditReach, field: string): boolean =>
   reach === 'all' || field === EDIT_FIELDS.note || (reach === 'contact' && CONTACT_FIELDS.has(field));
 
-export const outOfReachCodeOf = ({
-  status,
-  hasUnsettledParcel,
-}: Pick<EditedOrderState, 'status' | 'hasUnsettledParcel'>): string =>
-  hasUnsettledParcel && FULLY_EDITABLE.has(status)
-    ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT
-    : ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE;
+type ParcelOfOrder = Pick<EditedOrderState, 'status' | 'hasUnsettledParcel'>;
+
+export const awaitsParcelAnswer = ({ status, hasUnsettledParcel }: ParcelOfOrder): boolean =>
+  hasUnsettledParcel && FULLY_EDITABLE.has(status);
+
+export const outOfReachCodeOf = (order: ParcelOfOrder): string =>
+  awaitsParcelAnswer(order) ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT : ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE;
 
 /**
  * Checks an edit's requested fields against its reach.

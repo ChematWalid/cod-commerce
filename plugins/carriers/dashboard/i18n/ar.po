@@ -80,6 +80,58 @@ msgid "carriers.doubt-unknown"
 msgstr "لم تؤكد {name} إن كان لديها هذا الطرد المرسل في {date}. تبقى منتجاته خارج الرف إلى أن يُعرف ذلك."
 
 #. js-lingui-explicit-id
+msgid "carriers.cancel-question-title"
+msgstr "هل أُرسل الطرد؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-body"
+msgstr "قد يكون لدى شركة التوصيل طرد من هذا الطلب. تأكدوا منها قبل الإلغاء، حتى لا تُحسب على الرف منتجات موجودة في شاحنة."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-checking"
+msgstr "نتحقق إن كان لدى شركة التوصيل طرد من هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-keep"
+msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-no"
+msgstr "{count, plural, one {لا، لم يُرسل قط} two {لا، لم يُرسل أيّ منهما} other {لا، لم يُرسل أيّ منها}}"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-question-yes"
+msgstr "نعم، هو لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-needs-answer-title"
+msgstr "يجب أن يجيب أحد عن الطرد أولًا"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-needs-answer-body"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. اطلبوا من شخص لديه صلاحية الإجابة عن الطرود أن يقول في صفحة الطلب إن كان قد أُرسل. بعدها يمكن إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-title"
+msgstr "أصبح الطلب مشحونًا ولم يُلغَ"
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-body"
+msgstr "طرده لدى شركة التوصيل، والطلب يتابعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-take-back"
+msgstr "ما زال إلغاء الشحن ممكنًا. ألغوه أولًا، وبعدها يمكن إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-returns"
+msgstr "لا يمكن إلغاء الشحن من هنا. إذا لم يستلم المشتري الطرد فسيعود كإرجاع."
+
+#. js-lingui-explicit-id
+msgid "carriers.cancel-shipped-open"
+msgstr "فتح الشحنة"
+
+#. js-lingui-explicit-id
 msgid "carriers.error-carrier-parcel-id-required"
 msgstr "تحتاج هذه الشركة أيضًا إلى رقم الطرد الخاص بها. أدخلوا الرقمين معًا."
 
