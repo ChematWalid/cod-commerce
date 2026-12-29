@@ -36,7 +36,7 @@ async function pickPack(page) {
   await page.getByRole('button', { name: t('order-ops.form-picker-add').split('{')[0].trim() }).click();
 }
 
-const reasonOf = (page) => lines(page).getByText(t('order-ops.form-line-pack-changed'));
+const reasonOf = (page) => lines(page).getByText(t('order-ops.form-line-choice-needed'));
 
 async function newOrder(page) {
   await open(page, '/cod-orders/create');
@@ -81,7 +81,7 @@ async function goodsBack(page) {
 async function processReturn(page) {
   await open(page, `/tracking/returns?returnId=${arriving.returnId}`);
   const dialog = byTestId(page, 'returns-dialog');
-  await dialog.getByText(t('returns.damaged'), { exact: true }).first().waitFor();
+  await dialog.getByText(t('returns.damaged')).first().waitFor();
   if (!(await dialog.innerText()).includes(store.pack.title)) fail('the return does not name the pack');
   await snap(page, 'process-return');
 }
