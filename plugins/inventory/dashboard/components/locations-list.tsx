@@ -1,8 +1,10 @@
 import { Fact } from '@cod/plugin-merchant-shell/shell-api';
+import type { LocationView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { LOCATION_TEST_ID } from '../constants';
+import { hasActions } from '../model/locations';
 import { LocationActions, type LocationListProps } from './location-actions';
 import { KindName, LocationName, Ships, WilayaName } from './location-facts';
 
@@ -14,8 +16,36 @@ const HEAD_IDS = [
   'inventory.location-ships',
 ];
 
+function LocationRow(
+  props: LocationListProps & { readonly location: LocationView; readonly acts: boolean },
+): ReactNode {
+  const { location, acts } = props;
+  return (
+    <TableRow data-testid={LOCATION_TEST_ID}>
+      <TableCell className={CELL}>
+        <LocationName location={location} />
+      </TableCell>
+      <TableCell className={CELL}>
+        <KindName location={location} />
+      </TableCell>
+      <TableCell className={CELL}>
+        <WilayaName location={location} />
+      </TableCell>
+      <TableCell className={CELL}>
+        <Ships location={location} />
+      </TableCell>
+      {acts && (
+        <TableCell className={`${CELL} text-end`}>
+          <LocationActions {...props} />
+        </TableCell>
+      )}
+    </TableRow>
+  );
+}
+
 function LocationsTable(props: LocationListProps): ReactNode {
   const { i18n } = useLingui();
+  const acts = hasActions(props.locations, props.rights);
   return (
     <div className="hidden @3xl:block">
       <Table aria-label={i18n._('inventory.locations')}>
@@ -26,28 +56,12 @@ function LocationsTable(props: LocationListProps): ReactNode {
                 {i18n._(id)}
               </TableHead>
             ))}
-            <TableHead className="text-end">{i18n._('inventory.location-actions')}</TableHead>
+            {acts && <TableHead className="text-end">{i18n._('inventory.location-actions')}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {props.locations.map((location) => (
-            <TableRow key={location.id} data-testid={LOCATION_TEST_ID}>
-              <TableCell className={CELL}>
-                <LocationName location={location} />
-              </TableCell>
-              <TableCell className={CELL}>
-                <KindName location={location} />
-              </TableCell>
-              <TableCell className={CELL}>
-                <WilayaName location={location} />
-              </TableCell>
-              <TableCell className={CELL}>
-                <Ships location={location} />
-              </TableCell>
-              <TableCell className={`${CELL} text-end`}>
-                <LocationActions {...props} location={location} />
-              </TableCell>
-            </TableRow>
+            <LocationRow key={location.id} {...props} location={location} acts={acts} />
           ))}
         </TableBody>
       </Table>

@@ -7,6 +7,7 @@ import {
   chosenAmong,
   emptyForm,
   formOf,
+  hasActions,
   locationBodyOf,
   locationChangeOf,
   locationProblemsOf,
@@ -60,6 +61,12 @@ describe('what can be done with a location', () => {
     const moves = { canManage: false, canMove: true };
 
     expect([actionsOf(SHOP, [MAIN, SHOP], views), actionsOf(SHOP, [MAIN, SHOP], moves)]).toEqual([[], ['consolidate']]);
+  });
+
+  it('gives the list no actions column when the member may do nothing on any location', () => {
+    const views = { canManage: false, canMove: false };
+
+    expect([hasActions([MAIN, SHOP], views), hasActions([MAIN, SHOP], EVERY)]).toEqual([false, true]);
   });
 });
 

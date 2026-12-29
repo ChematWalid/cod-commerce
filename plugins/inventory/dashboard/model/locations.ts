@@ -57,6 +57,9 @@ export const actionsOf = (
 ): readonly LocationAction[] =>
   offeredFor(location, locations).filter((action) => (action === 'consolidate' ? canMove : canManage));
 
+export const hasActions = (locations: readonly LocationView[], rights: LocationRights): boolean =>
+  locations.some((location) => actionsOf(location, locations, rights).length > 0);
+
 export const openFirst = (locations: readonly LocationView[]): readonly LocationView[] =>
   [...locations].sort((one, other) => Number(other.isOpen) - Number(one.isOpen));
 
