@@ -65,7 +65,6 @@ export function useOrderParcel(scope: StoreScope | null, orderId: string, enable
   });
 }
 
-/** Whether the member can take the order's parcel back now; not known without the right to see its tracking. */
 export function useCanUndispatch(scope: StoreScope | null, orderId: string) {
   return useQuery(
     storeQuery(

@@ -1,4 +1,4 @@
-import { CancelParcelQuestionSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type CancelAnswers, CancelParcelQuestionSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { CANCEL_ORDER_DIALOG_TEST_ID } from '../constants';
@@ -14,20 +14,18 @@ interface CancelOrderDialogProps {
   readonly row: OrderRowView;
   /** Resolves true when the order was cancelled. */
   readonly onCancel: (cancel: Omit<CancelJob, 'kind'>) => Promise<boolean>;
-  /** Called after an answer about the order's parcel changed the order. */
-  readonly onChanged: () => void;
+  readonly onParcelAnswered: () => void;
   readonly onClose: () => void;
 }
 
-type CancelFormDialogProps = Omit<CancelOrderDialogProps, 'onChanged'> & {
-  readonly neverSentParcelIds: readonly string[];
-};
+type CancelFormDialogProps = Omit<CancelOrderDialogProps, 'onParcelAnswered'> & { readonly answers: CancelAnswers };
 
 /**
  * Cancels an order: the business's live cancel reasons to choose from (needed when the business requires one) and a
  * note, needed when the chosen reason asks for it. The server checks the policy again; its refusal is a toast.
  */
-function CancelFormDialog({ scope, row, neverSentParcelIds, onCancel, onClose }: CancelFormDialogProps): ReactNode {
+function CancelFormDialog({ scope, row, answers, onCancel, onClose }: CancelFormDialogProps): ReactNode {
+  const { neverSentParcelIds, notice, onCancelled } = answers;
   const { i18n } = useLingui();
   const form = useCancelForm(scope);
   const [pending, setPending] = useState(false);
@@ -36,7 +34,9 @@ function CancelFormDialog({ scope, row, neverSentParcelIds, onCancel, onClose }:
     const parcels = neverSentParcelIds.length === 0 ? {} : { neverSentParcelIds };
     void onCancel({ cancelReasonId: form.chosen?.id, note: form.noteToSend, ...parcels }).then((done) => {
       setPending(false);
-      if (done) onClose();
+      if (!done) return;
+      onCancelled();
+      onClose();
     });
   };
   return (
@@ -55,17 +55,17 @@ function CancelFormDialog({ scope, row, neverSentParcelIds, onCancel, onClose }:
       onClose={onClose}
     >
       <NeverSentHint count={neverSentParcelIds.length} />
+      {notice}
       <CancelReasonFields form={form} />
     </ActionDialog>
   );
 }
 
-/** The cancel form of a row, after the question whether its parcel was sent while nobody knows (D6143). */
-export function CancelOrderDialog({ onChanged, ...props }: CancelOrderDialogProps): ReactNode {
+export function CancelOrderDialog({ onParcelAnswered, ...props }: CancelOrderDialogProps): ReactNode {
   const { scope, row, onClose } = props;
   return (
-    <CancelParcelQuestionSlot {...{ scope, onChanged, onClose }} orderId={row.id} awaitsAnswer={null}>
-      {(neverSentParcelIds) => <CancelFormDialog {...props} neverSentParcelIds={neverSentParcelIds} />}
+    <CancelParcelQuestionSlot {...{ scope, onClose }} onChanged={onParcelAnswered} orderId={row.id} awaitsAnswer={null}>
+      {(answers) => <CancelFormDialog {...props} answers={answers} />}
     </CancelParcelQuestionSlot>
   );
 }

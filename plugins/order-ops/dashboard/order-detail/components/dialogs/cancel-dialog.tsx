@@ -1,4 +1,4 @@
-import { CancelParcelQuestionSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type CancelAnswers, CancelParcelQuestionSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReactNode } from 'react';
 import { NeverSentHint } from '../../../components/never-sent-hint';
 import { EditorDialog } from '../../../components/editor-dialog';
@@ -24,22 +24,25 @@ interface CancelDialogProps {
 }
 
 type CancelFormProps = Pick<CancelDialogProps, 'scope' | 'orderId' | 'onClose'> & {
-  readonly neverSentParcelIds: readonly string[];
+  readonly answers: CancelAnswers;
 };
 
 /** The business's active reasons and whether it requires one (its own setting, read from the server). */
-function useCancelForm({ scope, orderId, neverSentParcelIds, onClose }: CancelFormProps) {
+function useCancelForm({ scope, orderId, answers, onClose }: CancelFormProps) {
+  const { neverSentParcelIds, onCancelled } = answers;
   const reasons = (useCancelReasons(scope).data ?? []).filter((reason) => !reason.archived);
   const reasonRequired = useOrderSettings(scope).data?.requireCancelReason ?? false;
   const form = useDetailForm<CancelForm>({
     initial: { reasonId: NO_REASON, note: '' },
     errorsOf: (next) => cancelFormErrors(next, { reasonRequired, noteAsked: asksNoteOf(reasons, next.reasonId) }),
-    write: (next) =>
-      cancelOrder(scope, orderId, {
+    write: async (next) => {
+      await cancelOrder(scope, orderId, {
         cancelReasonId: next.reasonId === NO_REASON ? null : next.reasonId,
         note: next.note.trim() === '' ? null : next.note.trim(),
         ...(neverSentParcelIds.length === 0 ? {} : { neverSentParcelIds }),
-      }),
+      });
+      onCancelled();
+    },
     doneId: 'order-ops.detail-canceled',
     onClose,
   });
@@ -60,7 +63,8 @@ function CancelFormDialog(props: CancelFormProps): ReactNode {
       onSave={onSave}
       onClose={props.onClose}
     >
-      <NeverSentHint count={props.neverSentParcelIds.length} />
+      <NeverSentHint count={props.answers.neverSentParcelIds.length} />
+      {props.answers.notice}
       <SelectField
         labelId="order-ops.detail-cancel-reason"
         emptyId="order-ops.detail-cancel-no-reason"
@@ -87,11 +91,10 @@ function CancelFormDialog(props: CancelFormProps): ReactNode {
   );
 }
 
-/** The cancel form, after the question whether the parcel was sent while nobody knows (D6143). */
 export function CancelDialog({ scope, orderId, awaitsAnswer, onChanged, onClose }: CancelDialogProps): ReactNode {
   return (
     <CancelParcelQuestionSlot {...{ scope, orderId, awaitsAnswer, onChanged, onClose }}>
-      {(neverSentParcelIds) => <CancelFormDialog {...{ scope, orderId, neverSentParcelIds, onClose }} />}
+      {(answers) => <CancelFormDialog {...{ scope, orderId, answers, onClose }} />}
     </CancelParcelQuestionSlot>
   );
 }
