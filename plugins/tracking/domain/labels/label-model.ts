@@ -10,6 +10,33 @@ export interface LabelItem extends LabelGoods {
   readonly components: readonly LabelGoods[];
 }
 
+interface Refusable {
+  /** Units the buyer refused, of all the packs together for a packed product; absent when none was. */
+  readonly refusedQuantity?: number;
+}
+
+export interface OrderedItem extends LabelGoods, Refusable {
+  readonly components: readonly (LabelGoods & Refusable)[];
+}
+
+const keptGoodsOf = ({ label, quantity, refusedQuantity = 0 }: LabelGoods & Refusable): LabelGoods => ({
+  label,
+  quantity: quantity - refusedQuantity,
+});
+
+const isPartOfPack = ({ components }: OrderedItem): boolean =>
+  components.some(({ refusedQuantity = 0 }) => refusedQuantity > 0);
+
+/** The goods the buyer kept; a pack they kept a part of is listed as the products kept of it. */
+export const keptItemsOf = (items: readonly OrderedItem[]): LabelItem[] =>
+  items
+    .flatMap((item) =>
+      isPartOfPack(item)
+        ? item.components.map((packed) => ({ ...keptGoodsOf(packed), components: [] }))
+        : [{ ...keptGoodsOf(item), components: item.components.map(keptGoodsOf) }],
+    )
+    .filter(({ quantity }) => quantity > 0);
+
 /** What a parcel's label says. Buyer values are `cod_order`'s, edits included (issue 509). */
 export interface ParcelLabel {
   readonly carrier: string;
