@@ -166,6 +166,11 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
+  // One read bound to the scope's business and store: which counted variants of `inventory_item` have units at another
+  // location, from `inventory_elsewhere` and Vendure's stock level; ids and SKUs only (D6211).
+  '**/plugins/inventory/infrastructure/locations/units-away.query.ts',
+  // Platform gauge: one count across businesses of counted variants whose resting location is below 0; no ids.
+  '**/plugins/inventory/infrastructure/locations/short-places.query.ts',
   // One statement bound to the scope's business: its open orders, with Vendure's order lines, variants, stock levels and
   // stock ledger rows they reference; ids, unit sums and yes or no only (D6118).
   '**/plugins/order-intake/infrastructure/order-stock.reader.ts',

@@ -15,8 +15,10 @@ import { type ReactNode, useState } from 'react';
 import { DISPATCH_DIALOG_TEST_ID, PARCEL_QUERY_KEY } from '../constants';
 import { useDispatchAgents, useDispatchOrders } from '../dispatch-queries';
 import { useDispatch } from '../hooks/use-dispatch';
+import { useOrigin } from '../hooks/use-origin';
 import { DispatchChoices, MissingOrders } from './dispatch-choices';
 import { DispatchResults } from './dispatch-results';
+import { OriginChoice } from './origin-choice';
 import { LoadError, LoadingRows } from './states';
 
 /** The orders, the agents and the agent picked for each order; the order's own carrier is picked already. */
@@ -30,10 +32,12 @@ function useChoices({ scope, orderIds }: Pick<DispatchDialogProps, 'scope' | 'or
     const own = agents.data?.find(({ id }) => id === order.carrierAccountId)?.id;
     return picked[order.id] ?? own ?? '';
   };
+  const origin = useOrigin(orders);
   const failed = [agents, reads].filter((read) => read.isError);
   return {
     agents: agents.data,
     orders,
+    origin,
     missing,
     ready: agents.data !== undefined && reads.data !== undefined,
     error: failed[0]?.error,
@@ -72,7 +76,7 @@ function Body({ choices, dispatch, numbers }: BodyProps): ReactNode {
         numbers={numbers}
         onRetryPolls={dispatch.retryPolls}
         onResend={(ids, retryUnanswered) => {
-          dispatch.send({ ids, choices: choices.choices, retryUnanswered });
+          dispatch.send({ ids, choices: choices.choices, retryUnanswered, locationId: choices.origin.locationId });
         }}
       />
     );
@@ -82,6 +86,11 @@ function Body({ choices, dispatch, numbers }: BodyProps): ReactNode {
   return (
     <>
       <MissingOrders ids={choices.missing} numbers={numbers} />
+      <OriginChoice
+        origins={choices.origin.origins}
+        value={choices.origin.shownId ?? ''}
+        onChoose={choices.origin.choose}
+      />
       <DispatchChoices
         orders={choices.orders}
         agents={choices.agents}
@@ -124,8 +133,9 @@ function Footer({ choices, dispatch, onClose }: FooterProps): ReactNode {
           disabled={!complete || dispatch.sending}
           aria-busy={dispatch.sending}
           onClick={() => {
-            const { orders, missing, choices: chosen } = choices;
-            dispatch.send({ ids: orders.map(({ id }) => id), choices: chosen, missing });
+            const { orders, missing, choices: chosen, origin } = choices;
+            const { locationId } = origin;
+            dispatch.send({ ids: orders.map(({ id }) => id), choices: chosen, missing, locationId });
           }}
         >
           {i18n._(dispatch.sending ? 'carriers.dispatch-sending' : 'carriers.dispatch-submit')}

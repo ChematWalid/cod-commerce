@@ -930,3 +930,43 @@ msgstr "This file changes low-stock alerts, which you may not do. Remove the “
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"
 msgstr "Someone else is changing this stock right now. Try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-not-found"
+msgstr "This location is not in this store."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-closed"
+msgstr "This location is closed. Reopen it first."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-cannot-be-default"
+msgstr "Only an open location that orders can leave from can be the default."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-default"
+msgstr "This is the default location. Choose another default first."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-rest"
+msgstr "This is the store's main location. It cannot be closed."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-stock"
+msgstr "This location still holds stock. Move it to another location first."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-sending"
+msgstr "A parcel is being sent from this location. Try again in a moment."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-locations"
+msgstr "This store has as many locations as it can have. Rename or reopen one you no longer use."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-transfer"
+msgstr "Transfer between locations"
+
+#. js-lingui-explicit-id
+msgid "inventory.row-held-elsewhere"
+msgstr "Your other locations hold more than this total. Move units back before lowering it."

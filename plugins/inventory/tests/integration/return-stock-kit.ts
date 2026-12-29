@@ -14,6 +14,7 @@ import { stockKit } from './stock-kit';
 export interface Arrived {
   readonly arrived: number;
   readonly damaged?: number;
+  readonly locationId?: string;
 }
 
 export function returnStockKit(
@@ -41,11 +42,11 @@ export function returnStockKit(
   const askToProcess = async (
     { codOrderId }: ConfirmedOrder,
     returnId: string,
-    { arrived, damaged = 0 }: Arrived,
+    { arrived, damaged = 0, ...at }: Arrived,
   ): Promise<RestAnswer> => {
     const goods = await processing.goodsOf(codOrderId);
     const products = [{ ...goods, totalQuantity: arrived, damageQuantity: damaged }];
-    return processing.processReturn(returnId, { products });
+    return processing.processReturn(returnId, { products, ...at });
   };
   const process = async (order: ConfirmedOrder, returnId: string, arrived: Arrived) => {
     const answer = await askToProcess(order, returnId, arrived);

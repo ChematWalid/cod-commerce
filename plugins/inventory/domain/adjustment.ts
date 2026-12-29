@@ -15,6 +15,6 @@ export function assertReceivedIfPaid({ reason, isAlreadyPaid }: AdjustStockBody)
   if (isAlreadyPaid && reason !== 'received') throw new AlreadyPaidNotReceivedError();
 }
 
-export function assertShelfHolds(onHand: number, delta: number): void {
-  if (delta < 0 && onHand + delta < 0) throw new NotEnoughOnShelfError();
+export function assertShelfHolds(unitsThere: number, delta: number): void {
+  if (delta < 0 && unitsThere + delta < 0) throw new NotEnoughOnShelfError();
 }

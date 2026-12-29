@@ -1,5 +1,6 @@
 import { BY_BUSINESS } from './by-business';
 import { FINANCE_TABLE_COUNTS } from './finance-tables';
+import { INVENTORY_TABLE_COUNTS } from './inventory-tables';
 import { CARRIERS_TABLE_COUNTS, RETURNS_TABLE_COUNTS, TRACKING_TABLE_COUNTS } from './parcel-tables';
 
 /**
@@ -157,15 +158,6 @@ export const DISTRIBUTION_TABLE_COUNTS = {
 /** The customers projection (P4.S7, D4700): one row per buyer phone of a business, filled by its orders. */
 export const CUSTOMERS_TABLE_COUNTS = {
   cod_customer: BY_BUSINESS('cod_customer'),
-} as const;
-
-export const INVENTORY_TABLE_COUNTS = {
-  inventory_item: BY_BUSINESS('inventory_item'),
-  goods_out: BY_BUSINESS('goods_out'),
-  goods_back: BY_BUSINESS('goods_back'),
-  goods_move: BY_BUSINESS('goods_move'),
-  inventory_event_key: BY_BUSINESS('inventory_event_key'),
-  inventory_movement: BY_BUSINESS('inventory_movement'),
 } as const;
 
 export const SIMULATOR_TABLE_COUNTS = { cod_simulation: BY_BUSINESS('cod_simulation') } as const;

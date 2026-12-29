@@ -1,5 +1,10 @@
 import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
-import { INVENTORY_MOVEMENT_SCHEMA, InventoryPlugin } from '@cod/plugin-inventory';
+import {
+  INVENTORY_MOVEMENT_SCHEMA,
+  InventoryPlugin,
+  MOVEMENT_PLACES_ADD_UP_SQL,
+  STORE_FIRST_LOCATION_SQL,
+} from '@cod/plugin-inventory';
 import { ReturnsPlugin } from '@cod/plugin-returns';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import {
@@ -20,6 +25,7 @@ import { FinancePlugin, WALLET_TRANSACTION_SCHEMA } from '../../index';
 const suite = dispatchSuite(955, {
   after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
   partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
+  statementsBeforeStores: [...STORE_FIRST_LOCATION_SQL, ...MOVEMENT_PLACES_ADD_UP_SQL],
 });
 const dispatching = dispatchKit(suite);
 const kit = { ...dispatching, ...correctEndKit(suite, dispatching) };

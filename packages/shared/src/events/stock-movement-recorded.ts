@@ -20,6 +20,7 @@ export const stockMovementRecordedPayloadSchema = z.object({
   codOrderId: idSchema.nullable(),
   parcelId: idSchema.nullable(),
   returnId: idSchema.nullable(),
+  locationId: idSchema.nullable().default(null),
   recordedAt: z.iso.datetime({ offset: true }),
 });
 

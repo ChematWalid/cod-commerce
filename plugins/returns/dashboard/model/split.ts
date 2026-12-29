@@ -1,4 +1,4 @@
-import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type ReturnRow } from '@cod/shared';
+import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type ReturnRow, toSnowflake } from '@cod/shared';
 
 /** How the screen names a return: its order's number. */
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
@@ -60,7 +60,17 @@ export function splitTotalsOf(products: readonly ExpectedProduct[], draft: Draft
   return { restock, damaged, missing };
 }
 
-export function bodyOf(products: readonly ExpectedProduct[], draft: Draft, notes: string): ProcessReturnBody {
+interface BodyExtras {
+  readonly notes: string;
+  /** Null: where the parcel left from. */
+  readonly locationId: string | null;
+}
+
+export function bodyOf(
+  products: readonly ExpectedProduct[],
+  draft: Draft,
+  { notes, locationId }: BodyExtras,
+): ProcessReturnBody {
   const written = notes.trim();
   return {
     products: products.map(({ variantId, quantity }) => {
@@ -68,6 +78,7 @@ export function bodyOf(products: readonly ExpectedProduct[], draft: Draft, notes
       return { variantId, totalQuantity: quantity - missing, damageQuantity: damaged };
     }),
     ...(written === '' ? {} : { notes: written }),
+    ...(locationId === null ? {} : { locationId: toSnowflake(locationId) }),
   };
 }
 

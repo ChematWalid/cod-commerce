@@ -624,6 +624,14 @@ msgid "carriers.reason-stock-short"
 msgstr "المخزون غير كافٍ."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-short"
+msgstr "لا توجد وحدات كافية في الموقع الذي يُرسَل منه الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-location-in-doubt"
+msgstr "لم يُحسم أمر طرد سابق لهذا الطلب، لذلك تبقى منتجاته في الموقع الذي أُرسل منه ذلك الطرد. احسموا أمره أولًا في صفحة الطلب: «لم يُرسل قط» أو «الطرد لدى شركة التوصيل»."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "الطلب غير مؤكد."
 
@@ -826,3 +834,15 @@ msgstr "حُفظ {name}. لا يمكن إرسال الطرود معه بعد."
 #. js-lingui-explicit-id
 msgid "carriers.toast-saved-connect-only"
 msgstr "تم حفظ التغييرات. لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-origin"
+msgstr "يُرسَل من"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-units-at"
+msgstr "{name}: {quantity} في {location}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-rerouted"
+msgstr "موقع {closed} مغلق، لذلك أُعيدت الوحدات إلى {location}."

@@ -7,6 +7,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrigins } from '../domain/ports/dispatch-origins.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { holdingUnitsOf } from '../domain/unanswered';
 
@@ -14,6 +15,7 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
+  readonly origins: Pick<DispatchOrigins, 'originOf'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -28,7 +30,8 @@ export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } a
 const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
   new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
 
-type LeavingParcel = ParcelRecord & { readonly trackingNumber: string; readonly fulfilmentId: string };
+type SentParcel = ParcelRecord & { readonly fulfilmentId: string };
+type LeavingParcel = SentParcel & { readonly trackingNumber: string };
 
 export class ParcelSteps {
   constructor(readonly ports: ParcelStepPorts) {}
@@ -54,6 +57,19 @@ export class ParcelSteps {
       });
       return held.result;
     });
+  }
+
+  async openAtOrigin(tx: TenantScope, parcel: ParcelRecord): ReturnType<OrderFulfilments['open']> {
+    const originId = await this.ports.origins.originOf(tx, parcel);
+    return this.ports.fulfilments.open(tx, { ...parcel, originId });
+  }
+
+  async openAsSentAtOrigin(
+    tx: TenantScope,
+    { id, codOrderId, storeId, fulfilmentId }: SentParcel,
+  ): ReturnType<OrderFulfilments['openAsSent']> {
+    const originId = await this.ports.origins.originOf(tx, { id, storeId });
+    return this.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId, originId });
   }
 
   async sendOff(tx: TenantScope, parcel: LeavingParcel): Promise<ShippedOrder> {

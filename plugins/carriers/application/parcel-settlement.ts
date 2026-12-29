@@ -39,7 +39,7 @@ export class ParcelSettlement {
     return this.steps.withLocked(scope, { parcelId, state: 'dispatching' }, async (tx, parcel) => {
       const now = this.steps.ports.now();
       if (parcel.claimedUntil !== null && parcel.claimedUntil > now) return null;
-      const opening = await this.steps.ports.fulfilments.open(tx, parcel);
+      const opening = await this.steps.openAtOrigin(tx, parcel);
       const isAcceptedByCarrier = parcel.trackingNumber !== null;
       if (opening.kind === 'refused' && !isAcceptedByCarrier) {
         const reason = reasonForMerchant({ reason: opening.reason, callStartedAt: parcel.callStartedAt });
@@ -66,7 +66,7 @@ export class ParcelSettlement {
   }
 
   private async openedOrPreviousFulfilmentOf(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
-    const opening = await this.steps.ports.fulfilments.open(tx, parcel);
+    const opening = await this.steps.openAtOrigin(tx, parcel);
     return opening.kind === 'opened' ? opening.fulfilmentId : parcel.fulfilmentId;
   }
 

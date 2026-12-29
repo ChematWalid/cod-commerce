@@ -1,107 +1,5 @@
-import { type ReturnLine, toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { ApplyReturnService } from '../../application/apply-return.service';
-import type { GoodsMove, GoodsOut } from '../../domain/goods-out';
-import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { GoodsBack } from '../../domain/ports/return-stock.port';
-
-const scope = { businessId: toBusinessId('7') };
-const AT = new Date('2026-12-28T10:00:00Z');
-const OUT: GoodsOut = {
-  outQty: 4,
-  journalledNet: 4,
-  isCounted: true,
-  unitCost: 900,
-  parcelId: '70',
-  dispatchedAt: AT,
-  journalledLost: 0,
-  journalledLostFromShelf: 0,
-  lostEndId: null,
-};
-const lineOf = (change: Partial<ReturnLine> = {}): ReturnLine => ({
-  productId: '1',
-  variantId: '42',
-  restockQty: 2,
-  damagedQty: 1,
-  missingQty: 1,
-  ...change,
-});
-const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBack => ({
-  returnId,
-  variantId: '42',
-  restockedQty: 2,
-  damagedQty: 1,
-  missingQty: 1,
-  writtenOffQty: 0,
-  missingSince: AT,
-  shelfMoved: 2,
-  damagedMoved: 1,
-  shelfCounts: 3,
-  damagedCounts: 1,
-  ...change,
-});
-
-class ReturnWorld {
-  readonly calls: string[] = [];
-  readonly out = new Map<string, GoodsOut>([['42', OUT]]);
-  readonly back: GoodsBack[] = [];
-  readonly journal: MovementDraft[] = [];
-  readonly items = new Set(['42']);
-  readonly counted = new Set(['42']);
-  moves: GoodsMove[] = [];
-  heardBySync: ReadonlyMap<string, GoodsOut> = new Map();
-  private readonly service = new ApplyReturnService({
-    orders: {
-      sync: (_scope, _order, returned) => {
-        this.heardBySync.forEach((goods, variantId) => this.out.set(variantId, goods));
-        return this.called(`sync with ${returned.join()}`, undefined);
-      },
-    },
-    locks: {
-      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'back' }),
-      dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT, fulfilmentId: '31' }),
-      stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
-    },
-    goods: {
-      movesOf: () => Promise.resolve(this.moves),
-      outOf: () => Promise.resolve(new Map(this.out)),
-      start: (_scope, _order, variantId, goods) => {
-        this.out.set(variantId, goods);
-        return Promise.resolve();
-      },
-    },
-    back: {
-      ofOrder: () => Promise.resolve([...this.back]),
-      add: (_scope, _order, goods) => {
-        this.back.push(goods);
-        return Promise.resolve();
-      },
-    },
-    items: {
-      countsOf: (_scope, { variantId }) => Promise.resolve(this.items.has(variantId) ? { shelf: 3, damaged: 1 } : null),
-    },
-    shelf: {
-      variantOf: (_scope, variantId) => Promise.resolve({ productId: '1', isCounted: this.counted.has(variantId) }),
-    },
-    movements: {
-      record: (_scope, draft) => {
-        this.journal.push(draft);
-        return Promise.resolve();
-      },
-    },
-    settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
-  });
-
-  arrived = (returnId: string, ...lines: ReturnLine[]) =>
-    this.service.apply(scope, { codOrderId: '900', storeId: '5', returnId, parcelId: '71', at: AT, lines });
-
-  told = () => this.journal.map(({ reason, direction, quantity }) => [reason, direction, quantity]);
-
-  private called<T>(name: string, answer: T): Promise<T> {
-    this.calls.push(name);
-    return Promise.resolve(answer);
-  }
-}
+import { AT, back, lineOf, OUT, ReturnWorld } from '../fakes/return-world';
 
 describe('stock taking back a processed return', () => {
   it('records where the units went, at the price they left with, for the return and the parcel that brought them', async () => {
@@ -121,7 +19,7 @@ describe('stock taking back a processed return', () => {
       direction: 'in',
       quantity: 2,
       unitCost: 900,
-      links: { codOrderId: '900', parcelId: '71', returnId: '80' },
+      links: { codOrderId: '900', parcelId: '71', returnId: '80', locationId: '5' },
       actorId: null,
     });
     expect(world.back).toEqual([back('80')]);
@@ -140,7 +38,14 @@ describe('stock taking back a processed return', () => {
     ]);
     expect(world.back).toEqual([
       back('80', { damagedQty: 0, missingQty: 0, missingSince: null, damagedMoved: 0 }),
-      back('81', { restockedQty: 1, damagedQty: 0, missingQty: 1, shelfMoved: 1, damagedMoved: 0 }),
+      back('81', {
+        restockedQty: 1,
+        damagedQty: 0,
+        missingQty: 1,
+        shelfMoved: 1,
+        shelfPlaces: [{ locationId: '5', units: 1 }],
+        damagedMoved: 0,
+      }),
     ]);
   });
 
@@ -166,7 +71,7 @@ describe('stock taking back a processed return', () => {
 
     expect([world.journal, world.back]).toEqual([
       [],
-      [back('80', { shelfMoved: 0, damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 })],
+      [back('80', { shelfMoved: 0, shelfPlaces: [], damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 })],
     ]);
   });
 
@@ -185,7 +90,15 @@ describe('stock taking back a processed return', () => {
   it('gives back only what Vendure did not: cancelled after the dispatch, then returned one broken of two', async () => {
     const world = new ReturnWorld();
     const goods = { variantId: '42', fulfilmentId: '31', units: 2, isCounted: true, unitCost: 900 };
-    const sale = { ...goods, fulfilmentState: 'Cancelled', soldAt: AT, shelfCounts: 3 };
+    const sale = {
+      ...goods,
+      fulfilmentState: 'Cancelled',
+      soldAt: AT,
+      shelfCounts: 3,
+      places: [],
+      movementId: '1',
+      isTold: false,
+    };
     world.moves = [sale, { ...sale, units: -2 }];
     world.out.clear();
 
@@ -197,7 +110,9 @@ describe('stock taking back a processed return', () => {
     ]);
     expect(world.out.get('42')).toMatchObject({ outQty: 0, unitCost: 900, parcelId: '70' });
     const figures = { restockedQty: 1, damagedQty: 1, missingQty: 0, missingSince: null };
-    expect(world.back).toEqual([back('80', { ...figures, shelfMoved: -1, damagedMoved: 1 })]);
+    expect(world.back).toEqual([
+      back('80', { ...figures, shelfMoved: -1, shelfPlaces: [{ locationId: '5', units: -1 }], damagedMoved: 1 }),
+    ]);
   });
 
   it('takes units of goods nobody saw leave to the shelf without a price, and keeps what each return moved', async () => {
