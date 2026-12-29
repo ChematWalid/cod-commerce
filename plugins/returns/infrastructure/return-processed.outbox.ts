@@ -3,11 +3,13 @@ import {
   DOMAIN_EVENT_NAMES,
   returnProcessedPayloadOf,
   returnReversedPayloadSchema,
+  returnStandingChangedPayloadSchema,
   type TenantScope,
   toSnowflake,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ProcessedReturn, ReturnEvents, ReversedReturn } from '../domain/ports/return-processing.port';
+import type { ReturnRecord } from '../domain/ports/returns-store.port';
 
 @Injectable()
 export class ReturnProcessedOutbox implements ReturnEvents {
@@ -36,5 +38,11 @@ export class ReturnProcessedOutbox implements ReturnEvents {
     const payload = returnReversedPayloadSchema.parse(facts);
     const topic = DOMAIN_EVENT_NAMES.ReturnReversed;
     await this.outbox.add(scope, { topic, aggregateId: codOrderId, storeId, dedupeKey: returnId, payload });
+  }
+
+  async standingChanged(scope: TenantScope, { id: returnId, codOrderId, storeId }: ReturnRecord): Promise<void> {
+    const payload = returnStandingChangedPayloadSchema.parse({ returnId, codOrderId, storeId });
+    const topic = DOMAIN_EVENT_NAMES.ReturnStandingChanged;
+    await this.outbox.add(scope, { topic, aggregateId: codOrderId, storeId, payload });
   }
 }

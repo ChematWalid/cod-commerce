@@ -90,5 +90,14 @@ export function consumerKit(suite: IntakeSuite, dispatching: ReturnType<typeof d
     return isGraphQlErrorResult(answer) ? answer.message : answer.state;
   };
 
-  return { outbox, consume, consumeOne, tell, moveOrder };
+  const standingToldOf = async (codOrderId: string): Promise<string[]> => {
+    const told = await api().sql<{ returnId: string }>(
+      `SELECT payload->>'returnId' AS "returnId" FROM outbox_event
+         WHERE topic = 'return.standing_changed' AND "aggregateId" = $1 ORDER BY id`,
+      [codOrderId],
+    );
+    return told.map(({ returnId }) => returnId);
+  };
+
+  return { outbox, standingToldOf, consume, consumeOne, tell, moveOrder };
 }

@@ -1,5 +1,6 @@
 import { exchangeOutcomeOf, goodsPlaceOf, type TenantScope } from '@cod/shared';
 import { canTakeAgain, newReturnOf, skipReasonOf } from '../domain/opening';
+import type { ReturnEvents } from '../domain/ports/return-processing.port';
 import type {
   OpenReturnSignals,
   ReturnedOrder,
@@ -16,6 +17,7 @@ export interface OpenReturnPorts<C> {
   readonly orders: ReturnedOrders<C>;
   readonly returns: ReturnsStore;
   readonly journal: ReturnJournal;
+  readonly events: Pick<ReturnEvents, 'standingChanged'>;
   readonly signals: OpenReturnSignals;
   readonly now: () => Date;
 }
@@ -176,10 +178,14 @@ export class ReturnSettlement {
 
   private async changed(
     scope: TenantScope,
-    { id, state }: ReturnRecord,
+    record: ReturnRecord,
     patch: Parameters<ReturnsStore['change']>[3],
   ): Promise<void> {
-    if (await this.ports.returns.change(scope, id, state, patch)) return;
-    throw new Error(`Return ${id} left "${state}" without the lock of its order`);
+    const { id, state } = record;
+    if (!(await this.ports.returns.change(scope, id, state, patch))) {
+      throw new Error(`Return ${id} left "${state}" without the lock of its order`);
+    }
+    const becomes = patch.state ?? state;
+    if ((state === 'void') !== (becomes === 'void')) await this.ports.events.standingChanged(scope, record);
   }
 }

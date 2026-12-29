@@ -126,6 +126,7 @@ export class OpenReturnService<Ctx> {
         throw new ReturnRefusalError(C.NOT_CANCELLABLE);
       }
       await this.journalStaff(scope, { ...found, state: 'void' }, await this.ports.orders.actorOf(scope));
+      await this.ports.events.standingChanged(scope, found);
       await this.settlement.openWaiting(scope, order);
       return { id: returnId };
     });

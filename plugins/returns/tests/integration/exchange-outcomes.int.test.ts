@@ -257,6 +257,8 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(stuck).toEqual([exchange.codOrderId, original.codOrderId]);
     expect(newExchange.body).toEqual({ eligible: false, reason: 'already-exchanged' });
     expect(reopened).toEqual([null, null]);
+    const [given = { id: '' }] = await kit.returnsOf(original.codOrderId);
+    expect(await kit.standingToldOf(original.codOrderId)).toEqual([given.id, blocker, given.id]);
     expect(await stateOf(original)).toEqual([
       ['exchange', 'open'],
       ['after-delivery', 'void'],

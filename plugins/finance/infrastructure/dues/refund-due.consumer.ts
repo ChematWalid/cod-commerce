@@ -29,6 +29,7 @@ export const REFUND_TOPICS: readonly OutboxTopic[] = [
   'order.returned',
   'return.processed',
   'return.reversed',
+  'return.standing_changed',
 ];
 
 const aboutOrderSchema = z.object({ codOrderId: idSchema });
