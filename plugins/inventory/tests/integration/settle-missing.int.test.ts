@@ -141,10 +141,10 @@ describe('settling the missing units of a return', { timeout: TEST_TIMEOUT_MS },
     const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
     await kit.consume(order);
     await kit.hear(parcelId, 'returned');
-    await kit.cameBack(order, 2, { arrived: 1 });
+    const returnId = await kit.cameBack(order, 2, { arrived: 1 });
     const whileMissing = (await kit.levelOf(variantId)).onHand;
 
-    await kit.settled(await kit.openOf(order), { seen: 1 });
+    await kit.settled(await kit.idOf(returnId), { seen: 1 });
 
     expect([whileMissing, (await kit.levelOf(variantId)).onHand]).toEqual([4, 5]);
     await kit.expectBooksToAgree(variantId);

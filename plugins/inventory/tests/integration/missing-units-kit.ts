@@ -28,11 +28,11 @@ export function missingUnitsKit(
 ) {
   const stock = stockApiKit(dispatching);
 
-  const openOf = async ({ codOrderId }: ConfirmedOrder): Promise<string> => {
-    const [row] = await goods.sql<{ id: string }>('SELECT id::text AS id FROM goods_back WHERE "codOrderId" = $1', [
-      codOrderId,
+  const idOf = async (returnId: string): Promise<string> => {
+    const [row] = await goods.sql<{ id: string }>('SELECT id::text AS id FROM goods_back WHERE "returnId" = $1', [
+      returnId,
     ]);
-    if (row === undefined) throw new Error('nothing of the order came back');
+    if (row === undefined) throw new Error('nothing came back with the return');
     return row.id;
   };
 
@@ -48,7 +48,7 @@ export function missingUnitsKit(
     const { order, parcelId } = await returns.sentAndHeard(variantId, sent);
     await goods.hear(parcelId, end, BY_STAFF);
     const returnId = await returns.cameBack(order, sent, { arrived });
-    return { id: await openOf(order), variantId, itemId, order, parcelId, returnId };
+    return { id: await idOf(returnId), variantId, itemId, order, parcelId, returnId };
   };
 
   const ask = (id: string, change: Settlement = {}, key?: string): Promise<RestAnswer> =>
@@ -95,7 +95,7 @@ export function missingUnitsKit(
     ).map(({ bucket, direction, quantity }) => [bucket, direction, quantity]);
 
   return {
-    ...{ stock, openOf, missingAfter, ask, settled, figuresOf },
+    ...{ stock, idOf, missingAfter, ask, settled, figuresOf },
     ...{ eventsOf, settledAt, lastMoveOf, movesOfReversal },
   };
 }

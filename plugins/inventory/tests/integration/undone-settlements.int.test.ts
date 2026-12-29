@@ -49,6 +49,20 @@ describe('a return undone after its missing units were settled', { timeout: TEST
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('and the order that came back once more is settled by itself', async () => {
+    const { id, variantId, order, parcelId, returnId } = await kit.missingAfter('Back twice', { end: 'delivered' });
+    await kit.settled(id);
+    await kit.correctEnd(order, 'on_the_way', { reverseReturnIds: [returnId] });
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+    const second = await kit.idOf(await kit.cameBack(order, 3, { arrived: 1 }));
+
+    await kit.settled(second);
+
+    expect((await kit.levelOf(variantId)).onHand).toBe(4);
+    expect(await kit.figuresOf(second)).toEqual({ restocked: 2, damaged: 0, missing: 1, writtenOff: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+
   it('leaves found units on a shelf that was counted since', async () => {
     const { id, variantId, itemId, order, returnId } = await kit.missingAfter('Counted after both');
     await kit.settled(id);
