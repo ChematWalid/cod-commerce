@@ -1,14 +1,18 @@
-import type { HandMoves } from './hand-moves';
-import type { HeardWord } from './ports/parcel-ends.port';
+export interface WordReader {
+  readsAsPartlyAccepted(rawStatus: string): boolean;
+}
 
-export type WordReader = Pick<HandMoves, 'readsAsPartlyAccepted'>;
+interface DatedWord {
+  readonly rawStatus: string | null;
+  readonly recordedAt: Date;
+}
 
 export const saysPartlyAccepted = (carrier: WordReader | null, rawStatus: string | null): boolean =>
   rawStatus !== null && carrier?.readsAsPartlyAccepted(rawStatus) === true;
 
 export const saidPartlyAccepted = (
   carrier: WordReader | null,
-  words: readonly HeardWord[],
+  words: readonly DatedWord[],
   correctedAt: Date | null,
 ): boolean =>
   words.some(

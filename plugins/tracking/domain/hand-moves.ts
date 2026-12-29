@@ -1,13 +1,16 @@
 import { isParcelEnd, type TrackingStatus, type UnheardReason } from '@cod/shared';
-import { saysPartlyAccepted } from './partly-accepted';
-import type { TrackedParcel } from './ports/apply-parcel-event.port';
+import { saysPartlyAccepted, type WordReader } from './partly-accepted';
 
 /** What decides whether a member may move a parcel by hand. */
-export interface HandMoves {
+export interface HandMoves extends WordReader {
   readonly manualStatus: boolean;
   readonly loginRefused: boolean;
   readonly accountDeleted: boolean;
-  readsAsPartlyAccepted(rawStatus: string): boolean;
+}
+
+interface LastHeard {
+  readonly carrierDeletedAt: Date | null;
+  readonly rawStatus: string | null;
 }
 
 /** Why the parcel's carrier will never tell its end; null while it may, and for one that never reports anything. */
@@ -20,7 +23,7 @@ export function unheardOf(carrier: HandMoves | null, carrierDeletedAt: Date | nu
 
 export function movesByHand(
   carrier: HandMoves | null,
-  { carrierDeletedAt, rawStatus }: Pick<TrackedParcel, 'carrierDeletedAt' | 'rawStatus'>,
+  { carrierDeletedAt, rawStatus }: LastHeard,
   status: TrackingStatus,
 ): boolean {
   if (status === 'lost') return false;
