@@ -26,3 +26,4 @@ export const DISPATCH_DIALOG_TEST_ID = 'carriers-dispatch';
 export const SHIPMENT_TEST_ID = 'carriers-shipment';
 export const DOUBT_TEST_ID = 'carriers-parcel-doubt';
 export const CANCEL_QUESTION_TEST_ID = 'carriers-cancel-question';
+export const CANCEL_NEVER_SENT_TEST_ID = 'carriers-cancel-never-sent';

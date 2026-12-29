@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
-import { CANCEL_QUESTION_TEST_ID, SETTLE_DOUBT_KEY } from '../constants';
+import { CANCEL_NEVER_SENT_TEST_ID, CANCEL_QUESTION_TEST_ID, SETTLE_DOUBT_KEY } from '../constants';
 import { useParcelDoubts } from '../dispatch-queries';
 import { mayAllBeNeverSent, unansweredOf } from '../model/parcel-doubt';
 import { ParcelAnswerDialog } from './parcel-answer-dialog';
@@ -73,6 +73,7 @@ function NeverSentButton({ doubts, onStep }: Omit<AskProps, 'onClose'>): ReactNo
     <Button
       type="button"
       className="min-h-11"
+      data-testid={CANCEL_NEVER_SENT_TEST_ID}
       onClick={() => {
         onStep({ kind: 'neverSent', parcelIds: doubts.map(({ parcelId }) => parcelId) });
       }}
