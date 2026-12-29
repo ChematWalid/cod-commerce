@@ -5,18 +5,18 @@ What a sheet would change, and the rows it leaves out. Writes nothing.
 ### One change, one row left out
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263462042919243776/preview
+POST http://127.0.0.1:23100/inventory/imports/263468468609748992/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1c3-m24gic5KxcOvn5yvEOzX/Jpvg7A"
-date: Tue, 29 Dec 2026 00:24:06 GMT
+etag: W/"1c3-CoOq7HTv/pOZPnVoJpFN5n6IIkc"
+date: Tue, 29 Dec 2026 00:49:38 GMT
 
 {
-  "importId": "263462042919243776",
+  "importId": "263468468609748992",
   "etag": "\"4ff464de43a88076cb9f20d9fab673ce\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
@@ -55,18 +55,18 @@ date: Tue, 29 Dec 2026 00:24:06 GMT
 ### Seven now, twenty next
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263462045200945152/preview
+POST http://127.0.0.1:23100/inventory/imports/263468471193440256/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"151-vovwBlal6Xrp/LFBMEK4G/68zFM"
-date: Tue, 29 Dec 2026 00:24:06 GMT
+etag: W/"151-Bk8GHoqIF5WM1kv8adeJ1SFs9us"
+date: Tue, 29 Dec 2026 00:49:38 GMT
 
 {
-  "importId": "263462045200945152",
+  "importId": "263468471193440256",
   "etag": "\"841c49c46eae52fc9bd49a3c5f8d7897\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
@@ -96,7 +96,7 @@ date: Tue, 29 Dec 2026 00:24:06 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263462047155490816/preview
+POST http://127.0.0.1:23100/inventory/imports/263468473395449856/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -104,7 +104,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 00:24:07 GMT
+date: Tue, 29 Dec 2026 00:49:39 GMT
 
 {
   "statusCode": 404,
@@ -116,7 +116,7 @@ date: Tue, 29 Dec 2026 00:24:07 GMT
 ### A price column without inventory.buy-prices: 403
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263462047155490816/preview
+POST http://127.0.0.1:23100/inventory/imports/263468473395449856/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -124,7 +124,7 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"ad-tpHmbPM7V0OXZT83xVa2esLRokE"
-date: Tue, 29 Dec 2026 00:24:07 GMT
+date: Tue, 29 Dec 2026 00:49:40 GMT
 
 {
   "statusCode": 403,
