@@ -9,7 +9,7 @@ import { scopeA } from '../support/builders';
 
 const CTX = asOperationContext({});
 const PACK = '90';
-const choice = (variantId: string) => ({ variantId, unitsNeeded: 1, listPrice: 2000 });
+const choice = (variantId: string) => ({ variantId, listPrice: 2000 });
 const variant = (id: string, optionValues: readonly string[], soldOut = false) => ({
   id: toCoreId(id),
   optionValues,

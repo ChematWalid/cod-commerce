@@ -36,14 +36,14 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
         productId: rawTestId(shirt.id),
         quantity: 1,
         isOpen: true,
-        choices: [red, blue].map((id) => ({ variantId: rawTestId(id), unitsNeeded: 1, listPrice: 2000 })),
+        choices: [red, blue].map((id) => ({ variantId: rawTestId(id), listPrice: 2000 })),
       },
       {
         position: 1,
         productId: rawTestId(cap.id),
         quantity: 2,
         isOpen: false,
-        choices: [{ variantId: rawTestId(variantOf(cap)), unitsNeeded: 2, listPrice: 500 }],
+        choices: [{ variantId: rawTestId(variantOf(cap)), listPrice: 500 }],
       },
     ]);
   });
@@ -116,7 +116,7 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
     expect(whileDisabled).toEqual([]);
   });
 
-  it('pinned red ×1 and an open shirt ×1: red needs 2 units, blue 1', async () => {
+  it('a pinned red shirt leaves red among the choices of an open shirt', async () => {
     // Arrange
     const components = [
       { productId: shirt.id, variantId: red, quantity: 1 },
@@ -128,11 +128,8 @@ describe('what a pack allows, by id (D6711 to D6713)', () => {
 
     // Assert
     const [pinned, open] = await packs.positionsOf(pack);
-    expect(pinned?.choices).toMatchObject([{ variantId: rawTestId(red), unitsNeeded: 1 }]);
-    expect(open?.choices).toMatchObject([
-      { variantId: rawTestId(red), unitsNeeded: 2 },
-      { variantId: rawTestId(blue), unitsNeeded: 1 },
-    ]);
+    expect(pinned?.choices).toMatchObject([{ variantId: rawTestId(red) }]);
+    expect(open?.choices).toMatchObject([{ variantId: rawTestId(red) }, { variantId: rawTestId(blue) }]);
   });
 
   it('a pack never composed answers an empty list, and a product that is no pack is not in the answer', async () => {

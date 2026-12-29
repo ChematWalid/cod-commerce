@@ -33,7 +33,7 @@ describe('the product a storefront reads', () => {
 });
 
 describe('the pack a storefront reads', () => {
-  const choice = (variantId: string) => ({ variantId, unitsNeeded: 7, listPrice: 123_457 });
+  const choice = (variantId: string) => ({ variantId, listPrice: 123_457 });
   const CAPS: PackPosition = {
     position: 1,
     productId: '5',

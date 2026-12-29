@@ -47,9 +47,8 @@ another store's or business's product is left out.
 
 `catalog_pack_option` holds one row per pack variant and position, by id; catalog-packs hands the rows over in
 `PackValues.options`, written with the price. `PackOptionsReader.of(ctx, scope, variantIds)` answers the positions of
-each asked pack variant with the variants to pick from now, their price and `unitsNeeded` (the position's own units
-plus those the pinned positions take of the same variant). An empty list
-means the pack cannot be packed. `PacksHoldingReader.of(ctx, scope, variantIds)` names the pack variants a variant can
+each asked pack variant with the variants to pick from now and their price. An empty list means the pack cannot be
+packed. `PacksHoldingReader.of(ctx, scope, variantIds)` names the pack variants a variant can
 go into. Both need a context on the store's channel.
 
 `CatalogPackUpkeep` is for the platform's own upkeep of packs (the `migrate` role, the recompute consumer), never on a member's behalf: it also
