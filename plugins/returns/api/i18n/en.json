@@ -33,7 +33,7 @@
     "returns-acceptance-contradicted": "Some refused items were already processed in Returns. Confirm that this undoes it.",
     "returns-acceptance-not-delivered": "This order was not delivered yet, so nothing can be recorded.",
     "returns-acceptance-parcel-travelling": "A parcel of this order may still arrive. Wait until the delivery company says how it ended.",
-    "returns-acceptance-in-progress": "This order has a return in progress. Process it or cancel it first.",
+    "returns-acceptance-in-progress": "A return already covers products of this order. If it is still open, cancel it in Returns first; you can open it again afterwards. If it was processed, what the buyer kept can't change while that return stands.",
     "returns-acceptance-exchanged": "This order was exchanged, so what the buyer kept can't change any more.",
     "returns-acceptance-collected": "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again.",
     "returns-acceptance-not-now": "This can't be recorded on this order now. Ask the business owner."

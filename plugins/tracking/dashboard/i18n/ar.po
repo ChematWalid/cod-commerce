@@ -193,7 +193,7 @@ msgstr "تسجيل هذا الطرد كمفقود؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.lost-body"
-msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتخرج منتجاته من مخزونك كخسارة. لا يُفتح مرتجع ولا يُحسب ذلك على المشتري. إن ظهر الطرد لاحقًا فصحّح نهايته."
+msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتخرج منتجاته من مخزونك كخسارة. لا يُفتح مرتجع ولا يُحسب ذلك على الزبون. إن ظهر الطرد لاحقًا فصحّح نهايته."
 
 #. js-lingui-explicit-id
 msgid "tracking.lost-confirm"
@@ -329,7 +329,7 @@ msgstr "{from}، صُحِّح إلى: {to}"
 
 #. js-lingui-explicit-id
 msgid "tracking.says-partly-accepted"
-msgstr "تقول شركة التوصيل إن المشتري احتفظ بجزء من الطرد فقط"
+msgstr "تقول شركة التوصيل إن الزبون احتفظ بجزء من الطرد فقط"
 
 #. js-lingui-explicit-id
 msgid "tracking.gone"
