@@ -16,8 +16,9 @@ export interface Call {
   /** The `:id` of the route, and its query string with the `?`. */
   readonly id?: string;
   readonly query?: string;
-  /** A call with a body is a POST, one without a GET. */
+  /** A call with a body is a POST unless it says PUT, one without a GET. */
   readonly body?: unknown;
+  readonly method?: 'PUT';
   readonly headers?: Readonly<Record<string, string>>;
   readonly status: number;
   readonly code?: string;
@@ -40,7 +41,7 @@ export function apiRecorder() {
   /** The answer's body, once its status and code are the expected ones; a refused expectation keeps nothing. */
   async function call<T>(page: Page, { route, title, id = '', query = '', ...sent }: Call): Promise<T> {
     const url = `${ORIGIN}${RETURN_ROUTES[route].replace(':id', id)}${query}`;
-    const method = sent.body === undefined ? 'GET' : 'POST';
+    const method = sent.method ?? (sent.body === undefined ? 'GET' : 'POST');
     const data = sent.body === undefined ? null : JSON.stringify(sent.body);
     const session = await sessionHeaders(page);
     const json: Record<string, string> = data === null ? {} : { 'content-type': 'application/json' };
@@ -67,8 +68,8 @@ export function apiRecorder() {
       const own = sections.get(route);
       expect(own, `no call of ${route}`).toBeDefined();
       const name = route.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      const method = own?.[0]?.includes('\nPOST ') ? 'POST' : 'GET';
-      const text = [`# ${method} ${RETURN_ROUTES[route]}`, ...(own ?? [])].join('\n\n');
+      const methods = [...new Set(own?.map((section) => /\n(GET|POST|PUT) /.exec(section)?.[1]))].join(', ');
+      const text = [`# ${methods} ${RETURN_ROUTES[route]}`, ...(own ?? [])].join('\n\n');
       await writeFile(`${API_DIR}/${name}.md`, `${text}\n`);
     }
   }
