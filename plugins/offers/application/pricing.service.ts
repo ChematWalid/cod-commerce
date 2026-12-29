@@ -54,7 +54,7 @@ export interface ScopedQuoteOptions {
    */
   readonly buyerHistory?: BuyerHistoryMode;
   readonly acceptedContents?: readonly AcceptedContents[];
-  readonly orderedBy: 'buyer' | 'staff';
+  readonly stockCheck: 'checked' | 'ignored';
   readonly packLines?: PackLinesTold;
 }
 
@@ -67,7 +67,7 @@ export interface QuoteVerifyOptions {
   readonly at?: Date;
 }
 
-export const STAFF_QUOTE_OPTIONS: ScopedQuoteOptions = { addonPlacement: 'order_form', orderedBy: 'staff' };
+export const STAFF_QUOTE_OPTIONS: ScopedQuoteOptions = { addonPlacement: 'order_form', stockCheck: 'ignored' };
 
 /**
  * The options of a quote anyone may ask for a phone (the storefront's public cart quote, D3317): the order-form add-ons
@@ -76,7 +76,7 @@ export const STAFF_QUOTE_OPTIONS: ScopedQuoteOptions = { addonPlacement: 'order_
 export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
   addonPlacement: 'order_form',
   buyerHistory: 'assume_new_buyer',
-  orderedBy: 'buyer',
+  stockCheck: 'checked',
 };
 
 /** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
@@ -231,7 +231,7 @@ export class PricingService {
     const problems = await lineProblemsOf(ctx, scope, evaluated, {
       lines: request.lines,
       stock: this.deps.stock,
-      orderedBy: options.orderedBy,
+      stockCheck: options.stockCheck,
     });
     this.tellPackLines(scope, { lines: request.lines, packs: evaluated.packs, problems }, options.packLines);
     if (problems.length > 0) return { priced, quote: unsignedQuoteOf(priced, problems) };

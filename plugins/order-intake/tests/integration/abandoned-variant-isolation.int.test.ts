@@ -3,7 +3,7 @@ import { INTAKE_API_ROUTES, type SentCartLine } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { intakeSuite, signedPost, sql } from './order-intake-http-kit';
-import { aVariant } from './order-mechanics-kit';
+import { aVariant, stopOrdersOf } from './order-mechanics-kit';
 import { aPackOfShirts, packLines } from './packs-kit';
 
 /*
@@ -104,6 +104,15 @@ describe('abandoned checkout items stay in the signed store (#340)', () => {
     const stored = await Promise.all(sent.map(({ deviceId }) => storedOf(deviceId)));
     expect(stored.map(([row]) => row?.items)).toEqual([own, [{ variantId: pack, quantity: 1 }]]);
   });
+  it('keeps the colour a buyer chose when it is sold out', async () => {
+    const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned and sold out');
+    await stopOrdersOf(suite.app, { business: suite.fixtures.a, store: storeA() }, red, true);
+
+    const { deviceId } = await sendLines(storeA(), packLines(pack, red));
+
+    expect(await storedOf(deviceId)).toEqual([{ storeId: storeA().id, items: packLines(pack, red) }]);
+  });
+
   it('keeps the buyer of a pack that cannot be packed, without its contents', async () => {
     const { pack, red } = await aPackOfShirts(suite, storeA(), 'Abandoned and stale');
     await sql(suite.app, 'DELETE FROM catalog_pack_option WHERE "packVariantId" = $1', [pack]);

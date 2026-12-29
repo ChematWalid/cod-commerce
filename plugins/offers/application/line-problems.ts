@@ -30,7 +30,7 @@ export function refusedLinesOf(
 export interface ProblemCheck {
   readonly lines: QuoteRequest['lines'];
   readonly stock: LineStockPort;
-  readonly orderedBy: 'buyer' | 'staff';
+  readonly stockCheck: 'checked' | 'ignored';
 }
 
 const isNamedIn = (problems: readonly LineProblem[], sent: SentLine): boolean =>
@@ -40,9 +40,9 @@ export async function lineProblemsOf(
   ctx: OperationContext,
   scope: StoreScope,
   { priced, refusedLines, packs }: EvaluatedCart,
-  { lines, stock, orderedBy }: ProblemCheck,
+  { lines, stock, stockCheck }: ProblemCheck,
 ): Promise<LineProblem[]> {
-  if (orderedBy === 'staff') return [...refusedLines];
+  if (stockCheck === 'ignored') return [...refusedLines];
   const priceable = new Set(priced.lines.map(({ variantId }) => variantId));
   const cart = lines
     .map((sent, line): SentLine => ({ ...cartLineOf(sent), line }))

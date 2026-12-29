@@ -45,7 +45,12 @@ describe('OrderAddonService.addAddonToOrder', () => {
     // Assert
     expect(line.unitPrice).toBe(1_500);
     expect(world.quoteOptions).toEqual([
-      { addonPlacement: 'thank_you', orderedBy: 'staff', orderUsage: anAddonOrder().orderUsage, acceptedContents: [] },
+      {
+        addonPlacement: 'thank_you',
+        stockCheck: 'ignored',
+        orderUsage: anAddonOrder().orderUsage,
+        acceptedContents: [],
+      },
     ]);
   });
 

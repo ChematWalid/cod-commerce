@@ -48,6 +48,17 @@ describe("PricingService: packs that hold what can't be ordered now", () => {
     expect(staffs.lineProblems).toEqual([]);
   });
 
+  it('leaves stock out when it is ignored, and still refuses contents that do not fit', async () => {
+    const { service, ctx, stockProblems, stockAsked } = setUpPacks();
+    stockProblems.push({ variantId: '31', reason: 'sold-out' });
+    const options = { ...PUBLIC_QUOTE_OPTIONS, stockCheck: 'ignored' } as const;
+
+    const answer = await service.quoteForScope(ctx, scopeA, cartOf(packLine(RED), packLine(GONE)), options);
+
+    expect(answer.lineProblems).toEqual([{ variantId: PACK, reason: 'pack-changed', line: 1 }]);
+    expect(stockAsked).toEqual([]);
+  });
+
   it('never names the packed product that is sold out', async () => {
     const { service, ctx, stockProblems } = setUpPacks();
     stockProblems.push({ variantId: '31', reason: 'sold-out' });

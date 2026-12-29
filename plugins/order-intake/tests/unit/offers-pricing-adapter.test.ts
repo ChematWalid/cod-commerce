@@ -39,14 +39,15 @@ function adapter(): OffersIntakePricing {
   return new OffersIntakePricing(pricing as unknown as PricingService, new OtelIntakeFlowMeter());
 }
 
-describe('who a quote is for', () => {
+describe('what a quote asks of stock', () => {
   it.each([
-    ['read', 'buyer', 'refused'],
-    ['assume_new_buyer', 'buyer', undefined],
-    ['staff', 'staff', 'all'],
-    ['staff_order', 'staff', 'refused'],
-    ['release_hold', 'staff', 'refused'],
-  ] as const)('a %s quote is ordered by %s and tells of %s pack lines', async (mode, orderedBy, packLines) => {
+    ['read', 'checked', 'refused'],
+    ['assume_new_buyer', 'checked', undefined],
+    ['capture', 'ignored', undefined],
+    ['staff', 'ignored', 'all'],
+    ['staff_order', 'ignored', 'refused'],
+    ['release_hold', 'ignored', 'refused'],
+  ] as const)('a %s quote has stock %s and tells of %s pack lines', async (mode, stockCheck, packLines) => {
     const quoteForScope = vi.fn(() => Promise.resolve(aQuote()));
     const pricing = new OffersIntakePricing({ quoteForScope } as unknown as PricingService, new OtelIntakeFlowMeter());
 
@@ -56,7 +57,7 @@ describe('who a quote is for', () => {
       expect.anything(),
       SCOPE,
       { lines: [] },
-      expect.objectContaining({ orderedBy, ...(packLines && { packLines }) }),
+      expect.objectContaining({ stockCheck, ...(packLines && { packLines }) }),
     );
   });
 });
@@ -127,6 +128,7 @@ describe('what a fresh quote asks of the engine', () => {
     ['staff', undefined],
     ['read', undefined],
     ['assume_new_buyer', undefined],
+    ['capture', undefined],
   ] as const)(
     '%s takes over what is in a pack only for an order its buyer already sent (D6716)',
     async (mode, kept) => {
@@ -145,7 +147,7 @@ describe('what a fresh quote asks of the engine', () => {
       // Assert
       const options = quoteForScope.mock.calls[0]?.[3] as { acceptedContents?: unknown; buyerHistory?: string };
       expect(options.acceptedContents).toEqual(kept);
-      expect(options.buyerHistory === 'assume_new_buyer').toBe(mode === 'assume_new_buyer');
+      expect(options.buyerHistory === 'assume_new_buyer').toBe(['assume_new_buyer', 'capture'].includes(mode));
     },
   );
 });
