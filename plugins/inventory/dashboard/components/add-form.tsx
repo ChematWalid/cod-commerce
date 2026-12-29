@@ -154,7 +154,7 @@ export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactN
         />
       ))}
       {receivesUnits(form) && held.has(STOCK_KEYS.viewPrices) && <WalletSwitch {...wallet} />}
-      <FormEnd isEmpty={isEmpty} isSaving={isSaving || places.isLoading} error={error} onSubmit={submit} />
+      <FormEnd isEmpty={isEmpty} isSaving={isSaving || places.isUnready} error={error} onSubmit={submit} />
     </div>
   );
 }

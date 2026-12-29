@@ -20,7 +20,7 @@ export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<stri
     choices,
     location: chosenAmong(choices, picked),
     pick,
-    isLoading: found.isLoading,
+    isUnready: found.data === undefined && (found.isLoading || found.error !== null),
     error: found.data === undefined ? found.error : null,
     retry: (): void => void found.refetch(),
   };

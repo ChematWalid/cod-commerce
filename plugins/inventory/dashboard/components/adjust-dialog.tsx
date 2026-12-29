@@ -156,7 +156,7 @@ export function AdjustDialog(props: ItemDialogProps): ReactNode {
       title={i18n._('inventory.adjust-title', { name: isolateName(item.name) })}
       description={i18n._('inventory.adjust-body')}
       closeLabel={i18n._('inventory.cancel')}
-      submit={{ label: i18n._('inventory.save'), pending: isSaving || places.isLoading, onSubmit: submit }}
+      submit={{ label: i18n._('inventory.save'), pending: isSaving || places.isUnready, onSubmit: submit }}
       onClose={onClose}
     >
       <div className="grid gap-4">
