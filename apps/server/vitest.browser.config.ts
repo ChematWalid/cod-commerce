@@ -1,15 +1,10 @@
 import { vendurePreset } from '@cod/config/vitest/vendure';
 import { defineConfig } from 'vitest/config';
+import { BROWSER_POLL_TIMEOUT_MS } from './tests/browser/poll-timeout';
 import { TimeShardSequencer } from './tests/browser/time-sharding';
 
 /** A page load, a sign-in and a language switch in a real Chromium take seconds, not milliseconds. */
 const BROWSER_TEST_TIMEOUT_MS = 60_000;
-
-/**
- * How long `expect.poll` waits for the page to settle. Vitest's default of one second is shorter than a store
- * switch after a deep link on a slow CI runner, which failed `store-switcher` on main four runs in a row.
- */
-const BROWSER_POLL_TIMEOUT_MS = 10_000;
 
 /**
  * Browser tests against a running api (`pnpm test:browser`). They take the Vendure preset's resolution,

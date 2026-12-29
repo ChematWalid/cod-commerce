@@ -1,0 +1,63 @@
+import type { StockEntryView, StockReason, StockStatus } from '@cod/shared';
+import type { Words } from './words';
+
+export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
+  received: 'inventory.reason-received',
+  correction: 'inventory.reason-correction',
+  stock_count: 'inventory.reason-stock-count',
+  damaged: 'inventory.reason-damaged',
+  theft_or_loss: 'inventory.reason-theft-or-loss',
+  promotion_or_gift: 'inventory.reason-promotion-or-gift',
+  order_dispatched: 'inventory.reason-order-dispatched',
+  dispatch_cancelled: 'inventory.reason-dispatch-cancelled',
+  return_restocked: 'inventory.reason-return-restocked',
+  return_damaged: 'inventory.reason-return-damaged',
+  return_missing: 'inventory.reason-return-missing',
+  return_reversed: 'inventory.reason-return-reversed',
+  price_change: 'inventory.reason-price-change',
+  parcel_lost: 'inventory.reason-parcel-lost',
+  parcel_lost_reversed: 'inventory.reason-parcel-lost-reversed',
+  missing_found: 'inventory.reason-missing-found',
+  missing_damaged: 'inventory.reason-missing-damaged',
+  missing_written_off: 'inventory.reason-missing-written-off',
+};
+
+export const STATUS_LABEL_IDS: Readonly<Record<StockStatus, string>> = {
+  low: 'inventory.status-low',
+  out: 'inventory.status-out',
+  'at-carrier': 'inventory.status-at-carrier',
+  damaged: 'inventory.status-damaged',
+};
+
+export const BUCKET_LABEL_IDS: Readonly<Record<StockEntryView['bucket'], string>> = {
+  shelf: 'inventory.bucket-shelf',
+  damaged: 'inventory.bucket-damaged',
+  carrier: 'inventory.bucket-carrier',
+};
+
+const SIGNS: Readonly<Record<StockEntryView['direction'], string>> = { in: '+', out: '−', none: '' };
+
+export const signOf = ({ direction }: Pick<StockEntryView, 'direction'>): string => SIGNS[direction];
+
+export type EntryChange =
+  | { readonly kind: 'units'; readonly quantity: number }
+  | { readonly kind: 'price'; readonly from: number | null; readonly to: number }
+  | { readonly kind: 'words'; readonly words: Words };
+
+const inWords = (id: string): EntryChange => ({ kind: 'words', words: { id } });
+
+export function changeOf({ kind, quantity, price, previousPrice }: StockEntryView): EntryChange {
+  if (kind === 'counted-since') return inWords('inventory.entry-counted-since');
+  if (kind === 'counted-none') return inWords('inventory.entry-counted-none');
+  if (kind === 'price') {
+    return typeof price === 'number'
+      ? { kind: 'price', from: previousPrice ?? null, to: price }
+      : inWords('inventory.entry-price-changed');
+  }
+  return quantity === null ? inWords('inventory.entry-units-unknown') : { kind: 'units', quantity };
+}
+
+export const authorOf = ({ member }: Pick<StockEntryView, 'member'>): string | Words => {
+  if (member === null) return { id: 'inventory.by-system' };
+  return member.name ?? { id: 'inventory.by-former-member' };
+};

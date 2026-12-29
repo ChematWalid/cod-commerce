@@ -1,0 +1,128 @@
+import { CARRIER_LIMITS, INVENTORY_ERROR_CODES as C, isolateLtr, isolateName, STOCK_SHEET_MAX_ROWS } from '@cod/shared';
+import type { Words } from './words';
+
+export interface RefusalDetails {
+  readonly orderNumber: string | null;
+  readonly productNames: readonly string[];
+}
+
+const NO_DETAILS: RefusalDetails = { orderNumber: null, productNames: [] };
+
+export class InventoryApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    readonly details: RefusalDetails = NO_DETAILS,
+  ) {
+    super(`The inventory API answered ${String(status)}`);
+    this.name = 'InventoryApiError';
+  }
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
+const nameOf = (product: unknown): string[] =>
+  isRecord(product) && typeof product['name'] === 'string' ? [product['name']] : [];
+
+export function detailsOf(body: unknown): RefusalDetails {
+  if (!isRecord(body)) return NO_DETAILS;
+  const { orderNumber, products } = body;
+  return {
+    orderNumber: typeof orderNumber === 'string' ? orderNumber : null,
+    productNames: Array.isArray(products) ? products.flatMap(nameOf) : [],
+  };
+}
+
+const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
+  [C.INVALID_INPUT]: 'inventory.code-invalid-input',
+  [C.ITEM_NOT_FOUND]: 'inventory.code-item-not-found',
+  [C.STORE_STOCK_FORBIDDEN]: 'inventory.code-store-stock-forbidden',
+  [C.EVERY_STORE_NEEDED]: 'inventory.code-every-store-needed',
+  [C.PACK_NOT_COUNTED]: 'inventory.code-pack-not-counted',
+  [C.NOT_ENOUGH_ON_SHELF]: 'inventory.code-not-enough-on-shelf',
+  [C.NOT_ENOUGH_DAMAGED]: 'inventory.code-not-enough-damaged',
+  [C.IDEMPOTENCY_KEY_REQUIRED]: 'inventory.code-form-expired',
+  [C.IDEMPOTENCY_KEY_REUSED]: 'inventory.code-form-expired',
+  [C.ORDER_BEING_SENT]: 'inventory.code-order-being-sent',
+  [C.SHIPMENT_UNFINISHED]: 'inventory.code-shipment-unfinished',
+  [C.TOTAL_TOO_LARGE]: 'inventory.code-total-too-large',
+  [C.SHEET_NOT_FOUND]: 'inventory.code-sheet-not-found',
+  [C.SHEET_UNREADABLE]: 'inventory.code-sheet-unreadable',
+  [C.SHEET_TOO_LARGE]: 'inventory.code-sheet-too-large',
+  [C.SHEET_TOO_LONG]: 'inventory.code-sheet-too-long',
+  [C.SHEET_HEADER_MISSING]: 'inventory.code-sheet-header-missing',
+  [C.SHEET_CHANGED]: 'inventory.code-sheet-changed',
+  [C.SHEET_PRICE_FORBIDDEN]: 'inventory.code-sheet-price-forbidden',
+  [C.SHEET_LOW_LEVEL_FORBIDDEN]: 'inventory.code-sheet-low-level-forbidden',
+  [C.CONFLICT]: 'inventory.code-conflict',
+};
+
+export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
+
+export const GENERIC_ERROR: Words = { id: 'inventory.error-generic' };
+
+const minutes = CARRIER_LIMITS.dispatchGiveUpMinutes;
+
+export const beingSentWords = (orderNumber: string | null): Words =>
+  orderNumber === null
+    ? { id: 'inventory.code-order-being-sent', values: { minutes } }
+    : { id: 'inventory.code-order-being-sent-named', values: { minutes, number: isolateLtr(orderNumber) } };
+
+export const unfinishedWords = (orderNumber: string | null): Words =>
+  orderNumber === null
+    ? { id: 'inventory.code-shipment-unfinished' }
+    : { id: 'inventory.code-shipment-unfinished-named', values: { number: isolateLtr(orderNumber) } };
+
+export const packWords = (names: readonly string[], separator: string): Words =>
+  names.length === 0
+    ? { id: 'inventory.code-pack-not-counted' }
+    : { id: 'inventory.code-pack-not-counted-named', values: { products: names.map(isolateName).join(separator) } };
+
+function codeWordsOf({ code, details }: InventoryApiError, separator: string): Words {
+  if (code === C.ORDER_BEING_SENT) return beingSentWords(details.orderNumber);
+  if (code === C.SHIPMENT_UNFINISHED) return unfinishedWords(details.orderNumber);
+  if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separator);
+  if (code === C.SHEET_TOO_LONG) return { id: 'inventory.code-sheet-too-long', values: { max: STOCK_SHEET_MAX_ROWS } };
+  const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
+  return id === undefined ? GENERIC_ERROR : { id };
+}
+
+const FORBIDDEN_STATUS = 403;
+const TOO_MANY_STATUS = 429;
+
+export const isForbidden = (error: unknown): boolean =>
+  error instanceof InventoryApiError && error.status === FORBIDDEN_STATUS;
+
+const NAMED_MESSAGE_IDS: Readonly<Record<string, string>> = {
+  StoreSwitchedError: 'inventory.error-store-switched',
+  TimeoutError: 'inventory.error-no-answer',
+  UploadRefusedError: 'inventory.error-upload-refused',
+};
+
+export const separatorOf = (language: string): string => (language.startsWith('ar') ? '، ' : ', ');
+
+export function errorWordsOf(error: unknown, language: string): Words {
+  if (error instanceof TypeError) return { id: 'inventory.error-offline' };
+  const named = error instanceof Error ? NAMED_MESSAGE_IDS[error.name] : undefined;
+  if (named !== undefined) return { id: named };
+  if (!(error instanceof InventoryApiError)) return GENERIC_ERROR;
+  if (error.status === TOO_MANY_STATUS) return { id: 'inventory.error-too-many' };
+  if (error.code === undefined && isForbidden(error)) return { id: 'inventory.error-forbidden' };
+  return codeWordsOf(error, separatorOf(language));
+}
+
+const LOST_SHEET_CODES: ReadonlySet<string | undefined> = new Set([
+  C.SHEET_NOT_FOUND,
+  C.SHEET_CHANGED,
+  C.SHEET_UNREADABLE,
+  C.INVALID_INPUT,
+]);
+
+export const canGoOnAfter = (error: unknown): boolean =>
+  !isForbidden(error) && !(error instanceof InventoryApiError && LOST_SHEET_CODES.has(error.code));
+
+const isSheetGone = (error: unknown): boolean => error instanceof InventoryApiError && error.code === C.SHEET_NOT_FOUND;
+
+export const sheetErrorWordsOf = (error: unknown, language: string): Words =>
+  isSheetGone(error) ? { id: 'inventory.sheet-gone' } : errorWordsOf(error, language);
