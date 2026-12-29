@@ -34,6 +34,9 @@ export const ORDER_CARRIER_ERROR_CODES = {
   PARCEL_LIVE: 'carriers.order-has-parcel',
   /** The caller made no batch of this id: another member's, another business's and unknown alike (404). */
   BATCH_NOT_FOUND: 'carriers.batch-not-found',
+  LOCATION_NOT_FOUND: 'carriers.location-not-found',
+  LOCATION_UNAVAILABLE: 'carriers.location-unavailable',
+  LOCATION_FORBIDDEN: 'carriers.location-forbidden',
   /** The order has no such parcel (404). */
   PARCEL_NOT_FOUND: 'carriers.parcel-not-found',
   /** The parcel is not in doubt; the body's `answer` says how it was settled (409). */
@@ -63,6 +66,13 @@ export interface DispatchAgentView {
   readonly system: string;
 }
 
+/** A stock location a parcel can leave from. */
+export interface DispatchOriginView {
+  readonly id: string;
+  readonly name: string;
+  readonly isDefault: boolean;
+}
+
 /**
  * One order as the dispatch dialog shows it, and no more: no phone and no address. An id the caller cannot reach, of
  * another business or unknown has no entry, all alike.
@@ -75,6 +85,14 @@ export interface DispatchOrderView {
   readonly items: readonly { readonly label: string | null; readonly quantity: number }[];
   /** The account chosen for the order; it may no longer exist. */
   readonly carrierAccountId: string | null;
+  /** Where the store's parcels can leave from; empty for a member who may not see its stock locations. */
+  readonly origins: readonly DispatchOriginView[];
+}
+
+/** The units of a parcel taken back while the location they had left from was closed. */
+export interface ReroutedUnits {
+  readonly closedLocation: string;
+  readonly location: string;
 }
 
 /** Why a member must look at a dispatched parcel. */
@@ -129,5 +147,7 @@ export interface OrderParcelView {
     readonly orderDisagrees: boolean;
     /** What the member must check on a parcel taken over: what it collects, or an order that did not follow it. */
     readonly check: ParcelCheck | null;
+    /** Null too for a member who may not see the store's stock locations. */
+    readonly rerouted: ReroutedUnits | null;
   } | null;
 }

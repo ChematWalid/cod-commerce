@@ -56,7 +56,9 @@ class DispatchFakesPlugin {
 export const dispatchSuite = (
   snowflakeWorkerId: number,
   // Plugins after carriers and their partitioned tables: what tracking (P5.S2) adds to the same world.
-  more: Partial<Pick<Parameters<typeof orderActionsSuite>[2] & object, 'after' | 'partitionedSchemas'>> = {},
+  more: Partial<
+    Pick<Parameters<typeof orderActionsSuite>[2] & object, 'after' | 'partitionedSchemas' | 'statementsBeforeStores'>
+  > = {},
 ): IntakeSuite => {
   const suite = orderActionsSuite(snowflakeWorkerId, `test-dispatch-${String(snowflakeWorkerId)}`, {
     plugins: [
@@ -71,6 +73,7 @@ export const dispatchSuite = (
       ...(more.after ?? []),
     ],
     partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ...(more.partitionedSchemas ?? [])],
+    statementsBeforeStores: more.statementsBeforeStores ?? [],
     clientIpHeader: TEST_CLIENT_IP_HEADER,
   });
   signInFromFreshAddresses(suite.environment.adminClient);

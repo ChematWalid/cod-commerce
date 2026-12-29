@@ -1,7 +1,7 @@
 import { ACTIVITY_ACTIONS, type StockReason } from '@cod/shared';
 import type { Movement } from '../domain/movement-types';
 import type { StockCaller, StockDeskPorts, StockItem, StockVariant } from '../domain/ports/stock-desk.port';
-import type { CountedBucket, MovementDraft } from '../domain/ports/movement-recorder.port';
+import type { CountedPart } from '../domain/ports/movement-recorder.port';
 import type { MovementRecorder } from './movement-recorder.service';
 
 export interface CountedItem {
@@ -15,6 +15,16 @@ export interface GoodsReceived {
   readonly lowQuantity?: number | null;
   readonly reason?: 'received' | 'stock_count';
   readonly isAlreadyPaid?: boolean;
+  readonly locationId?: string | undefined;
+  readonly countsEveryLocation?: boolean;
+}
+
+interface MoreOnMovement {
+  readonly note: string | null;
+  readonly previousUnitCost?: number | null;
+  readonly isAlreadyPaid?: boolean;
+  readonly locationId: string | undefined;
+  readonly countsEveryLocation?: boolean;
 }
 
 export class StockItemWriter {
@@ -33,6 +43,8 @@ export class StockItemWriter {
     if (movement === null) return;
     await this.record(caller, { item: { ...counted.item, unitCost: price }, variant: counted.variant }, movement, {
       note: null,
+      locationId: goods.locationId,
+      countsEveryLocation: goods.countsEveryLocation ?? false,
       previousUnitCost: isPriceChanged ? counted.item.unitCost : null,
       isAlreadyPaid: goods.isAlreadyPaid ?? false,
     });
@@ -42,12 +54,8 @@ export class StockItemWriter {
     if (movement.reason === 'stock_count') await this.adjusted(caller, counted.variant, movement.reason);
   }
 
-  counted(
-    { scope, storeId }: StockCaller,
-    { variantId, name, sku }: StockVariant,
-    bucket: CountedBucket,
-  ): Promise<void> {
-    return this.ports.items.counted(scope, { storeId, variantId, name, sku }, bucket);
+  counted({ scope, storeId }: StockCaller, { variantId, name, sku }: StockVariant, part: CountedPart): Promise<void> {
+    return this.ports.items.counted(scope, { storeId, variantId, name, sku }, part);
   }
 
   adjusted(caller: StockCaller, variant: StockVariant, reason: StockReason): Promise<void> {
@@ -59,17 +67,18 @@ export class StockItemWriter {
     { scope, storeId, actorId }: StockCaller,
     { item, variant }: CountedItem,
     movement: Movement,
-    more: Pick<MovementDraft, 'note' | 'previousUnitCost' | 'isAlreadyPaid'>,
+    { locationId, countsEveryLocation = false, ...more }: MoreOnMovement,
   ): Promise<void> {
     const { variantId, name, sku } = variant;
-    await this.recorder.record(scope, {
+    const draft = {
       ...movement,
       ...more,
       item: { storeId, variantId, name, sku },
       unitCost: item.unitCost,
-      links: {},
+      links: locationId === undefined || movement.bucket !== 'shelf' ? {} : { locationId },
       actorId,
-    });
+    };
+    await this.recorder.record(scope, draft, { countsEveryLocation });
   }
 
   private async changePrice(caller: StockCaller, counted: CountedItem, unitCost: number | null): Promise<void> {

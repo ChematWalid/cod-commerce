@@ -30,9 +30,6 @@ export class GoodsOutEntity extends TenantEntity {
   outQty!: number;
 
   @Column({ type: 'integer', default: 0 })
-  journalledNet!: number;
-
-  @Column({ type: 'integer', default: 0 })
   journalledLost!: number;
 
   @Column({ type: 'integer', default: 0 })

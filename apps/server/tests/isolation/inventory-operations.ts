@@ -4,6 +4,7 @@ import {
   IMPORT_CONTENT_TYPE_OF_FORMAT,
   INVENTORY_ERROR_CODES as C,
   INVENTORY_ROUTES as R,
+  LOCATION_ROUTES as L,
 } from '@cod/shared';
 import { type CarrierRows, type Refusal, type SweptCarrierRoute, UNKNOWN_ROWS } from './carriers-sweep';
 
@@ -11,6 +12,7 @@ export interface InventoryRows extends CarrierRows {
   readonly itemId: string;
   readonly variantId: string;
   readonly storeId: string;
+  readonly locationId: string;
   readonly sheetId: string;
 }
 
@@ -19,7 +21,8 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   itemId: '9007199254740901',
   variantId: '999999992',
   storeId: '9007199254740903',
-  sheetId: '9007199254740905',
+  locationId: '9007199254740905',
+  sheetId: '9007199254740907',
 };
 
 type Route = SweptCarrierRoute<InventoryRows>;
@@ -28,6 +31,8 @@ const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
 const NOTHING: Refusal = { status: 200, empty: true };
 const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
+const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
+const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
 
 export const keyed = () => ({ headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() } });
 
@@ -78,6 +83,71 @@ const adding = ({ variantId }: InventoryRows) => ({
   ...keyed(),
 });
 
+const byLocation = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>> = {}): Route => {
+  const call = ({ locationId }: InventoryRows) => ({ path: route.replace(':id', locationId), body });
+  return {
+    method,
+    route,
+    call,
+    foreign: [{ label: 'their location', call: (_own, theirs) => call(theirs), refusal: NO_LOCATION }],
+    secondStoreMember: NO_LOCATION,
+  };
+};
+
+const firstLocationOf = (storeId: string): string => storeId;
+
+export const NEW_LOCATION = { name: 'Depot', kind: 'shop', wilayaCode: '16', address: null, shipsFromHere: true };
+
+const creatingIn = ({ storeId }: InventoryRows) => ({ path: L.all, body: { ...NEW_LOCATION, storeId }, ...keyed() });
+
+const transferring = ({ variantId, storeId }: InventoryRows, { locationId }: InventoryRows) => ({
+  path: L.transfer,
+  body: { variantId, fromLocationId: firstLocationOf(storeId), toLocationId: locationId, quantity: 1 },
+  ...keyed(),
+});
+const consolidating = ({ locationId }: InventoryRows) => ({ path: L.consolidate, body: { toLocationId: locationId } });
+
+const TRANSFER_SWEEP: readonly Route[] = [
+  {
+    method: 'POST',
+    route: L.transfer,
+    call: (own) => transferring(own, own),
+    foreign: [
+      { label: 'their variant', call: (own, theirs) => transferring(theirs, own), refusal: NO_ITEM },
+      { label: 'their location', call: transferring, refusal: NO_LOCATION },
+    ],
+    secondStoreMember: NO_ITEM,
+  },
+  {
+    method: 'POST',
+    route: L.consolidate,
+    call: consolidating,
+    foreign: [{ label: 'their location', call: (_own, theirs) => consolidating(theirs), refusal: NO_LOCATION }],
+    secondStoreMember: NO_LOCATION,
+  },
+];
+
+const LOCATION_SWEEP: readonly Route[] = [
+  { method: 'GET', route: L.all, call: () => ({ path: L.all }), foreign: [], secondStoreMember: null },
+  {
+    method: 'POST',
+    route: L.all,
+    call: creatingIn,
+    foreign: [
+      {
+        label: 'their store named in the body',
+        call: (_own, theirs) => creatingIn(theirs),
+        refusal: NOT_A_FIELD,
+      },
+    ],
+    secondStoreMember: NOT_A_FIELD,
+  },
+  byLocation('PATCH', L.one, { name: 'Taken over' }),
+  byLocation('POST', L.makeDefault),
+  byLocation('POST', L.close),
+  byLocation('POST', L.reopen),
+];
+
 export const INVENTORY_SWEEP: readonly Route[] = [
   ofStore(R.list),
   ofStore(R.summary),
@@ -115,4 +185,6 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   naming('POST', R.adjust, { delta: 1, reason: 'correction' }),
   naming('PATCH', R.one, { price: 7, lowQuantity: 7 }),
   naming('POST', R.stopCounting, {}),
+  ...LOCATION_SWEEP,
+  ...TRANSFER_SWEEP,
 ];

@@ -930,3 +930,43 @@ msgstr "يغيّر هذا الملف تنبيهات انخفاض المخزون�
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"
 msgstr "يغيّر شخص آخر هذا المخزون الآن. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-not-found"
+msgstr "هذا الموقع ليس في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-closed"
+msgstr "هذا الموقع مغلق. أعيدوا فتحه أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-cannot-be-default"
+msgstr "لا يكون الموقع افتراضيًا إلا إذا كان مفتوحًا وتخرج منه الطلبات."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-default"
+msgstr "هذا هو الموقع الافتراضي. اختاروا موقعًا افتراضيًا آخر أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-rest"
+msgstr "هذا هو الموقع الرئيسي للمتجر ولا يمكن إغلاقه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-stock"
+msgstr "ما زال في هذا الموقع مخزون. انقلوه إلى موقع آخر أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-sending"
+msgstr "يجري الآن إرسال طرد من هذا الموقع. أعيدوا المحاولة بعد قليل."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-locations"
+msgstr "بلغ هذا المتجر أقصى عدد من المواقع. أعيدوا تسمية موقع لم تعودوا تستعملونه أو أعيدوا فتحه."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-transfer"
+msgstr "نقل بين المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.row-held-elsewhere"
+msgstr "تحتوي مواقعكم الأخرى على أكثر من هذا المجموع. أعيدوا وحدات قبل تخفيضه."

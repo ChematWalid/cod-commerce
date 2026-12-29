@@ -36,9 +36,13 @@ describe('the inventory isolation sweep', () => {
     expect(INVENTORY_SWEEP.map(sweptKey).sort()).toEqual(declared.sort());
   });
 
-  it('gives every route that names a row a foreign probe', () => {
+  it('gives every route that writes or names a row a foreign probe', () => {
     const unprobed = INVENTORY_SWEEP.filter(({ foreign }) => foreign.length === 0);
 
-    expect(unprobed.map(sweptKey)).toEqual(['GET /inventory/export', 'POST /inventory/imports']);
+    expect(unprobed.map(sweptKey)).toEqual([
+      'GET /inventory/export',
+      'POST /inventory/imports',
+      'GET /inventory/locations',
+    ]);
   });
 });

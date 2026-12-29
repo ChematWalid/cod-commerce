@@ -1,4 +1,4 @@
-import type { DispatchOrderView } from '@cod/shared';
+import { type DispatchOrderView, isolateName, type UnitsAtLocation } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -6,10 +6,33 @@ import { type DispatchOutcome, unansweredIdsOf } from '../model/dispatch';
 import { REASON_MESSAGE_IDS } from '../model/dispatch-messages';
 import { MissingOrders, OrderTitle } from './dispatch-choices';
 
+function UnitsElsewhere({ unitsAt }: { readonly unitsAt: readonly UnitsAtLocation[] }): ReactNode {
+  const { i18n } = useLingui();
+  if (unitsAt.length === 0) return null;
+  return (
+    <ul className="text-muted-foreground text-sm">
+      {unitsAt.map(({ item, location, quantity }, index) => (
+        <li key={index}>
+          {i18n._('carriers.dispatch-units-at', {
+            name: isolateName(item ?? '—'),
+            location: isolateName(location),
+            quantity,
+          })}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function OutcomeText({ outcome }: { readonly outcome: DispatchOutcome }): ReactNode {
   const { i18n } = useLingui();
   if (outcome.kind === 'refused') {
-    return <p className="text-destructive text-sm">{i18n._(REASON_MESSAGE_IDS[outcome.reason])}</p>;
+    return (
+      <>
+        <p className="text-destructive text-sm">{i18n._(REASON_MESSAGE_IDS[outcome.reason])}</p>
+        <UnitsElsewhere unitsAt={outcome.unitsAt ?? []} />
+      </>
+    );
   }
   if (outcome.kind === 'unsent') return <p className="text-destructive text-sm">{i18n._(outcome.errorId)}</p>;
   const id = outcome.kind === 'dispatched' ? 'carriers.dispatch-done' : 'carriers.dispatch-pending';

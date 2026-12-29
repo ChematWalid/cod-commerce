@@ -57,6 +57,14 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.SHEET_CHANGED]: 'inventory.code-sheet-changed',
   [C.SHEET_PRICE_FORBIDDEN]: 'inventory.code-sheet-price-forbidden',
   [C.SHEET_LOW_LEVEL_FORBIDDEN]: 'inventory.code-sheet-low-level-forbidden',
+  [C.LOCATION_NOT_FOUND]: 'inventory.code-location-not-found',
+  [C.LOCATION_CLOSED]: 'inventory.code-location-closed',
+  [C.LOCATION_CANNOT_BE_DEFAULT]: 'inventory.code-location-cannot-be-default',
+  [C.LOCATION_IS_DEFAULT]: 'inventory.code-location-is-default',
+  [C.LOCATION_HOLDS_REST]: 'inventory.code-location-holds-rest',
+  [C.LOCATION_HOLDS_STOCK]: 'inventory.code-location-holds-stock',
+  [C.LOCATION_IS_SENDING]: 'inventory.code-location-is-sending',
+  [C.TOO_MANY_LOCATIONS]: 'inventory.code-too-many-locations',
   [C.CONFLICT]: 'inventory.code-conflict',
 };
 

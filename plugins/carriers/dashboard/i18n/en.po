@@ -624,6 +624,14 @@ msgid "carriers.reason-stock-short"
 msgstr "Not enough stock."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-short"
+msgstr "The location it leaves from does not have enough units."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-location-in-doubt"
+msgstr "An earlier parcel of this order is not settled, so its products stay at the location that parcel left from. Settle it on the order page first: \"It was never sent\" or \"The carrier has it\"."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "The order is not confirmed."
 
@@ -826,3 +834,15 @@ msgstr "{name} saved. Parcels cannot be sent with it yet."
 #. js-lingui-explicit-id
 msgid "carriers.toast-saved-connect-only"
 msgstr "Changes saved. Parcels cannot be sent with this carrier yet."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-origin"
+msgstr "Leaves from"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-units-at"
+msgstr "{name}: {quantity} at {location}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-rerouted"
+msgstr "{closed} is closed, so the units went back to {location}."

@@ -1,7 +1,12 @@
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { MovementRecorder } from '../../application/movement-recorder.service';
-import { MovementNotAllowedError, StockItemNotFoundError, StockTransactionRequiredError } from '../../domain/errors';
+import {
+  MovementNotAllowedError,
+  MovementPlaceRequiredError,
+  StockItemNotFoundError,
+  StockTransactionRequiredError,
+} from '../../domain/errors';
 import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 
 const scope = { businessId: toBusinessId('7') };
@@ -13,7 +18,7 @@ const received: MovementDraft = {
   quantity: 3,
   reason: 'received',
   unitCost: 900,
-  links: {},
+  links: { locationId: '5' },
   actorId: 1,
 };
 
@@ -33,12 +38,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
         writes.push(['damaged', variantId, change]);
         return Promise.resolve();
       },
-      mended: (_scope, { variantId }, quantity) => {
-        writes.push(['mended', variantId, quantity]);
+      mended: (_scope, { variantId }, { locationId, units }) => {
+        writes.push(['mended', variantId, locationId, units]);
         return Promise.resolve();
       },
-      counted: (_scope, { variantId }, bucket) => {
-        writes.push(['counted', variantId, bucket]);
+      counted: (_scope, { variantId }, part) => {
+        writes.push(['counted', variantId, part]);
         return Promise.resolve();
       },
     },
@@ -47,6 +52,12 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
       change: (_scope, variantId, change) => {
         writes.push(['shelf', variantId, change]);
         return Promise.resolve({ before: sellable, after: sellable + change });
+      },
+    },
+    places: {
+      change: (_store, variantId, locationId, change) => {
+        writes.push(['place', variantId, locationId, change]);
+        return Promise.resolve();
       },
     },
     storefront: {
@@ -89,6 +100,7 @@ describe('recording a stock movement', () => {
     const movement: RecordedMovement = { ...received, isAlreadyPaid: false, id: '99', productId: '8', recordedAt: NOW };
     expect(writes).toEqual([
       ['shelf', '42', 3],
+      ['place', '42', '5', 3],
       ['journal', movement],
       ['event', movement],
       ['signal', movement],
@@ -143,18 +155,26 @@ describe('recording a stock movement', () => {
     await recorder.record(scope, { ...received, reason, ...change });
 
     expect(writes.filter((write) => (write as unknown[])[0] === 'counted')).toEqual(
-      isCount ? [['counted', '42', 'shelf']] : [],
+      isCount ? [['counted', '42', { locationId: '5' }]] : [],
     );
   });
 
+  it('remembers a count of every location', async () => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, reason: 'stock_count' }, { countsEveryLocation: true });
+
+    expect(writes).toContainEqual(['counted', '42', 'every-location']);
+  });
+
   it.each([
-    ['put back on the shelf by hand', { reason: 'damaged', direction: 'out' }, [['mended', '42', 3]]],
-    ['found broken', { reason: 'damaged', direction: 'in' }, []],
+    ['put back on the shelf by hand', { reason: 'damaged', direction: 'in' }, [['mended', '42', '5', 3]]],
+    ['found broken', { reason: 'damaged', direction: 'out' }, []],
     ['of a return that never happened', { reason: 'return_reversed', direction: 'out' }, []],
   ] as const)('remembers damaged units %s', async (_case, change, expected) => {
     const { recorder, writes } = recorderOver();
 
-    await recorder.record(scope, { ...received, bucket: 'damaged', ...change });
+    await recorder.record(scope, { ...received, ...change });
 
     expect(writes.filter((write) => (write as unknown[])[0] === 'mended')).toEqual(expected);
   });
@@ -189,6 +209,13 @@ describe('recording a stock movement', () => {
     ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
     ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
     ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
+    ['units that name no location', {}, { links: {} }, MovementPlaceRequiredError],
+    [
+      'a count that names no location',
+      {},
+      { links: {}, reason: 'stock_count', direction: 'none', quantity: 0 },
+      MovementPlaceRequiredError,
+    ],
     ['a caller outside a transaction', { inTransaction: false }, {}, StockTransactionRequiredError],
   ] as const)('writes nothing for %s', async (_case, world, change, refusal) => {
     const { recorder, writes } = recorderOver(world);

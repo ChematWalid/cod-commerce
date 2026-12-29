@@ -1,4 +1,4 @@
-import type { DispatchBacklogSource, InboundGatewaySource, QueuePool } from '@cod/shared';
+import type { DispatchBacklogSource, InboundGatewaySource, LocationsShortSource, QueuePool } from '@cod/shared';
 import type { QueueSnapshot } from '../domain/queue-gauges';
 
 /** Reads one pool's BullMQ queue. */
@@ -43,6 +43,7 @@ export interface PlatformGaugeSources {
   readonly dispatch: DispatchBacklogSource;
   /** Platform-webhooks provides it the same way. */
   readonly webhooks: InboundGatewaySource;
+  readonly locations: LocationsShortSource;
   readonly now: () => number;
   readonly logger: MetricsLogger;
 }

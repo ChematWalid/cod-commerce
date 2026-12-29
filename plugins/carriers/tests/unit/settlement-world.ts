@@ -40,7 +40,8 @@ export function settlementWorld({
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
   const steps: string[] = [];
   const patches: ParcelPatch[] = [];
-  const opened: (string | null)[] = [];
+  const opened: [string | null, string | null][] = [];
+  const sentFrom: (string | null)[] = [];
   const step = (name: string): Promise<void> => (steps.push(name), Promise.resolve());
   const store = {
     find: (_scope: unknown, id: string) => Promise.resolve(rows.get(id) ?? null),
@@ -65,16 +66,21 @@ export function settlementWorld({
     parcels: store,
     fulfilments: {
       lock: () => step('lock'),
-      open: (_scope, { trackingNumber }) => {
-        opened.push(trackingNumber);
+      open: (_scope, { trackingNumber, originId }) => {
+        opened.push([trackingNumber, originId]);
         return opening instanceof Error ? Promise.reject(opening) : Promise.resolve(opening);
       },
-      openAsSent: async (_scope, { fulfilmentId }) => (await step(`as sent ${fulfilmentId}`), sentAgain),
+      openAsSent: async (_scope, { fulfilmentId, originId }) => {
+        sentFrom.push(originId);
+        await step(`as sent ${fulfilmentId}`);
+        return sentAgain;
+      },
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
+    origins: { originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`) },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now: () => NOW,
   });
-  return { parcelSteps, store, rows, steps, patches, opened };
+  return { parcelSteps, store, rows, steps, patches, opened, sentFrom };
 }

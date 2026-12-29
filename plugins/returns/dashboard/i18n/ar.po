@@ -494,3 +494,31 @@ msgstr "ابحث باسم المنتج"
 #. js-lingui-explicit-id
 msgid "returns.all-missing"
 msgstr "كل الوحدات محسوبة أصلًا ضمن ما لم يصل."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-forbidden"
+msgstr "لا يمكنك اختيار موقع مخزون في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-not-found"
+msgstr "موقع المخزون هذا ليس في متجر الطلب. اختر موقعًا آخر."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-closed"
+msgstr "موقع المخزون هذا مغلق. اختر موقعًا آخر."
+
+#. js-lingui-explicit-id
+msgid "returns.location"
+msgstr "ضع القطع السليمة في"
+
+#. js-lingui-explicit-id
+msgid "returns.location-origin"
+msgstr "الموقع الذي خرج منه الطرد"
+
+#. js-lingui-explicit-id
+msgid "returns.location-hint"
+msgstr "إذا كان ذلك الموقع مغلقًا، تذهب إلى الموقع الافتراضي. القطع التالفة ليس لها موقع."
+
+#. js-lingui-explicit-id
+msgid "returns.locations-failed"
+msgstr "تعذر تحميل مواقع المخزون. تعود القطع السليمة إلى الموقع الذي خرج منه الطرد."

@@ -5,7 +5,15 @@ import {
   type StoreScope,
   storeQuery,
 } from '@cod/plugin-merchant-shell/shell-api';
-import { type Province, RETURN_ROUTES, type ReturnRow, type ReturnsPage, type ReturnViewCount } from '@cod/shared';
+import {
+  LOCATION_ROUTES,
+  type LocationView,
+  type Province,
+  RETURN_ROUTES,
+  type ReturnRow,
+  type ReturnsPage,
+  type ReturnViewCount,
+} from '@cod/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { returnsRequest } from './api';
 import { PRODUCT_MATCHES_LIMIT, RETURNS_QUERY_KEY } from './constants';
@@ -55,6 +63,23 @@ export function useReturn(scope: StoreScope | null, id: string) {
     ),
     ...EVEN_OFFLINE,
     retry: false,
+  });
+}
+
+/** The stock locations of the store that can take goods, for a member who sees them. */
+export function useOpenLocations(scope: StoreScope | null, isSeen: boolean) {
+  return useQuery({
+    ...storeQuery(
+      [...RETURNS_QUERY_KEY, 'locations'],
+      scope,
+      async () => {
+        const { locations } = await returnsRequest<{ locations: readonly LocationView[] }>(LOCATION_ROUTES.all);
+        return locations.filter(({ isOpen }) => isOpen);
+      },
+      {},
+    ),
+    ...EVEN_OFFLINE,
+    enabled: scope !== null && isSeen,
   });
 }
 

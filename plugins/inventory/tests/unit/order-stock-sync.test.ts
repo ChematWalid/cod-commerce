@@ -1,73 +1,6 @@
-import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { OrderStockSync } from '../../application/order-stock-sync.service';
-import type { DispatchedParcel, GoodsMove, GoodsOut } from '../../domain/goods-out';
-import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { GoodsBack } from '../../domain/ports/return-stock.port';
-
-const scope = { businessId: toBusinessId('7') };
-const AT = new Date('2026-12-28T10:00:00Z');
-const EVENT = { codOrderId: '900', storeId: '5' };
-const left = (change: Partial<GoodsMove> = {}): GoodsMove => ({
-  variantId: '42',
-  fulfilmentId: '31',
-  units: 2,
-  isCounted: true,
-  unitCost: 900,
-  fulfilmentState: 'Shipped',
-  soldAt: AT,
-  shelfCounts: 0,
-  ...change,
-});
-
-class OrderWorld {
-  moves: GoodsMove[] = [];
-  parcel: DispatchedParcel | null = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
-  lostEndId: string | null = null;
-  shelfCounts = 0;
-  back: GoodsBack[] = [];
-  isCounted = true;
-  name: string | null = 'Kaftan';
-  readonly calls: string[] = [];
-  readonly goods = new Map<string, GoodsOut>();
-  readonly journal: MovementDraft[] = [];
-  private readonly service = new OrderStockSync({
-    locks: {
-      order: () =>
-        this.called('order', { names: new Map([['42', this.name]]), lostEndId: this.lostEndId, place: 'away' }),
-      dispatchedParcel: () => this.called('parcel', this.parcel),
-      stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
-    },
-    goods: {
-      movesOf: () => this.called('moves', [...this.moves]),
-      outOf: () => Promise.resolve(new Map(this.goods)),
-      start: (_scope, _order, variantId, goods) => this.save(variantId, goods),
-      change: (_scope, _order, variantId, goods) => this.save(variantId, goods),
-    },
-    back: { ofOrder: () => Promise.resolve(this.back) },
-    items: { countsOf: () => Promise.resolve({ shelf: this.shelfCounts, damaged: 0 }) },
-    shelf: { variantOf: () => Promise.resolve({ productId: '1', isCounted: this.isCounted }) },
-    movements: {
-      record: (_scope, draft) => {
-        this.journal.push(draft);
-        return Promise.resolve();
-      },
-    },
-    settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
-  });
-
-  hear = (returned?: readonly string[]) => this.service.sync(scope, EVENT, returned);
-
-  private called<T>(name: string, answer: T): Promise<T> {
-    this.calls.push(name);
-    return Promise.resolve(answer);
-  }
-
-  private save(variantId: string, goods: GoodsOut): Promise<void> {
-    this.goods.set(variantId, goods);
-    return Promise.resolve();
-  }
-}
+import { wholeCounts } from '../fakes/bucket-counts';
+import { left, OrderWorld } from '../fakes/order-world';
 
 describe('stock following an order', () => {
   it('journals the units that left, with the order, the parcel and the price of the sale', async () => {
@@ -88,7 +21,7 @@ describe('stock following an order', () => {
         actorId: null,
       },
     ]);
-    expect(world.goods.get('42')).toMatchObject({ outQty: 2, journalledNet: 2, unitCost: 900, parcelId: '70' });
+    expect(world.goods.get('42')).toMatchObject({ outQty: 2, unitCost: 900, parcelId: '70' });
   });
 
   it('locks the variants of a return with those that were sold, at once, before it writes', async () => {
@@ -262,7 +195,7 @@ describe('stock following a lost parcel', () => {
     world.isCounted = false;
     await world.hear();
     world.isCounted = true;
-    world.shelfCounts = 1;
+    world.counts = wholeCounts(1);
     world.lostEndId = null;
 
     await world.hear();
@@ -272,7 +205,7 @@ describe('stock following a lost parcel', () => {
 
   it('leaves a shelf alone that was counted after the loss took units off it, and notes it once', async () => {
     const world = await putBackThenLost();
-    world.shelfCounts = 1;
+    world.counts = wholeCounts(1);
     await world.hear();
     world.lostEndId = null;
 

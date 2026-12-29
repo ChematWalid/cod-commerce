@@ -259,9 +259,11 @@ jobs:
           - part: returns-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
           - part: inventory-1
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=1/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=1/3
           - part: inventory-2
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=2/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=2/3
+          - part: inventory-3
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=3/3
           - part: finance-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-finance -- --shard=1/2
           - part: finance-2

@@ -15,6 +15,7 @@ import { GoodsOutEntity } from './goods-out.entity';
   '"shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty"',
 )
 @Index('goods_back_return_variant', ['businessId', 'returnId', 'variantId'], { unique: true })
+@Index('goods_back_scope', ['businessId', 'storeId', 'returnId', 'variantId'], { unique: true })
 @Index('goods_back_goods_out', ['businessId', 'storeId', 'codOrderId', 'variantId'])
 @Index('goods_back_missing', ['businessId', 'storeId', 'missingSince', 'id'], {
   where: '"missingQty" > 0 AND "reversedAt" IS NULL',

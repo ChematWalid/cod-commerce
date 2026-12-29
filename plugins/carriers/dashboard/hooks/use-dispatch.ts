@@ -15,6 +15,7 @@ interface Send {
   readonly ids: readonly string[];
   readonly choices: Readonly<Record<string, string>>;
   readonly retryUnanswered?: boolean;
+  readonly locationId?: string | undefined;
   /** Orders of the dialog that are not sent, and count as not found. */
   readonly missing?: readonly string[];
 }
@@ -30,11 +31,16 @@ const notSent = (ids: readonly string[]): Posted => ({
 /** One POST per agent, one after the other; a POST that fails leaves the others standing. */
 async function postGroups(
   scope: StoreScope | null,
-  { ids, choices, retryUnanswered, missing = [] }: Send,
+  { ids, choices, retryUnanswered, locationId, missing = [] }: Send,
 ): Promise<Posted[]> {
   const posted: Posted[] = missing.length === 0 ? [] : [notSent(missing)];
   for (const group of groupByAgent(ids, choices)) {
-    const body = { ids: group.ids, agentId: group.agentId, ...(retryUnanswered === true ? { retryUnanswered } : {}) };
+    const body = {
+      ids: group.ids,
+      agentId: group.agentId,
+      ...(retryUnanswered === true ? { retryUnanswered } : {}),
+      ...(locationId === undefined ? {} : { locationId }),
+    };
     try {
       const answer = await sendForStore(scope?.channelToken ?? null, readRequestToken, () =>
         carriersRequest<DispatchStartResult>(DISPATCH_ROUTES.dispatch, 'POST', body as DispatchRequest),

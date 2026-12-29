@@ -1,5 +1,7 @@
 import type { TenantScope } from '@cod/shared';
 import type { Movement, StockBucket } from '../movement-types';
+import type { UnitsAtPlace } from '../locations/placed-units';
+import type { LastShelfCounts } from '../locations/shelf-counts';
 import type { SellableChange } from '../sellable';
 
 export interface ItemRef {
@@ -14,6 +16,10 @@ export interface MovementLinks {
   readonly parcelId?: string | null;
   readonly returnId?: string;
   readonly endId?: string | null;
+  readonly locationId?: string;
+  /** The closed location the units had left from, when they came back to `locationId` instead. */
+  readonly closedLocationId?: string;
+  readonly transferId?: string;
 }
 
 export interface MovementDraft extends Movement {
@@ -24,6 +30,10 @@ export interface MovementDraft extends Movement {
   readonly note?: string | null;
   readonly links: MovementLinks;
   readonly actorId: number | null;
+}
+
+export interface CountReach {
+  readonly countsEveryLocation: boolean;
 }
 
 export interface RecordedMovement extends MovementDraft {
@@ -49,19 +59,23 @@ export interface StorefrontNews {
 
 export type CountedBucket = Exclude<StockBucket, 'carrier'>;
 
-export type BucketCounts = Readonly<Record<CountedBucket, number>>;
+export interface BucketCounts extends Readonly<Record<CountedBucket, number>> {
+  readonly lastShelfCounts: LastShelfCounts;
+}
+
+export type CountedPart = 'damaged' | 'every-location' | { readonly locationId: string };
 
 export interface DamagedGoods {
   readonly damagedQty: number;
-  readonly mendedSinceCount: number;
+  readonly mendedAt: readonly UnitsAtPlace[];
 }
 
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
   countsOf(scope: TenantScope, item: ItemRef): Promise<BucketCounts | null>;
-  counted(scope: TenantScope, item: ItemRef, bucket: CountedBucket): Promise<void>;
+  counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
-  mended(scope: TenantScope, item: ItemRef, quantity: number): Promise<void>;
+  mended(scope: TenantScope, item: ItemRef, mended: UnitsAtPlace): Promise<void>;
 }
 
 export interface MovementJournal {
@@ -73,8 +87,18 @@ export interface MovementEvents {
   recorded(scope: TenantScope, movement: RecordedMovement): Promise<void>;
 }
 
+interface PlacedStore {
+  readonly scope: TenantScope;
+  readonly storeId: string;
+}
+
+export interface PlacedShelf {
+  change(store: PlacedStore, variantId: string, locationId: string, change: number): Promise<void>;
+}
+
 export interface MovementRecorderPorts {
   readonly shelf: Shelf;
+  readonly places: PlacedShelf;
   readonly items: Omit<StockItems, 'countsOf'>;
   readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;
