@@ -990,3 +990,27 @@ msgstr "لعدة مواقع هذا الاسم. صدّر مخزونك واترك 
 #. js-lingui-explicit-id
 msgid "inventory.row-figures-differ"
 msgstr "يعطي سطر آخر لهذا المقاس سعرا أو تنبيه نقص مختلفا."
+
+#. js-lingui-explicit-id
+msgid "inventory.per-location"
+msgstr "الوحدات في كل موقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location"
+msgstr "الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any"
+msgstr "كل المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-at"
+msgstr "في {location}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-to"
+msgstr "من {from} إلى {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-closed"
+msgstr "{location} مغلق، لذا وصلت الوحدات إلى هنا."

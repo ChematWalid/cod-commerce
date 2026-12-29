@@ -990,3 +990,27 @@ msgstr "Several locations have this name. Export your stock and keep the locatio
 #. js-lingui-explicit-id
 msgid "inventory.row-figures-differ"
 msgstr "Another row of this variant gives a different price or low-stock alert."
+
+#. js-lingui-explicit-id
+msgid "inventory.per-location"
+msgstr "Units per location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location"
+msgstr "Location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any"
+msgstr "Every location"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-at"
+msgstr "At {location}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-to"
+msgstr "From {from} to {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-closed"
+msgstr "{location} is closed, so the units came here."

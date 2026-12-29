@@ -11,6 +11,9 @@ export const STOCK_KEYS = {
   viewPrices: 'inventory.buy-prices',
   editPrices: 'inventory.buy-prices.edit',
   viewProducts: 'catalog.products.view',
+  viewLocations: 'inventory.locations.view',
+  manageLocations: 'inventory.locations.manage',
+  transfer: 'inventory.stock.transfer',
 } as const satisfies Record<string, PermissionKey>;
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
@@ -25,6 +28,10 @@ export const STOCK_PAGE_TEST_ID = 'inventory-stock-page';
 export const MOVEMENTS_PAGE_TEST_ID = 'inventory-movements-page';
 export const TILES_TEST_ID = 'inventory-tiles';
 export const PRODUCT_TEST_ID = 'inventory-product';
+export const PLACE_TEST_ID = 'inventory-place';
+export const LOCATIONS_PAGE_ID = 'inventory-locations';
+export const LOCATIONS_PAGE_TEST_ID = 'inventory-locations-page';
+export const LOCATION_TEST_ID = 'inventory-location';
 export const VARIANT_TEST_ID = 'inventory-variant';
 export const DIALOG_TEST_ID = 'inventory-dialog';
 export const ADD_TEST_ID = 'inventory-add';

@@ -1,5 +1,5 @@
 import { DateField, ListToolbar, SelectField, type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { STOCK_REASONS } from '@cod/shared';
+import { type LocationView, STOCK_REASONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import type { SearchState } from '../hooks/use-search-state';
@@ -19,6 +19,7 @@ interface MovementsFiltersProps extends SearchState<MovementsSearch> {
   readonly stores: StockStores;
   readonly mayPick: boolean;
   readonly itemName: string | undefined;
+  readonly locations: readonly LocationView[];
 }
 
 function ProductTitle({ scope, id }: { readonly scope: StoreScope | null; readonly id: string }): ReactNode {
@@ -116,6 +117,24 @@ function ReasonAndDirection({ search, change }: SearchState<MovementsSearch>): R
   );
 }
 
+function LocationChoice({ search, change, locations }: MovementsFiltersProps): ReactNode {
+  const { i18n } = useLingui();
+  if (locations.length === 0) return null;
+  return (
+    <SelectField
+      label={i18n._('inventory.location')}
+      value={search.locationId ?? ANY}
+      choices={[
+        { value: ANY, label: i18n._('inventory.location-any') },
+        ...locations.map(({ id, name }) => ({ value: id, label: name })),
+      ]}
+      onChange={(value) => {
+        change({ locationId: value === ANY ? undefined : value });
+      }}
+    />
+  );
+}
+
 export function MovementsFilters(props: MovementsFiltersProps): ReactNode {
   const { i18n } = useLingui();
   const { search, change, stores } = props;
@@ -123,6 +142,7 @@ export function MovementsFilters(props: MovementsFiltersProps): ReactNode {
     <div className="grid grid-cols-1 gap-3">
       <ListToolbar>
         <ReasonAndDirection search={search} change={change} />
+        <LocationChoice {...props} />
         <DateField
           label={i18n._('inventory.from')}
           value={search.from}
@@ -142,7 +162,7 @@ export function MovementsFilters(props: MovementsFiltersProps): ReactNode {
         <StoreField
           stores={stores}
           onChange={(choice) => {
-            change({ stores: choice });
+            change({ stores: choice, locationId: undefined });
           }}
         />
       </ListToolbar>

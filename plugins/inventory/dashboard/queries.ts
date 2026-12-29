@@ -1,6 +1,8 @@
 import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
 import {
   INVENTORY_ROUTES,
+  LOCATION_ROUTES,
+  type LocationView,
   type ProductType,
   type StockHistoryPage,
   type StockListPage,
@@ -32,6 +34,9 @@ export const useStockSummary = (scope: StoreScope | null, params: Params | null)
 
 export const useMovements = (scope: StoreScope | null, params: Params | null) =>
   useQuery(readOf<StockHistoryPage>(scope, INVENTORY_ROUTES.history, params));
+
+export const useLocations = (scope: StoreScope | null, isAllowed: boolean) =>
+  useQuery(readOf<{ readonly locations: readonly LocationView[] }>(scope, LOCATION_ROUTES.all, isAllowed ? {} : null));
 
 export interface PickedProduct {
   readonly id: string;

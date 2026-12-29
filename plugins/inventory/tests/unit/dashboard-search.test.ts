@@ -70,6 +70,14 @@ describe('the address of the movements page', () => {
     expect(movements.movementsParamsOf(search, '3')).toEqual({ reasons: 'received', after: 'c', storeIds: '3' });
   });
 
+  it('asks for one location, and clearing forgets it', () => {
+    const shown = { locationId: '7' } as const;
+
+    expect(movements.movementsParamsOf(shown, '3')).toEqual({ locationId: '7' });
+    expect(movements.isNarrowed(shown)).toBe(true);
+    expect(paramsOf(withChange(shown, movements.NO_FILTERS))).toEqual({});
+  });
+
   it('is narrowed by any filter, not by the page or the stores', () => {
     expect(movements.isNarrowed({ stores: 'all', after: 'c' })).toBe(false);
     expect(movements.isNarrowed({ variantId: '4' })).toBe(true);
