@@ -1,6 +1,7 @@
 import type { StockEntryLocation, TenantScope } from '@cod/shared';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type { HistoryEntry, StockHistory, TransferSide } from '../domain/ports/stock-reads.port';
+import { LOCATIONS_TO_CHOOSE_MIN } from '../domain/constants';
 
 export interface EntryLocationPorts {
   readonly locations: Pick<StoreLocations, 'ofStore'>;
@@ -34,7 +35,7 @@ async function namesOfStoresWithTwo(
   for (const storeId of new Set(entries.map((entry) => entry.storeId))) {
     if (!placedStoreIds.has(storeId)) continue;
     const found = await locations.ofStore({ scope, storeId });
-    if (found.length > 1) names.set(storeId, new Map(found.map(({ id, name }) => [id, name])));
+    if (found.length >= LOCATIONS_TO_CHOOSE_MIN) names.set(storeId, new Map(found.map(({ id, name }) => [id, name])));
   }
   return names;
 }

@@ -70,6 +70,7 @@ export interface StockPlaces {
   openAt(store: StoreScope, locationId?: string): Promise<StockLocation>;
   unitsAt(store: StoreScope, variantIds: readonly string[], locationId?: string): Promise<ReadonlyMap<string, number>>;
   forget(store: StoreScope, variantId: string): Promise<void>;
+  openLocations(store: StoreScope): Promise<readonly StockLocation[]>;
 }
 
 export interface StockMoved {

@@ -2,12 +2,15 @@ import { PERMISSION_CATALOG, type PermissionKey } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
-import { stockSuite } from './stock-kit';
 import { stockReadsKit } from './stock-reads-kit';
+import { stockSheetKit } from './stock-sheet-kit';
 
-const suite = stockSuite(961);
-const kit = dispatchKit(suite);
+const suite = orderStockSuite(961);
+const kit = dispatchKit(suite, orderEditKit(suite));
+const sheets = stockSheetKit(suite, kit);
 const stock = stockApiKit(kit);
 const reads = stockReadsKit(kit);
 
@@ -49,6 +52,23 @@ describe('locations in the stock list and history', { timeout: TEST_TIMEOUT_MS }
     expect(atDepot.items.map(({ location }) => location)).toEqual([
       { name: depotName, transfer: { from: main.name, to: depotName }, closed: null },
     ]);
+  });
+
+  it('come back from an export unchanged, and take no location of another store', async () => {
+    const { variantId, depotName } = await moved('Sheeted');
+    await stock.asOwnerOf(a(), a().stores[1]);
+    const foreign = await stock.located({ name: 'Elsewhere' });
+    await stock.asOwnerOf(a());
+
+    const { bytes, rows } = await sheets.exported();
+    const unchanged = await sheets.previewed((await sheets.uploadedBytes(bytes)).importId);
+    const header = 'variant_id,location,quantity';
+    const { importId } = await sheets.uploaded(header, `${variantId},${foreign},9`);
+    const refused = await sheets.previewed(importId);
+
+    expect(rows.filter(([id]) => id === variantId).map((row) => row[3])).toContain(depotName);
+    expect(unchanged).toMatchObject({ changes: [], problems: [] });
+    expect(refused.problems.map(({ problem }) => problem)).toEqual(['location-not-found']);
   });
 
   it('say nothing of locations to a member who may not see them', async () => {

@@ -107,6 +107,10 @@ export class LocationBook implements StockPlaces {
     return new Map(variantIds.map((variantId) => [variantId, units.get(variantId)?.get(id) ?? 0]));
   }
 
+  async openLocations(store: StoreScope): Promise<readonly StockLocation[]> {
+    return (await this.ports.locations.ofStore(store)).filter(({ isOpen }) => isOpen);
+  }
+
   forget(store: StoreScope, variantId: string): Promise<void> {
     return this.ports.elsewhere.forget(store, variantId);
   }

@@ -2,6 +2,7 @@ import type { StockPlaceView, TenantScope } from '@cod/shared';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { StockRow } from '../domain/ports/stock-reads.port';
+import { LOCATIONS_TO_CHOOSE_MIN } from '../domain/constants';
 
 export interface ListLocationPorts {
   readonly locations: Pick<StoreLocations, 'ofStore'>;
@@ -26,7 +27,7 @@ export async function placesInList(
     if (!placedStoreIds.has(storeId)) continue;
     const store = { scope, storeId };
     const open = (await ports.locations.ofStore(store)).filter(({ isOpen }) => isOpen);
-    if (open.length < 2) continue;
+    if (open.length < LOCATIONS_TO_CHOOSE_MIN) continue;
     const variantIds = rows.filter((row) => row.storeId === storeId).map((row) => row.variantId);
     const units = await ports.places.atPlace(store, variantIds);
     for (const variantId of variantIds) {

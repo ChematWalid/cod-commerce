@@ -18,6 +18,8 @@ export const INVENTORY_SPANS = {
   consolidate: 'inventory.consolidate',
 } as const;
 
+export const LOCATIONS_TO_CHOOSE_MIN = 2;
+
 export const STOCK_EVENT_TOPICS = [
   'order.fulfilment_changed',
   'order.canceled',

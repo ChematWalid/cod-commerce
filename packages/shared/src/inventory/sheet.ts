@@ -1,10 +1,18 @@
 import { z } from 'zod';
 import { IMPORT_FORMATS } from '../catalog-import/constants';
-import { coreIdSchema } from '../ids/id-schema';
+import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { STOCK_SHEET_MAX_ROWS } from './limits';
 
-/** The columns of a stock sheet, export and import alike; `price` only for a member who sees buy prices. */
-export const STOCK_SHEET_COLUMNS = ['variant_id', 'sku', 'name', 'quantity', 'low_quantity', 'price'] as const;
+/** The columns of a stock sheet, export and import alike; `price` needs buy prices, `location` the locations. */
+export const STOCK_SHEET_COLUMNS = [
+  'variant_id',
+  'sku',
+  'name',
+  'location',
+  'quantity',
+  'low_quantity',
+  'price',
+] as const;
 export type StockSheetColumn = (typeof STOCK_SHEET_COLUMNS)[number];
 
 /**
@@ -26,6 +34,9 @@ export const STOCK_ROW_PROBLEMS = [
   'shipment-unfinished',
   'stock-moved',
   'held-elsewhere',
+  'location-not-found',
+  'location-ambiguous',
+  'figures-differ',
 ] as const;
 export type StockRowProblem = (typeof STOCK_ROW_PROBLEMS)[number];
 
@@ -34,10 +45,21 @@ const VERSION_MAX_LENGTH = 32;
 
 export const stockExportQuerySchema = z.strictObject({ format: z.enum(IMPORT_FORMATS).default('csv') });
 
-const seenStockKeySchema = coreIdSchema;
+const SEEN_KEY_SEPARATOR = ':';
+const seenStockKeySchema = z.string().refine((key) => {
+  const [variantId, locationId, ...more] = key.split(SEEN_KEY_SEPARATOR);
+  const isLocation = locationId === undefined || idSchema.safeParse(locationId).success;
+  return coreIdSchema.safeParse(variantId).success && isLocation && more.length === 0;
+});
 /** What a previewed change is known by in `seen`. */
 export type SeenStockKey = z.output<typeof seenStockKeySchema>;
-export const seenStockKeyOf = ({ variantId }: { readonly variantId: string }): SeenStockKey => variantId;
+export const seenStockKeyOf = ({
+  variantId,
+  locationId,
+}: {
+  readonly variantId: string;
+  readonly locationId?: string;
+}): SeenStockKey => (locationId === undefined ? variantId : `${variantId}${SEEN_KEY_SEPARATOR}${locationId}`);
 
 /**
  * `seen` holds the `version` of each change the member saw in the preview. One request applies a part of the sheet;
@@ -65,6 +87,7 @@ export interface StockSheetRow {
   readonly variantId: string | null;
   readonly sku: string;
   readonly name: string;
+  readonly location?: string;
 }
 
 /** `quantity` is null for a variant that is not counted yet; `price` needs `inventory.buy-prices`. */
@@ -76,6 +99,7 @@ export interface StockFigures {
 
 export interface StockSheetChange extends StockSheetRow {
   readonly variantId: string;
+  readonly locationId?: string;
   readonly now: StockFigures;
   readonly next: StockFigures;
   readonly version: string;

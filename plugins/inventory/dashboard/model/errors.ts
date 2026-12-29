@@ -57,6 +57,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.SHEET_CHANGED]: 'inventory.code-sheet-changed',
   [C.SHEET_PRICE_FORBIDDEN]: 'inventory.code-sheet-price-forbidden',
   [C.SHEET_LOW_LEVEL_FORBIDDEN]: 'inventory.code-sheet-low-level-forbidden',
+  [C.SHEET_LOCATION_MISSING]: 'inventory.code-sheet-location-missing',
+  [C.SHEET_LOCATION_FORBIDDEN]: 'inventory.code-sheet-location-forbidden',
   [C.LOCATION_NOT_FOUND]: 'inventory.code-location-not-found',
   [C.LOCATION_CLOSED]: 'inventory.code-location-closed',
   [C.LOCATION_CANNOT_BE_DEFAULT]: 'inventory.code-location-cannot-be-default',

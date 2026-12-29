@@ -970,3 +970,23 @@ msgstr "نقل بين المواقع"
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "تحتوي مواقعكم الأخرى على أكثر من هذا المجموع. أعيدوا وحدات قبل تخفيضه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-missing"
+msgstr "لهذا المتجر عدة مواقع للمخزون، لذا يحتاج الملف إلى عمود «location». صدّر مخزونك للحصول عليه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-forbidden"
+msgstr "يذكر هذا الملف مواقع مخزون لا يمكنك الاطلاع عليها. احذف العمود «location» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-not-found"
+msgstr "لا يوجد موقع مفتوح بهذا الاسم أو الرقم."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-ambiguous"
+msgstr "لعدة مواقع هذا الاسم. صدّر مخزونك واترك الموقع كما هو مكتوب فيه."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-figures-differ"
+msgstr "يعطي سطر آخر لهذا المقاس سعرا أو تنبيه نقص مختلفا."

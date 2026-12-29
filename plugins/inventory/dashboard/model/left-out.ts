@@ -27,6 +27,9 @@ const WORDS_OF_PROBLEM: Readonly<Record<StockSheetProblem['problem'], WordsOf>> 
   'shipment-unfinished': ({ orderNumber = null }) => unfinishedWords(orderNumber),
   'stock-moved': () => ({ id: 'inventory.row-stock-moved' }),
   'held-elsewhere': () => ({ id: 'inventory.row-held-elsewhere' }),
+  'location-not-found': () => ({ id: 'inventory.row-location-not-found' }),
+  'location-ambiguous': () => ({ id: 'inventory.row-location-ambiguous' }),
+  'figures-differ': () => ({ id: 'inventory.row-figures-differ' }),
 };
 
 export const leftOutWordsOf: WordsOf = (problem, language) => WORDS_OF_PROBLEM[problem.problem](problem, language);

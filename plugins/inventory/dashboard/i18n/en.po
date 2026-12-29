@@ -970,3 +970,23 @@ msgstr "Transfer between locations"
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "Your other locations hold more than this total. Move units back before lowering it."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-missing"
+msgstr "This store has several stock locations, so the file needs a “location” column. Export your stock to get one."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-forbidden"
+msgstr "This file names stock locations you may not see. Remove the “location” column and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-not-found"
+msgstr "No open location has this name or number."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-ambiguous"
+msgstr "Several locations have this name. Export your stock and keep the location as written there."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-figures-differ"
+msgstr "Another row of this variant gives a different price or low-stock alert."

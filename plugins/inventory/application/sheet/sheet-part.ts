@@ -12,7 +12,7 @@ export interface SheetPart {
 
 export function partOf({ changes, problems, unchangedRows }: SheetReview, after: number): SheetPart {
   const ahead = changes.filter(({ row }) => row.row > after).sort((one, other) => one.row.row - other.row.row);
-  const part = ahead.slice(0, STOCK_SHEET_PART_MAX);
+  const part = ahead.slice(0, partLengthOf(ahead));
   const leftCount = ahead.length - part.length;
   const nextAfter = leftCount === 0 ? null : (part.at(-1)?.row.row ?? null);
   const isInPart = (row: number): boolean => row > after && (nextAfter === null || row <= nextAfter);
@@ -23,6 +23,14 @@ export function partOf({ changes, problems, unchangedRows }: SheetReview, after:
     leftCount,
     nextAfter,
   };
+}
+
+function partLengthOf(ahead: readonly ReviewedChange[]): number {
+  let length = Math.min(STOCK_SHEET_PART_MAX, ahead.length);
+  while (length < ahead.length && ahead[length]?.variant.variantId === ahead[length - 1]?.variant.variantId) {
+    length += 1;
+  }
+  return length;
 }
 
 export const appliedIn = (outcomes: readonly SheetOutcome[]): number =>

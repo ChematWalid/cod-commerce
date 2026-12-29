@@ -21,6 +21,7 @@ export interface SheetRights {
   readonly seesPrices: boolean;
   readonly editsPrices: boolean;
   readonly editsLowLevels: boolean;
+  readonly namesLocations?: boolean;
 }
 
 export type SheetVerdict =
