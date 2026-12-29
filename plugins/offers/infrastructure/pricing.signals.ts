@@ -10,6 +10,7 @@ import {
   PACK_LINES_PRICED_METRIC,
   PLATFORM_METER_NAME,
   QUOTE_SIGNING_KEY_METRIC,
+  REFUSED_PACKS_NAMED_MAX,
 } from '../domain/constants';
 import {
   OFFER_CODE_RESULTS,
@@ -93,14 +94,17 @@ export class OtelPricingSignals implements PricingSignalsPort, OnApplicationBoot
   }
 
   packLinesPriced({ businessId, storeId }: StoreScope, answers: readonly PackLineAnswer[]): void {
-    for (const { variantId, outcome } of answers) {
-      quietly(() => {
-        this.instruments().packLines.add(1, { outcome });
-      });
-      if (outcome === 'ok') continue;
-      const facts = { businessId, storeId, variantId, reason: outcome };
-      Logger.info(JSON.stringify({ event: 'pack.refused', ...facts }), OFFERS_LOG_CONTEXT);
-    }
+    quietly(() => {
+      for (const { outcome } of answers) this.instruments().packLines.add(1, { outcome });
+    });
+    const refused = answers.filter(({ outcome }) => outcome !== 'ok');
+    if (refused.length === 0) return;
+    const different = new Map(refused.map((line) => [`${line.variantId}:${line.outcome}`, line]));
+    const lines = [...different.values()]
+      .slice(0, REFUSED_PACKS_NAMED_MAX)
+      .map(({ variantId, outcome }) => ({ variantId, reason: outcome }));
+    const facts = { businessId, storeId, refused: refused.length, lines };
+    Logger.info(JSON.stringify({ event: 'pack.refused', ...facts }), OFFERS_LOG_CONTEXT);
   }
 
   private count(quote: Quote, knowsBuyer: boolean): void {

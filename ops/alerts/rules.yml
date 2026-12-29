@@ -340,6 +340,14 @@ groups:
         annotations:
           summary: The order read model drifted from Vendure's order states
           description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+      - alert: OrderCheckStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="order-read-model-consistency"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly order check has not succeeded for 26 hours
+          description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
       - alert: PackUnitsMismatch
         expr: max(last_over_time(order_pack_units_mismatch_orders[26h])) > 0
         labels:

@@ -80,6 +80,18 @@ describe('SavePackService (D2202, D2203)', () => {
     expect(view.pack.status).toBe('stale');
   });
 
+  it('says that a save took the pack off sale, only when it was on sale before', async () => {
+    const { catalog, saving } = arranged();
+    const save = async () =>
+      (await saving.save(CTX, SCOPE_A, { productId: '20', definition: aDefinition() })).wentOffSale;
+
+    const first = await save();
+    catalog.put(SCOPE_A, aProduct({ id: '12', price: 2000, status: 'draft' }));
+    const answers = [first, await save(), await save()];
+
+    expect(answers).toEqual([false, true, false]);
+  });
+
   it('refuses a product that is not a pack', async () => {
     // Arrange
     const { saving } = arranged();

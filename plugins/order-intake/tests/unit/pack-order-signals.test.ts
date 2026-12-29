@@ -18,7 +18,11 @@ function booted() {
   let deliver: (event: VendureEvent) => void = () => undefined;
   const bus = {
     ofType: () => ({ subscribe: (handle: typeof deliver) => (deliver = handle) }),
-    publish: (event: VendureEvent) => Promise.resolve(void uncommitted.push(event)),
+    publish: (event: VendureEvent & { readonly ctx?: unknown }) => {
+      if (event.ctx === A_CONTEXT) uncommitted.push(event);
+      else deliver(event);
+      return Promise.resolve();
+    },
   } as unknown as EventBus;
   const signals = new PackOrderSignals(bus);
   signals.onApplicationBootstrap();

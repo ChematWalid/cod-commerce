@@ -74,11 +74,33 @@ describe('OtelPricingSignals', () => {
     ]);
   });
 
+  const scope = { businessId: toBusinessId('9'), storeId: toStoreId('5') };
+
+  it('writes one line for a cart however many packs it refuses, naming the first different ones', () => {
+    const lines: string[] = [];
+    const log = vi.spyOn(Logger, 'info').mockImplementation((line) => void lines.push(line));
+    const refusedOf = (variantId: string) => ({ variantId, outcome: 'pack_changed' as const });
+    const many = Array.from({ length: 48 }, (_, index) => refusedOf(String(index + 1)));
+
+    signals().packLinesPriced(scope, [refusedOf('1'), refusedOf('1'), ...many]);
+    signals().packLinesPriced(scope, [{ variantId: '1', outcome: 'ok' }]);
+    log.mockRestore();
+
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([
+      {
+        event: 'pack.refused',
+        businessId: '9',
+        storeId: '5',
+        refused: 50,
+        lines: ['1', '2', '3', '4', '5'].map((variantId) => ({ variantId, reason: 'pack_changed' })),
+      },
+    ]);
+  });
+
   it('counts each pack line by its outcome and logs a refused one with ids only', () => {
     added.length = 0;
     const lines: unknown[] = [];
     const log = vi.spyOn(Logger, 'info').mockImplementation((line) => lines.push(JSON.parse(line)));
-    const scope = { businessId: toBusinessId('9'), storeId: toStoreId('5') };
 
     signals().packLinesPriced(scope, [
       { variantId: '90', outcome: 'ok' },
@@ -91,7 +113,13 @@ describe('OtelPricingSignals', () => {
       { name: 'pack_lines_priced_total', value: 1, labels: { outcome: 'pack_changed' } },
     ]);
     expect(lines).toEqual([
-      { event: 'pack.refused', businessId: '9', storeId: '5', variantId: '91', reason: 'pack_changed' },
+      {
+        event: 'pack.refused',
+        businessId: '9',
+        storeId: '5',
+        refused: 1,
+        lines: [{ variantId: '91', reason: 'pack_changed' }],
+      },
     ]);
   });
 });

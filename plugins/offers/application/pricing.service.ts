@@ -58,7 +58,6 @@ export interface ScopedQuoteOptions {
   readonly packLines?: PackLinesTold;
 }
 
-/** Which pack lines the signals hear of: a quote tells all, a cart priced again only those it refuses. */
 export type PackLinesTold = 'all' | 'refused';
 
 export type { BuyerHistoryMode } from '../domain/buyer-history-mode';
