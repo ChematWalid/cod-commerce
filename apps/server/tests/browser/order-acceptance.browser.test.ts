@@ -8,7 +8,7 @@ import {
   acceptanceDialog,
   chooseAction,
   openOrder,
-  quotedCash,
+  quotedAfter,
   shootAcceptance,
   showIn,
 } from './acceptance-fixtures';
@@ -91,9 +91,9 @@ describe('what a buyer kept, on the order page', () => {
       const group = dialog.getByRole('group', { name: texts.kept, exact: true });
       await expect.poll(() => group.evaluate((element) => element === document.activeElement)).toBe(true);
       const save = dialog.getByRole('button', { name: texts.save, exact: true });
+      const less = dialog.getByRole('button', { name: texts.less, exact: true });
       expect(await save.isDisabled()).toBe(true);
-      await dialog.getByRole('button', { name: texts.less, exact: true }).click();
-      await dialog.getByLabel(texts.cash).fill(await quotedCash(dialog, texts.from));
+      await dialog.getByLabel(texts.cash).fill(await quotedAfter(page, texts.from, () => less.click()));
       await shootAcceptance(page, 'record', screen);
       await save.click();
 
@@ -102,8 +102,7 @@ describe('what a buyer kept, on the order page', () => {
       await shootAcceptance(page, 'card', screen);
 
       await acceptanceCard(page).getByRole('button', { name: texts.correct, exact: true }).click();
-      await dialog.getByRole('button', { name: texts.less, exact: true }).click();
-      await dialog.getByLabel(texts.cash).fill(await quotedCash(dialog, texts.from));
+      await dialog.getByLabel(texts.cash).fill(await quotedAfter(page, texts.from, () => less.click()));
       expect(await save.isDisabled()).toBe(true);
       await dialog.getByLabel(texts.reason).fill('Counted again');
       await shootAcceptance(page, 'correct', screen);
@@ -125,8 +124,8 @@ describe('what a buyer kept, on the order page', () => {
       const products = dialog.getByRole('list', { name: pack.title, exact: true });
       await expect.poll(() => products.getByRole('listitem').count()).toBe(2);
       const caps = products.getByRole('listitem').filter({ hasText: pack.cap });
-      await caps.getByRole('button', { name: texts.less, exact: true }).click();
-      await dialog.getByLabel(texts.cash).fill(await quotedCash(dialog, texts.from));
+      const less = caps.getByRole('button', { name: texts.less, exact: true });
+      await dialog.getByLabel(texts.cash).fill(await quotedAfter(page, texts.from, () => less.click()));
       await shootAcceptance(page, 'pack', screen);
       const answered = saved();
       await dialog.getByRole('button', { name: texts.save, exact: true }).click();
@@ -135,6 +134,14 @@ describe('what a buyer kept, on the order page', () => {
       expect(kept.map(({ quantity }) => quantity)).toEqual([1, 1]);
       expect(kept.every(({ componentId }) => componentId !== null)).toBe(true);
       await acceptanceCard(page).waitFor();
+    });
+
+    it('asks a returned parcel for its cash from the order menu too, under a label that fits it', async () => {
+      await chooseAction(page, orderFor(returned), texts.record);
+      const dialog = acceptanceDialog(page);
+      await dialog.getByLabel(texts.amount).waitFor();
+      expect(await dialog.getByRole('button', { name: texts.less, exact: true }).count()).toBe(0);
+      await shootAcceptance(page, 'returned-menu', screen);
     });
 
     it('asks only for the cash of a parcel that came back, from the tracking drawer', async () => {

@@ -1,4 +1,11 @@
-import { ACCEPTANCE_ERROR_CODES, type AcceptanceBlock, acceptanceBlockCodeOf, type AcceptanceForm } from '@cod/shared';
+import {
+  ACCEPTANCE_ERROR_CODES,
+  type AcceptanceBlock,
+  acceptanceBlockCodeOf,
+  type AcceptanceForm,
+  TRACKING_ROUTES,
+  type TrackingDetail,
+} from '@cod/shared';
 import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -6,11 +13,11 @@ import {
   acceptanceCard,
   acceptanceDialog,
   chooseAction,
-  quotedCash,
+  quotedAfter,
   shootAcceptance,
   showIn,
 } from './acceptance-fixtures';
-import { removeAccountsNamed } from './carriers-fixtures';
+import { carriersApi, removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import { type PlacedOrder, storeAndVariant } from './dispatch-fixtures';
@@ -29,10 +36,16 @@ const RETURNS = [
   },
 ];
 
+interface AdminAnswer {
+  readonly codOrderDetail?: { allowedActions: string[] };
+  readonly effectivePermissions?: { permissions: string[] };
+}
+
 describe('what a buyer kept, when it cannot be saved', () => {
   let browser: Browser;
   let page: Page;
   let order: PlacedOrder;
+  let corrected: PlacedOrder;
   let dialog: Locator;
 
   const formRoute = () => `**/orders/${order.id}/acceptance`;
@@ -48,19 +61,30 @@ describe('what a buyer kept, when it cannot be saved', () => {
       sent.push(route.request().postDataJSON());
       return route.fulfill({ status: 409, json: body });
     });
-  const withoutPermission = () =>
+  const changeAnswer = (operation: string, change: (data: AdminAnswer) => void) =>
     page.route(ADMIN_API, async (route) => {
-      if (!(route.request().postData() ?? '').includes('codOrderDetail')) return route.fallback();
+      if (!(route.request().postData() ?? '').includes(operation)) return route.fallback();
       const response = await route.fetch();
-      const json = (await response.json()) as { data: { codOrderDetail: { allowedActions: string[] } } };
-      const detail = json.data.codOrderDetail;
-      detail.allowedActions = detail.allowedActions.filter((action) => !action.endsWith('_acceptance'));
+      const json = (await response.json()) as { data: AdminAnswer };
+      change(json.data);
       return route.fulfill({ response, json });
+    });
+  const withoutAction = () =>
+    changeAnswer('codOrderDetail', ({ codOrderDetail }) => {
+      if (codOrderDetail === undefined) return;
+      codOrderDetail.allowedActions = codOrderDetail.allowedActions.filter((name) => !name.endsWith('_acceptance'));
+    });
+  const withoutPermission = () =>
+    changeAnswer('effectivePermissions', ({ effectivePermissions }) => {
+      if (effectivePermissions === undefined) return;
+      effectivePermissions.permissions = effectivePermissions.permissions.filter(
+        (key) => !key.startsWith('orders.acceptance.'),
+      );
     });
   const filled = async (): Promise<void> => {
     await chooseAction(page, order.id, EN.record);
-    await dialog.getByRole('button', { name: EN.less, exact: true }).click();
-    await dialog.getByLabel(EN.cash).fill(await quotedCash(dialog, EN.from));
+    const less = dialog.getByRole('button', { name: EN.less, exact: true });
+    await dialog.getByLabel(EN.cash).fill(await quotedAfter(page, EN.from, () => less.click()));
   };
   const save = () => dialog.getByRole('button', { name: EN.save, exact: true });
   const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
@@ -70,9 +94,11 @@ describe('what a buyer kept, when it cannot be saved', () => {
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
     const { variantId } = await storeAndVariant(setup, `${ORIGIN}/admin-api`);
-    const buyers = [{ name: `Refused ${runId}`, items: [{ variantId, quantity: 3 }] }];
-    [order] = (await dispatchedOrders(browser, setup, `Refused ${runId}`, buyers)) as [PlacedOrder];
-    await parcelEnds(setup, order, 'deliver');
+    const items = [{ variantId, quantity: 3 }];
+    const buyers = ['Refused', 'Corrected'].map((name) => ({ name: `${name} ${runId}`, items }));
+    const placed = await dispatchedOrders(browser, setup, `Refused ${runId}`, buyers);
+    [order, corrected] = placed as [PlacedOrder, PlacedOrder];
+    for (const sent of placed) await parcelEnds(setup, sent, 'deliver');
     await setup.context().close();
   }, 180_000);
 
@@ -173,6 +199,29 @@ describe('what a buyer kept, when it cannot be saved', () => {
     await shootAcceptance(page, 'not-allowed', SCREEN);
   });
 
+  it('says that a parcel may still arrive, not that a key is missing, on an order marked delivered', async () => {
+    await withoutAction();
+    await answerForm({ blocked: 'parcel-travelling' });
+    await chooseAction(page, order.id, EN.back);
+    await page.getByTestId('order-goods-back').getByRole('button', { name: EN.no, exact: true }).click();
+
+    await dialog.getByText('A parcel of this order may still arrive.').waitFor();
+    expect(await dialog.getByText(NOT_ALLOWED).count()).toBe(0);
+    await shootAcceptance(page, 'blocked-travelling', SCREEN);
+  });
+
+  it('says why when the tracking link is opened after the end was corrected', async () => {
+    const parcel = `${ORIGIN}${TRACKING_ROUTES.parcel.replace(':id', corrected.id)}`;
+    const { end } = await carriersApi<TrackingDetail>(page, parcel);
+    const correction = `${ORIGIN}${TRACKING_ROUTES.correctEnd.replace(':id', corrected.id)}`;
+    await carriersApi(page, correction, 'POST', { endId: end?.id, to: 'on_the_way' });
+    await page.goto(`${DASHBOARD_URL}/cod-orders/${corrected.id}?ask=kept`, { waitUntil: 'domcontentloaded' });
+
+    await dialog.getByText('This order was not delivered yet').waitFor();
+    expect(await dialog.getByText(NOT_ALLOWED).count()).toBe(0);
+    expect(await save().count()).toBe(0);
+  });
+
   it('offers to try again when the form could not be read', async () => {
     await page.route(formRoute(), (route) => route.fulfill({ status: 500, json: {} }));
     await chooseAction(page, order.id, EN.record);
@@ -189,8 +238,7 @@ describe('what a buyer kept, when it cannot be saved', () => {
     await expect.poll(() => isFocused(dialog.getByRole('group', { name: EN.kept, exact: true }))).toBe(true);
     await page.keyboard.press('Tab');
     expect(await isFocused(dialog.getByRole('button', { name: EN.less, exact: true }))).toBe(true);
-    await page.keyboard.press('Enter');
-    const cash = await quotedCash(dialog, EN.from);
+    const cash = await quotedAfter(page, EN.from, () => page.keyboard.press('Enter'));
     for (let press = 0; press < 3; press += 1) await page.keyboard.press('Tab');
     expect(await isFocused(dialog.getByLabel(EN.cash))).toBe(true);
     await page.keyboard.type(cash);

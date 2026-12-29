@@ -1,4 +1,6 @@
+import type { AcceptanceQuote } from '@cod/shared';
 import type { Locator, Page } from 'playwright-core';
+import { expect } from 'vitest';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { setDisplayLanguage } from './dashboard-session';
 
@@ -7,18 +9,22 @@ const PHONE = { width: 375, height: 812 };
 
 export const ACCEPTANCE_TEXTS = {
   en: {
-    ...{ record: 'Buyer kept only a part', correct: 'Correct', cash: /^Cash the courier collected/, save: 'Save' },
+    ...{ record: 'What the buyer kept or paid', correct: 'Correct', cash: /^Cash the courier collected/, save: 'Save' },
     ...{ kept: 'What did the buyer keep?', paid: 'Did the buyer pay anything?', amount: 'Cash the buyer paid' },
     ...{ reason: 'Why are you changing this?', less: 'One less', back: 'Goods are coming back', from: 'For what they' },
     ...{ yes: 'Yes, everything was paid', no: 'No, they kept only a part', took: 'The buyer took everything' },
-    ...{ partly: 'Partly accepted', returned: 'Paid on a returned parcel', menu: 'Correct what the buyer kept' },
+    ...{
+      partly: 'Partly accepted',
+      returned: 'Paid on a returned parcel',
+      menu: 'Correct what the buyer kept or paid',
+    },
   },
   ar: {
-    ...{ record: 'احتفظ الزبون بجزء فقط', correct: 'تصحيح', cash: /^المبلغ الذي حصّله الموصّل/, save: 'حفظ' },
-    ...{ kept: 'بماذا احتفظ الزبون؟', paid: 'هل دفع المشتري شيئًا؟', amount: 'المبلغ الذي دفعه الزبون' },
+    ...{ record: 'ما احتفظ به الزبون أو دفعه', correct: 'تصحيح', cash: /^المبلغ الذي حصّله الموصّل/, save: 'حفظ' },
+    ...{ kept: 'بماذا احتفظ الزبون؟', paid: 'هل دفع الزبون شيئًا؟', amount: 'المبلغ الذي دفعه الزبون' },
     ...{ reason: 'لماذا تغيّرون هذا؟', less: 'واحد أقل', back: 'سلع ستعود', from: 'ثمن ما احتفظ به' },
     ...{ yes: 'نعم، دُفع كل شيء', no: 'لا، احتفظ بجزء فقط', took: 'أخذ الزبون كل شيء' },
-    ...{ partly: 'مقبول جزئيًا', returned: 'دفع على طرد مرتجع', menu: 'تصحيح ما احتفظ به الزبون' },
+    ...{ partly: 'مقبول جزئيًا', returned: 'دفع على طرد مرتجع', menu: 'تصحيح ما احتفظ به الزبون أو دفعه' },
   },
 } as const;
 
@@ -64,8 +70,11 @@ export async function chooseAction(page: Page, id: string, name: string): Promis
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
-export async function quotedCash(dialog: Locator, words: string): Promise<string> {
-  const hint = dialog.getByText(words);
-  await hint.waitFor();
-  return (await hint.innerText()).replace(/\D/g, '');
+export async function quotedAfter(page: Page, words: string, lower: () => Promise<void>): Promise<string> {
+  const answered = page.waitForResponse((response) => response.url().endsWith('/acceptance-quote'));
+  await lower();
+  const { collect } = (await (await answered).json()) as AcceptanceQuote;
+  const hint = acceptanceDialog(page).getByText(words);
+  await expect.poll(async () => (await hint.innerText()).replace(/\D/g, '')).toBe(String(collect));
+  return String(collect);
 }
