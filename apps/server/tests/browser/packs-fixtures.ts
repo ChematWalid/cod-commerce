@@ -10,6 +10,8 @@ export interface ColourPack {
   readonly title: string;
   readonly shirt: string;
   readonly cap: string;
+  readonly packId: string;
+  readonly capId: string;
   readonly variantId: string;
   readonly red: string;
   readonly blue: string;
@@ -61,7 +63,7 @@ export async function createColourPack(page: Page, runId: string): Promise<Colou
     },
   );
   return {
-    ...{ title, shirt, cap },
+    ...{ title, shirt, cap, packId: pack.id, capId: caps.id },
     variantId: variantOf(pack),
     red: variantOf(shirts, 'Red'),
     blue: variantOf(shirts, 'Blue'),

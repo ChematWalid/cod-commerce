@@ -18,6 +18,11 @@ export async function makePack(
     `UPDATE product SET "customFieldsType" = 'pack' WHERE id = (SELECT "productId" FROM product_variant WHERE id = $1)`,
     [packVariantId],
   );
+  await query(
+    `UPDATE catalog_product_settings SET "allowOutOfStockOrders" = NULL
+      WHERE "productId" = (SELECT "productId" FROM product_variant WHERE id = $1)`,
+    [packVariantId],
+  );
   for (const [position, { variantIds, quantity }] of places.entries()) {
     const [first] = variantIds;
     await query(

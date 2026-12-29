@@ -87,6 +87,30 @@ quote_step() {
   emit_site "$1" "$2" POST /api/store/cart-quote
 }
 
+sold_out_pack_api() {
+  local f="$out/api/pack-sold-out.md" title
+  local shown='b.variants[0].soldOut===true&&b.variants[0].orderable===false'
+  reset_limits
+  begin "$f" "GET /store/product/:slug, GET /store/products, POST /api/store/cart-quote and PATCH /catalog/products/:id of a sold-out pack" "Every colour of the dress is out and the dress takes no orders when out, so the pack can't be filled. The pack follows its products: the page, the list and the quote say sold out, and it has no stock setting of its own."
+  store_read "$f" "The product page: sold out, not orderable, its choices still there" "/store/product/$pack_slug" "$demo_store" 200 \
+    "$shown&&${SAYS_NO_SECRET//PACK/b.variants[0].pack}"
+  wait_listed "$demo_store" "b.items.find((p)=>p.id==='$pack_product')?.soldOut===true" "the sold-out pack"
+  store_read "$f" "The list: the pack's card is sold out" '/store/products?take=48' "$demo_store" 200 \
+    "b.items.find((p)=>p.id==='$pack_product').soldOut===true"
+  quote_step "$f" "The quote names the pack, not the dress: sold-out, no token" "$(pack_line "$black:1" "$red:1" "$beige:1")" \
+    "b.available===false&&b.quoteToken===null&&JSON.stringify(b.lineProblems)===JSON.stringify([{variantId:'$pack',reason:'sold-out'}])"
+  as_owner
+  for title in en ar; do
+    step "$f" "The stock setting written for a pack ($title): refused" PATCH "/catalog/products/$pack_product?languageCode=$title" \
+      '{"settings":{"allowOutOfStockOrders":false}}' 400 'b.code==="catalog.invalid-input"'
+  done
+}
+
+pack_on_sale_again_api() {
+  store_read "$out/api/pack-sold-out.md" "The dresses are back: on sale, with nothing written for the pack" "/store/product/$pack_slug" "$demo_store" 200 \
+    'b.variants[0].soldOut===false&&b.variants[0].orderable===true'
+}
+
 quote_api() {
   local f="$out/api/cart-quote.md" refused='b.available===false&&b.quoteToken===null&&b.lineProblems.length===1&&b.lineProblems[0].reason==='
   reset_limits

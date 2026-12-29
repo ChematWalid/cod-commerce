@@ -4,6 +4,9 @@
  * itself calls (`INTERNAL_API_URL`), as the CI browser job runs it.
  */
 
+import { randomUUID } from 'node:crypto';
+import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ROUTES, type StockItemView } from '@cod/shared';
+
 const API_URL = process.env['INTERNAL_API_URL'] ?? 'http://localhost:3100';
 const AUTH_TOKEN_HEADER = 'vendure-auth-token';
 
@@ -32,6 +35,12 @@ interface AdminAnswer<T> {
   readonly headers: Headers;
 }
 
+const headersOf = (session: AdminSession | null): Record<string, string> => ({
+  'content-type': 'application/json',
+  ...(session === null ? {} : { authorization: `Bearer ${session.bearer}` }),
+  ...(session?.channelToken === undefined ? {} : { 'vendure-token': session.channelToken }),
+});
+
 async function adminCall<T>(
   session: AdminSession | null,
   query: string,
@@ -39,11 +48,7 @@ async function adminCall<T>(
 ): Promise<AdminAnswer<T>> {
   const response = await fetch(`${API_URL}/admin-api?languageCode=en`, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(session === null ? {} : { authorization: `Bearer ${session.bearer}` }),
-      ...(session?.channelToken === undefined ? {} : { 'vendure-token': session.channelToken }),
-    },
+    headers: headersOf(session),
     body: JSON.stringify({ query, variables }),
   });
   const answer = (await response.json()) as GraphQlAnswer<T>;
@@ -127,6 +132,10 @@ export async function updateProduct(
   );
 }
 
+export async function deleteProduct(session: AdminSession, id: string): Promise<void> {
+  await adminCall(session, 'mutation ($id: ID!) { deleteCatalogProduct(id: $id) }', { id });
+}
+
 export interface PackedComponent {
   readonly productId: string;
   readonly variantId?: string;
@@ -147,4 +156,25 @@ export async function savePack(
     'mutation ($productId: ID!, $input: CatalogPackInput!) { saveCatalogPack(productId: $productId, input: $input) { productId } }',
     { productId, input },
   );
+}
+
+async function changeStock<T>(session: AdminSession, path: string, body: object): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: { ...headersOf(session), [IDEMPOTENCY_KEY_HEADER]: randomUUID() },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${path} answered ${String(response.status)}: ${await response.text()}`);
+  return (await response.json()) as T;
+}
+
+export async function setStock(session: AdminSession, variantId: string, units: number): Promise<void> {
+  const { items } = await changeStock<{ items: readonly StockItemView[] }>(session, INVENTORY_ROUTES.batch, {
+    inventories: [{ variantId, quantity: 0 }],
+  });
+  const item = items.find((counted) => counted.variantId === variantId);
+  if (item?.onHand === undefined) throw new Error(`variant ${variantId} is not counted`);
+  const delta = units - item.onHand;
+  if (delta === 0) return;
+  await changeStock(session, INVENTORY_ROUTES.adjust.replace(':id', item.id), { delta, reason: 'stock_count' });
 }

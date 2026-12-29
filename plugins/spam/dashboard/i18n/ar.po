@@ -1269,7 +1269,7 @@ msgstr "المنتجات المطلوبة"
 
 #. js-lingui-explicit-id
 msgid "spam.order-line"
-msgstr "{units} × {product}"
+msgstr "{units} × {product}"
 
 #. js-lingui-explicit-id
 msgid "spam.product-removed"

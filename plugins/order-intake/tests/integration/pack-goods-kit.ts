@@ -16,7 +16,7 @@ import {
   sql,
   submit,
 } from './order-intake-http-kit';
-import { aTrackedVariant, aVariant } from './order-mechanics-kit';
+import { aTrackedVariant, aVariant, sqlOf } from './order-mechanics-kit';
 
 export const PACK_PRICE = 2_400;
 const SHIRT_PRICE = 2_000;
@@ -49,6 +49,32 @@ export const packLine = (pack: string, picked: readonly string[], quantity = 1) 
   quantity,
   contents: picked.map((variantId) => ({ variantId, quantity: 1 })),
 });
+
+export interface PackOfShirts {
+  readonly pack: string;
+  readonly red: string;
+  readonly blue: string;
+  readonly other: string;
+}
+
+export async function aPackOfShirts(
+  { app, fixtures }: IntakeSuite,
+  store: StoreFixture,
+  name: string,
+): Promise<PackOfShirts> {
+  const made = {
+    pack: await aVariant(app, store, `${name} pack`, PACK_PRICE),
+    red: await aVariant(app, store, `${name} red`, SHIRT_PRICE),
+    blue: await aVariant(app, store, `${name} blue`, SHIRT_PRICE),
+    other: await aVariant(app, store, `${name} other`, SHIRT_PRICE),
+  };
+  const where = { business: fixtures.a, store, packVariantId: made.pack };
+  await makePack(sqlOf(app), where, [{ variantIds: [made.red, made.blue], quantity: 1 }]);
+  return made;
+}
+
+export const packLines = (pack: string, ...picked: readonly string[]): OrderItems =>
+  picked.map((variantId) => packLine(pack, [variantId]));
 
 export function packGoodsKit(suite: IntakeSuite) {
   const businessOf = (store: StoreFixture): BusinessFixture =>

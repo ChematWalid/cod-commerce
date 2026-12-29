@@ -1,6 +1,5 @@
 export interface PackChoice {
   readonly variantId: string;
-  readonly unitsNeeded: number;
   readonly listPrice: number;
 }
 

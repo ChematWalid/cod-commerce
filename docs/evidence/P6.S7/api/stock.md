@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-ikQBb59aylt+XBtR4Mykb3P0KKM"
-date: Tue, 29 Dec 2026 02:11:06 GMT
+etag: W/"427-x6OL+8HNDXEwkKayyGMtjKEf6Kg"
+date: Tue, 29 Dec 2026 09:04:08 GMT
 
 {
   "items": [
@@ -22,7 +22,7 @@ date: Tue, 29 Dec 2026 02:11:06 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 0,
@@ -37,7 +37,7 @@ date: Tue, 29 Dec 2026 02:11:06 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 20,
           "allocated": 0,
@@ -59,7 +59,7 @@ date: Tue, 29 Dec 2026 02:11:06 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 20,
           "allocated": 0,
@@ -94,8 +94,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-EcFVlYEui+o6jWVibWI7WLSjIr0"
-date: Tue, 29 Dec 2026 02:11:08 GMT
+etag: W/"427-i/WcvVMRsjCtnfaHtskua8FFSfw"
+date: Tue, 29 Dec 2026 09:04:09 GMT
 
 {
   "items": [
@@ -105,7 +105,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 1,
@@ -120,7 +120,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 20,
           "allocated": 1,
@@ -142,7 +142,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 20,
           "allocated": 1,
@@ -180,8 +180,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"115-vFud1rlQvzFhbNm4vuKbYPadhBQ"
-date: Tue, 29 Dec 2026 02:11:08 GMT
+etag: W/"115-LCMHcvf7zcnD4SvHdqTJ8LY2vTc"
+date: Tue, 29 Dec 2026 09:04:09 GMT
 
 {
   "id": "<ORDER_FIRST>",
@@ -189,9 +189,9 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
   "storeId": "<STORE_DEMO>",
   "status": "confirmed",
   "customStatus": null,
-  "statusSince": "2026-12-29T02:11:08.151Z",
+  "statusSince": "2026-12-29T09:04:09.359Z",
   "scheduledAt": null,
-  "confirmedAt": "2026-12-29T02:11:08.151Z",
+  "confirmedAt": "2026-12-29T09:04:09.359Z",
   "cancelReasonId": null,
   "isSpam": false,
   "warnings": []
@@ -207,8 +207,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-EcFVlYEui+o6jWVibWI7WLSjIr0"
-date: Tue, 29 Dec 2026 02:11:08 GMT
+etag: W/"427-i/WcvVMRsjCtnfaHtskua8FFSfw"
+date: Tue, 29 Dec 2026 09:04:09 GMT
 
 {
   "items": [
@@ -218,7 +218,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 1,
@@ -233,7 +233,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 20,
           "allocated": 1,
@@ -255,7 +255,7 @@ date: Tue, 29 Dec 2026 02:11:08 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 20,
           "allocated": 1,
@@ -290,8 +290,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-RQqa2eqKKSflC8mpfByLHaivIZ0"
-date: Tue, 29 Dec 2026 02:11:11 GMT
+etag: W/"427-rx0qi5XbZpltMoMH5VPVXMSfQLg"
+date: Tue, 29 Dec 2026 09:04:12 GMT
 
 {
   "items": [
@@ -301,7 +301,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 19,
           "allocated": 0,
@@ -316,7 +316,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 19,
           "allocated": 0,
@@ -338,7 +338,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 19,
           "allocated": 0,
@@ -373,8 +373,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-Jzu/TfSmSIFz08lM3uMXBRVZj78"
-date: Tue, 29 Dec 2026 02:11:11 GMT
+etag: W/"427-L3U882j7z0E+6ffvxO/ImpvKpNY"
+date: Tue, 29 Dec 2026 09:04:12 GMT
 
 {
   "items": [
@@ -384,7 +384,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 19,
           "allocated": 0,
@@ -399,7 +399,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 19,
           "allocated": 0,
@@ -421,7 +421,7 @@ date: Tue, 29 Dec 2026 02:11:11 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 19,
           "allocated": 0,
@@ -456,8 +456,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-5daV7Q0RRSo9nZnWi6rMRwfw564"
-date: Tue, 29 Dec 2026 02:11:12 GMT
+etag: W/"427-NiRevuzS28fC6/uN2FApSsF8PPM"
+date: Tue, 29 Dec 2026 09:04:13 GMT
 
 {
   "items": [
@@ -467,7 +467,7 @@ date: Tue, 29 Dec 2026 02:11:12 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 0,
@@ -482,7 +482,7 @@ date: Tue, 29 Dec 2026 02:11:12 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 19,
           "allocated": 0,
@@ -504,7 +504,7 @@ date: Tue, 29 Dec 2026 02:11:12 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 19,
           "allocated": 0,
@@ -539,8 +539,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-swKRCI/r+Yu5XUn7s2hVvCEDdc8"
-date: Tue, 29 Dec 2026 02:11:13 GMT
+etag: W/"427-xJXT+a9t94UtQXWsQ4OVrG0/VXs"
+date: Tue, 29 Dec 2026 09:04:14 GMT
 
 {
   "items": [
@@ -550,7 +550,7 @@ date: Tue, 29 Dec 2026 02:11:13 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 1,
@@ -565,7 +565,7 @@ date: Tue, 29 Dec 2026 02:11:13 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 19,
           "allocated": 1,
@@ -587,7 +587,7 @@ date: Tue, 29 Dec 2026 02:11:13 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 19,
           "allocated": 1,
@@ -622,8 +622,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"427-VQnrR4lBvwL57HTLEZtaIQtoKag"
-date: Tue, 29 Dec 2026 02:11:15 GMT
+etag: W/"427-9S56EA+6mMi6oKRlUZh3PinNOw0"
+date: Tue, 29 Dec 2026 09:04:15 GMT
 
 {
   "items": [
@@ -633,7 +633,7 @@ date: Tue, 29 Dec 2026 02:11:15 GMT
       "title": "وسادة مطرزة تجريبية",
       "variants": [
         {
-          "id": "263488955029127168",
+          "id": "263592898564460544",
           "variantId": "16",
           "onHand": 20,
           "allocated": 0,
@@ -648,7 +648,7 @@ date: Tue, 29 Dec 2026 02:11:15 GMT
           "isOut": false
         },
         {
-          "id": "263488955121401856",
+          "id": "263592898631569408",
           "variantId": "17",
           "onHand": 19,
           "allocated": 2,
@@ -670,7 +670,7 @@ date: Tue, 29 Dec 2026 02:11:15 GMT
       "title": "فستان صيفي تجريبي",
       "variants": [
         {
-          "id": "263488954928463872",
+          "id": "263592898472185856",
           "variantId": "10",
           "onHand": 19,
           "allocated": 1,

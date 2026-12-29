@@ -88,7 +88,7 @@ const productSettingsFields = {
   nameInDelivery: catalogTextSchema(NAME_IN_DELIVERY_MAX).nullish(),
   isFragile: z.boolean(invalidCatalogInput),
   allowParcelOpening: z.boolean(invalidCatalogInput),
-  allowOutOfStockOrders: z.boolean(invalidCatalogInput),
+  allowOutOfStockOrders: z.boolean(invalidCatalogInput).optional(),
   soldOut: z.boolean(invalidCatalogInput),
   quantityRules: quantityRulesSchema,
   orderManagerIds: snowflakeListSchema(MAX_ORDER_MANAGERS),

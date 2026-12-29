@@ -501,7 +501,7 @@ msgstr "Per pack"
 
 #. js-lingui-explicit-id
 msgid "shell.pack-units"
-msgstr "{units} × {product}"
+msgstr "{units} × {product}"
 
 #. js-lingui-explicit-id
 msgid "shell.pack-product-removed"

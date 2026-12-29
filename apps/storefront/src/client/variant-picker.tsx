@@ -167,13 +167,16 @@ function usePack(variant: VariantChoice | undefined) {
   const picking = usePackPicks(pack);
   const isPack = pack !== null;
   const canBePacked = picking.states.length > 0;
+  const isChoiceNeeded = stillOpen(picking.states).length > 0;
+  const isOrderable = variant?.orderable === true && (!isPack || canBePacked);
   return {
     ...picking,
     load,
     isPack,
-    isOrderable: variant?.orderable === true && (!isPack || canBePacked),
+    isOrderable,
     isPackChanged: isReadAgain && canBePacked,
-    isChoiceNeeded: stillOpen(picking.states).length > 0,
+    isChoiceNeeded,
+    isAsking: isOrderable && isChoiceNeeded,
   };
 }
 
@@ -225,11 +228,11 @@ export function VariantPicker(props: VariantPickerProps): ReactNode {
       <SoldOutBadge variant={variant} label={labels.soldOut} />
       <PackSection locale={locale} assetBase={assetBase} variantId={variant?.id} {...pack} />
       <Quantity value={quantity} onChange={setQuantity} labels={labels} />
-      <StillToChoose id={missingId} locale={locale} states={pack.states} />
+      {pack.isAsking ? <StillToChoose id={missingId} locale={locale} states={pack.states} /> : null}
       <OrderButtons
         labels={labels}
         isOrderable={pack.isOrderable}
-        waitsFor={pack.isChoiceNeeded ? missingId : undefined}
+        waitsFor={pack.isAsking ? missingId : undefined}
         onAdd={add}
       />
     </div>

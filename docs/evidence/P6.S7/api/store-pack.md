@@ -14,7 +14,7 @@ x-store-id: <STORE_DEMO>
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"221-jQOakbDJXjYFL0Vb6syysCfZICQ"
-date: Tue, 29 Dec 2026 02:11:02 GMT
+date: Tue, 29 Dec 2026 09:04:04 GMT
 
 {
   "positions": [
@@ -74,7 +74,7 @@ x-internal-sig: [REDACTED]
 x-store-id: <STORE_SECOND>
 
 HTTP/1.1 404 Not Found
-date: Tue, 29 Dec 2026 02:11:02 GMT
+date: Tue, 29 Dec 2026 09:04:04 GMT
 ```
 
 ### And by another store of the same business: 404
@@ -87,6 +87,6 @@ x-internal-sig: [REDACTED]
 x-store-id: <STORE_EN>
 
 HTTP/1.1 404 Not Found
-date: Tue, 29 Dec 2026 02:11:03 GMT
+date: Tue, 29 Dec 2026 09:04:05 GMT
 ```
 

@@ -13,7 +13,6 @@ import { ListProductsService } from '../../application/list-products.service';
 import { SoldOutService } from '../../application/sold-out.service';
 import { UpdateProductService } from '../../application/update-product.service';
 import type { CoreId } from '../../domain/core-id';
-import { isOrderable } from '../../domain/sold-out';
 import { ProductWorld } from '../fakes/product-world';
 import { scopeA, scopeA2, scopeB } from '../support/builders';
 
@@ -102,7 +101,7 @@ describe('SoldOutService', () => {
       notSoldOut: [],
     });
     const settings = await world.settings.findByProduct(world.ctxOf(scopeA), scopeA, lamp);
-    expect(settings === undefined ? undefined : isOrderable(settings)).toBe(false);
+    expect(settings).toMatchObject({ soldOut: true, allowOutOfStockOrders: false });
   });
 
   it('resume orders makes it orderable again', async () => {

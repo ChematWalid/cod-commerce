@@ -8,6 +8,7 @@ import type {
   ProjectionListing,
   ProjectionPage,
   ProjectionRepositoryPort,
+  SoldOutChange,
 } from '../domain/ports/projection-repository.port';
 import type { ProjectionRow } from '../domain/projection-row';
 import type { StoreScope } from '../domain/store-scope';
@@ -33,12 +34,12 @@ const ORDERS: Readonly<Record<StorefrontSort, readonly [string, 'ASC' | 'DESC'][
 };
 
 /**
- * The `listed` rule of `isListed` (domain) as SQL, over the row's own columns: a constant per behaviour, never a
- * value from input.
+ * The `listed` rule of `isListed` (domain) as SQL, over the row's own `visible` and a sold-out expression: a constant
+ * per behaviour, never a value from input.
  */
-const LISTED_SQL: Readonly<Record<SoldOutBehavior, string>> = {
-  keep: '"visible"',
-  hide: '"visible" AND NOT "soldOut"',
+const LISTED_SQL: Readonly<Record<SoldOutBehavior, (soldOut: string) => string>> = {
+  keep: () => '"visible"',
+  hide: (soldOut) => `"visible" AND NOT ${soldOut}`,
 };
 
 /** A `storefront_product` row as the domain reads it (the search adapter reads rows the same way). */
@@ -115,7 +116,18 @@ export class TypeOrmProjectionRepository implements ProjectionRepositoryPort {
     return this.rows.update(
       requestScope(ctx, scope),
       { storeId: scope.storeId },
-      { listed: () => LISTED_SQL[soldOutBehavior], updatedAt: () => 'now()' },
+      { listed: () => LISTED_SQL[soldOutBehavior]('"soldOut"'), updatedAt: () => 'now()' },
+    );
+  }
+
+  markSoldOut(ctx: OperationContext, scope: StoreScope, change: SoldOutChange): Promise<number> {
+    const { productIds, soldOut, soldOutBehavior } = change;
+    const marked = Raw((column) => `${column} = ANY(:markedIds)`, { markedIds: canonicalCoreIds(productIds) });
+    const listed = LISTED_SQL[soldOutBehavior](soldOut ? 'true' : 'false');
+    return this.rows.update(
+      requestScope(ctx, scope),
+      { storeId: scope.storeId, productId: marked },
+      { soldOut, listed: () => listed, updatedAt: () => 'now()' },
     );
   }
 

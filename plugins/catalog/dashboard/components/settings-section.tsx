@@ -4,22 +4,13 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { EditorForm, SettingsDraft } from '../model/editor-form';
 import { packFieldReadOnly } from '../model/editor-pack';
-import { soldOutSwitchOf } from '../model/sold-out-view';
+import { settingsSwitchesOf } from '../model/settings-switches';
 import { OrderManagersField } from './order-managers-field';
 import type { ScopedSectionProps } from './section-props';
 import { SwitchRow } from './switch-row';
 
 type SettingsProps = ScopedSectionProps & { readonly held: ReadonlySet<string> };
-type SwitchKey = 'isFragile' | 'allowParcelOpening' | 'soldOut' | 'allowOutOfStockOrders' | 'quantityEnabled';
 type SizeKey = 'weight' | 'width' | 'height' | 'length';
-
-const SWITCHES: readonly { readonly key: SwitchKey; readonly labelId: string }[] = [
-  { key: 'isFragile', labelId: 'catalog.editor-fragile' },
-  { key: 'allowParcelOpening', labelId: 'catalog.editor-parcel-opening' },
-  { key: 'soldOut', labelId: 'catalog.editor-sold-out' },
-  { key: 'allowOutOfStockOrders', labelId: 'catalog.editor-out-of-stock-orders' },
-  { key: 'quantityEnabled', labelId: 'catalog.editor-quantity-rules' },
-];
 
 /** Grams and centimetres, whole numbers (D2125). */
 const SIZES: readonly { readonly key: SizeKey; readonly labelId: string; readonly unitId: string }[] = [
@@ -28,9 +19,6 @@ const SIZES: readonly { readonly key: SizeKey; readonly labelId: string; readonl
   { key: 'height', labelId: 'catalog.editor-height', unitId: 'catalog.unit-cm' },
   { key: 'length', labelId: 'catalog.editor-length', unitId: 'catalog.unit-cm' },
 ];
-
-const switchOf = (form: EditorForm, key: SwitchKey) =>
-  key === 'soldOut' ? soldOutSwitchOf(form) : { checked: form.settings[key], locked: false };
 
 function QuantityRules({
   form,
@@ -105,22 +93,19 @@ export function SettingsSection(props: SettingsProps): ReactNode {
           onSettings({ nameInDelivery: event.target.value });
         }}
       />
-      {SWITCHES.map(({ key, labelId }) => {
-        const { checked, locked } = switchOf(form, key);
-        return (
-          <SwitchRow
-            key={key}
-            label={i18n._(labelId)}
-            {...(locked && { hint: i18n._('catalog.editor-counted-from-stock') })}
-            checked={checked}
-            disabled={disabled}
-            locked={locked}
-            onChange={(on) => {
-              onSettings({ [key]: on });
-            }}
-          />
-        );
-      })}
+      {settingsSwitchesOf(form).map(({ key, labelId, checked, locked, hintId }) => (
+        <SwitchRow
+          key={key}
+          label={i18n._(labelId)}
+          {...(hintId !== null && { hint: i18n._(hintId) })}
+          checked={checked}
+          disabled={disabled}
+          locked={locked}
+          onChange={(on) => {
+            onSettings({ [key]: on });
+          }}
+        />
+      ))}
       <QuantityRules {...props} onSettings={onSettings} />
       <SizeFields {...props} />
       <OrderManagersField {...props} />

@@ -532,6 +532,10 @@ msgid "catalog.editor-counted-from-stock"
 msgstr "محسوب من المخزون. غيّر المخزون لتغيير هذا."
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "نفدت كميتها الآن: نفد أحد منتجات هذه الحزمة"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "قبول الطلبات عند النفاد"
 
@@ -600,6 +604,10 @@ msgid "catalog.orders-stopped"
 msgstr "الطلبات متوقفة"
 
 #. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "تتبع منتجاتها"
+
+#. js-lingui-explicit-id
 msgid "catalog.stop-orders"
 msgstr "إيقاف الطلبات"
 
@@ -621,7 +629,7 @@ msgstr "تم استئناف الطلبات على {count, plural, zero {# منت
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-nothing-changed"
-msgstr "لم يتغير شيء: {skipped, plural, zero {لا يوجد منتج نفدت كميته} one {منتج واحد لم تنفد كميته} two {منتجان لم تنفد كميتهما} few {# منتجات لم تنفد كميتها} many {# منتجًا لم تنفد كميتها} other {# منتج لم تنفد كميتها}}"
+msgstr "لم يتغير شيء: {skipped, plural, zero {لا يوجد منتج نفدت كميته لتغييره. الحزم تتبع منتجاتها.} one {منتج واحد لم تنفد كميته} two {منتجان لم تنفد كميتهما} few {# منتجات لم تنفد كميتها} many {# منتجًا لم تنفد كميتها} other {# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

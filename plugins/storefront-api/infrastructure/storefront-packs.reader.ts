@@ -3,8 +3,7 @@ import {
   CatalogReadService,
   CatalogStockVariants,
   PACK_PRODUCT_TYPE,
-  packChoicesOf,
-  PackOptionsReader,
+  PackChoicesService,
   toCoreId,
   type VisibleProduct,
 } from '@cod/plugin-catalog';
@@ -20,19 +19,15 @@ export class StorefrontPacksReader {
   constructor(
     private readonly stores: TenancyStorefrontStore,
     private readonly catalog: CatalogReadService,
-    private readonly options: PackOptionsReader,
+    private readonly packs: PackChoicesService,
     private readonly variants: CatalogStockVariants,
   ) {}
 
   async of(ctx: OperationContext, product: VisibleProduct): Promise<PacksByVariant> {
     if (product.type !== PACK_PRODUCT_TYPE) return new Map();
-    const request = toRequestContext(ctx);
     const { scope } = this.stores.storeOf(ctx);
     const variantIds = product.variants.map(({ id }) => id);
-    const packs = await this.options.of(request, scope, variantIds);
-    const productIds = [...packs.values()].flat().map(({ productId }) => toCoreId(productId));
-    const packed = await this.catalog.packedProducts(asCatalogOperationContext(request), productIds);
-    return new Map([...packs].map(([variantId, positions]) => [variantId, packChoicesOf(positions, packed)]));
+    return this.packs.ofVariants(asCatalogOperationContext(toRequestContext(ctx)), scope, variantIds);
   }
 
   async ofVariant(ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined> {
