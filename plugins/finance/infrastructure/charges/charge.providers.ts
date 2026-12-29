@@ -8,11 +8,13 @@ import { UndoPaymentService } from '../../application/charges/undo-payment.servi
 import { FinanceSettingsService } from '../../application/finance-settings.service';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
 import { LEDGER } from '../../domain/ports/ledger.port';
+import { EndedParcelsAdapter } from '../ended-parcels.adapter';
 import { FinanceActivityAdapter } from '../finance-activity.adapter';
 import { FinanceSettingsRepository } from '../finance-settings.repository';
 import { CarriersAdapter } from './carriers.adapter';
 import { ChargesRepository } from './charges.repository';
 import { PgCarrierLock } from './pg-carrier-lock';
+import { ReturnFeeConsumer } from './return-fee.consumer';
 
 const CHARGE_PORTS = Symbol('ChargePorts');
 
@@ -40,6 +42,8 @@ export const CHARGE_PROVIDERS: Provider[] = [
   PgCarrierLock,
   ChargesRepository,
   FinanceSettingsRepository,
+  EndedParcelsAdapter,
+  ReturnFeeConsumer,
   {
     provide: CHARGE_PORTS,
     useFactory: (...[carriers, lock, charges, settings, ledger, keys, activity]: Ports): ChargePorts => ({

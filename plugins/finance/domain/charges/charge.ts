@@ -38,5 +38,7 @@ export interface ReturnedParcel {
   readonly returnedAt: Date;
 }
 
+export const returnFeeKey = (endId: string): string => `fee:${endId}`;
+
 export const chargedSoFar = (entries: readonly Pick<ChargeEntry, 'amount'>[]): number =>
   entries.reduce((sum, { amount }) => sum + amount, 0);
