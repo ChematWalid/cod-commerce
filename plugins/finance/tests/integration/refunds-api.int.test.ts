@@ -195,18 +195,19 @@ describe('the activity of refunds', () => {
     });
     const { id: lowered } = await entered(refundId, { kind: 'amount', amount: 456, note: 'agreed' });
 
-    const rows = await sql<{ entityId: string; diff: unknown }>(
-      `SELECT "entityId", action, "entityType", "storeId"::text, diff, summary FROM activity_log
-         WHERE "entityId" = ANY($1) AND "entityType" = 'refund-entry' ORDER BY id`,
+    const rows = await sql<Readonly<Record<string, unknown>>>(
+      `SELECT * FROM activity_log WHERE "entityId" = ANY($1) AND "entityType" = 'refund-entry' ORDER BY id`,
       [[paid, corrected, lowered]],
     );
 
-    const row = { entityType: 'refund-entry', storeId: a().stores[0].id, diff: {} };
+    const row = { storeId: a().stores[0].id, diff: {} };
     expect(rows).toMatchObject([
       { ...row, entityId: paid, action: 'finance.refund.paid' },
       { ...row, entityId: corrected, action: 'finance.refund.payment-corrected' },
       { ...row, entityId: lowered, action: 'finance.refund.amount-changed' },
     ]);
-    expect(JSON.stringify(rows.map(({ diff }) => diff))).not.toMatch(/321|123|456|Amine/);
+    const told = rows.flatMap((one) => Object.entries(one).filter(([column]) => !/(^id|Id|At)$/.test(column)));
+    expect(told.map(([column]) => column)).toEqual(expect.arrayContaining(['summary', 'diff', 'action']));
+    expect(JSON.stringify(told)).not.toMatch(/321|123|456|Amine|typed twice|agreed/);
   });
 });

@@ -36,7 +36,7 @@ export class RefundAboveProposalError extends DomainError {
   readonly code = C.REFUND_ABOVE_PROPOSAL;
 
   constructor() {
-    super('Staff lower a refund, never raise it above what was proposed');
+    super('Staff never raise a refund above the amount worked out for it');
   }
 }
 
