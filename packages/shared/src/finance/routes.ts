@@ -20,5 +20,6 @@ export const FINANCE_ROUTES = {
   refundEntries: '/finance/refunds/:id/entries',
   compensations: '/finance/compensations',
   compensationEntries: '/finance/compensations/:id/entries',
+  moneyMap: '/finance/money-map',
   settings: '/finance/settings',
 } as const;

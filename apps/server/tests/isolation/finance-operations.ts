@@ -16,6 +16,14 @@ const NEEDS_EVERY_STORE: Refusal = { status: 403, code: 'FORBIDDEN' };
 
 export const once = (body: Readonly<Record<string, unknown>>) => ({ ...body, idempotencyKey: randomUUID() });
 
+const reading = (route: string, path = route): Route => ({
+  method: 'GET',
+  route,
+  call: () => ({ path }),
+  foreign: [],
+  secondStoreMember: NEEDS_EVERY_STORE,
+});
+
 const naming = (method: Route['method'], route: string, call: (rows: FinanceRows) => CarrierCall): Route => ({
   method,
   route,
@@ -97,13 +105,7 @@ const CHARGE_SWEEP: readonly Route[] = [
 const newWallet = { name: 'Swept', currency: 'DZD' };
 
 export const FINANCE_SWEEP: readonly Route[] = [
-  {
-    method: 'GET',
-    route: R.wallets,
-    call: () => ({ path: R.wallets }),
-    foreign: [],
-    secondStoreMember: NEEDS_EVERY_STORE,
-  },
+  reading(R.wallets),
   {
     method: 'POST',
     route: R.wallets,
@@ -142,13 +144,8 @@ export const FINANCE_SWEEP: readonly Route[] = [
   ...COLLECTION_SWEEP,
   ...REFUND_SWEEP,
   ...COMPENSATION_SWEEP,
-  {
-    method: 'GET',
-    route: R.settings,
-    call: () => ({ path: R.settings }),
-    foreign: [],
-    secondStoreMember: NEEDS_EVERY_STORE,
-  },
+  reading(R.moneyMap),
+  reading(R.settings),
   {
     method: 'PUT',
     route: R.settings,

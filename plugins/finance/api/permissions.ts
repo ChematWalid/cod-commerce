@@ -25,6 +25,8 @@ const K = FINANCE_KEYS_OF;
 
 export const SEES_BALANCES = [K.viewWallets, K.viewBuyPrices] as const;
 
+export const SEES_WORKING_MONEY = [K.viewCarrierCash, K.viewBuyPrices] as const;
+
 export const NAMES_A_WALLET = [
   K.viewWallets,
   K.manageWallets,
