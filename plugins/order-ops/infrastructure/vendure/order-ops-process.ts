@@ -1,4 +1,5 @@
 import type { Injector, OrderProcess, RuntimeVendureConfig } from '@vendure/core';
+import { noteMoveRefusal } from './order-ops-action.context';
 import { OrderOpsTransitions } from './order-ops-transitions';
 
 let hooks: OrderOpsTransitions | undefined;
@@ -33,7 +34,11 @@ export const orderOpsProcess: OrderProcess<'Returned'> = {
   init(injector: Injector) {
     hooks = injector.get(OrderOpsTransitions);
   },
-  onTransitionStart: (from, to, data) => hooksOf().refusalOf(from, to, data),
+  onTransitionStart: async (from, to, data) => {
+    const refusal = await hooksOf().refusalOf(from, to, data);
+    if (refusal !== undefined) noteMoveRefusal(String(data.order.id), refusal);
+    return refusal;
+  },
   onTransitionEnd: (from, to, data) => hooksOf().afterMove(from, to, data),
 };
 

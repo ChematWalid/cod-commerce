@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ActionOrder } from '../../domain/ports/order-actions.port';
 import type { OrderStoreChannels } from '../../infrastructure/order-store-channels';
 import { VendureOrderMoves } from '../../infrastructure/vendure/order-move.adapter';
+import { noteMoveRefusal } from '../../infrastructure/vendure/order-ops-action.context';
 
 vi.mock('../../infrastructure/vendure/vendure-order-rows', () => ({ lockOrderRow: () => Promise.resolve() }));
 vi.mock('../../infrastructure/settings-activity.adapter', () => ({ administratorIdOf: () => Promise.resolve(1) }));
@@ -12,14 +13,17 @@ vi.mock('../../infrastructure/order-store-channels', () => ({
   actionContextOf: () => ({}),
 }));
 
-const NO_SUCH_MOVE = 'Cannot transition Order';
 const order = { orderId: '42', storeId: '2', status: 'Confirmed' } as ActionOrder;
 
-const cancelAnswered = (transitionError: string): Promise<void> => {
-  const answer = new OrderStateTransitionError({ transitionError, fromState: 'Confirmed', toState: 'Cancelled' });
+const cancelAnswered = ({ message, code, fromState = 'Confirmed' }: Record<string, string | undefined>) => {
+  const transitionToState = () => {
+    if (code !== undefined) noteMoveRefusal('42', code);
+    const answer = { transitionError: message ?? '', fromState, toState: 'Cancelled' };
+    return Promise.resolve(new OrderStateTransitionError(answer));
+  };
   const moves = new VendureOrderMoves(
-    { transitionToState: () => Promise.resolve(answer) } as unknown as OrderService,
-    { onStore: () => Promise.resolve({ translate: () => NO_SUCH_MOVE }) } as unknown as OrderStoreChannels,
+    { transitionToState } as unknown as OrderService,
+    { onStore: () => Promise.resolve({}) } as unknown as OrderStoreChannels,
     {} as AdministratorService,
     {} as TransactionalConnection,
   );
@@ -27,15 +31,21 @@ const cancelAnswered = (transitionError: string): Promise<void> => {
 };
 
 describe('a move Vendure did not make', () => {
-  it.each(['order-ops.parcel-in-doubt', 'order-ops.cancel-fulfilment-first'])('keeps the reason %s', async (code) => {
-    await expect(cancelAnswered(code)).rejects.toMatchObject({ code });
+  it('keeps the code of its refusal, whatever language the message is in', async () => {
+    const refused = cancelAnswered({ message: 'لم تؤكد شركة التوصيل', code: 'order-ops.parcel-in-doubt' });
+
+    await expect(refused).rejects.toMatchObject({ code: 'order-ops.parcel-in-doubt' });
   });
 
-  it('is illegal when the process has no such move', async () => {
-    await expect(cancelAnswered(NO_SUCH_MOVE)).rejects.toMatchObject({ code: 'order-ops.illegal-transition' });
+  it('is illegal from a state that has no such move, though the hook refused it too', async () => {
+    const refused = cancelAnswered({ fromState: 'Delivered', code: 'order-ops.order-ended' });
+
+    await expect(refused).rejects.toMatchObject({ code: 'order-ops.illegal-transition' });
   });
 
-  it('is a fault that names what broke when anything else failed', async () => {
-    await expect(cancelAnswered('column "x" does not exist')).rejects.toThrow(/42.*column "x" does not exist/);
+  it('is a fault that names what broke when nothing refused it', async () => {
+    const failed = cancelAnswered({ message: 'column "x" does not exist' });
+
+    await expect(failed).rejects.toThrow(/42.*column "x" does not exist/);
   });
 });
