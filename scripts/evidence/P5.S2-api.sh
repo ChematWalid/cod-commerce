@@ -79,6 +79,17 @@ seed_parcels() {
   reset_limits
 }
 
+customer_of() { # customer_of <name>: the projected customer's id, once the worker has it
+  local deadline=$((SECONDS + JOB_WAIT_SECONDS))
+  while :; do
+    rest GET "/customers?search=${1// /%20}" - "$owner" "$demo"; expect_status "search" 200
+    [[ "$(js 'b.total' "$work/b")" == 1 ]] && break
+    ((SECONDS < deadline)) || fail "no customer $1"
+    sleep 2
+  done
+  js 'b.items[0].id' "$work/b"
+}
+
 # left_open <key>: its parcel is delivered, its order as a fulfilment marked by hand before it shipped leaves it (#636).
 left_open() {
   rest POST "/orders/deliver/${IDS[$1]}" - "$owner" "$demo"; expect_status "deliver $1" 201

@@ -1,6 +1,6 @@
-/* global process, document */
+/* global process */
 import { readFileSync } from 'node:fs';
-import { byTestId, chromium, finding, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+import { byTestId, chromium, finding, loaded, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
 import { fail } from './lib/p3-s4-browser.mjs';
 
 const [base, outDir, factsFile, tag] = process.argv.slice(2);
@@ -10,13 +10,8 @@ const PHONE = { width: 390, height: 844 };
 const CARRIER_WORD = 'Livrée';
 const t = poCatalogue(lang, ['tracking', 'order-ops']);
 
-const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
-
 async function snap(page, screen) {
-  await page.waitForFunction(
-    (loading) => ![...document.querySelectorAll(loading)].some((element) => element.checkVisibility()),
-    STILL_LOADING,
-  );
+  await loaded(page);
   await shoot(page, `ends-${screen}-${tag}`, lang, { outDir, idle: false });
 }
 
