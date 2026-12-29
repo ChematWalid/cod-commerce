@@ -109,7 +109,10 @@ seed_parcels_from_places() {
   location_refusals "$out/api/location-close.md" POST "/inventory/locations/$depot/close" '{}' 404
   step "$out/api/location-close.md" "A location that holds stock stays open: 409" POST "/inventory/locations/$depot/close" '{}' 409 \
     'b.code==="inventory.location-holds-stock"'
-  for key in hub waiting; do move "$key" delivery-failed returning returned; done
+  for key in hub waiting; do
+    rest POST "/orders/return/${IDS[$key]}" - "$owner" "$demo"
+    expect_status "the $key parcel came back" 201
+  done
   hub_return=$(return_of hub)
   waiting_return=$(return_of waiting)
   begin "$out/api/return-process.md" "POST /orders/returns/process/:id" "\`locationId\` says where the good units go; without it, where the parcel left from. A closed one gives way to the default."
