@@ -1,0 +1,97 @@
+import {
+  createLocationBodySchema,
+  type LocationChange,
+  type LocationDetails,
+  type LocationKind,
+  type LocationView,
+  type WilayaCode,
+} from '@cod/shared';
+import { LOCATIONS_TO_CHOOSE_MIN } from '../constants';
+
+export const openOf = (locations: readonly LocationView[]): readonly LocationView[] =>
+  locations.filter(({ isOpen }) => isOpen);
+
+export function choicesAmong(locations: readonly LocationView[]): readonly LocationView[] {
+  const open = openOf(locations);
+  return open.length < LOCATIONS_TO_CHOOSE_MIN ? [] : open;
+}
+
+export type LocationAction = 'edit' | 'default' | 'consolidate' | 'close' | 'reopen';
+
+export function actionsOf(location: LocationView, locations: readonly LocationView[]): readonly LocationAction[] {
+  const { isOpen, isDefault, holdsRest, shipsFromHere } = location;
+  if (!isOpen) return ['edit', 'reopen'];
+  const offered: (LocationAction | false)[] = [
+    'edit',
+    !isDefault && shipsFromHere && 'default',
+    choicesAmong(locations).length > 0 && 'consolidate',
+    !isDefault && !holdsRest && 'close',
+  ];
+  return offered.filter((action) => action !== false);
+}
+
+export interface LocationForm {
+  readonly name: string;
+  readonly kind: LocationKind;
+  readonly wilayaCode: WilayaCode | '';
+  readonly address: string;
+  readonly shipsFromHere: boolean;
+}
+
+export const emptyForm = (): LocationForm => ({
+  name: '',
+  kind: 'warehouse',
+  wilayaCode: '',
+  address: '',
+  shipsFromHere: true,
+});
+
+export const formOf = ({ name, kind, wilayaCode, address, shipsFromHere }: LocationView): LocationForm => ({
+  name,
+  kind,
+  wilayaCode: wilayaCode ?? '',
+  address: address ?? '',
+  shipsFromHere,
+});
+
+const candidateOf = ({ wilayaCode, address, ...form }: LocationForm): unknown => ({
+  ...form,
+  wilayaCode: wilayaCode === '' ? null : wilayaCode,
+  address: address.trim() === '' ? null : address,
+});
+
+export function locationBodyOf(form: LocationForm): LocationDetails | null {
+  const parsed = createLocationBodySchema.safeParse(candidateOf(form));
+  return parsed.success ? parsed.data : null;
+}
+
+const PROBLEM_IDS: Readonly<Record<string, string>> = {
+  name: 'inventory.location-name-needed',
+  address: 'inventory.location-address-wrong',
+};
+
+export function locationProblemsOf(form: LocationForm): Partial<Record<'name' | 'address', string>> {
+  const parsed = createLocationBodySchema.safeParse(candidateOf(form));
+  if (parsed.success) return {};
+  return Object.fromEntries(
+    parsed.error.issues.map(({ path }) => String(path[0])).map((field) => [field, PROBLEM_IDS[field]]),
+  );
+}
+
+export function locationChangeOf(location: LocationView, form: LocationForm): LocationChange | null {
+  const body = locationBodyOf(form);
+  if (body === null) return null;
+  const changed = Object.entries(body).filter(([field, value]) => location[field as keyof LocationDetails] !== value);
+  return changed.length === 0 ? null : (Object.fromEntries(changed) as LocationChange);
+}
+
+export async function runConsolidate(
+  step: () => Promise<{ readonly left: number }>,
+  onLeft: (left: number) => void,
+): Promise<void> {
+  let left: number;
+  do {
+    ({ left } = await step());
+    onLeft(left);
+  } while (left > 0);
+}

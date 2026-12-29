@@ -1,0 +1,115 @@
+import type { LocationView } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import {
+  actionsOf,
+  choicesAmong,
+  emptyForm,
+  formOf,
+  locationBodyOf,
+  locationChangeOf,
+  locationProblemsOf,
+  runConsolidate,
+} from '../../dashboard/model/locations';
+import { firstTransferOf, transferBodyOf } from '../../dashboard/model/transfer-form';
+
+const location = (id: string, change: Partial<LocationView> = {}): LocationView => ({
+  id,
+  name: `L${id}`,
+  kind: 'warehouse',
+  wilayaCode: null,
+  address: null,
+  shipsFromHere: true,
+  isDefault: false,
+  holdsRest: false,
+  isOpen: true,
+  ...change,
+});
+const MAIN = location('1', { isDefault: true, holdsRest: true });
+const SHOP = location('2');
+
+describe('the location a member is asked for', () => {
+  it('is none while the store has one open location', () => {
+    expect(choicesAmong([MAIN, location('2', { isOpen: false })])).toEqual([]);
+  });
+
+  it('is among the open ones once there are two', () => {
+    expect(choicesAmong([MAIN, SHOP, location('3', { isOpen: false })])).toEqual([MAIN, SHOP]);
+  });
+});
+
+describe('what can be done with a location', () => {
+  it.each([
+    ['the default one', MAIN, ['edit', 'consolidate']],
+    ['another open one', SHOP, ['edit', 'default', 'consolidate', 'close']],
+    ['one that does not ship', location('2', { shipsFromHere: false }), ['edit', 'consolidate', 'close']],
+    ['a closed one', location('2', { isOpen: false }), ['edit', 'reopen']],
+  ])('%s', (_case, one, actions) => {
+    expect(actionsOf(one, [MAIN, one])).toEqual(actions);
+  });
+
+  it('brings nothing together in a store with one open location', () => {
+    expect(actionsOf(MAIN, [MAIN])).toEqual(['edit']);
+  });
+});
+
+describe('the form of a location', () => {
+  const typed = { ...emptyForm(), name: ' Depot ', address: ' ' };
+
+  it('sends a clean body, with nothing as null', () => {
+    expect(locationBodyOf(typed)).toEqual({
+      name: 'Depot',
+      kind: 'warehouse',
+      wilayaCode: null,
+      address: null,
+      shipsFromHere: true,
+    });
+  });
+
+  it('says a missing name at the name', () => {
+    expect(locationProblemsOf({ ...typed, name: ' ' })).toEqual({ name: 'inventory.location-name-needed' });
+    expect(locationBodyOf({ ...typed, name: ' ' })).toBeNull();
+  });
+
+  it('sends only what changed, and nothing when nothing did', () => {
+    expect(locationChangeOf(SHOP, formOf(SHOP))).toBeNull();
+    expect(locationChangeOf(SHOP, { ...formOf(SHOP), wilayaCode: '16' })).toEqual({ wilayaCode: '16' });
+  });
+});
+
+describe('a transfer', () => {
+  const places = [
+    { locationId: '1', name: 'Main', quantity: 0 },
+    { locationId: '2', name: 'Shop', quantity: 4 },
+  ];
+
+  it('starts from the location with the most units, to another', () => {
+    expect(firstTransferOf(places)).toEqual({ fromId: '2', toId: '1', units: '' });
+  });
+
+  it('needs a whole number of units and two different locations', () => {
+    const form = { fromId: '2', toId: '1', units: '3' };
+
+    expect(transferBodyOf('41', form)).toEqual({
+      variantId: '41',
+      fromLocationId: '2',
+      toLocationId: '1',
+      quantity: 3,
+    });
+    expect(transferBodyOf('41', { ...form, units: '0' })).toBeNull();
+    expect(transferBodyOf('41', { ...form, toId: '2' })).toBeNull();
+  });
+});
+
+describe('bringing all stock together', () => {
+  it('asks again until no product is left, telling how many are', async () => {
+    const answers = [{ left: 7 }, { left: 2 }, { left: 0 }];
+    const told: number[] = [];
+
+    await runConsolidate(
+      () => Promise.resolve(answers.shift() ?? { left: 0 }),
+      (left) => told.push(left),
+    );
+
+    expect([told, answers]).toEqual([[7, 2, 0], []]);
+  });
+});

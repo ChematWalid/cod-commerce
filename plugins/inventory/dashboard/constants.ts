@@ -17,6 +17,7 @@ export const INVENTORY_QUERY_KEY = ['inventory'] as const;
 export const SEARCH_DELAY_MS = 300;
 export const PRODUCT_MATCHES_LIMIT = 8;
 export const SHEET_ROWS_PER_PAGE = 50;
+export const LOCATIONS_TO_CHOOSE_MIN = 2;
 
 export const STOCK_PAGE_ID = 'inventory-stock';
 export const MOVEMENTS_PAGE_ID = 'inventory-movements';
