@@ -54,5 +54,13 @@ export const settleErrorsOf = (form: SettleForm, open: OpenUnits): SettleErrors 
   units: unitsErrorOf(form, open),
 });
 
-export const isCountChanged = (error: unknown): boolean =>
+const isCountChanged = (error: unknown): boolean =>
   error instanceof InventoryApiError && error.code === INVENTORY_ERROR_CODES.MISSING_CHANGED;
+
+interface CountedUnits {
+  readonly seen: number;
+  readonly listed: number | undefined;
+}
+
+export const unitsToSettle = ({ seen, listed }: CountedUnits, lastError: unknown): number | undefined =>
+  isCountChanged(lastError) ? listed : seen;

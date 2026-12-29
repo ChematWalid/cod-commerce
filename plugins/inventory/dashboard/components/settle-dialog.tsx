@@ -8,13 +8,13 @@ import { useItemWrite } from '../hooks/use-item-write';
 import { useRequestKey } from '../hooks/use-request-key';
 import {
   FIRST_SETTLE_FORM,
-  isCountChanged,
   type OpenUnits,
   outcomesOf,
   settleBodyOf,
   settleErrorsOf,
   type SettleForm,
   shownUnitsOf,
+  unitsToSettle,
 } from '../model/settle-form';
 import { Problem } from './atoms';
 import { NoteField } from './note-field';
@@ -89,7 +89,7 @@ function useSettlement({ scope, from, opened, now, onClose }: SettleDialogProps)
     isSettled.current = true;
     onClose();
   });
-  const units = isCountChanged(error) ? now?.units : seen;
+  const units = unitsToSettle({ seen, listed: now?.units }, error);
   const open = units === undefined ? null : { from, units };
   const submit = (): void => {
     setIsAsked(true);

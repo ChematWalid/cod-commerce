@@ -12,11 +12,11 @@ import {
 import { daysSince, showsValues } from '../../dashboard/model/missing-view';
 import {
   FIRST_SETTLE_FORM,
-  isCountChanged,
   outcomesOf,
   settleBodyOf,
   settleErrorsOf,
   shownUnitsOf,
+  unitsToSettle,
 } from '../../dashboard/model/settle-form';
 import { paramsOf, withChange } from '../../dashboard/model/url-state';
 
@@ -121,12 +121,21 @@ describe('settling missing units', () => {
     }
   });
 
-  it('takes the new count only from a refusal that says it changed', () => {
-    const refusal = (code: string) => new InventoryApiError(409, code);
+  it('takes the new count from the list only once the server says it changed', () => {
+    const { MISSING_CHANGED, CONFLICT } = INVENTORY_ERROR_CODES;
+    const changed = new InventoryApiError(409, MISSING_CHANGED);
 
-    expect(isCountChanged(refusal(INVENTORY_ERROR_CODES.MISSING_CHANGED))).toBe(true);
-    expect([refusal(INVENTORY_ERROR_CODES.CONFLICT), new TypeError('x'), null].map(isCountChanged)).toEqual([
-      ...[false, false, false],
-    ]);
+    expect(unitsToSettle({ seen: 3, listed: 2 }, changed)).toBe(2);
+    expect(unitsToSettle({ seen: 3, listed: undefined }, changed)).toBeUndefined();
+    expect(unitsToSettle({ seen: 3, listed: 2 }, new InventoryApiError(409, CONFLICT))).toBe(3);
+  });
+
+  it('repeats the same request after an answer that never came, though the list shows fewer by then', () => {
+    const noAnswer = Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+    const one = { ...found, units: '1' };
+    const bodyWith = (error: unknown, listed: number) =>
+      settleBodyOf(one, { from: 'missing', units: unitsToSettle({ seen: 3, listed }, error) ?? 0 });
+
+    expect(bodyWith(noAnswer, 2)).toEqual(bodyWith(null, 3));
   });
 });
