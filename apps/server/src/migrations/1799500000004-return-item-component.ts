@@ -17,17 +17,20 @@ export class ReturnItemComponent1799500000004 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    const packed: unknown = await queryRunner.query(
-      `SELECT 1 FROM "return_record_item" WHERE "componentId" IS NOT NULL LIMIT 1`,
-    );
-    if (Array.isArray(packed) && packed.length > 0) {
-      throw new Error('Cannot revert ReturnItemComponent1799500000004: returns of single products of a pack exist');
+    if (await queryRunner.hasColumn('return_record_item', 'componentId')) {
+      const packed: unknown = await queryRunner.query(
+        `SELECT 1 FROM "return_record_item" WHERE "componentId" IS NOT NULL LIMIT 1`,
+      );
+      if (Array.isArray(packed) && packed.length > 0) {
+        throw new Error('Cannot revert ReturnItemComponent1799500000004: returns of single products of a pack exist');
+      }
     }
+    await queryRunner.query(`DROP INDEX IF EXISTS "return_record_item_line"`);
     await queryRunner.query(
       `CREATE UNIQUE INDEX "return_record_item_line" ON "return_record_item" ("businessId", "returnId", "itemId")`,
     );
-    await queryRunner.query(`DROP INDEX "return_record_item_packed"`);
-    await queryRunner.query(`DROP INDEX "return_record_item_plain"`);
-    await queryRunner.query(`ALTER TABLE "return_record_item" DROP COLUMN "componentId"`);
+    await queryRunner.query(`DROP INDEX IF EXISTS "return_record_item_packed"`);
+    await queryRunner.query(`DROP INDEX IF EXISTS "return_record_item_plain"`);
+    await queryRunner.query(`ALTER TABLE "return_record_item" DROP COLUMN IF EXISTS "componentId"`);
   }
 }

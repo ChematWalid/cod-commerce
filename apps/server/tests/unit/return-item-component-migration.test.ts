@@ -2,17 +2,20 @@ import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { ReturnItemComponent1799500000004 } from '../../src/migrations/1799500000004-return-item-component';
 
-async function reverted(packedRows: readonly unknown[]) {
+async function reverted(packedRows: readonly unknown[], hasColumn = true) {
   const statements: string[] = [];
   const query = (statement: string) => {
     statements.push(statement);
     return Promise.resolve(packedRows);
   };
-  const refusal = await new ReturnItemComponent1799500000004().down({ query } as unknown as QueryRunner).then(
-    () => null,
-    (error: unknown) => (error as Error).message,
-  );
-  return { refusal, changes: statements.filter((statement) => !statement.startsWith('SELECT')) };
+  const refusal = await new ReturnItemComponent1799500000004()
+    .down({ query, hasColumn: () => Promise.resolve(hasColumn) } as unknown as QueryRunner)
+    .then(
+      () => null,
+      (error: unknown) => (error as Error).message,
+    );
+  const changes = statements.filter((statement) => !statement.startsWith('SELECT'));
+  return { refusal, changes, reads: statements.length - changes.length };
 }
 
 describe('reverting the products of a pack in a return', () => {
@@ -28,5 +31,16 @@ describe('reverting the products of a pack in a return', () => {
 
     expect(refusal).toBeNull();
     expect(changes.join()).toContain('CREATE UNIQUE INDEX "return_record_item_line"');
+  });
+
+  it('runs again after it was interrupted, also once the column is gone', async () => {
+    const { refusal, changes, reads } = await reverted([], false);
+
+    expect(refusal).toBeNull();
+    expect(reads).toBe(0);
+    expect(changes[0]).toBe('DROP INDEX IF EXISTS "return_record_item_line"');
+    for (const statement of changes.filter((change) => !change.startsWith('CREATE'))) {
+      expect(statement).toContain('IF EXISTS');
+    }
   });
 });

@@ -96,4 +96,21 @@ describe('the migration of the products of a pack in a return', () => {
     expect(await indexes()).toEqual(OLD_INDEX);
     expect(await itemsOf()).toHaveLength(2);
   });
+
+  it('is reverted again after a revert that was interrupted', async () => {
+    const oneIndex =
+      'CREATE UNIQUE INDEX return_record_item_line ON return_record_item ("businessId", "returnId", "itemId")';
+    for (const interrupted of [
+      [oneIndex, 'DROP INDEX return_record_item_packed'],
+      [oneIndex, 'ALTER TABLE return_record_item DROP COLUMN "componentId"'],
+    ]) {
+      await migrateUp(env);
+      for (const statement of interrupted) await client.query(statement);
+
+      await revertThrough(env, COMPONENT_MIGRATION);
+
+      expect(await indexes()).toEqual(OLD_INDEX);
+      expect(await itemsOf()).toHaveLength(2);
+    }
+  });
 });
