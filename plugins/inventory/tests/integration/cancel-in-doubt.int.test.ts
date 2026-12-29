@@ -26,6 +26,7 @@ const uses = orderUsesKit(suite, orders);
 
 const VIEW: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
 const IN_DOUBT = [409, 'order-ops.parcel-in-doubt'];
+const LOCK_ORDER_SQL = 'SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE';
 const LOCK_OFFER_SQL = 'SELECT 1 FROM offers_offer WHERE id = $1 FOR UPDATE';
 
 const codeOf = (answer: Parameters<typeof fieldsOf>[0]) => [answer.status, fieldsOf(answer)['code']];
@@ -195,6 +196,32 @@ describe('at the same time as another flow', { timeout: TEST_TIMEOUT_MS }, () =>
       expect(await kit.levelOf(limited.plain)).toEqual(before.level);
     },
   );
+
+  it.each([
+    [
+      'the carrier',
+      ['late yes', 'cancel'],
+      [409, 'order-ops.parcel-answer-outdated'],
+      { status: 'Shipped', onHand: 3 },
+    ],
+    ['the cancel', ['cancel', 'late yes'], [200, undefined], { status: 'Cancelled', onHand: 5 }],
+  ] as const)('against a late yes, %s first', async (first, turns, answered, { status, onHand }) => {
+    const { variantId, order, parcelId } = await inDoubt(`Late yes against the cancel, ${first} first`);
+    const sides = {
+      'late yes': async (): Promise<unknown> => takeOver(),
+      cancel: async (): Promise<unknown> => codeOf(await cancel(order, parcelId)),
+    };
+
+    const finished = await kit.whileHeld(
+      LOCK_ORDER_SQL,
+      order.orderId,
+      turns.map((turn) => sides[turn]),
+    );
+
+    expect(finished[turns.indexOf('cancel')]).toEqual({ status: 'fulfilled', value: answered });
+    expect(await statusOf(order)).toBe(status);
+    expect(await kit.levelOf(variantId)).toEqual({ onHand, allocated: 0 });
+  });
 
   it.each([
     ['the count', ['count', 'release']],
