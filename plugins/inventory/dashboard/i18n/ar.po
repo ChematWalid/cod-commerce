@@ -96,6 +96,158 @@ msgid "inventory.no-movement-body"
 msgstr "سيظهر هنا كل تغيير في مخزونك: من قام به ومتى ولماذا."
 
 #. js-lingui-explicit-id
+msgid "inventory.missing"
+msgstr "الوحدات الناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-hint"
+msgstr "وحدات لم تصل مع مرتجعها. اسأل شركة التوصيل عنها، ثم حدّد ما حدث لها."
+
+#. js-lingui-explicit-id
+msgid "inventory.kinds"
+msgstr "الوحدات المعروضة"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-missing"
+msgstr "ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-written-off"
+msgstr "مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-carrier"
+msgstr "الوحدات حسب شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.every-carrier"
+msgstr "عرض كل شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-carrier"
+msgstr "بلا شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-units"
+msgstr "{count, plural, zero {لا وحدات} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-missing-for"
+msgstr "ناقصة منذ"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-days"
+msgstr "{count, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-delivery"
+msgstr "شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-value"
+msgstr "القيمة بسعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-title"
+msgstr "لا توجد وحدات ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-body"
+msgstr "عندما تعالج مرتجعًا لم تصل بعض وحداته، تظهر هنا إلى أن تحدّد ما حدث لها."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-title"
+msgstr "لا توجد وحدات مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-body"
+msgstr "تظهر هنا الوحدات الناقصة التي تشطبها. إذا ظهرت لاحقًا، يمكنك إعادتها."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle"
+msgstr "تسوية"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-of"
+msgstr "تسوية {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-title"
+msgstr "ماذا حدث لـ {name}؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body"
+msgstr "يمكنك تسوية جزء من الوحدات الآن والباقي لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body-of-order"
+msgstr "وحدات الطلب {number}. يمكنك تسوية جزء منها الآن والباقي لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.open-missing"
+msgstr "{count, plural, zero {لا توجد وحدات ناقصة} one {وحدة واحدة ناقصة} two {وحدتان ناقصتان} few {# وحدات ناقصة} many {# وحدة ناقصة} other {# وحدة ناقصة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.open-written-off"
+msgstr "{count, plural, zero {لا توجد وحدات مشطوبة} one {وحدة واحدة مشطوبة} two {وحدتان مشطوبتان} few {# وحدات مشطوبة} many {# وحدة مشطوبة} other {# وحدة مشطوبة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome"
+msgstr "ماذا حدث؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock"
+msgstr "عادت إلى المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock-hint"
+msgstr "الوحدات عندك ويمكن بيعها. إذا كنت تعدّ هذا المنتج، تُضاف إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged"
+msgstr "تالفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged-hint"
+msgstr "الوحدات عندك لكن لا يمكن بيعها. إذا كنت تعدّ هذا المنتج، تُضاف إلى «تالف»."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off"
+msgstr "مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off-hint"
+msgstr "لم تعد تنتظر هذه الوحدات. تنتقل إلى «مشطوبة»، ويمكنك إعادتها إذا ظهرت."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-units"
+msgstr "كم وحدة؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-choose"
+msgstr "اختر ما حدث للوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-too-many"
+msgstr "هذا أكثر من الوحدات المتبقية للتسوية. اكتب عددها أو أقل."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-save"
+msgstr "تسوية الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-gone"
+msgstr "لم تعد هذه الوحدات في القائمة: سبق أن سُوّيت، أو أُلغي مرتجعها. أغلق هذه النافذة وراجع القائمة."
+
+#. js-lingui-explicit-id
+msgid "inventory.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "inventory.settled"
+msgstr "تمت تسوية الوحدات"
+
+#. js-lingui-explicit-id
 msgid "inventory.tile-shelf"
 msgstr "على الرف"
 
@@ -808,6 +960,10 @@ msgid "inventory.reason-missing-written-off"
 msgstr "شطب وحدات ناقصة"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-write-off-undone"
+msgstr "إلغاء شطب وحدات ناقصة"
+
+#. js-lingui-explicit-id
 msgid "inventory.error-generic"
 msgstr "حدث خطأ. أعد المحاولة بعد لحظات."
 
@@ -942,6 +1098,18 @@ msgstr "يحتوي هذا الملف على أسعار شراء لا يمكنك 
 #. js-lingui-explicit-id
 msgid "inventory.code-sheet-low-level-forbidden"
 msgstr "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-not-found"
+msgstr "لم يُعثر على هذه الوحدات. ربما أُلغي مرتجعها. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-changed"
+msgstr "تغيّر عدد الوحدات منذ أن فتحت هذه النافذة. تحقق من العدد الجديد ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-parcel-lost"
+msgstr "هذا الطرد مسجّل كمفقود، لذلك لا يمكن تسوية وحداته هنا. إذا ظهرت، افتح الطلب وصحّح نهاية الطرد."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"

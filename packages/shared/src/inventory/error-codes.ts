@@ -30,5 +30,8 @@ export const INVENTORY_ERROR_CODES = {
   SHEET_CHANGED: 'inventory.sheet-changed',
   SHEET_PRICE_FORBIDDEN: 'inventory.sheet-price-forbidden',
   SHEET_LOW_LEVEL_FORBIDDEN: 'inventory.sheet-low-level-forbidden',
+  MISSING_NOT_FOUND: 'inventory.missing-not-found',
+  MISSING_CHANGED: 'inventory.missing-changed',
+  MISSING_PARCEL_LOST: 'inventory.missing-parcel-lost',
   CONFLICT: 'inventory.conflict',
 } as const;

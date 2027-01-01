@@ -1,11 +1,11 @@
-import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type PermissionKey, type StudyView } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INPUTS } from '../fakes/studies-world';
 import { pathOf, R, type RestAnswer, simulatorKit, simulatorTestEnvironment } from './simulator-kit';
+import { BOOT_TIMEOUT_MS } from '../../../finance/tests/integration/finance-kit';
 
-const environment = simulatorTestEnvironment(936, { plugin: RbacPlugin, activityLog: ACTIVITY_LOG_SCHEMA });
+const environment = simulatorTestEnvironment(936);
 const kit = simulatorKit(environment);
 const { rest, sql } = kit;
 const LAMP = { name: 'Desk lamp', inputs: INPUTS };
@@ -45,7 +45,7 @@ beforeAll(async () => {
   ({ a: business } = await createTwoBusinesses(environment.adminClient));
   await kit.asOwner(business);
   studyId = ((await rest('POST', R.list, LAMP)).body as StudyView).id;
-});
+}, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
   await environment.server.destroy();

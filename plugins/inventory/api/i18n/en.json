@@ -32,6 +32,9 @@
     "inventory-sheet-changed": "This file changed after the preview. Preview it again.",
     "inventory-sheet-price-forbidden": "This sheet has purchase prices you may not change. Remove the “price” column and upload it again.",
     "inventory-sheet-low-level-forbidden": "This sheet changes low-stock alerts, which you may not do. Remove the “low_quantity” column and upload it again.",
+    "inventory-missing-not-found": "These missing units were not found. Their return may have been undone. Reload the page.",
+    "inventory-missing-changed": "The number of missing units has changed. Check it and try again.",
+    "inventory-missing-parcel-lost": "This parcel is marked as lost, so its units cannot be settled here. If they turned up, open the order and correct how the parcel ended.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

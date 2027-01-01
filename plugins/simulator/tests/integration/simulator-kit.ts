@@ -1,31 +1,18 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { PartitionMaintenanceService, PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
-import { RateLimitPlugin } from '@cod/plugin-rate-limit';
-import { TenancyPlugin } from '@cod/plugin-tenancy';
-import {
-  IDEMPOTENCY_KEY_HEADER,
-  type PartitionedTableSchema,
-  type PermissionKey,
-  SIMULATION_ROUTES,
-} from '@cod/shared';
+import { IDEMPOTENCY_KEY_HEADER, type PermissionKey, SIMULATION_ROUTES, vendurePermissionName } from '@cod/shared';
 import {
   type BusinessFixture,
   createMember,
-  createPluginTestEnvironment,
   type CredentialsFixture,
-  loadPluginTestDbConfig,
   PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN,
-  type PluginTestEnvironmentOptions,
   type StoreFixture,
-  withPartitionedSchemas,
 } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import gql from 'graphql-tag';
+import { financeTestEnvironment } from '../../../finance/tests/integration/finance-kit';
 import { SimulatorPlugin } from '../../simulator.plugin';
-
-const TEST_REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6380';
 
 const CREATE_BUSINESS_ROLE = gql`
   mutation ($input: CreateBusinessRoleInput!) {
@@ -46,26 +33,8 @@ const SET_MEMBER_ACCESS = gql`
 export const R = SIMULATION_ROUTES;
 export const pathOf = (route: string, id: string): string => route.replace(':id', id);
 
-export function simulatorTestEnvironment(
-  snowflakeWorkerId: number,
-  rbac: {
-    readonly plugin: PluginTestEnvironmentOptions['plugins'][number];
-    readonly activityLog: PartitionedTableSchema;
-  },
-): ReturnType<typeof createPluginTestEnvironment> {
-  const environment = createPluginTestEnvironment({
-    plugins: [
-      RateLimitPlugin.init({ redisUrl: TEST_REDIS_URL, clientIpHeader: '' }),
-      TenancyPlugin.init({ redisUrl: TEST_REDIS_URL, platformDomain: 'localhost', snowflakeWorkerId }),
-      PlatformPartitionsPlugin,
-      rbac.plugin,
-      SimulatorPlugin,
-    ],
-    db: loadPluginTestDbConfig(process.env),
-  });
-  withPartitionedSchemas(environment.server, [rbac.activityLog], PartitionMaintenanceService);
-  return environment;
-}
+export const simulatorTestEnvironment = (snowflakeWorkerId: number): ReturnType<typeof financeTestEnvironment> =>
+  financeTestEnvironment(snowflakeWorkerId, [SimulatorPlugin]);
 
 export interface RestAnswer {
   readonly status: number;
@@ -77,7 +46,7 @@ export const refusalOf = ({ status, body }: RestAnswer): [number, unknown] => [
   (body as { code?: unknown }).code,
 ];
 
-export function simulatorKit({ server, adminClient: client }: ReturnType<typeof createPluginTestEnvironment>) {
+export function simulatorKit({ server, adminClient: client }: ReturnType<typeof simulatorTestEnvironment>) {
   const sql = <T>(statement: string, parameters: readonly unknown[] = []): Promise<T[]> =>
     server.app.get(TransactionalConnection).rawConnection.query<T[]>(statement, [...parameters]);
 
@@ -99,7 +68,7 @@ export function simulatorKit({ server, adminClient: client }: ReturnType<typeof 
     business: BusinessFixture,
     grants: readonly PermissionKey[],
     stores: readonly StoreFixture[] = business.stores,
-  ): Promise<void> => {
+  ): Promise<CredentialsFixture> => {
     const code = `sim-${randomBytes(4).toString('hex')}`;
     const [store] = business.stores;
     const member = await createMember(server.app, client, { code, business, store, permissions: [] });
@@ -116,6 +85,19 @@ export function simulatorKit({ server, adminClient: client }: ReturnType<typeof 
         storeIds,
       },
     });
+    await signIn(member, store);
+    return member;
+  };
+
+  const grantOnStore = async (member: CredentialsFixture, store: StoreFixture, key: PermissionKey): Promise<void> => {
+    await sql(
+      `WITH added AS (INSERT INTO role (code, description, permissions) VALUES ($1, $1, $2) RETURNING id),
+         reach AS (INSERT INTO role_channels_channel ("roleId", "channelId")
+           SELECT added.id, store."channelId" FROM added, store WHERE store.id = $3)
+       INSERT INTO user_roles_role ("userId", "roleId")
+         SELECT administrator."userId", added.id FROM added, administrator WHERE administrator."emailAddress" = $4`,
+      [`one-store-${randomBytes(4).toString('hex')}`, vendurePermissionName(key), store.id, member.email],
+    );
     await signIn(member, store);
   };
 
@@ -138,5 +120,5 @@ export function simulatorKit({ server, adminClient: client }: ReturnType<typeof 
     return { status: response.status, body: text === '' ? null : (JSON.parse(text) as unknown) };
   };
 
-  return { asOwner, asMember, asAnonymous, administratorIdOf, rest, sql };
+  return { asOwner, asMember, grantOnStore, asAnonymous, administratorIdOf, rest, sql };
 }

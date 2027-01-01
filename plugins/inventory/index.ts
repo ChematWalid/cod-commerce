@@ -7,6 +7,7 @@ export { MOVEMENT_PLACES_ADD_UP_SQL } from './infrastructure/locations/movement-
 export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first-location';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
+  MISSING_PAGE_TEST_ID as INVENTORY_MISSING_PAGE_TEST_ID,
   MOVEMENTS_PAGE_TEST_ID as INVENTORY_MOVEMENTS_PAGE_TEST_ID,
   STOCK_PAGE_TEST_ID as INVENTORY_STOCK_PAGE_TEST_ID,
 } from './dashboard/constants';

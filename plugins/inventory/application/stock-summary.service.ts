@@ -25,7 +25,7 @@ export class StockSummaryService {
   }
 }
 
-const totalViewOf = ({ units, value, unitsWithoutPrice }: StockTotal, seesPrices: boolean): StockTotalView => ({
+export const totalViewOf = ({ units, value, unitsWithoutPrice }: StockTotal, seesPrices: boolean): StockTotalView => ({
   units,
   ...(seesPrices ? { value: String(value), unitsWithoutPrice } : {}),
 });

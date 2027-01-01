@@ -9,16 +9,19 @@ import { GoodsOutEntity } from './goods-out.entity';
 @Check('CHK_goods_back_damaged', '"damagedQty" >= 0')
 @Check('CHK_goods_back_missing', '"missingQty" >= 0')
 @Check('CHK_goods_back_written_off', '"writtenOffQty" >= 0')
-@Check('CHK_goods_back_missing_since', '"missingQty" = 0 OR "missingSince" IS NOT NULL')
+@Check('CHK_goods_back_missing_since', '("missingQty" = 0 AND "writtenOffQty" = 0) OR "missingSince" IS NOT NULL')
 @Check(
   'CHK_goods_back_moved',
-  '"shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty"',
+  '"shelfMoved" BETWEEN -("restockedQty" + "damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty"',
 )
 @Index('goods_back_return_variant', ['businessId', 'returnId', 'variantId'], { unique: true })
 @Index('goods_back_scope', ['businessId', 'storeId', 'returnId', 'variantId'], { unique: true })
 @Index('goods_back_goods_out', ['businessId', 'storeId', 'codOrderId', 'variantId'])
 @Index('goods_back_missing', ['businessId', 'storeId', 'missingSince', 'id'], {
   where: '"missingQty" > 0 AND "reversedAt" IS NULL',
+})
+@Index('goods_back_written_off', ['businessId', 'storeId', 'missingSince', 'id'], {
+  where: '"writtenOffQty" > 0 AND "reversedAt" IS NULL',
 })
 export class GoodsBackEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
@@ -70,7 +73,7 @@ export class GoodsBackEntity extends TenantEntity {
     { name: 'codOrderId', referencedColumnName: 'codOrderId' },
     { name: 'returnId', referencedColumnName: 'id' },
   ])
-  returnRecord?: unknown;
+  returnRecord?: { readonly parcelId: string | null };
 
   @ManyToOne(() => GoodsOutEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

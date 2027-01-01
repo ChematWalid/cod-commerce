@@ -1,4 +1,3 @@
-import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { IDEMPOTENCY_KEY_HEADER, SIMULATION_ERROR_CODES as C, toBusinessId } from '@cod/shared';
 import { randomUUID } from 'node:crypto';
@@ -9,8 +8,9 @@ import { STUDIES_LOCK, type StudiesLock } from '../../application/ports/studies.
 import { MAX_STUDIES } from '../../domain/constants';
 import { INPUTS } from '../fakes/studies-world';
 import { pathOf, R, refusalOf, simulatorKit, simulatorTestEnvironment } from './simulator-kit';
+import { BOOT_TIMEOUT_MS } from '../../../finance/tests/integration/finance-kit';
 
-const environment = simulatorTestEnvironment(937, { plugin: RbacPlugin, activityLog: ACTIVITY_LOG_SCHEMA });
+const environment = simulatorTestEnvironment(937);
 const kit = simulatorKit(environment);
 const { rest, sql } = kit;
 const LOCK_WAIT_TIMEOUT_MS = 30_000;
@@ -22,7 +22,7 @@ let businesses: TwoBusinesses;
 beforeAll(async () => {
   await environment.server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
   businesses = await createTwoBusinesses(environment.adminClient);
-});
+}, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
   await environment.server.destroy();

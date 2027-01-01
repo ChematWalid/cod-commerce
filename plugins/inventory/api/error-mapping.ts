@@ -44,6 +44,9 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.SHEET_CHANGED, HttpStatus.CONFLICT],
   [C.SHEET_PRICE_FORBIDDEN, HttpStatus.FORBIDDEN],
   [C.SHEET_LOW_LEVEL_FORBIDDEN, HttpStatus.FORBIDDEN],
+  [C.MISSING_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.MISSING_CHANGED, HttpStatus.CONFLICT],
+  [C.MISSING_PARCEL_LOST, HttpStatus.CONFLICT],
   [C.CONFLICT, HttpStatus.CONFLICT],
 ]);
 
