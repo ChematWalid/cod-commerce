@@ -57,8 +57,8 @@ export class StockSheetsController {
   ): Promise<StreamableFile> {
     this.desk.assertHolds(ctx, K.view);
     const { format } = parsed(stockExportQuerySchema, query);
-    const { seesPrices } = this.desk.sheetRightsOf(ctx);
-    const { file, isCut } = await this.desk.run(ctx, (caller) => this.exports.export(caller, format, seesPrices));
+    const rights = this.desk.sheetRightsOf(ctx);
+    const { file, isCut } = await this.desk.run(ctx, (caller) => this.exports.export(caller, format, rights));
     response.setHeader(EXPORT_TRUNCATED_HEADER, String(isCut));
     const disposition = `attachment; filename="stock.${file.extension}"`;
     return new StreamableFile(file.bytes, { type: file.contentType, disposition });

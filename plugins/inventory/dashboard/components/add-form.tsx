@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { STOCK_KEYS } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
+import { useLocationPick } from '../hooks/use-locations';
 import {
   addBodyOf,
   type AddErrors,
@@ -16,9 +17,11 @@ import {
   NO_FIELDS,
   receivesUnits,
 } from '../model/add-form';
+import { atLocation } from '../model/locations';
 import type { PickedProduct } from '../queries';
 import { AddFieldsRow } from './add-fields';
 import { ItemName, Problem, Sku } from './atoms';
+import { LocationPickField } from './location-pick';
 import { WalletSwitch } from './wallet-switch';
 
 const NO_ERRORS = {};
@@ -60,7 +63,8 @@ function ForAll({ shown, onApply }: ForAllProps): ReactNode {
   );
 }
 
-function useAddStock(scope: StoreScope | null, onSaved: () => void) {
+function useAddStock(scope: StoreScope | null, held: ReadonlySet<string>, onSaved: () => void) {
+  const places = useLocationPick(scope, held);
   const keyOf = useRequestKey();
   const [form, setForm] = useState<AddFormState>({});
   const [errors, setErrors] = useState<AddErrors>({});
@@ -69,7 +73,7 @@ function useAddStock(scope: StoreScope | null, onSaved: () => void) {
   const { save, isSaving, error } = useItemWrite(scope, 'inventory.added', onSaved);
   const submit = (): void => {
     const found = addErrorsOf(form);
-    const body = addBodyOf(form, isFromWallet);
+    const body = atLocation(addBodyOf(form, isFromWallet), places.location);
     const isNothing = body.inventories.length === 0;
     const hasErrors = Object.keys(found).length > 0;
     setErrors(found);
@@ -78,7 +82,7 @@ function useAddStock(scope: StoreScope | null, onSaved: () => void) {
     save({ path: INVENTORY_ROUTES.batch, body, idempotencyKey: keyOf(body) });
   };
   const wallet = { isOn: isFromWallet, onChange: setIsFromWallet };
-  return { form, setForm, wallet, errors, isEmpty, isSaving, error, submit };
+  return { form, setForm, wallet, places, errors, isEmpty, isSaving, error, submit };
 }
 
 function VariantLegend({ name, sku }: { readonly name: string; readonly sku: string }): ReactNode {
@@ -121,12 +125,13 @@ interface AddFormProps {
 }
 
 export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactNode {
-  const { form, setForm, wallet, errors, isEmpty, isSaving, error, submit } = useAddStock(scope, onSaved);
+  const { form, setForm, wallet, places, errors, isEmpty, isSaving, error, submit } = useAddStock(scope, held, onSaved);
   const shown = shownFields(held);
   const { variants } = product;
   const variantIds = variants.map(({ id }) => id);
   return (
     <div className="grid grid-cols-1 gap-4">
+      <LocationPickField {...places} />
       {variants.length > 1 && (
         <ForAll
           shown={shown}
@@ -148,7 +153,7 @@ export function AddForm({ scope, held, product, onSaved }: AddFormProps): ReactN
         />
       ))}
       {receivesUnits(form) && held.has(STOCK_KEYS.viewPrices) && <WalletSwitch {...wallet} />}
-      <FormEnd isEmpty={isEmpty} isSaving={isSaving} error={error} onSubmit={submit} />
+      <FormEnd isEmpty={isEmpty} isSaving={isSaving || places.isUnready} error={error} onSubmit={submit} />
     </div>
   );
 }

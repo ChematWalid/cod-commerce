@@ -1,7 +1,8 @@
 {
   "extends": "@cod/config/tsconfig.vendure.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["**/*.ts", "**/*.mts"],
   "exclude": ["dist", "node_modules", "src/gql", "tests/browser"]

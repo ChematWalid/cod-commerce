@@ -13,7 +13,7 @@ export function MovementsPage(): ReactNode {
   const scope = useStoreScope(useActiveStore());
   const { change } = useMovementsSearch();
   const forget = useCallback(() => {
-    change({ ...FIRST_PAGE, productId: undefined, variantId: undefined }, { replace: true });
+    change({ ...FIRST_PAGE, productId: undefined, variantId: undefined, locationId: undefined }, { replace: true });
   }, [change]);
   useForgetOnSwitch(scope?.storeId, forget);
   return (

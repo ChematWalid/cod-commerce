@@ -49,6 +49,7 @@ export class StockDesk {
       seesPrices: holds(ctx, K.viewPrices),
       editsPrices: holds(ctx, K.editPrices),
       editsLowLevels: holds(ctx, K.editLowStock),
+      namesLocations: holds(ctx, K.viewLocations),
     };
   }
 

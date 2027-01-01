@@ -11,6 +11,9 @@ export const STOCK_KEYS = {
   viewPrices: 'inventory.buy-prices',
   editPrices: 'inventory.buy-prices.edit',
   viewProducts: 'catalog.products.view',
+  viewLocations: 'inventory.locations.view',
+  manageLocations: 'inventory.locations.manage',
+  transfer: 'inventory.stock.transfer',
   viewMissing: 'inventory.missing.view',
   settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;
@@ -26,6 +29,34 @@ export const STOCK_PAGE_TEST_ID = 'inventory-stock-page';
 export const MOVEMENTS_PAGE_TEST_ID = 'inventory-movements-page';
 export const TILES_TEST_ID = 'inventory-tiles';
 export const PRODUCT_TEST_ID = 'inventory-product';
+export const PLACE_TEST_ID = 'inventory-place';
+export const LOCATIONS_PAGE_ID = 'inventory-locations';
+export const LOCATIONS_PAGE_TEST_ID = 'inventory-locations-page';
+export const LOCATION_TEST_ID = 'inventory-location';
+
+export const KIND_LABEL_IDS = {
+  warehouse: 'inventory.kind-warehouse',
+  shop: 'inventory.kind-shop',
+  carrier_hub: 'inventory.kind-carrier-hub',
+} as const;
+
+export const LOCATION_ACTION_IDS = {
+  edit: 'inventory.location-edit',
+  default: 'inventory.location-make-default',
+  consolidate: 'inventory.location-consolidate',
+  close: 'inventory.location-close',
+  reopen: 'inventory.location-reopen',
+} as const;
+
+export const LOCATION_CONFIRMS = {
+  default: {
+    route: 'makeDefault',
+    bodyId: 'inventory.location-default-body',
+    doneId: 'inventory.location-made-default',
+  },
+  close: { route: 'close', bodyId: 'inventory.location-close-body', doneId: 'inventory.location-was-closed' },
+  reopen: { route: 'reopen', bodyId: 'inventory.location-reopen-body', doneId: 'inventory.location-reopened' },
+} as const;
 export const VARIANT_TEST_ID = 'inventory-variant';
 export const UNITS_IN_DOUBT_TEST_ID = 'inventory-units-in-doubt';
 export const DIALOG_TEST_ID = 'inventory-dialog';
