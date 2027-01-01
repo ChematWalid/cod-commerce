@@ -188,7 +188,7 @@ afterAll(async () => {
   await server.destroy();
 });
 
-const guarded = <T extends { access: string }>(entries: readonly T[]): T[] =>
+const guarded = <T extends Pick<OperationEntry, 'access'>>(entries: readonly T[]): T[] =>
   entries.filter((entry) => entry.access !== 'public');
 
 describe('the Team isolation sweep', () => {

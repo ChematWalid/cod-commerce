@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  editErrorsOf,
   emptyInviteDraft,
   type InviteDraft,
   inviteErrorsOf,
@@ -13,7 +14,7 @@ const COMMISSION_ID = '7000000000000000003';
 const OTHER_ROLE_ID = '7000000000000000004';
 
 const validDraft = (patch: Partial<InviteDraft> = {}): InviteDraft => ({
-  ...emptyInviteDraft(),
+  ...emptyInviteDraft(true),
   email: ' Agent@Example.TEST ',
   roleIds: [ROLE_ID],
   baseSalary: '45000',
@@ -83,10 +84,17 @@ describe('invite form validation', () => {
   });
 
   it('reports every gap of an empty draft and builds no input', () => {
-    const draft = emptyInviteDraft();
+    const draft = emptyInviteDraft(true);
 
     expect(Object.keys(inviteErrorsOf(draft)).sort()).toEqual(['baseSalary', 'email', 'roleIds']);
     expect(inviteInputOf(draft, 'en')).toBeNull();
+  });
+
+  it('asks no salary of an inviter who may not set one, and sends none', () => {
+    const draft = validDraft({ baseSalary: emptyInviteDraft(false).baseSalary });
+
+    expect(inviteErrorsOf(draft)).toEqual({});
+    expect(inviteInputOf(draft, 'en')).not.toHaveProperty('baseSalary');
   });
 
   describe('edit input', () => {
@@ -122,6 +130,33 @@ describe('invite form validation', () => {
 
       expect(memberUpdateInputOf(initial, reordered)).toBeNull();
       expect(memberUpdateInputOf(twoRoles, { ...twoRoles, roleIds: [OTHER_ROLE_ID, ROLE_ID] })).toBeNull();
+    });
+
+    it('keeps a salary that is not shown until one is typed', () => {
+      const hidden = { ...initial, baseSalary: '' };
+
+      expect(memberUpdateInputOf(hidden, { ...hidden, roleIds: [OTHER_ROLE_ID] })).toEqual({
+        roleIds: [OTHER_ROLE_ID],
+      });
+      expect(memberUpdateInputOf(hidden, { ...hidden, baseSalary: '50000' })).toEqual({ baseSalary: 50_000 });
+      expect(editErrorsOf(hidden, hidden)).toEqual({});
+      expect(editErrorsOf(hidden, { ...hidden, baseSalary: 'abc' })).toEqual({
+        baseSalary: 'team.invite-error-salary',
+      });
+    });
+
+    it('sends no salary when the editor may not set one', () => {
+      const noSalary = { ...initial, baseSalary: null };
+
+      expect(memberUpdateInputOf(noSalary, { ...noSalary, roleIds: [OTHER_ROLE_ID] })).toEqual({
+        roleIds: [OTHER_ROLE_ID],
+      });
+    });
+
+    it('sets a salary alone for a member who holds no role', () => {
+      const noRole = { ...initial, roleIds: [], storeIds: [] };
+
+      expect(memberUpdateInputOf(noRole, { ...noRole, baseSalary: '50000' })).toEqual({ baseSalary: 50_000 });
     });
 
     it('builds nothing while the edited draft has gaps', () => {

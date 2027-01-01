@@ -1,16 +1,17 @@
 import { ClientIpResolver, type ClientRequest } from '@cod/plugin-rate-limit';
 import { tenantOf } from '@cod/plugin-tenancy';
-import { vendurePermissionName } from '@cod/shared';
+import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
+import type { MemberEditOptions } from '../domain/member-actions';
 import type { TeamActor } from '../domain/team-actor';
 import type { TeamMemberViewOptions } from '../domain/team-member';
 
 /** Longest user agent an activity row keeps. */
 const USER_AGENT_MAX_LENGTH = 512;
 const NO_RELATIONS: never[] = [];
-// Custom permissions extend the enum at runtime only, so the compiler cannot know this name.
-const SEE_SALARY = vendurePermissionName('team.members.edit') as unknown as Permission;
+const holds = (ctx: RequestContext, key: PermissionKey): boolean =>
+  ctx.userHasPermissions([vendurePermissionName(key) as unknown as Permission]);
 
 /** Where a request came from, as an activity row keeps it. */
 export type RequestOrigin = Pick<TeamActor, 'ip' | 'userAgent'>;
@@ -47,8 +48,15 @@ export class TeamRequestActors {
     };
   }
 
-  /** The salary is shown to holders of `team.members.edit` on the active store only (D207). */
   viewOptionsOf(ctx: RequestContext): TeamMemberViewOptions {
-    return { canSeeSalary: ctx.userHasPermissions([SEE_SALARY]) };
+    return { canSeeSalary: holds(ctx, 'team.salaries.view') };
+  }
+
+  editOptionsOf(ctx: RequestContext): MemberEditOptions {
+    return {
+      ...this.viewOptionsOf(ctx),
+      canEditMember: holds(ctx, 'team.members.edit'),
+      canEditSalary: holds(ctx, 'team.salaries.edit'),
+    };
   }
 }

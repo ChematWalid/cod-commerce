@@ -36,8 +36,8 @@ export class InvitationActions {
     const command = parseInput(inviteMemberSchema, input);
     const actor = await this.actors.actorOf(ctx);
     await this.throttle.spendInvite(actor);
-    const view = this.actors.viewOptionsOf(ctx);
-    return toTeamMemberDto(await this.useCases.inviter.invite(asOperationContext(ctx), actor, command, view));
+    const options = this.actors.editOptionsOf(ctx);
+    return toTeamMemberDto(await this.useCases.inviter.invite(asOperationContext(ctx), actor, command, options));
   }
 
   async resend(ctx: RequestContext, memberId: unknown): Promise<TeamMemberDto> {

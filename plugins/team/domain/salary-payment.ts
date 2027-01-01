@@ -1,6 +1,6 @@
 import { type BusinessId, IDEMPOTENCY_KEY_MAX_LENGTH, type Snowflake, type TenantScope } from '@cod/shared';
 import { InvalidInputError } from './errors';
-import type { TeamMember } from './team-member';
+import type { TeamMember, TeamMemberViewOptions } from './team-member';
 
 /** One salary payment of a member, booked once per client idempotency key (D212). */
 export interface SalaryPayment {
@@ -45,23 +45,23 @@ export function createSalaryPayment(input: NewSalaryPaymentInput): SalaryPayment
   };
 }
 
-/** A payment as the API answers it: no business id, nothing of the member beyond its id. */
+/** A payment as the API answers it: no business id, and the amount only for who may see salaries (D6421). */
 export interface SalaryPaymentView {
   readonly id: Snowflake;
   readonly memberId: Snowflake;
   /** Whole DZD (ADR 0004). */
-  readonly amount: number;
+  readonly amount?: number;
   readonly idempotencyKey: string;
   readonly paidByAdministratorId: number;
   readonly paidAt: Date;
 }
 
 /** Copies the fields a client may see, field by field. */
-export function toSalaryPaymentView(payment: SalaryPayment): SalaryPaymentView {
+export function toSalaryPaymentView(payment: SalaryPayment, options: TeamMemberViewOptions = {}): SalaryPaymentView {
   return {
     id: payment.id,
     memberId: payment.memberId,
-    amount: payment.amount,
+    ...(options.canSeeSalary === true ? { amount: payment.amount } : {}),
     idempotencyKey: payment.idempotencyKey,
     paidByAdministratorId: payment.paidByAdministratorId,
     paidAt: payment.paidAt,

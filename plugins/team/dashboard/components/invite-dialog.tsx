@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Input, toast } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
-import { LOADING_MESSAGE_ID, MEMBERS_QUERY_KEY } from '../constants';
+import { EDIT_SALARIES_KEY, LOADING_MESSAGE_ID, MEMBERS_QUERY_KEY } from '../constants';
 import { useGrantOptions } from '../hooks/use-grant-options';
 import { emptyInviteDraft, type InviteDraft, inviteErrorsOf, inviteInputOf } from '../invite-form-validation';
 import { emailLocaleOf, useUiLanguage } from '../labels';
@@ -55,8 +55,8 @@ function EmailField(props: {
 }
 
 /** The draft and the errors to show: none until the person has changed something, so a fresh form is not red. */
-function useInviteDraft() {
-  const [draft, setDraft] = useState<InviteDraft>(emptyInviteDraft);
+function useInviteDraft(canSetSalary: boolean) {
+  const [draft, setDraft] = useState<InviteDraft>(() => emptyInviteDraft(canSetSalary));
   const [dirty, setDirty] = useState(false);
   const patch = (change: Partial<InviteDraft>): void => {
     setDraft({ ...draft, ...change });
@@ -68,7 +68,7 @@ function useInviteDraft() {
 function InviteForm({ held, onClose }: Omit<InviteDialogProps, 'open'>): ReactNode {
   const { i18n } = useLingui();
   const language = useUiLanguage();
-  const { draft, errors, patch } = useInviteDraft();
+  const { draft, errors, patch } = useInviteDraft(held.has(EDIT_SALARIES_KEY));
   const grant = useGrantOptions(true, held);
   const invite = useInvite(onClose);
   const input = inviteInputOf(draft, emailLocaleOf(language));
