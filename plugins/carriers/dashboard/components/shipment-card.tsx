@@ -12,7 +12,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { SHIPMENT_TEST_ID } from '../constants';
 import { useDispatchAgents, useOrderParcel } from '../dispatch-queries';
 import { needsRecall, parcelSettled } from '../model/dispatch';
-import { REASON_MESSAGE_IDS, STATE_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
+import { dispatchMessageIdsOf, TRACKING_MESSAGE_IDS } from '../model/dispatch-messages';
 import { useCarrierWrite } from '../queries';
 import { CarrierName } from './carrier-name';
 import { AgentSelect } from './dispatch-choices';
@@ -68,15 +68,14 @@ function ParcelFacts({ parcel }: { readonly parcel: Parcel }): ReactNode {
   const { formatDate } = useLocalFormat();
   const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
   const opening = parcel.openingAllowed ? 'carriers.shipment-opening-allowed' : 'carriers.shipment-opening-refused';
+  const dispatch = dispatchMessageIdsOf(parcel);
   return (
     <dl className="grid gap-3">
       <Fact labelId="carriers.shipment-agent">
         <CarrierName>{parcel.agent.name}</CarrierName>
       </Fact>
-      <Fact labelId="carriers.shipment-state">{i18n._(STATE_MESSAGE_IDS[parcel.state])}</Fact>
-      {parcel.state === 'failed' && parcel.reason !== null && (
-        <Fact labelId="carriers.shipment-reason">{i18n._(REASON_MESSAGE_IDS[parcel.reason])}</Fact>
-      )}
+      <Fact labelId="carriers.shipment-state">{i18n._(dispatch.state)}</Fact>
+      {dispatch.reason !== null && <Fact labelId="carriers.shipment-reason">{i18n._(dispatch.reason)}</Fact>}
       {parcel.trackingNumber !== null && (
         <Fact labelId="carriers.shipment-tracking-number">
           <LtrRun>{parcel.trackingNumber}</LtrRun>

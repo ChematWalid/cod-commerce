@@ -14,7 +14,11 @@ import {
   summaryOf,
   unansweredIdsOf,
 } from '../../../dashboard/model/dispatch';
-import { REASON_MESSAGE_IDS, TRACKING_MESSAGE_IDS } from '../../../dashboard/model/dispatch-messages';
+import {
+  dispatchMessageIdsOf,
+  REASON_MESSAGE_IDS,
+  TRACKING_MESSAGE_IDS,
+} from '../../../dashboard/model/dispatch-messages';
 
 const result = (over: Partial<DispatchBatchResult> = {}): DispatchBatchResult => ({
   dispatchBatchId: '1' as DispatchBatchResult['dispatchBatchId'],
@@ -125,6 +129,13 @@ describe('the dispatch dialog model', () => {
     expect(originChoiceOf(origins, '2')).toEqual({ shownId: '2', locationId: '2' });
     expect(originChoiceOf(origins, 'closed since')).toEqual({ shownId: '2', locationId: undefined });
     expect(originChoiceOf([], '1')).toEqual({ shownId: undefined, locationId: undefined });
+  });
+
+  it.each([
+    [false, { state: 'carriers.shipment-state-failed', reason: 'carriers.reason-no-answer' }],
+    [true, { state: 'carriers.shipment-own-order', reason: null }],
+  ])('says what became of an unanswered parcel, with an order of its own: %s', (hasOwnOrder, messages) => {
+    expect(dispatchMessageIdsOf({ state: 'failed', reason: 'carrierNoAnswer', hasOwnOrder })).toEqual(messages);
   });
 
   it('lets a later send decide an order, and offers again only the unanswered ones', () => {

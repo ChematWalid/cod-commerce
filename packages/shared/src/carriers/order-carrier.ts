@@ -141,6 +141,8 @@ export interface OrderParcelView {
     readonly state: ParcelState;
     /** Why the dispatch failed. */
     readonly reason: DispatchReason | null;
+    /** The carrier turned out to have it, and another order was made for it. */
+    readonly hasOwnOrder: boolean;
     /** The account it went with, also once deleted. */
     readonly agent: DispatchAgentView;
     readonly trackingNumber: string | null;

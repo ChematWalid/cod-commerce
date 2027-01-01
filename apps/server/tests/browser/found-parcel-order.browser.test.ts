@@ -23,18 +23,29 @@ const DOUBT: ParcelDoubtView = {
   needsTrackingNumber: false,
   needsCarrierParcelId: false,
 };
+const PARCEL: NonNullable<OrderParcelView['parcel']> = {
+  ...{ id: PARCEL_ID, state: 'failed', reason: 'carrierNoAnswer', hasOwnOrder: false },
+  ...{ agent: DOUBT.agent, trackingNumber: null },
+  ...{ trackingStatus: null, openingAllowed: false, createdAt: DOUBT.sentAt, dispatchedAt: null },
+  ...{ orderDisagrees: false, check: null, rerouted: null },
+};
 const CASES = [
   {
     language: 'en',
     device: 'desktop',
     viewport: { width: 1280, height: 800 },
-    words: { make: 'Make an order for it', open: /^Open order/, made: /now has its own order/ },
+    words: {
+      make: 'Make an order for it',
+      open: /^Open order/,
+      made: /now has its own order/,
+      card: /It has its own order\./,
+    },
   },
   {
     language: 'ar',
     device: 'phone',
     viewport: { width: 375, height: 812 },
-    words: { make: 'إنشاء طلب له', open: /^فتح الطلب/, made: /أصبح للطرد طلب خاص به/ },
+    words: { make: 'إنشاء طلب له', open: /^فتح الطلب/, made: /أصبح للطرد طلب خاص به/, card: /وله طلب خاص به/ },
   },
 ] as const;
 
@@ -61,7 +72,7 @@ describe('a found parcel its order cannot follow', () => {
     const at = (route: string) => `**${route.replace(':id', orderId)}`;
     const doubts = () => (answers.length === 0 ? [DOUBT] : []);
     await page.route(at(DISPATCH_ROUTES.parcel), (route) => {
-      const json: OrderParcelView = { doubts: doubts(), parcel: null };
+      const json: OrderParcelView = { doubts: doubts(), parcel: { ...PARCEL, hasOwnOrder: answers.length > 0 } };
       return route.fulfill({ json });
     });
     await page.route(at(DISPATCH_ROUTES.doubts), (route) => route.fulfill({ json: doubts() }));
@@ -94,6 +105,7 @@ describe('a found parcel its order cannot follow', () => {
       await page.getByText(words.made).first().waitFor();
       const link = page.getByTestId('order-found-parcel-card').getByRole('link', { name: words.open });
       await link.waitFor();
+      await page.getByTestId('carriers-shipment').filter({ visible: true }).getByText(words.card).waitFor();
 
       expect(answers).toEqual([{ parcelId: PARCEL_ID, answer: 'carrierHasIt' }]);
       expect(await link.getAttribute('href')).toContain(`/cod-orders/${OWN_ORDER.id}`);

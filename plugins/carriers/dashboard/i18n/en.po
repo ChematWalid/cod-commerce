@@ -628,6 +628,10 @@ msgid "carriers.shipment-state-failed"
 msgstr "Failed"
 
 #. js-lingui-explicit-id
+msgid "carriers.shipment-own-order"
+msgstr "Found at the delivery company. It has its own order."
+
+#. js-lingui-explicit-id
 msgid "carriers.shipment-state-undispatched"
 msgstr "Sending undone"
 

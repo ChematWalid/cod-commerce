@@ -29,7 +29,7 @@ const DOUBT: ParcelDoubtView = {
 const FAILED: NonNullable<OrderParcelView['parcel']> = {
   ...{ id: PARCEL_ID, state: 'failed', reason: 'carrierNoAnswer', agent: AGENT },
   ...{ trackingNumber: null, trackingStatus: null, openingAllowed: false, createdAt: SENT_AT, dispatchedAt: null },
-  ...{ orderDisagrees: false, check: null, rerouted: null },
+  ...{ orderDisagrees: false, hasOwnOrder: false, check: null, rerouted: null },
 };
 const PARCEL: OrderParcelView = { doubts: [DOUBT], parcel: FAILED };
 

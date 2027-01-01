@@ -50,6 +50,8 @@ found_order_api() {
     "b.status==='dispatched'&&b.foundParcel.firstOrder.id==='${IDS[apart]}'"
   step "$f" "The first order names the new one" GET "/orders/${IDS[apart]}/detail" - 200 \
     "b.status==='canceled'&&b.foundParcel.madeOrders[0].id==='${IDS[made]}'"
+  step "$f" "The shipment of the first order says that its parcel has an order of its own" \
+    GET "/orders/${IDS[apart]}/parcel" - 200 'b.parcel.hasOwnOrder===true&&b.doubts.length===0'
   doubt_figures "$f" "The new order is shipped and its unit left the shelf once" made 'Shipped' 4 0
 }
 
