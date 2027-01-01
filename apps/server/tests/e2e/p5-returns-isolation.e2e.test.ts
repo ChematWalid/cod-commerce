@@ -13,6 +13,8 @@ const ASSIGNED_GRANTS: readonly PermissionKey[] = [
   'orders.returns.view',
   'orders.returns.create',
   'orders.returns.process',
+  'orders.acceptance.record',
+  'orders.acceptance.correct',
 ];
 
 const of = (table: string): string => `SELECT * FROM ${table} WHERE "businessId" = ANY($1::bigint[]) ORDER BY 1, 2, 3`;

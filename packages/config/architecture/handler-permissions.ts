@@ -30,7 +30,7 @@ const ENTRY_POINT_DECORATORS: ReadonlySet<string> = new Set([
 ]);
 const ALLOW = 'Allow';
 const ALLOW_MODULE = '@vendure/core';
-const REQUIRE_PERMISSION = 'requirePermission';
+const PERMISSION_GUARDS: ReadonlySet<string> = new Set(['requirePermission', 'requireAnyPermission']);
 /**
  * The decorator comes from the rbac guard entry (the one another plugin may import) or the rbac entry point, or by
  * path from its own file for a handler inside rbac.
@@ -56,7 +56,7 @@ const importedFile = (fromPath: string, specifier: string): string =>
 
 /** A same-named file in another plugin is a look-alike, so a relative import must resolve to the real decorator. */
 function isRequirePermission(ref: DecoratorRef, path: string): boolean {
-  if (ref.name !== REQUIRE_PERMISSION || ref.module === undefined) return false;
+  if (ref.module === undefined || !PERMISSION_GUARDS.has(ref.name)) return false;
   if (REQUIRE_PERMISSION_PACKAGES.has(ref.module)) return true;
   return ref.module.startsWith('.') && importedFile(path, ref.module) === REQUIRE_PERMISSION_FILE;
 }

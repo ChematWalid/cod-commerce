@@ -9,6 +9,7 @@ import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ActionStores } from './api/action-stores';
 import { OrderActions } from './api/order-actions';
@@ -56,9 +57,14 @@ import { SettingsActions } from './api/settings-actions';
 import { SettingsGate } from './api/settings-gate';
 import { SettingsController } from './api/settings.controller';
 import { SettingsResolver } from './api/settings.resolver';
+import { OrderStockController } from './api/stock/order-stock.controller';
+import { OrderStocks } from './api/stock/order-stocks';
 import { UpsellController } from './api/upsell/upsell.controller';
 import { UpsellOptions } from './api/upsell/upsell-options';
 import { UpsellResolver } from './api/upsell/upsell.resolver';
+import { VendureMutationsResolver } from './api/vendure-mutations.resolver';
+import { VendureStockFieldsInterceptor } from './api/vendure-stock-fields.interceptor';
+import { VendureStoreChannelsInterceptor } from './api/vendure-store-channels.interceptor';
 import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
@@ -67,7 +73,10 @@ import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
 import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
 import { ExportCarrierNames } from './infrastructure/export-carrier-names';
+import { CarrierSilence } from './infrastructure/carrier-silence';
 import { LabelStatuses } from './infrastructure/label-statuses';
+import { FULFILMENT_PLACES_REGISTRAR } from './infrastructure/fulfilment-places.registry';
+import { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
 import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
@@ -88,6 +97,7 @@ import { SettingsActivityAdapter } from './infrastructure/settings-activity.adap
 import { SETTINGS_PROVIDERS } from './infrastructure/settings.providers';
 import { UPSELL_PROVIDERS } from './infrastructure/upsell/upsell.providers';
 import { PRE_CONFIRM_CHECKS } from './infrastructure/pre-confirm-checks';
+import { configureFulfilmentProcess } from './infrastructure/vendure/order-ops-fulfilment-process';
 import { configureOrderOpsProcess } from './infrastructure/vendure/order-ops-process';
 
 /** Every REST controller of order-ops. */
@@ -107,6 +117,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ClientHistoryController,
   UpsellController,
   OrderDetailController,
+  OrderStockController,
   OrderBulkController,
 ];
 
@@ -138,6 +149,8 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   ],
   entities: ORDER_OPS_ENTITIES,
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: VendureStockFieldsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: VendureStoreChannelsInterceptor },
     ...ORDER_OPS_PROVIDERS,
     ...SETTINGS_PROVIDERS,
     ...ORDER_ACTIONS_PROVIDERS,
@@ -151,6 +164,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...CLIENT_HISTORY_PROVIDERS,
     ...DETAIL_PROVIDERS,
     OrderDetails,
+    OrderStocks,
     ...UPSELL_PROVIDERS,
     UpsellOptions,
     ClientHistories,
@@ -178,15 +192,19 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ...ORDER_EXPORT_PROVIDERS,
     OrderExports,
     LabelStatuses,
+    CarrierSilence,
   ],
   exports: [
     LabelStatuses,
+    CarrierSilence,
     OrderExports,
     ExportCarrierNames,
     PRE_CONFIRM_CHECKS,
     ORDER_TIMELINE_WRITER,
     BAN_CAPABILITY_REGISTRAR,
     EXCHANGE_CONFLICT_REGISTRAR,
+    LIVE_PARCEL_REGISTRAR,
+    FULFILMENT_PLACES_REGISTRAR,
     DuplicateOrderService,
     ORDER_CANCELLER,
     ORDER_DISPATCH,
@@ -201,6 +219,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     resolvers: [
       SettingsResolver,
       OrderActionsResolver,
+      VendureMutationsResolver,
       OrderNotesResolver,
       OrderDuplicatesResolver,
       CustomFieldsResolver,
@@ -215,7 +234,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
       OrderExportResolver,
     ],
   },
-  configuration: (config) => configureConsistencyCheck(configureOrderOpsProcess(config)),
+  configuration: (config) => configureConsistencyCheck(configureFulfilmentProcess(configureOrderOpsProcess(config))),
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })

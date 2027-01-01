@@ -26,7 +26,7 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
-| An `OrderReadModelDrift`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
+| An `OrderReadModelDrift`, `OrderCheckStalled`, `PackUnitsMismatch`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
@@ -36,9 +36,13 @@ Rules that hold for every procedure:
 | `CatalogImportFailing`, `CollectionsVersionCheckFailing` | [Catalog](#catalog) |
 | `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
 | `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
-| `ParcelTakeoverFaulted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
-| `ParcelLabelsFailing` | [Tracking](#tracking) |
+| `ParcelTakeoverFaulted`, `ParcelInDoubtLong`, `ParcelNotAdopted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
+| `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
+| `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
+| `StockEventsFailing` | [Stock](#stock) |
+| `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
+| Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
 ## Deploy
@@ -83,6 +87,10 @@ column is gone; never roll back across one. If the image for `<previous-sha>` is
 - A failed hook leaves the old version serving. Read the hook output in the workflow log (it never prints env), fix
   forward, deploy again. Never edit the `migrations` table by hand.
 - A long data migration goes in a worker job, not in a schema migration (deploys wait on the hook).
+- While a deploy rolls out, both versions run on the same data and queues ([ADR 0016 §5](../adr/0016-data-lifecycle-outbox-partitioning.md)):
+  - **A new event field or value takes two releases:** first one whose workers accept it, then one that sends it.
+  - **A new table or column:** first the release that adds and writes it, then the backfill, by a worker after the
+    rollout (the old version may have written rows without it meanwhile), and last the release that reads it.
 - `pg_stat_statements` must exist for the slow-query report: `scripts/ops/slow-queries.sh --ensure` (idempotent).
 
 ## Rebuild the server
@@ -330,7 +338,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `SemaphoreSaturated` (notify) | Jobs of `queue` were re-queued because their business was at its limit, more than once every 10 s for 15 min. | Find the `jobs.semaphore.saturated` lines and the queue's oldest waiting age. Usually one large import or rebuild: it ends by itself. A leaked lease expires on its own. |
 | `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
 | `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
-| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` needs the reconciler or a repair by hand. |
+| `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` has to be [put back](#put-a-failed-delivery-back). |
 | `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
 | `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
 | `ProjectionLagHigh` (notify) | More than 10 % of product changes took over 1 min to reach the storefront's projection, for 10 min. | Depth and age of the `catalog-effects` queue; a bulk import or rebuild usually ends by itself. |
@@ -358,7 +366,7 @@ Rules of the `cod-access` group; dashboard "Auth and access" (`auth.json`). No l
 Signals of `plugins/carriers` (P5.S1): dashboard "Are parcels moving?" (`ops/grafana/dashboards/delivery.json`),
 alerts in the `cod-delivery` group. Metrics carry the catalogue key of the carrier system and closed codes; the logs
 carry ids: `carriers.dispatch.{started,succeeded,failed,put_off,not_queued,answer_unsaved,refused,give_up_failed}`,
-`carriers.takeover.{taken,left_outdated,faulted}`, `carriers.call.faulted`,
+`carriers.takeover.{taken,faulted}`, `carriers.doubt.ended`, `carriers.call.faulted`,
 `carriers.breaker.open` and `carriers.account.auth_failed`. No line holds a buyer value, a carrier's wording or a
 credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row was over or had its number; look its
 `reference` up in the carrier's portal, and cancel it there unless the order's parcel is that one.
@@ -370,7 +378,9 @@ credential. `answer_unsaved` (error): the carrier said yes to a parcel whose row
 | `ParcelTakeoverFaulted` (notify) | Within an hour, asking a carrier about an unconfirmed parcel failed on our side (`parcel_takeovers_total{result="faulted"}`). | `carriers.takeover.faulted` names the parcel and the error class; fix forward. The task asks again. |
 | `CarrierTasksStalled` (notify) | `carrier-price-sync` (every minute) has not succeeded for 15 min, or `carrier-parcel-takeover` (every 5 min, runs up to 30 min) for 45 min. | Worker up? Its logs for `Scheduled task <task> failed`; a stuck task lock clears at its timeout. |
 | `CarrierAuthRefused` (notify) | Within an hour a carrier system refused our login at least 3 times (`carrier_call_duration_seconds_count{result="auth"}`). | `carriers.account.auth_failed` names the account. One account: the merchant types the credentials again. Many: the carrier changed its sign-in; compare `plugins/carrier-<system>/API-SOURCE.md`. |
-| Unconfirmed parcels | The task `carrier-parcel-takeover` and unknown webhook numbers ask the carrier about parcels whose create got no answer (`parcel_takeovers_total`, panel "Unconfirmed parcels found"). | `taken_outdated`: the parcel moving at the carrier may be of an older version of the order, so tell the merchant to check the amount in the carrier's portal. `left_outdated`: the same, not yet moving; the merchant cancels it there or keeps it. `takeover.faulted` is a fault of ours, read the class name. |
+| `ParcelInDoubtLong` (notify) | For more than 24 h nobody has known whether a carrier has a parcel (`parcel_in_doubt_oldest_seconds`, of orders not finished yet; `parcels_in_doubt` counts all). Its units stay off the shelf, and its order can't be edited or cancelled. | Find it: `SELECT id, "businessId", "codOrderId", "carrierAccountId", "stateAt", "lookupAt" FROM parcel WHERE state = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "foundNumber" IS NULL AND "neverSentAt" IS NULL ORDER BY "stateAt" LIMIT 20;` (a later parcel with the same `reference` answers for an older one). Tell the merchant to look the parcel up at the delivery company and to answer on the order page: "It was never sent" or "The carrier has it". Never answer for them. |
+| `ParcelNotAdopted` (notify) | Within an hour a carrier was found to have a parcel its order can't follow: the order changed, was cancelled, or another parcel carries it (`parcel_takeovers_total{result="not_adopted"}`). It is not tracked, and its goods, cash and return are in no figure. | `carriers.doubt.ended` with `result: not_adopted` names the parcel and the order. Tell the merchant: if the order page offers "The carrier has it", use it. Otherwise ask the carrier to cancel the parcel or send it back (the warning goes once the carrier shows it as cancelled), take its goods off the shelf with an adjustment and a note, and add them again when they return. If it was delivered, duplicate the order to follow its cash. |
+| Unconfirmed parcels | The task `carrier-parcel-takeover` and unknown webhook numbers ask the carrier about parcels whose create got no answer (`parcel_takeovers_total`, panel "Unconfirmed parcels settled or found"). | `taken`: found and shipped. `taken_outdated`: the same, sent with older contact details or an older amount, so tell the merchant to check it in the carrier's portal. `none`: the carrier proved it never had the parcel, and the units are back. `member`: staff answered. `not_adopted`: see `ParcelNotAdopted`. `faulted` is a fault of ours, read the class name. |
 | `CarrierAdapterProblems` (notify) | Within an hour at least 5 answers of a carrier system could not be used (`carrier_adapter_problems_total`, P5.S4). `answer_unreadable`: a status or shape the adapter does not know. `place_unmatched`: a commune (or the departure wilaya) that is not in the carrier's lists by name, or is there twice; its parcels fail as `townUnavailable`, which `DispatchFailureRatioHigh` does not count. `price_unreadable`: a price that is no whole amount above 0. | The `carriers.adapter.problem` lines give the `operation` and the HTTP `status`; they never hold the answer. `create` or `find`: parcels may exist at the carrier without us knowing, so stop new ones first: switch the flag `experimental-carriers.enabled` off ("Feature flags", or the business's override). That stops new connections, new credentials and new parcels; lookups, cancels and tracking go on. Then compare the API with `plugins/carrier-<system>/API-SOURCE.md` and fix forward. Maystro cannot look a parcel up: its unanswered creates (`carrierNoAnswer`) are checked by hand in its portal before anyone dispatches again. Maystro's `create` also covers making its products. `place_unmatched`: find the spelling the carrier uses and correct the name in geo. A 403 while a merchant connects also counts here (`operation: check`): the account is saved unchecked. |
 | `CarrierFeeAdded` (notify) | A carrier's answer to a create named a delivery fee on a parcel we sent with none (`problem="fee_added"`, P5.S7, today Elogistia only). The parcel exists, and its buyer may be asked for more than the order's total. | Stop new parcels first: switch the flag `experimental-carriers.enabled` off. Look the parcel up in the merchant's Elogistia portal: what does the courier collect? If it is more than the order's total, the merchant corrects or cancels it there. Then fix `paramsOf` in `plugins/carrier-elogistia/domain/parcel-params.ts` (D5700). |
 | `CarrierPriceSyncFailing` (notify) | Within 6 hours at least 10 price syncs of a carrier system got no usable prices (`carrier_price_syncs_total`, P5.S4). `unavailable`: no answer, tried again every 15 minutes (a sign-in that could not be checked: daily). `no_prices`: the carrier gave none, usually a wrong departure wilaya. `faulted` (`carrier_system="unknown"`): a fault of ours. `unusable`: prices that cannot be written. `rate_limited`, `auth` and `unused` do not count. The fee groups keep their last prices, so quotes go on. | The `carriers.price_sync.ended` lines name the `accountId` and `result`; `carriers.price_sync.faulted` is a fault of ours. One account: its merchant sees the reason on the Carriers tab. Every account of the system: the carrier is down (see `carrier_call_duration_seconds` and `BreakerOpenLong`), or its API changed (see `CarrierAdapterProblems`). Nothing syncs at all: the task `carrier-price-sync` runs every minute in the worker; look at `scheduler_task_runs_total{task="carrier-price-sync"}`. |
@@ -438,6 +448,7 @@ delete, tried again the next day. Carrier labels under `documents/` are never to
 | `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
 | `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? A run fails when any business fails: search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 | `ParcelLabelsFailing` (notify) | More than 2 label requests or job runs failed on our side in 30 min (`parcel_labels_total{outcome="failed"}`; one job has 3 tries). Refusals do not count (`parcel.labels.refused` has the code). | `parcel.labels.failed` names the error class. Check object storage, `parcel.labels.pdf_unusable` and the `documents` queue. |
+| `ParcelOrderNotReopened` (notify) | Staff or the carrier corrected how a parcel ended, but its order could not go back to Shipped: the order was not Delivered or Returned, or its fulfilments do not hold every unit (`parcel_orders_not_reopened_total`). The parcel, its end and the stock are right; the order's status and its cash payment are not. | `codOrderId` is in `tracking.order-not-reopened`. Compare the order's fulfilments in the admin with its lines and tell the business which units no parcel holds. An order whose fulfilments were moved in the admin before that was refused (issue 803) can end here; any other is a fault of ours: file it with the `codOrderId`. Do not edit rows. Until it is settled, the order's status is not to be relied on: read the parcel in the tracking page. |
 
 ## Returns and exchanges
 
@@ -453,8 +464,109 @@ malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
 | Alert | What it means | Do |
 |---|---|---|
 | `ReturnOpenFailing` (notify) | More than 2 returns could not be opened because of a fault in an hour (`returns_opened_total{outcome="failed"}`). | `returns.open.failed` names the order, the kind and the error class. The consumer retries; a return opened by hand is asked for again once fixed. |
-| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE. Nothing was written: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE; moving the stock is part of the request, so a fault of `plugins/inventory` shows here too. Nothing was written and no unit moved: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `AcceptanceFailing` (notify) | More than 3 requests to say what a buyer kept of a parcel failed on the server in 30 min. | `returns.acceptance_failed` names the order, the action (`record`, `correct`, `undo`), the error class and the SQLSTATE. Nothing was written: cash, kept units, the return of the refused goods and `order.acceptance_changed` go in one transaction. Once the fault is fixed, staff send the same form again. `returns.acceptance_refused` is no fault: its code says why. |
+| `ReturnStockFailing` (notify) | The stock of a return could not move: `move` is `processed` (a return being processed) or `reversed` (one undone by a parcel's correction). One is enough, since the same return may never go through. Lock conflicts don't count: the member is told to try again. | `returns.stock.failed` names the return, its order, the error class and the SQLSTATE. The whole request was rolled back: the return, the parcel's end and the shelf are as before. Fix the cause (`plugins/inventory`, the database, the last deploy), then have staff ask again. Never adjust the shelf by hand instead. |
 | `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
+
+## Stock
+
+Signals of `plugins/inventory` (P6.S1): alert in `cod-delivery`, panel "Stock events per hour" on `delivery.json`. Stock
+follows orders through the outbox consumer `inventory-orders`, on the `order-effects` queue; every failed attempt logs
+`inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
+that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
+
+Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{reason,direction}` and
+`inventory.movement` tell each change of the shelf. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
+sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
+30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
+whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its
+first step to its last; a first count above 0 is an `on-sale` too.
+`parcel_ends_from_history_total{outcome="unknown"}` is an ended parcel whose history tells no end: `parcel.end.unknown`
+names it. Spans `inventory.sync` (an order followed), `inventory.sheet`, `inventory.transfer`, `inventory.consolidate`.
+
+Packs (P6.S7): dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `pack_lines_priced_total{outcome}` counts
+each pack line of a quote once; a cart priced again (order submit, staff order, hold release, order edit) adds only the
+lines it refuses. `pack.refused`, one line per cart, names the store, how many lines were refused and the first five
+different ones with their reason. `pack.unavailable` names a pack that went off
+sale because a product in it is gone, unpublished or no longer fits. `pack_orders_total{channel}` counts the orders placed
+with a pack. A rise of `pack_changed` after a merchant edits a pack is normal; of `choice_needed`, look at the last
+storefront or dashboard deploy. The nightly check of the units in packs is [`PackUnitsMismatch`](#order-operations).
+
+| Alert | What it means | Do |
+|---|---|---|
+| `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
+
+## Stock counts differ
+
+The task `inventory-hold-check` (04:00 UTC, D6110, D6169) compares, for every counted product, the units Vendure holds
+(`stock_level.stockAllocated`) with what the open orders hold: per order line the units allocated and not yet sold, and
+never more than the line still has to send. An order that is delivered, returned or cancelled holds nothing. A store is
+read in one statement, so an order moving meanwhile is no finding. The check repairs nothing.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `InventoryHoldMismatch` (notify) | The last run found products whose two figures differ (`inventory_hold_mismatch_items`). `allocated` above `owed`: units are kept from sale for nobody. Below: units an order needs can be sold again. | `inventory.hold_mismatch` in the worker logs names business, store and variant with both figures (the first 20 of a store, 100 a run). Run the statement below to see which order it is, then look at what moved it last in its timeline. It is a fault of ours: file it with the ids and both figures. The PR that fixes the cause also carries a reviewed migration that puts the affected rows right, since nothing else does. Do not edit rows by hand, and never adjust the shelf instead. With one worker the alert ends with the first run that finds nothing. The figure is per worker (issue 851): with more, one that found something in an earlier run keeps showing it until it restarts. |
+| `InventoryHoldCheckStalled` (notify) | No run succeeded for 26 hours. The gauge still shows the last good run, so a 0 proves nothing. | Worker logs for `Scheduled task inventory-hold-check failed`. `inventory.hold-check-incomplete`: some stores could not be read, `inventory.hold_check_failed` names each (the first 100) with the error class; the others were checked, and their findings are in the logs, but the gauge was not set. `inventory.hold-check-too-long`: it gave up just before its 10 minutes. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
+| `InventoryHoldCheckNeverRan` (notify) | No run has ever succeeded, a day after its first night. | As above. |
+
+```sql
+SELECT o.id AS "codOrderId", o.status, line.quantity,
+  sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
+    FILTER (WHERE m.type IN ('ALLOCATION', 'RELEASE', 'SALE')) AS held,
+  sum(-m.quantity) FILTER (WHERE m.type IN ('SALE', 'CANCELLATION')) AS sold
+FROM order_line line
+JOIN cod_order o ON o."orderId" = line."orderId"
+JOIN stock_movement m ON m."orderLineId" = line.id
+WHERE line."productVariantId" = <variantId>
+GROUP BY o.id, o.status, line.id
+HAVING sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
+  FILTER (WHERE m.type IN ('ALLOCATION', 'RELEASE', 'SALE')) <> 0;
+```
+
+A line of a finished order in the answer is the one that kept its hold. When every line is of an open order and right,
+`stockAllocated` itself was changed without a movement.
+
+## Vendure's own order and stock operations
+
+Nobody, a superadmin included, changes an order, its payments or its shipments, or counted stock, through Vendure's own
+Admin API or pages (issues 782 and 803): they skip our stock locks, our read model and our events. The server answers
+with an `order-ops.vendure-*-refused` code and a message, in Arabic or English, that names our own way. The list is
+`plugins/order-ops/domain/vendure-mutations.ts`; `open-admin-operations.test.ts` fails when a Vendure upgrade brings a
+mutation or a stock field nobody has decided on. Reading in the admin still works. Our pages act
+only for a signed-in member of the business, so ask the business to do it:
+
+| Refused | Use instead |
+|---|---|
+| `cancelOrder` | "Cancel order" on the order, in the store's orders list. |
+| `transitionOrderToState` | The order's own actions: confirm, schedule, cancel, restore. For a parcel's end: delivered, returned or lost on the Tracking page, and "Correct how it ended" when the end is wrong. |
+| `modifyOrder`, `setOrderCustomer`, `setOrderCustomFields` | "Edit" on the order: products, buyer, delivery and custom fields. |
+| `createDraftOrder` and every other draft operation except deleting one | "New order" in the store's orders list. |
+| `addManualPaymentToOrder`, `settlePayment`, `cancelPayment`, `transitionPaymentToState` | Mark the parcel delivered on the Tracking page: that records the cash. Cancelling the order, or its parcel coming back, ends the payment. |
+| `refundOrder`, `settleRefund` | Goods that come back go through Returns. Vendure's refund only writes a row that no page of ours reads; no money moves with it. |
+| `addFulfillmentToOrder`, `transitionFulfillmentToState` | "Dispatch" on the order; "Undispatch" on the Tracking page to call the parcel back. |
+| `importProducts` | "Import" on the store's products page. |
+| `trackInventory`, `stockOnHand`, `stockLevels`, `outOfStockThreshold` and `useGlobalOutOfStockThreshold` of a variant | Count, adjust or stop counting in the store's Inventory; "Accept orders while sold out" on the product. The variant's other fields still save. |
+| `trackInventory` and `outOfStockThreshold` of the global settings or a channel | Nothing: counting is decided per product. The languages and the other settings still save. |
+| `deleteChannel`, `deleteChannels`, when one of the channels is a store | A store is never deleted: its orders would leave it. A member who may archive stores (`store.stores.archive`) archives it with `archiveStore` in the Admin API; no page offers it yet, platform staff cannot do it for them, and a business's last active store cannot be archived. Closing a whole business has no operation of ours. A channel without a store can be deleted. |
+| `createStockLocation`, `deleteStockLocation(s)`, `assignStockLocationsToChannel`, `removeStockLocationsFromChannel` | Nothing: the platform has one location, and creating a store puts it there. |
+
+A variant added in Vendure's admin, or a product copied with its "Duplicate", starts uncounted; count it in Inventory.
+
+## Put a failed delivery back
+
+For a delivery that ended `failed`, once its cause is fixed. The consumer's database effects still happen once. A
+`parked` delivery is refused: it cannot succeed. So is one older than 6 days, whose event is about to be deleted.
+
+1. Take the three ids from the worker's log line `Outbox delivery <outbox id>:<consumer> of business <business id> failed`.
+   `inventory.sync_failed` names the outbox and business ids too.
+2. `docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js <outbox id> <consumer> <business id>`
+   (from a checkout: `pnpm --filter @cod/server outbox:retry <outbox id> <consumer> <business id>`). It prints
+   `outbox.retry.reopened`, or says why it refused.
+3. The `job-reconciler` task queues it within minutes. Check that it ended `done`:
+   `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, then
+   `SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = <outbox id> AND consumer = '<consumer>';`
+4. `failed` again: the cause is still there. For stock, `done` and the units on the order's history end the repair.
 
 ## Order operations
 
@@ -464,7 +576,9 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 
 | Alert | What it means | Do |
 |---|---|---|
-| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, then fix the rows by hand with a move through the API. Confirm the next night's run adds 0. |
+| `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, and fix the cause. Nothing repairs the row today: while the two states differ, every move of the order is rolled back with `order-ops.move-conflict`, or refused as an illegal one, and an action asking for the state the row already shows does nothing. Do not edit rows: file an issue with the order ids and both states, and tell the business its order is stuck. The alert stays until a repair exists. |
+| `OrderCheckStalled` (notify) | The nightly check (`order-read-model-consistency`) has not succeeded for 26 hours: it stopped, or one of its two steps threw. `OrderReadModelDrift` and `PackUnitsMismatch` still show the last good run, so a quiet one proves nothing. | Worker logs for `Scheduled task order-read-model-consistency failed`, with the error class: often a statement or task timeout, or Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
+| `PackUnitsMismatch` (notify) | The same nightly check found open orders whose Vendure lines for the products of their packs (`isPackContent`) hold other units than the recorded ones (`cod_order_item_component`). The stock held, or the goods sent, may be wrong. An order recorded before packs kept their products has neither and is not counted. | `order_ops.pack_units.mismatch` in the worker logs names each order (first 100). Only `OrderGoodsWriter` writes both, in one transaction, so a finding is a bug or a change made around it: look at the order's history and the last deploy, and fix the cause. Nothing repairs the order: tell the business to check what it packs, and file an issue with the order ids. The alert follows the last check, so it ends after the next clean run; with several workers, a worker that found some reports them until it checks again or restarts. |
 | `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |
 | `PreConfirmCheckFailing` (notify) | A registered pre-confirm check threw: confirms are blocked until it stops. | The `order_ops.pre_confirm.failed` line names the check id and the error class. Fix or roll back the plugin that registers it. |

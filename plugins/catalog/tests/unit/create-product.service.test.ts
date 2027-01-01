@@ -74,6 +74,19 @@ describe('CreateProductService', () => {
     expect(await world.settings.findByProduct(world.ctxOf(scopeA), scopeA, product.id)).toBeDefined();
   });
 
+  it('takes orders without stock when the settings sent do not say', async () => {
+    const { product } = await create({
+      settings: {
+        isFragile: true,
+        allowParcelOpening: false,
+        soldOut: false,
+        quantityRules: { enabled: false, min: 1, step: 1 },
+      },
+    });
+
+    expect(product.settings).toMatchObject({ isFragile: true, allowOutOfStockOrders: true });
+  });
+
   it('stores the brand, tags, highlights and collections of its store', async () => {
     // Arrange
     const ctx = world.ctxOf(scopeA);

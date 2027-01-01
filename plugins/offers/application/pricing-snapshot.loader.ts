@@ -4,12 +4,15 @@ import { type CoreId, parseCoreId } from '../domain/core-id';
 import type { OfferKindRegistry } from '../domain/engine/kind-registry';
 import type { MergeableLine } from '../domain/engine/merge-lines';
 import type { Offer } from '../domain/offer';
+import type { AcceptedContents } from '../domain/pack-contents';
 import type { BuyerHistory } from '../domain/ports/buyer-history.port';
 import type { Clock } from '../domain/ports/clock.port';
 import type { CollectionMembership } from '../domain/ports/collection-membership.port';
 import type { OfferCodeRepositoryPort, OfferRepositoryPort } from '../domain/ports/offer-repository.port';
 import type { OfferUsageCounts } from '../domain/ports/offer-usage.port';
+import type { LiveVariantsPort } from '../domain/ports/live-variants.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import type { PackOptionsPort, PacksByVariant } from '../domain/ports/pack-options.port';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 import type { LoadedCart, PricingSnapshotSource, SnapshotRequest } from '../domain/ports/pricing-snapshot-source.port';
 import type { ShippingQuoteSource } from '../domain/ports/shipping-quote.port';
@@ -32,6 +35,8 @@ export interface PricingSnapshotPorts {
   readonly shipping: SourceHolder<ShippingQuoteSource>;
   readonly buyers: SourceHolder<BuyerHistory>;
   readonly usage: SourceHolder<OfferUsageCounts>;
+  readonly packs: PackOptionsPort;
+  readonly liveVariants: LiveVariantsPort;
   readonly kinds: OfferKindRegistry;
   readonly logger: PricingLogger;
   readonly clock: Clock;
@@ -68,17 +73,19 @@ function pricedLinesOf(
 function cartAddonsOf(
   addons: readonly QuoteAddonInput[],
   prices: ReadonlyMap<string, ResolvedUnitPrice>,
-  memberships: Memberships,
+  { memberships, packs }: { readonly memberships: Memberships; readonly packs: PacksByVariant },
 ): CartAddon[] {
   return addons.map(({ offerId, variantId, quantity }) => {
     const price = prices.get(variantId);
-    if (price === undefined) return { offerId, variantId, quantity, priced: null };
+    const isPack = packs.has(variantId);
+    if (price === undefined) return { offerId, variantId, quantity, priced: null, isPack };
     const collectionIds = [...(memberships.get(price.productId) ?? [])];
     return {
       offerId,
       variantId,
       quantity,
       priced: { productId: price.productId, originalPrice: price.unitPrice, collectionIds },
+      isPack,
     };
   });
 }
@@ -102,7 +109,10 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
    * are not read without a phone, and usage only for offers with a per-buyer limit (D2418).
    */
   async load(ctx: OperationContext, scope: StoreScope, request: SnapshotRequest): Promise<LoadedCart> {
-    const prices = await this.ports.unitPrices.pricesOf(ctx, scope, coreIdsOf(request.lines, request.addons));
+    const variantIds = coreIdsOf(request.lines, request.addons);
+    const prices = await this.ports.unitPrices.pricesOf(ctx, scope, variantIds);
+    const packs = await this.ports.packs.of(ctx, scope, variantIds);
+    const liveAcceptedIds = await this.liveAcceptedIds(ctx, request.acceptedContents);
     const memberships = await this.membershipsOf(ctx, scope, prices);
     const lines = pricedLinesOf(request.lines, prices, memberships);
     const offers = await this.knownOffers(ctx, scope);
@@ -114,8 +124,17 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
       now: this.ports.clock.now(),
     };
     const unavailableVariantIds = request.lines.filter((line) => !prices.has(line.variantId)).map((l) => l.variantId);
-    const addons = cartAddonsOf(request.addons, prices, memberships);
-    return { snapshot, lines, unavailableVariantIds, addons };
+    const addons = cartAddonsOf(request.addons, prices, { memberships, packs });
+    return { snapshot, lines, unavailableVariantIds, addons, packs, liveAcceptedIds };
+  }
+
+  private async liveAcceptedIds(
+    ctx: OperationContext,
+    accepted: readonly AcceptedContents[],
+  ): Promise<ReadonlySet<string>> {
+    if (accepted.length === 0) return new Set();
+    const variantIds = accepted.flatMap(({ contents }) => contents.map(({ variantId }) => variantId));
+    return this.ports.liveVariants.liveIdsAmong(ctx, [...new Set(variantIds)]);
   }
 
   /** The collections of every product the gate priced, by product id; the source is not asked without one. */

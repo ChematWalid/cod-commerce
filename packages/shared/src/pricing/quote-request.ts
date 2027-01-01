@@ -16,11 +16,9 @@ import {
   TOWN_ONS_MAX_LENGTH,
 } from './constants';
 import { TOWN_ONS_PATTERN } from '../storefront/checkout-constants';
-import { isCoreIdText } from './core-id';
+import { pricingIdSchema } from './core-id';
 import { invalidQuoteRequest, PRICING_ERROR_CODES } from './error-codes';
-
-/** A variant id of a quote line: a Vendure core id (Postgres `integer`) as a canonical decimal string. */
-export const pricingIdSchema = z.string(invalidQuoteRequest).refine(isCoreIdText, invalidQuoteRequest);
+import { packContentsSchema } from './pack-contents';
 
 /**
  * One cart line. It names a variant only: the product comes from the store-channel variant gate (D2423), so a sent
@@ -34,6 +32,7 @@ const quoteLineInputSchema = z.object(
       .int(invalidQuoteRequest)
       .min(1, invalidQuoteRequest)
       .max(MAX_LINE_QUANTITY, invalidQuoteRequest),
+    contents: packContentsSchema.optional(),
   },
   invalidQuoteRequest,
 );

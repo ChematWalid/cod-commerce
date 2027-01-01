@@ -13,7 +13,7 @@ const ORDER_NUMBER_PATTERN = new RegExp(`^#\\d{${String(ORDER_NUMBER_DIGITS)},}$
  * the dedupe key (D3405, D3409), null for an order a merchant placed without a quote token (D4108). Consumers read the
  * order under their own tenant scope.
  */
-export const orderPlacedPayloadSchema = z.strictObject({
+export const orderPlacedPayloadSchema = z.object({
   orderId: coreIdSchema,
   orderNumber: z.string().regex(ORDER_NUMBER_PATTERN),
   storeId: idSchema,

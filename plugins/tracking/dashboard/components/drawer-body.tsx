@@ -2,12 +2,13 @@ import { AddressText, Fact, LtrRun, ParcelCheckNoticeSlot } from '@cod/plugin-me
 import { COD_ORDER_ROUTES, type TrackingDetail } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
-import { Alert, AlertDescription, Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
+import { Badge, Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
-import { durationOf, stepOf, STEPS } from '../model/parcel-view';
-import { DELIVERY_TYPE_LABEL_IDS } from '../model/statuses';
+import { durationOf, stepsOf } from '../model/parcel-view';
+import { DELIVERY_TYPE_LABEL_IDS, DOT_CLASSES } from '../model/statuses';
 import { StatusBadge, When } from './atoms';
+import { CorrectionList, EndNotice, GoneNotice, RepeatedEndNotice } from './end-story';
 import { ProductsCell, ShipmentCell, StatusCell, TotalCell } from './parcel-cells';
 
 const DURATION_IDS = {
@@ -19,21 +20,21 @@ const DURATION_IDS = {
 const SOURCE_IDS = {
   carrier: 'tracking.source-carrier',
   staff: 'tracking.source-staff',
-  system: 'tracking.source-system',
 } as const;
 
 /** Where the parcel is on its way; the step it is on is announced as current. */
 function Stepper({ detail }: { readonly detail: TrackingDetail }): ReactNode {
   const { i18n } = useLingui();
-  if (detail.trackingStatus === null) return null;
-  const current = stepOf(detail.trackingStatus);
+  const steps = stepsOf(detail);
+  if (steps.length === 0) return null;
   return (
     <ol aria-label={i18n._('tracking.progress')} className="grid grid-cols-4 gap-1">
-      {STEPS.map((labelId, step) => (
-        <li key={labelId} aria-current={step === current ? 'step' : undefined} className="grid content-start gap-1">
-          <span aria-hidden="true" className={`h-1 rounded-full ${step <= current ? 'bg-brand' : 'bg-muted'}`} />
-          <span className={`text-xs ${step === current ? 'font-medium' : 'text-muted-foreground'}`}>
+      {steps.map(({ labelId, tone, isCurrent, isSkipped }) => (
+        <li key={labelId} aria-current={isCurrent ? 'step' : undefined} className="grid content-start gap-1">
+          <span aria-hidden="true" className={`h-1 rounded-full ${tone === null ? 'bg-muted' : DOT_CLASSES[tone]}`} />
+          <span className={`text-xs ${isCurrent ? 'font-medium' : 'text-muted-foreground'}`}>
             {i18n._(labelId)}
+            {isSkipped && <span className="sr-only"> {i18n._('tracking.step-skipped')}</span>}
           </span>
         </li>
       ))}
@@ -93,18 +94,21 @@ function History({ detail }: { readonly detail: TrackingDetail }): ReactNode {
   if (detail.history.length === 0)
     return <p className="text-muted-foreground text-sm">{i18n._('tracking.no-history')}</p>;
   return (
-    <ol className="grid gap-3">
-      {detail.history.map((entry, index) => (
-        <li key={index} className="grid justify-items-start gap-1 border-b pb-3 text-sm last:border-b-0">
-          {entry.status === null ? <bdi>{entry.rawStatus}</bdi> : <StatusBadge status={entry.status} />}
-          <span className="text-muted-foreground flex flex-wrap gap-2 text-xs">
-            <When iso={entry.occurredAt} />
-            <Badge variant="outline">{i18n._(SOURCE_IDS[entry.source])}</Badge>
-            {entry.seconds !== null && <StageLength seconds={entry.seconds} />}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="grid gap-3">
+      <CorrectionList corrections={detail.corrections} />
+      <ol className="grid gap-3">
+        {detail.history.map((entry, index) => (
+          <li key={index} className="grid justify-items-start gap-1 border-b pb-3 text-sm last:border-b-0">
+            {entry.status === null ? <bdi>{entry.rawStatus}</bdi> : <StatusBadge status={entry.status} />}
+            <span className="text-muted-foreground flex flex-wrap gap-2 text-xs">
+              <When iso={entry.occurredAt} />
+              <Badge variant="outline">{i18n._(SOURCE_IDS[entry.source])}</Badge>
+              {entry.seconds !== null && <StageLength seconds={entry.seconds} />}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -148,11 +152,9 @@ export function DrawerBody({
     <div className="grid gap-4">
       <ParcelCheckNoticeSlot check={detail.check} />
       <Stepper detail={detail} />
-      {detail.carrierDeletedAt !== null && (
-        <Alert variant="destructive" data-testid="tracking-gone">
-          <AlertDescription>{i18n._('tracking.gone-hint')}</AlertDescription>
-        </Alert>
-      )}
+      <EndNotice detail={detail} />
+      <RepeatedEndNotice detail={detail} />
+      <GoneNotice detail={detail} />
       <Link
         to={COD_ORDER_ROUTES.detail.replace('$id', detail.id)}
         className="inline-flex min-h-11 items-center justify-self-start text-sm underline"

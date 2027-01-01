@@ -1,3 +1,4 @@
+import type { Quote } from '@cod/shared';
 import { IntakeService } from '../../application/intake.service';
 import { IntakeTransaction } from '../../application/intake-transaction';
 import type { TokenVerdict } from '../../domain/intake';
@@ -25,13 +26,14 @@ interface ServiceFakes extends GuardFindings {
   readonly inflight?: InFlightMarkerPort;
   /** What the replay cache holds for the token at each look; nothing by default. */
   readonly peek?: () => Promise<string | null>;
+  readonly quoteNow?: () => Quote;
 }
 
 /** The service over recording fakes; the transaction's steps and the replay cache writes land in `steps` too. */
 export function serviceWith(steps: StepLog, verdict: TokenVerdict, fakes: ServiceFakes = {}): IntakeService {
   const transactionPorts = recordingTransactionPorts(steps);
   return new IntakeService({
-    pricing: recordingPricing(steps, verdict),
+    pricing: recordingPricing(steps, verdict, fakes.quoteNow),
     orders: fakes.orders ?? recordingOrders(steps),
     guards: recordingGuards(steps, fakes),
     gate: fakes.gate ?? new DefaultSpamGate(),

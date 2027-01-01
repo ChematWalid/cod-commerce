@@ -6,7 +6,8 @@ import {
 } from '@cod/plugin-tenancy';
 import type { ReturnLine, ReturnState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, IsNull, MoreThan } from 'typeorm';
+import type { ExpectedUnits, RefusedMark } from '../domain/units';
 import type { NewReturn, ProcessClaim, ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
@@ -37,14 +38,17 @@ export class ReturnRepository implements ReturnsStore {
     return this.withItems(scope, await this.records.find(scope, { where: { codOrderId }, order: { id: 'ASC' } }));
   }
 
+  async ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<readonly ReturnRecord[]> {
+    return this.withItems(scope, await this.records.find(scope, { where: { exchangeOrderId }, order: { id: 'ASC' } }));
+  }
+
   async insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord> {
-    const { items, ...record } = draft;
+    const { items: expected, ...record } = draft;
+    const items = expected.map((units) => ({ ...units, refusedQuantity: 0 }));
     const id = this.ids.next();
     await this.records.insert(scope, { ...record, id, createdAt: new Date() });
-    for (const item of items) {
-      await this.items.insert(scope, { ...item, id: this.ids.next(), storeId: record.storeId, returnId: id });
-    }
-    return { ...draft, id, conflictAt: null };
+    await this.addItems(scope, { id, storeId: record.storeId }, expected);
+    return { ...record, items, id, processedAt: null, conflictAt: null };
   }
 
   async change(
@@ -57,8 +61,31 @@ export class ReturnRepository implements ReturnsStore {
   }
 
   async claim(scope: TenantScope, id: string, { at, actorId, parcelId }: ProcessClaim): Promise<boolean> {
-    const processed = { state: 'processed', processedAt: at, processedById: actorId, parcelId } as const;
+    const by = { processedAt: at, processedById: actorId, parcelId };
+    const processed = { ...by, state: 'processed', conflictAt: null } as const;
     return (await this.records.update(scope, { id, state: 'open' }, processed)) > 0;
+  }
+
+  async markRefused(scope: TenantScope, { returnId, unitId, refusedQuantity }: RefusedMark): Promise<void> {
+    const packed = await this.items.update(scope, { returnId, componentId: unitId }, { refusedQuantity });
+    if (packed > 0) return;
+    const plain = { returnId, itemId: unitId, componentId: IsNull() };
+    if ((await this.items.update(scope, plain, { refusedQuantity })) === 0) {
+      throw new Error(`Return ${returnId} expects no units ${unitId}`);
+    }
+  }
+
+  async clearRefused(scope: TenantScope, codOrderId: string): Promise<void> {
+    const returns = await this.records.find(scope, { where: { codOrderId } });
+    const marked = { returnId: In(returns.map(({ id }) => id)), refusedQuantity: MoreThan(0) };
+    await this.items.update(scope, marked, { refusedQuantity: 0 });
+  }
+
+  async linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]> {
+    const lines = await this.lines.find(scope, { where: { returnId }, order: { id: 'ASC' } });
+    return lines.map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
+      ...{ productId, variantId, restockQty, damagedQty, missingQty },
+    }));
   }
 
   async addLines(
@@ -67,6 +94,17 @@ export class ReturnRepository implements ReturnsStore {
     lines: readonly ReturnLine[],
   ): Promise<void> {
     for (const line of lines) await this.lines.insert(scope, { ...line, id: this.ids.next(), storeId, returnId });
+  }
+
+  private async addItems(
+    scope: TenantScope,
+    { id: returnId, storeId }: Pick<ReturnRecord, 'id' | 'storeId'>,
+    items: readonly ExpectedUnits[],
+  ): Promise<void> {
+    for (const { itemId, componentId, productId, variantId, quantity } of items) {
+      const units = { itemId, componentId, productId, variantId, quantity, refusedQuantity: 0 };
+      await this.items.insert(scope, { ...units, id: this.ids.next(), storeId, returnId });
+    }
   }
 
   private async withItems(scope: TenantScope, rows: readonly ReturnRecordEntity[]): Promise<ReturnRecord[]> {
@@ -83,10 +121,13 @@ export class ReturnRepository implements ReturnsStore {
       exchangeOrderId: row.exchangeOrderId,
       openedAt: row.openedAt,
       openedById: row.openedById,
+      processedAt: row.processedAt,
       conflictAt: row.conflictAt,
       items: items
         .filter(({ returnId }) => returnId === row.id)
-        .map(({ itemId, productId, variantId, quantity }) => ({ itemId, productId, variantId, quantity })),
+        .map(({ itemId, componentId, productId, variantId, quantity, refusedQuantity }) => ({
+          ...{ itemId, componentId, productId, variantId, quantity, refusedQuantity },
+        })),
     }));
   }
 }

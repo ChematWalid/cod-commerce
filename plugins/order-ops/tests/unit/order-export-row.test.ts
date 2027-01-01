@@ -35,7 +35,7 @@ const LIMITS = { maxRows: 10, deadlineAt: FAR_AWAY, now: () => Date.now() };
 const tableOf = (template: 'delivery-sheet' | 'accounting', sources: readonly OrderExportSource[]) => {
   const columns = templateColumnsOf(template);
   const rows = sources.map((source) => cellsOf(orderExportRowOf(source), columns));
-  return withoutIdleCollect(template, { header: headerIdsOf(columns), rows });
+  return withoutIdleCollect(columns, { header: headerIdsOf(columns), rows });
 };
 
 describe('the cash column of an order export', () => {
@@ -66,7 +66,7 @@ describe('the cash column of an order export', () => {
     const header = headerIdsOf(templateColumnsOf('delivery-sheet')).slice(0, -1);
     const rows = [cellsOf(orderExportRowOf(SOURCE), templateColumnsOf('delivery-sheet'))];
 
-    const table = withoutIdleCollect('delivery-sheet', { header, rows });
+    const table = withoutIdleCollect(templateColumnsOf('delivery-sheet'), { header, rows });
 
     expect(table.header).toEqual(header);
     expect(table.rows[0]).toHaveLength(header.length);

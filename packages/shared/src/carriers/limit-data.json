@@ -8,5 +8,6 @@
   "detailMax": 200,
   "carrierIdMax": 100,
   "createGraceSeconds": 120,
+  "dispatchGiveUpMinutes": 15,
   "credentialChecks": { "capacity": 60, "windowSeconds": 3600 }
 }

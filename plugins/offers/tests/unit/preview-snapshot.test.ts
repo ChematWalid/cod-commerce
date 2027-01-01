@@ -112,6 +112,7 @@ describe('previewSnapshot (D2516)', () => {
         variantId: '21',
         quantity: 1,
         priced: { productId: expect.stringMatching(/^preview-/) as unknown, originalPrice: 4_900, collectionIds: [] },
+        isPack: false,
       },
     ]);
     expect(cart.addonPlacement).toBe('thank_you');

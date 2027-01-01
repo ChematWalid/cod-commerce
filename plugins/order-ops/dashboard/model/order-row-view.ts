@@ -31,7 +31,7 @@ export interface OrderRowView {
   readonly callbackAt: string | null;
   readonly assigned: boolean;
   readonly total: number;
-  /** The cash to collect, only when it is not the total (an exchange); null for a void one. */
+  /** The cash to collect or collected, only when it is not the total; null when a void exchange has none. */
   readonly collect: number | null;
   /** The words under the total: the cash still to collect or collected, or that there is none; null for no line. */
   readonly collectLabelId: string | null;
@@ -49,11 +49,11 @@ export const DELIVERY_LABEL_IDS: Readonly<Record<string, string>> = {
 };
 
 const SCHEDULED_STATE = 'Scheduled';
-/** The line under an exchange's total, worded by where its money stands, never by the order's status. */
 function cashOf({ exchangeState, collect, total }: OrderListRowDto): Pick<OrderRowView, 'collect' | 'collectLabelId'> {
-  if (exchangeState === 'void') return { collect: null, collectLabelId: 'order-ops.exchange-void-cash' };
+  if (exchangeState === 'void' && collect === 0)
+    return { collect: null, collectLabelId: 'order-ops.exchange-void-cash' };
   if (collect === total) return { collect: null, collectLabelId: null };
-  return { collect, collectLabelId: COLLECT_LABEL_IDS[exchangeState === 'due' ? 'due' : 'pending'] };
+  return { collect, collectLabelId: COLLECT_LABEL_IDS[exchangeState === 'pending' ? 'pending' : 'due'] };
 }
 
 /** The view of one `GET /orders` row. */
@@ -72,7 +72,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     commune: context.communeNames.get(row.communeOns) ?? null,
     itemCount: row.itemCount,
     delivery: row.deliveryType,
-    status: statusPillOf(row.status, row.customStatusId, context.customStatuses),
+    status: statusPillOf(row, context.customStatuses),
     callbackAt: row.status === SCHEDULED_STATE ? row.scheduledAt : null,
     assigned: row.assigneeId !== null,
     total: row.total,

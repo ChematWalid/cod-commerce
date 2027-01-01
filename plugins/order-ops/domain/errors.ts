@@ -1,4 +1,4 @@
-import { type CodOrderState, DomainError } from '@cod/shared';
+import { type CodOrderState, DomainError, type LineProblem } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
 
 /** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
@@ -176,13 +176,22 @@ export class OrderMoveRefusedError extends DomainError {
   }
 }
 
+export class VendureMutationRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`Vendure's own mutation was refused: ${code}`);
+  }
+}
+
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
  * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123), or for a
  * create placed at another total than the agent saw, `ORDER_TOTAL_CHANGED` (D4301).
  */
 export class OrderPlacementRefusedError extends DomainError {
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    readonly lineProblems: readonly LineProblem[] = [],
+  ) {
     super(`The order could not be placed: ${code}`);
   }
 }

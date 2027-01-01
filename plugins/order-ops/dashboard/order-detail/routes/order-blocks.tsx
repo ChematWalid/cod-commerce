@@ -2,6 +2,7 @@ import { OrderParcelNoticeSlot, ShipmentCardSlot, type StoreScope } from '@cod/p
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import type { ConfirmCheck } from '../../hooks/use-confirm-check';
 import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
@@ -27,14 +28,29 @@ export interface OrderBlocksInput {
   readonly showFields: boolean;
   readonly busy: boolean;
   readonly confirmPending: boolean;
-  readonly onConfirm: () => void;
+  readonly confirmCheck: ConfirmCheck;
   readonly onSelect: (action: string) => void;
   readonly onEditContact: () => void;
   readonly onBan: () => void;
   /** Whether the caller holds `orders.dispatch` on the order's store: without it nothing of dispatch is shown. */
   readonly canDispatch: boolean;
+  readonly canSettleParcels: boolean;
   readonly onDispatch: () => void;
   readonly onCarrierChanged: () => void;
+}
+
+function parcelNoticeOf(input: OrderBlocksInput): ReactNode {
+  const { order, scope, canDispatch, canSettleParcels, onDispatch, onCarrierChanged } = input;
+  if (!canDispatch && !canSettleParcels) return null;
+  const mayDispatch = order.allowedActions.includes('dispatch');
+  return (
+    <OrderParcelNoticeSlot
+      scope={scope}
+      orderId={order.id}
+      onDispatch={mayDispatch ? onDispatch : null}
+      onChanged={onCarrierChanged}
+    />
+  );
 }
 
 function HeaderBlock(input: OrderBlocksInput): ReactNode {
@@ -53,10 +69,10 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         ready={storeState === 'ready'}
         busy={input.busy}
         confirmPending={input.confirmPending}
-        onConfirm={input.onConfirm}
+        confirmCheck={input.confirmCheck}
         onSelect={input.onSelect}
         onDispatch={input.onDispatch}
-        notice={input.canDispatch ? <OrderParcelNoticeSlot scope={input.scope} orderId={order.id} /> : null}
+        notice={parcelNoticeOf(input)}
       />
     </>
   );
@@ -81,7 +97,7 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       column: 'main',
       id: BLOCKS.items,
       titleId: 'order-ops.detail-items-title',
-      content: <ItemsCard items={order.items} />,
+      content: <ItemsCard items={order.items} orderId={order.id} scope={scope} />,
     },
     {
       column: 'main',

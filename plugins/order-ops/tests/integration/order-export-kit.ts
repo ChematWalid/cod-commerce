@@ -5,6 +5,7 @@ import {
   spreadsheetFormats,
 } from '@cod/plugin-catalog-import';
 import type { INestApplication } from '@nestjs/common';
+import { ExportActorAccess } from '../../infrastructure/export-actor-access';
 import type { SettingsApiKit } from './settings-api-kit';
 
 /** Copies one seeded `cod_order` row `$3` times, a second older each, with ids from `$2` (test SQL, no gate). */
@@ -28,6 +29,11 @@ export async function copiesOf(
 ): Promise<void> {
   await http.sql(COPIES_SQL, [codOrderId, firstId, count]);
 }
+
+export const holdsInWorker = (
+  app: INestApplication,
+  ...asked: Parameters<ExportActorAccess['holdsOnEveryStore']>
+): Promise<boolean> => app.get(ExportActorAccess).holdsOnEveryStore(...asked);
 
 /** The key a `memory://` download link names. */
 export const keyOf = (downloadUrl: string): string => downloadUrl.slice(MEMORY_SCHEME.length).split('?')[0] ?? '';

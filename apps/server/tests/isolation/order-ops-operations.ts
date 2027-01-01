@@ -9,6 +9,7 @@ import { type OrderOpsTarget, orderOpsOf } from './order-ops-rows';
 import { UPSELL_OPERATIONS as UPSELL_OPS, UPSELL_ROUTES } from './order-ops-upsell-operations';
 
 export type { OrderOpsTarget } from './order-ops-rows';
+import { VENDURE_REFUSED_OPERATIONS } from './vendure-refused-operations';
 import type { BusinessWorld } from './world-types';
 
 /**
@@ -251,6 +252,7 @@ export const ORDER_OPS_ENDPOINTS: SweptEndpoints<OrderOpsTarget> = {
     ...DISCOUNT_OPS,
     ...UPSELL_OPS,
     ...LIST_OPERATIONS,
+    ...VENDURE_REFUSED_OPERATIONS,
   ],
   routes: [
     ...SETTINGS_ROUTES,

@@ -68,7 +68,10 @@ import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 import type { VariantGate } from '../domain/ports/variant-gate.port';
 import type { SourceHolder } from '../application/single-source.registry';
+import { CatalogLineStock } from './catalog-line-stock.adapter';
+import { CatalogPackOptions } from './catalog-pack-options.adapter';
 import { CryptoCodeSource } from './crypto-code-source';
+import { VendureLiveVariants } from './live-variants';
 import { OutboxOfferEvents } from './offer-applied.outbox';
 import { OtelPricingSignals } from './pricing.signals';
 import { SnowflakeOfferIdGenerator } from './snowflake-id.generator';
@@ -115,6 +118,8 @@ export const OFFERS_USE_CASES = [
 
 /** The seams (D2423, D2508, D2514): the variant gate, the unit-price chain and the six one-source registries. */
 const SEAM_PROVIDERS: Provider[] = [
+  VendureLiveVariants,
+  CatalogPackOptions,
   VendureVariantGate,
   { provide: VARIANT_GATE, useExisting: VendureVariantGate },
   {
@@ -194,6 +199,7 @@ const PRICING_PORT_TOKENS = {
   snapshots: PRICING_SNAPSHOT_SOURCE,
   signer: QuoteSigner,
   kinds: OFFER_KIND_REGISTRY,
+  stock: CatalogLineStock,
   signals: OtelPricingSignals,
 } as const satisfies Record<keyof PricingServiceDeps, symbol | Type>;
 
@@ -205,10 +211,12 @@ const SNAPSHOT_PORT_TOKENS = {
   shipping: SHIPPING_QUOTE,
   buyers: BUYER_HISTORY,
   usage: OFFER_USAGE,
+  packs: CatalogPackOptions,
+  liveVariants: VendureLiveVariants,
   kinds: OFFER_KIND_REGISTRY,
   logger: PRICING_LOGGER,
   clock: CLOCK,
-} as const satisfies Record<keyof PricingSnapshotPorts, symbol>;
+} as const satisfies Record<keyof PricingSnapshotPorts, symbol | Type>;
 
 const OFFER_LIFECYCLE_PORT_TOKENS = {
   offers: OFFER_REPOSITORY,
@@ -263,6 +271,7 @@ const USE_CASE_PROVIDERS: Provider[] = [
     useFactory: (ring: QuoteKeyRing, clock: Clock) => new QuoteSigner({ ring, clock, nonce: randomQuoteNonce }),
     inject: [QUOTE_KEY_RING, CLOCK],
   },
+  CatalogLineStock,
   fromPorts(PricingService, PRICING_PORT_TOKENS),
   OtelPricingSignals,
   fromPorts(OfferAdminService, OFFER_ADMIN_PORT_TOKENS),

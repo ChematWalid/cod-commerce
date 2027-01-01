@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CARRIER_SILENCE_DAYS } from '../tracking/carrier-silence';
 import { idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
 import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
@@ -78,11 +79,18 @@ export const bulkStatusBodySchema = z
   })
   .refine((body) => body.status === CANCELED || (body.cancelReasonId === undefined && body.note === undefined));
 
+export interface PreConfirmWarning {
+  readonly checkId: string;
+  readonly message: string;
+  readonly lines: readonly string[];
+}
+
 /** One order's outcome in a bulk answer, in request order: `code` is the refusal's when `ok` is false. */
 export interface BulkStatusResult {
   readonly id: string;
   readonly ok: boolean;
   readonly code?: string;
+  readonly warnings?: readonly PreConfirmWarning[];
 }
 
 /** `POST /orders/:id/comments`. */
@@ -141,10 +149,11 @@ export const cancelReasonCreateSchema = z.strictObject({
 /** `PATCH /cancel-reasons/:id`: at least one field; archiving is `DELETE`, never a patch. */
 export const cancelReasonPatchSchema = z.strictObject(cancelReasonFields).partial().refine(hasAKey);
 
-/** `PUT /order-settings`: the whole settings row. */
+/** `PUT /order-settings`: the whole settings row; a client that leaves the silent days out does not change them. */
 export const orderSettingsSchema = z.strictObject({
   requireCancelReason: z.boolean(),
   useLabelStatuses: z.boolean(),
+  carrierSilenceDays: z.int().min(CARRIER_SILENCE_DAYS.min).max(CARRIER_SILENCE_DAYS.max).nullable().optional(),
 });
 
 /** A parsed {@link cancelOrderRequestSchema} body. */
@@ -166,6 +175,7 @@ export type CancelReasonCreate = z.output<typeof cancelReasonCreateSchema>;
 /** A parsed {@link cancelReasonPatchSchema} body. */
 export type CancelReasonPatch = z.output<typeof cancelReasonPatchSchema>;
 /** A parsed {@link orderSettingsSchema} body. */
-export type OrderSettings = z.output<typeof orderSettingsSchema>;
+export type OrderSettingsInput = z.output<typeof orderSettingsSchema>;
+export type OrderSettings = Required<OrderSettingsInput>;
 /** One of the {@link CUSTOM_STATUS_KINDS}. */
 export type CustomStatusKind = (typeof CUSTOM_STATUS_KINDS)[number];

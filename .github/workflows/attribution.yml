@@ -19,9 +19,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &checkout-trace
+          GIT_TRACE_CURL: '1'
+          GIT_TRACE_CURL_NO_DATA: '1'
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+        timeout-minutes: 1
+        env: *checkout-trace
 
       - name: Reject AI attribution in commits, PR title and body
         env:

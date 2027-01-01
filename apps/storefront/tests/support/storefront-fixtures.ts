@@ -3,6 +3,7 @@ import {
   type PublicQuote,
   publicQuoteSchema,
   type StorefrontCollection,
+  type StorefrontPack,
   type StorefrontProduct,
   type StorefrontProductCard,
   type StorefrontStore,
@@ -84,6 +85,8 @@ export function productFixture(overrides: Partial<StorefrontProduct> = {}): Stor
         optionCodes: ['red'],
         imagePath: null,
         soldOut: false,
+        orderable: true,
+        pack: null,
       },
       {
         id: '6002',
@@ -93,11 +96,45 @@ export function productFixture(overrides: Partial<StorefrontProduct> = {}): Stor
         optionCodes: ['blue'],
         imagePath: 'b/1/s/1001/preview/scarf-blue.jpg',
         soldOut: true,
+        orderable: false,
+        pack: null,
       },
     ],
     metaTitle: '',
     metaDescription: '',
     ...overrides,
+  };
+}
+
+export const packChoiceFixture = (
+  variantId: string,
+  label: string,
+  overrides: Partial<StorefrontPack['positions'][number]['choices'][number]> = {},
+) => ({ variantId, label, imagePath: null, soldOut: false, orderable: true, ...overrides });
+
+export const SOLD_OUT = { soldOut: true, orderable: false } as const;
+
+export function packFixture(): StorefrontPack {
+  return {
+    positions: [
+      {
+        position: 0,
+        productName: 'Cap',
+        quantity: 2,
+        choices: [
+          packChoiceFixture('71', 'Red'),
+          packChoiceFixture('72', 'Blue'),
+          packChoiceFixture('73', 'Green', SOLD_OUT),
+        ],
+      },
+      {
+        position: 1,
+        productName: 'Shirt',
+        quantity: 1,
+        choices: [packChoiceFixture('81', 'S'), packChoiceFixture('82', 'M')],
+      },
+      { position: 2, productName: 'Mug', quantity: 3, choices: [packChoiceFixture('71', 'Red')] },
+    ],
   };
 }
 
@@ -141,7 +178,7 @@ export function publicQuoteFixture(overrides: Partial<PublicQuote> = {}): Public
     expiresAt: '2026-11-28T10:15:00.000Z',
     available: true,
     orderPricingMode: 'quote',
-    unavailableVariantIds: [],
+    lineProblems: [],
     ...overrides,
   });
 }

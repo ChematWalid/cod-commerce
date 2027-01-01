@@ -1,6 +1,7 @@
 import { type BulkStatusResult, bulkStatusBodySchema } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError, Logger, type RequestContext } from '@vendure/core';
+import type { OrderActionResult } from '../application/order-actions.service';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
 import { bulkActionLabelOf } from '../domain/order-signals';
 import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
@@ -52,10 +53,13 @@ export class OrderBulkActions {
 }
 
 /** One order's outcome: a refusal becomes its code; any other fault is logged by its class and answered as internal. */
-async function outcomeOf(id: string, act: (id: string) => Promise<unknown>): Promise<BulkStatusResult> {
+async function outcomeOf(
+  id: string,
+  act: (id: string) => Promise<Pick<OrderActionResult, 'warnings'>>,
+): Promise<BulkStatusResult> {
   try {
-    await act(id);
-    return { id, ok: true };
+    const { warnings } = await act(id);
+    return warnings.length === 0 ? { id, ok: true } : { id, ok: true, warnings };
   } catch (error: unknown) {
     if (isOrderRefusal(error)) return { id, ok: false, code: error.code };
     // No store of the caller's allows this change: the same answer as an order in a store out of reach.

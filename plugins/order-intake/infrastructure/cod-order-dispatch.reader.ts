@@ -1,23 +1,34 @@
 import { requestContextOf, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import { cashToCollectOf, type DeliveryType, type ParcelInput, type TenantScope } from '@cod/shared';
+import {
+  cashToCollectOf,
+  type DeliveryType,
+  linesAndPackedGoodsOf,
+  type ParcelInput,
+  type TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type ProductVariant, ProductVariantService } from '@vendure/core';
-import { In } from 'typeorm';
+import { In, IsNull, Not } from 'typeorm';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import type { CodOrderStatus } from '../domain/rows';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { CodOrderEntity } from './cod-order.entity';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { StoreChannelContexts } from './vendure/store-channel-contexts';
 
-/** One line of an order as a parcel lists it. */
-export interface CodOrderDispatchItem {
+export interface CodOrderDispatchGoods {
   readonly variantId: string;
   /** Null for a line recorded before its product was kept whose variant the store no longer has. */
   readonly productId: string | null;
   /** The variant's name today, in the store's language; null when the store no longer has the variant. */
   readonly label: string | null;
   readonly quantity: number;
+}
+
+export interface CodOrderDispatchItem extends CodOrderDispatchGoods {
+  readonly id: string;
+  readonly components: readonly CodOrderDispatchGoods[];
 }
 
 /** The order an exchange gives back goods of, and whether it is still that order's latest exchange (D5310). */
@@ -52,21 +63,38 @@ export interface CodOrderPlace {
   readonly assigneeId: string | null;
 }
 
+export type ExchangedOrder = Readonly<Record<'codOrderId' | 'storeId' | 'orderId', string>>;
+
 /** What a line does not keep of its variant. */
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
+export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
+type StoredLine = StoredGoods & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredGoods[] };
+
+/** The key of a variant in what `CodOrderDispatchReader.variantsOf` answers. */
+export const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
+  `${String(storeId)}:${variantId}`;
+
 const deliveryTypeOf = (stored: string): DeliveryType => (stored === 'stopdesk' ? 'desk' : 'home');
 
-/** What a line says of its variant: its product, and the name it has today. */
-export const namedLineOf = (item: CodOrderItemEntity, variant: VariantFacts | undefined): CodOrderDispatchItem => ({
-  variantId: item.variantId,
-  productId: item.productId ?? (variant === undefined ? null : String(variant.productId)),
-  label: variant?.name ?? null,
-  quantity: item.quantity,
+export function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchGoods {
+  const variant = variants.get(variantKeyOf(goods));
+  return {
+    variantId: goods.variantId,
+    productId: goods.productId ?? (variant === undefined ? null : String(variant.productId)),
+    label: variant?.name ?? null,
+    quantity: goods.quantity,
+  };
+}
+
+const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchItem => ({
+  id: line.id,
+  ...namedGoodsOf(line, variants),
+  components: line.components.map((packed) => namedGoodsOf(packed, variants)),
 });
 
 /** What an order's goods are worth: its lines after line offers, less its order-wide discounts; delivery aside. */
-const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
+export const goodsValueOf = ({ discountTotal }: CodOrderEntity, lines: readonly CodOrderItemEntity[]): number =>
   lines.reduce((sum, { totalPrice }) => sum + totalPrice, -discountTotal);
 
 const orderOf = (
@@ -106,11 +134,13 @@ export class CodOrderDispatchReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
   private readonly items: TenantRepository<CodOrderItemEntity>;
 
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly channels: TenancyStoreChannels,
     private readonly contexts: StoreChannelContexts,
     private readonly variants: ProductVariantService,
+    private readonly components: CodOrderItemComponentRepository,
   ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
@@ -118,8 +148,8 @@ export class CodOrderDispatchReader {
 
   /**
    * The business's orders among `ids` that belong to one of `storeIds` (the caller's reachable stores), by id, lines in
-   * placement order; any other id is left out. The orders and their lines are one read each, the names one per store.
-   * With `lock` the orders stay locked, by ascending id, for the rest of the caller's transaction (which it needs).
+   * placement order; any other id is left out. The orders, their lines and the products packed in them are one read
+   * each, the names one per store. With `lock` the orders stay locked, by ascending id, for the rest of the caller's transaction (which it needs).
    */
   async findForDispatch(
     scope: TenantScope,
@@ -134,18 +164,19 @@ export class CodOrderDispatchReader {
       ...(lock ? { lock: { mode: 'pessimistic_write' } } : {}),
     });
     if (rows.length === 0) return [];
-    const lines = await this.items.find(scope, {
+    const items = await this.items.find(scope, {
       where: { codOrderId: In(rows.map((row) => row.id)) },
       order: { id: 'ASC' },
     });
-    const variants = await this.variantsOf(scope, lines);
+    const lines = await this.components.withComponents(scope, items);
+    const variants = await this.variantsOf(scope, linesAndPackedGoodsOf<StoredGoods>(lines));
     const links = await this.exchangeLinksOf(scope, rows);
     return rows.map((row) => {
       const held = lines.filter((line) => line.codOrderId === row.id);
       const link = links.get(row.id);
       return orderOf(
         row,
-        held.map((line) => namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`))),
+        held.map((line) => namedLineOf(line, variants)),
         link === undefined ? null : { ...link, goodsValue: goodsValueOf(row, held) },
       );
     });
@@ -170,6 +201,19 @@ export class CodOrderDispatchReader {
     );
   }
 
+  async originalsOf(scope: TenantScope, exchangeIds: readonly string[]): Promise<readonly ExchangedOrder[]> {
+    const exchanges = await this.orders.find(scope, {
+      select: { id: true, exchangeOfOrderId: true },
+      where: { id: In([...exchangeIds]), exchangeOfOrderId: Not(IsNull()) },
+    });
+    if (exchanges.length === 0) return [];
+    const originals = await this.orders.find(scope, {
+      select: { id: true, storeId: true, orderId: true },
+      where: { id: In(exchanges.map(({ exchangeOfOrderId }) => exchangeOfOrderId)) },
+    });
+    return originals.map(({ id, storeId, orderId }) => ({ codOrderId: id, storeId: String(storeId), orderId }));
+  }
+
   /** Where the business's orders among `ids` in one of `storeIds` are; any other id is left out. No lock. */
   async placesOf(
     scope: TenantScope,
@@ -188,7 +232,7 @@ export class CodOrderDispatchReader {
   /** The variants of `lines` by `<store id>:<variant id>`, each store's read on its own channel, deleted ones too. */
   async variantsOf(
     scope: TenantScope,
-    lines: readonly CodOrderItemEntity[],
+    lines: readonly Pick<StoredGoods, 'storeId' | 'variantId'>[],
   ): Promise<ReadonlyMap<string, VariantFacts>> {
     if (lines.length === 0) return new Map();
     const ctx = requestContextOf(scope);
@@ -202,7 +246,7 @@ export class CodOrderDispatchReader {
       if (ids.size === 0) continue;
       const onStore = await this.contexts.onChannel(ctx, channelId);
       for (const variant of await this.variants.findByIds(onStore, [...ids])) {
-        found.set(`${storeId}:${String(variant.id)}`, variant);
+        found.set(variantKeyOf({ storeId, variantId: String(variant.id) }), variant);
       }
     }
     return found;

@@ -8,7 +8,7 @@ import { parcelsOf } from './dispatch-parcels';
 
 const suite = dispatchSuite(982);
 const kit = dispatchKit(suite);
-const { aParcel, expectReleased } = parcelsOf(kit);
+const { aParcel, expectInDoubt } = parcelsOf(kit);
 
 describe('an answer that does not say whether there is a parcel (B1)', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
@@ -49,7 +49,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
       expect(parcel).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer' });
       expect(parcel['callStartedAt']).not.toBeNull();
       expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
-      await expectReleased(order);
+      await expectInDoubt(order);
     },
   );
 
@@ -94,7 +94,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
     // Assert
     expect(atCarrier()).toMatchObject({ creates: 5 });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 5 });
-    await expectReleased(order);
+    await expectInDoubt(order);
   });
 
   it('never dispatches on a number another live parcel of the account has', async () => {
@@ -114,7 +114,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
       reason: 'carrierNoAnswer',
       trackingNumber: null,
     });
-    await expectReleased(order);
+    await expectInDoubt(order);
   });
 
   it.each(['finds', 'idempotent'] as const)('ships no older version of the order (a carrier that %s)', async (kind) => {
@@ -134,7 +134,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
       trackingNumber: null,
     });
     expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
-    await expectReleased(order);
+    await expectInDoubt(order);
   });
 
   it('finds a parcel the carrier made only after it said it had none, and makes no second', async () => {
@@ -194,7 +194,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
     // Assert
     expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', attempts: 5 });
-    await expectReleased(order);
+    await expectInDoubt(order);
   });
 
   it.each(['finds', 'idempotent'] as const)(
@@ -217,7 +217,7 @@ describe('an answer that does not say whether there is a parcel (B1)', { timeout
       });
       expect(fakes[kind].finds).toBe(finds);
       expect(atCarrier()).toEqual({ creates: 1, parcels: 1 });
-      await expectReleased(order);
+      await expectInDoubt(order);
     },
   );
 });

@@ -25,11 +25,12 @@ const PRODUCT_FIELDS = `
   featuredAsset { id } assets { id } brandId tagIds highlightIds
   label cardCaption metaTitle metaDescription
   optionGroups { id name values { id name } }
-  variants { id name sku price oldPrice barcode isHidden optionValues featuredAsset { id } }
+  variants { id name sku price oldPrice barcode isHidden optionValues soldOut featuredAsset { id } }
   settings {
     nameInDelivery isFragile allowParcelOpening allowOutOfStockOrders soldOut
     quantityRules { enabled min step } orderManagerIds
-  }`;
+  }
+  soldOut countedFromStock`;
 
 const PRODUCT_QUERY = `query CatalogProductEditor($id: ID!) { catalogProduct(id: $id) { ${PRODUCT_FIELDS} } }`;
 const CREATE_MUTATION = `mutation CatalogCreateProduct($input: CreateCatalogProductInput!) {

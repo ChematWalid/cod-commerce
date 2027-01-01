@@ -1,13 +1,9 @@
 import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
-import { orderListQuerySchema } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { ProductVariantService, RequestContextService, TransactionalConnection } from '@vendure/core';
+import { ProductVariantService, TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CodOrderQueryService } from '../../application/cod-order-query.service';
-import { asOperationContext } from '../../domain/ports/operation-context.port';
-import { CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
+import { CodOrderRefundsReader, CodOrderReturnsReader, CodOrderReturnsWriter } from '../../index';
 import type { ExchangeLink } from '../../infrastructure/cod-order-returns.writer';
-import { TenancyStoreChannels } from '../../infrastructure/tenancy-store-channels.adapter';
 import { projectionKit, storesOf } from './cod-order-projection-kit';
 import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 import { aVariant } from './order-mechanics-kit';
@@ -45,7 +41,10 @@ describe('cod order returns reader and writer', () => {
          "dispatchedAt" = $2, "deliveredAt" = $3 WHERE id = $1`,
       [id, DISPATCHED_AT, DELIVERED_AT],
     );
-    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+    const [line] = await kit.sql<{ id: string; total: number }>(
+      'SELECT id, "totalPrice" AS total FROM cod_order_item WHERE "codOrderId" = $1',
+      [id],
+    );
 
     // Act
     const found = await reader().find(await kit.scopeOf(a), storesOf(a), id, { names: true });
@@ -54,25 +53,69 @@ describe('cod order returns reader and writer', () => {
     expect(found).toEqual({
       id,
       orderId,
+      createdAt: expect.any(Date) as Date,
       storeId: a.stores[1].id,
       assigneeId: '42',
       status: 'Delivered',
-      discountTotal: 300,
+      ...{ total: 9_600, shippingPrice: 800, exchangeCredit: null, acceptedTotal: null, returnedCash: null },
+      acceptanceId: null,
+      payoutState: null,
       dispatchedAt: DISPATCHED_AT,
       deliveredAt: DELIVERED_AT,
       returnedAt: null,
+      lostAt: null,
+      endId: null,
       exchangeOfOrderId: null,
       items: [
         {
           id: line?.id,
+          itemId: line?.id,
+          componentId: null,
           productId: '3',
           variantId,
           label: 'Blue scarf',
+          pack: null,
           quantity: 2,
-          unitPrice: 4_550,
+          total: 9_100,
+          acceptedQuantity: null,
         },
       ],
     });
+  });
+
+  it('answers the products packed in a line in place of it, each with the pack it is in and its share', async () => {
+    const { a } = fixtures;
+    const [store] = a.stores;
+    const { id } = await kit.seedOrder(a, store, { status: 'Delivered' });
+    const pack = await aVariant(server.app, store, 'Summer pack', 2_400);
+    const shirt = await aVariant(server.app, store, 'Packed shirt', 2_000);
+    const cap = await aVariant(server.app, store, 'Packed cap', 1_000);
+    await kit.sql('UPDATE cod_order_item SET "variantId" = $2 WHERE "codOrderId" = $1', [id, pack]);
+    await kit.packInto(id, cap, 2);
+    await kit.packInto(id, shirt, 4);
+    const [line] = await kit.sql<{ id: string }>('SELECT id FROM cod_order_item WHERE "codOrderId" = $1', [id]);
+    const scope = await kit.scopeOf(a);
+
+    const named = await reader().find(scope, storesOf(a), id, { names: true });
+    const unnamed = await reader().find(scope, storesOf(a), id);
+
+    const contents = [
+      { variantId: shirt, label: 'Packed shirt', quantity: 2 },
+      { variantId: cap, label: 'Packed cap', quantity: 1 },
+    ];
+    const packed = {
+      ...{ itemId: line?.id, productId: '4', total: 100 },
+      pack: { variantId: pack, label: 'Summer pack', packs: 2, contents },
+    };
+    expect(named?.items).toMatchObject([
+      { ...packed, variantId: shirt, label: 'Packed shirt', quantity: 4 },
+      { ...packed, variantId: cap, label: 'Packed cap', quantity: 2 },
+    ]);
+    expect(named?.items.every((unit) => unit.id === unit.componentId)).toBe(true);
+    expect(unnamed?.items).toMatchObject([
+      { variantId: shirt, label: null, pack: { variantId: pack, label: null } },
+      { variantId: cap, label: null, pack: { variantId: pack, label: null } },
+    ]);
   });
 
   it('loads no variant under the lock for lines that have their product id, unless their names are asked', async () => {
@@ -161,44 +204,34 @@ describe('cod order returns reader and writer', () => {
     ]);
   });
 
-  it('awaits no payment for an exchange whose credit covered its total (P5.S3)', async () => {
-    // Arrange
-    const { a } = fixtures;
-    const seeded: string[] = [];
-    for (const credit of [null, 500, 1_000, 1_500]) {
-      const { id } = await kit.seedOrder(a, a.stores[0], { status: 'Delivered', total: 1_000 });
-      await kit.sql(
-        `UPDATE cod_order SET "dispatchedAt" = $2, "trackingStatus" = 'delivered', "exchangeCredit" = $3 WHERE id = $1`,
-        [id, DISPATCHED_AT, credit],
-      );
-      seeded.push(id);
+  it('reads an order with every exchange before and after it, from any of them, and none of another business', async () => {
+    const { a, b } = fixtures;
+    const ids: string[] = [];
+    for (let count = 0; count < 4; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const [first = '', lost = '', second = '', third = ''] = ids;
+    const scope = await kit.scopeOf(a);
+    await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000 });
+    await writer().link(scope, { originalId: first, exchangeId: second, credit: 2_000 });
+    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
+    await kit.sql(`UPDATE cod_order SET "orderNumber" = 'R-1' WHERE id = $1`, [first]);
+    const refunds = server.app.get(CodOrderRefundsReader);
+
+    const families = [first, lost, third].map((id) => refunds.familyOf(scope, id));
+
+    for (const family of await Promise.all(families)) {
+      expect(family.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
+        [first, null],
+        [lost, 3_000],
+        [second, 2_000],
+        [third, 0],
+      ]);
     }
-    const ctx = asOperationContext(await server.app.get(RequestContextService).create({ apiType: 'admin' }));
-    const stores = await server.app.get(TenancyStoreChannels).storeChannelsOf(ctx, a.businessId);
-    const channels = stores.map((store) => store.channelId);
-    const caller = {
-      businessId: a.businessId,
-      reachableStoreIds: stores.map((store) => store.storeId),
-      viewChannelIds: channels,
-      viewAllChannelIds: channels,
-    };
-
-    // Act
-    const page = await server.app.get(CodOrderQueryService).page(ctx, {
-      caller,
-      query: orderListQuerySchema.parse({ limit: 100 }),
-      now: DELIVERED_AT,
-      tracking: { statusSets: [], payout: 'awaiting' },
-    });
-
-    // Assert
-    const [ordinary, partly] = seeded;
-    expect(
-      page.items
-        .map((item) => item.id)
-        .filter((id) => seeded.includes(id))
-        .sort(),
-    ).toEqual([ordinary, partly]);
+    expect(await refunds.familyOf(await kit.scopeOf(b), first)).toEqual([]);
+    expect([...(await refunds.numbersOf(scope, [first, lost]))].sort()).toEqual([
+      [first, 'R-1'],
+      [lost, null],
+    ]);
+    expect(await refunds.numbersOf(await kit.scopeOf(b), [first])).toEqual(new Map());
   });
 
   /** Links inside the caller's transaction, as the exchange does; it rolls back when the writer throws. */

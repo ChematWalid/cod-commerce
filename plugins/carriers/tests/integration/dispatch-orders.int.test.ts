@@ -39,7 +39,7 @@ describe('POST /orders/dispatch/orders', { timeout: TEST_TIMEOUT_MS }, () => {
       }),
     ]);
     expect(Object.keys(answer.orders[0] ?? {}).sort()).toEqual(
-      ['carrierAccountId', 'customerName', 'id', 'items', 'orderNumber'].sort(),
+      ['carrierAccountId', 'customerName', 'id', 'items', 'orderNumber', 'origins'].sort(),
     );
     expect(await written()).toEqual(before);
   });

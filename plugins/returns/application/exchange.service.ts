@@ -10,7 +10,6 @@ import {
   ORDER_PLACEMENT_CODES,
   type TenantScope,
 } from '@cod/shared';
-import { exchangeCreditOf } from '../domain/credit';
 import { type EarlierExchange, exchangeRefusalOf } from '../domain/eligibility';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
@@ -26,6 +25,7 @@ import type {
 import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 import { chosenOf, unitsLeftOf } from '../domain/units';
+import type { ExchangeCredit } from './exchange-credit';
 import type { OpenReturnService } from './open-return.service';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';
@@ -36,6 +36,7 @@ export interface ExchangePorts<C> {
   readonly parcels: ExchangeParcels;
   readonly copies: OrderCopies;
   readonly links: ExchangeLinks;
+  readonly credit: Pick<ExchangeCredit, 'of'>;
   readonly journal: Pick<ReturnJournal, 'exchanged'>;
   readonly signals: ExchangeSignals<C>;
 }
@@ -71,8 +72,9 @@ export class ExchangeService<Ctx> {
       if (reason !== null) return { eligible: false, reason };
       const left = unitsLeftOf(order.items, returns);
       const returnable = order.items
-        .map(({ id, productId, variantId, label, unitPrice }) => ({
-          ...{ itemId: id, productId, variantId, label, unitPrice },
+        .map(({ id, itemId, componentId, productId, variantId, label, pack, total, quantity }) => ({
+          ...{ itemId, componentId, productId, variantId, label, pack },
+          unitPrice: Math.floor(total / quantity),
           quantity: left.get(id) ?? 0,
         }))
         .filter(({ quantity }) => quantity > 0);
@@ -83,12 +85,10 @@ export class ExchangeService<Ctx> {
   /**
    * What the new order costs today, the credit of the chosen goods, and what is left to collect or to give back.
    * Writes nothing.
-   *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `UNITS_EXCEEDED`, or the reason the order cannot be exchanged.
    */
   quote(ctx: Ctx, orderId: string, body: ExchangeQuoteBody): Promise<NewOrderTotals & ExchangeAmounts> {
     return this.asCaller(ctx, async (caller) => {
-      const credit = creditOf(eligible(await this.standingOf(caller, orderId)), body);
+      const credit = await this.creditOf(caller.scope, eligible(await this.standingOf(caller, orderId)), body);
       const totals = await this.ports.copies.quote(caller, orderId, body);
       const { collect, owed } = exchangeSettlementOf({ total: totals.total, credit, outcome: 'pending' });
       return { ...totals, credit, collect, owed };
@@ -98,9 +98,6 @@ export class ExchangeService<Ctx> {
   /**
    * Places the new order, links it to the original with its credit, and holds the goods that come back: all of it or
    * nothing, once per `key`. The original is locked before anything else and until the end.
-   *
-   * @throws {ReturnRefusalError} as {@link quote}, or `TOTAL_CHANGED` when the total or the credit is not the quoted one.
-   * @throws {DomainError} order-ops' refusal of the new order or of the key.
    */
   place(ctx: Ctx, orderId: string, body: ExchangeOrderBody, key: string): Promise<PlacedExchange> {
     return this.ports.signals.exchanging(() => this.placeAndTell(ctx, orderId, body, key));
@@ -114,7 +111,7 @@ export class ExchangeService<Ctx> {
         key,
         beforePlace: async () => {
           const standing = eligible(await this.standingOf(caller, orderId, { lock: true }));
-          assertQuoted(creditOf(standing, body), body.credit);
+          assertQuoted(await this.creditOf(caller.scope, standing, body), body.credit);
           original = standing.order;
           return { carrierAccountId: standing.delivered.carrierAccountId };
         },
@@ -133,6 +130,15 @@ export class ExchangeService<Ctx> {
       this.ports.signals.exchangeEnded(ctx, orderId, { outcome: 'placed', exchangeOrderId: placedId });
     }
     return answer;
+  }
+
+  private async creditOf(
+    scope: TenantScope,
+    { order, returns }: Standing,
+    { returned }: ExchangeQuoteBody,
+  ): Promise<number> {
+    const chosen = chosenOf(order.items, unitsLeftOf(order.items, returns), returned);
+    return this.ports.credit.of(scope, order, returns, chosen);
   }
 
   private async link(
@@ -188,11 +194,6 @@ function eligible(standing: Standing): EligibleStanding {
   if (reason !== null) throw new ReturnRefusalError(exchangeErrorCodeOf(reason));
   if (delivered === null) throw new Error('An exchange without a delivered parcel is refused');
   return { ...standing, delivered };
-}
-
-/** What the chosen units are worth, all of them still left. @throws {ReturnRefusalError} `UNITS_EXCEEDED` */
-function creditOf({ order, returns }: Standing, { returned }: ExchangeQuoteBody): number {
-  return exchangeCreditOf(order, chosenOf(order.items, unitsLeftOf(order.items, returns), returned));
 }
 
 /** @throws {ReturnRefusalError} `TOTAL_CHANGED`: staff see the new amounts before they place it (R13). */

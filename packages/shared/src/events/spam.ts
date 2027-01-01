@@ -9,7 +9,7 @@ import { deviceKeySchema, SPAM_BLOCK_REASONS } from '../spam/contracts';
  * keys are refused.
  */
 export const customerBannedPayloadSchema = z
-  .strictObject({
+  .object({
     blockId: idSchema,
     phone: buyerPhoneSchema.nullable(),
     deviceKey: deviceKeySchema.nullable(),
@@ -26,7 +26,7 @@ export type CustomerBannedPayload = z.output<typeof customerBannedPayloadSchema>
 export const customerUnbannedPayloadSchema = customerBannedPayloadSchema;
 
 /** The payload of `spam.daily-summary`: one per store and store-local day (`YYYY-MM-DD`), with its held count. */
-export const spamDailySummaryPayloadSchema = z.strictObject({
+export const spamDailySummaryPayloadSchema = z.object({
   storeId: idSchema,
   day: z.iso.date(),
   heldCount: z.number().int().min(0),

@@ -149,6 +149,25 @@ describe('dispatch batch repository (D5109)', () => {
 });
 
 describe('parcel repository (D5108, D5109, D5120)', () => {
+  it('names the orders whose delivery the carrier contradicts, of one account or of all, never of another business', async () => {
+    const scope = await scopeOf(BUSINESS_A);
+    const at = new Date();
+    const planted = async (codOrderId: string, patch: object, carrierAccountId = ACCOUNT, owner = scope) => {
+      const id = await insert(owner, { ...parcelDraft(codOrderId), carrierAccountId });
+      await parcelRows().update(owner, { id }, { trackingNumber: `#${codOrderId}`, state: 'dispatched', ...patch });
+    };
+    const contradicted = { trackingStatus: 'delivered', disputedAt: at };
+    await planted('901', contradicted);
+    await planted('902', contradicted, '78');
+    await planted('903', { trackingStatus: 'delivered', disputedAt: null });
+    await planted('904', { trackingStatus: 'in-transit', disputedAt: at });
+    await planted('905', { trackingStatus: 'returned', disputedAt: at });
+    await planted('906', contradicted, ACCOUNT, await scopeOf(BUSINESS_B));
+
+    expect([...(await parcels().disputedOrders(scope))].sort()).toEqual(['901', '902']);
+    expect(await parcels().disputedOrders(scope, ACCOUNT)).toEqual(['901']);
+  });
+
   it('opens a dispatching parcel that no call has touched, and hides it from another business', async () => {
     // Arrange
     const scope = await scopeOf(BUSINESS_A);

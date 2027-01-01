@@ -1,4 +1,4 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { type LineProblem, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../../application/abandoned-checkout.service';
 import { AbandonedBodyInvalidError } from '../../domain/abandoned-checkout';
@@ -22,6 +22,7 @@ const A_FORM = {
 class StoreOverCap extends Error {}
 
 /** A deadline no test run reaches, and a clock that stands still before it. */
+const SOLD_OUT = '14';
 const FAR_DEADLINE = new Date('2026-11-29T04:00:00Z');
 const stillClock = (): Date => NOW;
 
@@ -41,8 +42,14 @@ function portsWith(steps: string[], backlog = 0, storeOverCap = false, lost = 0)
     pricing: {
       quote: (_ctx, _scope, request) => {
         steps.push('quote');
-        const unavailableVariantIds = request.lines.map((line) => line.variantId).filter((id) => id === FOREIGN);
-        return Promise.resolve(aQuote({ unavailableVariantIds, available: unavailableVariantIds.length === 0 }));
+        const lineProblems = request.lines.flatMap(({ variantId }): LineProblem[] => {
+          if (variantId === FOREIGN) return [{ variantId, reason: 'not-available' }];
+          return variantId === SOLD_OUT ? [{ variantId, reason: 'sold-out' }] : [];
+        });
+        const lines = request.lines
+          .filter(({ variantId }) => variantId !== FOREIGN)
+          .flatMap(({ variantId }) => aQuote().lines.map((line) => ({ ...line, variantId })));
+        return Promise.resolve(aQuote({ lines, lineProblems, available: lineProblems.length === 0 }));
       },
     },
     storeBucket: {
@@ -100,6 +107,41 @@ describe('the abandoned checkout service (D3422, D3471)', () => {
 
     // Assert
     expect(steps).toEqual(['consumeStore', 'quote', 'upsert:12']);
+  });
+
+  it('keeps a line that is only sold out, so the merchant still sees who wanted it', async () => {
+    const steps: string[] = [];
+    const orderItems = [SOLD_OUT, FOREIGN].map((variantId) => ({ variantId, quantity: 1 }));
+
+    await new AbandonedCheckoutService(portsWith(steps)).upsert(A_CONTEXT, SCOPE, { ...A_FORM, orderItems }, NOW);
+
+    expect(steps).toEqual(['consumeStore', 'quote', `upsert:${SOLD_OUT}`]);
+  });
+
+  it('keeps the sold-out colour a buyer chose, and drops contents that do not fit the pack', async () => {
+    const [soldOutColour, misfit] = ['31', '33'].map((variantId) => ({
+      variantId: '90',
+      quantity: 1,
+      contents: [{ variantId, quantity: 1 }],
+    }));
+    const stored: unknown[] = [];
+    const ports: AbandonedCheckoutPorts = {
+      ...portsWith([]),
+      writer: { upsert: (_ctx, _scope, { items }) => Promise.resolve(void stored.push(...items)) },
+      pricing: {
+        quote: (_ctx, _scope, _request, mode) => {
+          const refusedLines = mode === 'capture' ? [1] : [0, 1];
+          const lineProblems = refusedLines.map((line) => ({ variantId: '90', reason: 'pack-changed' as const, line }));
+          const lines = aQuote().lines.map((line) => ({ ...line, variantId: '90' }));
+          return Promise.resolve(aQuote({ lines, lineProblems, available: false }));
+        },
+      },
+    };
+    const form = { ...A_FORM, orderItems: [soldOutColour, misfit] };
+
+    await new AbandonedCheckoutService(ports).upsert(A_CONTEXT, SCOPE, form, NOW);
+
+    expect(stored).toEqual([soldOutColour, { variantId: '90', quantity: 1 }]);
   });
 
   it('writes nothing when no variant of the cart is sold by the signed store (#340)', async () => {

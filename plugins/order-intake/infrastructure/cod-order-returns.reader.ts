@@ -1,16 +1,28 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { linesAndPackedGoodsOf, type SoldPack, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import { type CodOrderDispatchItem, CodOrderDispatchReader, namedLineOf } from './cod-order-dispatch.reader';
+import { contentsOf } from '../domain/order-goods';
+import { type OrderUnit, orderUnitsOf } from '../domain/order-units';
+import {
+  CodOrderDispatchReader,
+  goodsValueOf,
+  namedGoodsOf,
+  type StoredGoods,
+  type VariantFacts,
+} from './cod-order-dispatch.reader';
+import type { CodOrderItemComponentEntity } from './cod-order-item-component.entity';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { LIST_ALIAS } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
 import { CodOrderEntity } from './cod-order.entity';
 
-/** One line of an order whose goods may come back. `id` is the line's own: a variant may be on several. */
-export interface ReturnableOrderItem extends CodOrderDispatchItem, Pick<CodOrderItemEntity, 'id' | 'unitPrice'> {}
+export interface ReturnableOrderItem extends OrderUnit {
+  readonly label: string | null;
+  readonly pack: SoldPack | null;
+}
 
 /** What a return or an exchange needs to know of an order. `id` is the public id, `orderId` Vendure's. */
 export interface ReturnableOrder extends Readonly<
@@ -18,32 +30,84 @@ export interface ReturnableOrder extends Readonly<
     CodOrderEntity,
     | 'id'
     | 'orderId'
+    | 'createdAt'
     | 'assigneeId'
     | 'status'
-    | 'discountTotal'
+    | 'total'
+    | 'acceptedTotal'
+    | 'returnedCash'
+    | 'acceptanceId'
+    | 'payoutState'
+    | 'exchangeCredit'
     | 'dispatchedAt'
     | 'deliveredAt'
     | 'returnedAt'
+    | 'lostAt'
+    | 'endId'
     | 'exchangeOfOrderId'
   >
 > {
   readonly storeId: string;
+  readonly shippingPrice: number;
   readonly items: readonly ReturnableOrderItem[];
 }
 
-const orderOf = (row: CodOrderEntity, items: readonly ReturnableOrderItem[]): ReturnableOrder => ({
+const orderOf = (
+  row: CodOrderEntity,
+  shippingPrice: number,
+  items: readonly ReturnableOrderItem[],
+): ReturnableOrder => ({
   id: row.id,
   orderId: row.orderId,
+  createdAt: row.createdAt,
   storeId: String(row.storeId),
   assigneeId: row.assigneeId,
   status: row.status,
-  discountTotal: row.discountTotal,
+  total: row.total,
+  acceptedTotal: row.acceptedTotal,
+  returnedCash: row.returnedCash,
+  acceptanceId: row.acceptanceId,
+  payoutState: row.payoutState,
+  exchangeCredit: row.exchangeCredit,
+  shippingPrice,
   dispatchedAt: row.dispatchedAt,
   deliveredAt: row.deliveredAt,
   returnedAt: row.returnedAt,
+  lostAt: row.lostAt,
+  endId: row.endId,
   exchangeOfOrderId: row.exchangeOfOrderId,
   items,
 });
+
+type StoredLine = CodOrderItemEntity & { readonly components: readonly CodOrderItemComponentEntity[] };
+
+const soldPackOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): SoldPack | null => {
+  const contents = contentsOf(line);
+  if (contents === null) return null;
+  const { storeId, quantity } = line;
+  const { variantId, label } = namedGoodsOf(line, variants);
+  return {
+    ...{ variantId, label, packs: quantity },
+    contents: contents.map((packed) => ({
+      ...packed,
+      label: namedGoodsOf({ ...packed, storeId, productId: null }, variants).label,
+    })),
+  };
+};
+
+const returnableItemsOf = (
+  lines: readonly StoredLine[],
+  variants: ReadonlyMap<string, VariantFacts>,
+): readonly ReturnableOrderItem[] =>
+  lines.flatMap((line) => {
+    const { storeId } = line;
+    const pack = soldPackOf(line, variants);
+    return orderUnitsOf([line]).map((unit) => ({
+      ...unit,
+      ...namedGoodsOf({ ...unit, storeId }, variants),
+      pack: unit.componentId === null ? null : pack,
+    }));
+  });
 
 /** Reads an order for the returns plugin (P5.S3). */
 @Injectable()
@@ -54,6 +118,7 @@ export class CodOrderReturnsReader {
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly dispatch: CodOrderDispatchReader,
+    private readonly components: CodOrderItemComponentRepository,
   ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
@@ -77,15 +142,13 @@ export class CodOrderReturnsReader {
       ...(lock ? { lock: { mode: 'pessimistic_write' } } : {}),
     });
     if (row === undefined) return null;
-    const lines = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
-    const looked = names ? lines : lines.filter(({ productId }) => productId === null);
+    const stored = await this.items.find(scope, { where: { codOrderId: id }, order: { id: 'ASC' } });
+    const lines = await this.components.withComponents(scope, stored);
+    const looked = names
+      ? linesAndPackedGoodsOf<StoredGoods>(lines)
+      : lines.filter(({ productId }) => productId === null);
     const variants = await this.dispatch.variantsOf(scope, looked);
-    const items = lines.map((line) => ({
-      ...namedLineOf(line, variants.get(`${String(line.storeId)}:${line.variantId}`)),
-      id: line.id,
-      unitPrice: line.unitPrice,
-    }));
-    return orderOf(row, items);
+    return orderOf(row, row.total - goodsValueOf(row, lines), returnableItemsOf(lines, variants));
   }
 
   /** Whether the business's order `id` of `storeId` exchanges another one, read without its lines. */

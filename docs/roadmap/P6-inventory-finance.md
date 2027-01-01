@@ -39,6 +39,7 @@
 - Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations — *transfers deferred to P6.S2*
 
 **Read first**
+- docs/roadmap/plans/P6.S1-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S3.md`, `P5.S1.md` (`StockAvailability` port), `P4.S1.md` (`PreConfirmCheck` registry)
 - `docs/research/data-model.md`: "Inventory" (batch endpoint, Inventory, Movement, reasons, KPI tiles, Add Stock UI, "stock is only tracked once a product has inventory")
@@ -116,6 +117,7 @@ link and stop without merging.
 
 **Read first**
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
+- `docs/roadmap/plans/P6.S2-plan.md` (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P6.S1.md`
 - `docs/research/data-model.md`: "Inventory" (default location auto-created; movements have `locationId`, `transferId`, `itemType: package`)
 - `docs/research/dashboard-captures.md`: "Inventory" (Packaging columns, `/inventory/locations?includeInactive`); `docs/research/api-surface.md`: "Inventory" (`/inventory/locations/:id/default`, `/consolidate`, `/transfers`, `/packages/adjust/:id`)
@@ -190,6 +192,7 @@ link and stop without merging.
 - Plan gate: full finance on Advanced only — *call `requireFeature('finance')`; enforced in P9.S1*
 
 **Read first**
+- docs/roadmap/plans/P6.S3-plan.md (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S1.md`, `P5.S2.md`, `P5.S3.md`
 - `docs/research/second-pass.md`: "Cash collection and finance (performed)" (Record a collection, Automatic wallet ledger, What's coming, "Your money right now")
@@ -198,8 +201,8 @@ link and stop without merging.
 **High-level plan**
 1. Entities `Wallet` (name, currency DZD/USD/EUR, archived; default "Cash" auto-created) and append-only `WalletTransaction` ledger (type, subject, pot, actor, amount, refs); balance derived from ledger; `requireFeature` hook → commit `feat(finance): wallets and ledger`
 2. Wallet operations: add cash, spend, move money (same-currency, paired entries), correct balance ("Record what you actually have"), rename, archive, capital add/reduce; ledger filters (pots, types, In/Out) and totals Money in / out / Net → commit `feat(finance): wallet operations and ledger filters`
-3. Event subscribers: `StockMovementRecorded` with reason `received` and a price → "Stock purchase" (one per variant); `OrderReturned` → "Return fee" (default DZD 200 per returned parcel, configurable per business); `CarrierCollectionRecorded` → "Carrier payout" (+) → commit `feat(finance): automatic ledger entries from events`
-4. Carrier cash held per carrier (delivered-not-paid order totals minus fees), `POST /finance/cashout/delivery {deliveryAgentId, walletId, note, amount?}` creating `Collection` (expected vs received, `difference`, `differenceCategory`, `orderCount`, `isOpeningBalance`), emits `CarrierCollectionRecorded`; payouts list and refresh hook for carriers that report payouts → commit `feat(finance): carrier cash held and collections`
+3. Event subscribers: `StockMovementRecorded` with reason `received` and a price → "Stock purchase" (one per variant); `parcel.status_changed` to `returned` → "Return fee" on the carrier's balance, not in a wallet (default DZD 200 per returned parcel, configurable per business; user's ruling, 2026-12-28; never from `OrderReturned`, which a lost parcel's order also sends, P6.S1 D6126); "Carrier payout" (+) in the collection's own transaction → commit `feat(finance): automatic ledger entries from events`
+4. Carrier cash held per carrier (cash really collected on delivered orders, less open return fees for the balance), `POST /finance/cashout/delivery {deliveryAgentId, walletId, note, amount?}` creating `Collection` (expected vs received, `difference`, `differenceCategory`, `orderCount`, `isOpeningBalance`), emits `CarrierCollectionRecorded`; payouts list (the refresh hook is an issue, `after-roadmap`: no carrier reports payouts) → commit `feat(finance): carrier cash held and collections`
 5. Dashboard: Finance → Wallets tab (pots, New wallet, Add cash, Spend, ledger), Record collection dialog (held per carrier, amount defaults to all held, More options: into wallet / not into a wallet, note, "Record DZD N"), overdrawn warning → commit `feat(finance): wallets and collection screens`
 6. "What's coming" forecast (7/30/90 days: due expenses vs cash; nudge when none) and "Your money right now" (at carriers, on the road, in stock at buy price = working money, last collection) → commit `feat(finance): outlook and money-right-now`
 
@@ -209,8 +212,8 @@ link and stop without merging.
 **Acceptance criteria**
 - [ ] First access creates a default "Cash" DZD wallet; balances equal the sum of ledger entries; entries are append-only (corrections are new entries).
 - [ ] Adding stock at a buy price posts one "Stock purchase" per variant to the default wallet; replayed events do not duplicate.
-- [ ] A returned parcel posts a Return fee (default 200 DZD, editable in settings) once per parcel.
-- [ ] Held cash per carrier equals delivered-not-yet-collected COD totals; Record collection defaults to all held; recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, a "Carrier payout" ledger entry, and emits `CarrierCollectionRecorded`; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
+- [ ] A returned parcel charges a Return fee (default 200 DZD, editable in settings; per carrier account when set) to that carrier's balance once per parcel, and to no wallet: 7 000 held less a 200 fee = 6 800 expected. Profit counts it on the day of the return (user's ruling, 2026-12-28; it replaces the wallet entry).
+- [ ] Held cash per carrier equals the cash really collected on delivered, not yet collected orders; Record collection defaults to all held less the return fees still open on the carrier's balance (user's ruling, 2026-12-28); recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, a "Carrier payout" ledger entry, and emits `CarrierCollectionRecorded`; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
 - [ ] Opening-balance collection is supported once per carrier and flagged `isOpeningBalance`.
 - [ ] Move money between wallets of different currencies is rejected; spend that overdraws shows the warning "usually because your starting cash was never recorded → Record what you actually have".
 - [ ] Forecast for 7/30/90 days sums due expenses against cash; empty state shows the nudge to add rent/salaries.
@@ -346,6 +349,7 @@ link and stop without merging.
 - Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs
 
 **Read first**
+- `docs/roadmap/plans/P6.S5-plan.md` (executable plan)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoff `P1.S5.md`
 - `docs/research/dashboard-captures.md`: "Finance" (Product study `/finance/simulator`); `docs/research/api-surface.md`: "Finance" (`/simulations`, `/simulations/:id`); `docs/feature-inventory.md` section 10 row text
@@ -417,6 +421,7 @@ Added on 2026-12-28 by the owner's ruling on [issue 651](https://github.com/Chem
 
 **Read first**
 - `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P6.S6-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S1.md`, `P6.S3.md`, `P6.S7.md`, `P5.S3.md`
 - Issue 651 with its comments (the owner's rulings, the exchange rule included)
 - Section "Contract for P6.S6: the cash function" in `docs/roadmap/plans/P6.S3-plan.md`
@@ -487,6 +492,7 @@ Added on 2026-12-28 by the owner's ruling on [issue 772](https://github.com/Chem
 
 **Read first**
 - `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P6.S7-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P2.S2.md`, `P6.S1.md`, `P5.S3.md`
 - Issue 772; ADR 0004 (the quote token commits to a total); decisions D2200 to D2287 and D3434
 

@@ -1,8 +1,9 @@
-import type { Snowflake } from '@cod/shared';
+import type { ProductType, Snowflake } from '@cod/shared';
 import type { CoreId } from '../domain/core-id';
 import { assertOrderManagers } from '../domain/order-managers';
 import type { OperationContext } from '../domain/ports/operation-context';
-import { type ProductSettingsChange, settingsAfter } from '../domain/product-settings';
+import { SoldOutFromStockError } from '../domain/errors';
+import { defaultSettingsOf, type ProductSettingsChange, settingsAfter } from '../domain/product-settings';
 import type { StoreScope } from '../domain/store-scope';
 import type { ProductPorts } from './catalog-ports';
 
@@ -10,6 +11,7 @@ import type { ProductPorts } from './catalog-ports';
 export interface ProductTarget {
   readonly scope: StoreScope;
   readonly productId: CoreId;
+  readonly type: ProductType;
 }
 
 /**
@@ -42,11 +44,25 @@ export async function checkOrderManagers(
 export async function saveProductSettings(
   ports: ProductPorts,
   ctx: OperationContext,
-  { scope, productId }: ProductTarget,
+  target: ProductTarget,
   change: ProductSettingsChange | undefined,
 ): Promise<void> {
+  const { scope, productId, type } = target;
   const current = await ports.settings.findByProduct(ctx, scope, productId);
   if (change === undefined && current !== undefined) return;
-  const identity = { id: ports.ids.next(), scope, productId, now: ports.clock.now() };
-  await ports.settings.upsert(ctx, scope, settingsAfter(current, change ?? {}, identity));
+  const { allowOutOfStockOrders, soldOut } = current ?? defaultSettingsOf(type);
+  if ((change?.soldOut ?? soldOut) !== soldOut) await assertSwitchedByHand(ports, ctx, target);
+  const identity = { id: ports.ids.next(), scope, productId, type, now: ports.clock.now() };
+  const saved = settingsAfter(current, change ?? {}, identity);
+  await ports.settings.upsert(ctx, scope, saved);
+  if (saved.allowOutOfStockOrders !== allowOutOfStockOrders) await ports.sellPastStock.follow(ctx, scope, productId);
+}
+
+async function assertSwitchedByHand(
+  ports: ProductPorts,
+  ctx: OperationContext,
+  { scope, productId }: ProductTarget,
+): Promise<void> {
+  const states = await ports.saleStates.of(ctx, scope, [productId]);
+  if (states.get(productId)?.countedFromStock === true) throw new SoldOutFromStockError();
 }

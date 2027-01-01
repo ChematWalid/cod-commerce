@@ -1,5 +1,7 @@
 import type { VisibleImage, VisibleProduct, VisibleVariant } from '@cod/plugin-catalog';
-import type { StorefrontProduct } from '@cod/shared';
+import type { StorefrontPack, StorefrontProduct } from '@cod/shared';
+
+export type PacksByVariant = ReadonlyMap<string, StorefrontPack>;
 
 type StorefrontImage = StorefrontProduct['images'][number];
 type StorefrontVariant = StorefrontProduct['variants'][number];
@@ -32,28 +34,36 @@ function optionCodesOf(product: VisibleProduct, variant: VisibleVariant): string
   });
 }
 
-const variantOf = (product: VisibleProduct, variant: VisibleVariant): StorefrontVariant => ({
+const canBePacked = (pack: StorefrontPack | null): boolean => pack === null || pack.positions.length > 0;
+
+const variantOf = (
+  product: VisibleProduct,
+  variant: VisibleVariant,
+  pack: StorefrontPack | null,
+): StorefrontVariant => ({
   id: variant.id,
   sku: variant.sku,
   price: variant.price,
   oldPrice: variant.oldPrice,
   optionCodes: optionCodesOf(product, variant),
   imagePath: variant.featuredAssetPreview,
-  soldOut: product.soldOut,
+  soldOut: variant.soldOut,
+  orderable: variant.orderable && canBePacked(pack),
+  pack,
 });
 
 /**
  * The catalog's public product view as the storefront's product page reads it (Task 4 contract), field by field so a
  * merchant-only field never leaves. Images are storage paths; the storefront's image loader builds URLs (D3209).
  */
-export const storefrontProductOf = (product: VisibleProduct): StorefrontProduct => ({
+export const storefrontProductOf = (product: VisibleProduct, packs: PacksByVariant): StorefrontProduct => ({
   id: product.id,
   slug: product.slug,
   name: product.title,
   description: product.description ?? '',
   images: imagesOf(product),
   optionGroups: optionGroupsOf(product),
-  variants: product.variants.map((variant) => variantOf(product, variant)),
+  variants: product.variants.map((variant) => variantOf(product, variant, packs.get(variant.id) ?? null)),
   metaTitle: product.metaTitle ?? '',
   metaDescription: product.metaDescription ?? '',
 });

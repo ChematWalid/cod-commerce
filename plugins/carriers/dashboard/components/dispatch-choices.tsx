@@ -8,7 +8,7 @@ import { CarrierName } from './carrier-name';
 
 interface AgentSelectProps {
   readonly label: string;
-  readonly agents: readonly DispatchAgentView[];
+  readonly agents: readonly Pick<DispatchAgentView, 'id' | 'name'>[];
   readonly value: string;
   readonly emptyLabel: string;
   /** An entry that stands for no agent, offered first. */
@@ -17,7 +17,7 @@ interface AgentSelectProps {
   readonly onChange: (agentId: string) => void;
 }
 
-/** A select of the connected delivery agents, each name in its own reading order. */
+/** A select of names, each in its own reading order: the connected delivery agents, or the store's locations. */
 export function AgentSelect({ label, agents, value, emptyLabel, none, disabled, onChange }: AgentSelectProps) {
   const chosen = agents.find(({ id }) => id === value);
   const shown = chosen === undefined ? (value === none?.value ? none.label : undefined) : chosen.name;

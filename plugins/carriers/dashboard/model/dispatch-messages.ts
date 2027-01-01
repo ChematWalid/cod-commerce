@@ -12,6 +12,8 @@ export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
   carrierUnavailable: 'carriers.reason-carrier-unavailable',
   carrierNoAnswer: 'carriers.reason-no-answer',
   stockShort: 'carriers.reason-stock-short',
+  locationShort: 'carriers.reason-location-short',
+  locationInDoubt: 'carriers.reason-location-in-doubt',
   notConfirmed: 'carriers.reason-not-confirmed',
   notFound: 'carriers.reason-not-found',
   noCarrier: 'carriers.reason-no-carrier',
@@ -35,6 +37,7 @@ export const TRACKING_MESSAGE_IDS: Readonly<Record<TrackingStatus, string>> = {
   returning: 'carriers.tracking-returning',
   delivered: 'carriers.tracking-delivered',
   returned: 'carriers.tracking-returned',
+  lost: 'carriers.tracking-lost',
 };
 
 /** The translated text of every dispatch state of a parcel. */

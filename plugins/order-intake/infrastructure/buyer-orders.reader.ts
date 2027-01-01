@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { CUSTOMER_STATUS_GROUPS, type CodOrderState, exchangeCollectedSql, type TenantScope } from '@cod/shared';
+import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { CodOrderEntity } from './cod-order.entity';
@@ -11,7 +11,7 @@ export interface BuyerStats {
   readonly deliveredCount: number;
   readonly returnedCount: number;
   readonly canceledCount: number;
-  /** The cash collected on the delivered orders, whole DZD: an exchange counts for what its credit left to pay. */
+  /** The cash really collected on the buyer's orders, whole DZD (D6301). */
   readonly spent: number;
   readonly firstOrderAt: Date;
   readonly lastOrderAt: Date;
@@ -88,9 +88,7 @@ const GROUP_PARAMETERS = {
 const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
   `COUNT(*) FILTER (WHERE o.status IN (:...${group}))::int`;
 
-/** The cash of a delivered order `o`: an exchange's follows its parcel, whatever staff made of its status (D5322). */
-const SPENT_SQL = `CASE WHEN o."exchangeCredit" IS NOT NULL THEN ${exchangeCollectedSql('o')}
-  WHEN o.status IN (:...delivered) THEN o.total ELSE 0 END`;
+const BROUGHT_BACK_SQL = 'o.status IN (:...returned) AND o."lostAt" IS NULL';
 
 const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   id: row.id,
@@ -120,12 +118,12 @@ export class BuyerOrders {
       .select('COUNT(*)::int', 'ordersCount')
       .addSelect(countIn('inProgress'), 'inProgressCount')
       .addSelect(countIn('delivered'), 'deliveredCount')
-      .addSelect(countIn('returned'), 'returnedCount')
+      .addSelect(`COUNT(*) FILTER (WHERE ${BROUGHT_BACK_SQL})::int`, 'returnedCount')
       .addSelect(countIn('cancelled'), 'canceledCount')
-      .addSelect(`SUM(${SPENT_SQL})::bigint`, 'spent')
+      .addSelect(`SUM(${collectedCashSql('o')})::bigint`, 'spent')
       .addSelect('MIN(o.createdAt)', 'firstOrderAt')
       .addSelect('MAX(o.createdAt)', 'lastOrderAt')
-      .addSelect('MAX(o.statusSince) FILTER (WHERE o.status IN (:...returned))', 'lastReturnedAt')
+      .addSelect(`MAX(o.statusSince) FILTER (WHERE ${BROUGHT_BACK_SQL})`, 'lastReturnedAt')
       .addSelect('array_agg(DISTINCT o.storeId ORDER BY o.storeId)', 'storeIds')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .setParameters(GROUP_PARAMETERS)

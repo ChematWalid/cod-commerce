@@ -5,7 +5,7 @@ import { checkComponents } from '../domain/pack-rules';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { parseProductId } from '../domain/product-id';
 import type { StoreScope } from '../domain/store-scope';
-import type { PackPorts } from './pack-ports';
+import type { PackRecomputePorts } from './pack-ports';
 
 /** A definition priced from its live components, with the component products it was priced from. */
 export interface PricedPack {
@@ -18,7 +18,7 @@ export interface PricedPack {
  * another: `ctx` may carry a transaction, whose one connection runs one query at a time (#260, D2282).
  */
 async function readComponents(
-  ports: PackPorts,
+  ports: Pick<PackRecomputePorts, 'catalog'>,
   ctx: OperationContext,
   scope: StoreScope,
   definition: PackDefinition,
@@ -39,7 +39,7 @@ async function readComponents(
  * {InvalidPackInputError} (see `checkComponents` and `computePack`).
  */
 export async function pricePack(
-  ports: PackPorts,
+  ports: Pick<PackRecomputePorts, 'catalog'>,
   ctx: OperationContext,
   scope: StoreScope,
   pack: { readonly packProductId: string | null; readonly definition: PackDefinition },

@@ -1,0 +1,63 @@
+import type { TenantScope } from '@cod/shared';
+import { MovementPlaceRequiredError, StockItemNotFoundError, StockTransactionRequiredError } from '../domain/errors';
+import {
+  assertMovementAllowed,
+  countsTheShelf,
+  damagedChangeOf,
+  isMended,
+  isPurchase,
+  leavesCountsAlone,
+  shelfChangeOf,
+} from '../domain/movement';
+import type { CountReach, MovementDraft, MovementRecorderPorts } from '../domain/ports/movement-recorder.port';
+
+const ONE_LOCATION: CountReach = { countsEveryLocation: false };
+
+export class MovementRecorder {
+  constructor(private readonly ports: MovementRecorderPorts) {}
+
+  async record(scope: TenantScope, draft: MovementDraft, reach = ONE_LOCATION): Promise<void> {
+    const { items, shelf, journal, events, signals, nextId, now } = this.ports;
+    if (!journal.inTransaction(scope)) throw new StockTransactionRequiredError();
+    assertMovementAllowed(draft);
+    const variant = (await items.has(scope, draft.item)) ? await shelf.variantOf(scope, draft.item.variantId) : null;
+    if (variant === null) throw new StockItemNotFoundError();
+    if (!variant.isCounted && !leavesCountsAlone(draft)) throw new StockItemNotFoundError();
+
+    await this.changeQuantities(scope, draft, variant.productId);
+    await this.keepCounts(scope, draft, reach);
+    const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
+    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt: now() };
+    await journal.append(scope, movement);
+    await events.recorded(scope, movement);
+    await signals.recorded(scope, movement);
+  }
+
+  private async changeQuantities(scope: TenantScope, draft: MovementDraft, productId: string): Promise<void> {
+    const shelfChange = shelfChangeOf(draft);
+    const damagedChange = damagedChangeOf(draft);
+    if (shelfChange !== 0) {
+      const { item, links } = draft;
+      if (links.locationId === undefined) throw new MovementPlaceRequiredError();
+      const left = await this.ports.shelf.change(scope, item.variantId, shelfChange);
+      await this.ports.places.change({ scope, storeId: item.storeId }, item.variantId, links.locationId, shelfChange);
+      await this.ports.storefront.stockChanged(scope, item.storeId, [
+        { productId, variantId: item.variantId, ...left },
+      ]);
+    }
+    if (damagedChange !== 0) await this.ports.items.changeDamaged(scope, draft.item, damagedChange);
+  }
+
+  private async keepCounts(
+    scope: TenantScope,
+    draft: MovementDraft,
+    { countsEveryLocation }: CountReach,
+  ): Promise<void> {
+    if (!isMended(draft) && !countsTheShelf(draft)) return;
+    const { item, quantity } = draft;
+    const { locationId } = draft.links;
+    if (locationId === undefined) throw new MovementPlaceRequiredError();
+    if (isMended(draft)) await this.ports.items.mended(scope, item, { locationId, units: quantity });
+    else await this.ports.items.counted(scope, item, countsEveryLocation ? 'every-location' : { locationId });
+  }
+}

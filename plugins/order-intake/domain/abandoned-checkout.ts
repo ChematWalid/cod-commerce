@@ -1,4 +1,4 @@
-import { DomainError } from '@cod/shared';
+import { DomainError, type SentCartLine } from '@cod/shared';
 import type { CodOrderCursor } from './cod-order-list';
 import { ORDER_INTAKE_ERROR_CODES } from './constants';
 
@@ -28,10 +28,7 @@ export const ON_HOLD_STATUS = 'on_hold' as const satisfies AbandonedStatus;
 export const CONVERTED_STATUS = 'converted' as const satisfies AbandonedStatus;
 
 /** One line of the form's cart: what the buyer was about to order, never a price. */
-export interface AbandonedItem {
-  readonly variantId: string;
-  readonly quantity: number;
-}
+export type AbandonedItem = SentCartLine;
 
 /** What one send captures of the form, as the row stores it. */
 export interface AbandonedCapture {

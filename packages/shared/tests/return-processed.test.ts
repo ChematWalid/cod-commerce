@@ -4,6 +4,7 @@ import {
   DOMAIN_EVENT_NAMES,
   isOutboxTopic,
   MAX_LINE_OFFERS_APPLIED,
+  MAX_ORDER_PACKED_PRODUCTS,
   MAX_QUOTE_ADDONS,
   MAX_QUOTE_LINES,
   openReturnBodySchema,
@@ -142,9 +143,29 @@ describe('the return bodies', () => {
     expect(accepts([])).toBe(false);
   });
 
-  it('opens a return of the longest order: every cart line split by its offers, and every add-on', () => {
-    // Arrange: a line of its own per paid part, per gift of each offer the line takes, and per add-on
-    const longest = Array.from({ length: MAX_QUOTE_LINES }).flatMap(() =>
+  it('names a product of a pack beside its line, each product once', () => {
+    const accepts = (items: unknown): boolean => openReturnBodySchema.safeParse({ items }).success;
+    const shirt = { itemId: '1', componentId: '11', quantity: 1 };
+
+    expect(accepts([shirt, { ...shirt, componentId: '12' }, { itemId: '2', componentId: null, quantity: 1 }])).toBe(
+      true,
+    );
+    expect(accepts([shirt, shirt])).toBe(false);
+    expect(accepts([shirt, { ...shirt, itemId: '2' }])).toBe(false);
+    expect(accepts([{ ...shirt, componentId: 'x' }])).toBe(false);
+  });
+
+  it('has room for fifty packs of ten products, and for every product an order can hold', () => {
+    const packs = Array.from({ length: 50 * 10 }, (_, index) => ({
+      ...{ itemId: String(1 + Math.floor(index / 10)), componentId: String(1_000 + index), quantity: 1 },
+    }));
+
+    expect(openReturnBodySchema.safeParse({ items: packs }).success).toBe(true);
+    expect(RETURN_PRODUCTS_MAX).toBe(MAX_QUOTE_LINES + MAX_ORDER_PACKED_PRODUCTS + MAX_QUOTE_ADDONS);
+  });
+
+  it('opens a return of the longest order: every line and packed product split by its offers, and every add-on', () => {
+    const longest = Array.from({ length: MAX_QUOTE_LINES + MAX_ORDER_PACKED_PRODUCTS }).flatMap(() =>
       Array.from({ length: 1 + MAX_LINE_OFFERS_APPLIED }),
     );
     const items = Array.from({ length: longest.length + MAX_QUOTE_ADDONS }, (_, index) => ({
@@ -155,7 +176,9 @@ describe('the return bodies', () => {
     // Assert
     expect(RETURN_ITEMS_MAX).toBe(items.length);
     expect(openReturnBodySchema.safeParse({ items }).success).toBe(true);
-    expect(openReturnBodySchema.safeParse({ items: [...items, { itemId: '9999', quantity: 1 }] }).success).toBe(false);
+    expect(openReturnBodySchema.safeParse({ items: [...items, { itemId: '999999', quantity: 1 }] }).success).toBe(
+      false,
+    );
   });
 
   it('takes 1 to 100 distinct returns with one outcome in bulk', () => {

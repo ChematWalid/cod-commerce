@@ -1,10 +1,12 @@
 import {
   type BulkProcessBody,
+  type PermissionKey,
   type ProcessReturnBody,
   RETURN_ERROR_CODES as C,
   type ReturnKind,
   type ReturnLine,
   type TenantScope,
+  goodsPlaceOf,
 } from '@cod/shared';
 import { failureOf, ReturnRefusalError } from '../domain/errors';
 import type {
@@ -15,9 +17,9 @@ import type {
   ReturnEvents,
   ReturnNotes,
 } from '../domain/ports/return-processing.port';
-import type { ReturnCaller, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import type { ReturnCaller, ReturnedOrder, ReturnedOrders, ReturnJournal } from '../domain/ports/returned-orders.port';
+import type { ArrivedGoods, ReturnedStock } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord, ReturnsStore } from '../domain/ports/returns-store.port';
-import { goodsPlaceOf } from '../domain/return-state';
 import { splitOf, totalsOf, wholeOf } from '../domain/split';
 import { reachedOrder } from './reached-order';
 import type { ReturnSettlement } from './return-settlement';
@@ -30,6 +32,7 @@ export interface ProcessReturnPorts<C> {
   readonly notes: ReturnNotes;
   readonly parcels: CarrierParcels;
   readonly events: ReturnEvents;
+  readonly stock: Pick<ReturnedStock, 'processed' | 'refusalOf'>;
   readonly signals: ProcessReturnSignals<C>;
   readonly now: () => Date;
 }
@@ -45,12 +48,27 @@ interface ProcessRequest {
   readonly mode: ProcessMode;
   readonly split: (expected: ReturnRecord['items']) => readonly ReturnLine[];
   readonly notes?: string | undefined;
+  readonly locationId?: string | undefined;
 }
 
-/**
- * Processes returns, each one once (D5301): one transaction locks the order, claims the return, and writes where every
- * unit went, the notes, the history and one `return.processed` event, or nothing at all. Vendure's stock is untouched.
- */
+interface ReachedReturn {
+  readonly returnId: string;
+  readonly order: ReturnedOrder;
+}
+
+interface NamedLocation {
+  readonly locationId: string | undefined;
+  readonly seenIn: ReadonlySet<string>;
+}
+
+const NO_STORES: ReadonlySet<string> = new Set();
+const SEES_LOCATIONS = 'inventory.locations.view' satisfies PermissionKey;
+
+const goodsOf = ({ record, lines, at }: ProcessedReturn, locationId: string | null): ArrivedGoods => {
+  const { id: returnId, codOrderId, storeId, parcelId } = record;
+  return { returnId, codOrderId, storeId, parcelId, lines, at, locationId };
+};
+
 export class ProcessReturnService<Ctx> {
   constructor(
     private readonly ports: ProcessReturnPorts<Ctx>,
@@ -60,11 +78,17 @@ export class ProcessReturnService<Ctx> {
   /**
    * Processes return `returnId` as `body` says what arrived.
    *
-   * @throws {ReturnRefusalError} `NOT_FOUND`, `ALREADY_PROCESSED`, `NOT_RETURNED` or `QUANTITY_INVALID`.
+   * @throws {ReturnRefusalError} `NOT_FOUND`, `ALREADY_PROCESSED`, `NOT_RETURNED` `QUANTITY_INVALID`, or one of
+   * the location's codes when the named one cannot take the goods.
    * @throws {DomainError} order-ops' comment limit or lock conflict. Nothing is written whatever is thrown.
    */
-  process(ctx: Ctx, returnId: string, { products, notes }: ProcessReturnBody): Promise<ProcessedReturnView> {
-    return this.settle(ctx, returnId, { mode: 'single', split: (expected) => splitOf(expected, products), notes });
+  process(
+    ctx: Ctx,
+    returnId: string,
+    { products, notes, locationId }: ProcessReturnBody,
+  ): Promise<ProcessedReturnView> {
+    const split = (expected: ReturnRecord['items']) => splitOf(expected, products);
+    return this.settle(ctx, returnId, { mode: 'single', split, notes, locationId });
   }
 
   /** Processes return `returnId` with every expected unit arrived and going one way (D5306); throws as `process` does. */
@@ -79,8 +103,13 @@ export class ProcessReturnService<Ctx> {
       const read = (found: ReturnRecord): void => {
         kind = found.kind;
       };
+      const seenIn = request.locationId === undefined ? NO_STORES : await orders.storesWith(ctx, SEES_LOCATIONS);
       const { record, lines } = await orders
-        .run(ctx, 'orders.returns.process', (caller) => this.processAs(caller, returnId, request, read))
+        .run(ctx, 'orders.returns.process', async (caller) => {
+          const found = await this.reachedReturn(caller, returnId, read);
+          await this.assertMayPutAt(caller, found.order, { locationId: request.locationId, seenIn });
+          return this.processAs(caller, found, request);
+        })
         .catch((error: unknown) => {
           signals.settled(ctx, returnId, request.mode, { ...failureOf(error), kind });
           throw error;
@@ -91,18 +120,37 @@ export class ProcessReturnService<Ctx> {
     });
   }
 
-  private async processAs(
+  private async reachedReturn(
     caller: ReturnCaller,
     returnId: string,
-    { split, notes }: ProcessRequest,
     read: (found: ReturnRecord) => void,
-  ): Promise<ProcessedReturn> {
-    const { scope } = caller;
-    const { orders, returns, journal, events } = this.ports;
-    const found = await returns.find(scope, returnId);
+  ): Promise<ReachedReturn> {
+    const found = await this.ports.returns.find(caller.scope, returnId);
     if (found === null) throw new ReturnRefusalError(C.NOT_FOUND);
     read(found);
-    const order = await reachedOrder(orders, caller, found.codOrderId, { lock: true });
+    return { returnId, order: await reachedOrder(this.ports.orders, caller, found.codOrderId, { lock: true }) };
+  }
+
+  private async assertMayPutAt(
+    { scope }: ReturnCaller,
+    { storeId }: ReturnedOrder,
+    { locationId, seenIn }: NamedLocation,
+  ): Promise<void> {
+    if (locationId === undefined) return;
+    if (!seenIn.has(storeId)) throw new ReturnRefusalError(C.LOCATION_FORBIDDEN);
+    const refusal = await this.ports.stock.refusalOf(scope, storeId, locationId);
+    if (refusal === 'unknownLocation') throw new ReturnRefusalError(C.LOCATION_NOT_FOUND);
+    if (refusal === 'locationClosed') throw new ReturnRefusalError(C.LOCATION_CLOSED);
+  }
+
+  private async processAs(
+    caller: ReturnCaller,
+    { returnId, order }: ReachedReturn,
+    request: ProcessRequest,
+  ): Promise<ProcessedReturn> {
+    const { scope } = caller;
+    const { split, notes } = request;
+    const { orders, returns, journal, events } = this.ports;
     const actorId = await orders.actorOf(scope);
     if (actorId === null) throw new Error('A return is processed by an administrator');
     const at = this.ports.now();
@@ -123,6 +171,7 @@ export class ProcessReturnService<Ctx> {
     await journal.asked(scope, record);
     await events.processed(scope, processed);
     await this.settlement.openWaiting(scope, order);
+    await this.ports.stock.processed(scope, goodsOf(processed, request.locationId ?? null));
     return processed;
   }
 

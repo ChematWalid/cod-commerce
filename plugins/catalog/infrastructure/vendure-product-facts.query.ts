@@ -1,4 +1,4 @@
-import type { ProductStatus, Snowflake } from '@cod/shared';
+import type { ProductStatus, ProductType, Snowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Product, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { CatalogVariantOption, FactsProductRow, FactsVariantRow } from '../application/product-facts';
@@ -112,6 +112,22 @@ WHERE p."deletedAt" IS NULL AND n."name" IS NOT NULL AND n."value" IS NOT NULL
 GROUP BY n."name", n."value"
 ORDER BY min(g."id"), min(o."id")`;
 
+const STOCK_VARIANTS_SQL = `
+SELECT v."id"::text AS "variantId", v."productId"::text AS "productId", p."customFieldsType" AS "productType",
+  v."sku" AS "sku", COALESCE(${nameOf('product_variant_translation', 'v."id"')}, '') AS "name"
+FROM "product_variant" v
+JOIN "product_variant_channels_channel" vc ON vc."productVariantId" = v."id" AND vc."channelId" = $1
+JOIN "product" p ON p."id" = v."productId" AND p."deletedAt" IS NULL
+WHERE v."id" = ANY($3::int[]) AND v."deletedAt" IS NULL`;
+
+export interface StockVariantRow {
+  readonly variantId: string;
+  readonly productId: string;
+  readonly productType: ProductType;
+  readonly sku: string;
+  readonly name: string;
+}
+
 interface ProductRow {
   readonly productId: string;
   readonly title: string;
@@ -179,6 +195,10 @@ export class VendureProductFactsQuery {
       [...ids],
     ]);
     return rows.map((row) => ({ ...row, productId: toCoreId(row.productId) }));
+  }
+
+  stockVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
+    return this.run<StockVariantRow>(ctx, STOCK_VARIANTS_SQL, [this.language(ctx), [...ids]]);
   }
 
   /** Every distinct option name and value of the context's channel. */

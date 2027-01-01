@@ -1,0 +1,101 @@
+import type { PermissionKey } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { acceptanceKit } from './acceptance-kit';
+import { consumerKit } from './consumer-kit';
+import { codeOf } from './process-kit';
+import { returnsKit, returnsSuite } from './returns-kit';
+
+const suite = returnsSuite(916);
+const dispatching = dispatchKit(suite);
+const kit = {
+  ...dispatching,
+  ...returnsKit(suite, dispatching),
+  ...consumerKit(suite, dispatching),
+  ...acceptanceKit(dispatching),
+};
+const SEES_ALL: readonly PermissionKey[] = ['orders.view', 'orders.view-all'];
+const RECORD: PermissionKey = 'orders.acceptance.record';
+const CORRECT: PermissionKey = 'orders.acceptance.correct';
+
+describe('who and what may stop the record of what a buyer kept', { timeout: TEST_TIMEOUT_MS }, () => {
+  const a = () => suite.fixtures.a;
+  beforeEach(() => kit.api().asOwner(a()));
+
+  const twoOfThree = async (codOrderId: string) => ({ kept: await kit.keptOf(codOrderId, 2), cash: 4_000 });
+
+  it('is refused when a collection took the order while the form was open', async () => {
+    const order = await kit.aDelivered(3);
+    const { codOrderId } = order;
+    const body = { seen: null, ...(await twoOfThree(codOrderId)) };
+
+    const [answer] = await kit.whileHeld(
+      codOrderId,
+      () => [kit.send(codOrderId, body)],
+      (sql) => sql(`UPDATE cod_order SET "payoutState" = 'withdrawn' WHERE id = $1`, [codOrderId]),
+    );
+
+    expect(answer === undefined ? undefined : codeOf(answer)).toEqual([409, 'returns.acceptance-collected']);
+    expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null, acceptedTotal: null });
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+  });
+
+  it('tells only who may see payouts that a collection holds the order (D6606)', async () => {
+    const order = await kit.aDelivered(3);
+    const { codOrderId } = order;
+    const body = { seen: null, ...(await twoOfThree(codOrderId)) };
+    await kit.inCollection(order);
+
+    const owner = [await kit.formAnswer(codOrderId), await kit.send(codOrderId, body)];
+    await kit.api().asMember(a(), [...SEES_ALL, RECORD]);
+    const others = [await kit.formAnswer(codOrderId), await kit.send(codOrderId, body)];
+
+    expect(owner[0]?.body['blocked']).toBe('collected');
+    expect(owner[1]?.body['code']).toBe('returns.acceptance-collected');
+    expect(others[0]?.body['blocked']).toBe('not-now');
+    expect(others[1]?.body['code']).toBe('returns.acceptance-not-now');
+    for (const { text } of others) expect(text).not.toMatch(/collect|payout|withdrawn|paid|finance/i);
+  });
+
+  it('is for who holds the key on the order’s own store, and hides everybody else’s orders', async () => {
+    const { codOrderId } = await kit.aDelivered(3);
+    const body = { seen: null, ...(await twoOfThree(codOrderId)) };
+    const attempts = async () => [
+      (await kit.formAnswer(codOrderId)).status,
+      (await kit.quoteOf(codOrderId, body.kept)).status,
+      (await kit.send(codOrderId, body)).status,
+      (await kit.undo(codOrderId, { seen: codOrderId, reason: 'wrong' })).status,
+    ];
+    const as = async (keys: readonly PermissionKey[], store = a().stores[0]) => {
+      await kit.api().asMember(a(), keys, [store]);
+      return attempts();
+    };
+
+    expect(await as(SEES_ALL)).toEqual([403, 403, 403, 403]);
+    expect(await as([...SEES_ALL, RECORD], a().stores[1])).toEqual([404, 404, 404, 403]);
+    expect(await as(['orders.view', RECORD])).toEqual([404, 404, 404, 403]);
+    expect(await as([...SEES_ALL, CORRECT])).toEqual([200, 200, 403, 200]);
+    await kit.api().asOwner(suite.fixtures.b);
+    expect(await attempts()).toEqual([404, 404, 404, 404]);
+    expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null });
+  });
+
+  it('is held to its rules by the database', async () => {
+    const { codOrderId } = await kit.aDelivered(3);
+    const road = await kit.confirmed(undefined, 1);
+    const refusal = (id: string, columns: string) =>
+      kit.set(id, columns).then(
+        () => null,
+        (error: unknown) =>
+          (error as { constraint?: string; driverError?: { constraint?: string } }).driverError?.constraint,
+      );
+
+    expect(await refusal(codOrderId, '"acceptedTotal" = 1')).toBe('CHK_cod_order_acceptance');
+    expect(await refusal(codOrderId, '"acceptanceId" = 1')).toBe('CHK_cod_order_acceptance');
+    expect(await refusal(codOrderId, '"acceptanceId" = 1, "returnedCash" = 1')).toBe('CHK_cod_order_cash_came_back');
+    expect(await refusal(road.codOrderId, '"acceptanceId" = 1, "acceptedTotal" = 1')).toBe(
+      'CHK_cod_order_accepted_delivered',
+    );
+  });
+});

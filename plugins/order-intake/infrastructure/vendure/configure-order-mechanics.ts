@@ -1,3 +1,4 @@
+import { MAX_ORDER_UNITS } from '@cod/shared';
 import { configureDefaultOrderProcess, type RuntimeVendureConfig } from '@vendure/core';
 import { codOrderProcess } from './cod-order-process';
 import { CodOrderPlacedStrategy } from './cod-order-placed.strategy';
@@ -18,6 +19,8 @@ export function configureOrderMechanics(config: RuntimeVendureConfig): RuntimeVe
   orderOptions.process = [configureDefaultOrderProcess({ checkAllItemsBeforeCancel: false }), codOrderProcess];
   orderOptions.orderItemPriceCalculationStrategy = new QuoteOrderItemPriceCalculationStrategy();
   orderOptions.orderPlacedStrategy = new CodOrderPlacedStrategy();
+  orderOptions.orderItemsLimit = MAX_ORDER_UNITS;
+  orderOptions.orderLineItemsLimit = MAX_ORDER_UNITS;
   paymentOptions.paymentMethodHandlers.push(codPaymentHandler);
   paymentOptions.paymentMethodEligibilityCheckers = [
     ...(paymentOptions.paymentMethodEligibilityCheckers ?? []),

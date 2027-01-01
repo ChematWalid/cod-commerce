@@ -45,9 +45,16 @@ function allowEveryHandler(prototype: object, allow: AllowDecorator): void {
  * but has no tenant, so it fails closed. The consuming plugin must import `TenancyPlugin`.
  * Warning: on a class, a handler's own `@Allow`, even `@Allow(Permission.Public)`, survives and wins.
  */
-export function requirePermission(key: PermissionKey): MethodDecorator & ClassDecorator {
+export const requirePermission = (key: PermissionKey): MethodDecorator & ClassDecorator => requireOneOf([key]);
+
+/** {@link requirePermission} for a handler that a caller with any one of the permissions may use. */
+export const requireAnyPermission = (
+  ...keys: readonly [PermissionKey, PermissionKey, ...PermissionKey[]]
+): MethodDecorator & ClassDecorator => requireOneOf(keys);
+
+function requireOneOf(anyOf: readonly PermissionKey[]): MethodDecorator & ClassDecorator {
   // Custom permissions extend the enum at runtime only, so the compiler cannot know this name.
-  const allow = Allow(vendurePermissionName(key) as unknown as Permission);
+  const allow = Allow(...anyOf.map((key) => vendurePermissionName(key) as unknown as Permission));
   const tenantScoped = TenantScoped();
   const decorate = (target: object, method?: string | symbol, descriptor?: PropertyDescriptor): void => {
     if (method === undefined || descriptor === undefined) {

@@ -4,7 +4,9 @@ import {
   type DemoCollectionKey,
   type DemoCollectionSpec,
   demoCollectionsFor,
+  demoProductsFor,
 } from '@cod/plugin-catalog';
+import { DemoPackSeedService } from '@cod/plugin-catalog-packs';
 import { asCollectionsOperationContext, DemoCollectionSeedService } from '@cod/plugin-collections-rules';
 import { asOperationContext, BusinessStoreDirectory } from '@cod/plugin-tenancy';
 import { type BusinessId, type StoreId, toBusinessId } from '@cod/shared';
@@ -58,7 +60,7 @@ function oldestFirst(stores: readonly DemoStore[]): readonly DemoStore[] {
 }
 
 /**
- * Gives every store of each demo business its two demo collections and ten synthetic products with images, in the
+ * Gives every store of each demo business its two demo collections and eleven synthetic products with images, in the
  * store's own language (D2129, P3.S2), so each language has a store with its own catalogue. The catalog and the
  * collections skip what a store already holds, so a second run creates nothing.
  *
@@ -108,9 +110,11 @@ function collectionIdsByKey(
   return (key) => byKey.get(key);
 }
 
+const demoPacksFor = (language: string) => demoProductsFor(language).filter(({ packed }) => packed.length > 0);
+
 /**
- * The demo collections, then the products in them with their images, in the store channel of `storeCtx` and in the
- * store's language (D2112): a product names its collections by id, so they must exist first.
+ * The demo collections, then the products in them with their images, then what the demo pack holds, in the store
+ * channel of `storeCtx` and in the store's language (D2112): each step names what the one before made.
  */
 async function seedStoreCatalog(
   app: INestApplicationContext,
@@ -127,6 +131,7 @@ async function seedStoreCatalog(
   const skus = await app
     .get(DemoCatalogSeedService)
     .seedStore(asCatalogOperationContext(storeCtx), scope, language, extras);
+  await app.get(DemoPackSeedService).ensurePacked(storeCtx, scope, demoPacksFor(language));
   return [...collections.created, ...skus];
 }
 

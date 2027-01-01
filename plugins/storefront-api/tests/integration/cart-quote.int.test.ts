@@ -228,7 +228,7 @@ describe('POST /store/cart-quote across stores and refusals', () => {
 
     // Assert
     expect(parsed(answer)).toMatchObject({ available: false, quoteToken: null, expiresAt: null });
-    expect(parsed(answer).unavailableVariantIds).toContain(held.bVariant);
+    expect(parsed(answer).lineProblems).toEqual([{ variantId: held.bVariant, reason: 'not-available' }]);
     expect(answer.text).not.toContain(String(B_PRICE));
   });
 

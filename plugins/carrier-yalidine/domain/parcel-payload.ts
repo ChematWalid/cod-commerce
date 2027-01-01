@@ -1,4 +1,4 @@
-import { nationalPhoneOf, type ParcelInput } from '@cod/shared';
+import { type GoodsToName, nationalPhoneOf, type ParcelInput, type ParcelRef } from '@cod/shared';
 
 const GRAMS_PER_KG = 1_000;
 
@@ -41,10 +41,15 @@ function namesOf(name: string): Pick<YalidineParcel, 'firstname' | 'familyname'>
   return { firstname, familyname: rest.length === 0 ? firstname : rest.join(' ') };
 }
 
+const inWords = (goods: readonly GoodsToName[]): string =>
+  goods.map(({ label, quantity }) => `${label} x${String(quantity)}`).join(', ');
+
+const goodsToTakeBackOf = ({ trackingNumber }: ParcelRef, goods: ParcelInput['exchangeGoods']): string =>
+  goods === undefined ? trackingNumber : inWords(goods);
+
 /** The parcel to send. The buyer pays exactly `collect`: `freeshipping` leaves the delivery fee to the sender (D5409). */
 export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskId }: ParcelRoute): YalidineParcel {
   const { recipient, collect, items, note, weightGrams, exchangeOf, exchangeGoods, goodsValue } = input;
-  const products = items.map(({ label, quantity }) => `${label} x${String(quantity)}`).join(', ');
   return {
     order_id: input.reference,
     from_wilaya_name: from,
@@ -54,7 +59,7 @@ export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskI
     to_commune_name: commune,
     to_wilaya_name: wilaya,
     // No source knows a remark field, so the note goes with the products (D5408).
-    product_list: [products, note].filter((part) => part !== '').join('. '),
+    product_list: [inWords(items), note].filter((part) => part !== '').join('. '),
     price: collect,
     do_insurance: false,
     declared_value: goodsValue ?? collect,
@@ -66,7 +71,6 @@ export function payloadOf(input: ParcelInput, { from, wilaya, commune, stopdeskI
     is_stopdesk: stopdeskId !== null,
     ...(stopdeskId === null ? {} : { stopdesk_id: stopdeskId }),
     has_exchange: exchangeOf !== null,
-    // Without a description, the old parcel's number tells the courier which goods to take.
-    ...(exchangeOf === null ? {} : { product_to_collect: exchangeGoods ?? exchangeOf.trackingNumber }),
+    ...(exchangeOf === null ? {} : { product_to_collect: goodsToTakeBackOf(exchangeOf, exchangeGoods) }),
   };
 }

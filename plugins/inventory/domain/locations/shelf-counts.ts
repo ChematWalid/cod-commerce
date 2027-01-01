@@ -1,0 +1,19 @@
+export interface LastShelfCounts {
+  readonly everywhere: number;
+  readonly atRest: number;
+  readonly perLocation: ReadonlyMap<string, number>;
+}
+
+export const NEVER_COUNTED: LastShelfCounts = { everywhere: 0, atRest: 0, perLocation: new Map() };
+
+const lastCountAt = ({ everywhere, atRest, perLocation }: LastShelfCounts, locationId: string | null): number =>
+  Math.max(everywhere, locationId === null ? atRest : (perLocation.get(locationId) ?? 0));
+
+export const isCountedAfter = (counts: LastShelfCounts, locationId: string | null, shelfCounts: number): boolean =>
+  lastCountAt(counts, locationId) > shelfCounts;
+
+export const isLastCountedBetween = (
+  counts: LastShelfCounts,
+  locationId: string | null,
+  { left, back }: { readonly left: number; readonly back: number },
+): boolean => isCountedAfter(counts, locationId, left) && !isCountedAfter(counts, locationId, back);

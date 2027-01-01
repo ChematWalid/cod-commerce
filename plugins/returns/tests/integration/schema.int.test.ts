@@ -72,10 +72,8 @@ describe('the return tables', () => {
     ({ kind: 'exchange', state: 'planned', openedAt: null, exchangeOrderId }) as const;
 
   it('holds one return in progress per order, beside any number of finished ones', async () => {
-    // Arrange
     const order = await anOrder();
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, processed)),
       await refusalOf(insertRecord(order, processed)),
@@ -85,82 +83,92 @@ describe('the return tables', () => {
       await refusalOf(insertRecord(order, planned(await anOrder()))),
     ];
 
-    // Assert
     expect(outcomes).toEqual([...Array<undefined>(4).fill(undefined), UNIQUE, UNIQUE]);
   });
 
   it('opens one undelivered return per order, beside those staff cancelled', async () => {
-    // Arrange
     const order = await anOrder();
     const undelivered = { ...processed, kind: 'undelivered' } as const;
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, { kind: 'undelivered', state: 'void' })),
       await refusalOf(insertRecord(order, undelivered)),
       await refusalOf(insertRecord(order, undelivered)),
       await refusalOf(insertRecord(order, { kind: 'undelivered', state: 'void' })),
     ];
-    // Assert
     expect(outcomes).toEqual([undefined, undefined, UNIQUE, undefined]);
   });
 
+  it('holds a new return beside one that was reversed, which keeps who processed it', async () => {
+    const [order, exchange] = [await anOrder(), await anOrder()];
+    const reversed = { ...processed, state: 'reversed' } as const;
+
+    const outcomes = [
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...processed, kind: 'undelivered' })),
+      await refusalOf(insertRecord(order, { ...reversed, kind: 'exchange', exchangeOrderId: exchange })),
+      await refusalOf(insertRecord(order, planned(exchange))),
+      await refusalOf(insertRecord(order, { ...reversed, processedById: null })),
+      await refusalOf(insertRecord(order, { ...reversed, processedAt: null })),
+    ];
+
+    expect(outcomes).toEqual([...Array<undefined>(4).fill(undefined), CHECK, CHECK]);
+  });
+
   it('plans one return per exchange, whatever became of it', async () => {
-    // Arrange
     const exchange = await anOrder();
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(await anOrder(), { ...planned(exchange), state: 'void' })),
       await refusalOf(insertRecord(await anOrder(), planned(exchange))),
     ];
 
-    // Assert
     expect(outcomes).toEqual([undefined, UNIQUE]);
   });
 
-  it('names another order exactly on an exchange, and a conflict only once that is void (R19)', async () => {
-    // Arrange
+  it('names another order exactly on an exchange', async () => {
     const [order, exchange] = [await anOrder(), await anOrder()];
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, { kind: 'exchange' })),
       await refusalOf(insertRecord(order, { exchangeOrderId: exchange })),
       await refusalOf(insertRecord(order, planned(order))),
       await refusalOf(insertRecord(order, { ...planned(exchange), openedAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), conflictAt: AT })),
-      await refusalOf(insertRecord(order, { ...planned(exchange), state: 'void', conflictAt: AT })),
     ];
 
-    // Assert
-    expect(outcomes).toEqual([...Array<string>(5).fill(CHECK), undefined]);
+    expect(outcomes).toEqual(Array(4).fill(CHECK));
+  });
+
+  it.each<[string, RowChange<ReturnRecordEntity>, string | undefined]>([
+    ['void', { state: 'void' }, undefined],
+    ['planned', {}, undefined],
+    ['open', { state: 'open', openedAt: AT }, undefined],
+    ['processed', { ...processed, openedAt: AT }, CHECK],
+    ['reversed', { ...processed, state: 'reversed', openedAt: AT }, CHECK],
+  ])('marks a conflict on an exchange that brought nothing back yet: %s (R19, D6134)', async (_state, row, refusal) => {
+    const conflicted = { ...planned(await anOrder()), ...row, conflictAt: AT };
+
+    expect(await refusalOf(insertRecord(await anOrder(), conflicted))).toBe(refusal);
   });
 
   it("refuses an exchange order of another store, another business or nobody's", async () => {
-    // Arrange
     const { a, b } = fixtures;
     const order = await anOrder();
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(order, planned(await anOrder(a, a.stores[1])))),
       await refusalOf(insertRecord(order, planned(await anOrder(b)))),
       await refusalOf(insertRecord(order, planned(newId()))),
     ];
 
-    // Assert
     expect(outcomes).toEqual(Array(3).fill(FOREIGN_KEY));
   });
 
   it('gives up an open return and keeps when it was opened', async () => {
-    // Arrange
     const id = await aRecord();
     const scope = await kit.scopeOf(fixtures.a);
 
-    // Act
     const changed = await tables().records.update(scope, { id }, { state: 'void' });
-    // Assert
     expect(changed).toBe(1);
     expect(await tables().records.findOne(scope, { id })).toMatchObject({
       state: 'void',
@@ -186,63 +194,61 @@ describe('the return tables', () => {
   });
 
   it("refuses a return of another store's, another business's or an unknown order", async () => {
-    // Arrange
     const { a, b } = fixtures;
 
-    // Act
     const outcomes = [
       await refusalOf(insertRecord(await anOrder(a, a.stores[1]))),
       await refusalOf(insertRecord(await anOrder(b))),
       await refusalOf(insertRecord(newId())),
     ];
 
-    // Assert
     expect(outcomes).toEqual(Array(3).fill(FOREIGN_KEY));
   });
 
-  it('expects each order line once per return, at least one unit of it', async () => {
-    // Arrange
+  it('expects each order line, and each product of a pack, once per return and at least one unit of it', async () => {
     const scope = await kit.scopeOf(fixtures.a);
     const [first, second] = fixtures.a.stores;
     const returnId = await aRecord();
-    const item = { storeId: first.id, returnId, itemId: '5', productId: null, variantId: '7', quantity: 2 };
+    const plain = { itemId: '5', componentId: null, productId: null, variantId: '7', quantity: 2 };
+    const item = { storeId: first.id, returnId, ...plain };
     const insert = (change: RowChange<ReturnRecordItemEntity>): Promise<unknown> =>
       refusalOf(tables().items.insert(scope, { ...item, id: newId(), ...change }));
 
-    // Act
     const outcomes = [
       await insert({}),
       await insert({}),
       await insert({ itemId: '6' }),
       await insert({ itemId: '8', quantity: 0 }),
+      await insert({ itemId: '8', refusedQuantity: 3 }),
       await insert({ itemId: '8', storeId: null }),
       await insert({ itemId: '8', storeId: second.id }),
+      await insert({ itemId: '9', componentId: '91' }),
+      await insert({ itemId: '9', componentId: '92' }),
+      await insert({ itemId: '9', componentId: '91' }),
     ];
 
-    // Assert
-    expect(outcomes).toEqual([undefined, UNIQUE, undefined, CHECK, CHECK, FOREIGN_KEY]);
-    const kept = await tables().items.find(scope, { where: { returnId }, order: { itemId: 'ASC' } });
-    expect(kept).toMatchObject([item, { ...item, itemId: '6' }]);
+    expect(outcomes).toEqual([
+      ...[undefined, UNIQUE, undefined, CHECK, CHECK, CHECK, FOREIGN_KEY],
+      ...[undefined, undefined, UNIQUE],
+    ]);
+    const kept = await tables().items.find(scope, { where: { returnId }, order: { id: 'ASC' } });
+    expect(kept).toMatchObject([
+      item,
+      { ...item, itemId: '6' },
+      { ...item, itemId: '9', componentId: '91' },
+      { ...item, itemId: '9', componentId: '92' },
+    ]);
   });
 
   it('keeps one result per variant, never a negative quantity', async () => {
-    // Arrange
     const scope = await kit.scopeOf(fixtures.a);
     const [first, second] = fixtures.a.stores;
     const returnId = await aRecord();
-    const line = {
-      storeId: first.id,
-      returnId,
-      productId: '3',
-      variantId: '7',
-      restockQty: 2,
-      damagedQty: 1,
-      missingQty: 0,
-    };
+    const units = { restockQty: 2, damagedQty: 1, missingQty: 0 };
+    const line = { storeId: first.id, returnId, productId: '3', variantId: '7', ...units };
     const insert = (change: RowChange<ReturnRecordLineEntity>): Promise<unknown> =>
       refusalOf(tables().lines.insert(scope, { ...line, id: newId(), ...change }));
 
-    // Act
     const outcomes = [
       await insert({}),
       await insert({}),
@@ -253,14 +259,12 @@ describe('the return tables', () => {
       await insert({ variantId: '8', storeId: second.id }),
     ];
 
-    // Assert
     expect(outcomes).toEqual([undefined, UNIQUE, ...Array<string>(4).fill(CHECK), FOREIGN_KEY]);
     expect(await tables().lines.find(scope, { where: { returnId } })).toMatchObject([line]);
     expect(await tables().lines.find(await kit.scopeOf(fixtures.b))).toEqual([]);
   });
 
   it('goes with its order, and its items name an order line without a foreign key', async () => {
-    // Arrange
     const scope = await kit.scopeOf(fixtures.a);
     const order = await anOrder();
     const returnId = await insertRecord(order);
@@ -274,12 +278,10 @@ describe('the return tables', () => {
       quantity: 1,
     });
 
-    // Act
     await kit.sql('DELETE FROM cod_order_item WHERE "codOrderId" = $1', [order]);
     const withoutLine = await tables().items.count(scope, { returnId });
     await kit.sql('DELETE FROM cod_order WHERE id = $1', [order]);
 
-    // Assert
     expect(withoutLine).toBe(1);
     expect(await tables().records.count(scope, { id: returnId })).toBe(0);
     expect(await tables().items.count(scope, { returnId })).toBe(0);

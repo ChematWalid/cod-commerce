@@ -18,7 +18,7 @@ import type { TransactionPort } from '../domain/ports/transaction.port';
 /** What converging reads and writes through. */
 export interface RbacConvergePorts {
   readonly lock: RbacLockPort;
-  readonly roles: Pick<BusinessRoleRepositoryPort, 'insert' | 'all' | 'findBuiltIn' | 'updatePermissions'>;
+  readonly roles: Pick<BusinessRoleRepositoryPort, 'insert' | 'all' | 'findBuiltIn' | 'update'>;
   readonly bindings: Pick<RoleBindingRepositoryPort, 'insert' | 'allBindings'>;
   readonly assignments: Pick<MemberAssignmentRepositoryPort, 'insert' | 'isAssigned' | 'holdersOf'>;
   readonly engine: Pick<
@@ -33,13 +33,13 @@ export interface RbacConvergePorts {
   readonly templates: readonly BuiltInRoleDefinition[];
 }
 
-/** The outcome of one converge run; `changed` counts the businesses that had a difference. */
+/** The outcome of one converge run; `changed` counts the businesses whose access changed, not those that only got a new role description. */
 export interface ConvergeReport {
   readonly businesses: number;
   readonly changed: number;
 }
 
-/** One business inside its transaction: the business roles it changed so far. */
+/** One business inside its transaction: the business roles whose access it changed so far. */
 interface ConvergeRun {
   readonly ctx: OperationContext;
   readonly scope: TenantScope;
@@ -95,7 +95,7 @@ export class RbacConvergeService {
     return changed;
   }
 
-  /** Converges one business and, after its commit, flushes the holders of what changed. Answers whether anything did. */
+  /** Converges one business and, after its commit, flushes the holders of what changed. Answers whether any access did. */
   async convergeBusiness(ctx: OperationContext, business: ConvergeTarget): Promise<boolean> {
     const { transaction, flusher } = this.ports;
     const { changed, holders } = await transaction.run(ctx, { businessId: business.id }, (transactional) =>
@@ -141,13 +141,12 @@ export class RbacConvergeService {
       run.changed.add(created.id);
       return created;
     }
-    if (!sameMembers(existing.permissions, template.permissions)) {
-      await roles.updatePermissions(run.ctx, run.scope, existing.id, {
-        permissions: template.permissions,
-        updatedAt: run.now,
-      });
-      run.changed.add(existing.id);
-    }
+    const { permissions } = template;
+    const description = template.description.en;
+    const hasSameAccess = sameMembers(existing.permissions, permissions);
+    if (hasSameAccess && existing.description === description) return existing;
+    await roles.update(run.ctx, run.scope, existing.id, { description, permissions, updatedAt: run.now });
+    if (!hasSameAccess) run.changed.add(existing.id);
     return existing;
   }
 

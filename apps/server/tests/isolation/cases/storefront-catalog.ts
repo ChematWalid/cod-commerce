@@ -89,6 +89,14 @@ const ROUTE_CASES: readonly StorefrontIsolationCase[] = [
     reachesGuard: true,
   },
   {
+    id: 'storefront.pack-victim-variant',
+    endpoint: 'GET /store/pack/:variantId',
+    title: "A's signed read of the pack of B's variant: 404, empty body",
+    call: (pair) => ({ path: `/store/pack/${pair.victim.variantId}`, signing: asAttacker(pair) }),
+    expect: REFUSED,
+    reachesGuard: true,
+  },
+  {
     id: 'storefront.collections-own',
     endpoint: 'GET /store/collections',
     title: "A's signed collection list holds A's collection and not B's",

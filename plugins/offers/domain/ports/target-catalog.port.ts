@@ -18,4 +18,6 @@ export interface OfferTargetCatalog {
    * prepared for them.
    */
   existing(ctx: OperationContext, scope: StoreScope, refs: OfferCatalogRefs): Promise<OfferCatalogRefs>;
+
+  namesPack(ctx: OperationContext, refs: OfferTargetRefs): Promise<boolean>;
 }

@@ -1,3 +1,4 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import type { QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { OfferRecord } from '../../domain/offer-record';
@@ -26,7 +27,12 @@ describe('PricingService: add-ons in the quote', () => {
     seed(scopeA, offer);
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequestWithAddon(offer, 2));
+    const quote = await service.quoteForScope(
+      stores.contextOf(scopeA),
+      scopeA,
+      aRequestWithAddon(offer, 2),
+      STAFF_QUOTE_OPTIONS,
+    );
     const payload = payloadOf(quote.quoteToken ?? '');
 
     // Assert
@@ -49,7 +55,12 @@ describe('PricingService: add-ons in the quote', () => {
     seed(scopeA, offer, orderDiscount);
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequestWithAddon(offer, 2));
+    const quote = await service.quoteForScope(
+      stores.contextOf(scopeA),
+      scopeA,
+      aRequestWithAddon(offer, 2),
+      STAFF_QUOTE_OPTIONS,
+    );
     const { t, l, a, sh, d } = payloadOf(quote.quoteToken ?? '');
 
     // Assert
@@ -68,7 +79,12 @@ describe('PricingService: add-ons in the quote', () => {
     seed(scopeA2, offer);
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequestWithAddon(offer));
+    const quote = await service.quoteForScope(
+      stores.contextOf(scopeA),
+      scopeA,
+      aRequestWithAddon(offer),
+      STAFF_QUOTE_OPTIONS,
+    );
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: offer.id, variantId: '12', reason: 'not_offered' }]);
@@ -87,11 +103,16 @@ describe('PricingService: add-ons in the quote', () => {
     seed(scopeA, offer);
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, aRequestWithAddon(offer, 1, '99'));
+    const quote = await service.quoteForScope(
+      stores.contextOf(scopeA),
+      scopeA,
+      aRequestWithAddon(offer, 1, '99'),
+      STAFF_QUOTE_OPTIONS,
+    );
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: offer.id, variantId: '99', reason: 'unavailable' }]);
-    expect(quote).toMatchObject({ available: true, unavailableVariantIds: [], total: 4_900 });
+    expect(quote).toMatchObject({ available: true, lineProblems: [], total: 4_900 });
     expect(quote.quoteToken).toMatch(/^qt1\./);
   });
 });
@@ -105,9 +126,10 @@ describe('PricingService: add-on placement (D2506)', () => {
     const ctx = stores.contextOf(scopeA);
 
     // Act
-    const checkout = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer));
+    const checkout = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), STAFF_QUOTE_OPTIONS);
     const thankYou = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), {
       addonPlacement: 'thank_you',
+      stockCheck: 'ignored',
     });
 
     // Assert
@@ -124,7 +146,7 @@ describe('PricingService: add-on placement (D2506)', () => {
     const request = { ...aRequestWithAddon(offer), addonPlacement: 'thank_you' } as QuoteRequestInput;
 
     // Act
-    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, request);
+    const quote = await service.quoteForScope(stores.contextOf(scopeA), scopeA, request, STAFF_QUOTE_OPTIONS);
 
     // Assert
     expect(quote.rejectedAddons).toEqual([{ offerId: offer.id, variantId: '12', reason: 'not_offered' }]);
@@ -138,7 +160,7 @@ describe('PricingService.verifyQuoteForScope: add-ons', () => {
     const offer = anAddonRecord();
     seed(scopeA, offer);
     const ctx = stores.contextOf(scopeA);
-    const quote = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer));
+    const quote = await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), STAFF_QUOTE_OPTIONS);
 
     // Act
     const verdict = await service.verifyQuoteForScope(ctx, scopeA, quote.quoteToken ?? '', aRequestWithAddon(offer));
@@ -154,7 +176,8 @@ describe('PricingService.verifyQuoteForScope: add-ons', () => {
     const other = anAddonRecord();
     seed(scopeA, offer, other);
     const ctx = stores.contextOf(scopeA);
-    const token = (await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer))).quoteToken ?? '';
+    const token =
+      (await service.quoteForScope(ctx, scopeA, aRequestWithAddon(offer), STAFF_QUOTE_OPTIONS)).quoteToken ?? '';
     const carts = [
       aRequestWithAddon(other),
       aRequestWithAddon(offer, 2),

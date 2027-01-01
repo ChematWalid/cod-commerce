@@ -2,7 +2,7 @@ import {
   CARRIER_ROUTES,
   TRACKING_ERROR_CODES as C,
   TRACKING_ROUTES as R,
-  type TrackingStatus,
+  type CarrierTrackingStatus,
   type UnheardReason,
 } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
@@ -50,7 +50,7 @@ const SILENCED: Readonly<Record<UnheardReason, (made: Made) => Promise<unknown>>
 const REASONS = Object.keys(SILENCED) as UnheardReason[];
 
 /** What the carrier says of the parcel, as its webhook or the poll brings it. */
-const report = async (parcelId: string, status: TrackingStatus, eventKey: string) =>
+const report = async (parcelId: string, status: CarrierTrackingStatus, eventKey: string) =>
   suite.app.get(ApplyParcelEventService).apply(await kit.api().scopeOf(suite.fixtures.a), {
     ...{ parcelId, eventKey, status, rawStatus: `carrier-${status}`, occurredAt: new Date() },
     source: 'carrier',
@@ -137,33 +137,30 @@ describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_
       { reason, route: R.return, said: 'returned', reported: 'delivered' } as const,
     ]),
   )(
-    '$reason, $said by hand, then the carrier says otherwise: a warning, and no stock or money moves again',
+    '$reason, $said by hand, then the carrier says $reported: it is, and against itself it only warns',
     async ({ reason, route, said, reported }) => {
-      // Arrange
       const made = await dispatched();
       await SILENCED[reason](made);
       const done = await call('POST', route, made.order.codOrderId);
       await setLogin(made, 'active');
-      const books = await booksOf(made);
       const card = async () =>
         ((await kit.api().rest('GET', `/orders/${made.order.codOrderId}/parcel`)).body as { parcel: object }).parcel;
 
-      // Act
       const agreed = await report(made.parcelId, said, 'same');
-      const quiet = await card();
       const heard = [await report(made.parcelId, reported, 'one'), await report(made.parcelId, reported, 'one')];
-      const warned = await card();
-      const corrected = await report(made.parcelId, said, 'corrected');
+      const followed = await card();
+      const books = await booksOf(made);
+      const itself = await report(made.parcelId, said, 'itself');
 
-      // Assert
       expect(done.status).toBe(201);
-      expect([agreed, ...heard]).toEqual(['after-terminal', 'after-terminal', 'duplicate']);
-      expect(quiet).toMatchObject({ orderDisagrees: false });
-      expect(warned).toMatchObject({ orderDisagrees: true, trackingStatus: said });
-      expect([corrected, await card()]).toMatchObject(['after-terminal', { orderDisagrees: false }]);
+      expect([agreed, ...heard, itself]).toEqual(['after-terminal', 'corrected', 'duplicate', 'after-terminal']);
+      expect(followed).toMatchObject({ orderDisagrees: false, trackingStatus: reported });
+      expect(await card()).toMatchObject({ orderDisagrees: true, trackingStatus: reported });
       expect(await booksOf(made)).toEqual(books);
+      expect(books.order.slice(0, 2)).toEqual([reported === 'delivered' ? 'Delivered' : 'Returned', reported]);
       expect(await historyOf(made.parcelId)).toEqual([
         { status: said, source: 'staff' },
+        { status: said, source: 'carrier' },
         { status: reported, source: 'carrier' },
         { status: said, source: 'carrier' },
       ]);

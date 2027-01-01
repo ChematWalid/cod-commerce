@@ -22,10 +22,10 @@ function browserLiveQuote(): LiveQuote {
   });
 }
 
-/** The live quote the form shows, a way to ask again after a failed call, and a way to hold submit's quote. */
 export interface LiveQuoteView {
   readonly snapshot: LiveQuoteSnapshot;
   readonly retry: () => void;
+  readonly askAgain: () => void;
   readonly adopt: LiveQuote['adopt'];
 }
 
@@ -40,5 +40,5 @@ export function useLiveQuote(body: StorefrontCartQuoteBodyInput | null): LiveQuo
     live.request(body);
   }, [live, body]);
   useEffect(() => live.cancel, [live]);
-  return { snapshot, retry: live.retry, adopt: live.adopt };
+  return { snapshot, retry: live.retry, askAgain: live.askAgain, adopt: live.adopt };
 }

@@ -228,6 +228,10 @@ msgid "catalog.taxonomy-limit"
 msgstr "This store has reached the most brands, tags or highlights it can keep (500 of each)."
 
 #. js-lingui-explicit-id
+msgid "catalog.sold-out-from-stock"
+msgstr "This product's stock is counted, so its stock decides when it is sold out."
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-new-heading"
 msgstr "New product"
 
@@ -524,6 +528,14 @@ msgid "catalog.editor-sold-out"
 msgstr "Mark as sold out"
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-counted-from-stock"
+msgstr "Counted from stock. Change the stock to change this."
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "Sold out now: a product in this pack is out"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "Accept orders while sold out"
 
@@ -592,6 +604,10 @@ msgid "catalog.orders-stopped"
 msgstr "Orders stopped"
 
 #. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "Follows its products"
+
+#. js-lingui-explicit-id
 msgid "catalog.stop-orders"
 msgstr "Stop orders"
 
@@ -605,11 +621,15 @@ msgstr "For every sold-out product of this store:"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped-done"
-msgstr "Orders stopped for the sold-out products"
+msgstr "Orders stopped for {count, plural, one {# product} other {# products}}{skipped, plural, =0 {} one {; # not sold out} other {; # not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-resumed-done"
-msgstr "Orders resumed for the sold-out products"
+msgstr "Orders resumed for {count, plural, one {# product} other {# products}}{skipped, plural, =0 {} one {; # not sold out} other {; # not sold out}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.orders-nothing-changed"
+msgstr "Nothing changed: {skipped, plural, =0 {no sold-out product to change. Packs follow their products.} one {# product is not sold out} other {# products are not sold out}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

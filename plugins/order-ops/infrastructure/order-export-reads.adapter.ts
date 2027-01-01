@@ -1,15 +1,16 @@
 import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
 import { type CodOrderExportFacts, type CodOrderListItem, CodOrderReader } from '@cod/plugin-order-intake';
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { isWilayaCode, type OrderListQuery, type TrackingListQuery, WILAYAS } from '@cod/shared';
+import { isWilayaCode, type OrderListQuery, PAYOUT_PERMISSION, type TrackingListQuery, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import type { ExportContext } from '../application/export-context';
 import {
-  type ExportTemplateId,
   exportPermissionsOf,
+  type OrderExportJobRequest,
   type OrderExportSource,
   type PlaceNameScript,
+  tellsPayout,
 } from '../domain/order-export';
 import type { OrderExportPage, OrderExportReadsPort } from '../domain/ports/order-export.port';
 import { ExportActorAccess } from './export-actor-access';
@@ -27,7 +28,7 @@ function wilayaNameOf(code: string, script: PlaceNameScript): string {
 }
 
 /**
- * The worker's reach: the job's store whole (its request held `orders.view-all` there, D4203), read on the store's own
+ * The worker's reach: the job's store whole ({@link OrderExportReadsAdapter.mayStillExport} asked for every key its query needs, D4203), read on the store's own
  * channel, which the worker's context is; its actor stands for `assignee=me`. A request reads as its session.
  */
 function jobCallerOf(ctx: Ctx): ListCaller | undefined {
@@ -39,6 +40,7 @@ function jobCallerOf(ctx: Ctx): ListCaller | undefined {
     reachableStoreIds: [ctx.job.storeId],
     viewChannelIds: channel,
     viewAllChannelIds: channel,
+    stockWarningChannelIds: channel,
     administratorId: administratorId === null ? undefined : String(administratorId),
   };
 }
@@ -59,12 +61,13 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
   ) {}
 
   /** The job's actor on its store's channel, which the worker's context is; a job with no actor holds nothing. */
-  holdsWholeStore(ctx: Ctx, template: ExportTemplateId): Promise<boolean> {
+  async mayStillExport(ctx: Ctx, request: OrderExportJobRequest): Promise<boolean> {
     const administratorId = ctx.job?.administratorId ?? null;
-    if (administratorId === null) return Promise.resolve(false);
+    if (administratorId === null) return false;
     const actor = { administratorId, businessId: ctx.businessId };
     const channelId = String(ctx.request.channelId);
-    return this.access.holdsWholeStore(ctx.request, actor, channelId, exportPermissionsOf(template));
+    if (!(await this.access.holdsWholeStore(ctx.request, actor, channelId, exportPermissionsOf(request)))) return false;
+    return !tellsPayout(request) || this.access.holdsOnEveryStore(ctx.request, actor, channelId, PAYOUT_PERMISSION);
   }
 
   countUpTo(ctx: Ctx, query: OrderListQuery, cap: number, tracking?: TrackingListQuery): Promise<number> {

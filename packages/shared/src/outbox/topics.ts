@@ -26,6 +26,14 @@ export const OUTBOX_TOPICS = [
   'order.assignment_flagged',
   'order.dispatched',
   DOMAIN_EVENT_NAMES.ReturnProcessed,
+  DOMAIN_EVENT_NAMES.StockMovementRecorded,
+  DOMAIN_EVENT_NAMES.OrderFulfilmentChanged,
+  DOMAIN_EVENT_NAMES.ParcelEndCorrected,
+  DOMAIN_EVENT_NAMES.ReturnReversed,
+  DOMAIN_EVENT_NAMES.CarrierCollectionRecorded,
+  DOMAIN_EVENT_NAMES.OrderAcceptanceChanged,
+  DOMAIN_EVENT_NAMES.ReturnStandingChanged,
+  DOMAIN_EVENT_NAMES.ReturnMissingSettled,
 ] as const;
 
 /** One of {@link OUTBOX_TOPICS}. */

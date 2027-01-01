@@ -1,6 +1,7 @@
 import type { DispatchRequest } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { DispatchPlanner } from '../../application/dispatch-plan';
+import { RegisteredDispatchOrigins } from '../../application/dispatch-origins.registry';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
@@ -41,10 +42,12 @@ const planOf = ({ order, parcels = [DELIVERED], agentId, supportsExchange = true
     adapters: { find: () => new DispatchingCarrier('finds', { supportsExchange }) },
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
+    origins: new RegisteredDispatchOrigins(),
+    units: { stillHeld: () => Promise.resolve(true) },
   }).plan(
     { scope: SCOPE, storeIds: ['11'] },
     { ids: ['1'], ...(agentId === undefined ? {} : { agentId }) } as unknown as DispatchRequest,
-    { lock: true },
+    { lock: true, sight: { locations: new Set(), units: new Set() } },
   );
 
 describe('planning the dispatch of an exchange (D5310)', () => {

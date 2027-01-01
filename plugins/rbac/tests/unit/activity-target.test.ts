@@ -24,6 +24,18 @@ describe('activity target', () => {
       'rbac.target-customer',
       'rbac.target-customer-export',
       'rbac.target-carrier-account',
+      'rbac.target-stock-item',
+      'rbac.target-stock-location',
+      'rbac.target-stock-sheet',
+      'rbac.target-product-study',
+      'rbac.target-wallet',
+      'rbac.target-wallet-entry',
+      'rbac.target-wallet-transfer',
+      'rbac.target-carrier-charge',
+      'rbac.target-carrier-collection',
+      'rbac.target-refund-entry',
+      'rbac.target-compensation-entry',
+      'rbac.target-finance-settings',
     ]);
   });
 

@@ -12,7 +12,7 @@ import {
   rowActionPlanOf,
 } from '../../dashboard/model/row-actions';
 
-const ALL = new Set(['orders.confirm', 'orders.cancel', 'orders.schedule', 'orders.edit']);
+const ALL = new Set(['orders.confirm', 'orders.cancel', 'orders.schedule', 'orders.edit', 'orders.items.edit']);
 
 const ROW: OrderListRowDto = {
   id: '11',
@@ -22,6 +22,7 @@ const ROW: OrderListRowDto = {
   status: 'Pending',
   customStatusId: null,
   isDuplicate: false,
+  isLost: false,
   standing: null,
   buyerOrdersBefore: 0,
   assigneeId: null,
@@ -95,18 +96,18 @@ describe('rowActionPlanOf', () => {
     });
   });
 
-  it('offers merge only on a pending duplicate to a caller who may edit and cancel', () => {
+  it('offers merge only on a pending duplicate to a caller who may change products and cancel', () => {
     expect(rowActionPlanOf('Pending', ALL, true).merge).toBe(true);
     expect(rowActionPlanOf('Pending', ALL, false).merge).toBe(false);
     expect(rowActionPlanOf('Confirmed', ALL, true).merge).toBe(false);
-    expect(rowActionPlanOf('Pending', new Set(['orders.edit']), true).merge).toBe(false);
-    expect(rowActionPlanOf('Pending', new Set(['orders.cancel']), true).merge).toBe(false);
+    expect(rowActionPlanOf('Pending', new Set(['orders.edit', 'orders.cancel']), true).merge).toBe(false);
+    expect(rowActionPlanOf('Pending', new Set(['orders.items.edit']), true).merge).toBe(false);
   });
 });
 
 describe('requestOf', () => {
   it('maps each job to its P4.S1 route', () => {
-    expect(requestOf('11', { kind: 'confirm' })).toEqual({
+    expect(requestOf('11', { kind: 'confirm', hasSeenWarnings: false })).toEqual({
       method: 'POST',
       path: '/orders/confirm/11',
       body: undefined,

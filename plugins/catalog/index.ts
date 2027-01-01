@@ -3,6 +3,15 @@
 // clients, ADR 0017). api/, application/, domain/ and dashboard/ never do. The handoff lists what later sessions use.
 export { CatalogPlugin } from './catalog.plugin';
 export { CatalogProductQueries } from './infrastructure/catalog-product-queries';
+export { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
+export { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
+export { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
+export { PackOptionsReader } from './infrastructure/pack-options.reader';
+export { type HoldingPack, PacksHoldingReader } from './infrastructure/packs-holding.reader';
+export type { PackChoice, PackPosition } from './domain/pack-positions';
+export { CatalogOrderability, type OrderedUnits } from './infrastructure/catalog-orderability';
+export { isCountedSql } from './infrastructure/sold-out.sql';
+export { CatalogProductNews } from './infrastructure/catalog-product-news';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 // Carriers reads what a parcel says of an order's products (P5.S1).
@@ -44,34 +53,32 @@ export {
   type CatalogReadOptions,
   CatalogReadService,
   NoActiveStoreError,
+  type PackedProduct,
   type VisibleImage,
   type VisibleProduct,
   type VisibleProductPage,
   type VisibleVariant,
 } from './application/catalog-read.service';
+export { PackChoicesService } from './application/pack-choices.service';
 export { DemoCatalogSeedService, type DemoSeedExtras } from './application/demo-catalog-seed.service';
 export {
   DEMO_COLLECTION_KEYS,
   type DemoCollectionKey,
   type DemoCollectionSpec,
+  type DemoPackedProduct,
   demoCollectionsFor,
   demoProductsFor,
   type DemoProductSpec,
 } from './domain/demo-products';
 export type { PublicListContext, PublicVisibilityContext } from './domain/visibility';
-export {
-  COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
-  ORDER_MANAGER_CHECK_REGISTRAR,
-  SOLD_OUT_SOURCE_REGISTRAR,
-} from './application/tokens';
+export { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
 export type {
   CollectionMembershipSource,
   CollectionMembershipSourceRegistrar,
   CollectionOption as CatalogCollectionOption,
 } from './domain/ports/collection-membership-source.port';
 export { CollectionMembershipSourceAlreadyRegisteredError } from './domain/errors';
-export { CATALOG_MAX_AMONG_IDS } from './domain/constants';
-export type { SoldOutSource, SoldOutSourceRegistrar } from './domain/ports/sold-out-source.port';
+export { CATALOG_MAX_AMONG_IDS, PACK_PRODUCT_TYPE } from './domain/constants';
 export { type CoreId, parseCoreId, toCoreId } from './domain/core-id';
 export type { OrderManagerCheck, OrderManagerCheckRegistrar } from './domain/ports/order-manager-check.port';
 export {

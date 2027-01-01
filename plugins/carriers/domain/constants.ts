@@ -1,7 +1,10 @@
-import { type ParcelState, QUEUES } from '@cod/shared';
+import { CARRIER_LIMITS, type ParcelState, QUEUES } from '@cod/shared';
 
 /** The states of a parcel that is, or may soon be, at the carrier: an order has one such parcel at most (D5109). */
 export const LIVE_PARCEL_STATES = ['dispatching', 'dispatched'] as const satisfies readonly ParcelState[];
+
+export const NEVER_SENT_BY = ['carrier', 'member'] as const;
+export type NeverSentBy = (typeof NEVER_SENT_BY)[number];
 
 /** A webhook key is 128 random bits: it alone names the account, across businesses. */
 export const WEBHOOK_KEY_BYTES = 16;
@@ -55,7 +58,7 @@ export const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
  * How old a parcel that was never sent must be before a failing attempt gives it up (issue 627): past the queue's own
  * retries and the `DispatchStuck` alert's 10 minutes.
  */
-export const DISPATCH_GIVE_UP_MS = 15 * 60_000;
+export const DISPATCH_GIVE_UP_MS = CARRIER_LIMITS.dispatchGiveUpMinutes * 60_000;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
@@ -92,6 +95,7 @@ export const CARRIERS_METRICS = {
   parcelActions: 'parcel_actions_total',
   priceSyncs: 'carrier_price_syncs_total',
   takeovers: 'parcel_takeovers_total',
+  locationShort: 'dispatch_location_short_total',
 } as const;
 
 /** The spans on the paths that wait on a carrier. */

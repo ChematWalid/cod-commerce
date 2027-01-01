@@ -19,6 +19,7 @@ const PRODUCTS_QUERY = /* GraphQL */ `
       items {
         id
         title
+        type
         status
         price
         featuredAsset {
@@ -26,6 +27,7 @@ const PRODUCTS_QUERY = /* GraphQL */ `
         }
         collectionIds
         createdAt
+        soldOut
         settings {
           soldOut
           allowOutOfStockOrders

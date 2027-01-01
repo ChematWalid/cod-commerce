@@ -152,7 +152,7 @@ export interface CustomerListItemView {
   readonly ordersCount: number;
   readonly deliveredCount: number;
   readonly returnedCount: number;
-  /** In whole DZD, delivered orders only. */
+  /** In whole DZD, the cash really collected (D6301). */
   readonly spent: number;
   readonly lastOrderAt: string | null;
   /** Absent for a caller who may not learn ban standings (D4718). */

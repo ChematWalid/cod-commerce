@@ -1,4 +1,5 @@
 import { OutboxParkError } from '@cod/plugin-platform-outbox';
+import { RETURN_ERROR_CODES as C } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordingLogger } from '../../../carriers/tests/fixtures/recording-logger';
@@ -51,9 +52,24 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
     expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Returned', trackingStatus: 'returned' });
   });
 
-  it('opens it for an order still Confirmed when its parcel came back', async () => {
-    // Arrange: a fulfilment delivered by hand before the dispatch committed leaves the order Confirmed for good
+  it('opens none for a lost parcel, by event or by hand', async () => {
+    const order = await kit.confirmed(a().stores[0], 2);
+    const { codOrderId } = order;
+    await kit.markLost(await kit.dispatched(order));
+
+    const topics = await kit.consume(codOrderId);
+    const answer = await kit.open(codOrderId, [{ itemId: await kit.lineOf(codOrderId), quantity: 1 }]);
+
+    expect(topics.sort()).toEqual(['order.returned', 'parcel.status_changed']);
+    expect([answer.status, answer.body['code']]).toEqual([409, C.NOT_DELIVERED]);
+    expect(await kit.viewOf(codOrderId)).toMatchObject({ status: 'not-delivered' });
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+  });
+
+  it('opens it once for an order left Confirmed until its parcel came back', async () => {
+    // Arrange: a fulfilment delivered by hand before the dispatch committed leaves the order Confirmed
     const { order, parcelId } = await kit.acceptedThen((moved) => kit.moveFulfilment(moved, 'Delivered'));
+    const { status: whileAway } = await kit.orderRowOf(order);
     await kit.hear(parcelId, 'returned');
 
     // Act
@@ -61,7 +77,8 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
 
     // Assert
     expect(await kit.returnsOf(order.codOrderId)).toMatchObject([{ kind: 'undelivered', state: 'open', parcelId }]);
-    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Confirmed' });
+    expect(whileAway).toBe('Confirmed');
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Returned' });
   });
 
   it('opens it without a parcel for an order an administrator moved to Returned (R3)', async () => {
@@ -135,11 +152,19 @@ describe('returns opened by parcels (P5.S3, D5311)', { timeout: TEST_TIMEOUT_MS 
     // One at a time: a rejection nobody awaits yet fails the whole run.
     const malformed = [
       () => kit.tell('order.returned', codOrderId, { at: 'yesterday' }),
-      () => kit.tell('parcel.status_changed', codOrderId, { to: 'lost' }),
+      () => kit.tell('parcel.status_changed', codOrderId, { to: 'gone' }),
     ];
 
     // Assert
     for (const deliver of malformed) await expect(deliver()).rejects.toBeInstanceOf(OutboxParkError);
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+  });
+
+  it('opens no return for a lost parcel, and does not park it', async () => {
+    const { codOrderId } = await kit.confirmed();
+
+    await kit.tell('parcel.status_changed', codOrderId, { to: 'lost' });
+
     expect(await kit.returnsOf(codOrderId)).toEqual([]);
   });
 

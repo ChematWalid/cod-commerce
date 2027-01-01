@@ -1,3 +1,4 @@
+import { SNOWFLAKE_ID_GENERATOR } from '@cod/plugin-tenancy';
 import { type InjectionToken, Logger, type Provider } from '@nestjs/common';
 import type { AbandonedCheckoutLogger } from '../domain/ports/abandoned-checkout-store.port';
 import { AbandonedCheckoutService, type AbandonedCheckoutPorts } from '../application/abandoned-checkout.service';
@@ -6,6 +7,7 @@ import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
 import { IntakeHoldPurgeService, type IntakeHoldPurgePorts } from '../application/intake-hold-purge.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
+import { OrderGoodsWriter, type OrderGoodsPorts } from '../application/order-goods.writer';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { VisitorFlushService, type VisitorFlushPorts } from '../application/visitor-flush.service';
 import {
@@ -20,15 +22,24 @@ import { CodOrderAssignmentReader } from './cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './cod-order-carrier.writer';
 import { CodOrderReturnsReader } from './cod-order-returns.reader';
+import { CodOrderCashReader } from './cod-order-cash.reader';
+import { CodOrderGoodsWriter } from './cod-order-goods.writer';
+import { CodOrderLocks } from './cod-order-locks';
+import { CodOrderAcceptanceWriter } from './cod-order-acceptance.writer';
+import { CodOrderRefundsReader } from './cod-order-refunds.reader';
+import { CodOrderPayoutWriter } from './cod-order-payout.writer';
 import { CodOrderReturnsWriter } from './cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './cod-order-tracking.writer';
 import { CodOrderHistoryRepository } from './cod-order-history.repository';
+import { CatalogOrderableProducts } from './catalog-orderable-products.adapter';
 import { CodOrderListRepository } from './cod-order-list.repository';
 import { CodOrderProjector } from './cod-order.projector';
 import { CodOrderDispatchReader } from './cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './cod-order-copy.reader';
 import { CodOrderReader } from './cod-order.reader';
 import { DashboardOrderPlacer } from './dashboard-order.placer';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
+import { VendurePackedProducts } from './packed-products.reader';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
@@ -47,12 +58,14 @@ import { PgAbandonedCheckoutWriter } from './pg-abandoned-checkout.writer';
 import { PgOrderCounter } from './pg-order-counter';
 import { INTAKE_SUBMIT_METER } from '../domain/ports/intake-submit-meter.port';
 import { OtelIntakeFlowMeter } from './intake-flow.signals';
+import { PackOrderSignals } from './pack-order.signals';
 import { withPhaseSignals } from './intake-phase.signals';
 import { IntakeSubmitSignals } from './intake-submit.signals';
 import { OrderDbConflictSignals } from './order-db-conflict.signals';
 import { OtelQuoteMismatchMeter } from './quote-mismatch.metric';
 import { TenantIntakeTransaction } from './tenant-intake-transaction.adapter';
 import { ValkeyReplayGuard } from './valkey-replay-guard';
+import { CodPayments } from './vendure/cod-payments';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { OrderSamples } from './order-samples.repository';
 import { BuyerOrders } from './buyer-orders.reader';
@@ -65,31 +78,47 @@ import { VisitorSessionRepository } from './visitor-session.repository';
 import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
 import { TenancySpoolStoreContexts } from './spool-store-contexts';
+import { OrderStockReader } from './order-stock.reader';
 import { SaleableStockCheck } from './vendure/saleable-stock';
+import { StockRowLocks } from './vendure/stock-row-locks';
+import { VariantStockRules } from './vendure/variant-stock-rules';
 
 /**
  * The adapters of the intake's ports (D3405, D3409, D3418), the buyer history the offers read (D3416) and the visitor
  * buffer (D3417).
  */
 const ADAPTERS: Provider[] = [
+  VariantStockRules,
+  StockRowLocks,
   SaleableStockCheck,
+  OrderStockReader,
   VendureOrderWriter,
   CodOrderHistoryRepository,
   OrderSamples,
   BuyerOrders,
   CodOrderListRepository,
   TenancyStoreCarrier,
+  CatalogOrderableProducts,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
   PgOrderCounter,
   TypeOrmCodOrderStore,
+  CodOrderItemComponentRepository,
+  VendurePackedProducts,
   CodOrderProjector,
   CodOrderReader,
   CodOrderAssignmentWriter,
   CodOrderAssignmentReader,
   CodOrderCarrierWriter,
   CodOrderTrackingWriter,
+  CodPayments,
   CodOrderReturnsReader,
+  CodOrderGoodsWriter,
+  CodOrderLocks,
+  CodOrderRefundsReader,
+  CodOrderCashReader,
+  CodOrderAcceptanceWriter,
+  CodOrderPayoutWriter,
   CodOrderReturnsWriter,
   CodOrderCopyReader,
   CodOrderDispatchReader,
@@ -102,6 +131,7 @@ const ADAPTERS: Provider[] = [
   OutboxOrderPlaced,
   OtelQuoteMismatchMeter,
   OtelIntakeFlowMeter,
+  PackOrderSignals,
   IntakeSubmitSignals,
   { provide: INTAKE_SUBMIT_METER, useExisting: IntakeSubmitSignals },
   ValkeyReplayGuard,
@@ -123,16 +153,25 @@ const ADAPTERS: Provider[] = [
   ...INTAKE_SCREENING_ADAPTERS,
 ];
 
+const ORDER_GOODS_PORTS = {
+  products: VendurePackedProducts,
+  components: CodOrderItemComponentRepository,
+} as const satisfies Record<keyof OrderGoodsPorts, InjectionToken>;
+
 const TRANSACTION_PORTS = {
   transactions: TenantIntakeTransaction,
   orders: TypeOrmCodOrderStore,
   holds: TypeOrmIntakeHoldStore,
   writer: VendureOrderWriter,
+  goods: OrderGoodsWriter,
+  ids: SNOWFLAKE_ID_GENERATOR,
   numbers: TenancyOrderNumbers,
   usage: OffersOrderUsage,
   events: OutboxOrderPlaced,
   abandoned: PgAbandonedCheckoutWriter,
   carriers: TenancyStoreCarrier,
+  products: CatalogOrderableProducts,
+  packOrders: PackOrderSignals,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
 
 const SERVICE_PORTS = {
@@ -219,6 +258,7 @@ const INTAKE_HOLD_PURGE_PORTS = {
 export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   ...ADAPTERS,
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
+  fromPorts(OrderGoodsWriter, ORDER_GOODS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS, withPhaseSignals),
   fromPorts(HoldReview, HOLD_REVIEW_PORTS),

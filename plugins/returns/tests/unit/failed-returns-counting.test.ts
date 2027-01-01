@@ -75,12 +75,14 @@ describe('a delivery that fails is counted under the kind it has', () => {
 });
 
 describe('a return staff could not open is counted', () => {
-  const away = { id: '5', status: 'Confirmed', deliveredAt: null, returnedAt: null, items: [] };
+  const away = { id: '5', status: 'Confirmed', deliveredAt: null, returnedAt: null, lostAt: null, items: [] };
+  const lost = { ...away, status: 'Returned', lostAt: new Date(0) };
 
   it.each([
     ['a fault of the server', fault, FAULT],
     ['an order out of reach', () => Promise.resolve(null), { outcome: 'refused', code: C.NOT_FOUND }],
     ['a refusal thrown after the commit', () => Promise.resolve(away), { outcome: 'refused', code: C.NOT_DELIVERED }],
+    ['an order whose parcel is lost', () => Promise.resolve(lost), { outcome: 'refused', code: C.NOT_DELIVERED }],
   ])('once, for %s', async (_case, find, failure) => {
     const { service, openFailed } = opening(find);
 
@@ -124,5 +126,23 @@ describe('processing by the exchange counts what fails before the return is foun
 
     const known = { kind: 'exchange', codOrderId: '6' };
     expect(calls).toEqual([[null, undefined, 'single', { outcome: 'refused', code: C.NOT_FOUND, ...known }]]);
+  });
+});
+
+describe('a lost parcel', () => {
+  it('settles the exchange it carried and opens no return', async () => {
+    const returns = { openExchange: vi.fn(() => Promise.resolve()), openUndelivered: vi.fn() };
+    const consumer = new ParcelStatusConsumer(
+      {} as OutboxConsumerRegistry,
+      returns as unknown as OpenReturnService<RequestContext>,
+      {} as ReturnsSignals,
+    );
+    const facts = { codOrderId: '5', storeId: '2', orderId: '1', at: PARCEL.at.toISOString() };
+    const payload = { ...facts, parcelId: '7', from: 'in-transit', to: 'lost', source: 'staff', endId: '8' };
+
+    await consumer.handle({ topic: 'parcel.status_changed', payload } as unknown as OutboxDelivery, SCOPE);
+
+    expect(returns.openExchange).toHaveBeenCalledOnce();
+    expect(returns.openUndelivered).not.toHaveBeenCalled();
   });
 });

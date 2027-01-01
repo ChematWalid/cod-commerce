@@ -1,6 +1,6 @@
-import type { DashboardOrderClient, OrderContactInput, OrderEditInput } from '@cod/shared';
+import { type DashboardOrderClient, type OrderContactInput, type OrderEditInput, quoteLineOf } from '@cod/shared';
+import type { EditBuyer } from './buyer';
 import { type CartInput, type EditItem, storedCartOf } from './cart';
-import type { EditBuyer } from './edit-diff';
 
 /** An order as a contact edit reads it, under the edit's lock: its lines, buyer and stored total. */
 export interface ContactSource {
@@ -26,7 +26,7 @@ const clientOf = (buyer: EditBuyer): DashboardOrderClient => ({
  * omitted `address` keeps the stored one and `null` clears it, on REST and GraphQL alike.
  */
 export const contactEditOf = (order: ContactSource, contact: OrderContactInput): OrderEditInput => ({
-  lines: storedCartOf(order.items).lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  lines: storedCartOf(order.items).lines.map(quoteLineOf),
   client: {
     ...clientOf(order.buyer),
     name: contact.name,
@@ -41,7 +41,7 @@ export const contactEditOf = (order: ContactSource, contact: OrderContactInput):
  * stored buyer, delivery and note; what the Switch sends to the edit, with the option's total as `expectedTotal`.
  */
 export const cartEditOf = (order: Pick<ContactSource, 'total'>, cart: CartInput): OrderEditInput => ({
-  lines: cart.lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+  lines: cart.lines.map(quoteLineOf),
   ...(cart.removeAddonOfferIds === undefined ? {} : { removeAddonOfferIds: [...cart.removeAddonOfferIds] }),
   expectedTotal: order.total,
 });

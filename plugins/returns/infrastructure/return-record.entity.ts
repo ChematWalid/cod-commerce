@@ -1,7 +1,7 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { RETURN_KINDS, RETURN_STATES, type ReturnKind, type ReturnState } from '@cod/shared';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
-import { RETURNS_IN_PROGRESS } from '../domain/constants';
+import { RETURNS_IN_PROGRESS, RETURNS_WITHOUT_UNITS } from '../domain/constants';
 import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 
 /**
@@ -15,28 +15,35 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 @Check('CHK_return_record_opened', `"openedAt" IS NOT NULL OR "state" IN ('planned', 'void')`)
 @Check(
   'CHK_return_record_processed',
-  `("processedAt" IS NOT NULL) = ("state" = 'processed') AND ("state" <> 'processed' OR "processedById" IS NOT NULL)`,
+  `("processedAt" IS NOT NULL) = ("state" IN ('processed', 'reversed')) AND ("processedAt" IS NULL OR "processedById" IS NOT NULL)`,
 )
 @Check('CHK_return_record_exchange', `("exchangeOrderId" IS NOT NULL) = ("kind" = 'exchange')`)
 @Check('CHK_return_record_exchange_other', '"exchangeOrderId" <> "codOrderId"')
 @Check('CHK_return_record_planned', `"state" <> 'planned' OR ("kind" = 'exchange' AND "openedAt" IS NULL)`)
-@Check('CHK_return_record_conflict', `"conflictAt" IS NULL OR ("state" = 'void' AND "kind" = 'exchange')`)
+@Check(
+  'CHK_return_record_conflict',
+  `"conflictAt" IS NULL OR ("state" IN ('void', 'planned', 'open') AND "kind" = 'exchange')`,
+)
 // Backs the order lock: never two returns of one order in progress (D5301).
-@Index('return_record_in_progress', ['businessId', 'codOrderId'], {
+@Index('return_record_one_in_progress', ['businessId', 'codOrderId'], {
   unique: true,
-  where: oneOf('state', RETURNS_IN_PROGRESS),
+  where: `"kind" <> 'refused' AND ${oneOf('state', RETURNS_IN_PROGRESS)}`,
 })
-// An order's parcel comes back undelivered once, however often its event is heard (D5311); a void one never did (R18).
-@Index('return_record_undelivered', ['businessId', 'codOrderId'], {
+@Index('return_record_refused', ['businessId', 'codOrderId'], {
   unique: true,
-  where: `"kind" = 'undelivered' AND "state" <> 'void'`,
+  where: `"kind" = 'refused' AND "state" = 'open'`,
 })
-@Index('return_record_exchange', ['businessId', 'exchangeOrderId'], {
+@Index('return_record_live_undelivered', ['businessId', 'codOrderId'], {
   unique: true,
-  where: '"exchangeOrderId" IS NOT NULL',
+  where: `"kind" = 'undelivered' AND NOT ${oneOf('state', RETURNS_WITHOUT_UNITS)}`,
+})
+@Index('return_record_live_exchange', ['businessId', 'exchangeOrderId'], {
+  unique: true,
+  where: `"exchangeOrderId" IS NOT NULL AND "state" <> 'reversed'`,
 })
 // What the items' and the results' foreign keys reference.
 @Index('return_record_scope', ['businessId', 'storeId', 'id'], { unique: true })
+@Index('return_record_order_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
 @Index('return_record_list', ['businessId', 'state', 'openedAt', 'id'])
 @Index('return_record_order', ['businessId', 'codOrderId'])
 export class ReturnRecordEntity extends TenantEntity {
@@ -74,7 +81,6 @@ export class ReturnRecordEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   processedById!: number | null;
 
-  /** When the exchange turned out delivered while this void return's units were taken: staff must check (R19). */
   @Column({ type: 'timestamptz', nullable: true })
   conflictAt!: Date | null;
 

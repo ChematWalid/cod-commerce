@@ -6,6 +6,7 @@ import {
   registerInitializer,
   TestServer,
 } from '@vendure/testing';
+import { withOneStockLocation } from './one-stock-location';
 import { buildPluginTestConfig, type PluginTestEnvironmentOptions } from './plugin-test-config';
 
 export type { PluginTestEnvironmentOptions, SharedCacheOptions } from './plugin-test-config';
@@ -49,7 +50,7 @@ export function createPluginTestEnvironment(
 ): ReturnType<typeof createTestEnvironment> {
   const config = buildPluginTestConfig(options);
   const environment = createTestEnvironment(config);
-  return options.attachToDatabase === undefined
-    ? environment
-    : { ...environment, server: new AttachedTestServer(config) };
+  if (options.attachToDatabase !== undefined) return { ...environment, server: new AttachedTestServer(config) };
+  withOneStockLocation(environment.server);
+  return environment;
 }

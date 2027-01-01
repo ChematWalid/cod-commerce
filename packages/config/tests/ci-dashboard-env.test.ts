@@ -57,10 +57,20 @@ describe('workflow steps that load the server config', () => {
   });
 
   it('gives every browser.yml step that loads the config an env loadEnv accepts', () => {
-    const job = jobOf('browser.yml', 'browser');
+    const steps = [
+      ['build', 'Build the dashboard'],
+      ['browser', 'Migrate'],
+      ['browser', 'Start the api'],
+    ] as const;
 
-    for (const name of ['Build the dashboard', 'Migrate', 'Start the api']) {
-      expect(() => loadEnv(stepEnv(job, name)), name).not.toThrow();
+    for (const [job, name] of steps) {
+      expect(() => loadEnv(stepEnv(jobOf('browser.yml', job), name)), name).not.toThrow();
     }
+  });
+
+  it('points the browser.yml worker at the storefront, so a change of the catalogue refreshes its cached pages', () => {
+    const env = loadEnv(stepEnv(jobOf('browser.yml', 'browser'), 'Start the worker'));
+
+    expect(env.STOREFRONT_INTERNAL_URL).toBe('http://localhost:3001');
   });
 });

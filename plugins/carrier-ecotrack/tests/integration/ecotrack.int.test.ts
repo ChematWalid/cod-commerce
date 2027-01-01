@@ -212,7 +212,7 @@ describe('an Ecotrack parcel (P5.S5)', { timeout: TEST_TIMEOUT_MS }, () => {
       storeId: a.stores[0].id,
       recipient: { ...parcelOf().recipient, communeOns: ALGER_CENTRE },
       exchangeOf: { reference: '9000', trackingNumber: 'ECO-old', carrierParcelId: null },
-      exchangeGoods: 'Montre x1',
+      exchangeGoods: [{ label: 'Montre', quantity: 1 }],
     });
 
     // Act

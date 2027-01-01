@@ -3,6 +3,7 @@ import { toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { OtelIntakeFlowMeter } from '../../infrastructure/intake-flow.signals';
+import { aQuote } from '../support/intake-fixtures';
 import { OffersIntakePricing } from '../../infrastructure/offers-pricing.adapter';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -37,6 +38,29 @@ function adapter(): OffersIntakePricing {
   const pricing = { verifyQuoteSignature: () => ({ ok: true, payload: PAYLOAD, historyPriced: true }) };
   return new OffersIntakePricing(pricing as unknown as PricingService, new OtelIntakeFlowMeter());
 }
+
+describe('what a quote asks of stock', () => {
+  it.each([
+    ['read', 'checked', 'refused'],
+    ['assume_new_buyer', 'checked', undefined],
+    ['capture', 'ignored', undefined],
+    ['staff', 'ignored', 'all'],
+    ['staff_order', 'ignored', 'refused'],
+    ['release_hold', 'ignored', 'refused'],
+  ] as const)('a %s quote has stock %s and tells of %s pack lines', async (mode, stockCheck, packLines) => {
+    const quoteForScope = vi.fn(() => Promise.resolve(aQuote()));
+    const pricing = new OffersIntakePricing({ quoteForScope } as unknown as PricingService, new OtelIntakeFlowMeter());
+
+    await pricing.quote(asOperationContext({}), SCOPE, { lines: [] } as never, mode);
+
+    expect(quoteForScope).toHaveBeenCalledWith(
+      expect.anything(),
+      SCOPE,
+      { lines: [] },
+      expect.objectContaining({ stockCheck, ...(packLines && { packLines }) }),
+    );
+  });
+});
 
 describe('the token check count (issue 552)', () => {
   it.each([
@@ -88,4 +112,42 @@ describe('the verified token as intake reads it (#353)', () => {
       },
     ]);
   });
+});
+
+describe('what a fresh quote asks of the engine', () => {
+  const contents = [{ variantId: '31', quantity: 1 }];
+  const request = {
+    lines: [
+      { variantId: '90', quantity: 1, contents },
+      { variantId: '7', quantity: 1 },
+    ],
+  } as never;
+
+  it.each([
+    ['release_hold', [{ variantId: '90', contents }]],
+    ['staff', undefined],
+    ['read', undefined],
+    ['assume_new_buyer', undefined],
+    ['capture', undefined],
+  ] as const)(
+    '%s takes over what is in a pack only for an order its buyer already sent (D6716)',
+    async (mode, kept) => {
+      // Arrange
+      const quoteForScope = vi.fn().mockResolvedValue({});
+      const pricing = { quoteForScope } as unknown as PricingService;
+
+      // Act
+      await new OffersIntakePricing(pricing, new OtelIntakeFlowMeter()).quote(
+        asOperationContext({}),
+        SCOPE,
+        request,
+        mode,
+      );
+
+      // Assert
+      const options = quoteForScope.mock.calls[0]?.[3] as { acceptedContents?: unknown; buyerHistory?: string };
+      expect(options.acceptedContents).toEqual(kept);
+      expect(options.buyerHistory === 'assume_new_buyer').toBe(['assume_new_buyer', 'capture'].includes(mode));
+    },
+  );
 });

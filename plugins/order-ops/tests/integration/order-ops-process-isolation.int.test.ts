@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sql } from '../../../order-intake/tests/integration/order-intake-http-kit';
-import { aStockLocation, aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderProcessKit, orderProcessSuite } from './order-process-kit';
 
 const suite = orderProcessSuite(962, 'test-order-ops-process-isolation');
@@ -13,8 +13,6 @@ describe('order-ops process hooks between two businesses (CLAUDE.md §3a.10)', (
   let variantB: string;
 
   beforeAll(async () => {
-    await aStockLocation(suite.app, storeA());
-    await aStockLocation(suite.app, storeB());
     variantA = await aTrackedVariant(suite.app, storeA(), 'Kept kaftan', { listPrice: 2_500, stockOnHand: 5 });
     variantB = await aTrackedVariant(suite.app, storeB(), 'Moved kaftan', { listPrice: 2_500, stockOnHand: 5 });
   });

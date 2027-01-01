@@ -34,8 +34,7 @@ export const sourceOf = (index: number): OrderExportSource => ({
 export class FakeExportReads implements OrderExportReadsPort<string> {
   readonly pages: OrderListQuery[] = [];
   readonly counted: { storeIds: readonly string[] | undefined; cap: number }[] = [];
-  /** Whether the worker's actor still sees every order of the job's store. */
-  wholeStore = true;
+  stillAllowed = true;
 
   constructor(
     private readonly rows: readonly OrderExportSource[],
@@ -51,8 +50,8 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
     return Promise.resolve(new Map());
   }
 
-  holdsWholeStore(): Promise<boolean> {
-    return Promise.resolve(this.wholeStore);
+  mayStillExport(): Promise<boolean> {
+    return Promise.resolve(this.stillAllowed);
   }
 
   page(_ctx: string, query: OrderListQuery): Promise<OrderExportPage> {

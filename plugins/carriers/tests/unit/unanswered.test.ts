@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loginStampOf } from '../../domain/login-stamp';
-import { canAskAgain, canReuse, mayBeTakenOver, unansweredOf } from '../../domain/unanswered';
+import { canAskAgain, canReuse, inDoubtOf, notAdoptedOf, provesNotFound, unansweredOf } from '../../domain/unanswered';
 import { DispatchingCarrier } from '../fixtures/dispatching-carrier';
 
 const AT = new Date('2026-12-22T10:00:00Z');
@@ -9,6 +9,9 @@ const parcelOf = (id: string, reference: string, callStartedAt: Date | null) => 
   reference,
   callStartedAt,
   state: 'failed' as const,
+  trackingNumber: null,
+  foundNumber: null as string | null,
+  neverSentAt: null as Date | null,
 });
 
 describe('a parcel the carrier may already have (B1)', () => {
@@ -31,7 +34,7 @@ describe('a parcel the carrier may already have (B1)', () => {
       new DispatchingCarrier('neither'),
     ];
     const account = { id: '7', config: { user: 'one' }, credentialsVersion: 1 };
-    const parcel = { carrierAccountId: '7', reasonDetail: null, loginStamp: loginStampOf(account) };
+    const parcel = { carrierAccountId: '7', reasonDetail: null, foundNumber: null, loginStamp: loginStampOf(account) };
 
     expect([canAskAgain(finds), canAskAgain(idempotent), canAskAgain(neither), canAskAgain(undefined)]).toEqual([
       true,
@@ -47,20 +50,47 @@ describe('a parcel the carrier may already have (B1)', () => {
     expect(canReuse(parcel, { ...account, credentialsVersion: 2 }, finds)).toBe(false);
     expect(canReuse(parcel, { ...account, config: { user: 'two' } }, idempotent)).toBe(false);
     expect(canReuse({ ...parcel, loginStamp: null }, account, finds)).toBe(false);
+    expect(canReuse({ ...parcel, foundNumber: 'T-1' }, account, finds)).toBe(false);
   });
 });
 
-describe('mayBeTakenOver (issue 662)', () => {
-  const parcel = { id: '5', reference: 'r1', state: 'failed', callStartedAt: AT, trackingNumber: null } as const;
-
-  it('takes the newest parcel of its reference while the order has no live one', () => {
-    expect(mayBeTakenOver(parcel, [parcel])).toBe(true);
-  });
+describe('what a parcel nobody confirmed is (D6138, D6141, D6142)', () => {
+  const unknown = parcelOf('5', 'r1', AT);
 
   it.each([
-    ['another parcel of the order is live', { id: '6', reference: 'r2', state: 'dispatched' }],
-    ['a later parcel reused its reference', { id: '6', reference: 'r1', state: 'failed' }],
-  ] as const)('leaves it once %s', (_name, later) => {
-    expect(mayBeTakenOver(parcel, [later, parcel])).toBe(false);
+    ['nobody knows whether the carrier has it', {}, 'in doubt'],
+    ['a lookup found it', { foundNumber: 'T-1' }, 'not adopted'],
+    ['someone said it was never sent', { neverSentAt: AT }, 'neither'],
+    ['it was found after someone said it was never sent', { neverSentAt: AT, foundNumber: 'T-1' }, 'not adopted'],
+    ['no call was started', { callStartedAt: null }, 'neither'],
+    ['it has a number', { trackingNumber: 'T-1' }, 'neither'],
+    ['it is being sent', { state: 'dispatching' as const }, 'neither'],
+  ])('when %s', (_name, change, expected) => {
+    const parcels = [{ ...unknown, ...change }];
+
+    const [inDoubt, notAdopted] = [inDoubtOf(parcels).length, notAdoptedOf(parcels).length];
+
+    expect({ inDoubt, notAdopted }).toEqual({
+      inDoubt: expected === 'in doubt' ? 1 : 0,
+      notAdopted: expected === 'not adopted' ? 1 : 0,
+    });
+  });
+
+  it('stays in doubt beside a later parcel of another reference, not of its own', () => {
+    expect(inDoubtOf([parcelOf('6', 'r2', null), unknown])).toEqual([unknown]);
+    expect(inDoubtOf([parcelOf('6', 'r1', null), unknown])).toEqual([]);
+  });
+});
+
+describe('whether "not found" is proof (D6139)', () => {
+  it.each([
+    [undefined, false, false],
+    ['every-parcel', true, true],
+    ['all-but-exchanges', true, false],
+  ] as const)('with %s', (notFoundIsProof, plain, exchange) => {
+    const adapter = new DispatchingCarrier('finds', notFoundIsProof === undefined ? {} : { notFoundIsProof });
+
+    expect(provesNotFound(adapter, { isExchange: false })).toBe(plain);
+    expect(provesNotFound(adapter, { isExchange: true })).toBe(exchange);
   });
 });

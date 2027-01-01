@@ -228,6 +228,10 @@ msgid "catalog.taxonomy-limit"
 msgstr "بلغ هذا المتجر الحد الأقصى من العلامات التجارية أو الوسوم أو المزايا (500 من كل نوع)."
 
 #. js-lingui-explicit-id
+msgid "catalog.sold-out-from-stock"
+msgstr "مخزون هذا المنتج محسوب، لذا يحدد المخزون متى تنفد كميته."
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-new-heading"
 msgstr "منتج جديد"
 
@@ -524,6 +528,14 @@ msgid "catalog.editor-sold-out"
 msgstr "تعيين كنفد من المخزون"
 
 #. js-lingui-explicit-id
+msgid "catalog.editor-counted-from-stock"
+msgstr "محسوب من المخزون. غيّر المخزون لتغيير هذا."
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "نفدت كميتها الآن: نفد أحد منتجات هذه الحزمة"
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
 msgstr "قبول الطلبات عند النفاد"
 
@@ -592,6 +604,10 @@ msgid "catalog.orders-stopped"
 msgstr "الطلبات متوقفة"
 
 #. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "تتبع منتجاتها"
+
+#. js-lingui-explicit-id
 msgid "catalog.stop-orders"
 msgstr "إيقاف الطلبات"
 
@@ -605,11 +621,15 @@ msgstr "لكل المنتجات التي نفدت كميتها في هذا ال�
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped-done"
-msgstr "تم إيقاف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم إيقاف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{skipped, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-resumed-done"
-msgstr "تم استئناف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم استئناف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{skipped, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.orders-nothing-changed"
+msgstr "لم يتغير شيء: {skipped, plural, zero {لا يوجد منتج نفدت كميته لتغييره. الحزم تتبع منتجاتها.} one {منتج واحد لم تنفد كميته} two {منتجان لم تنفد كميتهما} few {# منتجات لم تنفد كميتها} many {# منتجًا لم تنفد كميتها} other {# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"

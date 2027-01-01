@@ -3,6 +3,8 @@ import {
   type CarrierAccountErrorCode,
   type CarrierFieldProblemsBody,
   DomainError,
+  type DoubtAnswer,
+  ORDER_CARRIER_ERROR_CODES,
   type OrderCarrierErrorCode,
 } from '@cod/shared';
 
@@ -15,8 +17,11 @@ export class CarrierAccountRefusalError extends DomainError {
 
 /** A deletion that would cut off parcels still on the road: nobody would hear of their delivery or return. */
 export class CarrierAccountParcelsError extends CarrierAccountRefusalError {
-  constructor(readonly parcels: number) {
-    super(CARRIER_ACCOUNT_ERROR_CODES.HAS_PARCELS);
+  constructor(
+    code: CarrierAccountErrorCode,
+    readonly parcels: number,
+  ) {
+    super(code);
   }
 }
 
@@ -24,6 +29,12 @@ export class CarrierAccountParcelsError extends CarrierAccountRefusalError {
 export class OrderCarrierRefusalError extends DomainError {
   constructor(readonly code: OrderCarrierErrorCode) {
     super(`Carriers refused to change the order's carrier: ${code}`);
+  }
+}
+
+export class DoubtAnsweredError extends OrderCarrierRefusalError {
+  constructor(readonly answer: DoubtAnswer | null) {
+    super(ORDER_CARRIER_ERROR_CODES.PARCEL_ANSWERED);
   }
 }
 

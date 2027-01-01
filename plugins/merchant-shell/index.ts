@@ -38,6 +38,7 @@ export {
   STORE_CARRIER_TEST_ID,
   soldOutOptionTestId,
   STORE_CREATE_TEST_ID,
+  STORE_SWITCH_TIMEOUT_MS,
   STORE_SWITCHER_TEST_ID,
 } from './dashboard/constants';
 export { DASHBOARD_LANGUAGES, type DocumentLang, toDocumentLang } from './dashboard/document-lang';

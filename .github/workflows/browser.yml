@@ -13,7 +13,7 @@ on:
       # A session's evidence script (CLAUDE.md §3a.14) on a clean runner, instead of the browser parts.
       evidence:
         type: choice
-        options: [none, P5.S2, P5.S4, P5.S5, P5.S6, P5.S7, P5.guards, P5.polish]
+        options: [none, P5.S2, P5.S4, P5.S5, P5.S6, P5.S7, P5.guards, P5.polish, P6.S1, P6.S5, P6.S7]
         default: none
 
 permissions:
@@ -27,8 +27,86 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 
 jobs:
+  build:
+    name: build
+    if: github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: &browser-env
+      DATABASE_URL: postgres://cod:change-me-pg@localhost:5432/cod
+      DATABASE_URL_DIRECT: postgres://cod:change-me-pg@localhost:5432/cod
+      REDIS_URL: redis://localhost:6379
+      TZ: UTC
+      APP_ENV: development
+      COOKIE_SECRET: change-me-000000000000000000000000000000000000000000000000000000
+      AUTH_TOKEN_SECRET: change-me-auth-000000000000000000000000000000000000000000000000
+      INTERNAL_HMAC_KEYS: k1:change-me-internal-hmac-000000000000000000000
+      INTERNAL_HMAC_ACTIVE_KID: k1
+      TENANT_SECRET_KEKS: k1:0000000000000000000000000000000000000000000000000000000000000000
+      TENANT_SECRET_ACTIVE_KID: k1
+      QUOTE_HMAC_KEYS: k1:change-me-quote-hmac-00000000000000000000000000
+      QUOTE_HMAC_ACTIVE_KID: k1
+      SUPERADMIN_USERNAME: superadmin
+      SUPERADMIN_PASSWORD: change-me-admin
+      S3_ENDPOINT: http://localhost:3900
+      # Import uploads and export downloads are presigned for the browser's own origin (D2208): here it reaches Garage
+      # on the same address as the api.
+      S3_PUBLIC_ENDPOINT: http://localhost:3900
+      S3_BUCKET_PRIVATE: cod-private
+      S3_ACCESS_KEY: GK000000000000000000000000
+      S3_SECRET_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      PLATFORM_DOMAIN: localhost
+      INTERNAL_API_URL: http://localhost:3100
+      AUTH_DASHBOARD_URL: http://localhost:3100/dashboard
+      SMTP_HOST: localhost
+      SMTP_PORT: '1025'
+      SMTP_FROM: no-reply@localhost
+      SMTP_TLS: none
+      MAILPIT_URL: http://localhost:8025
+      DEMO_OWNER_PASSWORD: synthetic-demo-owner
+      NODE_OPTIONS: --max-old-space-size=2048
+    steps:
+      - &checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &checkout-trace
+          GIT_TRACE_CURL: '1'
+          GIT_TRACE_CURL_NO_DATA: '1'
+      - &checkout-retry
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
+        env: *checkout-trace
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: pnpm build
+        env:
+          NEXT_DEPLOYMENT_ID: ci-${{ github.sha }}
+      - name: Build the dashboard
+        run: ROLE=api pnpm --filter @cod/server build:dashboard
+      - name: Pack what the build made
+        shell: bash
+        run: |
+          git ls-files --others --ignored --exclude-standard --directory -z \
+            | grep -zvE '(^|/)(node_modules|\.turbo)/$|\.env$|\.log$' \
+            | tar --null --exclude=apps/storefront/.next/cache -cf "$RUNNER_TEMP/browser-build.tar" -T -
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build.tar
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+
   browser:
     name: browser (${{ matrix.part }})
+    needs: [build]
+    permissions:
+      actions: read
+      contents: read
     if: github.event_name != 'workflow_dispatch' || inputs.evidence == 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -93,41 +171,10 @@ jobs:
           - 8025:8025
     # Non-secret placeholders only; no PgBouncer. Garage runs from docker-compose.yml (a step below): it needs its config
     # file, which a service container cannot mount.
-    env:
-      DATABASE_URL: postgres://cod:change-me-pg@localhost:5432/cod
-      DATABASE_URL_DIRECT: postgres://cod:change-me-pg@localhost:5432/cod
-      REDIS_URL: redis://localhost:6379
-      TZ: UTC
-      APP_ENV: development
-      COOKIE_SECRET: change-me-000000000000000000000000000000000000000000000000000000
-      AUTH_TOKEN_SECRET: change-me-auth-000000000000000000000000000000000000000000000000
-      INTERNAL_HMAC_KEYS: k1:change-me-internal-hmac-000000000000000000000
-      INTERNAL_HMAC_ACTIVE_KID: k1
-      TENANT_SECRET_KEKS: k1:0000000000000000000000000000000000000000000000000000000000000000
-      TENANT_SECRET_ACTIVE_KID: k1
-      QUOTE_HMAC_KEYS: k1:change-me-quote-hmac-00000000000000000000000000
-      QUOTE_HMAC_ACTIVE_KID: k1
-      SUPERADMIN_USERNAME: superadmin
-      SUPERADMIN_PASSWORD: change-me-admin
-      S3_ENDPOINT: http://localhost:3900
-      # Import uploads and export downloads are presigned for the browser's own origin (D2208): here it reaches Garage
-      # on the same address as the api.
-      S3_PUBLIC_ENDPOINT: http://localhost:3900
-      S3_BUCKET_PRIVATE: cod-private
-      S3_ACCESS_KEY: GK000000000000000000000000
-      S3_SECRET_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
-      PLATFORM_DOMAIN: localhost
-      INTERNAL_API_URL: http://localhost:3100
-      AUTH_DASHBOARD_URL: http://localhost:3100/dashboard
-      SMTP_HOST: localhost
-      SMTP_PORT: '1025'
-      SMTP_FROM: no-reply@localhost
-      SMTP_TLS: none
-      MAILPIT_URL: http://localhost:8025
-      DEMO_OWNER_PASSWORD: synthetic-demo-owner
-      NODE_OPTIONS: --max-old-space-size=2048
+    env: *browser-env
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - *checkout-retry
       - uses: ./.github/actions/setup
       # No --with-deps: the runner image already has the libraries headless Chromium needs, and the apt step hung
       # every job for ten minutes when the Ubuntu mirror was unreachable (2026-11-11).
@@ -145,13 +192,12 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: pnpm --filter @cod/server exec playwright-core install chromium-headless-shell
-      # The storefront's next build needs a deployment id: turbo's strict env mode hides APP_ENV from it.
-      - name: Build
-        run: pnpm build
+      - name: Fetch the build
         env:
-          NEXT_DEPLOYMENT_ID: ci-${{ github.sha }}
-      - name: Build the dashboard
-        run: ROLE=api pnpm --filter @cod/server build:dashboard
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name browser-build --dir "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP/browser-build.tar"
       - name: Migrate
         run: ROLE=migrate node --env-file-if-exists=.env apps/server/dist/main-migrate.js
       # Logo and product image uploads write to object storage (P2.S1), the demo seed's product images too (P3.S2), so it
@@ -184,6 +230,8 @@ jobs:
           wait_http 200 http://localhost:3100/dashboard/ 60
       # Sends the verification emails the auth browser test reads from Mailpit.
       - name: Start the worker
+        env:
+          STOREFRONT_INTERNAL_URL: http://localhost:3001
         run: |
           ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-worker.js > worker.log 2>&1 &
       # next start re-reads next.config.ts, so it needs the build's deployment id; REDIS_URL (the job env) is the
@@ -222,9 +270,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the README names the last commit that changed the image
+        timeout-minutes: 1
+        continue-on-error: true
+        env: *checkout-trace
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the README names the last commit that changed the image
+        timeout-minutes: 1
+        env: *checkout-trace
       - uses: ./.github/actions/setup
       - name: Install the barcode reader and the PDF renderer
         timeout-minutes: 8

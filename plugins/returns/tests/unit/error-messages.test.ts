@@ -1,4 +1,7 @@
 import {
+  ACCEPTANCE_BLOCKS,
+  ACCEPTANCE_ERROR_CODES,
+  acceptanceBlockCodeOf,
   EXCHANGE_REASONS,
   exchangeErrorCodeOf,
   MOVE_CONFLICT_CODE,
@@ -12,7 +15,12 @@ import { messageKeyOf, STATUS_OF_CODE } from '../../api/error-mapping';
 import ar from '../../api/i18n/ar.json';
 import en from '../../api/i18n/en.json';
 
-const CODES = [...Object.values(RETURN_ERROR_CODES), ...EXCHANGE_REASONS.map(exchangeErrorCodeOf)];
+const CODES = [
+  ...Object.values(RETURN_ERROR_CODES),
+  ...Object.values(ACCEPTANCE_ERROR_CODES),
+  ...ACCEPTANCE_BLOCKS.map(acceptanceBlockCodeOf),
+  ...EXCHANGE_REASONS.map(exchangeErrorCodeOf),
+];
 const ORDER_OPS_CODES = [MOVE_CONFLICT_CODE, ORDER_COMMENT_LIMIT_CODE, ...Object.values(ORDER_PLACEMENT_CODES)];
 
 describe('returns error messages', () => {

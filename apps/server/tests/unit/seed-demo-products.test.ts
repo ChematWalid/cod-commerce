@@ -1,4 +1,5 @@
 import { DemoCatalogSeedService, type DemoSeedExtras, demoCollectionsFor } from '@cod/plugin-catalog';
+import { type DemoPackInput, DemoPackSeedService } from '@cod/plugin-catalog-packs';
 import { DemoCollectionSeedService, type DemoCollectionInput } from '@cod/plugin-collections-rules';
 import { type BusinessId, toBusinessId, toStoreId } from '@cod/shared';
 import type { INestApplicationContext } from '@nestjs/common';
@@ -164,20 +165,31 @@ describe('demoProductSeedPorts', () => {
     await expect(seeding).rejects.toThrow('The demo store channel 11 does not exist');
   });
 
-  it('seeds the demo collections first, then the products with their images and those collections', async () => {
+  it('seeds the demo collections first, then the products in them, then what the demo pack holds', async () => {
     // Arrange
+    const steps: string[] = [];
+    let packs: readonly DemoPackInput[] = [];
     const asked: { collections?: readonly DemoCollectionInput[]; language?: string; extras?: DemoSeedExtras } = {};
     const collectionSeed = {
       ensureManual: (_ctx: unknown, _scope: unknown, inputs: readonly DemoCollectionInput[]) => {
+        steps.push('collections');
         asked.collections = inputs;
         return Promise.resolve({ idsBySlug: new Map([['malabis', '41']]), created: ['malabis'] });
       },
     };
     const catalogSeed = {
       seedStore: (_ctx: unknown, _scope: unknown, language: string, extras: DemoSeedExtras) => {
+        steps.push('products');
         asked.language = language;
         asked.extras = extras;
         return Promise.resolve(['DEMO-TEE']);
+      },
+    };
+    const packSeed = {
+      ensurePacked: (_ctx: unknown, _scope: unknown, inputs: readonly DemoPackInput[]) => {
+        steps.push('packs');
+        packs = inputs;
+        return Promise.resolve();
       },
     };
     const services = new Map<unknown, unknown>([
@@ -185,6 +197,7 @@ describe('demoProductSeedPorts', () => {
       [RequestContextService, { create: () => Promise.resolve({ channel: { defaultLanguageCode: 'ar' } }) }],
       [DemoCollectionSeedService, collectionSeed],
       [DemoCatalogSeedService, catalogSeed],
+      [DemoPackSeedService, packSeed],
     ]);
     const app = { get: (token: unknown) => services.get(token) } as unknown as INestApplicationContext;
     const ports = demoProductSeedPorts(
@@ -202,6 +215,8 @@ describe('demoProductSeedPorts', () => {
     });
 
     // Assert
+    expect(steps).toEqual(['collections', 'products', 'packs']);
+    expect(packs.map(({ sku }) => sku)).toEqual(['DEMO-PACK']);
     expect(created).toEqual(['malabis', 'DEMO-TEE']);
     expect(asked.collections?.map(({ slug }) => slug)).toEqual(demoCollectionsFor('ar').map(({ slug }) => slug));
     expect(asked.language).toBe('ar');

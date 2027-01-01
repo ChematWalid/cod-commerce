@@ -1,25 +1,85 @@
 import type { INestApplication } from '@nestjs/common';
 import { StockLevel, StockLevelService, TransactionalConnection } from '@vendure/core';
+import type { QueryRunner } from 'typeorm';
 import { vi } from 'vitest';
+import { JOIN_AS_COUNTING_SQL } from '../../infrastructure/vendure/stock-row-locks';
 import { sql } from './order-intake-http-kit';
+
+export const ORDER_QUEUE = 'pg_advisory_xact_lock_shared(6102';
+export const COUNTING_QUEUE = 'pg_advisory_xact_lock(6102';
 
 /** How long a test waits for a request to block on a row lock, in {@link LOCK_WAIT_STEP_MS} steps: 10 s. */
 const LOCK_WAIT_STEPS = 200;
 const LOCK_WAIT_STEP_MS = 50;
 
-/**
- * Resolves once another session of the test database waits on a row lock in a statement on `table`.
- * @throws Error after 10 s.
- */
-export async function untilOneWaitsOnALock(app: INestApplication, table: string): Promise<void> {
+export const untilOneWaitsOnALock = (app: INestApplication, table: string): Promise<void> =>
+  untilSessionsWaitOnALock(app, table, 1);
+
+export async function untilSessionsWaitOnALock(app: INestApplication, table: string, sessions: number): Promise<void> {
   const waiting = `SELECT count(*)::int AS n FROM pg_stat_activity
     WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock' AND query LIKE $1`;
   for (let step = 0; step < LOCK_WAIT_STEPS; step += 1) {
     const [row] = await sql<{ n: number }>(app, waiting, [`%${table}%`]);
-    if (Number(row?.n) > 0) return;
+    if (Number(row?.n) >= sessions) return;
     await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_STEP_MS));
   }
-  throw new Error('no request waited on a lock');
+  throw new Error(`fewer than ${String(sessions)} requests waited on a lock`);
+}
+
+export async function whileStockIsHeld<T>(
+  app: INestApplication,
+  variantId: string,
+  requests: readonly (() => Promise<T>)[],
+): Promise<T[]> {
+  const holder = app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  await holder.connect();
+  await holder.startTransaction();
+  try {
+    await holder.query('SELECT id FROM stock_level WHERE "productVariantId" = $1 FOR UPDATE', [variantId]);
+    const running: Promise<T>[] = [];
+    for (const request of requests) {
+      running.push(request());
+      await untilSessionsWaitOnALock(app, 'stock_level', running.length);
+    }
+    await holder.commitTransaction();
+    return await Promise.all(running);
+  } finally {
+    if (holder.isTransactionActive) await holder.rollbackTransaction();
+    await holder.release();
+  }
+}
+
+export interface CountingStart {
+  readonly variantId: string;
+  readonly onHand: number;
+  readonly waitingSessions?: number;
+  readonly holdOpenOrders?: (counting: QueryRunner) => Promise<unknown>;
+}
+
+export async function whileCountingStarts<T>(
+  app: INestApplication,
+  { variantId, onHand, waitingSessions = 1, holdOpenOrders }: CountingStart,
+  request: () => Promise<T>,
+): Promise<T> {
+  const counting = app.get(TransactionalConnection).rawConnection.createQueryRunner();
+  await counting.connect();
+  await counting.startTransaction();
+  try {
+    await counting.query(JOIN_AS_COUNTING_SQL, [variantId]);
+    const answering = request();
+    await untilSessionsWaitOnALock(app, ORDER_QUEUE, waitingSessions);
+    await counting.query(`UPDATE product_variant SET "trackInventory" = 'TRUE' WHERE id = $1`, [variantId]);
+    await counting.query('UPDATE stock_level SET "stockOnHand" = $2 WHERE "productVariantId" = $1', [
+      variantId,
+      onHand,
+    ]);
+    await holdOpenOrders?.(counting);
+    await counting.commitTransaction();
+    return await answering;
+  } finally {
+    if (counting.isTransactionActive) await counting.rollbackTransaction();
+    await counting.release();
+  }
 }
 
 /**

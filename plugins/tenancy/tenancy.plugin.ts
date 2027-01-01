@@ -2,6 +2,7 @@ import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { Logger, PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import { Redis } from 'ioredis';
 import { platformStaffPermission, tenantBusinessPermission, tenantStorePermission } from './api/permissions';
+import { EveryStorePermissions } from './api/every-store-permissions';
 import { TenantGuard } from './api/tenant.guard';
 import { MemberContexts } from './api/member-contexts';
 import { StorefrontStoreContexts } from './api/storefront-store-contexts';
@@ -59,6 +60,7 @@ import { BusinessOrderSequenceEntity } from './infrastructure/business-order-seq
 import { BusinessEntity } from './infrastructure/business.entity';
 import { CustomDomainEntity } from './infrastructure/custom-domain.entity';
 import { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
+import { PlatformStockStrategy } from './infrastructure/platform-stock-strategy';
 import { hostResolutionProviders } from './infrastructure/host-resolution.providers';
 import { StoreEntity } from './infrastructure/store.entity';
 import { STORE_USE_CASES } from './infrastructure/store-use-case.providers';
@@ -119,6 +121,7 @@ function createIdGenerator(): ValkeySnowflakeGenerator {
 
 function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   config.authOptions.customPermissions.push(tenantBusinessPermission, tenantStorePermission, platformStaffPermission);
+  config.catalogOptions.stockLocationStrategy = new PlatformStockStrategy();
   config.customFields.Administrator.push({
     name: 'businessId',
     type: 'string',
@@ -157,6 +160,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     TenantContextResolver,
     { provide: TENANT_CONTEXT_RESOLVER, useExisting: TenantContextResolver },
     TenantGuard,
+    EveryStorePermissions,
     MemberContexts,
     VendureStorefrontContexts,
     { provide: STOREFRONT_CONTEXTS, useExisting: VendureStorefrontContexts },
@@ -218,6 +222,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
   exports: [
     BusinessStoreDirectory,
     CreateStoreService,
+    EveryStorePermissions,
     // Team names the business in its invitation email and accept page (P1.S4).
     GetBusinessService,
     // Team names each member's stores in its members list (P1.S4).

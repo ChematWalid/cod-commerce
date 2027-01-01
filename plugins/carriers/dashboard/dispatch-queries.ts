@@ -5,6 +5,7 @@ import {
   type DispatchOrderView,
   DISPATCH_ROUTES,
   type OrderParcelView,
+  type ParcelDoubtView,
 } from '@cod/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { carriersRequest } from './api';
@@ -49,7 +50,7 @@ export function useBatchPolls(scope: StoreScope | null, batchIds: readonly strin
 }
 
 /** The order's newest parcel, read again every second while it is on its way to the carrier. */
-export function useOrderParcel(scope: StoreScope | null, orderId: string) {
+export function useOrderParcel(scope: StoreScope | null, orderId: string, enabled = true) {
   return useQuery({
     ...storeQuery(
       PARCEL_QUERY_KEY,
@@ -57,6 +58,19 @@ export function useOrderParcel(scope: StoreScope | null, orderId: string) {
       () => carriersRequest<OrderParcelView>(DISPATCH_ROUTES.parcel.replace(':id', orderId)),
       { orderId },
     ),
+    enabled,
     refetchInterval: (query) => (query.state.data?.parcel?.state === 'dispatching' ? 1000 : false),
+  });
+}
+
+export function useParcelDoubts(scope: StoreScope | null, orderId: string, enabled: boolean) {
+  return useQuery({
+    ...storeQuery(
+      [...CARRIERS_QUERY_KEY, 'parcel-doubts'],
+      scope,
+      () => carriersRequest<readonly ParcelDoubtView[]>(DISPATCH_ROUTES.doubts.replace(':id', orderId)),
+      { orderId },
+    ),
+    enabled,
   });
 }

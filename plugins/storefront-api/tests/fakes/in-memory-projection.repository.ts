@@ -4,6 +4,7 @@ import type {
   ProjectionListing,
   ProjectionPage,
   ProjectionRepositoryPort,
+  SoldOutChange,
 } from '../../domain/ports/projection-repository.port';
 import { isListed, type ProjectionRow } from '../../domain/projection-row';
 import type { StoreScope } from '../../domain/store-scope';
@@ -21,6 +22,8 @@ export class InMemoryProjectionRepository implements ProjectionRepositoryPort {
   private readonly stores = new Map<string, Map<string, ProjectionRow>>();
   /** Every relist asked, in order. */
   readonly relists: { scope: StoreScope; soldOutBehavior: SoldOutBehavior }[] = [];
+
+  readonly marks: SoldOutChange[] = [];
 
   rowsOf(scope: StoreScope): Map<string, ProjectionRow> {
     const key = keyOf(scope);
@@ -54,6 +57,17 @@ export class InMemoryProjectionRepository implements ProjectionRepositoryPort {
     const rows = this.rowsOf(scope);
     for (const [id, row] of rows) rows.set(id, { ...row, listed: isListed(row.visible, row.soldOut, soldOutBehavior) });
     return Promise.resolve(rows.size);
+  }
+
+  markSoldOut(_ctx: OperationContext, scope: StoreScope, change: SoldOutChange): Promise<number> {
+    this.marks.push(change);
+    const { productIds, soldOut, soldOutBehavior } = change;
+    const rows = this.rowsOf(scope);
+    const marked = productIds.map((id) => rows.get(id)).filter((row) => row !== undefined);
+    for (const row of marked) {
+      rows.set(row.productId, { ...row, soldOut, listed: isListed(row.visible, soldOut, soldOutBehavior) });
+    }
+    return Promise.resolve(marked.length);
   }
 
   count(_ctx: OperationContext, scope: StoreScope): Promise<number> {

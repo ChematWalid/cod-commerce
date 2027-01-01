@@ -1,7 +1,7 @@
 import {
+  isParcelEnd,
   ORDER_COUNT_CAP,
   type OrderListQuery,
-  TERMINAL_TRACKING_STATUSES,
   TRACKING_ERROR_CODES,
   TRACKING_VIEW_STATUSES,
   type TrackingDetail,
@@ -17,6 +17,7 @@ import { orderLeftOpen, stageAllows } from '../domain/parcel-action-rules';
 import { movesByHand, unheardOf } from '../domain/hand-moves';
 import { historyOf, notesOf } from '../domain/history';
 import type { TrackedOrder, TrackedSearch, TrackingGrants, TrackingReads } from '../domain/ports/tracking-reads.port';
+import { correctionViewsOf, endRepeated, endViewOf } from './parcel-end-view';
 
 const searchOf = (orders: OrderListQuery, query: TrackingListQuery): TrackedSearch => ({
   orders,
@@ -33,17 +34,27 @@ function asksOf({ row, capabilities }: TrackedOrder, grants: TrackingGrants) {
   };
 }
 
+function movesOf({ row, capabilities, parcel }: TrackedOrder) {
+  const { trackingStatus } = row;
+  if (trackingStatus === null || isParcelEnd(trackingStatus))
+    return { mayMove: () => false, isOpen: false, unheard: null };
+  const carrierDeletedAt = parcel?.carrierDeletedAt ?? null;
+  const isReopened = (parcel?.reopenedAt ?? null) !== null;
+  const mayMove = (to: TrackingStatus): boolean =>
+    movesByHand(capabilities, carrierDeletedAt, to) || (isReopened && isParcelEnd(to));
+  return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
+}
+
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers(order: TrackedOrder, grants: TrackingGrants) {
-  const { row, capabilities, carrierDeletedAt } = order;
-  const status = row.trackingStatus;
-  const open = status !== null && !TERMINAL_TRACKING_STATUSES.includes(status);
-  const mayMove = (to: TrackingStatus): boolean => open && movesByHand(capabilities, carrierDeletedAt, to);
+  const { row } = order;
+  const { mayMove, isOpen, unheard } = movesOf(order);
   return {
     canUpdateStatus: mayMove('in-transit') && grants.update,
     canDeliver: mayMove('delivered') && grants.deliver,
     canReturn: mayMove('returned') && grants.update,
-    unheard: unheardOf(capabilities, carrierDeletedAt),
+    canMarkLost: isOpen && grants.markLost && (row.status === 'Shipped' || row.status === 'Cancelled'),
+    unheard,
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canPrint: grants.print,
     ...asksOf(order, grants),
@@ -73,8 +84,9 @@ export class TrackingListService<Ctx> {
   async detail(ctx: Ctx, codOrderId: string): Promise<TrackingDetail> {
     const found = await this.reads.one(ctx, codOrderId);
     if (found === null) throw new TrackingRefusalError(TRACKING_ERROR_CODES.NOT_FOUND);
-    const [history, grants] = await Promise.all([
+    const [history, ends, grants] = await Promise.all([
       this.reads.history(ctx, codOrderId),
+      this.reads.ends(ctx, codOrderId),
       this.reads.grants(ctx, found.row),
     ]);
     return {
@@ -83,6 +95,9 @@ export class TrackingListService<Ctx> {
       check: found.check,
       history: historyOf(history),
       notes: notesOf(history),
+      end: endViewOf(found, ends, grants),
+      corrections: correctionViewsOf(ends),
+      isEndRepeated: endRepeated(found),
       ...offers(found, grants),
     };
   }

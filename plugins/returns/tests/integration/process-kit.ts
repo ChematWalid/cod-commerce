@@ -7,8 +7,10 @@ type Outcome = 'restock' | 'damaged';
 /** The processing routes as the signed-in member, and everything processing writes. */
 export function processKit({ api }: ReturnType<typeof dispatchKit>) {
   /** Processes return `returnId`: what arrived, by variant, and how much of it is damaged. */
-  const processReturn = (returnId: string, body: { products: readonly object[]; notes?: string }) =>
-    api().rest('POST', pathOf(R.process, returnId), body);
+  const processReturn = (
+    returnId: string,
+    body: { products: readonly object[]; notes?: string; locationId?: string },
+  ) => api().rest('POST', pathOf(R.process, returnId), body);
   const processAll = (ids: readonly string[], outcome: Outcome | 'burn') =>
     api().rest('POST', R.bulk, { ids, outcome });
 

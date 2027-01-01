@@ -17,6 +17,7 @@ const PAGED_PHONE = '+213661000030';
 describe('buyer orders reader', () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-buyer-orders');
   let fixtures: TwoBusinesses;
+  let endedPhones = 0;
   let kit: ReturnType<typeof projectionKit>;
   const reader = (): BuyerOrders => server.app.get(BuyerOrders);
 
@@ -30,7 +31,7 @@ describe('buyer orders reader', () => {
     await server.destroy();
   });
 
-  it('counts a buyer per status group, spent from delivered orders only, across the stores', async () => {
+  it('counts a buyer per status group, spent from the cash collected, across the stores', async () => {
     // Arrange
     const { a } = fixtures;
     const [first, second] = [a.stores[0], a.stores[1]];
@@ -75,20 +76,24 @@ describe('buyer orders reader', () => {
     const at = new Date('2026-12-20T10:00:00Z');
     const scope = await kit.scopeOf(a);
     const times = [null, at];
-    const cases = COD_ORDER_STATES.flatMap((status) =>
+    const lost = COD_ORDER_STATES.map((status) => ({
+      ...{ status, deliveredAt: null, returnedAt: null, lostAt: at },
+      credit: 1_000,
+    }));
+    const others = COD_ORDER_STATES.flatMap((status) =>
       times.flatMap((deliveredAt) =>
         times.flatMap((returnedAt) =>
-          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, credit })),
+          [0, 1_000, 3_000, 5_000].map((credit) => ({ status, deliveredAt, returnedAt, lostAt: null, credit })),
         ),
       ),
     );
 
     let before = 0;
-    for (const { credit, ...facts } of cases) {
+    for (const { credit, ...facts } of [...others, ...lost]) {
       const { id } = await kit.seedOrder(a, a.stores[0], { phone: EXCHANGE_PHONE, status: facts.status, total: 3_000 });
       await sqlOf(server.app)(
-        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4 WHERE id = $1',
-        [id, credit, facts.deliveredAt, facts.returnedAt],
+        'UPDATE cod_order SET "exchangeCredit" = $2, "deliveredAt" = $3, "returnedAt" = $4, "lostAt" = $5 WHERE id = $1',
+        [id, credit, facts.deliveredAt, facts.returnedAt, facts.lostAt],
       );
 
       // Act
@@ -100,6 +105,61 @@ describe('buyer orders reader', () => {
       expect([facts, credit, spent - before]).toEqual([facts, credit, state === 'due' ? collect : 0]);
       before = spent;
     }
+  });
+
+  it.each([
+    ['counts the cash of a cancelled order its carrier delivered anyway', 'Cancelled', '"deliveredAt" = now()', 3_500],
+    ['counts nothing of a cancelled order never delivered', 'Cancelled', '"deliveredAt" = NULL', 0],
+    ['counts an order an administrator marked Delivered', 'Delivered', '"deliveredAt" = NULL', 3_500],
+    ['counts nothing of one marked Delivered whose parcel came back', 'Delivered', '"returnedAt" = now()', 0],
+    ['counts nothing of one marked Delivered whose parcel was lost', 'Delivered', '"lostAt" = now()', 0],
+    [
+      'counts what the courier took on a partly accepted order',
+      'Delivered',
+      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptedTotal" = 2500',
+      2_500,
+    ],
+    [
+      'counts 0 on an order accepted for nothing, not its total',
+      'Delivered',
+      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptedTotal" = 0',
+      0,
+    ],
+    [
+      'counts what the buyer of a returned order paid for the delivery',
+      'Returned',
+      '"returnedAt" = now(), "acceptanceId" = 1, "returnedCash" = 500',
+      500,
+    ],
+  ])('%s', async (_name, status, ending, spent) => {
+    // Arrange
+    const { a } = fixtures;
+    const phone = `+2136627${String((endedPhones += 1)).padStart(5, '0')}`;
+    const { id } = await kit.seedOrder(a, a.stores[0], { phone, status, total: 3_500 });
+    await kit.sql(`UPDATE cod_order SET ${ending} WHERE id = $1`, [id]);
+
+    // Act
+    const stats = await reader().statsOf(await kit.scopeOf(a), phone);
+
+    // Assert
+    expect(stats).toMatchObject({ ordersCount: 1, spent });
+  });
+
+  it("counts an order whose parcel was lost among the buyer's orders, not among those that came back", async () => {
+    const { a } = fixtures;
+    const phone = '+213661777001';
+    const lost = await kit.seedOrder(a, a.stores[0], { phone, status: 'Returned', total: 1_000 });
+    await sqlOf(server.app)('UPDATE cod_order SET "lostAt" = now() WHERE id = $1', [lost.id]);
+
+    const stats = await reader().statsOf(await kit.scopeOf(a), phone);
+
+    expect(stats).toMatchObject({
+      ordersCount: 1,
+      inProgressCount: 0,
+      returnedCount: 0,
+      lastReturnedAt: null,
+      spent: 0,
+    });
   });
 
   it('keeps two businesses with the same phone apart', async () => {

@@ -1,20 +1,35 @@
 import type { TrackingStatus } from '../statuses/tracking-statuses';
 
+/** How a parcel ends. */
+export const PARCEL_ENDS = ['delivered', 'returned', 'lost'] as const satisfies readonly TrackingStatus[];
+export type ParcelEnd = (typeof PARCEL_ENDS)[number];
+
+export const PARCEL_ON_THE_WAY = 'on_the_way';
+/** What a parcel whose recorded end was wrong really did. */
+export const CORRECTED_PARCEL_ENDS = [PARCEL_ON_THE_WAY, ...PARCEL_ENDS] as const;
+export type CorrectedParcelEnd = (typeof CORRECTED_PARCEL_ENDS)[number];
+
 /** The stages a parcel never leaves. */
-export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = ['delivered', 'returned'];
+export const TERMINAL_TRACKING_STATUSES: readonly TrackingStatus[] = PARCEL_ENDS;
+export const isParcelEnd = (status: TrackingStatus): status is ParcelEnd => TERMINAL_TRACKING_STATUSES.includes(status);
 
 /** Who reported a parcel change. */
-export type ParcelEventSource = 'carrier' | 'staff' | 'system';
+export const PARCEL_EVENT_SOURCES = ['carrier', 'staff'] as const;
+export type ParcelEventSource = (typeof PARCEL_EVENT_SOURCES)[number];
 
 /** What applying one parcel event did. */
 export type ParcelEventOutcome =
   | 'applied'
+  | 'corrected'
   | 'note-only'
   | 'unchanged'
   | 'raw-only'
   | 'busy'
   /** A member's move of a parcel whose carrier reports it. */
   | 'not-manual'
+  | 'order-delivered'
+  | 'order-not-shipped'
+  | 'before-dispatch'
   | 'duplicate'
   | 'stale'
   | 'after-terminal'

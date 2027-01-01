@@ -51,6 +51,18 @@ export const spamSettingsInputSchema = z.strictObject({
 /** Parsed spam settings. */
 export type SpamSettingsInput = z.output<typeof spamSettingsInputSchema>;
 
+/** Goods of a held submit by their name today; `label` is null for a variant the store no longer has. */
+export interface HeldGoods {
+  readonly variantId: string;
+  readonly label: string | null;
+  readonly quantity: number;
+}
+
+/** A line of a held submit; `contents` is what ONE pack of it holds, null for a line that is no pack. */
+export interface HeldOrderLine extends HeldGoods {
+  readonly contents: readonly HeldGoods[] | null;
+}
+
 /** A held submit as the held list shows it; `phone` is masked unless the caller holds `orders.spam.view-phone`. */
 export interface HeldOrderView {
   readonly id: string;
@@ -63,7 +75,7 @@ export interface HeldOrderView {
     readonly provinceCode: string;
     readonly townOns: string;
   };
-  readonly items: readonly { readonly variantId: string; readonly quantity: number }[];
+  readonly items: readonly HeldOrderLine[];
   /** What the order would cost, in whole DZD. */
   readonly total: number;
   /** A `RULE` reason carries `params.ruleName` while its rule exists; a deleted rule leaves only `params.ruleId`. */

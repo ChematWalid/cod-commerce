@@ -116,7 +116,9 @@ const boundaryPolicies = [
   // Distribution's and carriers' tests boot the whole order chain and make real members (P4.S4, P5.S1): intake's orders, order-ops' chain,
   // team's members and roles, through those plugins' test kits; carriers' queue runs on platform-jobs' real BullMQ kit.
   {
-    from: { element: { type: 'tests', captured: { plugin: '{distribution,carriers,tracking,returns}' } } },
+    from: {
+      element: { type: 'tests', captured: { plugin: '{distribution,carriers,tracking,returns,inventory,finance}' } },
+    },
     allow: { to: { element: { type: 'tests', captured: { plugin: '{order-intake,order-ops,team}' } } } },
   },
   {
@@ -125,13 +127,21 @@ const boundaryPolicies = [
   },
   // Their parcels are made by a real dispatch, so these tests use carriers' kit (P5.S2, P5.S3, P5.S4 on).
   {
-    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,carrier-*}' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,inventory,finance,carrier-*}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'carriers' } } } },
   },
   // A returned parcel is one tracking moved (P5.S3).
   {
-    from: { element: { type: 'tests', captured: { plugin: 'returns' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory,finance}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
+  },
+  {
+    from: { element: { type: 'tests', captured: { plugin: '{inventory,finance}' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'returns' } } } },
+  },
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'simulator' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'finance' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.

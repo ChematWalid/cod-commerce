@@ -36,6 +36,15 @@ export function describeProductSettingsRepositoryContract(
       await expect(repo.findByProduct(ctx, scopeA, productId)).resolves.toEqual(expected);
     });
 
+    it('keeps no stock setting for a pack', async () => {
+      const { repo, ctx } = await make();
+      const pack = settingsOf(scopeA, newCoreId(), { allowOutOfStockOrders: null });
+
+      await repo.upsert(ctx, scopeA, pack);
+
+      await expect(repo.findByProduct(ctx, scopeA, pack.productId)).resolves.toEqual(pack);
+    });
+
     it("never reads another store's or business's settings", async () => {
       // Arrange
       const { repo, ctx } = await make();
@@ -50,6 +59,20 @@ export function describeProductSettingsRepositoryContract(
       expect([fromOtherStore, fromB]).toEqual([undefined, undefined]);
     });
 
+    it('reads the settings of several products of its store, leaving out those without any', async () => {
+      const { repo, ctx } = await make();
+      const [first, second, foreign, unsaved] = [newCoreId(), newCoreId(), newCoreId(), newCoreId()];
+      await repo.upsert(ctx, scopeA, settingsOf(scopeA, first));
+      await repo.upsert(ctx, scopeA, settingsOf(scopeA, second));
+      await repo.upsert(ctx, scopeB, settingsOf(scopeB, foreign));
+
+      const found = await repo.findByProducts(ctx, scopeA, [first, second, foreign, unsaved]);
+      const none = await repo.findByProducts(ctx, scopeA, []);
+
+      expect(new Set(found.map(({ productId }) => productId))).toEqual(new Set([first, second]));
+      expect(none).toEqual([]);
+    });
+
     it("does not overwrite another business's settings of the same product id", async () => {
       // Arrange
       const { repo, ctx } = await make();
@@ -62,27 +85,6 @@ export function describeProductSettingsRepositoryContract(
 
       // Assert
       await expect(repo.findByProduct(ctx, scopeA, productId)).resolves.toEqual(ofA);
-    });
-
-    it('names the sold-out products of its store only, in id order, among the ids asked (D2107)', async () => {
-      // Arrange
-      const { repo, ctx } = await make();
-      const [first, second, inStock] = [newCoreId(), newCoreId(), newCoreId()];
-      await repo.upsert(ctx, scopeA, settingsOf(scopeA, second, { soldOut: true }));
-      await repo.upsert(ctx, scopeA, settingsOf(scopeA, first, { soldOut: true }));
-      await repo.upsert(ctx, scopeA, settingsOf(scopeA, inStock));
-      await repo.upsert(ctx, scopeA2, settingsOf(scopeA2, newCoreId(), { soldOut: true }));
-      await repo.upsert(ctx, scopeB, settingsOf(scopeB, first, { id: newId(), soldOut: true }));
-
-      // Act
-      const all = await repo.soldOutProductIds(ctx, scopeA);
-      const among = await repo.soldOutProductIds(ctx, scopeA, [second, inStock]);
-      const none = await repo.soldOutProductIds(ctx, scopeA, []);
-
-      // Assert
-      expect(all).toEqual([first, second]);
-      expect(among).toEqual([second]);
-      expect(none).toEqual([]);
     });
 
     it('deletes the settings of a product of its store only', async () => {

@@ -29,9 +29,6 @@ async function restrictionOf(
 ): Promise<readonly CoreId[] | undefined | null> {
   let ids: readonly CoreId[] | undefined;
   if (filter.q !== undefined) ids = intersect(ids, await ports.search.matchingProductIds(ctx, filter.q));
-  if (filter.tab === 'sold-out') {
-    ids = intersect(ids, await ports.soldOut.allSoldOutIds(ctx, scope, scope.storeId));
-  }
   if (filter.tagId !== undefined) {
     if (!isSnowflake(filter.tagId)) return null;
     ids = intersect(ids, await ports.tags.productIdsWithTag(ctx, scope, filter.tagId));
@@ -47,8 +44,8 @@ async function restrictionOf(
 const brandOf = (raw: string): Snowflake | null => (isSnowflake(raw) ? raw : null);
 
 /**
- * The criteria of the product list's `filter` in the scope's store (AC4, D2123): the search, the sold-out tab, the tag
- * and the collection each give a set of product ids, combined with the tab and the brand (AND). `null` when a filter
+ * The criteria of the product list's `filter` in the scope's store (AC4, D2123): the search, the tag and the collection
+ * each give a set of product ids, combined with the tab and the brand (AND). `null` when a filter
  * id is malformed: the list is then empty, never widened. A filter id of another store or business matches nothing.
  */
 export async function criteriaOfFilter(
@@ -64,6 +61,7 @@ export async function criteriaOfFilter(
   return {
     ...(productIds === undefined ? {} : { productIds }),
     ...(filter.tab === 'draft' ? { status: 'draft' as const } : {}),
+    ...(filter.tab === 'sold-out' ? { soldOut: { scope, is: true } } : {}),
     ...(brandId === undefined ? {} : { brandId }),
   };
 }

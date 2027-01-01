@@ -149,6 +149,35 @@ describe('order intake read-model tables', () => {
     expect(otherBusiness).toBeUndefined();
   });
 
+  it("refuses a packed product of another business's line, a second row of a variant, and goes with its line", async () => {
+    // Arrange
+    await insertOrder({ id: '61', businessId: BUSINESS_A, storeId: STORE_A, orderId: 61, quoteHash: null });
+    await sql(
+      `INSERT INTO cod_order_item ("id", "businessId", "storeId", "codOrderId", "variantId", "quantity",
+         "unitPrice", "totalPrice", "offerIds")
+       VALUES ('62', $1, $2, '61', 5, 1, 5000, 5000, '{}')`,
+      [BUSINESS_A, STORE_A],
+    );
+    const insertComponent = (id: string, businessId: string, storeId: string): Promise<Record<string, unknown>[]> =>
+      sql(
+        `INSERT INTO cod_order_item_component ("id", "businessId", "storeId", "itemId", "productId", "variantId",
+           "quantity", "listPrice", "shareTotal")
+         VALUES ($1, $2, $3, '62', 6, 7, 1, 5000, 5000)`,
+        [id, businessId, storeId],
+      );
+    await insertComponent('63', BUSINESS_A, STORE_A);
+
+    // Act
+    const foreign = await codeOf(insertComponent('64', BUSINESS_B, STORE_B));
+    const twice = await codeOf(insertComponent('65', BUSINESS_A, STORE_A));
+    await sql(`DELETE FROM cod_order_item WHERE "id" = '62'`);
+    const left = await sql(`SELECT 1 FROM cod_order_item_component WHERE "itemId" = '62'`);
+
+    // Assert
+    expect([foreign, twice]).toEqual([FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION]);
+    expect(left).toEqual([]);
+  });
+
   it("refuses an item of another store's order and removes items with their order", async () => {
     // Arrange
     await insertOrder({ id: '31', businessId: BUSINESS_A, storeId: STORE_A, orderId: 31, quoteHash: 'b'.repeat(64) });

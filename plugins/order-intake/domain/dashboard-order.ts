@@ -1,12 +1,9 @@
-import type { DashboardOrderClient, QuoteRequestInput } from '@cod/shared';
+import { type CartLineFacts, type DashboardOrderClient, quoteLineOf, type QuoteRequestInput } from '@cod/shared';
 import type { PlacedDraft } from './cod-order-record';
 import { DASHBOARD_INTAKE_CHANNEL } from './constants';
 
-/** One line of a merchant's order: a variant and a quantity; prices come from the server's quote only (ADR 0004). */
-export interface DashboardOrderLine {
-  readonly variantId: string;
-  readonly quantity: number;
-}
+/** One line of a merchant's order: a variant, a quantity and what is in a pack; prices come from the server's quote only (ADR 0004). */
+export type DashboardOrderLine = CartLineFacts;
 
 /** An order a merchant places (D4110): the buyer and the cart lines, never a price or a total. */
 export interface DashboardOrder {
@@ -23,7 +20,7 @@ export interface DashboardOrder {
 export function dashboardQuoteRequestOf({ client, lines }: DashboardOrder): QuoteRequestInput {
   return {
     channel: DASHBOARD_INTAKE_CHANNEL,
-    lines: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+    lines: lines.map(quoteLineOf),
     destination: {
       provinceCode: client.wilayaCode,
       townOns: client.communeOns,
@@ -39,7 +36,7 @@ export function dashboardQuoteRequestOf({ client, lines }: DashboardOrder): Quot
  * The draft facts a merchant's order records: the buyer as entered and the overweight fee the quote priced; no device,
  * form timings, attribution or pixel id, which only a storefront submit has.
  */
-export function dashboardDraftOf({ client }: DashboardOrder, overweightFee: number): PlacedDraft {
+export function dashboardDraftOf({ client, lines }: DashboardOrder, overweightFee: number): PlacedDraft {
   const [address, note] = [client.address ?? undefined, client.note ?? undefined];
   return {
     orderClient: {
@@ -50,6 +47,7 @@ export function dashboardDraftOf({ client }: DashboardOrder, overweightFee: numb
       ...(address === undefined ? {} : { address }),
       ...(note === undefined ? {} : { note }),
     },
+    orderItems: lines.map(quoteLineOf),
     stopdesk: client.deliveryType === 'stopdesk',
     overweightFeeShown: overweightFee,
     deviceId: null,

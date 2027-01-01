@@ -184,8 +184,160 @@ msgid "tracking.late"
 msgstr "متأخر"
 
 #. js-lingui-explicit-id
+msgid "tracking.mark-lost"
+msgstr "تسجيل كمفقود"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-title"
+msgstr "تسجيل هذا الطرد كمفقود؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-body"
+msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتخرج منتجاته من مخزونك كخسارة. لا يُفتح مرتجع ولا يُحسب ذلك على المشتري. إن ظهر الطرد لاحقًا فصحّح نهايته."
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-confirm"
+msgstr "تأكيد الفقدان"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-reason"
+msgstr "ماذا حدث له؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-day"
+msgstr "يوم فقدانه"
+
+#. js-lingui-explicit-id
+msgid "tracking.reason-hint"
+msgstr "يظهر في سجل الطرد. 500 حرف كحد أقصى."
+
+#. js-lingui-explicit-id
+msgid "tracking.end-incomplete"
+msgstr "اكتب السبب واختر اليوم المطلوب."
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-end"
+msgstr "تصحيح النهاية"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-title"
+msgstr "ماذا حدث فعلًا لهذا الطرد؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-body"
+msgstr "الطلب {number}: تُصحَّح حالته ومبلغه ومنتجاته وفق ذلك. يحتفظ السجل بالاثنين."
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-what"
+msgstr "ما الذي حدث"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-on-the-way"
+msgstr "ما زال في الطريق"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-delivered"
+msgstr "تم توصيله"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-returned"
+msgstr "عاد إلينا"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-lost"
+msgstr "فُقد"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-reason"
+msgstr "لماذا بلاغ شركة التوصيل خاطئ؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-save"
+msgstr "حفظ التصحيح"
+
+#. js-lingui-explicit-id
+msgid "tracking.correct-undo-save"
+msgstr "إلغاء المرتجعات والحفظ"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-returns"
+msgstr "تمت معالجة مرتجعات لهذه السلع. الحفظ يلغيها:"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-returns-refused"
+msgstr "تمت معالجة مرتجعات لهذه السلع. يجب أن يقوم بهذا من يملك صلاحية التراجع عن المرتجعات:"
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-off-shelf"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الرف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-back-on-shelf"
+msgstr "{name}: {count, plural, zero {لا تعود أي قطعة} one {تعود قطعة واحدة} two {تعود قطعتان} few {تعود # قطع} many {تعود # قطعة} other {تعود # قطعة}} إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-off-damaged"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من التالف."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-longer-missing"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الناقص."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, zero {لا يُلغى شطب أي قطعة} one {يُلغى شطب قطعة واحدة} two {يُلغى شطب قطعتين} few {يُلغى شطب # قطع} many {يُلغى شطب # قطعة} other {يُلغى شطب # قطعة}}."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-shelf-stays"
+msgstr "{name}: جُرد الرف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-damaged-stays"
+msgstr "{name}: جُرد التالف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "tracking.undo-no-stock"
+msgstr "لا يتغيّر المخزون."
+
+#. js-lingui-explicit-id
+msgid "tracking.step-skipped"
+msgstr "(لم يصل إليها)"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-since"
+msgstr "جُرد بعد ذلك، لم يتغيّر:"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-shelf"
+msgstr "{name}، على الرف"
+
+#. js-lingui-explicit-id
+msgid "tracking.counted-damaged"
+msgstr "{name}، التالف"
+
+#. js-lingui-explicit-id
+msgid "tracking.disputed-hint"
+msgstr "تقول شركة التوصيل الآن شيئًا آخر عن هذا الطرد. تأكد منها ثم صحّح نهايته إن كانت محقة."
+
+#. js-lingui-explicit-id
+msgid "tracking.lost-because"
+msgstr "مفقود:"
+
+#. js-lingui-explicit-id
+msgid "tracking.corrections"
+msgstr "التصحيحات"
+
+#. js-lingui-explicit-id
+msgid "tracking.corrected-from-to"
+msgstr "{from}، صُحِّح إلى: {to}"
+
+#. js-lingui-explicit-id
 msgid "tracking.gone"
 msgstr "لم يعد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "tracking.end-repeated-hint"
+msgstr "تكرّر شركة التوصيل النهاية التي صحّحها فريقكم لهذا الطرد. تأكدوا منها ثم سجّلوا كيف انتهى الطرد إن كانت محقة."
 
 #. js-lingui-explicit-id
 msgid "tracking.gone-hint"
@@ -516,10 +668,6 @@ msgid "tracking.source-staff"
 msgstr "الفريق"
 
 #. js-lingui-explicit-id
-msgid "tracking.source-system"
-msgstr "النظام"
-
-#. js-lingui-explicit-id
 msgid "tracking.duration-days"
 msgstr "دامت {days} ي و{hours} س"
 
@@ -557,19 +705,19 @@ msgstr "تأكيد التوصيل؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-body"
-msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+msgstr "الطلب {number}: يُحتسب المبلغ محصّلًا. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-unheard-body"
-msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-account-deleted-body"
-msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-gone-body"
-msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد من الشركة أولًا أن الطلب {number} سُلِّم: عندها يُحتسب المبلغ محصّلًا. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.deliver-confirm"
@@ -585,7 +733,7 @@ msgstr "تسجيل الطلب كموصّل؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.close-body"
-msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده. تصبح حالته «تم التوصيل» ويُحتسب المبلغ محصّلًا. لا يمكن التراجع."
+msgstr "ما زال الطلب {number} «مؤكد» رغم توصيل طرده. تصبح حالته «تم التوصيل» ويُحتسب المبلغ محصّلًا. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-not-closable"
@@ -597,19 +745,19 @@ msgstr "تأكيد الإرجاع؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.return-body"
-msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-unheard-body"
-msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+msgstr "شركة التوصيل ترفض بيانات دخول هذا الحساب، فلم تعد تخبرنا أين الطرد. تأكد من الشركة أولًا أن الطلب {number} عاد: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-account-deleted-body"
-msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+msgstr "حُذف وكيل التوصيل هذا، فلم يعد أحد يخبرنا أين الطرد. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-gone-body"
-msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. لا يمكن التراجع."
+msgstr "تقول شركة التوصيل إن هذا الطرد لم يعد لديها، فتوقفنا عن السؤال عنه. تأكد أولًا أن منتجات الطلب {number} عادت إليك: عندها يُسجَّل الطلب مُرجعًا وتنتظر منتجاته المعالجة في صفحة المرتجعات. يمكنك تصحيح ذلك لاحقًا إن كان خطأ."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-confirm"
@@ -641,7 +789,35 @@ msgstr "شركة التوصيل هي التي تحدّث حالة هذا الط�
 
 #. js-lingui-explicit-id
 msgid "tracking.code-finished"
-msgstr "هذا الطرد سُلّم أو أُرجع بالفعل."
+msgstr "انتهى هذا الطرد بالفعل."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-delivered"
+msgstr "هذا الطلب مسجّل كمُسلَّم."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-order-not-shipped"
+msgstr "لا يمكن تسجيل طرد كمفقود إلا لطلب مُرسَل أو ملغى."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-lost-date"
+msgstr "اختر يومًا بين تاريخ الإرسال واليوم."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-end-changed"
+msgstr "تغيّرت نهاية هذا الطرد في هذه الأثناء. يظهر الآن كما هو: انظر إليه مجددًا قبل تغييره."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-end-is-the-carriers"
+msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. يمكن تصحيحها حين تقول الشركة غير ذلك، أو حين لا تقول شيئًا جديدًا طوال عدد الأيام المحدد في إعداداتك."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-correction-reason"
+msgstr "اذكر لماذا بلاغ شركة التوصيل خاطئ."
+
+#. js-lingui-explicit-id
+msgid "tracking.code-returns-contradicted"
+msgstr "تمت معالجة مرتجع لهذه السلع. يجب أن يوافق من يملك صلاحية التراجع عن المرتجعات على إلغائه أولا."
 
 #. js-lingui-explicit-id
 msgid "tracking.code-busy"
@@ -764,5 +940,17 @@ msgid "tracking.status-delivered"
 msgstr "تم التوصيل"
 
 #. js-lingui-explicit-id
+msgid "tracking.status-lost"
+msgstr "مفقود"
+
+#. js-lingui-explicit-id
 msgid "tracking.status-returned"
 msgstr "مُرجع"
+
+#. js-lingui-explicit-id
+msgid "tracking.correctable-from"
+msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. إن كانت خاطئة فيمكن تصحيحها هنا ابتداءً من"
+
+#. js-lingui-explicit-id
+msgid "tracking.carrier-says"
+msgstr "تقول شركة التوصيل الآن:"

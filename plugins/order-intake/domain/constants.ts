@@ -77,6 +77,8 @@ export const INTAKE_PHASE_DURATION_METRIC = 'intake_phase_duration_seconds';
 /** Seconds: a phase is a part of the submit, so its buckets start lower than {@link INTAKE_SUBMIT_BUCKETS_S}. */
 export const INTAKE_PHASE_BUCKETS_S = [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4, 0.6, 1, 2, 5];
 
+export const PACK_ORDERS_METRIC = 'pack_orders_total';
+
 /** The counters of the flows around the submit, on the platform meter (issue 553). */
 export const INTAKE_FLOW_METRICS = {
   spoolReplays: 'intake_spool_replay_total',
@@ -134,6 +136,7 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
  * would hit again, so it fails as a logged 500.
  */
 export const STOCK_REFUSAL_STEP = 'stock';
+export const PACK_CONTENTS_STEP = 'packContents';
 
 /**
  * Build steps refused because the store is not set up to take a COD order (no COD delivery method, the COD payment
@@ -210,6 +213,7 @@ export const ORDER_INTAKE_ERROR_CODES = {
   COD_ORDER_CURSOR_INVALID: 'order-intake.cod-order-cursor-invalid',
   COD_ORDER_FILTER_INVALID: 'order-intake.cod-order-filter-invalid',
   COD_ORDER_STORE_REFUSED: 'order-intake.cod-order-store-refused',
+  STOCK_WARNINGS_REFUSED: 'order-intake.stock-warnings-refused',
   ABANDONED_BODY_INVALID: 'abandoned.invalid-body',
   VISITOR_BODY_INVALID: 'visitor.invalid-body',
   /** A merchant's order cannot be placed as entered: a line unavailable or short of stock, the delivery unpriced, or a race. */

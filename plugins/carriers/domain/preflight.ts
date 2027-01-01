@@ -15,6 +15,9 @@ export interface PreflightFacts {
   /** The commune is one of the wilaya's. */
   readonly communeKnown: boolean;
   readonly stockShort: boolean;
+  /** The stock location it leaves from lacks units the store has elsewhere. */
+  readonly locationShort: boolean;
+  readonly locationInDoubt: boolean;
   /** The carrier may already have the order, no reference can tell, and the member did not accept that. */
   readonly unanswered: boolean;
 }
@@ -30,6 +33,8 @@ const RULES: readonly (readonly [DispatchReason, (facts: PreflightFacts) => bool
   ['provinceUnavailable', ({ wilayaKnown }) => !wilayaKnown],
   ['townUnavailable', ({ communeKnown }) => !communeKnown],
   ['stockShort', ({ stockShort }) => stockShort],
+  ['locationShort', ({ locationShort }) => locationShort],
+  ['locationInDoubt', ({ locationInDoubt }) => locationInDoubt],
   ['carrierNoAnswer', ({ unanswered }) => unanswered],
 ];
 

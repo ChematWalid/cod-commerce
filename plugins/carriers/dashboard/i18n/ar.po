@@ -4,6 +4,110 @@ msgstr ""
 "Language: ar\n"
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-carrier-parcel-id"
+msgstr "رقم الطرد الخاص بالشركة"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found"
+msgstr "هذا الطرد المرسل في {date} موجود لدى {name}، لكن الطلب لا يتابعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-after-never"
+msgstr "سبق أن أُجيب بأن هذا الطرد المرسل في {date} لم يُرسل، لكنه موجود لدى {name}. الطلب لا يتابعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-not-followed"
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يمكن للطلب متابعته: تغيّر الطلب منذ ذلك الحين، أو يحمله طرد آخر. اطلبوا من الشركة إلغاءه أو إرجاعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it"
+msgstr "الطرد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it-hint"
+msgstr "سيصبح الطلب مشحونًا ويتابع هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-has-it-title"
+msgstr "هل الطرد لدى شركة التوصيل؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-needs-permission"
+msgstr "يجب أن يحسم ذلك شخص لديه صلاحية الإجابة عن الطرود."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent"
+msgstr "لم يُرسل قط"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent-hint"
+msgstr "تأكدوا أولًا من شركة التوصيل. ستعود المنتجات إلى الرف، ويمكن بعدها تعديل الطلب أو إلغاؤه أو إرساله من جديد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-never-sent-title"
+msgstr "هل لم يُرسل هذا الطرد قط؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-not-asked"
+msgstr "لم يعد بالإمكان سؤال الشركة عنه. ابحثوا عن الطرد في موقعها، ثم أجيبوا."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-number-missing"
+msgstr "أدخلوا هذا الرقم."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-still-asked"
+msgstr "نواصل سؤال الشركة. ابحثوا عن الطرد في موقعها إن لم يكن بإمكانكم الانتظار."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-never-sent"
+msgstr "تم الحفظ: لم يُرسل الطرد قط."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-recorded"
+msgstr "تم حفظ الرقم، لكن لا يمكن للطلب متابعة هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-shipped"
+msgstr "أصبح الطلب مشحونًا ويتابع هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-shipped-short"
+msgstr "أصبح الطلب مشحونًا. لم يكن على الرف ما يكفي من: {items}. أعيدوا عدّها."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-unknown"
+msgstr "لم تؤكد {name} إن كان لديها هذا الطرد المرسل في {date}. تبقى منتجاته خارج الرف إلى أن يُعرف ذلك."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-carrier-parcel-id-required"
+msgstr "تحتاج هذه الشركة أيضًا إلى رقم الطرد الخاص بها. أدخلوا الرقمين معًا."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-has-parcels-in-doubt"
+msgstr "{parcels, plural, zero {لم تؤكد الشركة طرودًا أُرسلت عبر وكيل التوصيل هذا.} one {لم تؤكد الشركة طردًا واحدًا أُرسل عبر وكيل التوصيل هذا.} two {لم تؤكد الشركة طردين أُرسلا عبر وكيل التوصيل هذا.} few {لم تؤكد الشركة # طرود أُرسلت عبر وكيل التوصيل هذا.} many {لم تؤكد الشركة # طردًا أُرسل عبر وكيل التوصيل هذا.} other {لم تؤكد الشركة # طرد أُرسل عبر وكيل التوصيل هذا.}} أجيبوا في صفحة كل طلب: هل أُرسل الطرد أم لا؟ ثم احذفوا وكيل التوصيل."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-order-cannot-follow"
+msgstr "تغيّر الطلب منذ إرسال هذا الطرد، أو يحمله طرد آخر، لذلك لا يمكنه متابعته."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-answered"
+msgstr "سبقت الإجابة عن هذا الطرد. أعيدوا تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-found"
+msgstr "تبيّن أن الطرد لدى شركة التوصيل، إذن فقد أُرسل."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-tracking-number-required"
+msgstr "أدخلوا رقم تتبع الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-tracking-number-taken"
+msgstr "يحمل طرد آخر رقم التتبع هذا. تحققوا من الرقم."
+
+#. js-lingui-explicit-id
 msgid "carriers.list-title"
 msgstr "وكلاء التوصيل"
 
@@ -520,6 +624,14 @@ msgid "carriers.reason-stock-short"
 msgstr "المخزون غير كافٍ."
 
 #. js-lingui-explicit-id
+msgid "carriers.reason-location-short"
+msgstr "لا توجد وحدات كافية في الموقع الذي يُرسَل منه الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-location-in-doubt"
+msgstr "لم يُحسم أمر طرد سابق لهذا الطلب، لذلك تبقى منتجاته في الموقع الذي أُرسل منه ذلك الطرد. احسموا أمره أولًا في صفحة الطلب: «لم يُرسل قط» أو «الطرد لدى شركة التوصيل»."
+
+#. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "الطلب غير مؤكد."
 
@@ -586,6 +698,10 @@ msgstr "في طريق الإرجاع"
 #. js-lingui-explicit-id
 msgid "carriers.tracking-delivered"
 msgstr "تم التوصيل"
+
+#. js-lingui-explicit-id
+msgid "carriers.tracking-lost"
+msgstr "مفقود"
 
 #. js-lingui-explicit-id
 msgid "carriers.tracking-returned"
@@ -718,3 +834,15 @@ msgstr "حُفظ {name}. لا يمكن إرسال الطرود معه بعد."
 #. js-lingui-explicit-id
 msgid "carriers.toast-saved-connect-only"
 msgstr "تم حفظ التغييرات. لا يمكن إرسال الطرود مع شركة التوصيل هذه بعد."
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-origin"
+msgstr "يُرسَل من"
+
+#. js-lingui-explicit-id
+msgid "carriers.dispatch-units-at"
+msgstr "{name}: {quantity} في {location}"
+
+#. js-lingui-explicit-id
+msgid "carriers.shipment-rerouted"
+msgstr "موقع {closed} مغلق، لذلك أُعيدت الوحدات إلى {location}."

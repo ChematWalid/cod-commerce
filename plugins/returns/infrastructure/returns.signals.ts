@@ -4,10 +4,12 @@ import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { RETURNS_METER_NAME, RETURNS_SPANS } from '../domain/constants';
-import { failureOf } from '../domain/errors';
+import { failureOf, faultOf } from '../domain/errors';
+import type { AcceptanceAction, AcceptanceEnd, AcceptanceSignals } from '../domain/ports/acceptance.port';
 import type { ExchangeEnd, ExchangeSignals } from '../domain/ports/exchanges.port';
 import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
 import type { OpenFailure, OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
+import type { ReturnedStockSignals, StockedReturn, StockMove } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
 import { ReturnsMeter } from './returns.meter';
 
@@ -27,6 +29,13 @@ const EXCHANGE_EVENTS: Readonly<Record<ExchangeEnd['outcome'], string>> = {
   failed: 'returns.exchange.failed',
 };
 
+const ACCEPTANCE_EVENTS: Readonly<Record<AcceptanceEnd['outcome'], string>> = {
+  ok: 'returns.acceptance_changed',
+  unchanged: 'returns.acceptance_unchanged',
+  refused: 'returns.acceptance_refused',
+  failed: 'returns.acceptance_failed',
+};
+
 /** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
 class ExchangeConflictEvent extends VendureEvent {
   constructor(
@@ -39,6 +48,15 @@ class ExchangeConflictEvent extends VendureEvent {
 
 /** Published in the transaction that opened a return, delivered after its commit like the conflict. */
 class ReturnOpenedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly facts: { readonly kind: ReturnKind } & Readonly<Record<string, string>>,
+  ) {
+    super();
+  }
+}
+
+class ReturnReversedEvent extends VendureEvent {
   constructor(
     readonly ctx: RequestContext,
     readonly facts: { readonly kind: ReturnKind } & Readonly<Record<string, string>>,
@@ -74,6 +92,8 @@ export class ReturnsSignals
     OpenReturnSignals,
     ProcessReturnSignals<RequestContext>,
     ExchangeSignals<RequestContext>,
+    AcceptanceSignals<RequestContext>,
+    ReturnedStockSignals,
     OnApplicationBootstrap
 {
   private readonly meter = new ReturnsMeter();
@@ -90,6 +110,10 @@ export class ReturnsSignals
     this.events.ofType(ReturnOpenedEvent).subscribe(({ facts }) => {
       this.meter.opened(facts.kind, 'ok');
       Logger.info(JSON.stringify({ event: 'returns.opened', ...facts }), LOG_CONTEXT);
+    });
+    this.events.ofType(ReturnReversedEvent).subscribe(({ facts }) => {
+      this.meter.reversed(facts.kind);
+      Logger.info(JSON.stringify({ event: 'returns.reversed', ...facts }), LOG_CONTEXT);
     });
   }
 
@@ -112,6 +136,19 @@ export class ReturnsSignals
     return traced(RETURNS_SPANS.exchange, work);
   }
 
+  accepting<T>(work: () => Promise<T>): Promise<T> {
+    return traced(RETURNS_SPANS.accept, work);
+  }
+
+  acceptanceEnded(ctx: RequestContext, codOrderId: string, action: AcceptanceAction, end: AcceptanceEnd): void {
+    this.meter.accepted(action, end.outcome);
+    const { outcome, ...facts } = end;
+    const event = ACCEPTANCE_EVENTS[outcome];
+    const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, codOrderId, action, ...facts });
+    if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
+  }
+
   skipped({ businessId }: TenantScope, codOrderId: string, code: OpenSkipReason): void {
     Logger.info(JSON.stringify({ event: 'returns.open.skipped', businessId, codOrderId, code }), LOG_CONTEXT);
   }
@@ -127,6 +164,19 @@ export class ReturnsSignals
   async opened(scope: TenantScope, { id, codOrderId, kind }: ReturnRecord): Promise<void> {
     const facts = { businessId: scope.businessId, returnId: id, codOrderId, kind };
     await this.events.publish(new ReturnOpenedEvent(transactionOf(scope), facts));
+  }
+
+  async reversed(scope: TenantScope, { id, codOrderId, kind }: ReturnRecord): Promise<void> {
+    const facts = { businessId: scope.businessId, returnId: id, codOrderId, kind };
+    await this.events.publish(new ReturnReversedEvent(transactionOf(scope), facts));
+  }
+
+  stockFailed({ businessId }: TenantScope, move: StockMove, goods: readonly StockedReturn[], error: unknown): void {
+    this.meter.stockFailed(move);
+    for (const { returnId, codOrderId } of goods) {
+      const facts = { businessId, returnId, codOrderId, move, ...faultOf(error) };
+      Logger.error(JSON.stringify({ event: 'returns.stock.failed', ...facts }), LOG_CONTEXT);
+    }
   }
 
   /** Runs once per return asked for, after its commit or rollback: the place to count it. */

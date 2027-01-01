@@ -44,6 +44,10 @@ describe('orderEditInputSchema', () => {
     expect(orderEditInputSchema.parse(cartOnly).client).toBeUndefined();
   });
 
+  it('accepts a buyer without a cart, which keeps the stored goods', () => {
+    expect(orderEditInputSchema.parse({ client, expectedTotal: edit.expectedTotal }).lines).toBeUndefined();
+  });
+
   it('accepts a manual shipping price only with its source', () => {
     expect(orderEditInputSchema.safeParse({ ...edit, shippingPrice: 400, shippingPriceSource: 'manual' }).success).toBe(
       true,
@@ -173,8 +177,8 @@ describe('order edit outbox events', () => {
     expect(validateOutboxPayload(orderContactEditedPayloadSchema.parse(contact))).toEqual(contact);
   });
 
-  it('is strict: a phone or extra key is refused', () => {
-    expect(orderContactEditedPayloadSchema.safeParse({ ...contact, phone: '+213550123456' }).success).toBe(false);
-    expect(orderEditedPayloadSchema.safeParse({ ...edited, note: 'x' }).success).toBe(false);
+  it('leaves out a phone or an extra key', () => {
+    expect(orderContactEditedPayloadSchema.parse({ ...contact, phone: '+213550123456' })).toEqual(contact);
+    expect(orderEditedPayloadSchema.parse({ ...edited, note: 'x' })).toEqual(edited);
   });
 });

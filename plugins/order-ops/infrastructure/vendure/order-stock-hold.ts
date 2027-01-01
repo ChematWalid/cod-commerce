@@ -1,45 +1,111 @@
-import { SaleableStockCheck, type StockDemandLine } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
-import { type Order, type RequestContext, StockMovementService, TransactionalConnection } from '@vendure/core';
-import { allocatedUnitsOf } from './vendure-order-rows';
+import {
+  type ID,
+  type Order,
+  type OrderLine,
+  type ProductVariant,
+  type RequestContext,
+  StockLevelService,
+  StockMovementService,
+  TransactionalConnection,
+} from '@vendure/core';
 
-/**
- * The units an order holds before a dispatch sells them. Vendure's own check reads the shelf only, never who the units
- * are for, and it caps an allocation at what is free: an order undispatched after a recount may hold fewer units than
- * its lines ask for, and selling those lines would take the units another order holds (#635).
- */
+type UnheldLine = Pick<OrderLine, 'id' | 'productVariantId' | 'quantity'>;
+
+interface ShelfLoan {
+  readonly variantId: ID;
+  readonly locationId: ID;
+  readonly units: number;
+}
+
+export interface LockedSale {
+  readonly order: Order;
+  readonly variants: ReadonlyMap<string, ProductVariant>;
+  readonly isAtCarrier: boolean;
+  readonly isShortAtOrigin: () => Promise<boolean>;
+}
+
 @Injectable()
 export class OrderStockHold {
   constructor(
     private readonly saleable: SaleableStockCheck,
     private readonly stock: StockMovementService,
     private readonly connection: TransactionalConnection,
+    private readonly stockLevels: StockLevelService,
   ) {}
 
-  /** Locks the stock rows of the order's lines until commit, in the shared order (D4967). */
-  lock(ctx: RequestContext, order: Order): Promise<void> {
+  lock(ctx: RequestContext, order: Order): Promise<ReadonlyMap<string, ProductVariant>> {
     return this.saleable.lockStockOf(ctx, order);
   }
 
-  /**
-   * Locks the stock, then allocates the units the lines ask for and do not hold; false, with nothing written, when they
-   * are not free or the shelf cannot cover the whole sale.
-   */
-  async holdAll(ctx: RequestContext, order: Order): Promise<boolean> {
-    await this.lock(ctx, order);
-    if (!(await this.saleable.isOnShelf(ctx, order))) return false;
-    const missing: StockDemandLine[] = [];
-    for (const line of order.lines) {
-      const quantity = line.quantity - (await allocatedUnitsOf(this.connection, ctx, line));
-      const { id, productVariantId, productVariant } = line;
-      if (quantity > 0) missing.push({ id, productVariantId, productVariant, quantity });
-    }
-    if (missing.length === 0) return true;
-    if (!(await this.saleable.isSaleable(ctx, { lines: missing }))) return false;
+  async sellHeld<T>(
+    ctx: RequestContext,
+    { order, variants, isAtCarrier, isShortAtOrigin }: LockedSale,
+    sell: () => Promise<T>,
+  ): Promise<T | 'stockShort' | 'locationShort'> {
+    const unheld = await this.unheldLinesOf(ctx, order);
+    const shortages = await this.saleable.shortagesOf(ctx, { order, unheld: { lines: unheld }, variants });
+    const mayOversell = isAtCarrier || shortages.every(({ takesOrdersWhenOut }) => takesOrdersWhenOut);
+    if (!mayOversell) return 'stockShort';
+    if (await isShortAtOrigin()) return 'locationShort';
+    const loans = await this.loansFor(ctx, shortages);
+    await this.lendToShelf(ctx, loans);
+    await this.hold(ctx, unheld);
+    const sold = await sell();
+    await this.takeBackFromShelf(ctx, loans);
+    return sold;
+  }
+
+  private async unheldLinesOf(ctx: RequestContext, order: Order): Promise<UnheldLine[]> {
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      order.lines.map(({ id }) => id),
+    );
+    return order.lines
+      .map(({ id, productVariantId, quantity }) => ({
+        id,
+        productVariantId,
+        quantity: quantity - (held.get(String(id)) ?? 0),
+      }))
+      .filter(({ quantity }) => quantity > 0);
+  }
+
+  private async hold(ctx: RequestContext, lines: readonly UnheldLine[]): Promise<void> {
+    if (lines.length === 0) return;
     await this.stock.createAllocationsForOrderLines(
       ctx,
-      missing.map(({ id, quantity }) => ({ orderLineId: id, quantity })),
+      lines.map(({ id, quantity }) => ({ orderLineId: id, quantity })),
     );
-    return true;
+  }
+
+  private async loansFor(ctx: RequestContext, shortages: readonly StockShortage[]): Promise<ShelfLoan[]> {
+    const loans: ShelfLoan[] = [];
+    for (const { variantId, units } of shortages) {
+      loans.push({ variantId, locationId: await this.onlyLocationOf(ctx, variantId), units });
+    }
+    return loans;
+  }
+
+  private async onlyLocationOf(ctx: RequestContext, variantId: ID): Promise<ID> {
+    const levels = await this.stockLevels.getLockedStockLevelsForVariant(ctx, variantId);
+    const [level] = levels;
+    if (level === undefined || levels.length > 1) {
+      throw new Error(`variant ${String(variantId)} has ${String(levels.length)} stock levels, not one`);
+    }
+    return level.stockLocationId;
+  }
+
+  private async lendToShelf(ctx: RequestContext, loans: readonly ShelfLoan[]): Promise<void> {
+    for (const { variantId, locationId, units } of loans) {
+      await this.stockLevels.updateStockOnHandForLocation(ctx, variantId, locationId, units);
+    }
+  }
+
+  private async takeBackFromShelf(ctx: RequestContext, loans: readonly ShelfLoan[]): Promise<void> {
+    for (const { variantId, locationId, units } of loans) {
+      await this.stockLevels.updateStockOnHandForLocation(ctx, variantId, locationId, -units);
+    }
   }
 }

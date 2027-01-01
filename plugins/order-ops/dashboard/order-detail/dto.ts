@@ -1,9 +1,17 @@
 /** The Admin API's answers for the order page; a `DateTime` arrives as an ISO string, an unset field as `null`. */
-import type { OrderExchange } from '@cod/shared';
+import type { OrderExchange, PackedUnits } from '@cod/shared';
 
 /** An order's place among exchanges, and the other order of one whose return could not reopen (R19). */
 export interface OrderExchangeDto extends OrderExchange {
   readonly conflictWith: string | null;
+}
+
+export interface OrderDetailPackedItemDto {
+  readonly variantId: string;
+  readonly name: string | null;
+  readonly sku: string | null;
+  readonly quantity: number;
+  readonly shareTotal: number;
 }
 
 export interface OrderDetailItemDto {
@@ -16,6 +24,9 @@ export interface OrderDetailItemDto {
   readonly lineTotal: number;
   readonly originalUnitPrice: number | null;
   readonly kind: string;
+  readonly contents: readonly PackedUnits[] | null;
+  readonly components: readonly OrderDetailPackedItemDto[];
+  readonly isPack: boolean;
 }
 
 /** An offer's discount (`offerId`, `code`) or a manual one (`id`, `note`, `actorId`, `createdAt`). */
@@ -105,6 +116,7 @@ export interface OrderDetailDto {
   readonly allowedActions: readonly string[];
   readonly editable: boolean;
   readonly editReach: string;
+  readonly paymentEditable: boolean;
   readonly capabilities: { readonly ban: boolean };
 }
 
@@ -123,7 +135,11 @@ export interface TimelineEventDto {
   readonly actorKind: string;
   readonly actorId: string | null;
   readonly changedFields: readonly string[];
-  readonly diff: { readonly totalBefore: number; readonly totalAfter: number } | null;
+  readonly diff: {
+    readonly totalBefore: number;
+    readonly totalAfter: number;
+    readonly contentsChanged: readonly string[];
+  } | null;
   /** The other order of a merge, on the row that links the two; null on every other row. */
   readonly mergedWith: string | null;
   /** The other order of an exchange, and what its row warns of; null on every other row. */

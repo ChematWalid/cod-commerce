@@ -152,8 +152,16 @@ msgid "returns.kind-exchange"
 msgstr "استبدال"
 
 #. js-lingui-explicit-id
+msgid "returns.kind-refused"
+msgstr "مرفوض عند التسليم"
+
+#. js-lingui-explicit-id
 msgid "returns.item-unnamed"
 msgstr "منتج بدون اسم"
+
+#. js-lingui-explicit-id
+msgid "returns.from-pack"
+msgstr "{quantity} من الحزمة {pack}"
 
 #. js-lingui-explicit-id
 msgid "returns.no-parcel"
@@ -216,6 +224,10 @@ msgid "returns.hint-exchange"
 msgstr "هذه هي السلع القديمة في عملية استبدال. تحقّق منها ثم عالجها."
 
 #. js-lingui-explicit-id
+msgid "returns.hint-refused"
+msgstr "رفض المشتري هذه المنتجات عند تسليم الطرد ولم يدفع ثمنها. تحقّقوا منها ثم عالجوها. لا يستحق المشتري أي استرداد."
+
+#. js-lingui-explicit-id
 msgid "returns.hint-processed"
 msgstr "تمت معالجة هذا المرتجع ولا يمكن تغييره."
 
@@ -254,6 +266,10 @@ msgstr "إلى المخزون {restock} · تالفة {damaged}"
 #. js-lingui-explicit-id
 msgid "returns.split-missing"
 msgstr "لم تصل {missing}"
+
+#. js-lingui-explicit-id
+msgid "returns.short"
+msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يُحتسب استرداد ما دفعه المشتري عند العثور على القطعة المفقودة."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"
@@ -350,6 +366,10 @@ msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهِه أو�
 #. js-lingui-explicit-id
 msgid "returns.code-units-exceeded"
 msgstr "اختر فقط الوحدات التي ما زال بالإمكان إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "returns.code-pack-product-required"
+msgstr "اختر المنتجات التي ترجع من الحزمة، لا الحزمة كلها."
 
 #. js-lingui-explicit-id
 msgid "returns.code-not-cancellable"
@@ -474,3 +494,31 @@ msgstr "ابحث باسم المنتج"
 #. js-lingui-explicit-id
 msgid "returns.all-missing"
 msgstr "كل الوحدات محسوبة أصلًا ضمن ما لم يصل."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-forbidden"
+msgstr "لا يمكنك اختيار موقع مخزون في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-not-found"
+msgstr "موقع المخزون هذا ليس في متجر الطلب. اختر موقعًا آخر."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-closed"
+msgstr "موقع المخزون هذا مغلق. اختر موقعًا آخر."
+
+#. js-lingui-explicit-id
+msgid "returns.location"
+msgstr "ضع القطع السليمة في"
+
+#. js-lingui-explicit-id
+msgid "returns.location-origin"
+msgstr "الموقع الذي خرج منه الطرد"
+
+#. js-lingui-explicit-id
+msgid "returns.location-hint"
+msgstr "إذا كان ذلك الموقع مغلقًا، تذهب إلى الموقع الافتراضي. القطع التالفة ليس لها موقع."
+
+#. js-lingui-explicit-id
+msgid "returns.locations-failed"
+msgstr "تعذر تحميل مواقع المخزون. تعود القطع السليمة إلى الموقع الذي خرج منه الطرد."

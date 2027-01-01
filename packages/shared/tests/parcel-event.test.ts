@@ -3,6 +3,7 @@ import { TRACKING_STATUSES, type TrackingStatus } from '../src/statuses/tracking
 import {
   judgeParcelEvent,
   LATE_AFTER_HOURS,
+  PARCEL_ENDS,
   TERMINAL_TRACKING_STATUSES,
   TRACKING_VIEW_STATUSES,
 } from '../src/tracking';
@@ -42,6 +43,14 @@ describe('judgeParcelEvent', () => {
 
   it('reads a time in the future as now, so it cannot block later updates', () => {
     expect(judge('in-desk', 'in-transit', 23).at).toEqual(NOW);
+  });
+});
+
+describe('a lost parcel', () => {
+  it('has ended, as a delivered or a returned one has', () => {
+    expect(PARCEL_ENDS).toEqual(['delivered', 'returned', 'lost']);
+    expect(judge('in-transit', 'lost', 11)).toEqual({ outcome: 'applied', status: 'lost', at: at(11) });
+    expect(judge('lost', 'in-transit', 12).outcome).toBe('after-terminal');
   });
 });
 

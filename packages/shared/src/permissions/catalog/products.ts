@@ -33,5 +33,36 @@ export const INVENTORY_PERMISSIONS = [
   inventory.full('inventory.stock.add', 'Receive new stock', 'إدخال مخزون جديد'),
   inventory.view('inventory.stock.view', 'See stock levels', 'عرض مستويات المخزون'),
   inventory.full('inventory.stock.adjust', 'Correct stock counts', 'تصحيح كميات المخزون'),
+  inventory.sensitive('inventory.stock.export', 'Download stock as a file', 'تنزيل المخزون كملف', {
+    en: 'Also needs “See stock levels”. Purchase prices are in the file only with “See purchase prices”.',
+    ar: 'يلزم أيضًا «عرض مستويات المخزون». لا يحتوي الملف على أسعار الشراء إلا مع «الاطلاع على أسعار الشراء».',
+  }),
+  inventory.full('inventory.stock.import', 'Upload a stock sheet', 'رفع ملف المخزون', {
+    en: 'Sets the counts of up to 1,000 products at once. Also needs “See stock levels”.',
+    ar: 'يضبط كميات ما يصل إلى 1000 منتج دفعة واحدة. يلزم أيضًا «عرض مستويات المخزون».',
+  }),
+  inventory.sensitive('inventory.stock.stop-counting', 'Stop counting stock', 'إيقاف عدّ المخزون'),
+  inventory.full('inventory.low-stock.edit', 'Set low-stock alerts', 'ضبط تنبيهات انخفاض المخزون'),
   inventory.sensitive('inventory.buy-prices', 'See purchase prices', 'الاطلاع على أسعار الشراء'),
+  inventory.full('inventory.buy-prices.edit', 'Set purchase prices', 'ضبط أسعار الشراء'),
+  inventory.view('inventory.locations.view', 'See stock locations', 'عرض مواقع المخزون', {
+    en: 'Shows where the store keeps its stock. How many units each location holds also needs “See stock levels”.',
+    ar: 'يعرض أين يحفظ المتجر مخزونه. لرؤية عدد الوحدات في كل موقع يلزم أيضًا «عرض مستويات المخزون».',
+  }),
+  inventory.full('inventory.locations.manage', 'Manage stock locations', 'إدارة مواقع المخزون', {
+    en: 'Add, edit, close and reopen locations, and choose the one orders leave from by default.',
+    ar: 'إضافة المواقع وتعديلها وإغلاقها وإعادة فتحها، واختيار الموقع الذي تخرج منه الطلبات افتراضيًا.',
+  }),
+  inventory.full('inventory.stock.transfer', 'Move stock between locations', 'نقل المخزون بين المواقع', {
+    en: 'Moves units from one location to another. The total stock does not change. Also needs “See stock locations”.',
+    ar: 'ينقل الوحدات من موقع إلى آخر دون تغيير المخزون الإجمالي. يلزم أيضًا «عرض مواقع المخزون».',
+  }),
+  inventory.view('inventory.missing.view', 'See missing units', 'عرض القطع الناقصة', {
+    en: 'Shows the units that did not come back with a return, and those given up. Their value also needs “See purchase prices”.',
+    ar: 'يعرض القطع التي لم ترجع مع المرتجعات، والقطع المشطوبة. لرؤية قيمتها يلزم أيضًا «الاطلاع على أسعار الشراء».',
+  }),
+  inventory.sensitive('inventory.missing.settle', 'Settle missing units', 'تسوية القطع الناقصة', {
+    en: 'Says that missing units were found, came back damaged, or are given up. Changes the stock. Also needs “See missing units”.',
+    ar: 'يسجّل أن القطع الناقصة وُجدت أو رجعت تالفة أو شُطبت، ويغيّر المخزون. يلزم أيضًا «عرض القطع الناقصة».',
+  }),
 ] as const;

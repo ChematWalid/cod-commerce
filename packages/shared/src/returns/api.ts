@@ -4,12 +4,13 @@ import { duplicateOrderRequestSchema } from '../orders/duplicate-order';
 import { orderCommentRequestSchema } from '../orders/order-actions';
 import { ORDER_BULK_MAX } from '../orders/order-list';
 import { MAX_LINE_OFFERS_APPLIED, MAX_QUOTE_ADDONS, MAX_QUOTE_LINES } from '../pricing/constants';
+import { MAX_ORDER_PACKED_PRODUCTS } from '../pricing/pack-contents';
 
 /**
  * Where a return stands (D5300): `planned` while its exchange is not delivered, `open` while it waits to be processed,
- * `void` when its exchange did not happen.
+ * `void` when its exchange did not happen, `reversed` when it was processed though its goods never came back.
  */
-export const RETURN_STATES = ['planned', 'open', 'processed', 'void'] as const;
+export const RETURN_STATES = ['planned', 'open', 'processed', 'void', 'reversed'] as const;
 export type ReturnState = (typeof RETURN_STATES)[number];
 
 /** The routes of returns and exchanges, under the Vendure server: `:id` is a return's under `/orders/returns`, else an order's. */
@@ -27,25 +28,32 @@ export const RETURN_ROUTES = {
   exchangeQuote: '/orders/:id/exchange-quote',
   exchange: '/orders/:id/exchange',
   exchangeReturn: '/orders/:id/exchange/process-return',
+  acceptance: '/orders/:id/acceptance',
+  acceptanceQuote: '/orders/:id/acceptance-quote',
+  acceptanceUndo: '/orders/:id/acceptance/undo',
 } as const;
 
-/**
- * The most lines an order has: each cart line may be split into its paid part and one gift line per offer it takes, and
- * the add-ons follow.
- */
-export const RETURN_ITEMS_MAX = MAX_QUOTE_LINES * (1 + MAX_LINE_OFFERS_APPLIED) + MAX_QUOTE_ADDONS;
+const MAX_CART_PRODUCTS = MAX_QUOTE_LINES + MAX_ORDER_PACKED_PRODUCTS;
+/** The most lines and packed products an order has: each split into its paid part and one gift part per offer, and the add-ons. */
+export const RETURN_ITEMS_MAX = MAX_CART_PRODUCTS * (1 + MAX_LINE_OFFERS_APPLIED) + MAX_QUOTE_ADDONS;
 /** The most variants one return names, its lines of one variant added up. */
-export const RETURN_PRODUCTS_MAX = 120;
+export const RETURN_PRODUCTS_MAX = MAX_CART_PRODUCTS + MAX_QUOTE_ADDONS;
 
 const quantity = z.int().min(0);
 const allDifferent = (values: readonly string[]): boolean => new Set(values).size === values.length;
 
-/** Units of an order's lines, each line once. */
+/** What tells units of one order apart: the product recorded in a pack, or the line itself. */
+export const returnedUnitIdOf = (units: {
+  readonly itemId: string;
+  readonly componentId?: string | null | undefined;
+}): string => units.componentId ?? units.itemId;
+
+/** Units of an order's lines, and of the products in its packs, each once. */
 const chosenUnitsSchema = z
-  .array(z.strictObject({ itemId: idSchema, quantity: z.int().min(1) }))
+  .array(z.strictObject({ itemId: idSchema, componentId: idSchema.nullish(), quantity: z.int().min(1) }))
   .min(1)
   .max(RETURN_ITEMS_MAX)
-  .refine((items) => allDifferent(items.map(({ itemId }) => itemId)), { message: 'duplicate lines' });
+  .refine((items) => allDifferent(items.map(returnedUnitIdOf)), { message: 'duplicate units' });
 
 /** The body that opens a return of a delivered order: which of its lines come back, and how many units (D5323). */
 export const openReturnBodySchema = z.strictObject({ items: chosenUnitsSchema });
@@ -67,6 +75,8 @@ export const processReturnBodySchema = z.strictObject({
     .refine((products) => allDifferent(products.map(({ variantId }) => variantId)), { message: 'duplicate variants' }),
   /** Written as a comment of the order (D5304). */
   notes: orderCommentRequestSchema.shape.body.optional(),
+  /** The stock location of the good units; without it they go back where the parcel left from. */
+  locationId: idSchema.optional(),
 });
 export type ProcessReturnBody = z.output<typeof processReturnBodySchema>;
 
@@ -121,8 +131,16 @@ export const RETURN_ERROR_CODES = {
   IN_PROGRESS: 'returns.in-progress',
   /** More units of a line than are left, or another order's line (422). */
   UNITS_EXCEEDED: 'returns.units-exceeded',
+  /** A pack was named without the product of it that comes back (422). */
+  PACK_PRODUCT_REQUIRED: 'returns.pack-product-required',
   /** Only an open return that staff opened can be cancelled (409). */
   NOT_CANCELLABLE: 'returns.not-cancellable',
+  /** The member may not see the store's stock locations, so may not name one (403). */
+  LOCATION_FORBIDDEN: 'returns.location-forbidden',
+  /** The named stock location is not one of the order's store (422). */
+  LOCATION_NOT_FOUND: 'returns.location-not-found',
+  /** The named stock location is closed (422). */
+  LOCATION_CLOSED: 'returns.location-closed',
   /** A fault of the server on one return of a bulk; nothing of that return was written (500). */
   INTERNAL: 'returns.internal',
 } as const;
@@ -148,9 +166,24 @@ export const exchangeErrorCodeOf = (reason: ExchangeReason): ExchangeErrorCode =
 /** Why nothing can come back of an order now, or `ok`. */
 export type ReturnableStatus = 'ok' | Extract<ExchangeReason, 'not-delivered' | 'in-progress' | 'nothing-left'>;
 
-/** One line of an order and how many of its units can still come back. */
+/** The pack some units came in; `label` is null for one deleted since. */
+export interface PackOfUnits {
+  readonly variantId: string;
+  readonly label: string | null;
+}
+
+/** The pack of an order line: how many the line has, and what ONE of them holds. */
+export interface SoldPack extends PackOfUnits {
+  readonly packs: number;
+  readonly contents: readonly (PackOfUnits & { readonly quantity: number })[];
+}
+
+/** One line of an order, or one product of a pack, and how many of its units can still come back. */
 export interface ReturnableItem {
   readonly itemId: string;
+  /** Null for a line that is no pack. */
+  readonly componentId: string | null;
+  readonly pack: SoldPack | null;
   readonly productId: string | null;
   readonly variantId: string;
   /** Null for a variant deleted since. */
@@ -169,15 +202,18 @@ export interface ReturnableOrderView {
   readonly items: readonly ReturnableItem[];
 }
 
-/** One line of an order that staff may choose to exchange, with the units that can still come back. */
+/** One line of an order, or one product of a pack, that staff may exchange, with the units that can still come back. */
 export interface ExchangeableItem {
   readonly itemId: string;
+  /** Null for a line that is no pack. */
+  readonly componentId: string | null;
+  readonly pack: SoldPack | null;
   readonly productId: string | null;
   readonly variantId: string;
   /** Null for a variant deleted since. */
   readonly label: string | null;
   readonly quantity: number;
-  /** The price one unit was placed at, after line offers, whole DZD. */
+  /** What one unit cost after line offers, whole DZD, rounded down where a share of a pack does not divide. */
   readonly unitPrice: number;
 }
 

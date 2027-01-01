@@ -21,13 +21,14 @@ const ORDER: DashboardOrder = {
     deliveryType: 'home',
     note: null,
   },
-  lines: [{ variantId: '7', quantity: 1 }],
+  lines: [{ variantId: '7', quantity: 1, contents: null }],
 };
 const OFFER_TOKEN = aVerifiedToken({ applied: [{ offerId: '401' }] });
 const PLACED: PlacementOutcome = { kind: 'placed', codOrderId: '9001', orderNumber: '1001' };
 
 interface World {
   readonly calls: string[];
+  readonly modes: string[];
   readonly placements: { token: VerifiedQuoteToken; pricedWith: BuyerSnapshot }[];
   readonly placer: DashboardOrderPlacer;
 }
@@ -35,11 +36,13 @@ interface World {
 /** A placer over fake pricing, snapshots and placement that log their calls in order. */
 function worldOf(quote: Quote | Error, outcome: PlacementOutcome | Error = PLACED): World {
   const calls: string[] = [];
+  const modes: string[] = [];
   const placements: World['placements'] = [];
   const answer = <T>(value: T | Error): Promise<T> =>
     value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
   const pricing = {
-    quote: () => {
+    quote: (_op: unknown, _scope: unknown, _request: unknown, mode: string) => {
+      modes.push(mode);
       calls.push('quote');
       return answer(quote);
     },
@@ -58,7 +61,7 @@ function worldOf(quote: Quote | Error, outcome: PlacementOutcome | Error = PLACE
       return answer(outcome);
     },
   } as unknown as IntakeTransaction;
-  return { calls, placements, placer: new DashboardOrderPlacer(pricing, orders, placement) };
+  return { calls, modes, placements, placer: new DashboardOrderPlacer(pricing, orders, placement) };
 }
 
 const ctx = {} as RequestContext;
@@ -74,13 +77,13 @@ describe('DashboardOrderPlacer', () => {
     // Assert
     expect(placed).toEqual({ id: '9001', orderNumber: '1001', total: aQuote().total });
     expect(world.calls).toEqual(['quote', 'snapshot 401', 'quote', 'place']);
+    expect(world.modes).toEqual(['staff_order', 'staff_order']);
     expect(world.placements[0]?.token.applied).toEqual([{ offerId: '401' }]);
     expect(world.placements[0]?.pricedWith).toEqual({ orderCount: 2, uses: new Map([['401', 1]]) });
   });
 
   it.each([
     ['an unavailable line', aQuote({ available: false }), 'out_of_stock'],
-    ['a variant gone from the store', aQuote({ unavailableVariantIds: ['7'] }), 'out_of_stock'],
     ['no token', aQuote({ quoteToken: null }), 'out_of_stock'],
     ['an unpriced delivery', aQuote({ delivery: { ...aQuote().delivery, resolved: false } }), 'delivery_unavailable'],
   ])('refuses %s before reading or placing anything', async (_label, quote, reason) => {
@@ -92,6 +95,38 @@ describe('DashboardOrderPlacer', () => {
 
     // Assert
     await expect(refused).rejects.toMatchObject({ reason });
+    expect(world.calls).toEqual(['quote']);
+  });
+
+  it.each([
+    ['too-many-units', 'too_many_units'],
+    ['too-many-products', 'too_many_products'],
+    ['not-available', 'out_of_stock'],
+  ] as const)(
+    'refuses an order with %s by its own reason, not as a pack that does not fit, naming the line',
+    async (problem, reason) => {
+      // Arrange
+      const lineProblems = [{ variantId: '7', reason: problem }];
+      const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
+
+      // Act
+      const refused = world.placer.place(ctx, STORE, ORDER);
+
+      // Assert
+      await expect(refused).rejects.toMatchObject({ reason, lineProblems });
+    },
+  );
+
+  it('refuses a pack that does not fit with its own reason, naming it', async () => {
+    // Arrange
+    const lineProblems = [{ variantId: '7', reason: 'choice-needed' as const, line: 0 }];
+    const world = worldOf(aQuote({ available: false, quoteToken: null, lineProblems }));
+
+    // Act
+    const refused = world.placer.place(ctx, STORE, ORDER);
+
+    // Assert
+    await expect(refused).rejects.toMatchObject({ reason: 'pack_refused', lineProblems });
     expect(world.calls).toEqual(['quote']);
   });
 

@@ -31,6 +31,26 @@ const ALL_KEYS: PermissionKey[] = PERMISSION_CATALOG.map((entry) => entry.key);
 const keysIn = (...areas: PermissionArea[]): PermissionKey[] =>
   PERMISSION_CATALOG.filter((entry) => areas.includes(entry.area)).map((entry) => entry.key);
 
+const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
+  'finance.carrier-charges.pay',
+  'finance.collections.undo',
+  'finance.carrier-balance.correct',
+  'finance.entries.record',
+  'finance.transfers.record',
+  'finance.wallets.correct',
+  'finance.settings.edit',
+  'finance.refunds.record',
+  'finance.refunds.correct',
+  'finance.compensations.record',
+  'finance.compensations.correct',
+];
+
+const OWNER_ONLY_CORRECTION_KEYS: readonly PermissionKey[] = [
+  'orders.parcels.correct-end',
+  'orders.returns.reverse',
+  'orders.acceptance.correct',
+];
+
 const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'orders.delete',
   'orders.comments.delete',
@@ -39,6 +59,7 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'offers.delete',
   'finance.records.delete',
   'finance.expenses.delete',
+  'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
   'team.commissions.delete',
@@ -49,6 +70,9 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'store.stores.archive',
   'apps.disconnect',
   'settings.business.edit',
+  'finance.collections.record',
+  ...OWNER_ONLY_MONEY_KEYS,
+  ...OWNER_ONLY_CORRECTION_KEYS,
 ]);
 
 /**
@@ -57,8 +81,12 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
  */
 const STORE_MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>(['store.stores.archive']);
 
-const orderViewKeys = (): PermissionKey[] =>
-  PERMISSION_CATALOG.filter((e) => e.area === 'orders' && e.level === 'view' && !e.sensitive).map((e) => e.key);
+const STOCK_WARNINGS_KEY: PermissionKey = 'orders.stock-warnings.view';
+
+const accountantOrderKeys = (): PermissionKey[] =>
+  PERMISSION_CATALOG.filter((e) => e.area === 'orders' && e.level === 'view' && !e.sensitive)
+    .map((e) => e.key)
+    .filter((key) => key !== STOCK_WARNINGS_KEY);
 
 const sorted = (keys: readonly PermissionKey[]): PermissionKey[] => [...new Set(keys)].sort();
 
@@ -77,8 +105,8 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'manager',
     label: { en: 'Manager', ar: 'المدير' },
     description: {
-      en: 'Can do everything except delete records, remove members or change business settings.',
-      ar: 'يستطيع فعل كل شيء عدا حذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
+      en: 'Can do everything except move or correct money, delete records, remove members or change business settings.',
+      ar: 'يستطيع فعل كل شيء عدا تسجيل حركات الأموال وتصحيحها وحذف السجلات وإزالة الأعضاء وتغيير إعدادات النشاط.',
     },
     permissions: sorted(ALL_KEYS.filter((key) => !MANAGER_EXCLUDED.has(key))),
   },
@@ -86,10 +114,13 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'order-manager',
     label: { en: 'Order manager', ar: 'مسؤول الطلبات' },
     description: {
-      en: 'Can handle orders from creation to delivery, returns and buyers, and nothing else.',
-      ar: 'يتولى الطلبات من الإنشاء حتى التسليم والمرتجعات والمشترين، دون سواها.',
+      en: 'Can handle orders from creation to delivery, returns and buyers, and see the stock locations.',
+      ar: 'يتولى الطلبات من الإنشاء حتى التسليم والمرتجعات والمشترين، ويرى مواقع المخزون.',
     },
-    permissions: sorted(keysIn('orders')),
+    permissions: sorted([
+      ...keysIn('orders').filter((key) => !OWNER_ONLY_CORRECTION_KEYS.includes(key)),
+      'inventory.locations.view',
+    ]),
   },
   {
     key: 'inventory-manager',
@@ -104,10 +135,15 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     key: 'accountant',
     label: { en: 'Accountant', ar: 'المحاسب' },
     description: {
-      en: 'Can keep the books and read every order, without changing orders.',
-      ar: 'يمسك الدفاتر ويطّلع على كل الطلبات دون تعديلها.',
+      en: 'Can keep the books, read every order and record what delivery companies pay, without changing orders.',
+      ar: 'يمسك الدفاتر ويطّلع على كل الطلبات ويسجّل ما تدفعه شركات التوصيل، دون تعديل الطلبات.',
     },
-    permissions: sorted([...keysIn('finance'), ...orderViewKeys(), 'orders.view-all']),
+    permissions: sorted([
+      ...keysIn('finance').filter((key) => !OWNER_ONLY_MONEY_KEYS.includes(key)),
+      ...accountantOrderKeys(),
+      'orders.view-all',
+      'inventory.buy-prices',
+    ]),
   },
   {
     key: 'order-tracker',

@@ -22,6 +22,8 @@ const answer = (status: number, body: string) => {
   return () => fetchMock.mock.calls[0] as unknown as [string, RequestInit];
 };
 
+const headersSent = (init: RequestInit) => Object.fromEntries(new Headers(init.headers));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('a dashboard REST request', () => {
@@ -34,7 +36,7 @@ describe('a dashboard REST request', () => {
     expect(result).toEqual({ n: 1 });
     expect(url).toBe('http://api.test/things?q=a+b');
     expect(init).toMatchObject({ method: 'GET', credentials: 'include', signal: null });
-    expect(init.headers).toEqual({ accept: 'application/json', 'vendure-token': 'store-a' });
+    expect(headersSent(init)).toEqual({ accept: 'application/json', 'vendure-token': 'store-a' });
   });
 
   it('says JSON on every write, even without a body, and limits its wait', async () => {
@@ -43,8 +45,23 @@ describe('a dashboard REST request', () => {
     await sendApiRequest({ ...transport, token: null }, '/things', { method: 'POST' });
 
     const [, init] = call();
-    expect(init.headers).toEqual({ accept: 'application/json', 'content-type': 'application/json' });
+    expect(headersSent(init)).toEqual({ accept: 'application/json', 'content-type': 'application/json' });
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('sends the idempotency key of a write that has one', async () => {
+    const call = answer(201, '{}');
+
+    await sendApiRequest(transport, '/things', { method: 'POST', idempotencyKey: 'key-1' });
+
+    expect(headersSent(call()[1])).toMatchObject({ 'idempotency-key': 'key-1' });
+  });
+
+  it('sends a delete and reads an empty answer as nothing', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(sendApiRequest(transport, '/things/1', { method: 'DELETE' })).resolves.toBeUndefined();
   });
 
   it('turns a refusal into the caller’s error, with its code', async () => {

@@ -1,10 +1,16 @@
-import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type ReturnRow } from '@cod/shared';
+import {
+  normalizeForSearch,
+  type ProcessReturnBody,
+  type ReturnResultLine,
+  type ReturnRow,
+  toSnowflake,
+} from '@cod/shared';
 
 /** How the screen names a return: its order's number. */
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
 
 /** The units of one variant the dialog asks about; the server's rows name each variant once. */
-export type ExpectedProduct = Pick<ReturnRow['items'][number], 'variantId' | 'label' | 'quantity'>;
+export type ExpectedProduct = Pick<ReturnRow['items'][number], 'variantId' | 'label' | 'packs' | 'quantity'>;
 
 /** What staff say of one variant; anything not said is back to stock. */
 export interface Arrival {
@@ -60,7 +66,17 @@ export function splitTotalsOf(products: readonly ExpectedProduct[], draft: Draft
   return { restock, damaged, missing };
 }
 
-export function bodyOf(products: readonly ExpectedProduct[], draft: Draft, notes: string): ProcessReturnBody {
+interface BodyExtras {
+  readonly notes: string;
+  /** Null: where the parcel left from. */
+  readonly locationId: string | null;
+}
+
+export function bodyOf(
+  products: readonly ExpectedProduct[],
+  draft: Draft,
+  { notes, locationId }: BodyExtras,
+): ProcessReturnBody {
   const written = notes.trim();
   return {
     products: products.map(({ variantId, quantity }) => {
@@ -68,20 +84,18 @@ export function bodyOf(products: readonly ExpectedProduct[], draft: Draft, notes
       return { variantId, totalQuantity: quantity - missing, damageQuantity: damaged };
     }),
     ...(written === '' ? {} : { notes: written }),
+    ...(locationId === null ? {} : { locationId: toSnowflake(locationId) }),
   };
 }
 
-export type ResultLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty'> & {
-  readonly label: string | null;
-};
+export type ResultLine = Pick<ReturnResultLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty' | 'short'> &
+  Pick<ExpectedProduct, 'label' | 'packs'>;
 
 /** A processed return's lines, each named as the item it was. */
 export function resultOf({ items, result }: Pick<ReturnRow, 'items' | 'result'>): ResultLine[] {
-  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty }) => ({
-    variantId,
-    label: items.find((item) => item.variantId === variantId)?.label ?? null,
-    restockQty,
-    damagedQty,
-    missingQty,
-  }));
+  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty, short }) => {
+    const item = items.find((expected) => expected.variantId === variantId);
+    const named = { variantId, label: item?.label ?? null, packs: item?.packs ?? [] };
+    return { ...named, restockQty, damagedQty, missingQty, ...(short === undefined ? {} : { short }) };
+  });
 }
