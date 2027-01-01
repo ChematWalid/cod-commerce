@@ -2,9 +2,10 @@ import type { TenantScope } from '@cod/shared';
 import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
 import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
-import type { UnitsAsSent } from '../domain/ports/doubt.port';
+import type { FollowJournal, UnitsAsSent } from '../domain/ports/doubt.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
+import { orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
 import { NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
 
@@ -19,6 +20,7 @@ export interface DoubtPorts {
   };
   readonly accounts: SharedAccounts;
   readonly units: UnitsAsSent;
+  readonly journal: FollowJournal;
   readonly ownOrder: Pick<OwnOrder, 'planFor' | 'sentWith' | 'make'>;
 }
 
@@ -37,7 +39,6 @@ export type Adoption =
 
 const NOTHING_FOUND = { foundNumber: null, carrierParcelId: null, trackingStatus: null } as const;
 
-/** What becomes of a parcel its carrier never confirmed, and of its units. */
 export class DoubtSettlement {
   constructor(private readonly ports: DoubtPorts) {}
 
@@ -49,20 +50,22 @@ export class DoubtSettlement {
       const { trackingNumber } = found.accepted;
       const sameNumber = await this.ports.parcels.ofTracking(tx, parcel.carrierAccountId, [trackingNumber]);
       if (sameNumber.length > 0) return { kind: 'numberTaken' };
-      const fulfilmentId = await this.unitsToFollow(tx, parcel, found.by, ofOrder);
-      if (fulfilmentId !== null) return this.adopt(tx, { ...parcel, fulfilmentId }, found);
+      const mayFollow = found.by === 'member' || parcel.neverSentAt === null;
+      const followed = mayFollow && !ofOrder.some(isLiveParcel) ? await this.follow(tx, parcel, found) : null;
+      if (followed !== null) return followed;
       return this.leftBehind(tx, parcel, found, ofOrder);
     });
   }
 
-  private async unitsToFollow(
-    tx: TenantScope,
-    parcel: ParcelRecord,
-    by: NeverSentBy,
-    ofOrder: readonly ParcelRecord[],
-  ): Promise<string | null> {
-    const mayFollow = by === 'member' || parcel.neverSentAt === null;
-    return mayFollow && !ofOrder.some(isLiveParcel) ? this.unitsAsSent(tx, parcel) : null;
+  private async follow(tx: TenantScope, parcel: ParcelRecord, found: FoundParcel): Promise<Adoption | null> {
+    const { codOrderId, storeId, fulfilmentId } = parcel;
+    if (fulfilmentId === null) return null;
+    const held = await this.unitsAsSent(tx, parcel);
+    if (held !== null) return this.adopt(tx, { ...parcel, fulfilmentId: held }, found);
+    if (!(await this.ports.units.leftByHand(tx, { codOrderId, storeId, fulfilmentId }))) return null;
+    const adoption = await this.adopt(tx, { ...parcel, fulfilmentId }, found);
+    await this.ports.journal.followedAfterHand(tx, parcel);
+    return adoption;
   }
 
   private async leftBehind(
@@ -93,7 +96,6 @@ export class DoubtSettlement {
     return { neverSentAt: this.ports.steps.ports.now(), neverSentBy: by, sentOrder };
   }
 
-  /** After the order's other parcel gave its units back: those a parcel in doubt may hold leave the shelf again. */
   async keepUnitsOffTheShelf(
     orderLockedTx: TenantScope,
     order: Pick<ParcelRecord, 'codOrderId' | 'storeId'>,
@@ -126,14 +128,12 @@ export class DoubtSettlement {
 
   private async waitsForAnswer(
     tx: TenantScope,
-    { codOrderId, storeId, fulfilmentId, neverSentAt, neverSentBy }: ParcelRecord,
+    parcel: ParcelRecord,
     by: NeverSentBy,
     ofOrder: readonly ParcelRecord[],
   ): Promise<boolean> {
-    if (by === 'member' || neverSentAt === null) return false;
-    if (neverSentBy === 'member') return true;
-    if (fulfilmentId === null || ofOrder.some(isLiveParcel)) return false;
-    return this.ports.units.stillHeld(tx, { codOrderId, storeId, fulfilmentId });
+    if (by === 'member' || parcel.neverSentAt === null) return false;
+    return parcel.neverSentBy === 'member' || orderMayFollow(this.ports.units, tx, parcel, ofOrder);
   }
 
   private async giveOwnOrder(

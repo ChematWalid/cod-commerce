@@ -54,7 +54,6 @@ export function settlementWorld({
   now = () => NOW,
   sent = null,
   productDeleted = false,
-  leftByHand = false,
   making,
 }: SettlementGiven = {}) {
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
@@ -111,7 +110,6 @@ export function settlementWorld({
   const ownOrder = new OwnOrder({
     orders: {
       sentWith: () => Promise.resolve(sent),
-      hasLeftWith: () => Promise.resolve(leftByHand),
       canMake: () => Promise.resolve(!productDeleted),
       make: async (_scope, { originalId, trackingNumber, originId }) => {
         if (making !== undefined) throw making;
@@ -138,5 +136,10 @@ export function settlementWorld({
     nextId: () => '900',
     isNumberTaken: (error) => error instanceof NumberTaken,
   });
-  return { ownOrder, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
+  const followed: string[] = [];
+  const journal = {
+    followedAfterHand: (_scope: unknown, { codOrderId }: { readonly codOrderId: string }) =>
+      Promise.resolve(void followed.push(codOrderId)),
+  };
+  return { ownOrder, journal, followed, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
 }

@@ -34,7 +34,7 @@ export interface PlannerPorts {
   readonly places: Places;
   readonly stock: StockAvailability;
   readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf' | 'openAt'>;
-  readonly units: UnitsAsSent;
+  readonly units: Pick<UnitsAsSent, 'stillHeld'>;
 }
 
 export interface PlanOptions {

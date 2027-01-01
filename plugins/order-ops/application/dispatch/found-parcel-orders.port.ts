@@ -21,8 +21,6 @@ export interface FoundParcelOrder {
 export interface FoundParcelOrdersPort {
   /** Null once the order holds other units than `fulfilmentId` names, and for an exchange. */
   sentWith(scope: TenantScope, order: OpenedOrder): Promise<SentOrder | null>;
-  /** Whether the order itself left with `fulfilmentId`, as when an administrator moved it by hand. */
-  hasLeftWith(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
   /** False when a product of `sent` was deleted since. */
   canMake(scope: TenantScope, storeId: string, sent: SentOrder): Promise<boolean>;
   /** The order is Confirmed and its units have left, whatever the shelf holds. */

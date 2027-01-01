@@ -12,6 +12,10 @@ msgid "order-ops.changed-parcel-never-sent"
 msgstr "The parcel was never sent"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "The delivery company has this parcel. This order was marked as shipped by hand, so it follows the parcel again."
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-found-parcel-order"
 msgstr "A parcel of this order got its own order"
 

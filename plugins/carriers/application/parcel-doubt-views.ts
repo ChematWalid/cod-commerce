@@ -1,10 +1,11 @@
 import type { ParcelDoubtView, TenantScope } from '@cod/shared';
 import { TAKEOVER_WINDOW_MS } from '../domain/constants';
-import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
+import type { ParcelRecord } from '../domain/parcel';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
+import { orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
 
 export interface ParcelDoubtViewPorts {
@@ -35,7 +36,7 @@ export class ParcelDoubtViews {
 
   async awaitAnswer(scope: TenantScope, ofOrder: readonly ParcelRecord[]): Promise<boolean> {
     for (const parcel of holdingUnitsOf(ofOrder)) {
-      if (parcel.foundNumber === null || (await this.mayBeFollowed(scope, parcel, ofOrder))) return true;
+      if (parcel.foundNumber === null || (await orderMayFollow(this.ports.units, scope, parcel, ofOrder))) return true;
     }
     return false;
   }
@@ -45,18 +46,10 @@ export class ParcelDoubtViews {
     parcel: ParcelRecord,
     ofOrder: readonly ParcelRecord[],
   ): Promise<Pick<ParcelDoubtView, 'leadsTo' | 'blockedBy'>> {
-    if (await this.mayBeFollowed(scope, parcel, ofOrder)) return { leadsTo: 'thisOrder', blockedBy: null };
+    if (await orderMayFollow(this.ports.units, scope, parcel, ofOrder))
+      return { leadsTo: 'thisOrder', blockedBy: null };
     const { kind } = await this.ports.ownOrder.planFor(scope, parcel, ofOrder);
     return { leadsTo: kind === 'possible' ? 'ownOrder' : null, blockedBy: kind === 'productDeleted' ? kind : null };
-  }
-
-  private async mayBeFollowed(
-    scope: TenantScope,
-    { codOrderId, storeId, fulfilmentId }: ParcelRecord,
-    ofOrder: readonly ParcelRecord[],
-  ): Promise<boolean> {
-    if (fulfilmentId === null || ofOrder.some(isLiveParcel)) return false;
-    return this.ports.units.stillHeld(scope, { codOrderId, storeId, fulfilmentId });
   }
 
   private async viewOf(

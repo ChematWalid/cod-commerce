@@ -67,13 +67,6 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
     };
   }
 
-  async hasLeftWith(scope: TenantScope, { codOrderId, storeId, fulfilmentId }: OpenedOrder): Promise<boolean> {
-    const row = await this.rows.findById(scope, [storeId], codOrderId);
-    if (row === null) return false;
-    const target = { onStore: await this.stores.onStore(scope, storeId), orderId: row.orderId };
-    return this.opening.hasLeftWith(target, fulfilmentId);
-  }
-
   async canMake(scope: TenantScope, storeId: string, sent: SentOrder): Promise<boolean> {
     return this.placer.canPlace(asOperationContext(await this.stores.onStore(scope, storeId)), sent);
   }

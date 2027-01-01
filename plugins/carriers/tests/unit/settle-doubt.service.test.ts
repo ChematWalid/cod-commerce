@@ -27,7 +27,7 @@ interface Given extends SettlementGiven {
   readonly stillHeld?: boolean;
 }
 
-function serviceOf({ row, caller = CALLER, short = [], stillHeld = true, ...given }: Given = {}) {
+function serviceOf({ row, caller = CALLER, short = [], stillHeld = true, leftByHand = false, ...given }: Given = {}) {
   const lost = { state: 'failed', callStartedAt: NOW, stateAt: NOW, createdAt: NOW, ...row } as const;
   const world = settlementWorld({ ...given, parcels: [lost, ...(given.parcels ?? [])] });
   const adapter = new DispatchingCarrier(given.kind ?? 'neither', given.capabilities);
@@ -40,6 +40,10 @@ function serviceOf({ row, caller = CALLER, short = [], stillHeld = true, ...give
     findForDispatch: () => Promise.resolve([{ id: ORDER_ID, items: ITEMS }] as never),
   };
   const adapters = { find: () => adapter };
+  const units = {
+    stillHeld: () => Promise.resolve(stillHeld),
+    leftByHand: () => Promise.resolve(leftByHand),
+  };
   const answered: string[] = [];
   const ended: string[] = [];
   const service = new SettleDoubtService<null>({
@@ -49,12 +53,12 @@ function serviceOf({ row, caller = CALLER, short = [], stillHeld = true, ...give
     doubts: new DoubtSettlement({
       ...{ steps: world.parcelSteps, parcels: world.store },
       accounts: { share: () => Promise.resolve(true) },
-      units: { stillHeld: () => Promise.resolve(stillHeld) },
-      ownOrder: world.ownOrder,
+      units,
+      ...{ ownOrder: world.ownOrder, journal: world.journal },
     }),
     views: new ParcelDoubtViews({
       accounts: { named: () => Promise.resolve({ id: '9', name: 'Main', system: adapter.system }) },
-      units: { stillHeld: () => Promise.resolve(stillHeld) },
+      units,
       ...{ adapters, ownOrder: world.ownOrder, now: () => NOW },
     }),
     version: { isOutdated: () => Promise.resolve(false) },
@@ -208,8 +212,12 @@ describe('what a member sees of the parcels nobody confirmed', () => {
 });
 
 describe('what "the carrier has it" leads to', () => {
+  const FOLLOWS = { leadsTo: 'thisOrder', blockedBy: null };
+  const CHANGED = { stillHeld: false, sent: SENT } as const;
+
   it.each<[string, Given, object]>([
-    ['this order while it can follow', { sent: SENT }, { leadsTo: 'thisOrder', blockedBy: null }],
+    ['this order while it can follow', { sent: SENT }, FOLLOWS],
+    ['this order when it was marked as shipped by hand', { ...CHANGED, leftByHand: true }, FOLLOWS],
     ['an order of its own once it changed', { stillHeld: false, sent: SENT }, { leadsTo: 'ownOrder', blockedBy: null }],
     [
       'nothing once a product is deleted',

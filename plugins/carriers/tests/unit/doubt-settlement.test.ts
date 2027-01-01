@@ -14,9 +14,12 @@ const CHANGED = { kind: 'refused' } as const;
 function doubtsOf(row: Partial<ParcelRecord> = {}, given: SettlementGiven = {}, hasAccount = true) {
   const world = settlementWorld({ ...given, parcels: [{ ...LOST, ...row }, ...(given.parcels ?? [])] });
   const accounts = { share: () => Promise.resolve(hasAccount) };
-  const { parcelSteps: steps, store: parcels, ownOrder } = world;
-  const units = { stillHeld: () => Promise.resolve(given.sentAgain === undefined) };
-  return { ...world, doubts: new DoubtSettlement({ steps, parcels, accounts, units, ownOrder }) };
+  const { parcelSteps: steps, store: parcels, ownOrder, journal } = world;
+  const units = {
+    stillHeld: () => Promise.resolve(given.sentAgain === undefined),
+    leftByHand: () => Promise.resolve(given.leftByHand === true),
+  };
+  return { ...world, doubts: new DoubtSettlement({ steps, parcels, accounts, units, ownOrder, journal }) };
 }
 
 describe('the carrier has a parcel it never confirmed', () => {
@@ -142,7 +145,6 @@ describe('an order of its own for a parcel its first order cannot follow', () =>
 
   it.each<[string, SettlementGiven]>([
     ['a product was deleted since', { ...CANNOT_FOLLOW, productDeleted: true }],
-    ['the first order left with the parcel by hand', { ...CANNOT_FOLLOW, leftByHand: true }],
     ['nothing tells what was sent', { sentAgain: CHANGED }],
   ])('is not made when %s', async (_name, given) => {
     const { doubts, rows } = doubtsOf({}, given);
@@ -165,6 +167,36 @@ describe('an order of its own for a parcel its first order cannot follow', () =>
     const { doubts } = doubtsOf({}, { ...CANNOT_FOLLOW, making: new NumberTaken() });
 
     await expect(doubts.carrierHasIt(SCOPE, '5', byCarrier)).rejects.toBeInstanceOf(NumberTaken);
+  });
+});
+
+describe('a found parcel whose order was marked as shipped by hand', () => {
+  const BY_HAND = { ...CANNOT_FOLLOW, leftByHand: true } as const;
+
+  it('is followed again by that order, which says so, and no order is made', async () => {
+    const { doubts, rows, followed, steps } = doubtsOf({}, BY_HAND);
+
+    expect(await doubts.carrierHasIt(SCOPE, '5', byCarrier)).toMatchObject({ kind: 'adopted' });
+    expect(rows.get('5')).toMatchObject({ state: 'dispatched', trackingNumber: 'T-1', fulfilmentId: '70' });
+    expect(followed).toEqual(['1001']);
+    expect(steps.some((step) => step.startsWith('make'))).toBe(false);
+  });
+
+  it('waits for a click when a member said "never sent"', async () => {
+    const { doubts } = doubtsOf(SAID_NEVER, BY_HAND);
+
+    const heard = await doubts.carrierHasIt(SCOPE, '5', byCarrier);
+    const clicked = await doubts.carrierHasIt(SCOPE, '5', byMember);
+
+    expect([heard?.kind, clicked?.kind]).toEqual(['notAdopted', 'adopted']);
+  });
+
+  it('gets an order of its own when another parcel carries the first one', async () => {
+    const parcels = [{ id: '6', reference: 'r2', state: 'dispatched' }] as const;
+    const { doubts, followed } = doubtsOf({}, { ...BY_HAND, parcels });
+
+    expect(await doubts.carrierHasIt(SCOPE, '5', byCarrier)).toMatchObject({ kind: 'ownOrder' });
+    expect(followed).toEqual([]);
   });
 });
 

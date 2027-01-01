@@ -1,7 +1,7 @@
 import type { SentOrder, TenantScope } from '@cod/shared';
 import { OUTDATED_DETAIL } from '../domain/constants';
 import { OwnOrderFailedError } from '../domain/errors';
-import { isLiveParcel, type ParcelRecord, type SentParcel } from '../domain/parcel';
+import type { ParcelRecord, SentParcel } from '../domain/parcel';
 import type { AcceptedParcel } from '../domain/ports/dispatch-job.port';
 import type { DispatchOrigins } from '../domain/ports/dispatch-origins.port';
 import type { FoundParcelOrders, MadeOrder } from '../domain/ports/found-parcel-orders.port';
@@ -29,13 +29,12 @@ interface FoundAt {
   readonly sent: SentOrder;
 }
 
-/** An order of its own for a parcel its first order can no longer follow. */
 export class OwnOrder {
   constructor(private readonly ports: OwnOrderPorts) {}
 
   async planFor(scope: TenantScope, parcel: ParcelRecord, ofOrder: readonly ParcelRecord[]): Promise<OwnOrderPlan> {
     const sent = await this.sentWith(scope, parcel);
-    if (sent === null || (await this.leftByHand(scope, parcel, ofOrder))) return { kind: 'none' };
+    if (sent === null) return { kind: 'none' };
     const canMake = await this.ports.orders.canMake(scope, parcel.storeId, sent);
     return canMake ? { kind: 'possible', sent } : { kind: 'productDeleted' };
   }
@@ -48,7 +47,6 @@ export class OwnOrder {
     return this.ports.orders.sentWith(scope, { codOrderId, storeId, fulfilmentId });
   }
 
-  /** @throws {OwnOrderFailedError} when nothing could be made; the transaction must roll back. */
   async make(tx: TenantScope, found: FoundAt): Promise<MadeOrder> {
     try {
       return await this.ports.signals.ownOrder(() => this.makeFor(tx, found));
@@ -98,18 +96,8 @@ export class OwnOrder {
     if (originId !== null) await this.ports.origins.remember(tx, [{ parcelId: id, codOrderId, storeId, originId }]);
     await this.ports.steps.sendOff(tx, { ...parcel, fulfilmentId, trackingNumber });
   }
-
-  private async leftByHand(
-    scope: TenantScope,
-    { codOrderId, storeId, fulfilmentId }: ParcelRecord,
-    ofOrder: readonly ParcelRecord[],
-  ): Promise<boolean> {
-    if (fulfilmentId === null || ofOrder.some(isLiveParcel)) return false;
-    return this.ports.orders.hasLeftWith(scope, { codOrderId, storeId, fulfilmentId });
-  }
 }
 
-/** Runs `attempt`; when the order could not be made, runs it again in a new transaction that only notes the parcel. */
 export async function notingWhenOwnOrderFails<T>(
   attempt: (isNoteOnly: boolean) => Promise<T>,
   failed: (error: OwnOrderFailedError) => void,

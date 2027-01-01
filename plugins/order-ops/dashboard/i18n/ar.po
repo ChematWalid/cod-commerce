@@ -12,6 +12,10 @@ msgid "order-ops.changed-parcel-never-sent"
 msgstr "لم يُرسل الطرد قط"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "هذا الطرد لدى شركة التوصيل. سبق تعليم هذا الطلب يدويًا على أنه مشحون، لذلك يتابع الطرد من جديد."
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-found-parcel-order"
 msgstr "حصل طرد من هذا الطلب على طلب خاص به"
 

@@ -26,6 +26,7 @@ export const ORDER_ACTIVITY_FIELDS = [
   'parcelEnd',
   'parcelNeverSent',
   'parcelAtCarrier',
+  'parcelFollowedAfterHand',
   'foundParcelOrder',
   'madeForFoundParcel',
 ] as const;

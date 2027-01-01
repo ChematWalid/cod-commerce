@@ -28,7 +28,7 @@ import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
 import { SentVersion } from '../application/sent-version';
 import { SettleDoubtService } from '../application/settle-doubt.service';
-import type { DoubtJournal, ShortItems } from '../domain/ports/doubt.port';
+import type { DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
@@ -67,6 +67,13 @@ const journalOf = (
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields },
     });
+  },
+});
+
+const followJournalOf = (timeline: OrderTimelineWriter): FollowJournal => ({
+  followedAfterHand: async (scope, { codOrderId, storeId }) => {
+    const payload = { changedFields: ['parcelFollowedAfterHand'] };
+    await timeline.append(scope, { codOrderId, storeId, kind: 'edit', actorKind: 'system', payload });
   },
 });
 
@@ -123,8 +130,16 @@ const DOUBTS: Provider = {
     accounts: CarrierAccountRepository,
     units: OrderOpsFulfilments,
     ownOrder: OwnOrder,
-  ) => new DoubtSettlement({ steps, parcels, accounts, units, ownOrder }),
-  inject: [ParcelSteps, ParcelRepository, CarrierAccountRepository, OrderOpsFulfilments, OwnOrder],
+    timeline: OrderTimelineWriter,
+  ) => new DoubtSettlement({ steps, parcels, accounts, units, ownOrder, journal: followJournalOf(timeline) }),
+  inject: [
+    ParcelSteps,
+    ParcelRepository,
+    CarrierAccountRepository,
+    OrderOpsFulfilments,
+    OwnOrder,
+    ORDER_TIMELINE_WRITER,
+  ],
 };
 
 const VERSION: Provider = {

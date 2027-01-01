@@ -10,10 +10,8 @@ export interface MadeOrder {
   readonly fulfilmentId: string;
 }
 
-/** Order-ops' way to make an order of a found parcel; every call joins the scope's transaction. */
 export interface FoundParcelOrders {
   sentWith(scope: TenantScope, order: OpenedOrder): Promise<SentOrder | null>;
-  hasLeftWith(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
   canMake(scope: TenantScope, storeId: string, sent: SentOrder): Promise<boolean>;
   make(
     scope: TenantScope,
