@@ -20,7 +20,7 @@ function filling({ sold = 2, onLock = sold }: { sold?: number | null; onLock?: n
       lock: (_scope, ids) => {
         calls.push(`lock ${ids.join()}`);
         orders = onLock;
-        return Promise.resolve(new Set());
+        return Promise.resolve(new Set<string>());
       },
     },
     costs: {
