@@ -160,6 +160,7 @@ describe('a page opened after the active store was archived', () => {
       await page.context().close();
       page = await browser.newPage();
       await loginAsOwner(page, DASHBOARD_URL, LIMITED_MEMBER_EMAIL);
+      await open(page, '/team/roles');
       await expectSwitcherOn(page, subdomain);
 
       await setSelectedStores(owner, access, [only.id, target.id]);
