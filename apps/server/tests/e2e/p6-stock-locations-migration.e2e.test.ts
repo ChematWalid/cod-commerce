@@ -10,6 +10,7 @@ import { ToldMoves1799630000000 } from '../../src/migrations/1799630000000-told-
 import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
 import { LostPlaces1799650000000 } from '../../src/migrations/1799650000000-lost-places';
 import { CountsPerLocation1799660000000 } from '../../src/migrations/1799660000000-counts-per-location';
+import { MissingSettlements1799800000000 } from '../../src/migrations/1799800000000-missing-settlements';
 import { UPDATE_GLOBAL_LANGUAGES } from '../isolation/intake-admin-queries';
 import { type IntakeBusiness, provisionIntakeBusiness, sqlOf } from '../isolation/intake-world';
 import { runMigrationStep } from '../isolation/stock-world';
@@ -53,6 +54,7 @@ describe('the stock locations migration on stores that exist already', () => {
   it('gives each one the location a new store gets, and can be undone and run again', async () => {
     const madeWithTheStores = await firstLocations();
 
+    await runMigrationStep(server.app, new MissingSettlements1799800000000(), 'down');
     await runMigrationStep(server.app, new CountsPerLocation1799660000000(), 'down');
     await runMigrationStep(server.app, new LostPlaces1799650000000(), 'down');
     await runMigrationStep(server.app, new ReturnPlaces1799640000000(), 'down');
@@ -67,6 +69,7 @@ describe('the stock locations migration on stores that exist already', () => {
     await runMigrationStep(server.app, new ReturnPlaces1799640000000(), 'up');
     await runMigrationStep(server.app, new LostPlaces1799650000000(), 'up');
     await runMigrationStep(server.app, new CountsPerLocation1799660000000(), 'up');
+    await runMigrationStep(server.app, new MissingSettlements1799800000000(), 'up');
 
     expect(madeWithTheStores.map(({ storeId }) => storeId)).toEqual(
       expect.arrayContaining(businesses.map(({ storeId }) => storeId)),

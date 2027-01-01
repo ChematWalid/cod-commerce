@@ -57,4 +57,12 @@ export const INVENTORY_PERMISSIONS = [
     en: 'Moves units from one location to another. The total stock does not change. Also needs “See stock locations”.',
     ar: 'ينقل الوحدات من موقع إلى آخر دون تغيير المخزون الإجمالي. يلزم أيضًا «عرض مواقع المخزون».',
   }),
+  inventory.view('inventory.missing.view', 'See missing units', 'عرض القطع الناقصة', {
+    en: 'Shows the units that did not come back with a return, and those given up. Their value also needs “See purchase prices”.',
+    ar: 'يعرض القطع التي لم ترجع مع المرتجعات، والقطع المشطوبة. لرؤية قيمتها يلزم أيضًا «الاطلاع على أسعار الشراء».',
+  }),
+  inventory.sensitive('inventory.missing.settle', 'Settle missing units', 'تسوية القطع الناقصة', {
+    en: 'Says that missing units were found, came back damaged, or are given up. Changes the stock. Also needs “See missing units”.',
+    ar: 'يسجّل أن القطع الناقصة وُجدت أو رجعت تالفة أو شُطبت، ويغيّر المخزون. يلزم أيضًا «عرض القطع الناقصة».',
+  }),
 ] as const;
