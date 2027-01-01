@@ -62,10 +62,12 @@ export class DoubtSettlement {
     const { codOrderId, storeId, fulfilmentId } = parcel;
     if (fulfilmentId === null) return null;
     const held = await this.unitsAsSent(tx, parcel);
-    if (held !== null) return this.adopt(tx, { ...parcel, fulfilmentId: held }, found);
-    if (!(await this.ports.units.leftByHand(tx, { codOrderId, storeId, fulfilmentId }))) return null;
-    const adoption = await this.adopt(tx, { ...parcel, fulfilmentId }, found);
-    await this.ports.journal.followedAfterHand(tx, parcel);
+    const isByHand = held === null && (await this.ports.units.leftByHand(tx, { codOrderId, storeId, fulfilmentId }));
+    if (held === null && !isByHand) return null;
+    const followed = { ...parcel, fulfilmentId: held ?? fulfilmentId };
+    await this.ports.steps.keepCounted(tx, parcel, followed);
+    const adoption = await this.adopt(tx, followed, found);
+    if (isByHand) await this.ports.journal.followedAfterHand(tx, parcel);
     return adoption;
   }
 
@@ -121,12 +123,10 @@ export class DoubtSettlement {
   }
 
   private async unitsAsSent(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
-    const { fulfilmentId, codOrderId } = parcel;
+    const { fulfilmentId } = parcel;
     if (fulfilmentId === null) return null;
     const opening = await this.ports.steps.openAsSentAtOrigin(tx, { ...parcel, fulfilmentId });
-    if (opening.kind !== 'opened') return null;
-    await this.ports.steps.keepCounted(tx, parcel, { codOrderId, fulfilmentId: opening.fulfilmentId });
-    return opening.fulfilmentId;
+    return opening.kind === 'opened' ? opening.fulfilmentId : null;
   }
 
   private async waitsForAnswer(

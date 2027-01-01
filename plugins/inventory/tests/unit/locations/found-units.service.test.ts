@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FoundUnits } from '../../../application/locations/found-units.service';
+import type { ParcelOut } from '../../../domain/locations/found-units';
 import type { BucketCounts, MovementDraft } from '../../../domain/ports/movement-recorder.port';
 import type { PlacedMove } from '../../../domain/ports/placed-moves.port';
 import { countsAt, wholeCounts } from '../../fakes/bucket-counts';
@@ -8,29 +9,34 @@ import { CALLER } from '../../fakes/stock-world';
 const MAIN = '5';
 const DEPOT = '8';
 const moveOf = (units: number, more: Partial<PlacedMove> = {}): PlacedMove => ({
-  ...{ movementId: '1', variantId: '42', units, isCounted: true, unitCost: 900, shelfCounts: 1, retakenCounts: null },
+  ...{ movementId: '1', variantId: '42', units, isCounted: true, unitCost: 900, shelfCounts: 1 },
   places: [{ locationId: DEPOT, units }],
   ...more,
 });
+const outWith = (fulfilmentId: string, count = 0): ParcelOut => ({
+  fulfilmentId,
+  shelfCounts: { '42': count, '43': count },
+});
 
 interface Given {
+  readonly outs?: readonly ParcelOut[];
+  readonly others?: Readonly<Record<string, readonly ParcelOut[]>>;
   readonly earlier?: readonly PlacedMove[];
   readonly taken?: readonly PlacedMove[];
   readonly counts?: BucketCounts;
   readonly isCountedNow?: boolean;
-  readonly wasSentAgain?: boolean;
 }
 
-async function keptOf({
-  counts = countsAt({ [DEPOT]: 2 }),
-  isCountedNow = true,
-  wasSentAgain = false,
-  ...given
-}: Given) {
-  const { earlier = [moveOf(2), moveOf(-2)], taken = [moveOf(2)] } = given;
+function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, others = {}, ...given }: Given) {
+  const { outs = [outWith('70')], earlier = [moveOf(2), moveOf(-2)], taken = [moveOf(2)] } = given;
   const journal: MovementDraft[] = [];
-  const service = new FoundUnits({
+  const remembered = new Map(Object.entries({ '5': outs, ...others }));
+  const units = new FoundUnits({
     placed: { ofFulfilment: (_store, id) => Promise.resolve(id === '70' ? earlier : taken) },
+    origins: {
+      outsOf: (_scope, ids) => Promise.resolve(new Map([...remembered].filter(([id]) => ids.includes(id)))),
+      setOuts: (_scope, id, next) => Promise.resolve(void remembered.set(id, next)),
+    },
     locks: {
       order: () => Promise.resolve({ names: new Map([['42', 'Shirt']]), lostEndId: null, place: 'away' }),
       stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
@@ -39,12 +45,21 @@ async function keptOf({
     shelf: { variantOf: () => Promise.resolve({ productId: '3', isCounted: isCountedNow }) },
     movements: { record: (_scope, draft) => Promise.resolve(void journal.push(draft)) },
   });
-  const ids = { storeId: '11', codOrderId: '2001', leftWith: '70', fulfilmentId: '90', originId: DEPOT };
-  await service.keepCounted(CALLER.scope, { ...ids, wasSentAgain });
+  return { units, journal, remembered };
+}
+
+async function keptOf(given: Given, fulfilmentId = '90') {
+  const { units, journal } = worldOf(given);
+  const ids = { parcelId: '5', storeId: '11', codOrderId: '2001', fulfilmentId, originId: DEPOT };
+  const variantIds = await units.keepCounted(CALLER.scope, {
+    ...ids,
+    settledParcelIds: Object.keys(given.others ?? {}),
+  });
+  expect(variantIds).toEqual([...new Set(journal.map(({ item }) => item.variantId))]);
   return journal;
 }
-const unitsOf = async (given: Given) =>
-  (await keptOf(given)).map(({ item, quantity, links }) => [item.variantId, quantity, links.locationId]);
+const unitsOf = async (given: Given, fulfilmentId?: string) =>
+  (await keptOf(given, fulfilmentId)).map(({ item, quantity, links }) => [item.variantId, quantity, links.locationId]);
 
 describe('units found at the carrier after they were given back', () => {
   it('go back on the shelf a count left them out of, with the reason and what they cost', async () => {
@@ -62,6 +77,7 @@ describe('units found at the carrier after they were given back', () => {
     ['only another location was counted', { counts: countsAt({ [MAIN]: 2 }) }],
     ['the product is no longer counted', { isCountedNow: false }],
     ['they never came back to the shelf', { earlier: [moveOf(2)] }],
+    ['their dispatch is from before the update, and says nothing of the counts', { outs: [] }],
     ['the units taken now were not counted', { taken: [moveOf(2, { isCounted: false, places: [] })] }],
   ])('stay taken from the shelf when %s', async (_name, given) => {
     expect(await unitsOf(given)).toEqual([]);
@@ -88,19 +104,66 @@ describe('units found at the carrier after they were given back', () => {
   });
 });
 
-describe('units found at the carrier after the order was sent again', () => {
-  const sentAgain = (retakenCounts: number | null, counts?: BucketCounts) =>
-    unitsOf({ wasSentAgain: true, earlier: [moveOf(2, { retakenCounts })], ...(counts && { counts }) });
+const KEPT = [['42', 2, DEPOT]];
+const countedAs = (count: number) => countsAt({ [DEPOT]: count });
 
-  it('go back on the shelf when it was counted since the second parcel took the units', async () => {
-    expect(await sentAgain(1)).toEqual([['42', 2, DEPOT]]);
+describe('units found at the carrier after other parcels left with them', () => {
+  const alone = [moveOf(2)];
+
+  it.each([
+    ['before the second parcel left', 1, []],
+    ['since', 2, KEPT],
+  ])('last counted %s', async (_when, count, kept) => {
+    const others = { '6': [outWith('70', 1)] };
+
+    expect(await unitsOf({ earlier: alone, others, counts: countedAs(count) })).toEqual(kept);
   });
 
-  it('stay taken when the last count was before the second parcel', async () => {
-    expect(await sentAgain(2)).toEqual([]);
+  it('are judged from when the first of the others left with them', async () => {
+    const others = { '6': [outWith('70', 3)], '7': [outWith('70', 1)] };
+
+    expect(await unitsOf({ earlier: alone, others })).toEqual(KEPT);
   });
 
-  it('stay taken when a dispatch from before the update says nothing of the counts', async () => {
-    expect(await sentAgain(null, wholeCounts(9))).toEqual([]);
+  it('are judged from when they left themselves, if the other one was out before', async () => {
+    const others = { '6': [outWith('70', 1)] };
+
+    expect(await unitsOf({ outs: [outWith('70', 2)], earlier: alone, others })).toEqual([]);
+  });
+
+  it('stay taken when the dispatch of the other one says nothing of the counts', async () => {
+    expect(await unitsOf({ earlier: alone, others: { '6': [] }, counts: countedAs(9) })).toEqual([]);
+  });
+});
+
+describe('units taken out again when the second parcel was taken back', () => {
+  const given = { outs: [outWith('70'), outWith('71', 3)], others: { '6': [outWith('70', 1)] } };
+
+  it.each([
+    ['before the second parcel left', 1, []],
+    ['between', 3, KEPT],
+    ['after they were taken out again', 4, []],
+  ])('last counted %s', async (_when, count, kept) => {
+    expect(await unitsOf({ ...given, counts: countedAs(count) }, '71')).toEqual(kept);
+  });
+
+  it('are judged again once a third parcel leaves with them', async () => {
+    const others = { ...given.others, '7': [outWith('71', 4)] };
+
+    expect(await unitsOf({ ...given, others, counts: countedAs(5) })).toEqual(KEPT);
+  });
+});
+
+describe('what a parcel is out with', () => {
+  it('is remembered once per fulfilment, with how often each product was counted by then', async () => {
+    const { units, remembered } = worldOf({ outs: [], counts: wholeCounts(3) });
+    const first = { parcelId: '5', storeId: '11', fulfilmentId: '70' };
+
+    for (const fulfilmentId of ['70', '70', '71']) await units.wentOut(CALLER.scope, { ...first, fulfilmentId });
+
+    expect(remembered.get('5')).toEqual([
+      { fulfilmentId: '70', shelfCounts: { '42': 3 } },
+      { fulfilmentId: '71', shelfCounts: { '42': 3 } },
+    ]);
   });
 });

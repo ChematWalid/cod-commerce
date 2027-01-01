@@ -39,6 +39,7 @@ export interface SettlementGiven {
   readonly productDeleted?: boolean;
   readonly leftByHand?: boolean;
   readonly making?: Error;
+  readonly countedOut?: readonly string[];
 }
 
 export const SENT = { items: [], total: 900 } as unknown as SentOrder;
@@ -62,6 +63,7 @@ export function settlementWorld({
   sent = null,
   productDeleted = false,
   making,
+  countedOut = [],
 }: SettlementGiven = {}) {
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
   const steps: string[] = [];
@@ -93,6 +95,7 @@ export function settlementWorld({
       Promise.resolve([...rows.values()].filter(({ trackingNumber }) => numbers.includes(trackingNumber ?? ''))),
   };
   const kept: FoundParcelUnits[] = [];
+  const outs: [string, string][] = [];
   const parcelSteps = new ParcelSteps({
     transactions: { run: (scope, work) => work(scope) },
     parcels: store,
@@ -112,7 +115,8 @@ export function settlementWorld({
     },
     origins: {
       originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`),
-      keepCounted: (_scope, found) => Promise.resolve(void kept.push(found)),
+      keepCounted: (_scope, found) => (kept.push(found), Promise.resolve(countedOut)),
+      wentOut: (_scope, { parcelId, fulfilmentId }) => Promise.resolve(void outs.push([parcelId, fulfilmentId])),
     },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now,
@@ -152,5 +156,19 @@ export function settlementWorld({
     followedAfterHand: (_scope: unknown, { codOrderId }: { readonly codOrderId: string }) =>
       Promise.resolve(void followed.push(codOrderId)),
   };
-  return { ownOrder, journal, followed, kept, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
+  return {
+    ownOrder,
+    journal,
+    followed,
+    kept,
+    outs,
+    remembered,
+    parcelSteps,
+    store,
+    rows,
+    steps,
+    patches,
+    opened,
+    sentFrom,
+  };
 }

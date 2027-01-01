@@ -24,9 +24,10 @@ const settlementOf = (given: SettlementGiven, row: Partial<ParcelRecord> = {}) =
 };
 
 describe('the units of a found parcel, against a count since they left', () => {
-  const UNITS = { storeId: '11', leftWith: '70', originId: 'origin of 5', wasSentAgain: false };
+  const UNITS = { parcelId: '5', storeId: '11', codOrderId: '1001', originId: 'origin of 5', settledParcelIds: [] };
+  const ofFirst = { codOrderId: '1001', storeId: '11' };
 
-  it('are checked for the order made for it', async () => {
+  it('are judged for the order made for it', async () => {
     const { doubts, kept } = settlementOf(CANNOT_FOLLOW);
 
     await doubts.carrierHasIt(SCOPE, '5', FOUND);
@@ -35,28 +36,31 @@ describe('the units of a found parcel, against a count since they left', () => {
     expect(kept).toEqual([{ ...UNITS, codOrderId, fulfilmentId }]);
   });
 
-  it('are checked as sent again when another parcel took the same units to the carrier', async () => {
-    const { doubts, kept } = settlementOf({ sent: SENT, parcels: [{ ...SECOND, fulfilmentId: '70' }] });
+  it('are judged against the other parcels the carrier is known to have, and no other', async () => {
+    const silent = { ...SECOND, id: '4', reference: 'r0', state: 'failed', trackingNumber: null } as const;
+    const { doubts, kept } = settlementOf({ sent: SENT, parcels: [SECOND, silent] });
 
     await doubts.carrierHasIt(SCOPE, '5', FOUND);
 
-    expect(kept).toMatchObject([{ leftWith: '70', wasSentAgain: true }]);
+    expect(kept).toMatchObject([{ settledParcelIds: ['6'] }]);
   });
 
-  it('are checked when the first order takes them anew, also beside a second parcel that was taken back', async () => {
-    const { doubts, kept } = settlementOf({ sentAgain: { kind: 'opened', fulfilmentId: '71' } });
+  it.each([
+    ['anew', '71'],
+    ['as it still holds them', '70'],
+  ])('are judged when the first order follows it %s', async (_how, fulfilmentId) => {
+    const { doubts, kept } = settlementOf({ sentAgain: { kind: 'opened', fulfilmentId } });
 
     await doubts.carrierHasIt(SCOPE, '5', FOUND);
-    await doubts.keepUnitsOffTheShelf(SCOPE, { codOrderId: '1001', storeId: '11' });
 
-    expect(kept).toEqual([{ ...UNITS, codOrderId: '1001', fulfilmentId: '71' }]);
+    expect(kept).toEqual([{ ...UNITS, fulfilmentId }]);
   });
 
-  it('are left alone while the order still holds those that left', async () => {
-    const { doubts, kept } = settlementOf({});
+  it('are only taken out again when another parcel is taken back: nobody knows yet whether it left', async () => {
+    const { doubts, kept, outs } = settlementOf({ sentAgain: { kind: 'opened', fulfilmentId: '71' } });
 
-    await doubts.carrierHasIt(SCOPE, '5', FOUND);
+    await doubts.keepUnitsOffTheShelf(SCOPE, ofFirst);
 
-    expect(kept).toEqual([]);
+    expect([kept, outs]).toEqual([[], [['5', '71']]]);
   });
 });

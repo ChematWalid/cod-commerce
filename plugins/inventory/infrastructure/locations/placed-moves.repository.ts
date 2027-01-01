@@ -33,8 +33,8 @@ export class PlacedMovesRepository implements PlacedMoves {
       scope,
       moves.map(({ movementId }) => movementId),
     );
-    return moves.map(({ movementId, variantId, units, isCounted, unitCost, shelfCounts, retakenCounts }) => ({
-      ...{ movementId, variantId, units, isCounted, unitCost, shelfCounts, retakenCounts },
+    return moves.map(({ movementId, variantId, units, isCounted, unitCost, shelfCounts }) => ({
+      ...{ movementId, variantId, units, isCounted, unitCost, shelfCounts },
       places: places.get(movementId) ?? [],
     }));
   }
@@ -56,10 +56,6 @@ export class PlacedMovesRepository implements PlacedMoves {
     for (const { locationId, units } of places) {
       await this.places.insert(scope, { id: this.ids.next(), storeId, movementId, locationId, units });
     }
-  }
-
-  async retaken({ scope, storeId }: StoreScope, movementId: string, retakenCounts: number): Promise<void> {
-    await this.moves.update(scope, { storeId, movementId }, { retakenCounts });
   }
 
   async isSendingFrom({ scope, storeId }: StoreScope, locationId: string): Promise<boolean> {

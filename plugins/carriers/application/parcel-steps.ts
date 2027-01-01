@@ -15,7 +15,7 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
-  readonly origins: Pick<DispatchOrigins, 'originOf' | 'keepCounted'>;
+  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -26,6 +26,9 @@ export interface LockedParcel {
 }
 
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
+
+const isKnownAtCarrier = ({ trackingNumber, ownOrderId }: ParcelRecord): boolean =>
+  trackingNumber !== null || ownOrderId !== null;
 
 const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
   new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
@@ -61,28 +64,36 @@ export class ParcelSteps {
 
   async openAtOrigin(tx: TenantScope, parcel: ParcelRecord): ReturnType<OrderFulfilments['open']> {
     const originId = await this.ports.origins.originOf(tx, parcel);
-    return this.ports.fulfilments.open(tx, { ...parcel, originId });
+    const opening = await this.ports.fulfilments.open(tx, { ...parcel, originId });
+    if (opening.kind === 'opened') await this.wentOut(tx, parcel, opening.fulfilmentId);
+    return opening;
   }
 
-  async openAsSentAtOrigin(
-    tx: TenantScope,
-    { id, codOrderId, storeId, fulfilmentId }: SentParcel,
-  ): ReturnType<OrderFulfilments['openAsSent']> {
-    const originId = await this.ports.origins.originOf(tx, { id, storeId });
-    return this.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId, originId });
+  async openAsSentAtOrigin(tx: TenantScope, parcel: SentParcel): ReturnType<OrderFulfilments['openAsSent']> {
+    const { codOrderId, storeId, fulfilmentId } = parcel;
+    const originId = await this.ports.origins.originOf(tx, parcel);
+    const opening = await this.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId, originId });
+    if (opening.kind === 'opened') await this.wentOut(tx, parcel, opening.fulfilmentId);
+    return opening;
+  }
+
+  private wentOut(tx: TenantScope, { id: parcelId, storeId }: ParcelRecord, fulfilmentId: string): Promise<void> {
+    return this.ports.origins.wentOut(tx, { parcelId, storeId, fulfilmentId });
   }
 
   async keepCounted(
     tx: TenantScope,
-    { id, codOrderId, storeId, fulfilmentId: leftWith }: ParcelRecord,
-    followedBy: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
-  ): Promise<void> {
-    if (leftWith === null || leftWith === followedBy.fulfilmentId) return;
-    const wasSentAgain = (await this.ports.parcels.ofOrders(tx, [codOrderId])).some(
-      (other) => other.id !== id && other.fulfilmentId === leftWith && other.trackingNumber !== null,
-    );
-    const originId = await this.ports.origins.originOf(tx, { id, storeId });
-    await this.ports.origins.keepCounted(tx, { ...followedBy, storeId, leftWith, originId, wasSentAgain });
+    parcel: ParcelRecord,
+    { codOrderId, fulfilmentId }: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
+  ): Promise<readonly string[]> {
+    const { id: parcelId, storeId } = parcel;
+    const ofOrder = await this.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
+    const settled = ofOrder.filter((other) => other.id !== parcelId && isKnownAtCarrier(other));
+    const originId = await this.ports.origins.originOf(tx, parcel);
+    const settledParcelIds = settled.map(({ id }) => id);
+    return this.ports.origins.keepCounted(tx, {
+      ...{ parcelId, storeId, codOrderId, fulfilmentId, originId, settledParcelIds },
+    });
   }
 
   async sendOff(tx: TenantScope, parcel: LeavingParcel): Promise<ShippedOrder> {

@@ -1,5 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import type { ParcelOut } from '../../domain/locations/found-units';
 import { InventoryLocationEntity } from './inventory-location.entity';
 
 @Entity('parcel_origin')
@@ -18,6 +19,9 @@ export class ParcelOriginEntity extends TenantEntity {
 
   @Column({ type: 'bigint' })
   locationId!: string;
+
+  @Column({ type: 'jsonb', nullable: true })
+  outs!: readonly ParcelOut[] | null;
 
   @ManyToOne('parcel', { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

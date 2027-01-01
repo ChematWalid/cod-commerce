@@ -33,8 +33,12 @@ export class RegisteredDispatchOrigins implements DispatchOrigins, DispatchOrigi
     return (await this.origins?.originOf(...asked)) ?? null;
   }
 
-  async keepCounted(...found: Parameters<DispatchOrigins['keepCounted']>): Promise<void> {
-    await this.origins?.keepCounted(...found);
+  async wentOut(...out: Parameters<DispatchOrigins['wentOut']>): Promise<void> {
+    await this.origins?.wentOut(...out);
+  }
+
+  async keepCounted(...found: Parameters<DispatchOrigins['keepCounted']>): Promise<readonly string[]> {
+    return (await this.origins?.keepCounted(...found)) ?? [];
   }
 
   async openAt(

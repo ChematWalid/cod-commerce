@@ -6,6 +6,8 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
+import type { ParcelOut } from '../../domain/locations/found-units';
 import type { ParcelOrigins, RememberedOrigin } from '../../domain/ports/placed-moves.port';
 import { ParcelOriginEntity } from './parcel-origin.entity';
 
@@ -27,5 +29,14 @@ export class ParcelOriginRepository implements ParcelOrigins {
 
   async of(scope: TenantScope, parcelId: string): Promise<string | null> {
     return (await this.origins.findOne(scope, { parcelId }))?.locationId ?? null;
+  }
+
+  async outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, readonly ParcelOut[]>> {
+    const rows = await this.origins.find(scope, { where: { parcelId: In([...parcelIds]) } });
+    return new Map(rows.map(({ parcelId, outs }) => [parcelId, outs ?? []]));
+  }
+
+  async setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void> {
+    await this.origins.update(scope, { parcelId }, { outs });
   }
 }

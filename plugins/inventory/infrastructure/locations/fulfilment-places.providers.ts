@@ -37,7 +37,6 @@ type PlacerDependencies = [
   LocationBook,
   OriginStock,
   PlacedMovesRepository,
-  InventoryItemRepository,
 ];
 type OriginsDependencies = [
   StoreLocationsRepository,
@@ -48,6 +47,7 @@ type OriginsDependencies = [
 ];
 type FoundDependencies = [
   PlacedMovesRepository,
+  ParcelOriginRepository,
   OrderStockLocksAdapter,
   InventoryItemRepository,
   VendureShelf,
@@ -64,22 +64,22 @@ export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
   },
   {
     provide: FulfilmentPlacer,
-    useFactory: (...[locations, elsewhere, book, stock, placed, items]: PlacerDependencies) =>
-      new FulfilmentPlacer({ locations, elsewhere, book, stock, placed, items }),
-    inject: [
-      StoreLocationsRepository,
-      UnitsElsewhereRepository,
-      LocationBook,
-      OriginStock,
-      PlacedMovesRepository,
-      InventoryItemRepository,
-    ],
+    useFactory: (...[locations, elsewhere, book, stock, placed]: PlacerDependencies) =>
+      new FulfilmentPlacer({ locations, elsewhere, book, stock, placed }),
+    inject: [StoreLocationsRepository, UnitsElsewhereRepository, LocationBook, OriginStock, PlacedMovesRepository],
   },
   {
     provide: FoundUnits,
-    useFactory: (...[placed, locks, items, shelf, movements]: FoundDependencies) =>
-      new FoundUnits({ placed, locks, items, shelf, movements }),
-    inject: [PlacedMovesRepository, OrderStockLocksAdapter, InventoryItemRepository, VendureShelf, MovementRecorder],
+    useFactory: (...[placed, origins, locks, items, shelf, movements]: FoundDependencies) =>
+      new FoundUnits({ placed, origins, locks, items, shelf, movements }),
+    inject: [
+      PlacedMovesRepository,
+      ParcelOriginRepository,
+      OrderStockLocksAdapter,
+      InventoryItemRepository,
+      VendureShelf,
+      MovementRecorder,
+    ],
   },
   {
     provide: DispatchOriginsService,

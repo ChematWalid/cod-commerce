@@ -11,15 +11,15 @@ import type { StockLocation } from '../../domain/locations/stock-location';
 import { storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations } from '../../domain/ports/locations.port';
 import type { ParcelOrigins, PlacedMoves, RememberedOrigin } from '../../domain/ports/placed-moves.port';
-import type { FoundUnits, FoundUnitsOfParcel } from './found-units.service';
+import type { FoundUnits, FoundUnitsOfParcel, ParcelOutWith } from './found-units.service';
 import type { OriginStock } from './origin-stock';
 
 export interface DispatchOriginsPorts {
   readonly locations: Pick<StoreLocations, 'lock' | 'ofStore'>;
   readonly stock: Pick<OriginStock, 'of'>;
   readonly placed: Pick<PlacedMoves, 'ofFulfilment'>;
-  readonly origins: ParcelOrigins;
-  readonly found: Pick<FoundUnits, 'keepCounted'>;
+  readonly origins: Pick<ParcelOrigins, 'insert' | 'of'>;
+  readonly found: Pick<FoundUnits, 'keepCounted' | 'wentOut'>;
 }
 
 interface OrderGoods {
@@ -110,7 +110,11 @@ export class DispatchOriginsService {
     return storePlacesOf(await this.ports.locations.ofStore({ scope, storeId })).openOrDefault(rememberedId);
   }
 
-  keepCounted(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<void> {
+  wentOut(scope: TenantScope, parcel: ParcelOutWith): Promise<void> {
+    return this.ports.found.wentOut(scope, parcel);
+  }
+
+  keepCounted(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<readonly string[]> {
     return this.ports.found.keepCounted(scope, parcel);
   }
 

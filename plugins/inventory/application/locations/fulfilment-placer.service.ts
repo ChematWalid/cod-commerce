@@ -13,7 +13,6 @@ import {
 import { type StorePlaces, storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations, UnitsElsewhere } from '../../domain/ports/locations.port';
 import type { PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
-import type { StockItems } from '../../domain/ports/movement-recorder.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import type { LocationBook } from './location-book.service';
 import type { OriginStock } from './origin-stock';
@@ -23,8 +22,7 @@ export interface FulfilmentPlacerPorts {
   readonly elsewhere: Pick<UnitsElsewhere, 'lockedAt'>;
   readonly book: Pick<LocationBook, 'change'>;
   readonly stock: Pick<OriginStock, 'of'>;
-  readonly placed: Pick<PlacedMoves, 'ofFulfilment' | 'add' | 'retaken'>;
-  readonly items: Pick<StockItems, 'countsOf'>;
+  readonly placed: Pick<PlacedMoves, 'ofFulfilment' | 'add'>;
 }
 
 interface NamedOrigin {
@@ -82,12 +80,6 @@ export class FulfilmentPlacer {
     const units = unitsPerVariant(sales.map(({ variantId, units: quantity }) => ({ variantId, quantity })));
     if (!isAtCarrier && (await this.lacks(store, taking, units, sales))) throw new NotEnoughOnShelfError();
     for (const sale of sales) await this.takeSale(store, sale, taking);
-    for (const sale of sales.filter(({ places: taken }) => taken.length > 0)) await this.retake(store, sale);
-  }
-
-  private async retake(store: StoreScope, { movementId, variantId }: PlacedMove): Promise<void> {
-    const counts = await this.ports.items.countsOf(store.scope, { storeId: store.storeId, variantId });
-    await this.ports.placed.retaken(store, movementId, counts?.shelf ?? 0);
   }
 
   private async lacks(

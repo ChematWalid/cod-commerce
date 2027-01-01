@@ -1,4 +1,5 @@
 import type { TenantScope } from '@cod/shared';
+import type { ParcelOut } from '../locations/found-units';
 import type { UnitsAtPlace } from '../locations/placed-units';
 import type { StoreScope } from './stock-desk.port';
 
@@ -9,7 +10,6 @@ export interface PlacedMove {
   readonly isCounted: boolean;
   readonly unitCost: number | null;
   readonly shelfCounts: number;
-  readonly retakenCounts: number | null;
   readonly places: readonly UnitsAtPlace[];
 }
 
@@ -17,7 +17,6 @@ export interface PlacedMoves {
   /** Oldest first. */
   ofFulfilment(store: StoreScope, fulfilmentId: string): Promise<readonly PlacedMove[]>;
   add(store: StoreScope, movementId: string, places: readonly UnitsAtPlace[]): Promise<void>;
-  retaken(store: StoreScope, movementId: string, shelfCounts: number): Promise<void>;
   /** Whether units of the location are in a dispatch its carrier has not answered. */
   isSendingFrom(store: StoreScope, locationId: string): Promise<boolean>;
 }
@@ -34,6 +33,8 @@ export interface VariantTermsReader {
 export interface ParcelOrigins {
   insert(scope: TenantScope, parcel: RememberedOrigin): Promise<void>;
   of(scope: TenantScope, parcelId: string): Promise<string | null>;
+  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, readonly ParcelOut[]>>;
+  setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void>;
 }
 
 export interface RememberedOrigin {

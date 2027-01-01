@@ -14,7 +14,7 @@ describe('the migrations of units found after a count', () => {
 
     const reasons = STOCK_REASONS.map((reason) => `'${reason}'`).join(', ');
     expect(statements).toEqual([
-      'ALTER TABLE "goods_move" ADD "retakenCounts" integer',
+      'ALTER TABLE "parcel_origin" ADD "outs" jsonb',
       expect.stringContaining(`CHECK ("reason" IN (${reasons})) NOT VALID`),
       'ALTER TABLE "inventory_movement" VALIDATE CONSTRAINT "CHK_inventory_movement_reason"',
     ]);

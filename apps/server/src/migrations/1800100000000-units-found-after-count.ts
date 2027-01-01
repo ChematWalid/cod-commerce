@@ -4,13 +4,13 @@ const REASONS_BEFORE = `'received', 'correction', 'stock_count', 'damaged', 'the
 
 export class UnitsFoundAfterCount1800100000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`ALTER TABLE "goods_move" ADD "retakenCounts" integer`);
+    await queryRunner.query(`ALTER TABLE "parcel_origin" ADD "outs" jsonb`);
     await this.allow(queryRunner, `${REASONS_BEFORE}, 'found_after_count'`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await this.allow(queryRunner, REASONS_BEFORE);
-    await queryRunner.query(`ALTER TABLE "goods_move" DROP COLUMN "retakenCounts"`);
+    await queryRunner.query(`ALTER TABLE "parcel_origin" DROP COLUMN "outs"`);
   }
 
   private async allow(queryRunner: QueryRunner, reasons: string): Promise<void> {
