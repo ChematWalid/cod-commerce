@@ -101,6 +101,47 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('is with the buyer once the carrier delivered what staff had marked Returned and restocked', async () => {
+    const { variantId, box } = await boxed('Returned by hand');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    expect(await kit.moveOrder(order, 'Returned')).toBe('Returned');
+    await kit.cameBack(order, 2, { arrived: 2 });
+    await kit.consume(order);
+    const byHand = await countsOf(box);
+
+    await kit.hear(parcelId, 'delivered');
+    await kit.consume(order);
+    await kit.consume(order);
+
+    expect([byHand, await countsOf(box)]).toEqual([
+      [10, 0],
+      [9, 0],
+    ]);
+    expect(await movesOf(box)).toEqual(['order_dispatched', 'return_restocked', 'return_reversed']);
+    expect(await amountsOf(order)).toEqual([-50]);
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it('is back once the carrier returned what staff had marked Delivered and restocked', async () => {
+    const { variantId, box } = await boxed('Delivered by hand');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await kit.moveFulfilment(order, 'Delivered');
+    await kit.cameBack(order, 2, { arrived: 2 });
+    await kit.consume(order);
+    const byHand = await countsOf(box);
+
+    await kit.hear(parcelId, 'returned');
+    await kit.consume(order);
+    await kit.consume(order);
+
+    expect([byHand, await countsOf(box)]).toEqual([
+      [9, 0],
+      [10, 0],
+    ]);
+    expect(await amountsOf(order)).toEqual([]);
+    await kit.expectBooksToAgree(variantId);
+  });
+
   it.each([
     ['restock', [10, 0]],
     ['damaged', [9, 1]],

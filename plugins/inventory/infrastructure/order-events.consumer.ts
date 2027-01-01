@@ -5,8 +5,10 @@ import {
   OutboxParkError,
 } from '@cod/plugin-platform-outbox';
 import {
+  isParcelEnd,
   orderDispatchedPayloadSchema,
   orderFulfilmentChangedPayloadSchema,
+  orderOutcomePayloadSchema,
   orderStatusChangedPayloadSchema,
   parcelEndCorrectedPayloadSchema,
   parcelStatusChangedPayloadSchema,
@@ -26,14 +28,16 @@ const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 function factsOf({ topic, payload }: OutboxDelivery) {
   if (topic === 'order.dispatched') return orderDispatchedPayloadSchema.safeParse(payload).data;
   if (topic === 'order.canceled') return orderStatusChangedPayloadSchema.safeParse(payload).data;
+  if (topic === 'order.delivered' || topic === 'order.returned')
+    return orderOutcomePayloadSchema.safeParse(payload).data;
   if (topic === 'order.fulfilment_changed') return orderFulfilmentChangedPayloadSchema.safeParse(payload).data;
   if (topic === 'parcel.end_corrected') return parcelEndCorrectedPayloadSchema.safeParse(payload).data;
-  return lossOf(payload);
+  return parcelEndOf(payload);
 }
 
-function lossOf(payload: OutboxDelivery['payload']) {
+function parcelEndOf(payload: OutboxDelivery['payload']) {
   const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
-  return data?.to === 'lost' || data === undefined ? data : null;
+  return data === undefined || isParcelEnd(data.to) ? data : null;
 }
 
 function heardOrderOf(delivery: OutboxDelivery): StockedOrder | null {

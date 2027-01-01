@@ -14,6 +14,8 @@ const ids = { orderId: '3', codOrderId: '900', storeId: '5' };
 const PAYLOADS = {
   'order.fulfilment_changed': { ...ids, fulfilmentId: '31', to: 'left', at: AT },
   'order.canceled': { ...ids, from: 'Confirmed', to: 'Cancelled', at: AT, actorKind: 'staff' },
+  'order.delivered': { ...ids, at: AT },
+  'order.returned': { ...ids, at: AT },
   'order.dispatched': {
     ...ids,
     parcelId: '70',
@@ -114,7 +116,19 @@ describe('hearing what became of an order', () => {
     expect(heard).toEqual([{ codOrderId: '900', storeId: '5' }]);
   });
 
-  it('passes over a status of a parcel that is not lost', async () => {
+  it.each(['delivered', 'returned', 'lost'])('follows a parcel that ends %s', async (to) => {
+    const heard: StockedOrder[] = [];
+    const { consumer } = consumerOver((order) => {
+      heard.push(order);
+      return Promise.resolve();
+    });
+
+    await consumer.handle(deliveryOf('parcel.status_changed', { ...PAYLOADS['parcel.status_changed'], to }), scope);
+
+    expect(heard).toEqual([{ codOrderId: '900', storeId: '5' }]);
+  });
+
+  it('passes over a stage that ends no parcel', async () => {
     const heard: StockedOrder[] = [];
     const { consumer } = consumerOver((order) => {
       heard.push(order);
@@ -122,7 +136,7 @@ describe('hearing what became of an order', () => {
     });
 
     await consumer.handle(
-      deliveryOf('parcel.status_changed', { ...PAYLOADS['parcel.status_changed'], to: 'delivered' }),
+      deliveryOf('parcel.status_changed', { ...PAYLOADS['parcel.status_changed'], to: 'in-desk', endId: null }),
       scope,
     );
 
@@ -140,7 +154,7 @@ describe('hearing what became of an order', () => {
 
   it.each([
     ['of an order it follows', PAYLOADS['parcel.status_changed'], ['inventory.sync']],
-    ['of a parcel that was never lost', { ...PAYLOADS['parcel.status_changed'], to: 'delivered' }, []],
+    ['of a parcel that is still on its way', { ...PAYLOADS['parcel.status_changed'], to: 'in-desk', endId: null }, []],
   ])('traces the sync %s', async (_case, payload, spans) => {
     const tracer = trace.getTracer('cod-platform');
     vi.spyOn(trace, 'getTracer').mockReturnValue(tracer);

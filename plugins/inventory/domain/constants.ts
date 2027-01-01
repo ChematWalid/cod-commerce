@@ -40,6 +40,8 @@ export const HOLD_FAILURES_NAMED = 100;
 export const STOCK_EVENT_TOPICS = [
   'order.fulfilment_changed',
   'order.canceled',
+  'order.delivered',
+  'order.returned',
   'order.dispatched',
   'parcel.status_changed',
   'parcel.end_corrected',
