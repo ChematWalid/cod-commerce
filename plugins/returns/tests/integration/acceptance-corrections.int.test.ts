@@ -226,16 +226,21 @@ describe('an acceptance whose parcel ended otherwise (D6612)', { timeout: TEST_T
     expect(await statesOf(order)).toEqual(returns);
   });
 
-  it('is forgotten too when everything was kept and the parcel came back after all', async () => {
+  it('stands against the carrier when everything was kept, until staff say that the parcel came back', async () => {
     const order = await kit.confirmed(undefined, 3);
-    await kit.hear(await kit.dispatched(order), 'delivered', { source: 'staff', actorId: 1 });
+    const parcelId = await kit.dispatched(order);
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
     await kit.api().asOwner(suite.fixtures.a);
     const cash = (await kit.formOf(order.codOrderId)).total;
-    await kit.accepted(order.codOrderId, { kept: await kit.keptOf(order.codOrderId), cash });
+    const { acceptanceId } = await kit.accepted(order.codOrderId, { kept: await kit.keptOf(order.codOrderId), cash });
 
+    await kit.hear(parcelId, 'returned');
+    const afterCarrier = await kit.storedOf(order.codOrderId);
+    await kit.api().asOwner(suite.fixtures.a);
     const answer = await correct(order, 'returned');
     await kit.consume(order.codOrderId);
 
+    expect(afterCarrier).toMatchObject({ status: 'Delivered', acceptanceId, cash });
     expect(answer.status, answer.text).toBe(201);
     expect(await kit.storedOf(order.codOrderId)).toMatchObject({ status: 'Returned', acceptanceId: null, cash: 0 });
     expect((await kit.returnsOf(order.codOrderId)).map(({ kind }) => kind)).toEqual(['undelivered']);

@@ -232,11 +232,11 @@ describe(
     });
 
     it('is refused by the database on an order that was not delivered, or beside another answer', async () => {
-      const codOrderId = await heard(partiel, returned);
+      const [cameBack, kept] = [await heard(partiel, returned), await delivered()];
       const answered = '"acceptanceId" = 1, "acceptanceVersion" = 1, "keptEverything" = true';
 
-      await expect(kit.set(codOrderId, answered)).rejects.toThrow('CHK_cod_order_accepted_delivered');
-      await expect(kit.set(codOrderId, `${answered}, "returnedCash" = 0`)).rejects.toThrow('CHK_cod_order_accept');
+      await expect(kit.set(cameBack, answered)).rejects.toThrow('CHK_cod_order_accepted_delivered');
+      await expect(kit.set(kept, `${answered}, "acceptedTotal" = 0`)).rejects.toThrow(/"CHK_cod_order_acceptance"/);
     });
   },
 );
