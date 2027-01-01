@@ -99,6 +99,7 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
     const stats = await buyers().statsOf(scope, phone);
     const page = await buyers().ordersOf(scope, [a.stores[0].id], phone, { offset: 0, limit: 10 });
     const madeIn = (...stores: string[]) => buyers().madeForParcelsOf(scope, stores, phone, ['Delivered']);
+    const paid = await buyers().paidForParcelsOf(scope, phone);
     const madeForParcels = [await madeIn(a.stores[0].id), await madeIn(a.stores[1].id)];
     const addresses = await buyers().addressesOf(scope, [a.stores[0].id], phone);
     const contacts = await buyers().contactsOf(scope, [a.stores[0].id], [phone]);
@@ -110,6 +111,10 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
     expect(page.items.map(({ id }) => id)).toEqual([first.id]);
     const foreign = await kit.scopeOf(b);
     expect(await buyers().madeForParcelsOf(foreign, [a.stores[0].id], phone, ['Delivered'])).toEqual([]);
+    expect(paid).toEqual([
+      { id: made.id, storeId: a.stores[0].id, orderNumber: expect.any(String) as string, collected: 1_200 },
+    ]);
+    expect(await buyers().paidForParcelsOf(foreign, phone)).toEqual([]);
     expect(madeForParcels).toMatchObject([[{ storeId: a.stores[0].id }], []]);
     expect(addresses).toHaveLength(1);
     expect([...contacts.values()].map(({ name }) => name)).toEqual(['Ordered']);

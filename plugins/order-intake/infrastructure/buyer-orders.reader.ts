@@ -1,5 +1,11 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope } from '@cod/shared';
+import {
+  collectedCashOf,
+  collectedCashSql,
+  CUSTOMER_STATUS_GROUPS,
+  type CodOrderState,
+  type TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { type OutcomeMarks, outcomeMarksOf } from '../domain/order-outcome';
@@ -42,6 +48,10 @@ export interface BuyerOrderQuery {
   readonly offset: number;
   readonly limit: number;
   readonly states?: readonly CodOrderState[];
+}
+
+export interface PaidFoundParcel extends Pick<BuyerOrderView, 'id' | 'storeId' | 'orderNumber'> {
+  readonly collected: number;
 }
 
 /** One page of a buyer's orders and how many match. */
@@ -200,6 +210,17 @@ export class BuyerOrders {
       order: { id: 'ASC' },
     });
     return rows.map(({ storeId, orderNumber }) => ({ storeId: String(storeId), orderNumber }));
+  }
+
+  /** The buyer's orders made for found parcels that brought in cash, across every store of the business, oldest first. */
+  async paidForParcelsOf(scope: TenantScope, phoneE164: string): Promise<PaidFoundParcel[]> {
+    const rows = await this.orders.find(scope, { where: { ...MADE_FOR_PARCEL, phoneE164 }, order: { id: 'ASC' } });
+    return rows
+      .map((row) => ({
+        ...{ id: row.id, storeId: String(row.storeId), orderNumber: row.orderNumber },
+        collected: collectedCashOf(row),
+      }))
+      .filter(({ collected }) => collected > 0);
   }
 
   /**
