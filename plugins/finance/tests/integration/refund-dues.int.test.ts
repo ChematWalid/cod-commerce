@@ -1,7 +1,7 @@
 import { REFUND_STATES, returnMissingSettledPayloadSchema, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { Logger, TransactionalConnection } from '@vendure/core';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   GOODS_COME_BACK,
   MISSING_UNIT_FOUND,
@@ -30,6 +30,14 @@ beforeAll(async () => {
 });
 
 const seeding = () => refundSeed({ sql, newId, placed }, a);
+
+async function expectOpenedOnceInLogs(info: MockInstance<typeof Logger.info>, returnId: string) {
+  const told = () => info.mock.calls.map(([line]) => line).filter((line) => line.includes(`"returnId":"${returnId}"`));
+  await vi.waitFor(() => {
+    expect(told().some((line) => line.includes('"event":"finance.due.entry_recorded"'))).toBe(true);
+  });
+  expect(told().filter((line) => line.includes('"event":"finance.due.opened"'))).toHaveLength(1);
+}
 
 async function returnedGoods() {
   const [step] = GOODS_COME_BACK[1];
@@ -75,12 +83,7 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
     await hear(a, orderId);
     await hear(a, orderId);
 
-    const told = () =>
-      info.mock.calls.map(([line]) => line).filter((line) => line.includes(`"returnId":"${returnId}"`));
-    await vi.waitFor(() => {
-      expect(told().some((line) => line.includes('"event":"finance.due.entry_recorded"'))).toBe(true);
-    });
-    expect(told().filter((line) => line.includes('"event":"finance.due.opened"'))).toHaveLength(1);
+    await expectOpenedOnceInLogs(info, returnId);
     info.mockRestore();
   });
 
@@ -93,6 +96,7 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
   });
 
   it('is opened once by two events at the same time', async () => {
+    const info = vi.spyOn(Logger, 'info');
     const { orderId, returnId } = await returnedGoods();
     const first = await heldTransaction(kit, a.businessId, handling(orderId));
     const second = hear(a, orderId, 'return.processed');
@@ -101,6 +105,8 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
     await second;
 
     expect(await proposalsOf([orderId])).toEqual([{ codOrderId: orderId, returnId, amounts: ['2000'] }]);
+    await expectOpenedOnceInLogs(info, returnId);
+    info.mockRestore();
   });
 });
 
