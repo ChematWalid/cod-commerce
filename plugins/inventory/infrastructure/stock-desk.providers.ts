@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
+import { DoubtedUnits } from '../application/doubted-units';
 import { LocationBook } from '../application/locations/location-book.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { StockItemViews } from '../application/stock-item-views';
@@ -79,7 +80,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   },
   {
     provide: StockItemViews,
-    useFactory: (ports: StockDeskPorts) => new StockItemViews(ports),
-    inject: [STOCK_DESK_PORTS],
+    useFactory: (ports: StockDeskPorts, doubts: DoubtedUnits) => new StockItemViews(ports, doubts),
+    inject: [STOCK_DESK_PORTS, DoubtedUnits],
   },
 ];

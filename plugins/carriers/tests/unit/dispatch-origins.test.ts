@@ -77,6 +77,7 @@ function dispatchOf({ found = new Map(), orders = [orderOf('1')], sight = EVERYT
     requesterOf: () => Promise.resolve(null),
     origins,
     sightOf: () => Promise.resolve(sight),
+    answerableStoresOf: () => Promise.resolve(new Set()),
   });
   const start = (more: object = {}) =>
     service.start(null, { ids: orders.map(({ id }) => id), ...more } as unknown as DispatchRequest);

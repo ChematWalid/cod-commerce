@@ -1,4 +1,5 @@
 import {
+  compareLockIds,
   type DoubtAnswer,
   isSnowflake,
   ORDER_CARRIER_ERROR_CODES as C,
@@ -24,11 +25,11 @@ import type { SentVersion } from './sent-version';
 export interface SettleDoubtPorts<Ctx> {
   readonly reach: DispatchReach<Ctx>;
   readonly orders: Pick<DispatchOrders, 'placesOf' | 'findForDispatch'>;
-  readonly parcels: Pick<ParcelStore, 'find'> & Pick<OrderParcels, 'ofOrders'>;
+  readonly parcels: Pick<ParcelStore, 'find' | 'lock'> & Pick<OrderParcels, 'ofOrders'>;
   readonly accounts: Pick<CarrierAccountStore, 'find'>;
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
-  readonly views: Pick<ParcelDoubtViews, 'of'>;
+  readonly views: Pick<ParcelDoubtViews, 'of' | 'awaitAnswer'>;
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly journal: DoubtJournal;
   readonly shortItems: ShortItems;
@@ -71,14 +72,42 @@ export class SettleDoubtService<Ctx> {
     return settled;
   }
 
+  async awaitsAnswer(scope: TenantScope, codOrderId: string): Promise<boolean> {
+    return this.ports.views.awaitAnswer(scope, await this.ports.parcels.ofOrders(scope, [codOrderId]));
+  }
+
+  async lock(scope: TenantScope, parcelIds: readonly string[]): Promise<void> {
+    for (const parcelId of [...parcelIds].sort(compareLockIds)) await this.ports.parcels.lock(scope, parcelId);
+  }
+
+  async settleWithCancel(
+    scope: TenantScope,
+    codOrderId: string,
+    parcelIds: readonly string[],
+  ): Promise<(() => void) | null> {
+    const ends: DoubtEnd[] = [];
+    for (const parcelId of parcelIds) {
+      const parcel = await this.ports.parcels.find(scope, parcelId);
+      if (parcel?.codOrderId !== codOrderId) return null;
+      if ((await this.ports.doubts.neverSent(scope, parcelId, 'member')) !== 'settled') return null;
+      ends.push(await this.neverSentEnd(scope, parcel));
+    }
+    return () => {
+      for (const end of ends) this.ports.signals.doubtEnded(end);
+    };
+  }
+
   private async neverSent(scope: TenantScope, codOrderId: string, parcelId: string): Promise<Settled> {
     const parcel = await this.parcelOf(scope, codOrderId, parcelId);
     const settled = await this.ports.doubts.neverSent(scope, parcelId, 'member');
     if (settled === 'found') throw new OrderCarrierRefusalError(C.PARCEL_FOUND);
     if (settled === null) throw await this.answeredAlready(scope, parcelId);
+    return { outcome: 'neverSent', shortItems: NONE_SHORT, end: await this.neverSentEnd(scope, parcel) };
+  }
+
+  private async neverSentEnd(scope: TenantScope, parcel: ParcelRecord): Promise<DoubtEnd> {
     await this.ports.journal.answered(scope, parcel, 'neverSent');
-    const end = await this.endOf(scope, parcel, 'member');
-    return { outcome: 'neverSent', shortItems: NONE_SHORT, end };
+    return this.endOf(scope, parcel, 'member');
   }
 
   private async carrierHasIt(scope: TenantScope, codOrderId: string, request: CarrierHasIt): Promise<Settled> {

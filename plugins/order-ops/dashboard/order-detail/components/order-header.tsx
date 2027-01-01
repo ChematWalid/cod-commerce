@@ -6,6 +6,7 @@ import { Button, buttonVariants, cn } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { ConfirmCheckStatus } from '../../components/confirm-check-status';
 import type { ConfirmCheck } from '../../hooks/use-confirm-check';
+import { waitsForParcelAnswer } from '../../order-create/model/edit-access';
 import { statusColorOf } from '../../model/colors';
 import { ORDER_CONFIRM_TEST_ID, ORDER_DISPATCH_TEST_ID } from '../constants';
 import type { OrderDetailDto } from '../dto';
@@ -101,7 +102,7 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
           params={{ orderId: order.id }}
           className={cn(buttonVariants({ variant: 'outline' }), 'min-h-11')}
         >
-          {i18n._('order-ops.detail-edit')}
+          {i18n._(waitsForParcelAnswer(order) ? 'order-ops.detail-edit-contact-note' : 'order-ops.detail-edit')}
         </Link>
       )}
       {allowed.has('dispatch') && <DispatchButton disabled={!ready || busy} onClick={onDispatch} />}

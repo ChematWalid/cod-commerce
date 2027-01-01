@@ -1,5 +1,6 @@
 import type { DispatchReason, TenantScope } from '@cod/shared';
 import { DISPATCH_GIVE_UP_MS, DISPATCH_LEASE_MS } from '../domain/constants';
+import { hasWaited, longestWaitOf } from '../domain/dispatch-wait';
 import type { ParcelRecord } from '../domain/parcel';
 import type { ShippedOrder } from '../domain/ports/dispatch-job.port';
 import { NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
@@ -90,12 +91,34 @@ export class ParcelSettlement {
     });
   }
 
-  abandon(scope: TenantScope, parcelId: string): Promise<FailedParcel | null> {
-    return this.fail(scope, parcelId, null, (parcel) => {
-      const isOldEnoughToGiveUp = this.steps.ports.now().getTime() - parcel.stateAt.getTime() >= DISPATCH_GIVE_UP_MS;
-      if (carrierMayHaveIt(parcel) || !isOldEnoughToGiveUp) return null;
-      return { reason: 'dispatchFailed', detail: null, callStartedAt: null };
-    });
+  endAfterError(scope: TenantScope, parcelId: string): Promise<FailedParcel | null> {
+    return this.endIfWaited(scope, parcelId, () => DISPATCH_GIVE_UP_MS);
+  }
+
+  endOverdue(scope: TenantScope, parcelId: string): Promise<FailedParcel | null> {
+    return this.endIfWaited(scope, parcelId, longestWaitOf);
+  }
+
+  async endInsteadOfPutOff(
+    scope: TenantScope,
+    { parcel, lease }: ParcelClaim,
+    failure: ParcelFailure,
+  ): Promise<FailedParcel | null> {
+    const waiting = { stateAt: parcel.stateAt, callStartedAt: failure.callStartedAt };
+    if (!hasWaited(waiting, this.steps.ports.now(), longestWaitOf(waiting))) return null;
+    return this.fail(scope, parcel.id, lease, () => failure);
+  }
+
+  private endIfWaited(
+    scope: TenantScope,
+    parcelId: string,
+    limitMsOf: (parcel: ParcelRecord) => number,
+  ): Promise<FailedParcel | null> {
+    return this.fail(scope, parcelId, null, (parcel) =>
+      hasWaited(parcel, this.steps.ports.now(), limitMsOf(parcel))
+        ? { reason: 'dispatchFailed', detail: null, callStartedAt: parcel.callStartedAt }
+        : null,
+    );
   }
 
   private isHeldByCallerOrNobody({ claimedUntil }: ParcelRecord, ownLease: Date | null): boolean {

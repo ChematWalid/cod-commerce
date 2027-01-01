@@ -1,6 +1,7 @@
 import { OrderStockReader } from '@cod/plugin-order-intake';
 import type { Provider } from '@nestjs/common';
 import { ACTION_REACH } from '../application/action-caller';
+import { CancelNeverSentService } from '../application/cancel-never-sent.service';
 import { ORDER_DISPATCH } from '../application/dispatch/order-dispatch.port';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
@@ -17,11 +18,13 @@ import { DeviceTrustOutbox } from './device-trust.outbox';
 import { TypeOrmOrderCommentStore } from './order-comment.repository';
 import { TypeOrmOrderEventStore } from './order-event.repository';
 import { TypeOrmOrderSettingsStore } from './order-settings.repository';
+import { RegisteredLiveParcels } from './live-parcel.registry';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
 import { FulfilmentOpening } from './vendure/fulfilment-opening';
 import { StockPreConfirmCheck } from './stock-pre-confirm.check';
+import { OrderCancelLocks } from './vendure/order-cancel-locks';
 import { OrderCash } from './vendure/order-cash';
 import { OrderStockHold } from './vendure/order-stock-hold';
 import { VendureOrderDispatch } from './vendure/order-dispatch.adapter';
@@ -99,6 +102,17 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       ActingAdministrator,
       TypeOrmOrderEventStore,
     ],
+  },
+  OrderCancelLocks,
+  {
+    provide: CancelNeverSentService,
+    useFactory: (
+      orders: CodOrderRows,
+      locks: OrderCancelLocks,
+      parcels: RegisteredLiveParcels,
+      actions: OrderActionsService,
+    ) => new CancelNeverSentService({ orders, locks, parcels, actions }),
+    inject: [CodOrderRows, OrderCancelLocks, RegisteredLiveParcels, OrderActionsService],
   },
   ActingAdministrator,
   {

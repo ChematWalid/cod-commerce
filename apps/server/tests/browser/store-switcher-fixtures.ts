@@ -5,7 +5,7 @@ import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsOwner } from './dashboard-session';
 import { BROWSER_POLL_TIMEOUT_MS } from './poll-timeout';
 
-const inTestOrHook = <T>(attempt: () => Promise<T>): Promise<T> =>
+export const inTestOrHook = <T>(attempt: () => Promise<T>): Promise<T> =>
   vi.waitFor(attempt, { timeout: BROWSER_POLL_TIMEOUT_MS });
 
 const SELECTED_CHANNEL_KEY = 'vendure-selected-channel-token';

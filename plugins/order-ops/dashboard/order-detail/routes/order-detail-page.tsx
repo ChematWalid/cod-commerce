@@ -164,7 +164,12 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       {dispatch.slot}
       <ConfirmWarningDialog check={commands.confirmCheck} label={<LtrRun>{order.orderNumber ?? order.id}</LtrRun>} />
       {state === 'ready' && dialog !== null && (
-        <OrderDialogs dialog={dialog} scope={scope} order={order} onRecordKept={recordKept} onClose={closeDialog} />
+        <OrderDialogs
+          {...{ dialog, scope, order }}
+          onChanged={dispatch.blocks.onCarrierChanged}
+          onRecordKept={recordKept}
+          onClose={closeDialog}
+        />
       )}
     </Frame>
   );
@@ -180,8 +185,8 @@ export function OrderDetailPage(): ReactNode {
   const parsed = idSchema.safeParse(params[ORDER_ID_PARAM]);
   const detail = useOrderDetail(parsed.success ? parsed.data : undefined);
   if (!parsed.success) return <NotFound />;
-  if (detail.isError) {
-    if (codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && detail.data === undefined) {
     return (
       <LoadError
         onRetry={() => {
