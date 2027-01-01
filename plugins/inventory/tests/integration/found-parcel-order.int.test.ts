@@ -244,6 +244,7 @@ describe('an order made for a found parcel, taken back', { timeout: TEST_TIMEOUT
     expect([single.failures, singleJobs]).toEqual([refused, []]);
     expect([bulk.failures, bulkJobs]).toEqual([refused, 1]);
     expect(cancelled.status).toBe(200);
+    await kit.consume(made);
     expect(await kit.levelOf(edited.variantId)).toEqual({ onHand: 5, allocated: 0 });
     await kit.expectBooksToAgree(edited.variantId);
   });

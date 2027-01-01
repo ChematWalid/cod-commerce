@@ -93,8 +93,6 @@ describe('a click that makes an order, against the stock', { timeout: TEST_TIMEO
 });
 
 describe('a product deleted while the order is made', { timeout: TEST_TIMEOUT_MS }, () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('makes nothing, moves no stock, and the page says why', async () => {
     const { order, variantId, click } = await waitingForAClick('Deleted meanwhile');
     vi.spyOn(suite.app.get(FoundOrderPlacer), 'canPlace').mockImplementationOnce(async () => {
@@ -147,6 +145,7 @@ describe('an order made for a found parcel, once it was taken back', { timeout: 
     expect(listed).not.toEqual(expect.arrayContaining(['edit_items']));
     expect(cancelled.status).toBe(200);
     expect(codeOf(restored)).toEqual([409, 'order-ops.found-parcel-restore-refused']);
+    await kit.consume(made);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
     await kit.expectBooksToAgree(variantId);
   });
