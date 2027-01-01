@@ -16,8 +16,8 @@ function useShownInRow(shown: string) {
   useEffect(() => {
     const tab = row.current?.querySelector('[role="tab"][aria-selected="true"]');
     if (row.current === null || !tab) return;
-    const left = scrollToShow(tab.getBoundingClientRect(), row.current.getBoundingClientRect());
-    row.current.scrollBy({ left, behavior: 'instant' });
+    const distance = scrollToShow(tab.getBoundingClientRect(), row.current.getBoundingClientRect());
+    row.current.scrollBy(distance, 0);
   }, [shown]);
   return row;
 }

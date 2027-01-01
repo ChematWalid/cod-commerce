@@ -604,6 +604,10 @@ msgid "finance.orders"
 msgstr "الطلبات:"
 
 #. js-lingui-explicit-id
+msgid "finance.orders-title"
+msgstr "الطلبات"
+
+#. js-lingui-explicit-id
 msgid "finance.since"
 msgstr "منذ"
 

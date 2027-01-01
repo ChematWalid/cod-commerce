@@ -1,4 +1,4 @@
-import { asOperationContext, VendureActorDirectory } from '@cod/plugin-rbac';
+import { asOperationContext, VendureActorDirectory } from '@cod/plugin-rbac/member-access';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';

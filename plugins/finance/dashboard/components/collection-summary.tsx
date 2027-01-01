@@ -23,7 +23,7 @@ export function CollectionSummary({ preview }: { readonly preview: CollectionPre
       <Fact labelId="finance.cash-covered">
         <Money amount={preview.coveredAmount} />
       </Fact>
-      <Fact labelId="finance.orders">
+      <Fact labelId="finance.orders-title">
         <CountText count={preview.orderCount} />
       </Fact>
       <Fact labelId="finance.charges-in-it">

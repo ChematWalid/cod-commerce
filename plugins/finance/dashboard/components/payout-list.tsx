@@ -104,7 +104,7 @@ function PayoutTable({ access, nameOf, onOpen, rows, members }: PayoutTableProps
           labelId: 'finance.amount-received',
           cell: ({ receivedAmount }) => <SignedMoney amount={receivedAmount} words={RECEIVED} />,
         },
-        { labelId: 'finance.orders', cell: ({ orderCount }) => <CountText count={orderCount} /> },
+        { labelId: 'finance.orders-title', cell: ({ orderCount }) => <CountText count={orderCount} /> },
         {
           labelId: 'finance.charges-in-it',
           cell: ({ charges }) => <SignedMoney amount={charges} words={CARRIER_CHARGES} />,
