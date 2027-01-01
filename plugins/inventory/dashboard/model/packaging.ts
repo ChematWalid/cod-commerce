@@ -99,9 +99,7 @@ export function packagingChangeOf(packaging: PackagingView, form: PackagingForm)
     ...(name === packaging.name ? {} : { name }),
     ...(isPriceKept ? {} : { price }),
     ...(lowQuantity === packaging.lowQuantity ? {} : { lowQuantity }),
-    ...(idsIn(form.products) === idsIn(packaging.products)
-      ? {}
-      : { productIds: form.products.map(({ id }) => id) }),
+    ...(idsIn(form.products) === idsIn(packaging.products) ? {} : { productIds: form.products.map(({ id }) => id) }),
   });
   return parsed.success ? parsed.data : null;
 }

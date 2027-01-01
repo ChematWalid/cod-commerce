@@ -5,7 +5,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ReactNode } from 'react';
 import { PACKAGING_TEST_ID } from '../constants';
 import { Units } from './atoms';
-import { type PackagingActing, PackagingActions, PackagingName, PackagingPrice, type PackagingProps } from './packaging-cells';
+import {
+  type PackagingActing,
+  PackagingActions,
+  PackagingName,
+  PackagingPrice,
+  type PackagingProps,
+} from './packaging-cells';
 
 interface PackagingListProps extends PackagingActing {
   readonly packages: readonly PackagingView[];
