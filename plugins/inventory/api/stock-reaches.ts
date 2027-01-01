@@ -14,8 +14,12 @@ interface MemberReach extends StockReach {
 export class StockReaches {
   constructor(private readonly lookup: PlatformStoreLookup) {}
 
-  async listing(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
-    return within(await this.reachOf(ctx), named);
+  async listing(
+    ctx: RequestContext,
+    named: readonly string[] | undefined,
+    key: PermissionKey = K.view,
+  ): Promise<StockReach> {
+    return within(await this.reachOf(ctx, key), named);
   }
 
   async locating(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
@@ -26,12 +30,12 @@ export class StockReaches {
   }
 
   async counting(ctx: RequestContext, named: readonly string[] | undefined): Promise<StockReach> {
-    const reach = await this.reachOf(ctx);
+    const reach = await this.reachOf(ctx, K.view);
     if (named === undefined && !reach.isEveryStore) throw new EveryStoreNeededError();
     return within(reach, named);
   }
 
-  private async reachOf(ctx: RequestContext): Promise<MemberReach> {
+  private async reachOf(ctx: RequestContext, viewing: PermissionKey): Promise<MemberReach> {
     const stores = await this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId);
     const live = stores.filter(({ status }) => status !== 'archived');
     const holding = (key: PermissionKey): string[] => {
@@ -39,7 +43,7 @@ export class StockReaches {
       const channels = new Set(channelIds.map(String));
       return live.filter(({ channelId }) => channels.has(String(channelId))).map(({ id }) => id);
     };
-    const storeIds = holding(K.view);
+    const storeIds = holding(viewing);
     return {
       storeIds,
       pricedStoreIds: new Set(holding(K.viewPrices)),

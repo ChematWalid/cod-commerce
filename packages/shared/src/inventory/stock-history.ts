@@ -7,7 +7,7 @@ import { asksOneWay, type StockPageInfo, stockPageSizeSchema, stockStoresSchema 
 
 const CURSOR_SEPARATOR = '_';
 
-const stockHistoryCursorSchema = z
+export const stockHistoryCursorSchema = z
   .string()
   .transform((text): unknown => text.split(CURSOR_SEPARATOR))
   .pipe(z.tuple([z.iso.datetime({ precision: 3 }), idSchema]))

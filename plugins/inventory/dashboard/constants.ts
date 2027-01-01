@@ -14,6 +14,8 @@ export const STOCK_KEYS = {
   viewLocations: 'inventory.locations.view',
   manageLocations: 'inventory.locations.manage',
   transfer: 'inventory.stock.transfer',
+  viewMissing: 'inventory.missing.view',
+  settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
@@ -63,3 +65,7 @@ export const SHEET_TEST_ID = 'inventory-sheet';
 export const SHEET_LEFT_OUT_TEST_ID = 'inventory-sheet-left-out';
 export const SHEET_RESULT_TEST_ID = 'inventory-sheet-result';
 export const MOVEMENT_TEST_ID = 'inventory-movement';
+export const MISSING_PAGE_ID = 'inventory-missing';
+export const MISSING_PAGE_TEST_ID = 'inventory-missing-page';
+export const MISSING_TEST_ID = 'inventory-missing-units';
+export const MISSING_TOTAL_TEST_ID = 'inventory-missing-total';

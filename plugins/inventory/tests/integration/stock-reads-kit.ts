@@ -1,5 +1,6 @@
 import {
   INVENTORY_ROUTES as R,
+  type MissingUnitsPage,
   type StockHistoryPage,
   type StockListPage,
   type StockSummaryView,
@@ -23,10 +24,11 @@ export function stockReadsKit(kit: ReturnType<typeof dispatchKit>) {
   const list = (query?: Query) => answered<StockListPage>(R.list, query);
   const summary = (query?: Query) => answered<StockSummaryView>(R.summary, query);
   const history = (query?: Query) => answered<StockHistoryPage>(R.history, query);
+  const missing = (query?: Query) => answered<MissingUnitsPage>(R.missing, query);
   const listed = async (query?: Query): Promise<StockVariantView[]> =>
     (await list(query)).items.flatMap(({ variants }) => variants);
   const namesOf = async (query?: Query): Promise<string[]> =>
     (await list(query)).items.map(({ title }) => title).sort();
 
-  return { ask, list, summary, history, listed, namesOf };
+  return { ask, list, summary, history, missing, listed, namesOf };
 }

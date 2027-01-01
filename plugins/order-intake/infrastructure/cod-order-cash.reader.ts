@@ -70,7 +70,7 @@ const BEFORE_DAY_SQL = `${HELD_ENDED_AT_SQL} < CAST(:endedBefore AS timestamptz)
 const FINGERPRINT_SQL = heldFingerprintSql({
   ...{ id: 'held.id', amount: HELD_AMOUNT_SQL, endedAt: HELD_ENDED_AT_SQL, isDisputed: HELD_DISPUTED_SQL },
 });
-const ON_THE_ROAD_SQL = `road."dispatchedAt" IS NOT NULL AND ${goodsPlaceSql('road')} = 'away'`;
+const ON_THE_ROAD_SQL = `road."dispatchedAt" IS NOT NULL AND road."status" <> 'Cancelled' AND ${goodsPlaceSql('road')} = 'away'`;
 const TO_COLLECT_SQL = `GREATEST(road."total" - COALESCE(road."exchangeCredit", 0), 0)`;
 
 const summedOf = ({ amount, orderCount }: Pick<SummedRow, 'amount' | 'orderCount'>) => ({

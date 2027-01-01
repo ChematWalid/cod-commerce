@@ -3,6 +3,7 @@ import {
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
   type LocationView,
+  type MissingUnitsPage,
   type ProductType,
   type StockHistoryPage,
   type StockListPage,
@@ -37,6 +38,9 @@ export const useMovements = (scope: StoreScope | null, params: Params | null) =>
 
 export const useLocations = (scope: StoreScope | null, isAllowed: boolean) =>
   useQuery(readOf<{ readonly locations: readonly LocationView[] }>(scope, LOCATION_ROUTES.all, isAllowed ? {} : null));
+
+export const useMissingUnits = (scope: StoreScope | null, params: Params | null) =>
+  useQuery(readOf<MissingUnitsPage>(scope, INVENTORY_ROUTES.missing, params));
 
 export interface PickedProduct {
   readonly id: string;

@@ -1,10 +1,10 @@
-import { isolateLtr, isolateName, type StockEntryView } from '@cod/shared';
+import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Link } from '@tanstack/react-router';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, REASON_LABEL_IDS, signOf } from '../model/entry-view';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
+import { OrderLink } from './order-link';
 
 export interface EntryProps {
   readonly entry: StockEntryView;
@@ -74,27 +74,11 @@ function EntryLocation({ entry }: EntryProps): ReactNode {
   );
 }
 
-function OrderLink({ entry }: EntryProps): ReactNode {
-  const { i18n } = useLingui();
-  const { order } = entry;
-  if (order === null) return null;
-  return (
-    <Link
-      to={`/cod-orders/${order.id}`}
-      className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2"
-    >
-      {order.orderNumber === null
-        ? i18n._('inventory.open-order')
-        : i18n._('inventory.order', { number: isolateLtr(order.orderNumber) })}
-    </Link>
-  );
-}
-
 export function EntryReason({ entry }: EntryProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <div className="grid justify-items-start gap-1">
-      <span>{i18n._(REASON_LABEL_IDS[entry.reason])}</span>
+      <span>{i18n._(reasonLabelIdOf(entry))}</span>
       {entry.isAlreadyPaid === true && (
         <span className="text-muted-foreground text-sm">{i18n._('inventory.already-paid')}</span>
       )}
@@ -104,7 +88,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
         </span>
       )}
       <EntryLocation entry={entry} />
-      <OrderLink entry={entry} />
+      <OrderLink order={entry.order} />
     </div>
   );
 }

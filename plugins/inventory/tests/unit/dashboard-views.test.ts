@@ -1,6 +1,6 @@
 import { STOCK_STORES_MAX, type StockEntryView, type StockVariantView, vendurePermissionName } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { authorOf, changeOf, signOf } from '../../dashboard/model/entry-view';
+import { authorOf, changeOf, reasonLabelIdOf, signOf } from '../../dashboard/model/entry-view';
 import {
   choiceAmong,
   flagOf,
@@ -45,6 +45,17 @@ describe('a movement in words', () => {
     expect(authorOf({ member: { id: '1', name: 'Amina' } })).toBe('Amina');
     expect(authorOf({ member: { id: '1', name: null } })).toEqual({ id: 'inventory.by-former-member' });
     expect(authorOf({ member: null })).toEqual({ id: 'inventory.by-system' });
+  });
+});
+
+describe('the reason of a movement', () => {
+  it('says a write-off was undone when its units come back', () => {
+    const reasons = (['out', 'in'] as const).map((direction) =>
+      reasonLabelIdOf({ reason: 'missing_written_off', direction }),
+    );
+
+    expect(reasons).toEqual(['inventory.reason-missing-written-off', 'inventory.reason-write-off-undone']);
+    expect(reasonLabelIdOf({ reason: 'missing_found', direction: 'in' })).toBe('inventory.reason-missing-found');
   });
 });
 

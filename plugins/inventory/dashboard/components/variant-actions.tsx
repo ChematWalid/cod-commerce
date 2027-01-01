@@ -8,6 +8,7 @@ import { STOCK_KEYS } from '../constants';
 import { editableFieldsOf } from '../model/edit-form';
 import type { StoresChoice } from '../model/url-state';
 import type { ItemDialog } from './dialog-props';
+import { SwitchStore } from './switch-store';
 
 export interface RowActions {
   readonly held: ReadonlySet<string>;
@@ -77,25 +78,9 @@ function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): R
   );
 }
 
-function SwitchStore({ storeId, actions }: Omit<VariantActionsProps, 'item'>): ReactNode {
-  const { i18n } = useLingui();
-  const name = isolateName(actions.storeNameOf(storeId) ?? storeId);
-  return (
-    <TapButton
-      variant="outline"
-      className="h-auto whitespace-normal"
-      onClick={() => {
-        actions.onSwitch(storeId);
-      }}
-    >
-      {i18n._('inventory.switch-to', { name })}
-    </TapButton>
-  );
-}
-
 export function VariantActions({ item, storeId, actions }: VariantActionsProps): ReactNode {
   const { i18n } = useLingui();
-  if (storeId !== actions.activeStoreId) return <SwitchStore storeId={storeId} actions={actions} />;
+  if (storeId !== actions.activeStoreId) return <SwitchStore storeId={storeId} {...actions} />;
   return (
     <div className="flex items-center justify-end gap-1">
       {actions.held.has(STOCK_KEYS.adjust) && (

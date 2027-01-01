@@ -1,8 +1,9 @@
-import { formatDzdAmount, type StockSummaryView, type StockTotalView } from '@cod/shared';
+import type { StockSummaryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Skeleton } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { TILES_TEST_ID } from '../constants';
+import { useValueNotes } from '../hooks/use-value-notes';
 import type { useStockSummary } from '../queries';
 import { Units } from './atoms';
 import { LoadError } from './list-states';
@@ -30,14 +31,6 @@ function Tile({ label, count, notes }: TileProps): ReactNode {
       )}
     </div>
   );
-}
-
-function useValueNotes() {
-  const { i18n } = useLingui();
-  return ({ value, unitsWithoutPrice = 0 }: StockTotalView): readonly (string | null)[] => [
-    value === undefined ? null : i18n._('inventory.tile-value', { value: formatDzdAmount(Number(value), i18n.locale) }),
-    unitsWithoutPrice === 0 ? null : i18n._('inventory.tile-without-price', { count: unitsWithoutPrice }),
-  ];
 }
 
 function Tiles({ summary }: { readonly summary: StockSummaryView }): ReactNode {

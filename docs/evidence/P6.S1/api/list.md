@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2d2-IE/iYnjgxPfr4uJRpdf9SbLqnv8"
-date: Tue, 29 Dec 2026 05:13:46 GMT
+etag: W/"2d2-2R7UkPoW+18vR+1PgmfdOfNJlD0"
+date: Tue, 29 Dec 2026 12:14:26 GMT
 
 {
   "items": [
@@ -22,7 +22,7 @@ date: Tue, 29 Dec 2026 05:13:46 GMT
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263534918821216256",
+          "id": "263640783490387968",
           "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
@@ -44,7 +44,7 @@ date: Tue, 29 Dec 2026 05:13:46 GMT
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263534922998743040",
+          "id": "263640787932155904",
           "variantId": "76",
           "onHand": 7,
           "allocated": 0,
@@ -79,8 +79,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2a7-qWVxERcl+B5Fjju9uUTFCAm8VAk"
-date: Tue, 29 Dec 2026 05:13:46 GMT
+etag: W/"2a7-cv02mBl/XFG0Q9gb635mRstEDio"
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "items": [
@@ -90,7 +90,7 @@ date: Tue, 29 Dec 2026 05:13:46 GMT
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263534920700264448",
+          "id": "263640785491070976",
           "variantId": "74",
           "onHand": 0,
           "allocated": 0,
@@ -112,7 +112,7 @@ date: Tue, 29 Dec 2026 05:13:46 GMT
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263534920612184064",
+          "id": "263640785369436160",
           "variantId": "73",
           "onHand": 7,
           "allocated": 0,
@@ -147,8 +147,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2d2-IE/iYnjgxPfr4uJRpdf9SbLqnv8"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+etag: W/"2d2-2R7UkPoW+18vR+1PgmfdOfNJlD0"
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "items": [
@@ -158,7 +158,7 @@ date: Tue, 29 Dec 2026 05:13:47 GMT
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263534918821216256",
+          "id": "263640783490387968",
           "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
@@ -180,7 +180,7 @@ date: Tue, 29 Dec 2026 05:13:47 GMT
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263534922998743040",
+          "id": "263640787932155904",
           "variantId": "76",
           "onHand": 7,
           "allocated": 0,
@@ -216,7 +216,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "statusCode": 422,
@@ -234,8 +234,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"187-EL+/5V7yMMjjiyqjkZ+1INntMu8"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+etag: W/"187-ZRdEyjsM1v1zZ83REm5B9KapXMQ"
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "items": [
@@ -245,7 +245,7 @@ date: Tue, 29 Dec 2026 05:13:47 GMT
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263534920700264448",
+          "id": "263640785491070976",
           "variantId": "74",
           "onHand": 0,
           "allocated": 0,
@@ -280,8 +280,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"189-N8QPKTonpI2QaN554cgKFCWvdhs"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+etag: W/"189-9wyre2gipL1tMwWQ6vHEieVmk9s"
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "items": [
@@ -291,7 +291,7 @@ date: Tue, 29 Dec 2026 05:13:47 GMT
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263534920612184064",
+          "id": "263640785369436160",
           "variantId": "73",
           "onHand": 7,
           "allocated": 0,
@@ -327,7 +327,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "statusCode": 422,
@@ -346,7 +346,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"b5-SwlOPTTAjKb3ywti5VYCByVKsGU"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "statusCode": 403,
@@ -365,7 +365,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "items": [],
@@ -387,8 +387,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4e1-anHAO49HwM3Yrfcwsb63h+Tnwd4"
-date: Tue, 29 Dec 2026 05:13:49 GMT
+etag: W/"4e1-m+aY1UI7q8potrVtyTJxtF6HOu4"
+date: Tue, 29 Dec 2026 12:14:29 GMT
 
 {
   "items": [
@@ -398,7 +398,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "title": "Synthetic full shelf",
       "variants": [
         {
-          "id": "263534918821216256",
+          "id": "263640783490387968",
           "variantId": "77",
           "onHand": 2147483647,
           "allocated": 0,
@@ -419,7 +419,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "title": "Synthetic owned goods",
       "variants": [
         {
-          "id": "263534922998743040",
+          "id": "263640787932155904",
           "variantId": "76",
           "onHand": 7,
           "allocated": 0,
@@ -440,7 +440,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "title": "Synthetic cap",
       "variants": [
         {
-          "id": "263534920700264448",
+          "id": "263640785491070976",
           "variantId": "74",
           "onHand": 0,
           "allocated": 0,
@@ -461,7 +461,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "title": "Synthetic shirt",
       "variants": [
         {
-          "id": "263534920612184064",
+          "id": "263640785369436160",
           "variantId": "73",
           "onHand": 7,
           "allocated": 0,
@@ -495,13 +495,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"74-oBxW8T1rhmV9s2YliEgqNLXQObw"
-date: Tue, 29 Dec 2026 05:13:50 GMT
+etag: W/"74-SN5RMUadmXIAMKBTRoYAQTtSbxI"
+date: Tue, 29 Dec 2026 12:14:30 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:13:50.519Z",
+  "timestamp": "2026-12-29T12:14:30.592Z",
   "path": "/inventory"
 }
 ```
