@@ -40,7 +40,8 @@ const OUT_ON_OTHER_TERMS_SQL = `
     AND earlier.units > 0 AND earlier."fulfilmentId" <> sale."fulfilmentId"
   JOIN fulfillment f ON f.id = earlier."fulfilmentId" AND f.state <> 'Cancelled'
   WHERE sale."movementId" = ANY($1::int[]) AND sale.units > 0
-    AND (earlier."isCounted" <> sale."isCounted" OR earlier."unitCost" IS DISTINCT FROM sale."unitCost")
+    AND (earlier."isCounted" <> sale."isCounted"
+      OR (sale."isCounted" AND earlier."unitCost" IS DISTINCT FROM sale."unitCost"))
   LIMIT 1`;
 
 @Injectable()

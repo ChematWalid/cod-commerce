@@ -9,7 +9,7 @@ import { InventoryItemEntity } from './inventory-item.entity';
 @Check('CHK_goods_out_quantity', '"outQty" >= 0')
 @Check('CHK_goods_out_lost', '"journalledLost" >= 0 AND "journalledLostFromShelf" >= 0')
 @Check('CHK_goods_out_counted', '"countedVariantId" IS NOT DISTINCT FROM CASE WHEN "isCounted" THEN "variantId" END')
-@Check('CHK_goods_out_cost', '"unitCost" IS NULL OR ("isCounted" AND "unitCost" >= 0)')
+@Check('CHK_goods_out_cost', '"unitCost" >= 0')
 @Index('goods_out_order_variant', ['businessId', 'codOrderId', 'variantId'], { unique: true })
 @Index('goods_out_scope', ['businessId', 'storeId', 'codOrderId', 'variantId'], { unique: true })
 @Index('goods_out_variant', ['businessId', 'variantId'])
