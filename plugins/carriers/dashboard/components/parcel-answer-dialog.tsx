@@ -39,7 +39,7 @@ const NUMBER_FIELDS = [
 function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: ParcelAnswerDialogProps) {
   const [form, setForm] = useState<NumbersForm>(NO_NUMBERS);
   const [isChecked, setIsChecked] = useState(false);
-  const write = useCarrierWrite(scope);
+  const write = useCarrierWrite(scope, { onSettled: onChanged });
   const missing = answer === 'carrierHasIt' ? missingNumbersOf(doubt, form) : [];
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -54,7 +54,6 @@ function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: Par
         onSuccess: (settled) => {
           onAnswered(settled as SettledDoubtView);
         },
-        onSettled: onChanged,
       },
     );
   };
