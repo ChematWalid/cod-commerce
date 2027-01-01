@@ -22,15 +22,15 @@ describe('locations in the stock list and history', { timeout: TEST_TIMEOUT_MS }
   const a = () => suite.fixtures.a;
   const b = () => suite.fixtures.b;
 
-  const moved = async (title: string) => {
-    await stock.asOwnerOf(a());
+  const moved = async (title: string, business = a()) => {
+    await stock.asOwnerOf(business);
     const { variantId } = await stock.productOf(title);
     await stock.counted({ variantId, quantity: 5 });
     const depot = await stock.located({ name: `Depot ${title}` });
     const [main] = await kit.api().sql<{
       id: string;
       name: string;
-    }>('SELECT id::text AS id, name FROM inventory_location WHERE "storeId" = $1 AND "holdsRest"', [a().stores[0].id]);
+    }>('SELECT id::text AS id, name FROM inventory_location WHERE "storeId" = $1 AND "holdsRest"', [business.stores[0].id]);
     if (main === undefined) throw new Error('the store has no first location');
     const transfer = { variantId, fromLocationId: main.id, toLocationId: depot, quantity: 2 };
     expect((await stock.transfer(transfer)).status).toBe(204);
@@ -86,12 +86,17 @@ describe('locations in the stock list and history', { timeout: TEST_TIMEOUT_MS }
   });
 
   it('find nothing at a location of another business', async () => {
-    const { depot } = await moved('Theirs');
-    await stock.asOwnerOf(b());
+    const theirs = await moved('Theirs');
+    const ours = await moved('Ours', b());
 
-    const found = await reads.history({ locationId: depot });
+    const atTheirs = await reads.history({ locationId: theirs.depot });
+    const atOurs = await reads.history({ locationId: ours.depot });
+    const everywhere = await reads.history();
 
-    expect(found.items).toEqual([]);
+    expect(atTheirs.items).toEqual([]);
+    expect(atOurs.items.map(({ variantId }) => variantId)).toEqual([ours.variantId]);
+    expect(everywhere.items.length).toBeGreaterThan(0);
+    expect(everywhere.items.every(({ variantId }) => variantId === ours.variantId)).toBe(true);
     await stock.asOwnerOf(a());
   });
 });
