@@ -22,6 +22,7 @@ export interface MovementsSearch extends PagePosition {
   readonly to?: string;
   readonly productId?: string;
   readonly variantId?: string;
+  readonly locationId?: string;
   readonly stores?: StoresChoice;
 }
 
@@ -32,6 +33,7 @@ const READERS: UrlReaders<MovementsSearch> = {
   to: aDay,
   productId: anId,
   variantId: anId,
+  locationId: anId,
   stores: oneOf([ALL_STORES]),
   after: anyText,
   before: anyText,
@@ -39,9 +41,9 @@ const READERS: UrlReaders<MovementsSearch> = {
 
 export const parseMovementsSearch = (raw: Readonly<Record<string, unknown>>): MovementsSearch => readUrl(READERS, raw);
 
-const filtersOf = ({ reason, direction, from, to, productId, variantId }: MovementsSearch) => ({
+const filtersOf = ({ reason, direction, from, to, productId, variantId, locationId }: MovementsSearch) => ({
   reasons: reason,
-  ...{ direction, from, to, productId, variantId },
+  ...{ direction, from, to, productId, variantId, locationId },
 });
 
 export const movementsParamsOf = (search: MovementsSearch, storeIds: string): Record<string, string> =>
@@ -52,5 +54,5 @@ export const isNarrowed = (search: MovementsSearch): boolean =>
 
 export const NO_FILTERS: Partial<MovementsSearch> = {
   ...{ reason: undefined, direction: undefined, from: undefined, to: undefined },
-  ...{ productId: undefined, variantId: undefined },
+  ...{ productId: undefined, variantId: undefined, locationId: undefined },
 };

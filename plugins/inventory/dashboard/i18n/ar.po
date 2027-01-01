@@ -689,7 +689,7 @@ msgstr "اكتب الأرقام مثل 1000، دون نقاط أو فواصل."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-rows"
-msgstr "{max} صف كحد أقصى لكل ملف."
+msgstr "{max} صف كحد أقصى لكل ملف. قسّم الملف الأطول إلى عدة ملفات."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-file"
@@ -1154,3 +1154,231 @@ msgstr "نقل بين المواقع"
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "تحتوي مواقعكم الأخرى على أكثر من هذا المجموع. أعيدوا وحدات قبل تخفيضه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-missing"
+msgstr "لهذا المتجر عدة مواقع للمخزون، لذا يحتاج الملف إلى عمود «location». صدّر مخزونك للحصول عليه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-forbidden"
+msgstr "يذكر هذا الملف مواقع مخزون لا يمكنك الاطلاع عليها. احذف العمود «location» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-not-found"
+msgstr "لا يوجد موقع مفتوح بهذا الاسم أو الرقم."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-ambiguous"
+msgstr "لعدة مواقع هذا الاسم. صدّر مخزونك واترك الموقع كما هو مكتوب فيه."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-figures-differ"
+msgstr "يعطي سطر آخر لهذا المقاس سعرا أو تنبيه نقص مختلفا."
+
+#. js-lingui-explicit-id
+msgid "inventory.per-location"
+msgstr "الوحدات في كل موقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location"
+msgstr "الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any"
+msgstr "كل المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any-closed"
+msgstr "{location} (مغلق)"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-at"
+msgstr "في {location}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-to"
+msgstr "من {from} إلى {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-closed"
+msgstr "{location} مغلق، لذا وصلت الوحدات إلى هنا."
+
+#. js-lingui-explicit-id
+msgid "inventory.locations"
+msgstr "مواقع المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-kind"
+msgstr "النوع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-no-wilaya"
+msgstr "غير محددة"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-ships"
+msgstr "يُرسَل من هنا"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default"
+msgstr "الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-closed"
+msgstr "مغلق"
+
+#. js-lingui-explicit-id
+msgid "inventory.yes"
+msgstr "نعم"
+
+#. js-lingui-explicit-id
+msgid "inventory.no"
+msgstr "لا"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-warehouse"
+msgstr "مستودع"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-shop"
+msgstr "محل"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-carrier-hub"
+msgstr "مركز شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-add"
+msgstr "إضافة موقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit-of"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-form-body"
+msgstr "المكان الذي تحفظ فيه المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name-needed"
+msgstr "أدخل اسمًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address-wrong"
+msgstr "أدخل عنوانًا أقصر في سطر واحد."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-added"
+msgstr "أُضيف الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-saved"
+msgstr "حُفظ الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-make-default"
+msgstr "تعيين كافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidate"
+msgstr "جمع كل المخزون هنا"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close"
+msgstr "إغلاق الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen"
+msgstr "إعادة فتح الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default-body"
+msgstr "سيذهب المخزون الجديد إلى {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close-body"
+msgstr "لن يستقبل {name} أي مخزون بعد الآن. يمكنك إعادة فتحه لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen-body"
+msgstr "سيصبح بإمكان {name} استقبال المخزون من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-made-default"
+msgstr "تغيّر الموقع الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-was-closed"
+msgstr "أُغلق الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopened"
+msgstr "أُعيد فتح الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidated"
+msgstr "كل المخزون في موقع واحد"
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-body"
+msgstr "ستنتقل كل الوحدات من مواقعك الأخرى إلى {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-left"
+msgstr "منتجات ما زالت في مواقع أخرى: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer"
+msgstr "تحويل"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-title"
+msgstr "تحويل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-body"
+msgstr "انقل الوحدات من موقع إلى آخر. لا يتغير المجموع."
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-units"
+msgstr "الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-invalid"
+msgstr "أدخل عددًا صحيحًا من الوحدات وموقعين مختلفين."
+
+#. js-lingui-explicit-id
+msgid "inventory.transferred"
+msgstr "تم تحويل المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.place-with-units"
+msgstr "{name} ({count})"

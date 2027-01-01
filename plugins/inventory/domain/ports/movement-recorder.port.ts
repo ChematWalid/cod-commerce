@@ -30,6 +30,7 @@ export interface MovementDraft extends Movement {
   readonly note?: string | null;
   readonly links: MovementLinks;
   readonly actorId: number | null;
+  readonly recordedAt?: Date;
 }
 
 export interface CountReach {

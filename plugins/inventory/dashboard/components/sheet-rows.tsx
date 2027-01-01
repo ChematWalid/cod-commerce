@@ -45,6 +45,11 @@ export function RowIdentity({ row }: { readonly row: StockSheetRow }): ReactNode
         </span>
       )}
       <Sku sku={row.sku} />
+      {row.location !== undefined && (
+        <span className="text-sm">
+          <ItemName>{row.location}</ItemName>
+        </span>
+      )}
       <span className="text-muted-foreground text-xs">
         {i18n._('inventory.sheet-row', { number: isolateLtr(row.row) })}
       </span>

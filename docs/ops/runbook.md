@@ -41,6 +41,7 @@ Rules that hold for every procedure:
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
+| `FinanceEventsFailing` | [Finance](#finance) |
 | `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
 | `FinanceExpensesFailing`, `FinanceExpensesStalled`, `FinanceExpensesNeverRan` | [Costs that fall due](#costs-that-fall-due) |
 | Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
@@ -499,6 +500,35 @@ storefront or dashboard deploy. The nightly check of the units in packs is [`Pac
 |---|---|---|
 | `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
 
+## Finance
+
+Signals of `plugins/finance` (P6.S3): dashboard "Finance" (`ops/grafana/dashboards/finance.json`), alert in `cod-delivery`.
+Finance hears what happens elsewhere through six outbox consumers on the `order-effects` queue:
+
+| Consumer | `source` | What is missing when its event is lost |
+|---|---|---|
+| `finance-stock-purchase` | `stock-purchase` | The cost of a stock purchase is not taken out of the wallet |
+| `finance-return-fee` | `return-fee` | The fee of a returned parcel is not among the carrier's charges |
+| `finance-refund-due` | `refund-due` | A refund to a buyer is not on the list, or shows an old amount |
+| `finance-lost-parcel` | `lost-parcel` | A lost parcel has no compensation to ask for, or one found again still has |
+| `finance-end-corrected` | `end-corrected` | A delivery or return that was wrong still counts: cash the carrier paid, or its return fee |
+| `finance-salary-paid` | `salary-paid` | A salary that was paid is neither a cost nor taken out of the default wallet |
+
+`finance_events_total{source,outcome}` counts every attempt: `failed` includes attempts that succeed later, so the alert
+reads the outbox's own count of deliveries given up. `finance_ledger_entries_total{type}`, `finance_collections_total{outcome}`
+and `finance_due_entries_total{kind,entry}` count entries after their commit.
+`carrier_collection_duration_seconds{step}` times a payout from its start to its commit, without repeated or refused
+requests. Spans `finance.collection.record`, `finance.collection.opening-balance`, `finance.collection.undo`.
+
+Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry`, `finance.wallet.overdrawn`,
+`finance.collection.recorded`, `.opening-balance`, `.undone`, `.held-changed` (the carrier's cash changed while the dialog
+was open; the merchant sees the new figures) and `.parcel-end-unknown`, `finance.due.opened`, `finance.due.entry_recorded`,
+`finance.delivery.released`, `finance.return_fee.reversed`, `finance.charge.corrected` (ids only).
+
+| Alert | What it means | Do |
+|---|---|---|
+| `FinanceEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. A money entry of one business may be missing, and will not come by itself. A malformed event is `OutboxDeliveriesParked`. | 1. Find the event in the worker logs: `Outbox delivery <outbox id>:<consumer> of business <business id> failed (<code>)`, or `failed: attempts exhausted` when the worker died in the attempt, is always written when a delivery is given up. Search `finance.event.failed` with that `outboxId` for the cause: `source`, `topic`, `aggregateId` and the error class (`failure`), once per failed attempt. That second line is missing when the attempt failed outside finance's own code: the worker died, the database could not be reached before it began, or the commit failed after it. Then read `lastError` of the delivery (step 3 of [Put a failed delivery back](#put-a-failed-delivery-back)). 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. This is safe: what was already written is not written again. 4. Check that the delivery ended `done`. Never type the entry by hand in a wallet: the event sent again would then count the money twice. |
+
 ## Stock counts differ
 
 The task `inventory-hold-check` (04:00 UTC, D6110, D6169) compares, for every counted product, the units Vendure holds
@@ -574,7 +604,7 @@ For a delivery that ended `failed`, once its cause is fixed. The consumer's data
 `parked` delivery is refused: it cannot succeed. So is one older than 6 days, whose event is about to be deleted.
 
 1. Take the three ids from the worker's log line `Outbox delivery <outbox id>:<consumer> of business <business id> failed`.
-   `inventory.sync_failed` names the outbox and business ids too.
+   `inventory.sync_failed` and `finance.event.failed` name the outbox and business ids too.
 2. `docker compose run --rm --no-deps --entrypoint node migrate apps/server/dist/main-outbox-retry.js <outbox id> <consumer> <business id>`
    (from a checkout: `pnpm --filter @cod/server outbox:retry <outbox id> <consumer> <business id>`). It prints
    `outbox.retry.reopened`, or says why it refused.

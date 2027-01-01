@@ -22,6 +22,7 @@ export const stockHistoryQuerySchema = z
     storeIds: stockStoresSchema,
     productId: coreIdSchema.optional(),
     variantId: coreIdSchema.optional(),
+    locationId: idSchema.optional(),
     reasons: commaListOf(z.enum(STOCK_REASONS), STOCK_REASONS.length).optional(),
     direction: z.enum(['in', 'out']).optional(),
     from: z.iso.date().optional(),
@@ -43,7 +44,13 @@ export interface StockEntryOrder {
   readonly returnId: string | null;
 }
 
-/** `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
+export interface StockEntryLocation {
+  readonly name: string;
+  readonly transfer: { readonly from: string; readonly to: string } | null;
+  readonly closed: string | null;
+}
+
+/** `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
 export interface StockEntryView {
   readonly id: string;
   readonly recordedAt: string;
@@ -60,6 +67,7 @@ export interface StockEntryView {
   readonly note: string | null;
   readonly member: { readonly id: string; readonly name: string | null } | null;
   readonly order: StockEntryOrder | null;
+  readonly location?: StockEntryLocation;
   readonly price?: number | null;
   readonly previousPrice?: number | null;
   readonly isAlreadyPaid?: boolean;

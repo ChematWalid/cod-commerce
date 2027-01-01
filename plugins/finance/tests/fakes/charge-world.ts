@@ -1,6 +1,7 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
 import { type ChargeEntry, type NewCharge, type OpenCharges, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
+import type { CorrectedChargeFacts } from '../../domain/ports/charge-signals.port';
 import type { ChargesOnDay } from '../../domain/collections/settled-charges';
 import { walletWorld } from './wallet-world';
 
@@ -18,6 +19,7 @@ export function chargeWorld() {
   const carriers = new Map<string, FakeCarrier>();
   const entries: (ChargeEntry & Pick<NewCharge, 'collectionId' | 'coverageId' | 'dueEntryId'>)[] = [];
   const locked: string[] = [];
+  const corrections: CorrectedChargeFacts[] = [];
   const settings = { id: '900', returnFee: FINANCE_DEFAULTS.returnFee };
 
   const addCarrier = (fees: Partial<FakeCarrier> = {}): string => {
@@ -91,6 +93,7 @@ export function chargeWorld() {
             .slice(0, limit),
         ),
     },
+    signals: { corrected: (_tx, facts) => Promise.resolve(void corrections.push(facts)) },
     settings: {
       returnFee: () => Promise.resolve(settings.returnFee),
       saveReturnFee: (_tx, returnFee) => {
@@ -104,5 +107,5 @@ export function chargeWorld() {
   const owes = (carrierAccountId: string, amount: number): string =>
     append({ carrierAccountId, kind: 'return-fee', amount, occurredAt: new Date('2026-12-20T10:00:00Z') });
 
-  return { wallets, ports, addCarrier, carriers, entries, openOf, chargesOf, owes, locked };
+  return { wallets, ports, addCarrier, carriers, entries, openOf, chargesOf, owes, locked, corrections };
 }

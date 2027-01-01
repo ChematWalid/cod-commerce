@@ -2,6 +2,7 @@ import {
   FEATURE_KEYS,
   requireFeature,
   type StockFigures,
+  seenStockKeyOf,
   type StockSheetChange,
   type StockSheetProblem,
 } from '@cod/shared';
@@ -15,7 +16,9 @@ import {
   verdictOf,
 } from '../../domain/sheet-verdict';
 import { openShipmentsOf } from '../open-shipments';
-import { heldUp, type NamedRow, namedRowOf, refusedByVerdict } from './sheet-outcome';
+import { differsFrom, termsTakenWith, type VariantTerms, withoutTaken, changesNothing } from './sheet-figures';
+import { locationsOfRows } from './sheet-locations';
+import { heldUp, type NamedRow, namedRowOf, refusedByVerdict, refusedRow } from './sheet-outcome';
 import { resolvedRowsOf } from './sheet-variants';
 import { standingOf, versionOf } from './stock-now';
 
@@ -28,7 +31,47 @@ export interface SheetReview {
   readonly changes: readonly ReviewedChange[];
   readonly problems: readonly StockSheetProblem[];
   readonly unchangedRows: readonly number[];
+  readonly firstRows: ReadonlyMap<number, number>;
   readonly keptLowQuantityCount: number;
+}
+
+const keyOfRow = ({ variant, location }: NamedRow) =>
+  seenStockKeyOf({ variantId: variant.variantId, locationId: location?.id });
+
+class JudgedRows {
+  readonly changes: ReviewedChange[] = [];
+  readonly problems: StockSheetProblem[] = [];
+  readonly unchangedRows: number[] = [];
+  keptLowQuantityCount = 0;
+  private readonly taken = new Map<string, VariantTerms>();
+
+  constructor(private readonly rights: SheetRights) {}
+
+  judge(each: NamedRow, now: StockNow): void {
+    if (each.row.lowQuantity === 'blank' && now.lowQuantity !== null) this.keptLowQuantityCount += 1;
+    const verdict = verdictOf(each.row, now);
+    if (verdict.kind === 'refused') this.problems.push(refusedByVerdict(each, verdict));
+    else if (verdict.kind === 'unchanged') this.unchangedRows.push(each.row.row);
+    else this.add(each, now, verdict.change);
+  }
+
+  private add(each: NamedRow, now: StockNow, asked: SheetChange): void {
+    const { variantId } = each.variant;
+    const taken = this.taken.get(variantId);
+    if (differsFrom(taken, asked)) {
+      this.problems.push(refusedRow(each.row, each.variant, 'figures-differ').problem);
+      return;
+    }
+    const change = withoutTaken(asked, taken);
+    if (changesNothing(change)) {
+      this.unchangedRows.push(each.row.row);
+      return;
+    }
+    assertMayMake(change, this.rights);
+    this.taken.set(variantId, termsTakenWith(taken, change));
+    const view = changeViewOf(each, now, change, this.rights);
+    this.changes.push({ ...each, isStart: !now.isCounted, view });
+  }
 }
 
 export class ReviewSheetService {
@@ -45,27 +88,19 @@ export class ReviewSheetService {
   }
 
   async compare(caller: StockCaller, rows: readonly SheetRow[], rights: SheetRights): Promise<SheetReview> {
-    const { products, shelf } = this.ports;
-    const { named, refused } = await resolvedRowsOf(products, caller, rows);
+    const { products, shelf, places } = this.ports;
+    const locationOf = await locationsOfRows(places, caller, rows, rights);
+    const { named, refused } = await resolvedRowsOf(products, caller, rows, locationOf);
     const ids = named.map(({ variant }) => variant.variantId);
-    const standing = await standingOf(this.ports, caller, ids, await shelf.countedAmong(caller.scope, ids));
-
-    const changes: ReviewedChange[] = [];
-    const problems = refused.map(({ problem }) => problem);
-    const unchangedRows: number[] = [];
-    let keptLowQuantityCount = 0;
+    const standing = await standingOf(this.ports, caller, named, await shelf.countedAmong(caller.scope, ids));
+    const judged = new JudgedRows(rights);
+    judged.problems.push(...refused.map(({ problem }) => problem));
     for (const each of named) {
-      const now = standing.get(each.variant.variantId)?.now;
-      if (now === undefined) continue;
-      if (each.row.lowQuantity === 'blank' && now.lowQuantity !== null) keptLowQuantityCount += 1;
-      const verdict = verdictOf(each.row, now);
-      if (verdict.kind === 'unchanged') unchangedRows.push(each.row.row);
-      if (verdict.kind === 'refused') problems.push(refusedByVerdict(each, verdict));
-      if (verdict.kind !== 'changed') continue;
-      assertMayMake(verdict.change, rights);
-      changes.push({ ...each, isStart: !now.isCounted, view: changeViewOf(each, now, verdict.change, rights) });
+      const now = standing.get(keyOfRow(each))?.now;
+      if (now !== undefined) judged.judge(each, now);
     }
-    return { changes, problems, unchangedRows, keptLowQuantityCount };
+    const { changes, problems, unchangedRows, keptLowQuantityCount } = judged;
+    return { changes, problems, unchangedRows, firstRows: firstRowsOf(named), keptLowQuantityCount };
   }
 
   private async heldUpAmong(
@@ -89,8 +124,19 @@ export class ReviewSheetService {
   }
 }
 
+function firstRowsOf(named: readonly NamedRow[]): ReadonlyMap<number, number> {
+  const firstOf = new Map<string, number>();
+  return new Map(
+    named.map(({ row, variant }) => {
+      const first = firstOf.get(variant.variantId) ?? row.row;
+      firstOf.set(variant.variantId, first);
+      return [row.row, first] as const;
+    }),
+  );
+}
+
 function changeViewOf(
-  { row, variant }: NamedRow,
+  { row, variant, location }: NamedRow,
   now: StockNow,
   change: SheetChange,
   { seesPrices }: SheetRights,
@@ -99,8 +145,9 @@ function changeViewOf(
   const figures = { quantity, lowQuantity: now.lowQuantity, price: now.unitCost };
   const shown = ({ price, ...rest }: Required<StockFigures>): StockFigures => (seesPrices ? { ...rest, price } : rest);
   return {
-    ...namedRowOf(row, variant),
+    ...namedRowOf(row, variant, location),
     variantId: variant.variantId,
+    ...(location === undefined ? {} : { locationId: location.id }),
     now: shown(figures),
     next: shown({
       quantity: change.quantity ?? figures.quantity,

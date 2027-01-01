@@ -192,6 +192,22 @@ export class SheetLowLevelForbiddenError extends DomainError {
   }
 }
 
+export class SheetLocationMissingError extends DomainError {
+  readonly code = C.SHEET_LOCATION_MISSING;
+
+  constructor() {
+    super('A sheet of a store with several locations names the location of each row');
+  }
+}
+
+export class SheetLocationForbiddenError extends DomainError {
+  readonly code = C.SHEET_LOCATION_FORBIDDEN;
+
+  constructor() {
+    super('The sheet names locations the member may not see');
+  }
+}
+
 export class MissingUnitsNotFoundError extends DomainError {
   readonly code = C.MISSING_NOT_FOUND;
 

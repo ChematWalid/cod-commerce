@@ -1,4 +1,4 @@
-import { quietly, type TenantScope } from '@cod/shared';
+import { LEDGER_TYPES, type LedgerType, quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
@@ -27,6 +27,7 @@ export class FinanceSignals implements OnApplicationBootstrap, WalletSignals {
   constructor(private readonly events: EventBus) {}
 
   onApplicationBootstrap(): void {
+    for (const type of LEDGER_TYPES) this.count(type, 0);
     this.events.ofType(LedgerEntryCommittedEvent).subscribe((committed) => {
       this.tell(committed);
     });
@@ -42,14 +43,18 @@ export class FinanceSignals implements OnApplicationBootstrap, WalletSignals {
 
   private tell({ businessId, entryId, entry }: LedgerEntryCommittedEvent): void {
     const { type, walletId, amount, currency, storeId, groupId, codOrderId, parcelId, carrierAccountId } = entry;
+    this.count(type);
+    const links = { storeId, groupId, codOrderId, parcelId, carrierAccountId };
+    const facts = { businessId, entryId, type, walletId, amount, currency, ...links };
+    Logger.info(JSON.stringify({ event: 'finance.ledger_entry', ...facts }), LOG_CONTEXT);
+  }
+
+  private count(type: LedgerType, times = 1): void {
     quietly(() => {
       this.entries ??= metrics
         .getMeter(FINANCE_METER_NAME)
         .createCounter(FINANCE_METRICS.ledgerEntries, { description: 'Wallet ledger entries, by type' });
-      this.entries.add(1, { type });
+      this.entries.add(times, { type });
     });
-    const links = { storeId, groupId, codOrderId, parcelId, carrierAccountId };
-    const facts = { businessId, entryId, type, walletId, amount, currency, ...links };
-    Logger.info(JSON.stringify({ event: 'finance.ledger_entry', ...facts }), LOG_CONTEXT);
   }
 }

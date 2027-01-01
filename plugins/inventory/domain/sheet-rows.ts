@@ -19,6 +19,7 @@ export interface SheetRow {
   readonly variantId: string;
   readonly sku: string;
   readonly name: string;
+  readonly location?: string;
   readonly quantity: SheetFigure;
   readonly lowQuantity: SheetFigure;
   readonly price: SheetFigure;
@@ -66,6 +67,7 @@ function rowOf(row: number, cells: Cells, places: ColumnPlaces): SheetRow {
     variantId: text('variant_id') ?? '',
     sku: text('sku') ?? '',
     name: text('name') ?? '',
+    location: text('location'),
     quantity: figureOf(text('quantity')),
     lowQuantity: figureOf(text('low_quantity')),
     price: figureOf(text('price')),
