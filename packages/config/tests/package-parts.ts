@@ -1,14 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 export interface PackagePart {
   part: number | 'rest';
   command: string;
-}
-
-export interface WorkspacePackage {
-  name: string;
-  scripts?: Record<string, string>;
 }
 
 type PackageGroups = readonly (readonly string[])[];
@@ -77,9 +69,3 @@ export const PACKAGE_JOBS = [
   { job: 'typecheck', script: 'typecheck', groups: TYPECHECK_GROUPS, parts: partsOf('typecheck', TYPECHECK_GROUPS) },
   { job: 'unit', script: 'test', groups: UNIT_GROUPS, parts: partsOf('test', UNIT_GROUPS) },
 ] as const;
-
-export const workspacePackages = (repoRoot: string): WorkspacePackage[] =>
-  ['apps', 'packages', 'plugins']
-    .flatMap((root) => readdirSync(join(repoRoot, root)).map((name) => join(repoRoot, root, name, 'package.json')))
-    .filter((path) => existsSync(path))
-    .map((path) => JSON.parse(readFileSync(path, 'utf8')) as WorkspacePackage);
