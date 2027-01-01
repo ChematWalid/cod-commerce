@@ -10,6 +10,7 @@ const byCarrier: FoundParcel = { accepted: ACCEPTED, by: 'carrier', isOutdated: 
 const byMember: FoundParcel = { ...byCarrier, by: 'member' };
 const SAID_NEVER = { neverSentAt: NOW, neverSentBy: 'member' } as const;
 const CHANGED = { kind: 'refused' } as const;
+const CANNOT_FOLLOW = { sentAgain: CHANGED, sent: SENT } as const;
 
 function doubtsOf(row: Partial<ParcelRecord> = {}, given: SettlementGiven = {}, hasAccount = true) {
   const world = settlementWorld({ ...given, parcels: [{ ...LOST, ...row }, ...(given.parcels ?? [])] });
@@ -93,12 +94,14 @@ describe('the carrier has a parcel it never confirmed', () => {
 
 describe('an order of its own for a parcel its first order cannot follow', () => {
   const LIVE_PARCEL = { id: '6', reference: 'r2', state: 'dispatched' } as const;
-  const CANNOT_FOLLOW = { sentAgain: CHANGED, sent: SENT } as const;
-
   it.each<[string, Partial<ParcelRecord>, SettlementGiven]>([
     ['the order changed', { sentOrder: SENT }, { sentAgain: CHANGED }],
     ['another parcel carries the order', {}, { sent: SENT, parcels: [LIVE_PARCEL] }],
-    ['the carrier said before that it had none', { neverSentAt: NOW, neverSentBy: 'carrier' }, CANNOT_FOLLOW],
+    [
+      'the carrier said before that it had none',
+      { neverSentAt: NOW, neverSentBy: 'carrier', sentOrder: SENT },
+      CANNOT_FOLLOW,
+    ],
   ])('is made and sent off under the same number when %s', async (_name, row, given) => {
     const { doubts, rows, remembered, steps } = doubtsOf({ reference: 'r1', batchId: '8', ...row }, given);
 
@@ -231,7 +234,7 @@ describe('what a parcel was sent with', () => {
 
 describe('a parcel said never sent without a record of what it held', () => {
   it("never takes today's order for what was sent", async () => {
-    const { doubts } = doubtsOf(SAID_NEVER, { sentAgain: CHANGED, sent: SENT });
+    const { doubts } = doubtsOf({ ...SAID_NEVER, foundNumber: 'T-1' }, { sentAgain: CHANGED, sent: SENT });
 
     expect(await doubts.carrierHasIt(SCOPE, '5', byMember)).toMatchObject({ kind: 'notAdopted' });
   });

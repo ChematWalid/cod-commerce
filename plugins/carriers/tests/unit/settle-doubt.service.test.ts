@@ -125,7 +125,7 @@ describe('a member answers for a parcel in doubt', () => {
   });
 
   it('still shows a found parcel whose order could not be made, reports why, and lets the next check make it', async () => {
-    const found = { foundNumber: 'T-1', neverSentAt: NOW, neverSentBy: 'member' } as const;
+    const found = { foundNumber: 'T-1', neverSentAt: NOW, neverSentBy: 'member', sentOrder: SENT } as const;
     const making = new TypeError('no stock level');
     const { settle, rows, ended } = serviceOf({ row: found, sentAgain: { kind: 'refused' }, sent: SENT, making });
 
