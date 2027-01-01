@@ -65,14 +65,14 @@ export class OwnOrder {
     const from = { storeId, carrierAccountId, trackingNumber, originId, sent };
     const made = await this.ports.orders.make(tx, { ...from, originalId: codOrderId });
     const { codOrderId: madeId, fulfilmentId } = made;
-    await this.ports.steps.keepCounted(tx, parcel, { codOrderId: madeId, fulfilmentId });
+    const countedOut = await this.ports.steps.keepCounted(tx, parcel, { codOrderId: madeId, fulfilmentId });
     await this.sendOff(tx, parcel, made, { accepted, originId });
     await this.ports.steps.ports.parcels.update(tx, parcel.id, {
       ...{ foundNumber: trackingNumber, carrierParcelId, trackingStatus },
       ...{ ownOrderId: made.codOrderId, sentOrder: null },
     });
     await this.ports.steps.releaseUnlessHeld(tx, parcel);
-    return made;
+    return { ...made, shortVariantIds: made.shortVariantIds.filter((id) => !countedOut.includes(id)) };
   }
 
   private async sendOff(

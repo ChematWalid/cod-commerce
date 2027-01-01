@@ -36,6 +36,12 @@ describe('the units of a found parcel, against a count since they left', () => {
     expect(kept).toEqual([{ ...UNITS, codOrderId, fulfilmentId }]);
   });
 
+  it('are not called short when a count had left them out', async () => {
+    const { doubts } = settlementOf({ ...CANNOT_FOLLOW, countedOut: MADE.shortVariantIds });
+
+    expect(await doubts.carrierHasIt(SCOPE, '5', FOUND)).toMatchObject({ kind: 'ownOrder', shortVariantIds: [] });
+  });
+
   it('are judged against the other parcels the carrier is known to have, and no other', async () => {
     const silent = { ...SECOND, id: '4', reference: 'r0', state: 'failed', trackingNumber: null } as const;
     const { doubts, kept } = settlementOf({ sent: SENT, parcels: [SECOND, silent] });

@@ -33,7 +33,11 @@ export interface FoundParcel {
 }
 
 export type Adoption =
-  | ({ readonly kind: 'adopted'; readonly outdated: boolean } & ShippedOrder)
+  | ({
+      readonly kind: 'adopted';
+      readonly outdated: boolean;
+      readonly countedOutVariantIds: readonly string[];
+    } & ShippedOrder)
   | ({ readonly kind: 'ownOrder' } & Pick<MadeOrder, 'codOrderId' | 'orderNumber' | 'shortVariantIds'>)
   | { readonly kind: 'notAdopted'; readonly isNewlyFound: boolean; readonly isNoteOnly: boolean }
   | { readonly kind: 'numberTaken' };
@@ -65,10 +69,10 @@ export class DoubtSettlement {
     const isByHand = held === null && (await this.ports.units.leftByHand(tx, { codOrderId, storeId, fulfilmentId }));
     if (held === null && !isByHand) return null;
     const followed = { ...parcel, fulfilmentId: held ?? fulfilmentId };
-    await this.ports.steps.keepCounted(tx, parcel, followed);
-    const adoption = await this.adopt(tx, followed, found);
+    const countedOutVariantIds = await this.ports.steps.keepCounted(tx, parcel, followed);
+    const adopted = await this.adopt(tx, followed, found);
     if (isByHand) await this.ports.journal.followedAfterHand(tx, parcel);
-    return adoption;
+    return { kind: 'adopted', countedOutVariantIds, ...adopted };
   }
 
   private async leftBehind(
@@ -173,7 +177,7 @@ export class DoubtSettlement {
     tx: TenantScope,
     parcel: ParcelRecord & { readonly fulfilmentId: string },
     { accepted, isOutdated }: FoundParcel,
-  ): Promise<Adoption> {
+  ): Promise<ShippedOrder & { readonly outdated: boolean }> {
     const outdated = await isOutdated(tx, parcel);
     const settled = {
       ...NO_LONGER_ATTEMPTED,
@@ -184,6 +188,6 @@ export class DoubtSettlement {
     const taken = { ...settled, trackingNumber, carrierParcelId, trackingStatus };
     await this.ports.steps.ports.parcels.update(tx, parcel.id, taken);
     const shipped = await this.ports.steps.sendOff(tx, { ...parcel, ...taken });
-    return { kind: 'adopted', outdated, ...shipped };
+    return { outdated, ...shipped };
   }
 }

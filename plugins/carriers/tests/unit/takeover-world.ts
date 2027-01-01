@@ -121,7 +121,7 @@ export function takeoverOf(given: Given = {}) {
         if (adoption !== undefined) return adoption;
         const outdated = await isOutdated(scope, parcel);
         taken.push({ ...accepted, outdated });
-        return { kind: 'adopted', heldIn: null, outdated };
+        return { kind: 'adopted', heldIn: null, outdated, countedOutVariantIds: [] };
       },
       neverSent: (_scope, id, by) => (settled.push(`${id} by ${by}`), Promise.resolve('settled')),
     },

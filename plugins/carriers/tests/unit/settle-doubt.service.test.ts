@@ -99,6 +99,12 @@ describe('a member answers for a parcel in doubt', () => {
     expect(answered).toEqual(['carrierHasIt']);
   });
 
+  it('does not call short what a count had left out because the carrier had it', async () => {
+    const { settle } = serviceOf({ short: ['1'], countedOut: ['1'] });
+
+    expect(await settle(HAS_IT)).toEqual({ outcome: 'shipped', shortItems: [], ownOrder: null });
+  });
+
   it('uses the number that was found, whatever is typed', async () => {
     const { settle, rows } = serviceOf({ row: { foundNumber: 'T-found', neverSentAt: NOW, neverSentBy: 'member' } });
 

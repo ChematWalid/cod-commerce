@@ -129,12 +129,15 @@ export class SettleDoubtService<Ctx> {
     const parcel = await this.parcelOf(scope, codOrderId, request.parcelId);
     if (parcel.neverSentAt !== null && parcel.foundNumber === null) throw new DoubtAnsweredError('neverSent');
     const accepted = await this.acceptedOf(scope, parcel, request);
-    const shortItems = await this.namesOf(scope, parcel, await this.ports.shortItems.of(scope, codOrderId));
+    const short = await this.ports.shortItems.of(scope, codOrderId);
     const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
     const found = { accepted, by: 'member', isOutdated, isNoteOnly } as const;
-    const settled = await this.settledBy(scope, parcel, await this.ports.doubts.carrierHasIt(scope, parcel.id, found));
+    const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, found);
+    const settled = await this.settledBy(scope, parcel, adoption);
     await this.ports.journal.answered(scope, parcel, 'carrierHasIt');
-    return settled.outcome === 'shipped' ? { ...settled, shortItems } : settled;
+    if (adoption?.kind !== 'adopted') return settled;
+    const lacking = [...short].filter((id) => !adoption.countedOutVariantIds.includes(id));
+    return { ...settled, shortItems: await this.namesOf(scope, parcel, new Set(lacking)) };
   }
 
   private async settledBy(scope: TenantScope, parcel: ParcelRecord, adoption: Adoption | null): Promise<Settled> {

@@ -116,6 +116,21 @@ describe('a parcel found after "never sent"', { timeout: TEST_TIMEOUT_MS }, () =
     await kit.expectBooksToAgree(lost.variantId);
   });
 
+  it.each(['own order', 'first order'])('is not called short when the count left it out: %s', async (follower) => {
+    const lost = await tenOnTheShelf(`Counted to none, ${follower}`);
+    await kit.sellWhenOut(lost.variantId, false);
+    await doubts.settle(lost.order, { parcelId: lost.parcelId, answer: 'neverSent' });
+    if (follower === 'own order') await kit.cancelOrder(lost.order);
+    await count(lost.itemId, -10);
+    await doubts.takeOver();
+
+    const { body } = await found.makeFor(lost.order, lost.parcelId);
+
+    expect(body).toMatchObject({ shortItems: [] });
+    expect(await onShelf(lost.variantId)).toBe(0);
+    await kit.expectBooksToAgree(lost.variantId);
+  });
+
   it('is judged for each product of a pack by itself', async () => {
     const { shirt, cap, order } = await twoPacksAndAShirt('Packs counted since');
     const { parcelId } = await unconfirmed(true, order);

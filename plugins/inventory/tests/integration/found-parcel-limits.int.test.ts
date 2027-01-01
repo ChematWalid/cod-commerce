@@ -82,7 +82,7 @@ describe('a click that makes an order, against the stock', { timeout: TEST_TIMEO
   it('names what the shelf was short of when the product takes no order once it is out', async () => {
     const { order, itemId, variantId, click } = await waitingForAClick('Not sold when out');
     await kit.sellWhenOut(variantId, false);
-    expect((await stock.adjust(itemId, { delta: -5, reason: 'stock_count' })).status).toBe(200);
+    expect((await stock.adjust(itemId, { delta: -5, reason: 'damaged' })).status).toBe(200);
 
     const { body } = await click();
     await kit.consume(await found.onlyOwnOrderOf(order));
