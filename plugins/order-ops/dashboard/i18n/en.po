@@ -33,7 +33,7 @@ msgstr "Found parcel"
 
 #. js-lingui-explicit-id
 msgid "order-ops.found-parcel-made-for"
-msgstr "The delivery company had a parcel of order {number} that this order was made for. The buyer did not order twice."
+msgstr "This order was made for a parcel of order {number} that was found at the delivery company. The buyer did not order twice."
 
 #. js-lingui-explicit-id
 msgid "order-ops.found-parcel-own-order"

@@ -33,7 +33,7 @@ msgstr "طرد تم العثور عليه"
 
 #. js-lingui-explicit-id
 msgid "order-ops.found-parcel-made-for"
-msgstr "كان لدى شركة التوصيل طرد من الطلب {number}، وأُنشئ هذا الطلب من أجله. لم يطلب المشتري مرتين."
+msgstr "أُنشئ هذا الطلب من أجل طرد من الطلب {number} عُثر عليه لدى شركة التوصيل. لم يطلب المشتري مرتين."
 
 #. js-lingui-explicit-id
 msgid "order-ops.found-parcel-own-order"
