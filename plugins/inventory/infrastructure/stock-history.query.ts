@@ -80,6 +80,7 @@ export class StockHistoryQuery implements StockHistory {
     if (entries.length === 0) return Promise.resolve([]);
     return this.movements.find(scope, {
       where: {
+        recordedAt: In(entries.map(({ recordedAt }) => recordedAt)),
         storeId: In(entries.map(({ storeId }) => storeId)),
         variantId: In(entries.map(({ variantId }) => variantId)),
         transferId: In(entries.map(({ transferId }) => transferId)),

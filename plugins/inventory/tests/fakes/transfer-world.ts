@@ -42,6 +42,7 @@ export class TransferWorld {
       recordLocation: (_caller, activity) => Promise.resolve(void this.activities.push(activity)),
     },
     nextId: () => `9${String((this.lastId += 1))}`,
+    now: () => new Date(),
   });
 
   counted(variantId: string, units: number): void {

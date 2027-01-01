@@ -166,6 +166,15 @@ describe('recording a stock movement', () => {
     );
   });
 
+  it('keeps the moment its caller gives two movements of one act', async () => {
+    const { recorder, writes } = recorderOver();
+    const recordedAt = new Date('2026-12-28T09:59:59.000Z');
+
+    await recorder.record(scope, { ...received, recordedAt });
+
+    expect(writes).toContainEqual(['journal', expect.objectContaining({ recordedAt })]);
+  });
+
   it('remembers a count of every location', async () => {
     const { recorder, writes } = recorderOver();
 
