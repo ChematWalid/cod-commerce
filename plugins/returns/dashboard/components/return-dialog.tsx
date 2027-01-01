@@ -13,6 +13,7 @@ import { CancelReturn } from './cancel-return';
 import { LoadError, LoadingRows } from './list-states';
 import { EMPTY_DRAFT, type ProcessDraft, ProcessFields } from './process-fields';
 import { ReadOnlyReturn } from './read-only';
+import { SeeRefunds } from './see-refunds';
 
 export interface DialogActions {
   readonly scope: StoreScope | null;
@@ -54,6 +55,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
       ) : (
         <ReadOnlyReturn row={row} />
       )}
+      <SeeRefunds scope={actions.scope} kind={row.kind} />
       {actions.notice}
       {error !== null && (
         <p role="alert" className="text-destructive text-sm">

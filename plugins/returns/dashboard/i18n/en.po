@@ -217,7 +217,11 @@ msgstr "This parcel was not delivered. Check what is inside, then process it."
 
 #. js-lingui-explicit-id
 msgid "returns.hint-after-delivery"
-msgstr "The buyer is sending these back after delivery. Processing records no refund."
+msgstr "The buyer is sending these back after delivery. Processing works out the refund. You pay it in Finance, under To give back."
+
+#. js-lingui-explicit-id
+msgid "returns.see-refunds"
+msgstr "See refunds to give back"
 
 #. js-lingui-explicit-id
 msgid "returns.hint-exchange"

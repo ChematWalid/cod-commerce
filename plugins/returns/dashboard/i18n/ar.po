@@ -217,7 +217,11 @@ msgstr "لم يُسلَّم هذا الطرد. تحقّق من محتواه ثم
 
 #. js-lingui-explicit-id
 msgid "returns.hint-after-delivery"
-msgstr "يعيد الزبون هذه السلع بعد التسليم. المعالجة لا تسجّل أي استرداد للمال."
+msgstr "يعيد الزبون هذه السلع بعد التسليم. تحسب المعالجة المبلغ المسترد، وتدفعه من المالية ضمن «مبالغ للإرجاع»."
+
+#. js-lingui-explicit-id
+msgid "returns.see-refunds"
+msgstr "عرض المبالغ الواجب إرجاعها"
 
 #. js-lingui-explicit-id
 msgid "returns.hint-exchange"

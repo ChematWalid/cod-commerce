@@ -10,6 +10,7 @@ export * from './limits';
 export * from './members';
 export * from './money-map';
 export * from './outlook';
+export * from './pages';
 export * from './routes';
 export * from './settings';
 export * from './wallets';
