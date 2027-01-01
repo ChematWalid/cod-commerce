@@ -5,7 +5,7 @@ import { BookDueExpenses } from '../../application/costs/book-due-expenses.servi
 import { ProcessDueExpensesService } from '../../application/costs/process-due-expenses.service';
 import { EXPENSES_PROCESS_DUE_TASK_ID } from '../../domain/constants';
 import type { NewExpense } from '../../domain/costs/expense';
-import { salariesLeft } from '../../domain/costs/salaries';
+import { monthEndsBetween, salariesLeft } from '../../domain/costs/salaries';
 import type { DueExpense } from '../../domain/ports/due-expense-run.port';
 import {
   configureExpensesProcessDue,
@@ -150,20 +150,22 @@ describe('what comes of the costs', () => {
       ...{ expenses, entries, salaries: { ofActive: () => Promise.resolve(salaries) } },
     });
     const until = (lastDay: string) => coming.between(SCOPE, '2027-01-15', lastDay);
-    return { ...world, until };
+    const dueUntil = async (lastDay: string) => (await until(lastDay)).due;
+    const addPaid = (change: Parameters<typeof world.add>[0]) => world.add({ walletId: '7', ...change });
+    return { ...world, until, dueUntil, addPaid };
   };
 
   it('is each coming day of a cost, at the amount of that day, a day that was missed counting today', async () => {
-    const { add, until, ports } = forecast();
-    const id = await add({ startsOn: '2027-01-20' });
+    const { addPaid, dueUntil, ports } = forecast();
+    const id = await addPaid({ startsOn: '2027-01-20' });
     await ports.expenses.setAmount(SCOPE, id, { amount: 22_000, validFrom: '2027-02-01', actorId: 3 });
-    await add({ name: 'Calls', category: 'calls', schedule: 'once', startsOn: '2027-01-12', amount: 500 });
+    await addPaid({ name: 'Calls', category: 'calls', schedule: 'once', startsOn: '2027-01-12', amount: 500 });
 
-    expect(await until('2027-02-14')).toEqual([
+    expect(await dueUntil('2027-02-14')).toEqual([
       { name: 'Calls', category: 'calls', dueOn: '2027-01-15', amount: 500 },
       { name: 'Rent', category: 'rent', dueOn: '2027-01-20', amount: 20_000 },
     ]);
-    expect((await until('2027-04-15')).map(({ dueOn, amount }) => [dueOn, amount]).slice(1)).toEqual([
+    expect((await dueUntil('2027-04-15')).map(({ dueOn, amount }) => [dueOn, amount]).slice(1)).toEqual([
       ...[
         ['2027-01-20', 20_000],
         ['2027-02-20', 22_000],
@@ -172,28 +174,55 @@ describe('what comes of the costs', () => {
     ]);
   });
 
-  it('ends with the cost', async () => {
-    const { add, until, ports } = forecast();
-    const ending = await add({ startsOn: '2027-01-20' });
-    await ports.expenses.change(SCOPE, ending, { endsOn: '2027-02-10' });
-    const stopped = await add({ startsOn: '2027-01-20' });
-    await ports.expenses.change(SCOPE, stopped, { endsOn: '2027-01-15', nextDueOn: null });
+  it('leaves out what no wallet pays, and says how much that is, missed days included', async () => {
+    const { add, addPaid, until } = forecast();
+    await add({ schedule: 'once', startsOn: '2027-01-12' });
+    await add({ schedule: 'once', startsOn: '2027-02-20', amount: 900 });
+    await addPaid({ schedule: 'once', startsOn: '2027-01-20', amount: 5_000 });
 
-    expect((await until('2027-04-15')).map(({ dueOn }) => dueOn)).toEqual(['2027-01-20']);
+    const { due, withoutWallet } = await until('2027-02-14');
+
+    expect(due.map(({ amount }) => amount)).toEqual([5_000]);
+    expect(withoutWallet).toBe(20_000n);
   });
 
-  it('is the salaries not paid yet on the last day of the month', async () => {
-    const { until, salariesBooked } = forecast(SALARIES);
+  it('ends with the cost', async () => {
+    const { addPaid, dueUntil, ports } = forecast();
+    const ending = await addPaid({ startsOn: '2027-01-20' });
+    await ports.expenses.change(SCOPE, ending, { endsOn: '2027-02-10' });
+    const stopped = await addPaid({ startsOn: '2027-01-20' });
+    await ports.expenses.change(SCOPE, stopped, { endsOn: '2027-01-15', nextDueOn: null });
+
+    expect((await dueUntil('2027-04-15')).map(({ dueOn }) => dueOn)).toEqual(['2027-01-20']);
+  });
+
+  it('is the salaries of every month on its last day, less what was paid of this one', async () => {
+    const { until, dueUntil, salariesBooked } = forecast(SALARIES);
     salariesBooked.set('1', 30_000);
 
-    expect(await until('2027-01-31')).toEqual([
-      { name: null, category: 'salaries', dueOn: '2027-01-31', amount: 40_000 },
+    expect(await until('2027-01-31')).toEqual({
+      due: [{ name: null, category: 'salaries', dueOn: '2027-01-31', amount: 40_000 }],
+      withoutWallet: 0n,
+    });
+    expect(await dueUntil('2027-01-30')).toEqual([]);
+    expect((await dueUntil('2027-04-15')).map(({ dueOn, amount }) => [dueOn, amount])).toEqual([
+      ...[
+        ['2027-01-31', 40_000],
+        ['2027-02-28', 70_000],
+        ['2027-03-31', 70_000],
+      ],
     ]);
-    expect(await until('2027-01-30')).toEqual([]);
     salariesBooked.set('1', 0);
-    expect((await until('2027-02-14')).map(({ amount }) => amount)).toEqual([70_000]);
+    expect((await dueUntil('2027-02-14')).map(({ amount }) => amount)).toEqual([70_000]);
     salariesBooked.set('1', 30_000).set('2', 45_000);
-    expect(await until('2027-02-14')).toEqual([]);
+    expect(await dueUntil('2027-02-14')).toEqual([]);
+  });
+
+  it('finds the last day of each month, also from that day on and across the year', () => {
+    expect(monthEndsBetween('2027-11-30', '2028-02-29')).toEqual([
+      ...['2027-11-30', '2027-12-31', '2028-01-31', '2028-02-29'],
+    ]);
+    expect(monthEndsBetween('2027-01-01', '2027-01-30')).toEqual([]);
   });
 
   it('takes nothing off one salary for another paid above it', () => {

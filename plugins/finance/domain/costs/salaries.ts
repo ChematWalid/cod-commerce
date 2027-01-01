@@ -1,4 +1,4 @@
-import { monthOf } from '@cod/shared';
+import { daysAfter, monthOf } from '@cod/shared';
 import type { BookedDays } from '../ports/expenses.port';
 
 export interface MonthlySalary {
@@ -13,3 +13,9 @@ export const wholeMonthsOf = ({ from, to }: BookedDays): BookedDays => ({
   from: from === undefined ? undefined : monthOf(from).first,
   to: to === undefined ? undefined : monthOf(to).last,
 });
+
+export function monthEndsBetween(firstDay: string, lastDay: string): readonly string[] {
+  const ends: string[] = [];
+  for (let { last } = monthOf(firstDay); last <= lastDay; { last } = monthOf(daysAfter(last, 1))) ends.push(last);
+  return ends;
+}

@@ -19,11 +19,13 @@ export interface DueExpenseView {
   readonly amount: number;
 }
 
-/** What falls due from today to the last day of the window, against the cash of the DZD wallets; sums are decimal text, whole DZD. */
+/** What leaves the wallets from today to the last day of the window, against the cash of the DZD wallets; sums are decimal text, whole DZD. */
 export interface OutlookView {
   readonly cashNow: string;
   readonly due: readonly DueExpenseView[];
   readonly dueTotal: string;
   /** `cashNow` less `dueTotal`; below 0 when the cash does not cover it. */
   readonly cashAfter: string;
+  /** The costs paid from no wallet that fall due in the window; in neither `due` nor the totals above. */
+  readonly dueWithoutWallet: string;
 }

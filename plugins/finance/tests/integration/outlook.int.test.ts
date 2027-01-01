@@ -23,20 +23,26 @@ afterEach(() => {
 
 describe("what's coming", () => {
   it('is what falls due against the cash of the DZD wallets, asked for one business', async () => {
-    const between = vi.spyOn(kit.app().get<DueExpenses>(DUE_EXPENSES), 'between').mockResolvedValue([RENT]);
+    const between = vi.spyOn(kit.app().get<DueExpenses>(DUE_EXPENSES), 'between').mockResolvedValue({
+      ...{ due: [RENT], withoutWallet: 700n },
+    });
     await store().signInAsMember(a(), NEEDS);
 
     const answer = await outlook('30');
 
     expect(answer.status, answer.text).toBe(200);
-    expect(answer.body).toEqual({ cashNow: '35000', due: [RENT], dueTotal: '20000', cashAfter: '15000' });
+    expect(answer.body).toEqual({
+      ...{ cashNow: '35000', due: [RENT], dueTotal: '20000', cashAfter: '15000', dueWithoutWallet: '700' },
+    });
     expect(between.mock.calls.map(([scope]) => scope.businessId)).toEqual([a().businessId]);
   });
 
   it('is empty while nothing is due', async () => {
     await store().asOwner(a());
 
-    expect((await outlook('90')).body).toEqual({ cashNow: '35000', due: [], dueTotal: '0', cashAfter: '35000' });
+    expect((await outlook('90')).body).toEqual({
+      ...{ cashNow: '35000', due: [], dueTotal: '0', cashAfter: '35000', dueWithoutWallet: '0' },
+    });
   });
 
   it("counts none of another business's cash", async () => {

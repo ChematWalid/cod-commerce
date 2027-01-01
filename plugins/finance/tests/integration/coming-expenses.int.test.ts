@@ -1,15 +1,18 @@
-import { monthOf, type OutlookView } from '@cod/shared';
+import { daysAfter, monthOf, type OutlookView } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DUE_EXPENSES, type DueExpenses } from '../../domain/ports/due-expenses.port';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
+import { refusalsKit } from './refusals-kit';
 
 const kit = financeApiKit(985);
 const { a, b, app, sql, newId, scopeOf, store, outlook } = kit;
 const { add } = costsKit(kit);
+const { without } = refusalsKit(kit);
 
-const comingIn = async (days: string) => ((await outlook(days)).body as OutlookView).due;
+const forecast = async (days: string) => (await outlook(days)).body as OutlookView;
+const comingIn = async (days: string) => (await forecast(days)).due;
 
 beforeAll(async () => {
   await store().asOwner(a());
@@ -17,11 +20,12 @@ beforeAll(async () => {
 
 describe('the costs still to come', () => {
   it('are each day one falls due within the window, and none of a stopped one or of another business', async () => {
-    await add({ name: 'Rent', schedule: 'monthly', startsOn: dayFromToday(5) });
-    const stopped = await add({ name: 'Stopped', schedule: 'monthly', startsOn: dayFromToday(5) });
+    const walletId = await kit.holding(1_000);
+    await add({ name: 'Rent', schedule: 'monthly', startsOn: dayFromToday(5), walletId });
+    const stopped = await add({ name: 'Stopped', schedule: 'monthly', startsOn: dayFromToday(5), walletId });
     idOf(await kit.stopExpense(stopped, today()), 200);
     await store().asOwner(b());
-    await add({ name: 'Theirs', schedule: 'monthly', startsOn: dayFromToday(5) });
+    await add({ name: 'Theirs', schedule: 'monthly', startsOn: dayFromToday(5), walletId: await kit.holding(1_000) });
     await store().asOwner(a());
 
     const [month, quarter] = [await comingIn('30'), await comingIn('90')];
@@ -29,6 +33,38 @@ describe('the costs still to come', () => {
     expect(month).toEqual([{ name: 'Rent', category: 'rent', dueOn: dayFromToday(5), amount: 20_000 }]);
     expect(quarter.length).toBeGreaterThanOrEqual(3);
     expect(new Set(quarter.map(({ name }) => name))).toEqual(new Set(['Rent']));
+  });
+});
+
+describe('the costs no wallet pays', () => {
+  const secret = 31_337;
+
+  it('are told beside the forecast, within its window and of the business alone, and never lower its cash', async () => {
+    await store().asOwner(b());
+    await add({ name: 'Theirs', schedule: 'once', startsOn: dayFromToday(3), amount: 77 });
+    await store().asOwner(a());
+    const before = await forecast('30');
+    await add({ name: 'Unpaid', schedule: 'once', startsOn: dayFromToday(3), amount: secret });
+    await add({ name: 'Later', schedule: 'once', startsOn: dayFromToday(40), amount: 900 });
+    const cash = await kit.holding(35_000);
+    await add({ name: 'Internet', schedule: 'once', startsOn: dayFromToday(3), amount: 5_000, walletId: cash });
+
+    const after = await forecast('30');
+
+    expect([before.dueWithoutWallet, after.dueWithoutWallet]).toEqual(['0', String(secret)]);
+    expect(Number(after.cashAfter) - Number(before.cashAfter)).toBe(30_000);
+    expect(Number(after.dueTotal) - Number(before.dueTotal)).toBe(5_000);
+    expect(after.due.map(({ name }) => name)).not.toContain('Unpaid');
+  });
+
+  it('stay hidden from who may not see expenses', async () => {
+    await without('finance.expenses.view');
+
+    const answer = await outlook('30');
+
+    expect(answer.status).toBe(403);
+    expect(answer.text).not.toMatch(/31337|dueWithoutWallet/);
+    await store().asOwner(a());
   });
 });
 
@@ -52,10 +88,10 @@ describe('the salaries still to come', () => {
     );
     return id;
   };
-  const salaries = async (business: BusinessFixture) => {
-    const due = await app()
+  const salaries = async (business: BusinessFixture, until = last) => {
+    const { due } = await app()
       .get<DueExpenses>(DUE_EXPENSES)
-      .between(await scopeOf(business.businessId), first, last);
+      .between(await scopeOf(business.businessId), first, until);
     return due.filter(({ category }) => category === 'salaries');
   };
 
@@ -67,6 +103,13 @@ describe('the salaries still to come', () => {
     const payment = await paid(a(), paidMember, 30_000);
 
     expect(await salaries(a())).toEqual([{ name: null, category: 'salaries', dueOn: last, amount: 40_000 }]);
+    const nextEnd = monthOf(daysAfter(last, 1)).last;
+    expect((await salaries(a(), nextEnd)).map(({ dueOn, amount }) => [dueOn, amount])).toEqual([
+      ...[
+        [last, 40_000],
+        [nextEnd, 70_000],
+      ],
+    ]);
     await paid(a(), paidMember, -30_000, payment);
     expect(await salaries(a())).toMatchObject([{ amount: 70_000 }]);
   });
