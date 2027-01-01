@@ -80,17 +80,25 @@ export async function chooseAction(page: Page, id: string, name: string): Promis
 
 const quotedHint = (page: Page, words: string): Locator =>
   acceptanceDialog(page).getByText(words).and(page.locator('p:not([role])'));
+const amountIn = async (hint: Locator): Promise<string> => (await hint.innerText()).replace(/\D/g, '');
 
 export async function requotedAfter(page: Page, words: string, lower: () => Promise<void>): Promise<string> {
-  await quotedHint(page, words).waitFor();
-  return quotedAfter(page, words, lower);
+  return quotedAfter(page, words, lower, await amountIn(quotedHint(page, words)));
 }
 
-export async function quotedAfter(page: Page, words: string, lower: () => Promise<void>): Promise<string> {
-  const answered = page.waitForResponse((response) => response.url().endsWith('/acceptance-quote'));
+export async function quotedAfter(
+  page: Page,
+  words: string,
+  lower: () => Promise<void>,
+  shownBefore?: string,
+): Promise<string> {
+  const answered = page.waitForResponse(async (response) => {
+    if (!response.url().endsWith('/acceptance-quote')) return false;
+    return String(((await response.json()) as AcceptanceQuote).collect) !== shownBefore;
+  });
   await lower();
   const { collect } = (await (await answered).json()) as AcceptanceQuote;
   const hint = quotedHint(page, words);
-  await expect.poll(async () => (await hint.innerText()).replace(/\D/g, '')).toBe(String(collect));
+  await expect.poll(() => amountIn(hint)).toBe(String(collect));
   return String(collect);
 }
