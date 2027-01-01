@@ -28,6 +28,7 @@ function placingInto(registered = true) {
         taken.push([scope.businessId, storeId, fulfilmentId, origin]);
         return Promise.resolve();
       },
+      changeOrigin: () => Promise.reject(new Error('a stock move changes no origin')),
     });
   }
   return { places, taken, placing: new FulfilmentPlacing(stores as unknown as OrderMoveRecorder, places) };

@@ -31,6 +31,7 @@ export class FulfilmentPlacesRegistration implements OnModuleInit {
         await this.placer.take(store, fulfilmentId, origin);
         await this.packaging.choose(store, fulfilmentId);
       },
+      changeOrigin: (store, fulfilmentId, origin) => this.placer.take(store, fulfilmentId, origin),
     });
     this.dispatches.register(this.origins);
   }

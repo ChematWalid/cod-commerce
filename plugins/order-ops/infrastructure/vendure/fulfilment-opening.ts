@@ -73,7 +73,7 @@ export class FulfilmentOpening {
   private async openAgain(at: OpeningAt, held: Order, fulfilmentId: string): Promise<DispatchOpening> {
     if (fulfilmentId === at.openedId) return opened(fulfilmentId);
     if (await this.isShort(at, held, fulfilmentId)) return refused('locationShort');
-    await this.places.take(at.store, fulfilmentId, at.origin);
+    await this.places.changeOrigin(at.store, fulfilmentId, at.origin);
     return opened(fulfilmentId);
   }
 
