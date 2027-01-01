@@ -38,6 +38,26 @@ function includedIn({ leaveOutOrderIds, endedBefore }: HeldAsRead) {
     !leftOut.has(id) && (endedBefore === undefined || endedAt < endedBefore);
 }
 
+interface HeldNow {
+  readonly orders: readonly HeldOrder[];
+  readonly open: number;
+}
+
+export async function readHeldAsRead(
+  { carriers, cash, charges }: Pick<CollectionPorts, 'carriers' | 'cash' | 'charges'>,
+  scope: TenantScope,
+  read: HeldAsRead,
+): Promise<HeldNow> {
+  const { carrierAccountId, heldKey } = read;
+  await requireCarrier(carriers, scope, carrierAccountId);
+  const orders = await cash.allHeld(scope, carrierAccountId);
+  const totals = await cash.heldBy(scope, carrierAccountId);
+  const open = await charges.open(scope, carrierAccountId);
+  const now = heldViewOf(totals, open);
+  if (now.heldKey !== heldKey) throw new HeldChangedError(now);
+  return { orders: orders.filter(includedIn(read)), open: Number(open.amount) };
+}
+
 export async function lockHeldAsRead(
   { carriers, ends, cash, lock, charges, signals }: CollectionPorts,
   tx: TenantScope,

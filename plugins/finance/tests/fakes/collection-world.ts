@@ -86,6 +86,7 @@ export function collectionWorld() {
       const all = heldOf(id);
       return Promise.resolve(totalsOf(before === undefined ? all : all.filter(({ endedAt }) => endedAt < before), all));
     },
+    allHeld: (_scope, id) => Promise.resolve(heldOf(id)),
     heldOrders: (_scope, id, { endedBefore, limit }) =>
       Promise.resolve({
         orders: heldOf(id)

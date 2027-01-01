@@ -59,6 +59,12 @@ const ROUTES: readonly Route[] = [
     needs: ['finance.collections.record', VIEW],
     call: ({ carrier, heldKey }) => previewCollection({ deliveryAgentId: carrier, heldKey }),
   },
+  {
+    name: 'work out an opening balance',
+    needs: ['finance.carrier-balance.correct', VIEW],
+    call: ({ carrier, heldKey }) =>
+      previewCollection({ deliveryAgentId: carrier, deliveredBefore: '2026-12-20', heldKey }),
+  },
   ...WRITES,
 ];
 const MISSING_ONE = ROUTES.flatMap((route) => route.needs.map((missing) => ({ ...route, missing })));
@@ -130,6 +136,7 @@ describe('who may use a route of carrier cash', () => {
   it.each<[string, Partial<Record<keyof Rows, true>>, string]>([
     ['list held orders', { carrier: true }, C.CARRIER_NOT_FOUND],
     ['work out a payout', { carrier: true }, C.CARRIER_NOT_FOUND],
+    ['work out an opening balance', { carrier: true }, C.CARRIER_NOT_FOUND],
     ['record a payout', { carrier: true }, C.CARRIER_NOT_FOUND],
     ['record a payout', { wallet: true }, C.WALLET_NOT_FOUND],
     ['record an opening balance', { carrier: true }, C.CARRIER_NOT_FOUND],

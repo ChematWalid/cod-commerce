@@ -10,6 +10,7 @@ import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
+import { CollectionPreviewController } from './api/collections/collection-preview.controller';
 import { CollectionsController } from './api/collections/collections.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
@@ -52,6 +53,7 @@ const CONTROLLERS = [
   WalletsController,
   TransactionsController,
   ChargesController,
+  CollectionPreviewController,
   CollectionsController,
   RefundsController,
   CompensationsController,

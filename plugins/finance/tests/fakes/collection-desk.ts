@@ -1,9 +1,6 @@
 import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
-import {
-  type Payout,
-  type PayoutDraft,
-  RecordCollectionService,
-} from '../../application/collections/record-collection.service';
+import { type PayoutDraft, PreviewCollectionService } from '../../application/collections/preview-collection.service';
+import { type Payout, RecordCollectionService } from '../../application/collections/record-collection.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
 import { collectionWorld } from './collection-world';
 import { CALLER, newRequest } from './wallet-world';
@@ -19,7 +16,7 @@ export function desk() {
     return new RecordCollectionService(ports).record(CALLER, payout, request);
   };
   const preview = (change: Partial<PayoutDraft> = {}) =>
-    new RecordCollectionService(ports).preview(CALLER.scope, {
+    new PreviewCollectionService(ports).payout(CALLER.scope, {
       ...{ carrierAccountId, heldKey: keyOf(carrierAccountId) },
       ...change,
     });
@@ -29,6 +26,11 @@ export function desk() {
       { carrierAccountId, heldKey: keyOf(carrierAccountId), endedBefore, note: 'before we began', ...change },
       newRequest(),
     );
+  const previewOpening = (endedBefore = DECEMBER, change: object = {}) =>
+    new PreviewCollectionService(ports).opening(CALLER.scope, {
+      ...{ carrierAccountId, heldKey: keyOf(carrierAccountId), endedBefore },
+      ...change,
+    });
   const undo = (collectionId: string, request = newRequest()) =>
     new UndoCollectionService(ports).undo(CALLER, { collectionId, note: 'counted twice' }, request);
   const state = () => ({
@@ -47,6 +49,7 @@ export function desk() {
     record,
     preview,
     open,
+    previewOpening,
     undo,
     state,
     stateOf,

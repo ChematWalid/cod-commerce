@@ -95,9 +95,10 @@ export function financeApiKit(snowflakeWorkerId: number) {
       coverage: await all('carrier_collection_order', 'id'),
       refunds: await all('finance_due', 'id'),
       refundEntries: await all('finance_due_entry', 'id'),
-      payoutStates: await kit.sql(`SELECT id, "payoutState" FROM cod_order WHERE "businessId" = $1 ORDER BY id`, [
-        businessId,
-      ]),
+      payoutStates: await kit.sql(
+        `SELECT id, "payoutState", "endId" FROM cod_order WHERE "businessId" = $1 ORDER BY id`,
+        [businessId],
+      ),
       settings: await all('finance_settings', 'id'),
       activity: await all('activity_log', 'id'),
     };

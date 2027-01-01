@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { HeldChangedError } from '../../domain/errors';
-import { desk } from '../fakes/collection-desk';
+import { DECEMBER, desk } from '../fakes/collection-desk';
 
 it('works out what a collection would save, and saves nothing', async () => {
   const { deliver, owes, preview, state, wallets } = desk();
@@ -39,4 +39,35 @@ it('refuses figures that are no longer the ones shown', async () => {
   deliver(1_000);
 
   await expect(preview({ heldKey })).rejects.toBeInstanceOf(HeldChangedError);
+});
+
+it('locks nothing, gives no order an end and is not counted as a payout', async () => {
+  const { deliver, preview, orders, steps, outcomes } = desk();
+  const old = deliver(3_000, { endId: null });
+  const lost = deliver(1_000, { endId: null, isEndKnown: false });
+
+  const worked = await preview();
+  await preview({ heldKey: 'old' }).catch(() => undefined);
+
+  expect(worked).toMatchObject({ orderCount: 2, coveredAmount: 4_000 });
+  expect([old, lost].map((id) => orders.get(id)?.endId)).toEqual([null, null]);
+  expect(steps).toEqual([]);
+  expect(outcomes).toEqual([]);
+});
+
+it('works out an opening balance to what it would save', async () => {
+  const { deliver, previewOpening, open, collected } = desk();
+  const before = new Date('2026-11-20T10:00:00Z');
+  deliver(4_000, { endedAt: before });
+  const left = deliver(3_000, { endedAt: before });
+  deliver(500);
+
+  const worked = await previewOpening(DECEMBER, { leaveOutOrderIds: [left] });
+  const { id } = await open(DECEMBER, { leaveOutOrderIds: [left] });
+
+  expect(worked).toMatchObject({ orderCount: 1, coveredAmount: 4_000, difference: 0, unexplained: 0 });
+  expect(collected(id)).toMatchObject({
+    ...{ coveredAmount: worked.coveredAmount, charges: worked.charges, orderCount: worked.orderCount },
+    receivedAmount: worked.receivedAmount,
+  });
 });

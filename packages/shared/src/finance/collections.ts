@@ -30,6 +30,9 @@ export const COLLECTION_DIFFERENCE_CATEGORIES = Object.keys(differences) as [
   ...CollectionDifferenceCategory[],
 ];
 
+/** The one category whose line names its orders. */
+export const NAMES_ITS_ORDERS = 'missing-parcels' satisfies CollectionDifferenceCategory;
+
 export const MIXED_DIFFERENCE = 'mixed';
 
 /** The category of a collection's only line; `mixed` for several. */
@@ -37,11 +40,28 @@ export type CollectionDifferenceKind = CollectionDifferenceCategory | typeof MIX
 
 const orderIdsSchema = z.array(idSchema).max(COLLECTION_ORDER_IDS_MAX);
 
-export const collectionDifferenceSchema = z.strictObject({
+const differenceSchema = z.strictObject({
   category: z.enum(COLLECTION_DIFFERENCE_CATEGORIES),
   amount: signedAmountSchema,
-  orderIds: orderIdsSchema.min(1).optional(),
 });
+
+interface DifferenceLine {
+  readonly category: CollectionDifferenceCategory;
+  readonly amount: number;
+}
+
+const hasItsSign = ({ category, amount }: DifferenceLine): boolean => {
+  const { sign } = COLLECTION_DIFFERENCES[category];
+  return sign === 'either' || (sign === 'plus') === amount > 0;
+};
+
+const tellsEachReasonOnce = (lines: readonly DifferenceLine[]): boolean =>
+  new Set(lines.map(({ category }) => category)).size === lines.length && lines.every(hasItsSign);
+
+const differencesOf = <Line extends z.ZodType<DifferenceLine>>(line: Line) =>
+  z.array(line).max(COLLECTION_DIFFERENCE_CATEGORIES.length).refine(tellsEachReasonOnce);
+
+export const collectionDifferenceSchema = differenceSchema.extend({ orderIds: orderIdsSchema.min(1).optional() });
 export type CollectionDifferenceInput = z.output<typeof collectionDifferenceSchema>;
 
 const heldKeySchema = z.string().min(1).max(HELD_KEY_MAX_LENGTH);
@@ -54,21 +74,10 @@ export const collectionBodySchema = z.strictObject({
   heldKey: heldKeySchema,
   charges: signedAmountOrNoneSchema.optional(),
   leaveOutOrderIds: orderIdsSchema.optional(),
-  differences: z.array(collectionDifferenceSchema).max(COLLECTION_DIFFERENCE_CATEGORIES.length).optional(),
+  differences: differencesOf(collectionDifferenceSchema).optional(),
   note: noteSchema.optional(),
   ...once,
 });
-
-/** A collection as typed so far, worked out and not saved: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid. */
-export const collectionPreviewBodySchema = collectionBodySchema
-  .pick({ deliveryAgentId: true, amount: true, heldKey: true, charges: true, leaveOutOrderIds: true })
-  .extend({
-    differences: z
-      .array(collectionDifferenceSchema.omit({ orderIds: true }))
-      .max(COLLECTION_DIFFERENCE_CATEGORIES.length)
-      .optional(),
-    unpaidOrderIds: orderIdsSchema.optional(),
-  });
 
 /** `deliveredBefore` is a day in the business's time zone, today at the latest. */
 export const openingBalanceBodySchema = z.strictObject({
@@ -79,6 +88,23 @@ export const openingBalanceBodySchema = z.strictObject({
   note: noteSchema,
   ...once,
 });
+
+/** A collection as typed so far: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid. */
+const payoutPreviewBodySchema = collectionBodySchema
+  .pick({ deliveryAgentId: true, amount: true, heldKey: true, charges: true, leaveOutOrderIds: true })
+  .extend({
+    differences: differencesOf(
+      differenceSchema.extend({
+        category: z.enum(COLLECTION_DIFFERENCE_CATEGORIES).exclude([NAMES_ITS_ORDERS]),
+      }),
+    ).optional(),
+    unpaidOrderIds: orderIdsSchema.optional(),
+  });
+
+const openingPreviewBodySchema = openingBalanceBodySchema.omit({ note: true, idempotencyKey: true });
+
+/** What a collection, or with `deliveredBefore` an opening balance, would save; it saves nothing. */
+export const collectionPreviewBodySchema = z.union([payoutPreviewBodySchema, openingPreviewBodySchema]);
 
 export const collectionUndoBodySchema = z.strictObject({ note: noteSchema, ...once });
 
@@ -173,7 +199,7 @@ export interface CollectionView {
   readonly undoNote: string | null;
 }
 
-/** What a collection would save, in whole DZD. */
+/** What a collection or an opening balance would save, in whole DZD. */
 export interface CollectionPreviewView {
   readonly orderCount: number;
   readonly coveredAmount: number;

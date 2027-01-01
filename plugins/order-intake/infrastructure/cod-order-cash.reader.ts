@@ -127,6 +127,10 @@ export class CodOrderCashReader {
     return { ...summedOf(row), fingerprint: row.fingerprint };
   }
 
+  async allHeld(scope: TenantScope, carrierAccountId: string): Promise<readonly HeldOrder[]> {
+    return withHeldColumns(heldOfCarrier(scope, this.orders, carrierAccountId)).getRawMany<HeldOrder>();
+  }
+
   async heldOrders(
     scope: TenantScope,
     carrierAccountId: string,

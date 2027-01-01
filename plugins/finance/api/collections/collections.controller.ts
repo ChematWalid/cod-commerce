@@ -1,22 +1,18 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
-  BUSINESS_TIME_ZONE,
   type CarrierCashSummaryView,
   collectionBodySchema,
-  collectionPreviewBodySchema,
-  type CollectionPreviewView,
   collectionsQuerySchema,
   type CollectionsView,
   collectionUndoBodySchema,
   type CollectionView,
-  dayStartIn,
   FINANCE_ROUTES as R,
   heldOrdersQuerySchema,
   type HeldOrdersView,
   openingBalanceBodySchema,
   type UndoneCollectionView,
 } from '@cod/shared';
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { CollectionListService } from '../../application/collections/collection-list.service';
 import { HeldCashService } from '../../application/collections/held-cash.service';
@@ -28,11 +24,9 @@ import { OverdraftCheck } from '../../application/wallets/overdraft-check.servic
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
 import { FinanceGate } from '../finance-gate';
-import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed } from '../finance-request';
+import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed, startOfDay } from '../finance-request';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 import { collectionView } from './collection-view';
-
-const startOf = (day: string): Date => dayStartIn(day, BUSINESS_TIME_ZONE);
 
 @Controller()
 @RequireJson()
@@ -67,7 +61,7 @@ export class CollectionsController {
   ): Promise<HeldOrdersView> {
     await this.gate.require(ctx, K.viewCarrierCash);
     const { deliveredBefore, cursor: afterId, limit } = parsed(heldOrdersQuerySchema, query);
-    const endedBefore = deliveredBefore === undefined ? undefined : startOf(deliveredBefore);
+    const endedBefore = deliveredBefore === undefined ? undefined : startOfDay(deliveredBefore);
     return this.held.orders(scopeOf(ctx), carrierIdOf(agentId), { endedBefore, afterId, limit });
   }
 
@@ -96,22 +90,13 @@ export class CollectionsController {
     return this.viewOf(ctx, id);
   }
 
-  @Post(R.collectionPreview)
-  @HttpCode(HttpStatus.OK)
-  @requirePermission(K.recordCollections)
-  async preview(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionPreviewView> {
-    await this.gate.require(ctx, K.recordCollections, K.viewCarrierCash);
-    const { deliveryAgentId: carrierAccountId, ...payout } = parsed(collectionPreviewBodySchema, body);
-    return this.desk.run(ctx, ({ scope }) => this.recording.preview(scope, { carrierAccountId, ...payout }));
-  }
-
   @Post(R.openingBalance)
   @requirePermission(K.correctCarrierBalance)
   async open(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
     await this.gate.require(ctx, K.correctCarrierBalance, K.viewCarrierCash);
     const { input, request } = keyedRequestOf(openingBalanceBodySchema, 'opening-balance', body);
     const { deliveryAgentId: carrierAccountId, deliveredBefore, ...opening } = input;
-    const endedBefore = startOf(deliveredBefore);
+    const endedBefore = startOfDay(deliveredBefore);
     const { id } = await this.desk.run(ctx, (caller) =>
       this.openings.record(caller, { carrierAccountId, endedBefore, ...opening }, request),
     );

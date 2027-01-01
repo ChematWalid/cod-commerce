@@ -40,6 +40,11 @@ const preview = ({ carrierId }: FinanceRows): CarrierCall => ({
   body: { deliveryAgentId: carrierId, heldKey: KEY_OF_NO_ORDER_HELD },
 });
 
+const openingPreview = ({ carrierId }: FinanceRows): CarrierCall => ({
+  path: R.collectionPreview,
+  body: { deliveryAgentId: carrierId, deliveredBefore: '2026-01-01', heldKey: KEY_OF_NO_ORDER_HELD },
+});
+
 const openingBalance = ({ carrierId }: FinanceRows): CarrierCall => ({
   path: R.openingBalance,
   body: {
@@ -98,7 +103,20 @@ export const COLLECTION_SWEEP: readonly Route[] = [
     ],
     secondStoreMember: NEEDS_EVERY_STORE,
   },
-  naming('POST', R.collectionPreview, preview, THEIR_CARRIER),
+  {
+    method: 'POST',
+    route: R.collectionPreview,
+    call: preview,
+    foreign: [
+      { ...THEIR_CARRIER, call: (_own, theirs) => preview(theirs) },
+      {
+        ...THEIR_CARRIER,
+        label: 'the opening balance of their carrier',
+        call: (_own, theirs) => openingPreview(theirs),
+      },
+    ],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
   naming('POST', R.openingBalance, openingBalance, THEIR_CARRIER),
   naming('POST', R.collectionUndo, undo, { label: 'their payout', refusal: NO_COLLECTION }),
 ];
