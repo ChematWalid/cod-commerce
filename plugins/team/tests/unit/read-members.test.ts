@@ -150,7 +150,7 @@ describe('ListMembersService', () => {
     expect(page.counts).toEqual({ all: 2, active: 1, pending: 1, inactive: 0 });
   });
 
-  it('shows no salary to a caller without team.members.edit (D207)', async () => {
+  it('shows no salary to a caller without team.salaries.view (D6421)', async () => {
     // Arrange
     await activeOn('all', 41);
 
@@ -158,7 +158,8 @@ describe('ListMembersService', () => {
     const page = await new ListMembersService(ports).list(ctx, actor, { tab: 'active', page: 1 }, {});
 
     // Assert
-    expect(page.items.map((item) => item.baseSalary)).toEqual([null]);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).not.toHaveProperty('baseSalary');
   });
 });
 

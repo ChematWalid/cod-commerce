@@ -100,6 +100,12 @@ describe('inviteMemberSchema', () => {
     expect(issueMessagesOf(over)).toEqual(['team.invalid-input']);
   });
 
+  it('accepts an invitation without a salary and adds none', () => {
+    const withoutSalary: unknown = JSON.parse(JSON.stringify({ ...validInvite, baseSalary: undefined }));
+
+    expect(inviteMemberSchema.parse(withoutSalary)).not.toHaveProperty('baseSalary');
+  });
+
   it('accepts the salary bounds', () => {
     expect(inviteMemberSchema.safeParse({ ...validInvite, baseSalary: 0 }).success).toBe(true);
     expect(inviteMemberSchema.safeParse({ ...validInvite, baseSalary: SALARY_MAX_DZD }).success).toBe(true);

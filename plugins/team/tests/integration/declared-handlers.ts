@@ -27,7 +27,7 @@ function allowedBy(handler: Handler): string {
 
 /** The Vendure permission name an {@link Access} stands for. */
 export const permissionNameOf = (access: Access): string =>
-  access === 'public' ? Permission.Public : vendurePermissionName(access);
+  access === 'public' ? Permission.Public : [access].flat().map(vendurePermissionName).join(',');
 
 /** A handler of the code and what its `@Allow` says; the coverage test compares this with the registry. */
 export interface DeclaredHandler {

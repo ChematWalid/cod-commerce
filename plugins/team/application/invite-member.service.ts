@@ -6,16 +6,11 @@ import {
   requireFeature,
 } from '@cod/shared';
 import { EmailAlreadyMemberError, TooManyPendingError } from '../domain/errors';
+import { assertMayEdit, type MemberEditOptions } from '../domain/member-actions';
 import { grantOf, invitedMemberOf, issuedInvitationOf } from '../domain/new-invitation';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { TeamActor } from '../domain/team-actor';
-import {
-  emailKeyOf,
-  type TeamMember,
-  type TeamMemberView,
-  type TeamMemberViewOptions,
-  toTeamMemberView,
-} from '../domain/team-member';
+import { emailKeyOf, type TeamMember, type TeamMemberView, toTeamMemberView } from '../domain/team-member';
 import type { TeamInvitationPorts } from './invitation-ports';
 import { assertCommissionsExist, assertGrantAllowed, mailInvitation, recordMemberActivity } from './invitation-guards';
 
@@ -36,13 +31,14 @@ export class InviteMemberService {
     ctx: OperationContext,
     actor: TeamActor,
     command: InviteMemberCommand,
-    view: TeamMemberViewOptions = {},
+    options: MemberEditOptions = {},
   ): Promise<TeamMemberView> {
+    assertMayEdit({ baseSalary: command.baseSalary }, options);
     await requireFeature(FEATURE_KEYS.TeamSeats, actor.scope);
     const member = await this.ports.transaction.run(ctx, actor.scope, (transactional) =>
       this.inviteIn(transactional, actor, command),
     );
-    return toTeamMemberView(member, view);
+    return toTeamMemberView(member, options);
   }
 
   private async inviteIn(ctx: OperationContext, actor: TeamActor, command: InviteMemberCommand): Promise<TeamMember> {

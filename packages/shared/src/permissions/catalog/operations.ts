@@ -6,13 +6,40 @@ const team = definitionsFor('team');
 const delivery = definitionsFor('delivery');
 
 export const FINANCE_PERMISSIONS = [
-  finance.full('finance.records.add', 'Record income', 'تسجيل الإيرادات'),
-  finance.view('finance.records.view', 'See income records', 'عرض سجلات الإيرادات'),
-  finance.sensitive('finance.records.delete', 'Delete income records', 'حذف سجلات الإيرادات'),
+  finance.sensitive('finance.profit.view', 'See the profit report', 'عرض تقرير الأرباح', {
+    en: 'The report with its figures and chart, and the results by product, wilaya and ad. Profit and cost by product, wilaya and ad also need “See purchase prices”. With few sales, the product cost in the report can tell a purchase price.',
+    ar: 'التقرير بأرقامه ورسمه البياني، والنتائج حسب المنتج والولاية والإعلان. يتطلب الربح والتكلفة حسب المنتج والولاية والإعلان أيضًا صلاحية «الاطلاع على أسعار الشراء». عند وجود مبيعات قليلة، قد تكشف تكلفة المنتجات في التقرير سعر الشراء.',
+  }),
   finance.full('finance.expenses.add', 'Record expenses', 'تسجيل المصاريف'),
-  finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف'),
-  finance.sensitive('finance.expenses.delete', 'Delete expenses', 'حذف المصاريف'),
+  finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف', {
+    en: 'What the business spends and what is due. Salaries show as one total: the total of one day can be one person’s pay.',
+    ar: 'ما ينفقه النشاط وما هو مستحق. تظهر الرواتب كمجموع واحد: قد يكون مجموع يوم واحد هو راتب شخص واحد.',
+  }),
+  finance.sensitive('finance.expenses.correct', 'Correct expenses', 'تصحيح المصاريف', {
+    en: 'Correct or cancel a recorded expense, change its category, or change a past amount. Also needs “See expenses”. Correcting a salary needs “See salaries” as well.',
+    ar: 'تصحيح مصروف مسجّل أو إلغاؤه، أو تغيير فئته، أو تعديل مبلغ سابق. تتطلب أيضًا صلاحية «عرض المصاريف». ويتطلب تصحيح راتب صلاحية «عرض الرواتب» كذلك.',
+  }),
   finance.full('finance.expenses.edit', 'Edit expenses', 'تعديل المصاريف'),
+  finance.view('finance.ad-spend.view', 'See ad spend', 'عرض الإنفاق على الإعلانات', {
+    en: 'What you spend on ads, and the exchange rates that turn it into dinars.',
+    ar: 'ما تنفقه على الإعلانات، وأسعار الصرف التي تحوّله إلى الدينار.',
+  }),
+  finance.full('finance.ad-spend.record', 'Record ad spend', 'تسجيل الإنفاق على الإعلانات', {
+    en: 'Record what you spend on ads. Taking it from a wallet also needs “Add and spend money”.',
+    ar: 'تسجيل ما تنفقه على الإعلانات. يتطلب خصمه من محفظة أيضًا صلاحية «إضافة المال وصرفه».',
+  }),
+  finance.sensitive('finance.ad-spend.correct', 'Correct ad spend', 'تصحيح الإنفاق على الإعلانات', {
+    en: 'Correct or cancel ad spend already recorded. Also needs “See ad spend”.',
+    ar: 'تصحيح إنفاق إعلاني مسجّل أو إلغاؤه. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
+  }),
+  finance.full('finance.exchange-rates.edit', 'Set exchange rates', 'تحديد أسعار الصرف', {
+    en: 'Set the rate used from today on. Also needs “See ad spend”.',
+    ar: 'تحديد السعر المعتمد ابتداءً من اليوم. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
+  }),
+  finance.sensitive('finance.exchange-rates.correct', 'Correct past exchange rates', 'تصحيح أسعار الصرف السابقة', {
+    en: 'Set the rate of a past day, which changes the profit of that time. Also needs “See ad spend”.',
+    ar: 'تحديد سعر يوم سابق، مما يغيّر أرباح تلك الفترة. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
+  }),
   finance.sensitive('finance.study.view', 'See product studies', 'عرض دراسات المنتجات'),
   finance.full('finance.study.manage', 'Create and edit product studies', 'إنشاء دراسات المنتجات وتعديلها'),
   finance.sensitive('finance.study.delete', 'Delete product studies', 'حذف دراسات المنتجات'),
@@ -47,8 +74,8 @@ export const FINANCE_PERMISSIONS = [
     },
   ),
   finance.sensitive('finance.wallets.view', 'See wallet balances and entries', 'عرض أرصدة المحافظ وحركاتها', {
-    en: 'Shows every entry behind a balance, refunds and delivery company payouts included, by amount and order number. Salaries show as one total: with one employee, that is this person’s pay. Also needs “See purchase prices”, since a balance reveals them. The forecast needs “See expenses” as well.',
-    ar: 'تُظهر كل حركة وراء الرصيد، بما فيها المبالغ المستردة ومدفوعات شركات التوصيل، بالمبلغ ورقم الطلب. تظهر الرواتب كمجموع واحد: إن كان لديك موظف واحد فهو راتبه. تتطلب أيضًا صلاحية «الاطلاع على أسعار الشراء» لأن الرصيد يكشفها. وتتطلب التوقعات المالية صلاحية «عرض المصاريف» كذلك.',
+    en: 'Shows every entry behind a balance, refunds and delivery company payouts included, by amount and order number. Salaries show as one total a day: with one employee, or one salary paid that day, the total of one day is one person’s pay. Also needs “See purchase prices”, since a balance reveals them. The forecast needs “See expenses” as well.',
+    ar: 'تُظهر كل حركة وراء الرصيد، بما فيها المبالغ المستردة ومدفوعات شركات التوصيل، بالمبلغ ورقم الطلب. تظهر الرواتب كمجموع واحد لكل يوم: إن كان لديك موظف واحد، أو دُفع راتب واحد في ذلك اليوم، فمجموع يوم واحد هو راتب شخص واحد. تتطلب أيضًا صلاحية «الاطلاع على أسعار الشراء» لأن الرصيد يكشفها. وتتطلب التوقعات المالية صلاحية «عرض المصاريف» كذلك.',
   }),
   finance.sensitive('finance.entries.record', 'Add and spend money', 'إضافة المال وصرفه', {
     en: 'Record money that comes into a wallet or is spent from it. Does not show balances.',
@@ -125,6 +152,18 @@ export const TEAM_PERMISSIONS = [
   team.view('team.commissions.view', 'See commission rates', 'عرض نسب العمولات'),
   team.sensitive('team.commissions.delete', 'Delete commission rates', 'حذف نسب العمولات'),
   team.full('team.commissions.edit', 'Edit commission rates', 'تعديل نسب العمولات'),
+  team.sensitive('team.salaries.view', 'See salaries', 'عرض الرواتب', {
+    en: 'The salary of each member. Also needs “See members”. With “See expenses”, also each salary payment by name.',
+    ar: 'راتب كل عضو. تتطلب أيضًا صلاحية «عرض الأعضاء». ومع صلاحية «عرض المصاريف»، تظهر أيضًا كل دفعة راتب بالاسم.',
+  }),
+  team.sensitive('team.salaries.edit', 'Set salaries', 'تحديد الرواتب', {
+    en: 'Set the salary of a member, also when inviting them. Nobody sets their own, or that of a member who has a permission they don’t have. Does not show the current salary.',
+    ar: 'تحديد راتب عضو، وعند دعوته أيضًا. لا أحد يحدد راتبه بنفسه، ولا راتب عضو لديه صلاحية لا يملكها هو. لا تُظهر الراتب الحالي.',
+  }),
+  team.sensitive('team.salaries.pay', 'Pay salaries', 'دفع الرواتب', {
+    en: 'Record that a member was paid their salary. Nobody pays themselves. The amount shows only with “See salaries”.',
+    ar: 'تسجيل دفع راتب عضو. لا أحد يدفع راتبه لنفسه. لا يظهر المبلغ إلا مع صلاحية «عرض الرواتب».',
+  }),
 ] as const;
 
 export const DELIVERY_PERMISSIONS = [

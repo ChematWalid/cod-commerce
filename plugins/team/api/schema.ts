@@ -26,7 +26,7 @@ export const teamAdminApiSchema = gql`
     lastName: String
     status: TeamMemberStatus!
     commissionConfigIds: [String!]!
-    "Whole DZD; null for a caller without team.members.edit (D207)."
+    "Whole DZD; null for a caller without team.salaries.view (D6421)."
     baseSalary: Int
     maxOpenOrders: Int
     receivingOrders: Boolean!
@@ -63,7 +63,7 @@ export const teamAdminApiSchema = gql`
     storeIds: [String!]!
     storeNames: [String!]!
     commissionConfigIds: [String!]!
-    "Whole DZD; null for a caller without team.members.edit (D207)."
+    "Whole DZD; null for a caller without team.salaries.view (D6421)."
     baseSalary: Int
     "Always 0 until orders exist."
     ordersCount: Int!
@@ -100,12 +100,13 @@ export const teamAdminApiSchema = gql`
     roleIds: [String!]!
     storeAccess: TeamStoreAccess!
     storeIds: [String!]
-    baseSalary: Int!
+    "Needs team.salaries.edit; 0 when left out."
+    baseSalary: Int
     commissionConfigIds: [String!]
     locale: TeamEmailLocale
   }
 
-  "Roles, stores, salary and commissions to change; at least one."
+  "At least one change: the salary needs team.salaries.edit, everything else team.members.edit."
   input UpdateTeamMemberInput {
     roleIds: [String!]
     storeAccess: TeamStoreAccess
@@ -117,8 +118,8 @@ export const teamAdminApiSchema = gql`
   type TeamSalaryPayment {
     id: String!
     memberId: String!
-    "Whole DZD: the member's base salary when paid."
-    amount: Int!
+    "Whole DZD: the member's base salary when paid; null for a caller without team.salaries.view."
+    amount: Int
     idempotencyKey: String!
     paidByAdministratorId: String!
     paidAt: DateTime!

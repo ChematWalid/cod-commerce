@@ -43,6 +43,10 @@ const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
   'finance.refunds.correct',
   'finance.compensations.record',
   'finance.compensations.correct',
+  'finance.expenses.correct',
+  'finance.ad-spend.correct',
+  'finance.exchange-rates.correct',
+  'team.salaries.pay',
 ];
 
 const OWNER_ONLY_CORRECTION_KEYS: readonly PermissionKey[] = [
@@ -57,8 +61,6 @@ const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'catalog.products.delete',
   'catalog.collections.delete',
   'offers.delete',
-  'finance.records.delete',
-  'finance.expenses.delete',
   'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',

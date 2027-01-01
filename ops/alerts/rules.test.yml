@@ -2449,6 +2449,34 @@ tests:
         alertname: StockEventsFailing
         exp_alerts: []
 
+  - name: FinanceEventsFailing notifies at the first delivery given up, never at a retry or a malformed event
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="finance-return-fee", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="finance-stock-purchase", result="retry"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="finance-lost-parcel", result="parked"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
+        values: '0+1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FinanceEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: finance-return-fee
+            exp_annotations:
+              summary: A money entry may be missing
+              description: 'The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".'
+      - eval_time: 90m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+
   - name: ParcelOrderNotReopened notifies at the first order left behind by a correction
     interval: 1m
     input_series:

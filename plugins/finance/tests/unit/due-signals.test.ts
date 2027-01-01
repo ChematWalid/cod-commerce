@@ -1,38 +1,57 @@
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
-import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
-import { type EventBus, Logger, type RequestContext, type VendureEvent } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DueSignals } from '../../infrastructure/dues/due.signals';
+import { committingBus, recordedSignals } from '../fakes/signal-recorder';
+
+const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
+const DUE = { kind: 'buyer-refund', dueId: '1', storeId: '5', codOrderId: '10', returnId: null } as const;
+
+function booted() {
+  const recorded = recordedSignals();
+  const { bus, commit } = committingBus();
+  const signals = new DueSignals(bus);
+  signals.onApplicationBootstrap();
+  return { signals, commit, ...recorded };
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 it('counts an entry of a refund by its kind and logs its ids and amount, only after the commit', async () => {
-  const added: [string, number, Attributes][] = [];
-  const createCounter = (name: string) => ({ add: (value: number, on: Attributes) => added.push([name, value, on]) });
-  vi.spyOn(metrics, 'getMeter').mockReturnValue({ createCounter } as unknown as Meter);
-  const info = vi.spyOn(Logger, 'info').mockImplementation(() => undefined);
-  let commit: (event: VendureEvent) => void = () => undefined;
-  const publish = vi.fn<(event: VendureEvent) => Promise<void>>(() => Promise.resolve());
-  const ofType = () => ({ subscribe: (handle: typeof commit) => (commit = handle) });
-  const signals = new DueSignals({ ofType, publish } as unknown as EventBus);
-  signals.onApplicationBootstrap();
-  const ids = { dueId: '1', entryId: '2', storeId: '5', codOrderId: '10', returnId: null };
-  const facts = { ...ids, kind: 'buyer-refund', entry: 'payment', amount: 200 } as const;
+  const { signals, commit, added, lines } = booted();
+  const facts = { ...DUE, entryId: '2', entry: 'payment', amount: 200 } as const;
 
-  await signals.recorded(new RequestTenantScope({} as RequestContext, toBusinessId('9')), facts);
-  const beforeCommit = [...added];
-  publish.mock.calls.forEach(([event]) => {
-    commit(event);
-  });
+  await signals.recorded(SCOPE, facts);
+  expect([added, lines]).toEqual([[], []]);
+  commit();
 
-  expect(beforeCommit).toEqual([]);
   expect(added).toEqual([['finance_due_entries_total', 1, { kind: 'buyer-refund', entry: 'payment' }]]);
-  expect(JSON.parse(String(info.mock.calls[0]?.[0]))).toEqual({
-    event: 'finance.due_entry',
-    businessId: '9',
-    ...facts,
-  });
+  expect(lines).toEqual([{ event: 'finance.due.entry_recorded', businessId: '9', ...facts }]);
+});
+
+it('logs a due opened by its ids, only after the commit, and counts no entry for it', async () => {
+  const { signals, commit, added, lines } = booted();
+
+  await signals.opened(SCOPE, DUE);
+  expect(lines).toEqual([]);
+  commit();
+
+  expect(added).toEqual([]);
+  expect(lines).toEqual([{ event: 'finance.due.opened', businessId: '9', ...DUE }]);
+});
+
+it('starts every entry a refund and a compensation can have at 0', () => {
+  const { seeded, added } = booted();
+
+  const expected = [
+    ...['proposal', 'payment', 'correction', 'amount'].map((entry) => ({ kind: 'buyer-refund', entry })),
+    ...['reversed', 'payment', 'correction', 'amount', 'given-back', 'kept'].map((entry) => ({
+      ...{ kind: 'carrier-compensation', entry },
+    })),
+  ];
+  expect(seeded).toEqual(expected.map((labels) => ['finance_due_entries_total', labels]));
+  expect(added).toEqual([]);
 });
