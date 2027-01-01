@@ -11,13 +11,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"b24-wMpkGBuedFCspsu+tS4e9wcmdQg"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"b24-FB+20SisjhJJ9Xg/T+gKa9+muK0"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534939587215360",
+      "id": "263640804625485824",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -28,7 +28,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.840Z",
+      "recordedAt": "2026-12-29T12:14:26.032Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -40,7 +40,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534939180367872",
+      "id": "263640804172500992",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -51,7 +51,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.743Z",
+      "recordedAt": "2026-12-29T12:14:25.924Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -63,7 +63,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534938773520384",
+      "id": "263640803740487680",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -74,7 +74,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.646Z",
+      "recordedAt": "2026-12-29T12:14:25.821Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -86,7 +86,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534930452021248",
+      "id": "263640795276382208",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -97,7 +97,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:43.662Z",
+      "recordedAt": "2026-12-29T12:14:23.803Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -109,7 +109,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534927331459072",
+      "id": "263640792222928896",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -120,7 +120,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.918Z",
+      "recordedAt": "2026-12-29T12:14:23.075Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -132,7 +132,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534924500303872",
+      "id": "263640789475659776",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -143,7 +143,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.243Z",
+      "recordedAt": "2026-12-29T12:14:22.420Z",
       "quantity": 3,
       "member": {
         "id": "2",
@@ -155,7 +155,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534920641544193",
+      "id": "263640785415573504",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -166,7 +166,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:41.323Z",
+      "recordedAt": "2026-12-29T12:14:21.452Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -179,8 +179,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:45.840Z_263534939587215360",
-    "endCursor": "2026-12-29T05:13:41.323Z_263534920641544193",
+    "startCursor": "2026-12-29T12:14:26.032Z_263640804625485824",
+    "endCursor": "2026-12-29T12:14:21.452Z_263640785415573504",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -196,13 +196,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"534-prQJ6e6ApbJ2kdG0qkG4+XAJCrE"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"534-I/4Jt+uRe4WNaeer89wm510Vho0"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534928497475584",
+      "id": "263640793342808064",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -213,7 +213,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:43.196Z",
+      "recordedAt": "2026-12-29T12:14:23.342Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -225,7 +225,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": true
     },
     {
-      "id": "263534925695680512",
+      "id": "263640790591344640",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -236,7 +236,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.528Z",
+      "recordedAt": "2026-12-29T12:14:22.686Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -248,7 +248,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": true
     },
     {
-      "id": "263534923019714560",
+      "id": "263640787965710336",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -259,7 +259,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:41.890Z",
+      "recordedAt": "2026-12-29T12:14:22.060Z",
       "quantity": 4,
       "member": {
         "id": "2",
@@ -272,8 +272,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:43.196Z_263534928497475584",
-    "endCursor": "2026-12-29T05:13:41.890Z_263534923019714560",
+    "startCursor": "2026-12-29T12:14:23.342Z_263640793342808064",
+    "endCursor": "2026-12-29T12:14:22.060Z_263640787965710336",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -289,13 +289,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b2-DHuuwcgPXO8EIgltIkuhUT0Bb+M"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"3b2-gQFGDCoV8FgghtO2ywt6UJOgqNU"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534941252354048",
+      "id": "263640806286430209",
       "storeId": "<STORE_DEMO>",
       "productId": "47",
       "variantId": "75",
@@ -306,7 +306,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:46.237Z",
+      "recordedAt": "2026-12-29T12:14:26.428Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -318,7 +318,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534939587215360",
+      "id": "263640804625485824",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -329,7 +329,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.840Z",
+      "recordedAt": "2026-12-29T12:14:26.032Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -342,8 +342,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:46.237Z_263534941252354048",
-    "endCursor": "2026-12-29T05:13:45.840Z_263534939587215360",
+    "startCursor": "2026-12-29T12:14:26.428Z_263640806286430209",
+    "endCursor": "2026-12-29T12:14:26.032Z_263640804625485824",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -353,19 +353,19 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
 ### The next page
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?limit=2&after=2026-12-29T05:13:45.840Z_263534939587215360
+GET http://127.0.0.1:23100/inventory/history?limit=2&after=2026-12-29T12:14:26.032Z_263640804625485824
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b2-QQMtGAfMXPbkx0h0Mjiu46EPtpE"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"3b2-ASlnKhvkvejl4X6lDw5bBUpjkv0"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534939180367872",
+      "id": "263640804172500992",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -376,7 +376,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.743Z",
+      "recordedAt": "2026-12-29T12:14:25.924Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -388,7 +388,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534938773520384",
+      "id": "263640803740487680",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -399,7 +399,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.646Z",
+      "recordedAt": "2026-12-29T12:14:25.821Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -412,8 +412,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:45.743Z_263534939180367872",
-    "endCursor": "2026-12-29T05:13:45.646Z_263534938773520384",
+    "startCursor": "2026-12-29T12:14:25.924Z_263640804172500992",
+    "endCursor": "2026-12-29T12:14:25.821Z_263640803740487680",
     "hasNextPage": true,
     "hasPreviousPage": true
   }
@@ -423,19 +423,19 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
 ### Back to the page before
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?limit=2&before=2026-12-29T05:13:45.743Z_263534939180367872
+GET http://127.0.0.1:23100/inventory/history?limit=2&before=2026-12-29T12:14:25.924Z_263640804172500992
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b2-DHuuwcgPXO8EIgltIkuhUT0Bb+M"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"3b2-gQFGDCoV8FgghtO2ywt6UJOgqNU"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534941252354048",
+      "id": "263640806286430209",
       "storeId": "<STORE_DEMO>",
       "productId": "47",
       "variantId": "75",
@@ -446,7 +446,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:46.237Z",
+      "recordedAt": "2026-12-29T12:14:26.428Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -458,7 +458,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534939587215360",
+      "id": "263640804625485824",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -469,7 +469,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.840Z",
+      "recordedAt": "2026-12-29T12:14:26.032Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -482,8 +482,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:46.237Z_263534941252354048",
-    "endCursor": "2026-12-29T05:13:45.840Z_263534939587215360",
+    "startCursor": "2026-12-29T12:14:26.428Z_263640806286430209",
+    "endCursor": "2026-12-29T12:14:26.032Z_263640804625485824",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -499,13 +499,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b6-/wj7owQ5wkem6JzThX6yxKoo4Fc"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+etag: W/"3b6-F+THO8en4MhReMj1Cidx4noG9kw"
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [
     {
-      "id": "263534939587215360",
+      "id": "263640804625485824",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -516,7 +516,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.840Z",
+      "recordedAt": "2026-12-29T12:14:26.032Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -528,7 +528,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263534927331459072",
+      "id": "263640792222928896",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -539,7 +539,7 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.918Z",
+      "recordedAt": "2026-12-29T12:14:23.075Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -552,8 +552,8 @@ date: Tue, 29 Dec 2026 05:13:48 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:45.840Z_263534939587215360",
-    "endCursor": "2026-12-29T05:13:42.918Z_263534927331459072",
+    "startCursor": "2026-12-29T12:14:26.032Z_263640804625485824",
+    "endCursor": "2026-12-29T12:14:23.075Z_263640792222928896",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -570,7 +570,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 05:13:48 GMT
+date: Tue, 29 Dec 2026 12:14:28 GMT
 
 {
   "items": [],
@@ -592,13 +592,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"10fd-cpca424wwo9O5MzwIwMUhOpQ0zI"
-date: Tue, 29 Dec 2026 05:13:49 GMT
+etag: W/"10fd-YEVL9YZOBxo3evHuRu8Y0kD1f+c"
+date: Tue, 29 Dec 2026 12:14:29 GMT
 
 {
   "items": [
     {
-      "id": "263534941252354048",
+      "id": "263640806286430209",
       "storeId": "<STORE_DEMO>",
       "productId": "47",
       "variantId": "75",
@@ -609,7 +609,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:46.237Z",
+      "recordedAt": "2026-12-29T12:14:26.428Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -618,7 +618,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534939587215360",
+      "id": "263640804625485824",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -629,7 +629,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.840Z",
+      "recordedAt": "2026-12-29T12:14:26.032Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -638,7 +638,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534939180367872",
+      "id": "263640804172500992",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -649,7 +649,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.743Z",
+      "recordedAt": "2026-12-29T12:14:25.924Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -658,7 +658,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534938773520384",
+      "id": "263640803740487680",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -669,7 +669,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:45.646Z",
+      "recordedAt": "2026-12-29T12:14:25.821Z",
       "quantity": 1,
       "member": {
         "id": "5",
@@ -678,7 +678,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534930452021248",
+      "id": "263640795276382208",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -689,7 +689,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:43.662Z",
+      "recordedAt": "2026-12-29T12:14:23.803Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -698,7 +698,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534928497475584",
+      "id": "263640793342808064",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -709,7 +709,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:43.196Z",
+      "recordedAt": "2026-12-29T12:14:23.342Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -718,7 +718,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534927331459072",
+      "id": "263640792222928896",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -729,7 +729,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.918Z",
+      "recordedAt": "2026-12-29T12:14:23.075Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -738,7 +738,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534925695680512",
+      "id": "263640790591344640",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -749,7 +749,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.528Z",
+      "recordedAt": "2026-12-29T12:14:22.686Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -758,7 +758,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534924500303872",
+      "id": "263640789475659776",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -769,7 +769,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:42.243Z",
+      "recordedAt": "2026-12-29T12:14:22.420Z",
       "quantity": 3,
       "member": {
         "id": "2",
@@ -778,7 +778,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534923019714560",
+      "id": "263640787965710336",
       "storeId": "<STORE_DEMO>",
       "productId": "48",
       "variantId": "76",
@@ -789,7 +789,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:41.890Z",
+      "recordedAt": "2026-12-29T12:14:22.060Z",
       "quantity": 4,
       "member": {
         "id": "2",
@@ -798,7 +798,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534920708653056",
+      "id": "263640785499459584",
       "storeId": "<STORE_DEMO>",
       "productId": "46",
       "variantId": "74",
@@ -809,7 +809,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:41.339Z",
+      "recordedAt": "2026-12-29T12:14:21.472Z",
       "quantity": null,
       "member": {
         "id": "2",
@@ -818,7 +818,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534920641544193",
+      "id": "263640785415573504",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
@@ -829,7 +829,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:41.323Z",
+      "recordedAt": "2026-12-29T12:14:21.452Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -838,7 +838,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "order": null
     },
     {
-      "id": "263534918871547904",
+      "id": "263640783544913920",
       "storeId": "<STORE_DEMO>",
       "productId": "49",
       "variantId": "77",
@@ -849,7 +849,7 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T05:13:40.901Z",
+      "recordedAt": "2026-12-29T12:14:21.006Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -859,8 +859,8 @@ date: Tue, 29 Dec 2026 05:13:49 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T05:13:46.237Z_263534941252354048",
-    "endCursor": "2026-12-29T05:13:40.901Z_263534918871547904",
+    "startCursor": "2026-12-29T12:14:26.428Z_263640806286430209",
+    "endCursor": "2026-12-29T12:14:21.006Z_263640783544913920",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -876,13 +876,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-vYS/08EsRE8eJLYYnZz8BSeClPs"
-date: Tue, 29 Dec 2026 05:13:50 GMT
+etag: W/"7c-xphiwAJHlTqvZTsY5su+b00B08E"
+date: Tue, 29 Dec 2026 12:14:30 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:13:50.608Z",
+  "timestamp": "2026-12-29T12:14:30.692Z",
   "path": "/inventory/history"
 }
 ```
