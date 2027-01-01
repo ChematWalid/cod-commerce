@@ -39,13 +39,15 @@ const ORIGINAL: OriginalOrder = {
     customerId: '11',
     customerName: 'Amina',
     phoneE164: '+213555000001',
-    address: null,
+    address: '12 rue des Oliviers',
+    wilayaCode: '16',
+    communeOns: 1601,
     buyerNote: 'Call',
   },
   ...{ assigneeId: '5', channel: 'storefront', source: 'storefront', overweightFeeShown: null, buyerOrdersBefore: 3 },
 };
 
-async function placed() {
+async function placed(original: OriginalOrder = ORIGINAL) {
   const seen = {
     lines: [] as readonly QuotedLine[],
     contents: [] as readonly unknown[],
@@ -56,7 +58,7 @@ async function placed() {
   let id = 0;
   const done = () => Promise.resolve();
   const placer = new FoundOrderPlacer({
-    originals: { find: () => Promise.resolve(ORIGINAL) },
+    originals: { find: () => Promise.resolve(original) },
     lines: {
       areAllInStore: () => Promise.resolve(true),
       openOrder: (_ctx, lines) => {
@@ -107,7 +109,7 @@ describe('placing the order of a found parcel', () => {
   it('sends Vendure the stored lines, discounts, delivery and total, under the same customer', async () => {
     const { answer, lines, request } = await placed();
 
-    expect(answer).toEqual({ codOrderId: '200', orderId: '21', orderNumber: '#00000009' });
+    expect(answer).toEqual({ codOrderId: '200', orderId: '21', orderNumber: '#00000009', isStreetLeftOut: false });
     expect(lines).toEqual([
       { variantId: '40', quantity: 2, unitPrice: 1500 },
       { variantId: '40', quantity: 1, unitPrice: 1500 },
@@ -116,8 +118,25 @@ describe('placing the order of a found parcel', () => {
     ]);
     expect(request).toMatchObject({
       ...{ customerId: '11', shipping: 600, total: 5100, quoteDiscounts: SENT.quoteDiscounts },
-      recipient: { name: 'Amina', provinceCode: '16', townOns: '1601' },
+      recipient: { name: 'Amina', provinceCode: '16', townOns: '1601', address: '12 rue des Oliviers' },
     });
+  });
+
+  it.each([
+    ['the commune', { communeOns: 1602 }],
+    ['the wilaya', { wilayaCode: '31' }],
+  ])('never joins the street of today to the place it was sent to, once %s changed', async (_name, moved) => {
+    const { answer, request, order } = await placed({ ...ORIGINAL, ...moved });
+
+    expect(answer.isStreetLeftOut).toBe(true);
+    expect(request?.recipient).not.toHaveProperty('address');
+    expect(order?.order).toMatchObject({ address: null, wilayaCode: '16', communeOns: 1601 });
+  });
+
+  it('has nothing to leave out when the first order has no street', async () => {
+    const { answer } = await placed({ ...ORIGINAL, address: null, communeOns: 1602 });
+
+    expect(answer.isStreetLeftOut).toBe(false);
   });
 
   it('keeps the contents each pack left with, never those of today', async () => {

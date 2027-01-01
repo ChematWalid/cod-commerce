@@ -23,6 +23,7 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
   parcelFollowedAfterHand: 'order-ops.changed-parcel-followed-after-hand',
   foundParcelOrder: 'order-ops.changed-found-parcel-order',
   madeForFoundParcel: 'order-ops.changed-made-for-found-parcel',
+  streetLeftOut: 'order-ops.changed-street-left-out',
 };
 
 /** The sentence id of each row kind. */

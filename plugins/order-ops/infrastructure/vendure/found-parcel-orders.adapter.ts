@@ -77,9 +77,16 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
       const placed = await this.place(onStore, scope, found);
       await this.confirm(onStore, placed.orderId);
       const fulfilmentId = await this.open(scope, placed.codOrderId, found);
-      await this.record(scope, placed.codOrderId, found);
+      await this.record(scope, placed, found);
       const short = shortages.filter(({ takesOrdersWhenOut }) => !takesOrdersWhenOut);
-      return { ...placed, fulfilmentId, shortVariantIds: short.map(({ variantId }) => String(variantId)) };
+      const { codOrderId, orderId, orderNumber } = placed;
+      return {
+        codOrderId,
+        orderId,
+        orderNumber,
+        fulfilmentId,
+        shortVariantIds: short.map(({ variantId }) => String(variantId)),
+      };
     });
   }
 
@@ -115,14 +122,15 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
 
   private async record(
     scope: TenantScope,
-    codOrderId: string,
+    { codOrderId, isStreetLeftOut }: PlacedFoundOrder,
     { storeId, originalId, sent }: FoundParcelToOrder,
   ): Promise<void> {
     for (const discount of sent.manualDiscounts) {
       await this.discounts.add(scope, { ...discount, storeId, codOrderId, note: '' });
     }
     const row = { storeId, kind: 'edit', actorKind: 'system' } as const;
-    await this.timeline.append(scope, { ...row, codOrderId, payload: { changedFields: ['madeForFoundParcel'] } });
+    const changedFields = ['madeForFoundParcel', ...(isStreetLeftOut ? ['streetLeftOut'] : [])];
+    await this.timeline.append(scope, { ...row, codOrderId, payload: { changedFields } });
     await this.timeline.append(scope, {
       ...{ ...row, codOrderId: originalId },
       payload: { changedFields: ['foundParcelOrder'] },

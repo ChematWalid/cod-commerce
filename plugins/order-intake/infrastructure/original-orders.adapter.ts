@@ -33,10 +33,10 @@ export class OriginalOrders implements OriginalOrdersPort {
       throw new OrderBuildRefusedError(ORIGINAL_ORDER_STEP, 'the order of the parcel or its customer is gone');
     }
     const { id, customerName, phoneE164, address, buyerNote, assigneeId, channel, source } = row;
-    const { overweightFeeShown, buyerOrdersBefore } = row;
+    const { overweightFeeShown, buyerOrdersBefore, wilayaCode, communeOns } = row;
     return {
       ...{ id, customerId: String(order.customer.id), customerName, phoneE164, address, buyerNote, assigneeId },
-      ...{ channel, source, overweightFeeShown, buyerOrdersBefore },
+      ...{ channel, source, overweightFeeShown, buyerOrdersBefore, wilayaCode, communeOns },
     };
   }
 }

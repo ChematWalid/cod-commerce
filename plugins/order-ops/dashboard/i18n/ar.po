@@ -24,6 +24,10 @@ msgid "order-ops.changed-made-for-found-parcel"
 msgstr "أُنشئ لطرد وُجد لدى شركة التوصيل"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "تُرك عنوان الشارع فارغًا: تغيّرت بلدية الطلب الأول بعد إرسال هذا الطرد"
+
+#. js-lingui-explicit-id
 msgid "order-ops.found-parcel-title"
 msgstr "طرد تم العثور عليه"
 

@@ -5,13 +5,14 @@ import type { IntakeScope } from './intake';
 import type { BuiltOrder, OrderBuildRequest } from './order-build';
 import { editItemOf } from './rows';
 
-/** What the order of a found parcel takes from the order the parcel was sent for. */
 export interface OriginalOrder {
   readonly id: string;
   readonly customerId: string;
   readonly customerName: string;
   readonly phoneE164: string;
   readonly address: string | null;
+  readonly wilayaCode: string;
+  readonly communeOns: number;
   readonly buyerNote: string | null;
   readonly assigneeId: string | null;
   readonly channel: OrderChannel;
@@ -30,6 +31,20 @@ export interface FoundOrderSource {
 
 export type NumberedSentItem = SentOrderItem & { readonly id: string };
 
+type Destination = Pick<FoundOrderSource, 'original' | 'sent'>;
+
+const isStillTheSamePlace = ({ original, sent }: Destination): boolean =>
+  original.wilayaCode === sent.wilayaCode && original.communeOns === sent.communeOns;
+
+const streetOf = (destination: Destination): string | null =>
+  isStillTheSamePlace(destination) ? destination.original.address : null;
+
+export const isStreetLeftOut = (destination: Destination): boolean =>
+  destination.original.address !== null && streetOf(destination) === null;
+
+const addressPartOf = (street: string | null): { readonly address?: string } =>
+  street === null ? {} : { address: street };
+
 export const buildRequestOf = ({ original, sent }: FoundOrderSource): OrderBuildRequest => ({
   customerId: original.customerId,
   recipient: {
@@ -37,7 +52,7 @@ export const buildRequestOf = ({ original, sent }: FoundOrderSource): OrderBuild
     phoneE164: original.phoneE164,
     provinceCode: sent.wilayaCode,
     townOns: String(sent.communeOns),
-    ...(original.address === null ? {} : { address: original.address }),
+    ...addressPartOf(streetOf({ original, sent })),
   },
   ...(original.buyerNote === null ? {} : { note: original.buyerNote }),
   shipping: sent.shipping,
@@ -59,7 +74,8 @@ export function foundOrderOf(
   { orderId, productNames }: BuiltOrder,
   orderNumber: string,
 ): NewCodOrder {
-  const { customerName, phoneE164, address, buyerNote, assigneeId, channel, source } = original;
+  const address = streetOf({ original, sent });
+  const { customerName, phoneE164, buyerNote, assigneeId, channel, source } = original;
   const { total, discountTotal, hasDiscount, shippingPriceSource, wilayaCode, communeOns, deliveryType } = sent;
   return {
     order: {

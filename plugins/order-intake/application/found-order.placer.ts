@@ -1,5 +1,5 @@
 import type { SentOrder } from '@cod/shared';
-import { buildRequestOf, foundOrderOf, type FoundOrderSource } from '../domain/found-order';
+import { buildRequestOf, foundOrderOf, type FoundOrderSource, isStreetLeftOut } from '../domain/found-order';
 import type { IntakeScope } from '../domain/intake';
 import type { CodOrderStore } from '../domain/ports/cod-order-store.port';
 import type { OrderNumberPort } from '../domain/ports/intake-effects.port';
@@ -29,9 +29,10 @@ export interface PlacedFoundOrder {
   readonly codOrderId: string;
   readonly orderId: string;
   readonly orderNumber: string;
+  readonly isStreetLeftOut: boolean;
 }
 
-/** Places the order of a parcel that left already, from what it was sent with: no quote, no buyer history, no `order.placed`. */
+/** Places the order of a parcel that left already, from what it was sent with. */
 export class FoundOrderPlacer {
   constructor(private readonly ports: FoundOrderPorts) {}
 
@@ -50,7 +51,7 @@ export class FoundOrderPlacer {
     const orderNumber = await this.numbered(ctx, scope, orderId);
     const codOrderId = await this.ports.orders.insertOrder(ctx, foundOrderOf(source, items, built, orderNumber));
     await this.ports.orders.bumpCounter(ctx, scope, 'Pending');
-    return { codOrderId, orderId, orderNumber };
+    return { codOrderId, orderId, orderNumber, isStreetLeftOut: isStreetLeftOut(source) };
   }
 
   private async numbered(ctx: OperationContext, scope: IntakeScope, orderId: string): Promise<string> {

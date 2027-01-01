@@ -24,6 +24,10 @@ msgid "order-ops.changed-made-for-found-parcel"
 msgstr "Made for a parcel found at the delivery company"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "The street is left empty: the first order moved to another commune after this parcel was sent"
+
+#. js-lingui-explicit-id
 msgid "order-ops.found-parcel-title"
 msgstr "Found parcel"
 
