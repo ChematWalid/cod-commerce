@@ -63,7 +63,7 @@ export function UndispatchOffer({ scope, orderId, onClose }: UndispatchOfferProp
               href="/tracking"
               search={{ orderId }}
               label={i18n._('carriers.cancel-shipped-open')}
-              className="min-h-11 rtl:[&_svg]:rotate-180"
+              className="min-h-11"
             />
           )}
         </DialogFooter>
