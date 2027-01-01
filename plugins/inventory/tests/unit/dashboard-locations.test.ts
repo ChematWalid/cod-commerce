@@ -6,6 +6,7 @@ import {
   choicesAmong,
   chosenAmong,
   emptyForm,
+  filterableAmong,
   formOf,
   hasActions,
   locationBodyOf,
@@ -39,6 +40,18 @@ describe('the location a member is asked for', () => {
 
   it('is among the open ones once there are two', () => {
     expect(choicesAmong([MAIN, SHOP, location('3', { isOpen: false })])).toEqual([MAIN, SHOP]);
+  });
+});
+
+describe('the locations movements can be narrowed to', () => {
+  it('are the closed ones too, after the open ones', () => {
+    const closed = location('2', { isOpen: false });
+
+    expect(filterableAmong([closed, MAIN])).toEqual([MAIN, closed]);
+  });
+
+  it('are none in a store that only ever had one', () => {
+    expect(filterableAmong([MAIN])).toEqual([]);
   });
 });
 

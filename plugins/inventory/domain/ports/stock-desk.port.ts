@@ -1,5 +1,6 @@
 import type { ActivityAction, MissingKind, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
+import type { PlaceUnits } from '../locations/placed-units';
 import type { StockLocation } from '../locations/stock-location';
 import type { OpenShipment } from '../open-shipment';
 import type { Shelf, StockItems, StorefrontNews } from './movement-recorder.port';
@@ -69,6 +70,7 @@ export interface StockPlaces {
   /** The location, locked, once the variants' stock is. */
   openAt(store: StoreScope, locationId?: string): Promise<StockLocation>;
   unitsAt(store: StoreScope, variantIds: readonly string[], locationId?: string): Promise<ReadonlyMap<string, number>>;
+  atPlace(store: StoreScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, PlaceUnits>>;
   forget(store: StoreScope, variantId: string): Promise<void>;
   openLocations(store: StoreScope): Promise<readonly StockLocation[]>;
 }

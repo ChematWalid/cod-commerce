@@ -1,5 +1,6 @@
 import {
   createLocationBodySchema,
+  LOCATIONS_TO_CHOOSE_MIN,
   type LocationChange,
   type LocationDetails,
   type LocationKind,
@@ -7,7 +8,6 @@ import {
   type StockVariantView,
   type WilayaCode,
 } from '@cod/shared';
-import { LOCATIONS_TO_CHOOSE_MIN } from '../constants';
 
 export const openOf = (locations: readonly LocationView[]): readonly LocationView[] =>
   locations.filter(({ isOpen }) => isOpen);
@@ -62,6 +62,9 @@ export const hasActions = (locations: readonly LocationView[], rights: LocationR
 
 export const openFirst = (locations: readonly LocationView[]): readonly LocationView[] =>
   [...locations].sort((one, other) => Number(other.isOpen) - Number(one.isOpen));
+
+export const filterableAmong = (locations: readonly LocationView[]): readonly LocationView[] =>
+  locations.length < LOCATIONS_TO_CHOOSE_MIN ? [] : openFirst(locations);
 
 export interface LocationForm {
   readonly name: string;

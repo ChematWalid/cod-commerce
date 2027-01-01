@@ -53,14 +53,17 @@ export class LocationBook implements StockPlaces {
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, PlaceUnits>> {
     const rest = theOne(locations, ({ holdsRest }) => holdsRest);
-    const elsewhere = await this.ports.elsewhere.ofVariants(store, variantIds);
+    const elsewhere = new Map<string, Map<string, number>>();
+    for (const { variantId, locationId, quantity } of await this.ports.elsewhere.ofVariants(store, variantIds)) {
+      const ofVariant = elsewhere.get(variantId) ?? new Map<string, number>();
+      elsewhere.set(variantId, ofVariant.set(locationId, quantity));
+    }
     const levels = await this.ports.levels.levelsOf(store.scope, variantIds);
     return new Map(
-      variantIds.map((variantId) => {
-        const ofVariant = elsewhere.filter((units) => units.variantId === variantId);
-        const quantities = new Map(ofVariant.map(({ locationId, quantity }) => [locationId, quantity]));
-        return [variantId, unitsPerLocation(levels.get(variantId)?.onHand ?? 0, rest.id, quantities)];
-      }),
+      variantIds.map((variantId) => [
+        variantId,
+        unitsPerLocation(levels.get(variantId)?.onHand ?? 0, rest.id, elsewhere.get(variantId) ?? new Map()),
+      ]),
     );
   }
 

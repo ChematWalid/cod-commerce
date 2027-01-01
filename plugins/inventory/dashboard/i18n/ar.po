@@ -681,7 +681,7 @@ msgstr "اكتب الأرقام مثل 1000، دون نقاط أو فواصل."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-rows"
-msgstr "{max} صف كحد أقصى لكل ملف."
+msgstr "{max} صف كحد أقصى لكل ملف. قسّم الملف الأطول إلى عدة ملفات."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-file"
@@ -1170,6 +1170,10 @@ msgstr "الموقع"
 #. js-lingui-explicit-id
 msgid "inventory.location-any"
 msgstr "كل المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any-closed"
+msgstr "{location} (مغلق)"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-at"

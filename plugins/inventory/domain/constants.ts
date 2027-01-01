@@ -36,8 +36,6 @@ export const HOLD_MISMATCHES_NAMED = 100;
 export const HOLD_MISMATCHES_NAMED_PER_STORE = 20;
 export const HOLD_FAILURES_NAMED = 100;
 
-export const LOCATIONS_TO_CHOOSE_MIN = 2;
-
 export const STOCK_EVENT_TOPICS = [
   'order.fulfilment_changed',
   'order.canceled',

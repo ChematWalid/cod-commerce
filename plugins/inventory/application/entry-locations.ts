@@ -1,7 +1,6 @@
-import type { StockEntryLocation, TenantScope } from '@cod/shared';
+import { LOCATIONS_TO_CHOOSE_MIN, type StockEntryLocation, type TenantScope } from '@cod/shared';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type { HistoryEntry, StockHistory, TransferSide } from '../domain/ports/stock-reads.port';
-import { LOCATIONS_TO_CHOOSE_MIN } from '../domain/constants';
 
 export interface EntryLocationPorts {
   readonly locations: Pick<StoreLocations, 'ofStore'>;

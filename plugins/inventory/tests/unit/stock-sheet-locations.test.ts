@@ -62,6 +62,15 @@ describe('a stock sheet with a location column', () => {
     expect(world.told().filter(([reason]) => reason === 'price_change')).toHaveLength(1);
   });
 
+  it('counts every row after a price change at the new price', async () => {
+    await run('41,My store,6,,950', `41,${depot},1,,950`);
+
+    expect(world.movements.map(({ unitCost, previousUnitCost }) => [unitCost, previousUnitCost])).toEqual([
+      [950, 900],
+      [950, null],
+    ]);
+  });
+
   it('is needed where the store has two locations', async () => {
     await expect(world.review([HEADER, '41,,3,,'])).rejects.toMatchObject({ code: C.SHEET_LOCATION_MISSING });
   });

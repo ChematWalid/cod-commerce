@@ -1,8 +1,7 @@
-import type { StockPlaceView, TenantScope } from '@cod/shared';
+import { LOCATIONS_TO_CHOOSE_MIN, type StockPlaceView, type TenantScope } from '@cod/shared';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { StockRow } from '../domain/ports/stock-reads.port';
-import { LOCATIONS_TO_CHOOSE_MIN } from '../domain/constants';
 
 export interface ListLocationPorts {
   readonly locations: Pick<StoreLocations, 'ofStore'>;

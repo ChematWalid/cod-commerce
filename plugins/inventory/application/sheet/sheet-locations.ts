@@ -1,10 +1,9 @@
-import type { StockRowProblem } from '@cod/shared';
+import { LOCATIONS_TO_CHOOSE_MIN, type StockRowProblem } from '@cod/shared';
 import { SheetLocationForbiddenError, SheetLocationMissingError } from '../../domain/errors';
 import type { StockLocation } from '../../domain/locations/stock-location';
 import type { StockCaller, StockPlaces } from '../../domain/ports/stock-desk.port';
 import type { SheetRow } from '../../domain/sheet-rows';
 import type { SheetRights } from '../../domain/sheet-verdict';
-import { LOCATIONS_TO_CHOOSE_MIN } from '../../domain/constants';
 
 export type LocationOfRow = (
   row: SheetRow,

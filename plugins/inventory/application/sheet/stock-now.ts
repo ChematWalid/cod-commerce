@@ -29,16 +29,13 @@ export async function standingOf(
   const known = new Map((await items.ofVariants(caller, variantIds)).map((item) => [item.variantId, item]));
   const levels = await shelf.levelsOf(caller.scope, variantIds);
   const atDefault = await places.unitsAt(caller, variantIds);
-  const atNamed = new Map<string, ReadonlyMap<string, number>>();
-  for (const id of new Set(rows.flatMap(({ location }) => (location === undefined ? [] : [location.id])))) {
-    atNamed.set(id, await places.unitsAt(caller, variantIds, id));
-  }
+  const atPlace = await places.atPlace(caller, variantIds);
   return new Map(
     rows.map(({ variant: { variantId }, location }) => {
       const item = known.get(variantId);
       const onHand = counted.has(variantId) ? (levels.get(variantId)?.onHand ?? 0) : null;
       const now = item === undefined ? NEVER_COUNTED : nowOf(item, onHand, atDefault.get(variantId) ?? 0);
-      const here = location === undefined ? now : atLocation(now, atNamed.get(location.id)?.get(variantId) ?? 0);
+      const here = location === undefined ? now : atLocation(now, atPlace.get(variantId)?.get(location.id) ?? 0);
       return [seenStockKeyOf({ variantId, locationId: location?.id }), { item, now: here }];
     }),
   );

@@ -2,14 +2,14 @@ import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { LocationView } from '@cod/shared';
 import { STOCK_KEYS } from '../constants';
 import { useState } from 'react';
-import { choicesAmong, chosenAmong } from '../model/locations';
+import { choicesAmong, chosenAmong, filterableAmong } from '../model/locations';
 import { useLocations } from '../queries';
 
 const NONE: readonly LocationView[] = [];
 
-export function useLocationChoices(scope: StoreScope | null, held: ReadonlySet<string>): readonly LocationView[] {
+export function useLocationFilter(scope: StoreScope | null, held: ReadonlySet<string>): readonly LocationView[] {
   const found = useLocations(scope, held.has(STOCK_KEYS.viewLocations));
-  return choicesAmong(found.data?.locations ?? NONE);
+  return filterableAmong(found.data?.locations ?? NONE);
 }
 
 export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<string>) {

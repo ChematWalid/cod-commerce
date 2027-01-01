@@ -20,10 +20,7 @@ interface LockedStock {
   readonly open: ReadonlyMap<string, ShipmentOpenError>;
 }
 
-interface Written {
-  readonly started: Set<string>;
-  readonly taken: Map<string, VariantTerms>;
-}
+type TakenTerms = Map<string, VariantTerms>;
 
 const COUNTED = 'stock_count';
 
@@ -43,13 +40,13 @@ export class ApplySheetService {
       caller,
       rows.filter(({ variant }) => variants.has(variant.variantId)),
     );
-    const written: Written = { started: new Set(), taken: new Map() };
+    const taken: TakenTerms = new Map();
 
     const outcomes: SheetOutcome[] = [];
     for (const { row, variant: named, location } of rows) {
       const variant = variants.get(named.variantId);
       if (variant === undefined) outcomes.push(refusedRow(row, named, 'not-found'));
-      else outcomes.push(await this.applyRow(caller, { row, variant, location }, { ...locked, written }, seen));
+      else outcomes.push(await this.applyRow(caller, { row, variant, location }, { ...locked, taken }, seen));
     }
     return outcomes;
   }
@@ -67,7 +64,7 @@ export class ApplySheetService {
   private async applyRow(
     caller: StockCaller,
     named: NamedRow,
-    { locationId, standing, open, written }: LockedStock & { readonly written: Written },
+    { locationId, standing, open, taken }: LockedStock & { readonly taken: TakenTerms },
     { rights, versions }: SeenStock,
   ): Promise<SheetOutcome> {
     const { row, variant, location } = named;
@@ -85,12 +82,12 @@ export class ApplySheetService {
     assertMayMake(verdict.change, rights);
     const shipment = open.get(variant.variantId);
     if (shipment !== undefined) return heldUp(named, shipment);
-    const taken = written.taken.get(variant.variantId);
-    const change = withoutTaken(verdict.change, taken);
+    const terms = taken.get(variant.variantId);
+    const change = withoutTaken(verdict.change, terms);
     if (!changesNothing(change)) {
       const goods = { ...change, locationId: location?.id ?? locationId };
-      await this.write(caller, named, await this.standingNow(caller, named, stock, written), goods);
-      written.taken.set(variant.variantId, termsTakenWith(taken, change));
+      await this.write(caller, named, await this.standingNow(caller, named, stock, taken), goods);
+      taken.set(variant.variantId, termsTakenWith(terms, change));
     }
     return { kind: 'applied' };
   }
@@ -99,14 +96,11 @@ export class ApplySheetService {
     caller: StockCaller,
     { variant: { variantId } }: NamedRow,
     stock: StandingStock,
-    { started }: Written,
+    taken: TakenTerms,
   ): Promise<StandingStock> {
-    if (!started.has(variantId)) {
-      if (!stock.now.isCounted) started.add(variantId);
-      return stock;
-    }
+    if (!taken.has(variantId)) return stock;
     const [item] = await this.ports.items.ofVariants(caller, [variantId]);
-    return { item, now: { ...stock.now, isCounted: true, onHand: 0 } };
+    return { item, now: { ...stock.now, isCounted: true } };
   }
 
   private async write(

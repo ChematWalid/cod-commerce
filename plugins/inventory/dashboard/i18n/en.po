@@ -681,7 +681,7 @@ msgstr "Write numbers like 1000, without dots or commas."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-rows"
-msgstr "Up to {max} rows per file."
+msgstr "Up to {max} rows per file. Split a longer export into several files."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-file"
@@ -1170,6 +1170,10 @@ msgstr "Location"
 #. js-lingui-explicit-id
 msgid "inventory.location-any"
 msgstr "Every location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any-closed"
+msgstr "{location} (closed)"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-at"

@@ -1,5 +1,5 @@
 import { DateField, ListToolbar, SelectField, type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { type LocationView, STOCK_REASONS } from '@cod/shared';
+import { isolateName, type LocationView, STOCK_REASONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import type { SearchState } from '../hooks/use-search-state';
@@ -126,7 +126,10 @@ function LocationChoice({ search, change, locations }: MovementsFiltersProps): R
       value={search.locationId ?? ANY}
       choices={[
         { value: ANY, label: i18n._('inventory.location-any') },
-        ...locations.map(({ id, name }) => ({ value: id, label: name })),
+        ...locations.map(({ id, name, isOpen }) => ({
+          value: id,
+          label: isOpen ? name : i18n._('inventory.location-any-closed', { location: isolateName(name) }),
+        })),
       ]}
       onChange={(value) => {
         change({ locationId: value === ANY ? undefined : value });
