@@ -10,7 +10,7 @@ async function closeDialog(page, role = 'dialog') {
   await page.getByRole(role).waitFor({ state: 'hidden' });
 }
 
-async function openRowAction(page, kit, email, actionId) {
+export async function openRowAction(page, kit, email, actionId) {
   const { t, memberRow } = kit;
   await memberRow(page, email)
     .getByRole('button', { name: t('team.row-actions') })
