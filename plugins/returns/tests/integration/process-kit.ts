@@ -1,4 +1,5 @@
 import { RETURN_ROUTES as R, type ReturnLine, returnProcessedPayloadSchema } from '@cod/shared';
+import { expect } from 'vitest';
 import { pathOf } from '../../../carriers/tests/integration/carriers-kit';
 import type { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 
@@ -78,9 +79,14 @@ export function processKit({ api }: ReturnType<typeof dispatchKit>) {
     return row;
   };
 
+  const cameBack = async (returnId: string | null, totalQuantity: number, codOrderId: string) => {
+    const products = [{ ...(await goodsOf(codOrderId)), totalQuantity, damageQuantity: 0 }];
+    const answer = await processReturn(returnId ?? '', { products });
+    expect(answer.status, answer.text).toBe(200);
+  };
   return {
     ...{ processReturn, processAll, rawEventsOf, processedEventsOf, storedLinesOf, commentsOf, fillComments },
-    ...{ summariesOf, writtenFor, goodsOf },
+    ...{ summariesOf, writtenFor, goodsOf, cameBack },
   };
 }
 
