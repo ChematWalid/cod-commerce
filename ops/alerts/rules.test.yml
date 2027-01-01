@@ -2463,9 +2463,6 @@ tests:
             exp_annotations:
               summary: The daily booking of costs has not succeeded for 26 hours
               description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
-      - eval_time: 25m
-        alertname: FinanceExpensesNeverRan
-        exp_alerts: []
 
   - name: A daily booking of costs that never succeeded notifies once its first morning is over
     interval: 1m

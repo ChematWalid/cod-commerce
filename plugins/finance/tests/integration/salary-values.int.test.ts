@@ -4,6 +4,7 @@ import {
   FINANCE_ROUTES as R,
   type LedgerPageView,
   type LedgerRowView,
+  type OutlookView,
   type PermissionKey,
   type SalariesView,
 } from '@cod/shared';
@@ -20,6 +21,7 @@ const { add } = costsKit(kit);
 
 const [FIRST, SECOND, CORRECTED] = [31_337, 41_443, 43_009];
 const TOTAL = FIRST + CORRECTED;
+const NOT_PAID_YET = 52_361;
 const WITHOUT_SALARIES: readonly PermissionKey[] = EVERY_KEY;
 const correction = { amount: CORRECTED, note: 'Yacine worked on Friday', idempotencyKey: randomUUID() };
 
@@ -45,6 +47,7 @@ beforeAll(async () => {
   await kit.holding(500_000);
   await add({ startsOn: dayFromToday(-1), name: 'Yesterday' });
   await add({ name: 'Rent' });
+  await employee(a(), NOT_PAID_YET);
   employees = [await employee(a(), FIRST), await employee(a(), SECOND)];
   for (const [index, name] of ['Nadjia', 'Yacine'].entries()) {
     const member = employees[index];
@@ -85,19 +88,32 @@ describe('salaries for who may not see them', () => {
   });
 
   it.each([
-    ['costs', () => kit.expenses({ limit: '100' })],
-    ['booked costs', () => expenseEntries({ limit: '100' })],
-    ['the ledger', () => ledger({ limit: '100' })],
-    ['the salaries of the ledger', () => ledger({ types: 'salary' })],
-    ['the corrected salaries of the ledger', () => ledger({ types: 'salary-correction', direction: 'out' })],
-    ['the money that went out', () => ledger({ direction: 'out' })],
-    ['the forecast', () => kit.outlook('30')],
-    ['the salaries themselves', () => kit.salaries(thisMonth())],
-    ['a correction', () => kit.correctSalary(correctedId, { amount: 1, note: 'x' })],
-    ['a correction as if it were a cost', () => kit.correctExpense(correctedId, { amount: 1, note: 'x' })],
-    ['a correction sent again', () => store().rest('POST', R.salaryCorrection.replace(':id', correctedId), correction)],
-  ])('say no name, no member and no single amount in %s', async (_where, call) => {
-    expect(secretsIn((await call()).text)).toEqual([]);
+    ['costs', 200, () => kit.expenses({ limit: '100' })],
+    ['booked costs', 200, () => expenseEntries({ limit: '100' })],
+    ['the ledger', 200, () => ledger({ limit: '100' })],
+    ['the salaries of the ledger', 200, () => ledger({ types: 'salary' })],
+    ['the corrected salaries of the ledger', 200, () => ledger({ types: 'salary-correction', direction: 'out' })],
+    ['the money that went out', 200, () => ledger({ direction: 'out' })],
+    ['the forecast', 200, () => kit.outlook('30')],
+    ['the salaries themselves', 403, () => kit.salaries(thisMonth())],
+    ['a correction', 403, () => kit.correctSalary(correctedId, { amount: 1, note: 'x' })],
+    ['a correction as if it were a cost', 404, () => kit.correctExpense(correctedId, { amount: 1, note: 'x' })],
+    [
+      'a correction sent again',
+      403,
+      () => store().rest('POST', R.salaryCorrection.replace(':id', correctedId), correction),
+    ],
+  ])('say no name, no member and no single amount in %s', async (_where, status, call) => {
+    const answer = await call();
+
+    expect(answer.status, answer.text).toBe(status);
+    expect(secretsIn(answer.text)).toEqual([]);
+  });
+
+  it('are in the forecast as one line without a person', async () => {
+    const { due } = (await kit.outlook('30')).body as OutlookView;
+
+    expect(due.filter(({ category }) => category === 'salaries')[0]).toMatchObject({ name: null });
   });
 
   it('are one row of the costs for the whole month, also when one day is asked for', async () => {
