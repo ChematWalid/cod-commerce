@@ -7,7 +7,7 @@ import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port
 import { isPlaced, netPerPlace } from '../domain/locations/placed-units';
 import { type MovementAt, movementsAt, type ShelfPart } from '../domain/locations/shelf-parts';
 import type { Movement } from '../domain/movement-types';
-import { movementsOfReversal, type Reversal } from '../domain/return-reversal';
+import { lossUndoneBy, movementsOfReversal, type Reversal } from '../domain/return-reversal';
 import { type CountedPorts, countsNow } from './counts-now';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
@@ -86,19 +86,9 @@ export class ReverseReturnService {
     { codOrderId, storeId, returnId, endId }: ReversedReturn,
     { item, row, sent }: { readonly item: ItemRef; readonly row: GoodsBack; readonly sent: GoodsOut | undefined },
   ): Promise<void> {
-    const counts = await countsNow(this.ports, scope, item);
-    if (counts === null) return;
-    const damaged = await this.ports.items.damagedOf(scope, item);
-    const reversal = movementsOfReversal(row, { ...damaged, counts });
-    for (const { locationId, units } of reversal.mendedTaken) {
-      await this.ports.items.mended(scope, item, { locationId, units: -units });
-    }
-    const placed: MovementAt[] = [];
-    for (const movement of reversal.movements) {
-      const parts = await this.partsOf({ scope, storeId }, movement, { variantId: item.variantId, ...reversal });
-      placed.push(...movementsAt(movement, parts));
-    }
-    for (const { movement, at } of placed) {
+    const onStock = await this.stockUndone({ scope, storeId }, item, row);
+    const lossUndone = lossUndoneBy(row).flatMap((movement) => movementsAt(movement, []));
+    for (const { movement, at } of [...onStock, ...lossUndone]) {
       await this.ports.movements.record(scope, {
         ...movement,
         item,
@@ -107,6 +97,23 @@ export class ReverseReturnService {
         actorId: null,
       });
     }
+  }
+
+  private async stockUndone(store: StoreScope, item: ItemRef, row: GoodsBack): Promise<readonly MovementAt[]> {
+    const { scope } = store;
+    const counts = await countsNow(this.ports, scope, item);
+    if (counts === null) return [];
+    const damaged = await this.ports.items.damagedOf(scope, item);
+    const reversal = movementsOfReversal(row, { ...damaged, counts });
+    for (const { locationId, units } of reversal.mendedTaken) {
+      await this.ports.items.mended(scope, item, { locationId, units: -units });
+    }
+    const placed: MovementAt[] = [];
+    for (const movement of reversal.movements) {
+      const parts = await this.partsOf(store, movement, { variantId: item.variantId, ...reversal });
+      placed.push(...movementsAt(movement, parts));
+    }
+    return placed;
   }
 
   private async partsOf(

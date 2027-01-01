@@ -1,4 +1,4 @@
-import type { ActivityAction, TenantScope } from '@cod/shared';
+import type { ActivityAction, MissingKind, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
 import type { StockLocation } from '../locations/stock-location';
 import type { OpenShipment } from '../open-shipment';
@@ -79,12 +79,20 @@ export interface StockMoved {
   readonly quantity: number;
 }
 
+export interface MissingUnitsMoved {
+  readonly settlementId: string;
+  readonly returnId: string;
+  readonly codOrderId: string;
+  readonly from: MissingKind;
+  readonly quantity: number;
+}
+
 export interface StockActivity {
   readonly action: ActivityAction;
-  readonly variant: StockVariant;
+  readonly variant: Pick<StockVariant, 'variantId' | 'name'>;
   readonly summary: string;
   readonly reason?: string;
-  readonly moved?: StockMoved;
+  readonly moved?: StockMoved | MissingUnitsMoved;
 }
 
 export interface StockActivityLog {

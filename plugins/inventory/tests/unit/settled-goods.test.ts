@@ -14,6 +14,7 @@ const sale = (change: Partial<GoodsMove> = {}): GoodsMove => ({
 const back = (change: Partial<GoodsBack> = {}): GoodsBack => ({
   ...{ returnId: '80', variantId: '42', restockedQty: 3, damagedQty: 0, missingQty: 0, missingSince: null },
   ...{ writtenOffQty: 0, shelfMoved: 3, shelfPlaces: [], damagedMoved: 0, shelfCounts: 0, damagedCounts: 0 },
+  settled: [],
   ...change,
 });
 

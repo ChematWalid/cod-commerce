@@ -69,10 +69,10 @@ export class CorrectedStockService {
         const names = await this.ports.orders.namesOf(scope, { codOrderId: row.codOrderId, storeId });
         const item = itemOf(storeId, row.variantId, names);
         const before = stock.has(row.variantId) ? stock.get(row.variantId) : await this.stockNow(scope, item);
-        if (before === null || before === undefined) continue;
-        const { movements, stockAfter } = movementsOfReversal(row, before);
-        stock.set(row.variantId, stockAfter);
-        undone.push({ returnId, ...undoneStockOf(item.name, movements) });
+        const reversal = before === null || before === undefined ? null : movementsOfReversal(row, before);
+        if (reversal !== null) stock.set(row.variantId, reversal.stockAfter);
+        else if (row.writtenOffQty === 0) continue;
+        undone.push({ returnId, ...undoneStockOf(item.name, reversal?.movements ?? [], row.writtenOffQty) });
       }
     }
     return undone;

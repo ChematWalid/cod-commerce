@@ -187,6 +187,30 @@ export class SheetLowLevelForbiddenError extends DomainError {
   }
 }
 
+export class MissingUnitsNotFoundError extends DomainError {
+  readonly code = C.MISSING_NOT_FOUND;
+
+  constructor() {
+    super('No return of the store that was not undone has these units');
+  }
+}
+
+export class MissingUnitsChangedError extends DomainError {
+  readonly code = C.MISSING_CHANGED;
+
+  constructor() {
+    super('Another number of units is open than the member saw');
+  }
+}
+
+export class MissingParcelLostError extends DomainError {
+  readonly code = C.MISSING_PARCEL_LOST;
+
+  constructor() {
+    super('Units of a lost parcel are found by correcting how it ended');
+  }
+}
+
 export class StockConflictError extends DomainError {
   readonly code = C.CONFLICT;
 

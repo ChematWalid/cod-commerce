@@ -79,6 +79,7 @@ describeP5Sweep<FinanceRows>(
       'finance.refunds.correct',
       'finance.compensations.record',
       'finance.compensations.correct',
+      'finance.expenses.view',
       'inventory.buy-prices',
     ],
     unknownRows: UNKNOWN_FINANCE_ROWS,

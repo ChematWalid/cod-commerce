@@ -18,6 +18,7 @@ import { FinanceDesk } from './api/finance-desk';
 import { FinanceGate } from './api/finance-gate';
 import { FinanceTranslations } from './api/finance-translations';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { OutlookController } from './api/outlook/outlook.controller';
 import { TransactionsController } from './api/wallets/transactions.controller';
 import { WalletsController } from './api/wallets/wallets.controller';
 import { FINANCE_KEYS } from './domain/ports/keys.port';
@@ -35,7 +36,9 @@ import { FinanceDueEntity } from './infrastructure/dues/finance-due.entity';
 import { FinanceKeyEntity } from './infrastructure/finance-key.entity';
 import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
+import { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 import { FinanceSignals } from './infrastructure/finance.signals';
+import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
 import { LedgerRepository } from './infrastructure/wallets/ledger.repository';
 import { STOCK_PURCHASE_PROVIDERS } from './infrastructure/wallets/stock-purchase.providers';
@@ -51,6 +54,7 @@ const CONTROLLERS = [
   CollectionsController,
   RefundsController,
   CompensationsController,
+  OutlookController,
   FinanceSettingsController,
 ];
 
@@ -93,8 +97,10 @@ const CONTROLLERS = [
     ...CHARGE_PROVIDERS,
     ...COLLECTION_PROVIDERS,
     ...DUE_PROVIDERS,
+    ...OUTLOOK_PROVIDERS,
   ],
   controllers: CONTROLLERS,
+  exports: [FinanceSettingsRepository],
   compatibility: '^3.8.0',
 })
 export class FinancePlugin implements NestModule {

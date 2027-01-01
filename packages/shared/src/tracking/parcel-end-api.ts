@@ -52,7 +52,8 @@ export interface UndoneReturn {
   readonly missing: number;
 }
 
-export type UndoneStockMove = 'off-shelf' | 'back-on-shelf' | 'off-damaged' | 'no-longer-missing';
+export type UndoneStockMove =
+  'off-shelf' | 'back-on-shelf' | 'off-damaged' | 'no-longer-missing' | 'no-longer-written-off';
 
 /** Units of one item that undoing a return would move now. */
 export interface UndoneUnits {

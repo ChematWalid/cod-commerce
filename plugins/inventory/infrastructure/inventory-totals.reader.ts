@@ -62,7 +62,7 @@ const factsOf = ({ status, deliveredAt, returnedAt }: OrdersAlike): GoodsFacts =
 });
 const unitsAtCarrier = (goods: OrdersAlike): number => goods.orders * atCarrierOf({ ...goods, ...factsOf(goods) });
 
-/** Counted units and their value at buy price, over the stores named or the whole business; callers check `inventory.stock.view` and `inventory.buy-prices` on every store counted. */
+/** Counted units and their value at buy price, over the stores named or the whole business; callers check `inventory.buy-prices` on every store counted before they show a value. */
 @Injectable()
 export class InventoryTotalsReader implements GoodsAtCarriers {
   constructor(private readonly connection: TransactionalConnection) {}

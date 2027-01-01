@@ -14,6 +14,7 @@ export interface InventoryRows extends CarrierRows {
   readonly storeId: string;
   readonly locationId: string;
   readonly sheetId: string;
+  readonly missingId: string;
 }
 
 export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
@@ -23,6 +24,7 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   storeId: '9007199254740903',
   locationId: '9007199254740905',
   sheetId: '9007199254740907',
+  missingId: '9007199254740909',
 };
 
 type Route = SweptCarrierRoute<InventoryRows>;
@@ -31,6 +33,7 @@ const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
 const NOTHING: Refusal = { status: 200, empty: true };
 const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
+const NO_MISSING_UNITS: Refusal = { status: 404, code: C.MISSING_NOT_FOUND };
 const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
 const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
 
@@ -106,6 +109,23 @@ const transferring = ({ variantId, storeId }: InventoryRows, { locationId }: Inv
   ...keyed(),
 });
 const consolidating = ({ locationId }: InventoryRows) => ({ path: L.consolidate, body: { toLocationId: locationId } });
+
+const settling = ({ missingId }: InventoryRows) => ({
+  path: R.settleMissing.replace(':id', missingId),
+  body: { from: 'missing', outcome: 'written-off', quantity: 1, seen: 1 },
+  ...keyed(),
+});
+
+const MISSING_SWEEP: readonly Route[] = [
+  ofStore(R.missing),
+  {
+    method: 'POST',
+    route: R.settleMissing,
+    call: settling,
+    foreign: [{ label: 'their missing units', call: (_own, theirs) => settling(theirs), refusal: NO_MISSING_UNITS }],
+    secondStoreMember: NO_MISSING_UNITS,
+  },
+];
 
 const TRANSFER_SWEEP: readonly Route[] = [
   {
@@ -187,4 +207,5 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   naming('POST', R.stopCounting, {}),
   ...LOCATION_SWEEP,
   ...TRANSFER_SWEEP,
+  ...MISSING_SWEEP,
 ];

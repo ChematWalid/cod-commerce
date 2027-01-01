@@ -4,7 +4,7 @@ import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { STOCK_BATCH_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
 import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
-/** The inventory routes under the Vendure server; `:id` is a counted item's. */
+/** The inventory routes under the Vendure server; `:id` is a counted item's, a sheet's, or that of units a return missed. */
 export const INVENTORY_ROUTES = {
   list: '/inventory',
   summary: '/inventory/summary',
@@ -18,6 +18,8 @@ export const INVENTORY_ROUTES = {
   adjust: '/inventory/adjust/:id',
   one: '/inventory/:id',
   stopCounting: '/inventory/untrack/:id',
+  missing: '/inventory/missing',
+  settleMissing: '/inventory/missing/:id/settle',
 } as const;
 
 const unitsSchema = z.int().min(0).max(STOCK_QUANTITY_MAX);
@@ -28,6 +30,8 @@ const receivedGoods = {
   lowQuantity: unitsSchema.optional(),
   price: moneySchema.optional(),
 };
+
+export const stockNoteSchema = z.string().trim().min(1).max(STOCK_NOTE_MAX);
 
 const alreadyPaidSchema = z.boolean().default(false);
 
@@ -54,7 +58,7 @@ export const adjustStockBodySchema = z
   .strictObject({
     delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
     reason: z.enum(MANUAL_STOCK_REASONS),
-    note: z.string().trim().min(1).max(STOCK_NOTE_MAX).optional(),
+    note: stockNoteSchema.optional(),
     ...atLocation,
     isAlreadyPaid: alreadyPaidSchema,
   })

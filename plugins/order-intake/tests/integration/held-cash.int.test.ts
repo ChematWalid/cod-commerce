@@ -201,7 +201,8 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(carrier, 9_000, `status = 'Confirmed'`);
     for (const end of ['deliveredAt', 'returnedAt', 'lostAt'])
       await seeded(carrier, 9_000, `${SENT}, "${end}" = now()`);
-    await seeded(carrier, 9_000, `${SENT}, status = 'Returned'`.replace(`status = 'Shipped', `, ''));
+    for (const status of ['Returned', 'Cancelled'])
+      await seeded(carrier, 9_000, `status = '${status}', "dispatchedAt" = now()`);
     await seeded(carrier, 9_000, SENT, fixtures.b);
 
     const after = await reader().onTheRoad(await scope());

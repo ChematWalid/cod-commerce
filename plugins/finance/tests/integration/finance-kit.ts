@@ -23,7 +23,7 @@ import {
   StoreKit,
   type TwoBusinesses,
 } from '@cod/testing';
-import { type RequestContext, RequestContextService, TransactionalConnection } from '@vendure/core';
+import { type RequestContext, RequestContextService, TransactionalConnection, type VendureConfig } from '@vendure/core';
 import type { ObjectType } from 'typeorm';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
 import { BOOT_TIMEOUT_MS, carriersTestEnvironment } from '../../../carriers/tests/integration/carriers-kit';
@@ -39,6 +39,8 @@ import {
   WALLET_TRANSACTION_WALLET_FK_SQL,
 } from '../../index';
 import { WalletEntity } from '../../infrastructure/wallets/wallet.entity';
+
+export { BOOT_TIMEOUT_MS };
 
 const LOCK_WAIT_TIMEOUT_MS = 30_000;
 const SESSIONS_WAITING = `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
@@ -58,11 +60,17 @@ export interface HeldTransaction<T> {
   readonly rollBack: () => Promise<void>;
 }
 
-export function financeKit(snowflakeWorkerId: number) {
-  const { server, adminClient } = carriersTestEnvironment(snowflakeWorkerId, {
-    after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
+export const financeTestEnvironment = (
+  snowflakeWorkerId: number,
+  after: NonNullable<VendureConfig['plugins']> = [],
+): ReturnType<typeof carriersTestEnvironment> =>
+  carriersTestEnvironment(snowflakeWorkerId, {
+    after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin, ...after],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
   });
+
+export function financeKit(snowflakeWorkerId: number) {
+  const { server, adminClient } = financeTestEnvironment(snowflakeWorkerId);
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
     const { rawConnection } = server.app.get(TransactionalConnection);

@@ -17,13 +17,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-RKcnWPnefaTajd2NbdW4a5uPNz8"
-date: Tue, 29 Dec 2026 05:25:02 GMT
+etag: W/"92-ee1cDjz6aCZ6As4XQZ31ortlJ1g"
+date: Tue, 29 Dec 2026 12:25:03 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:25:02.199Z",
+  "timestamp": "2026-12-29T12:25:03.378Z",
   "path": "/orders/tracking/<ORDER_LOST>/lost"
 }
 ```
@@ -44,7 +44,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
-date: Tue, 29 Dec 2026 05:25:02 GMT
+date: Tue, 29 Dec 2026 12:25:03 GMT
 
 {
   "statusCode": 404,
@@ -79,8 +79,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"514-xyvgymxYKkmkPpwiMGXsCt2Wne4"
-date: Tue, 29 Dec 2026 05:25:02 GMT
+etag: W/"511-99or0UOQ2tUelEnOmuLdJpAgyaI"
+date: Tue, 29 Dec 2026 12:25:03 GMT
 
 {
   "id": "<ORDER_LOST>",
@@ -92,7 +92,7 @@ date: Tue, 29 Dec 2026 05:25:02 GMT
   "wilayaCode": "16",
   "communeOns": 1601,
   "deliveryType": "home",
-  "total": 3000,
+  "total": 0,
   "products": [
     {
       "label": "Synthetic lantern",
@@ -106,8 +106,8 @@ date: Tue, 29 Dec 2026 05:25:02 GMT
   "trackingNumber": "#00000006",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2026-12-29T05:25:02.532Z",
-  "dispatchedAt": "2026-12-29T05:23:52.767Z",
+  "trackingStatusSince": "2026-12-29T12:25:03.737Z",
+  "dispatchedAt": "2026-12-29T12:23:50.546Z",
   "late": false,
   "hasCourierNotes": false,
   "payoutState": null,
@@ -120,17 +120,17 @@ date: Tue, 29 Dec 2026 05:25:02 GMT
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2026-12-29T05:25:02.532Z",
+      "occurredAt": "2026-12-29T12:25:03.737Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "263537777931452417",
+    "id": "263643479446392832",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2026-12-29T05:25:02.532Z",
+    "endedAt": "2026-12-29T12:25:03.737Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -181,7 +181,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"61-9SE92j1pUE61MZp/nghmPsODOGc"
-date: Tue, 29 Dec 2026 05:25:02 GMT
+date: Tue, 29 Dec 2026 12:25:04 GMT
 
 {
   "statusCode": 409,

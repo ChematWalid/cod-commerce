@@ -96,6 +96,158 @@ msgid "inventory.no-movement-body"
 msgstr "Every change of your stock will show here: who made it, when and why."
 
 #. js-lingui-explicit-id
+msgid "inventory.missing"
+msgstr "Missing units"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-hint"
+msgstr "Units that did not arrive with their return. Ask the delivery company about them, then say what happened."
+
+#. js-lingui-explicit-id
+msgid "inventory.kinds"
+msgstr "Units shown"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-missing"
+msgstr "Missing"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-written-off"
+msgstr "Written off"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-carrier"
+msgstr "Units per delivery company"
+
+#. js-lingui-explicit-id
+msgid "inventory.every-carrier"
+msgstr "Show every delivery company"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-carrier"
+msgstr "No delivery company"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-units"
+msgstr "{count, plural, one {# unit} other {# units}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-missing-for"
+msgstr "Missing for"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-days"
+msgstr "{count, plural, =0 {Less than a day} one {# day} other {# days}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-delivery"
+msgstr "Delivery company"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-value"
+msgstr "Worth at buy price"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-title"
+msgstr "No missing units"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-body"
+msgstr "When you process a return and some units did not arrive, they show here until you say what happened to them."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-title"
+msgstr "Nothing written off"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-body"
+msgstr "Missing units you write off show here. If they turn up later, you can still put them back."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle"
+msgstr "Settle"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-of"
+msgstr "Settle {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-title"
+msgstr "What happened to {name}?"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body"
+msgstr "You can settle some of the units now and the rest later."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body-of-order"
+msgstr "Units of order {number}. You can settle some of them now and the rest later."
+
+#. js-lingui-explicit-id
+msgid "inventory.open-missing"
+msgstr "{count, plural, one {# unit is missing} other {# units are missing}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.open-written-off"
+msgstr "{count, plural, one {# unit is written off} other {# units are written off}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome"
+msgstr "What happened?"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock"
+msgstr "Back in stock"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock-hint"
+msgstr "The units are here and can be sold. If you count this product, they are added to the shelf."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged-hint"
+msgstr "The units are here but cannot be sold. If you count this product, they are added to “Damaged”."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off"
+msgstr "Written off"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off-hint"
+msgstr "You no longer expect the units. They move to “Written off”, and you can still put them back if they turn up."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-units"
+msgstr "How many units?"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-choose"
+msgstr "Choose what happened to the units."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-too-many"
+msgstr "That is more than the units left to settle. Enter that number or fewer."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-save"
+msgstr "Settle the units"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-gone"
+msgstr "These units are no longer in this list: they were already settled, or their return was undone. Close this window and check the list."
+
+#. js-lingui-explicit-id
+msgid "inventory.close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+msgid "inventory.settled"
+msgstr "Units settled"
+
+#. js-lingui-explicit-id
 msgid "inventory.tile-shelf"
 msgstr "On the shelf"
 
@@ -800,6 +952,10 @@ msgid "inventory.reason-missing-written-off"
 msgstr "Missing units written off"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-write-off-undone"
+msgstr "Write-off undone"
+
+#. js-lingui-explicit-id
 msgid "inventory.error-generic"
 msgstr "Something went wrong. Try again in a moment."
 
@@ -926,6 +1082,18 @@ msgstr "This file has buy prices you may not change. Remove the “price” colu
 #. js-lingui-explicit-id
 msgid "inventory.code-sheet-low-level-forbidden"
 msgstr "This file changes low-stock alerts, which you may not do. Remove the “low_quantity” column and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-not-found"
+msgstr "These units were not found. Their return may have been undone. Reload the page."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-changed"
+msgstr "The number of units has changed since you opened this window. Check the new number, then try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-parcel-lost"
+msgstr "This parcel is marked as lost, so its units cannot be settled here. If they turned up, open the order and correct how the parcel ended."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"
