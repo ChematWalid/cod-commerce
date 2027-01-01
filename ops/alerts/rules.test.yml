@@ -2463,6 +2463,28 @@ tests:
             exp_annotations:
               summary: The daily booking of costs has not succeeded for 26 hours
               description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - eval_time: 25m
+        alertname: FinanceExpensesNeverRan
+        exp_alerts: []
+
+  - name: A daily booking of costs that never succeeded notifies once its first morning is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: FinanceExpensesNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: FinanceExpensesNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: expenses-process-due
+            exp_annotations:
+              summary: The daily booking of costs has never succeeded
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
 
   - name: StockEventsFailing notifies at the first delivery given up, never at a retry
     interval: 1m

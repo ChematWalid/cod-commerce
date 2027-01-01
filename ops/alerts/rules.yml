@@ -862,6 +862,14 @@ groups:
         annotations:
           summary: The daily booking of costs has not succeeded for 26 hours
           description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - alert: FinanceExpensesNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="expenses-process-due"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The daily booking of costs has never succeeded
+          description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
       - alert: ParcelOrderNotReopened
         expr: sum(increase(parcel_orders_not_reopened_total[1h])) > 0
         labels:
