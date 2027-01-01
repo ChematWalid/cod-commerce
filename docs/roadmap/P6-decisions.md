@@ -54,6 +54,15 @@
 | D6248 | A stock export holds at most 10 000 rows, counted per location and cut between two variants. An import still takes 1 000 rows (D6117); the upload help says to split a longer export. | With several locations a file had one row per size and location with no limit on the whole. The import limit stays as decided. | Raise the import limit, after checking the size of the confirm request. |
 | D6249 | Both movements of a transfer carry the same `recordedAt`, and the history looks for the other side at those moments only. The history's location filter has its own index (`1799810000000`). | The journal is partitioned by time; without it every partition was read. | — |
 | D6250 | The movements filter offers closed locations too, marked as closed, once a store has had two locations. | Their movements stay in the history. | Hide them again. |
+| D6251 | One packaging has one row with two stored counts, `availableQty` and `damagedQty`; in transit and delivered are read from `packaging_use` and the order. A parcel may take a count below 0; a member's act may not. | A parcel that left has left, whatever the count said (P6.S1's rule for goods). | — |
+| D6252 | `packaging_use.journalledStage` says what the journal last told of an order's packaging (`unsent`, `away`, `restocked`, `damaged`, `lost`). Each event works out the stage from the order as it stands and writes only the difference. | Repeated, late and reordered events end the same. | — |
+| D6253 | Packaging that reached the buyer stays with them: a later return moves none, whatever came back (`reachedBuyer`). | The buyer opened it; the profit contract (D6441) counts it once, at the delivery. | Count it back by hand as a correction. |
+| D6254 | A refused parcel's packaging is damaged if any of its units came back damaged or were given up, back on the shelf if any came back sellable, and still away while all are missing. | One box per parcel has one fate. | — |
+| D6255 | The packaging of a sale and its price are frozen in the sale's transaction (`isWanted`, `unitCost`, null = unknown), for uncounted goods too. A new fulfilment of the order chooses again; a cancelled one changes nothing. | Links and prices change later; past orders must not. | — |
+| D6256 | `packagingCostSql({ business, from, before })` answers `storeId, codOrderId, itemId, returnId, line, day, amount, isUnknown`, `day` as the business day in text. It is not registered in a profit source list: none exists yet. | Contract with P6.S4. | P6.S4 adapts the row in one place. |
+| D6257 | Packaging is archived and restored, never deleted; at most 200 per store, archived ones counted. | Its history and the frozen uses name it. | — |
+| D6258 | Packaging movements appear in the stock history only for stores where the member holds `inventory.packaging.view`. `inventory_movement` names either a variant or a packaging, which the database checks. | The stock view key does not open packaging. | — |
+| D6259 | The navigation leaf and the page need `inventory.packaging.view`, no longer `inventory.stock.view`. | The list's route needs it. | — |
 
 ## P6.S5
 | # | Decision | Why | Cost if wrong |
