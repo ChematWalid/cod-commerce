@@ -2457,7 +2457,7 @@ msgstr "Exchange"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-acceptance"
-msgstr "What the buyer kept of the parcel was recorded or changed"
+msgstr "What the buyer kept or paid was recorded or changed"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
@@ -2989,7 +2989,7 @@ msgstr "Did the buyer take everything?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-undo-body"
-msgstr "The order will count as fully accepted and paid in full, and the refused products are no longer expected back."
+msgstr "The order will count as fully accepted and paid in full. No refused product is expected back."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-unpaid"
@@ -3001,7 +3001,7 @@ msgstr "Did the buyer pay nothing?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-unpaid-body"
-msgstr "The order will show that nothing was collected."
+msgstr "The order will show that the whole parcel came back and nothing was collected."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-back"
@@ -3029,7 +3029,7 @@ msgstr "Lower the number of at least one product."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-undo"
-msgstr "Nothing is refused any more. If so, use “The buyer took everything”."
+msgstr "No product is refused. If the buyer kept and paid for everything, use “The buyer took everything”."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-nothing"
@@ -3041,7 +3041,7 @@ msgstr "Enter the cash the courier collected, in whole dinars, without separator
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-paid"
-msgstr "Enter what the buyer paid. If they paid nothing, there is nothing to save."
+msgstr "Enter what the buyer paid."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-unpaid"
@@ -3057,7 +3057,7 @@ msgstr "Say why you are changing this."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-everything"
-msgstr "The buyer kept everything, so there is nothing to record."
+msgstr "If the buyer kept everything, the cash is the order's total."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-units"
@@ -3110,6 +3110,14 @@ msgstr "Paid on a returned parcel"
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-card-paid"
 msgstr "The parcel came back, but the buyer paid something."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid-title"
+msgstr "Came back, nothing paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid"
+msgstr "The whole parcel came back and the buyer paid nothing."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-correct"

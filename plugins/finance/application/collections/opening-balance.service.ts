@@ -25,7 +25,10 @@ export class OpeningBalanceService {
 
   record(caller: FinanceCaller, opening: OpeningBalance, request: OperationRequest): Promise<Operation> {
     const { keys, signals } = this.ports;
-    return signals.traced('openingBalance', () => once(keys, caller.scope, request, () => this.saved(caller, opening)));
+    const { scope } = caller;
+    return signals.traced(scope, 'opening-balance', () =>
+      once(keys, scope, request, () => this.saved(caller, opening)),
+    );
   }
 
   private async saved(caller: FinanceCaller, opening: OpeningBalance): Promise<string> {

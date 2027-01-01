@@ -1,10 +1,10 @@
 import { type PermissionKey, RBAC_ERROR_CODES, TEAM_ERROR_CODES } from '@cod/shared';
 
 /**
- * What a handler demands: one catalog permission, or nobody (the two invitation routes the invitee calls with a
- * token, D205).
+ * What a handler demands: one catalog permission, any one of several, or nobody (the two invitation routes the
+ * invitee calls with a token, D205).
  */
-export type Access = 'public' | PermissionKey;
+export type Access = 'public' | PermissionKey | readonly PermissionKey[];
 
 /** The ids of one business a call names; the isolation sweep fills them with business A's and calls as B. */
 export interface TargetIds {

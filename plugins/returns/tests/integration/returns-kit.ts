@@ -168,6 +168,8 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
     const { status, items } = await viewOf(codOrderId);
     return { status, left: items.map(({ left }) => left) };
   };
+  const statesOf = async ({ codOrderId }: ConfirmedOrder) =>
+    (await returnsOf(codOrderId)).map(({ kind, state, units }) => [kind, state, ...Object.values(units)]);
   const open = (codOrderId: string, items: unknown) => api().rest('POST', pathOf(R.open, codOrderId), { items });
   const cancel = (returnId: string) => api().rest('POST', pathOf(R.cancel, returnId));
   /** Opens a return of these units; anything but 201 fails the test. Its id. */
@@ -220,6 +222,19 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
     moveFulfilment: tracking.moveFulfilment,
     cancelOrder: tracking.cancelOrder,
     ...{ set, delivered, dispatched, arrived, aDelivered, addGift, linesOf, lineOf, inTransaction, planned, exchanged },
-    ...{ returnsOf, process, processedSql, returnable, viewOf, leftOf, open, opened, cancel, historyOf, whileHeld },
+    ...{
+      returnsOf,
+      statesOf,
+      process,
+      processedSql,
+      returnable,
+      viewOf,
+      leftOf,
+      open,
+      opened,
+      cancel,
+      historyOf,
+      whileHeld,
+    },
   };
 }

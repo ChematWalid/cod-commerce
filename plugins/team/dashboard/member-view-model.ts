@@ -1,5 +1,13 @@
 import { MEMBER_TABS, type MemberTab } from '@cod/shared';
-import { EDIT_MEMBERS_KEY, INVITE_MEMBERS_KEY, REMOVE_MEMBERS_KEY, VIEW_ROLES_KEY } from './constants';
+import {
+  EDIT_MEMBERS_KEY,
+  EDIT_SALARIES_KEY,
+  INVITE_MEMBERS_KEY,
+  PAY_SALARIES_KEY,
+  REMOVE_MEMBERS_KEY,
+  VIEW_ROLES_KEY,
+  VIEW_SALARIES_KEY,
+} from './constants';
 import type { TeamMemberCountsDto, TeamMemberDto } from './dto';
 
 /** One tab of the members list and its count under the current search. */
@@ -84,9 +92,9 @@ export function statusOf(member: TeamMemberDto): StatusView {
   return { labelId: 'team.status-pending', tone: 'pending' };
 }
 
-/** The table's columns; the salary only for a holder of `team.members.edit` (D207). */
+/** The table's columns; the salary only for a holder of `team.salaries.view` (D6421). */
 export function columnsFor(held: ReadonlySet<string>): MemberColumn[] {
-  return MEMBER_COLUMNS.filter((column) => column !== 'salary' || held.has(EDIT_MEMBERS_KEY));
+  return MEMBER_COLUMNS.filter((column) => column !== 'salary' || held.has(VIEW_SALARIES_KEY));
 }
 
 /**
@@ -101,12 +109,22 @@ export function canInvite(held: ReadonlySet<string>): boolean {
   return held.has(INVITE_MEMBERS_KEY) && readsRoles(held);
 }
 
+export interface EditableFields {
+  readonly grant: boolean;
+  readonly salary: boolean;
+}
+
+export function editableFieldsOf(held: ReadonlySet<string>): EditableFields {
+  return { grant: held.has(EDIT_MEMBERS_KEY) && readsRoles(held), salary: held.has(EDIT_SALARIES_KEY) };
+}
+
 function editActionsOf(member: TeamMemberDto, held: ReadonlySet<string>): MemberAction[] {
-  if (member.status === 'inactive') return ['reactivate'];
-  if (member.status !== 'active') return [];
-  const receiving: MemberAction = member.receivingOrders ? 'stop-receiving' : 'resume-receiving';
-  const edit: MemberAction[] = readsRoles(held) ? ['edit'] : [];
-  return [...edit, 'set-limit', receiving, 'deactivate'];
+  const changesMember = held.has(EDIT_MEMBERS_KEY);
+  if (member.status === 'inactive') return changesMember ? ['reactivate'] : [];
+  const { grant, salary } = editableFieldsOf(held);
+  const edit: MemberAction[] = grant || salary ? ['edit'] : [];
+  if (!changesMember) return edit;
+  return [...edit, 'set-limit', member.receivingOrders ? 'stop-receiving' : 'resume-receiving', 'deactivate'];
 }
 
 /**
@@ -122,8 +140,8 @@ const SELF_REFUSED_ACTIONS: ReadonlySet<MemberAction> = new Set(['edit', 'deacti
 /**
  * The menu of a row, from what the caller holds, the member's status and whether the row is the caller's own
  * (`actorAdministratorId`, undefined while the session loads). A pending member is resent or revoked
- * (`team.members.invite`); an account is changed with `team.members.edit` (Edit also needs `team.roles.view`) and
- * removed with `team.members.remove`.
+ * (`team.members.invite`); an account is changed with `team.members.edit`, removed with `team.members.remove`, and
+ * edited with what {@link editableFieldsOf} leaves.
  * The server checks every action again, including reach and the owner rules.
  */
 export function menuActionsOf(
@@ -135,19 +153,19 @@ export function menuActionsOf(
   if (member.status === 'invited') {
     return held.has(INVITE_MEMBERS_KEY) ? [...actions, 'resend', 'revoke'] : actions;
   }
-  if (held.has(EDIT_MEMBERS_KEY)) actions.push(...editActionsOf(member, held));
+  actions.push(...editActionsOf(member, held));
   if (held.has(REMOVE_MEMBERS_KEY)) actions.push('remove');
   if (!isOwnRow(member, actorAdministratorId)) return actions;
   return actions.filter((action) => !SELF_REFUSED_ACTIONS.has(action));
 }
 
-/** Pay salary is offered on an active member to a holder of `team.members.edit` (D207), never on oneself (D212). */
+/** Pay salary is offered on an active member to a holder of `team.salaries.pay` (D6421), never on oneself (D212). */
 export function canPaySalary(
   member: TeamMemberDto,
   held: ReadonlySet<string>,
   actorAdministratorId: string | undefined,
 ): boolean {
-  return member.status === 'active' && held.has(EDIT_MEMBERS_KEY) && !isOwnRow(member, actorAdministratorId);
+  return member.status === 'active' && held.has(PAY_SALARIES_KEY) && !isOwnRow(member, actorAdministratorId);
 }
 
 /** The member's name, or the address an invitee was invited at until it gives one. */

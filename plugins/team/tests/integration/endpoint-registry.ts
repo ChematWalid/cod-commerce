@@ -72,7 +72,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   },
   {
     operation: 'updateTeamMember',
-    access: 'team.members.edit',
+    access: ['team.members.edit', 'team.salaries.edit'],
     foreign: 'not-found',
     document:
       'mutation ($id: String!, $input: UpdateTeamMemberInput!) { updateTeamMember(id: $id, input: $input) { id } }',
@@ -115,7 +115,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   },
   {
     operation: 'payTeamMember',
-    access: 'team.members.edit',
+    access: 'team.salaries.pay',
     foreign: 'not-found',
     document: `mutation ($id: String!) { payTeamMember(id: $id, idempotencyKey: "${IDEMPOTENCY_KEY}") { id } }`,
     variables: member,

@@ -29,7 +29,7 @@ const displayName = z
 /**
  * The whole diff of a `team.member.*`, `team.invitation.*` or `team.salary.paid` activity row (D216). Strict: a
  * salary, a paid amount, a commission value, an email or a token cannot be added, because the activity log is
- * readable with `settings.activity-log.view` alone while salaries need `team.members.edit` (D207).
+ * readable with `settings.activity-log.view` alone while salaries need `team.salaries.view` (D6421).
  */
 export const teamMemberActivityDiffSchema = z
   .object({

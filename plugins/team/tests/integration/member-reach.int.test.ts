@@ -50,7 +50,13 @@ describe('store reach of member actions (D211, Review Focus 7)', () => {
     const { a } = businesses;
     const [s1, s2] = a.stores;
     const target = await kit.teamMemberWith(a, await kit.builtInRoleId(a, 'order-tracker'), [s2]);
-    const actorRole = await kit.customRole(a, ['team.members.view', 'team.members.edit', 'team.members.remove']);
+    const actorRole = await kit.customRole(a, [
+      'team.members.view',
+      'team.members.edit',
+      'team.members.remove',
+      'team.salaries.edit',
+      'team.salaries.pay',
+    ]);
     const actor = await kit.teamMemberWith(a, actorRole, [s1]);
     await kit.newSession(actor, s1);
 

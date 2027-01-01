@@ -1,6 +1,7 @@
 import type { PostedView } from '@cod/shared';
 import type { StoreRestAnswer } from '@cod/testing';
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@vendure/core';
+import { describe, expect, it, vi } from 'vitest';
 import { compensationStandingOf } from '../../domain/dues/compensation';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
 import { ARRIVAL_CASES, type CaseMoney, type CompensationWorld, MONEY_CASES } from '../fakes/compensation-cases';
@@ -98,6 +99,24 @@ describe('the compensation of a lost parcel, on real rows', () => {
       ...{ parcelId, codOrderId, storeId, carrierAccountId: carrier, lostAt: LOST_DAY },
       entries: [{ kind: 'reversed', amount: null, occurredAt: NOT_LOST_DAY, actorId: null }],
     });
+  });
+
+  it('is logged as opened once, however often the loss is heard', async () => {
+    const info = vi.spyOn(Logger, 'info');
+    const { parcel } = await lostParcel();
+    const endId = newId();
+
+    await hearLost(a(), parcel, endId);
+    await hearLost(a(), parcel, endId);
+    await hearNotLost(a(), parcel, endId);
+
+    const [dueId = ''] = await idsOf(parcel);
+    const told = () => info.mock.calls.map(([line]) => line).filter((line) => line.includes(`"dueId":"${dueId}"`));
+    await vi.waitFor(() => {
+      expect(told().at(-1)).toContain('"event":"finance.due.entry_recorded"');
+    });
+    expect(told().filter((line) => line.includes('"event":"finance.due.opened"'))).toHaveLength(1);
+    info.mockRestore();
   });
 
   it('is opened by no other move, and touched by no correction of a delivery or a return', async () => {

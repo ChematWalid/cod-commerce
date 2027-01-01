@@ -144,6 +144,20 @@ export class TooManyPendingError extends DomainError {
   }
 }
 
+export class TeamForbiddenError extends DomainError {
+  readonly code = TEAM_ERROR_CODES.FORBIDDEN;
+  constructor() {
+    super('The caller may not change this field');
+  }
+}
+
+export class SalaryNotSetError extends DomainError {
+  readonly code = TEAM_ERROR_CODES.SALARY_NOT_SET;
+  constructor() {
+    super('This member has no salary to pay');
+  }
+}
+
 /** Every team error, one per code of `TEAM_ERROR_CODES`; the API's error mapping covers each. */
 export const TEAM_ERROR_CLASSES = [
   MemberNotFoundError,
@@ -164,4 +178,6 @@ export const TEAM_ERROR_CLASSES = [
   SelfActionError,
   ResendLimitError,
   TooManyPendingError,
+  TeamForbiddenError,
+  SalaryNotSetError,
 ] as const;

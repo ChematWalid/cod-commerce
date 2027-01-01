@@ -7,6 +7,7 @@ import type { MemberGrant } from '../../domain/member-grant';
 import {
   activeMember,
   AGENT_ROLE,
+  EVERY_EDIT,
   managerOfA,
   type MemberActionWorld,
   memberActionWorld,
@@ -117,10 +118,15 @@ describe('UpdateMemberService.update racing rbac setMemberAccess (D804)', () => 
     rbacCommitsBeforeTeamGetsItsLock(world, { roleIds: [AGENT_ROLE], storeAccess: 'selected', storeIds: [S1] });
 
     // Act
-    await new UpdateMemberService(world.ports).update(world.ctx, managerOfA, {
-      id: member.id,
-      edit: { storeIds: [S2] },
-    });
+    await new UpdateMemberService(world.ports).update(
+      world.ctx,
+      managerOfA,
+      {
+        id: member.id,
+        edit: { storeIds: [S2] },
+      },
+      EVERY_EDIT,
+    );
 
     // Assert
     expect(world.access.held.get(ADMINISTRATOR)).toEqual({
@@ -136,10 +142,15 @@ describe('UpdateMemberService.update racing rbac setMemberAccess (D804)', () => 
     const member = await activeMember(world, ADMINISTRATOR);
 
     // Act
-    await new UpdateMemberService(world.ports).update(world.ctx, managerOfA, {
-      id: member.id,
-      edit: { storeIds: [S2] },
-    });
+    await new UpdateMemberService(world.ports).update(
+      world.ctx,
+      managerOfA,
+      {
+        id: member.id,
+        edit: { storeIds: [S2] },
+      },
+      EVERY_EDIT,
+    );
 
     // Assert
     expect(world.log.slice(0, 2)).toEqual([`lock:${member.businessId}`, 'holdAccess']);

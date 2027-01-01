@@ -21,7 +21,8 @@ export class RecordCollectionService {
 
   record(caller: FinanceCaller, payout: Payout, request: OperationRequest): Promise<Operation> {
     const { keys, signals } = this.ports;
-    return signals.traced('record', () => once(keys, caller.scope, request, () => this.saved(caller, payout)));
+    const { scope } = caller;
+    return signals.traced(scope, 'record', () => once(keys, scope, request, () => this.saved(caller, payout)));
   }
 
   private async saved(caller: FinanceCaller, payout: Payout): Promise<string> {

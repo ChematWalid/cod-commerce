@@ -5,6 +5,7 @@ import {
   canPaySalary,
   columnsFor,
   displayNameOf,
+  editableFieldsOf,
   menuActionsOf,
   statusOf,
   storeAccessOf,
@@ -16,7 +17,19 @@ const INVITE = 'team.members.invite';
 const EDIT = 'team.members.edit';
 const REMOVE = 'team.members.remove';
 const VIEW_ROLES = 'team.roles.view';
-const EVERY_KEY: ReadonlySet<string> = new Set([VIEW, INVITE, EDIT, REMOVE, VIEW_ROLES]);
+const VIEW_SALARIES = 'team.salaries.view';
+const EDIT_SALARIES = 'team.salaries.edit';
+const PAY_SALARIES = 'team.salaries.pay';
+const EVERY_KEY: ReadonlySet<string> = new Set([
+  VIEW,
+  INVITE,
+  EDIT,
+  REMOVE,
+  VIEW_ROLES,
+  VIEW_SALARIES,
+  EDIT_SALARIES,
+  PAY_SALARIES,
+]);
 /** The signed-in caller's administrator id; `member()` defaults to another account ('12'). */
 const SELF_ID = '3';
 
@@ -67,13 +80,13 @@ describe('member view model', () => {
     expect(statusOf(member(patch))).toEqual({ labelId, tone });
   });
 
-  it('shows the salary column only to a holder of team.members.edit (D207)', () => {
-    const withEdit = columnsFor(EVERY_KEY);
-    const viewOnly = columnsFor(new Set([VIEW]));
+  it('shows the salary column only to a holder of team.salaries.view (D6421)', () => {
+    const withSalary = columnsFor(new Set([VIEW, VIEW_SALARIES]));
+    const viewOnly = columnsFor(new Set([VIEW, EDIT, EDIT_SALARIES, PAY_SALARIES]));
 
-    expect(withEdit).toEqual(['employee', 'roles', 'salary', 'status', 'orders', 'stores', 'joined', 'actions']);
+    expect(withSalary).toEqual(['employee', 'roles', 'salary', 'status', 'orders', 'stores', 'joined', 'actions']);
     expect(viewOnly).not.toContain('salary');
-    expect(viewOnly).toHaveLength(withEdit.length - 1);
+    expect(viewOnly).toHaveLength(withSalary.length - 1);
   });
 
   it('offers an active member every action of an editor and remover', () => {
@@ -133,6 +146,28 @@ describe('member view model', () => {
 
     expect(menuActionsOf(member(), editor, SELF_ID)).toEqual(['view', 'set-limit', 'stop-receiving', 'deactivate']);
     expect(menuActionsOf(member(), new Set([VIEW, EDIT, VIEW_ROLES]), SELF_ID)).toContain('edit');
+  });
+
+  it.each([
+    ['team.members.edit with the roles', [EDIT, VIEW_ROLES], { grant: true, salary: false }],
+    ['team.members.edit without the roles', [EDIT], { grant: false, salary: false }],
+    ['team.salaries.edit alone', [EDIT_SALARIES], { grant: false, salary: true }],
+    ['both', [EDIT, VIEW_ROLES, EDIT_SALARIES], { grant: true, salary: true }],
+  ])('lets %s edit only its own fields', (_case, keys, fields) => {
+    expect(editableFieldsOf(new Set(keys))).toEqual(fields);
+  });
+
+  it('offers a holder of team.salaries.edit alone Edit on an active member of someone else, and no other change', () => {
+    const payroll: ReadonlySet<string> = new Set([VIEW, EDIT_SALARIES]);
+
+    expect(menuActionsOf(member(), payroll, SELF_ID)).toEqual(['view', 'edit']);
+    expect(menuActionsOf(member({ administratorId: SELF_ID }), payroll, SELF_ID)).toEqual(['view']);
+    expect(menuActionsOf(member({ status: 'inactive', tab: 'inactive' }), payroll, SELF_ID)).toEqual(['view']);
+  });
+
+  it('offers Pay salary for team.salaries.pay alone, not for seeing, setting or editing', () => {
+    expect(canPaySalary(member(), new Set([VIEW, PAY_SALARIES]), SELF_ID)).toBe(true);
+    expect(canPaySalary(member(), new Set([VIEW, EDIT, VIEW_SALARIES, EDIT_SALARIES]), SELF_ID)).toBe(false);
   });
 
   it('offers Invite only to an inviter who can read the roles, and resend and revoke without them', () => {

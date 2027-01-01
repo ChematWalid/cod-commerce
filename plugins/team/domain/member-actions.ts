@@ -1,8 +1,8 @@
 import { MAX_OPEN_ORDERS_LIMIT, type Snowflake, type StoreAccessKind } from '@cod/shared';
-import { InvalidInputError, OwnerProtectedError } from './errors';
+import { InvalidInputError, OwnerProtectedError, TeamForbiddenError } from './errors';
 import type { MemberActivityField } from './member-activity';
 import type { MemberGrant } from './member-grant';
-import type { TeamMember } from './team-member';
+import type { TeamMember, TeamMemberViewOptions } from './team-member';
 
 /** What "edit a member" may change; every field is optional, at least one is given (brief step 4). */
 export interface MemberEdit {
@@ -55,6 +55,17 @@ export function touchesAccess(edit: MemberEdit): boolean {
 /** Whether an edit changes what the member is paid, which nobody may do to their own row (D212). */
 export function touchesPay(edit: MemberEdit): boolean {
   return edit.baseSalary !== undefined || edit.commissionConfigIds !== undefined;
+}
+
+export interface MemberEditOptions extends TeamMemberViewOptions {
+  readonly canEditMember?: boolean;
+  readonly canEditSalary?: boolean;
+}
+
+export function assertMayEdit(edit: MemberEdit, { canEditMember, canEditSalary }: MemberEditOptions): void {
+  const touchesMember = touchesAccess(edit) || edit.commissionConfigIds !== undefined;
+  if (touchesMember && canEditMember !== true) throw new TeamForbiddenError();
+  if (edit.baseSalary !== undefined && canEditSalary !== true) throw new TeamForbiddenError();
 }
 
 /** The grant after an edit: what the edit names replaces what the member holds; `all` lists no store. */

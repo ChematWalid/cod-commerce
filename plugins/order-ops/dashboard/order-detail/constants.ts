@@ -1,4 +1,4 @@
-import type { PermissionKey } from '@cod/shared';
+import type { OrderDetailAcceptance, PermissionKey } from '@cod/shared';
 
 /** The `Page` id of the order page, so later blocks (the upsell panel) attach to it. */
 export const ORDER_DETAIL_PAGE_ID = 'order-ops-order-detail';
@@ -33,6 +33,13 @@ export const EXCHANGE_RETURN_QUERY_KEY = ['order-ops', 'exchange-return'] as con
 export const ACCEPTANCE_QUERY_KEY = ['order-ops', 'acceptance'] as const;
 export const ACCEPTANCE_QUOTE_QUERY_KEY = ['order-ops', 'acceptance-quote'] as const;
 export const ORDER_STOCK_QUERY_KEY = ['order-ops', 'order-stock'] as const;
+export const ACCEPTANCE_CARD_TEXT_IDS: Readonly<
+  Record<Exclude<OrderDetailAcceptance['kind'], 'kept-everything'>, { readonly title: string; readonly body: string }>
+> = {
+  'partly-accepted': { title: 'order-ops.acceptance-card-title', body: 'order-ops.acceptance-card-partly' },
+  'paid-on-return': { title: 'order-ops.acceptance-card-paid-title', body: 'order-ops.acceptance-card-paid' },
+  'back-unpaid': { title: 'order-ops.acceptance-card-unpaid-title', body: 'order-ops.acceptance-card-unpaid' },
+};
 /** Every read of one order: a write refetches them all. The exchange prefill is not one: it backs an open form. */
 export const ORDER_QUERY_KEYS = [
   ORDER_DETAIL_QUERY_KEY,

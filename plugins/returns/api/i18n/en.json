@@ -24,7 +24,7 @@
     "returns-exchange-parcel-unconfirmed": "The carrier never confirmed the parcel of an earlier exchange of this order, so it may still deliver it. Ask the carrier. If the goods must be swapped now, open a return on this order and make a new order.",
     "returns-exchange-nothing-left": "No unit of this order is left to exchange. Make a new order instead.",
     "returns-acceptance-forbidden": "You don't have permission to do this. Ask the business owner.",
-    "returns-acceptance-everything": "The buyer kept everything, so there is nothing to record.",
+    "returns-acceptance-everything": "If the buyer kept everything, the cash is the order's total.",
     "returns-acceptance-nothing": "The buyer took nothing. Record the parcel as returned first.",
     "returns-acceptance-units": "Say how many of each product the buyer kept, and no more than were ordered.",
     "returns-acceptance-cash": "Enter the cash the courier collected, up to the order's total.",
