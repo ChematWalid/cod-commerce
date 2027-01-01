@@ -26,19 +26,20 @@ export function committingBus() {
 
 export function recordedSignals() {
   const added: [string, number, Attributes][] = [];
+  const seeded: [string, Attributes][] = [];
   const timed: [string, number, Attributes][] = [];
   const lines: unknown[] = [];
   const createCounter = (name: string) => ({
-    add: (value: number, on: Attributes) => added.push([name, value, on]),
+    add: (value: number, on: Attributes) => (value === 0 ? seeded.push([name, on]) : added.push([name, value, on])),
   });
   const createHistogram = (name: string) => ({
     record: (value: number, on: Attributes) => timed.push([name, value, on]),
   });
   vi.spyOn(metrics, 'getMeter').mockReturnValue({ createCounter, createHistogram } as unknown as Meter);
-  for (const level of ['info', 'warn'] as const) {
-    vi.spyOn(Logger, level).mockImplementation((line) => {
+  for (const level of ['info', 'warn', 'error'] as const) {
+    vi.spyOn(Logger, level).mockImplementation((line: string) => {
       lines.push(JSON.parse(line));
     });
   }
-  return { added, timed, lines };
+  return { added, seeded, timed, lines };
 }

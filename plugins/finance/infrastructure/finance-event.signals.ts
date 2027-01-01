@@ -8,8 +8,10 @@ import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Finance';
 
-export type FinanceEventSource = 'stock-purchase' | 'refund-due' | 'lost-parcel' | 'return-fee' | 'end-corrected';
-export type FinanceEventOutcome = 'posted' | 'repeated' | 'ignored' | 'failed';
+const SOURCES = ['stock-purchase', 'refund-due', 'lost-parcel', 'return-fee', 'end-corrected'] as const;
+const OUTCOMES = ['posted', 'repeated', 'ignored', 'failed'] as const;
+export type FinanceEventSource = (typeof SOURCES)[number];
+export type FinanceEventOutcome = (typeof OUTCOMES)[number];
 
 class FinanceEventHandledEvent extends VendureEvent {
   constructor(
@@ -28,6 +30,7 @@ export class FinanceEventSignals implements OnApplicationBootstrap {
   constructor(private readonly bus: EventBus) {}
 
   onApplicationBootstrap(): void {
+    for (const source of SOURCES) for (const outcome of OUTCOMES) this.count(source, outcome, 0);
     this.bus.ofType(FinanceEventHandledEvent).subscribe(({ source, outcome }) => {
       this.count(source, outcome);
     });
@@ -45,12 +48,12 @@ export class FinanceEventSignals implements OnApplicationBootstrap {
     Logger.error(JSON.stringify({ event: 'finance.event.failed', ...facts }), LOG_CONTEXT);
   }
 
-  private count(source: FinanceEventSource, outcome: FinanceEventOutcome): void {
+  private count(source: FinanceEventSource, outcome: FinanceEventOutcome, times = 1): void {
     quietly(() => {
       this.events ??= metrics
         .getMeter(FINANCE_METER_NAME)
         .createCounter(FINANCE_METRICS.events, { description: 'Events finance heard, by source and outcome' });
-      this.events.add(1, { source, outcome });
+      this.events.add(times, { source, outcome });
     });
   }
 }

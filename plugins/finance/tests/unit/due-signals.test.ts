@@ -9,10 +9,11 @@ const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
 const DUE = { kind: 'buyer-refund', dueId: '1', storeId: '5', codOrderId: '10', returnId: null } as const;
 
 function booted() {
+  const recorded = recordedSignals();
   const { bus, commit } = committingBus();
   const signals = new DueSignals(bus);
   signals.onApplicationBootstrap();
-  return { signals, commit, ...recordedSignals() };
+  return { signals, commit, ...recorded };
 }
 
 afterEach(() => {
@@ -40,4 +41,17 @@ it('logs a due opened by its ids, only after the commit, and counts no entry for
 
   expect(added).toEqual([]);
   expect(lines).toEqual([{ event: 'finance.due.opened', businessId: '9', ...DUE }]);
+});
+
+it('starts every entry a refund and a compensation can have at 0', () => {
+  const { seeded, added } = booted();
+
+  const expected = [
+    ...['proposal', 'payment', 'correction', 'amount'].map((entry) => ({ kind: 'buyer-refund', entry })),
+    ...['reversed', 'payment', 'correction', 'amount', 'given-back', 'kept'].map((entry) => ({
+      ...{ kind: 'carrier-compensation', entry },
+    })),
+  ];
+  expect(seeded).toEqual(expected.map((labels) => ['finance_due_entries_total', labels]));
+  expect(added).toEqual([]);
 });

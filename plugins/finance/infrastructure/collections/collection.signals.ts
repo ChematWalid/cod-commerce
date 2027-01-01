@@ -8,17 +8,20 @@ import {
   FINANCE_METRICS,
   FINANCE_SPANS,
 } from '../../domain/constants';
-import type {
-  CollectionFacts,
-  CollectionOutcome,
-  CollectionSignals,
-  CollectionStep,
-  VoidedEndEffect,
-  VoidedEndFacts,
+import {
+  COLLECTION_OUTCOMES,
+  type CollectionFacts,
+  type CollectionOutcome,
+  type CollectionSignals,
+  type CollectionStep,
+  type VoidedEndEffect,
+  type VoidedEndFacts,
 } from '../../domain/ports/collection-events.port';
 import { contextOf } from '../scope-context';
 
 const LOG_CONTEXT = 'Finance';
+const COUNTED_OUTCOMES = [...COLLECTION_OUTCOMES, 'held-changed', 'parcel-end-unknown'] as const;
+type CountedOutcome = (typeof COUNTED_OUTCOMES)[number];
 
 class CollectionCommittedEvent extends VendureEvent {
   constructor(
@@ -60,6 +63,7 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
   constructor(private readonly events: EventBus) {}
 
   onApplicationBootstrap(): void {
+    for (const outcome of COUNTED_OUTCOMES) this.count(outcome, 0);
     this.events.ofType(CollectionCommittedEvent).subscribe(({ businessId, outcome, facts }) => {
       this.count(outcome);
       Logger.info(JSON.stringify({ event: `finance.collection.${outcome}`, businessId, ...facts }), LOG_CONTEXT);
@@ -127,12 +131,12 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
     });
   }
 
-  private count(outcome: CollectionOutcome | 'held-changed' | 'parcel-end-unknown'): void {
+  private count(outcome: CountedOutcome, times = 1): void {
     quietly(() => {
       this.collections ??= metrics
         .getMeter(FINANCE_METER_NAME)
         .createCounter(FINANCE_METRICS.collections, { description: 'Payouts of carriers, by what became of them' });
-      this.collections.add(1, { outcome });
+      this.collections.add(times, { outcome });
     });
   }
 }

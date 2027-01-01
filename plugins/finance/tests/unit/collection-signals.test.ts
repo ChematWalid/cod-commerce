@@ -1,6 +1,6 @@
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
-import { metrics } from '@opentelemetry/api';
+import { metrics, type Span, SpanStatusCode, trace, type Tracer } from '@opentelemetry/api';
 import type { RequestContext } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OtelCollectionSignals } from '../../infrastructure/collections/collection.signals';
@@ -14,10 +14,11 @@ const FACTS = {
 const VOIDED = { endId: '31', parcelId: '71', codOrderId: '10', carrierAccountId: '8' };
 
 function booted() {
+  const recorded = recordedSignals();
   const { bus, commit } = committingBus();
   const signals = new OtelCollectionSignals(bus);
   signals.onApplicationBootstrap();
-  return { signals, commit, ...recordedSignals() };
+  return { signals, commit, ...recorded };
 }
 
 afterEach(() => {
@@ -26,6 +27,18 @@ afterEach(() => {
 });
 
 describe('the signals of payouts', () => {
+  it('start every outcome at 0, so that the first payout after a start is seen', () => {
+    const { seeded, added } = booted();
+
+    expect(seeded).toEqual(
+      ['recorded', 'opening-balance', 'undone', 'held-changed', 'parcel-end-unknown'].map((outcome) => [
+        'finance_collections_total',
+        { outcome },
+      ]),
+    );
+    expect(added).toEqual([]);
+  });
+
   it.each(['recorded', 'opening-balance', 'undone'] as const)(
     'count one %s and log its ids and amounts, only after the commit',
     async (outcome) => {
@@ -122,5 +135,46 @@ describe('the time a payout takes', () => {
     await signals.traced(SCOPE, 'record', () => Promise.resolve({ isNew: true }));
 
     expect(commit).not.toThrow();
+  });
+});
+
+function tracedSpans() {
+  const ended: { readonly name: string; readonly status: unknown }[] = [];
+  const startActiveSpan = (name: string, work: (span: Span) => unknown) => {
+    let status: unknown;
+    const span = {
+      setStatus: (set: unknown) => {
+        status = set;
+      },
+      end: () => ended.push({ name, status }),
+    };
+    return work(span as unknown as Span);
+  };
+  vi.spyOn(trace, 'getTracer').mockReturnValue({ startActiveSpan } as unknown as Tracer);
+  return ended;
+}
+
+describe('the span of a payout', () => {
+  it.each([
+    ['record', 'finance.collection.record'],
+    ['opening-balance', 'finance.collection.opening-balance'],
+    ['undo', 'finance.collection.undo'],
+  ] as const)('of one %s is named %s, and ends without a fault', async (step, name) => {
+    const { signals } = booted();
+    const ended = tracedSpans();
+
+    await signals.traced(SCOPE, step, () => Promise.resolve({ isNew: true }));
+
+    expect(ended).toEqual([{ name, status: undefined }]);
+  });
+
+  it('ends marked as an error when the payout is refused', async () => {
+    const { signals } = booted();
+    const ended = tracedSpans();
+
+    const refused = signals.traced(SCOPE, 'record', () => Promise.reject(new Error('refused')));
+
+    await expect(refused).rejects.toThrow('refused');
+    expect(ended).toEqual([{ name: 'finance.collection.record', status: { code: SpanStatusCode.ERROR } }]);
   });
 });
