@@ -129,7 +129,7 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
       await this.discounts.add(scope, { ...discount, storeId, codOrderId, note: '' });
     }
     const row = { storeId, kind: 'edit', actorKind: 'system' } as const;
-    const changedFields = ['madeForFoundParcel', ...(isStreetLeftOut ? ['streetLeftOut'] : [])];
+    const changedFields = ['madeForFoundParcel', ...(isStreetLeftOut ? ['streetOmitted'] : [])];
     await this.timeline.append(scope, { ...row, codOrderId, payload: { changedFields } });
     await this.timeline.append(scope, {
       ...{ ...row, codOrderId: originalId },
