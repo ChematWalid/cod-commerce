@@ -66,6 +66,42 @@ describe('a parcel found after "never sent"', { timeout: TEST_TIMEOUT_MS }, () =
     await kit.expectBooksToAgree(lost.variantId);
   });
 
+  it('leaves the shelf at 8 when it is delivered', async () => {
+    const lost = await givenBack('Counted, then delivered', 8);
+    const made = await madeFor(lost);
+
+    await kit.hear(made.parcelId, 'delivered');
+    await kit.consume(made);
+
+    expect(await onShelf(lost.variantId)).toBe(8);
+    await kit.expectBooksToAgree(lost.variantId);
+  });
+
+  it('makes the shelf 10 again when it is taken back, and a cancel after that changes nothing', async () => {
+    const lost = await givenBack('Counted, then taken back', 8);
+    const made = await madeFor(lost);
+
+    await kit.undispatched(made, made.parcelId);
+    const takenBack = await onShelf(lost.variantId);
+    await kit.cancelOrder(made);
+    await kit.consume(made);
+
+    expect([takenBack, await onShelf(lost.variantId)]).toEqual([10, 10]);
+    await kit.expectBooksToAgree(lost.variantId);
+  });
+
+  it('is taken from its own shelf when only another location was counted', async () => {
+    const lost = await givenBack('Counted elsewhere', null);
+    const shop = await stock.located({ name: `Shop ${lost.variantId}` });
+    await count(lost.itemId, 0, { locationId: shop });
+
+    const made = await madeFor(lost);
+
+    expect(await onShelf(lost.variantId)).toBe(8);
+    expect(await reasonsOf(made)).toEqual([LEFT]);
+    await kit.expectBooksToAgree(lost.variantId);
+  });
+
   it('is not taken twice either when its own order follows it again', async () => {
     const lost = await tenOnTheShelf('Followed again after a count');
     await doubts.settle(lost.order, { parcelId: lost.parcelId, answer: 'neverSent' });
