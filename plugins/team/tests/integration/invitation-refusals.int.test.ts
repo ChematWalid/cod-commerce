@@ -4,7 +4,7 @@ import { TEAM_EMAIL_MAX_LENGTH } from '@cod/shared';
 import { createMember, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
 import gql from 'graphql-tag';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invitationLinkIn, settledCountTo, waitForMessages } from './mailpit';
+import { invitationTokenFor, settledCountTo, waitForMessages } from './mailpit';
 import {
   authTestOptions,
   createTeamTestEnvironment,
@@ -74,12 +74,6 @@ const acceptWith = (token: string) =>
     body: { token, firstName: 'Lina', lastName: 'Benali', password: MEMBER_PASSWORD },
   });
 
-async function tokenOf(email: string): Promise<string> {
-  const [message] = await waitForMessages(email);
-  if (message === undefined) throw new Error('no invitation mail');
-  return invitationLinkIn(message).searchParams.get('token') ?? '';
-}
-
 /** Nothing of an invitation of `email` exists: no member row, no account, no mail. */
 async function expectNothingFor(email: string): Promise<void> {
   expect(await kit.query('SELECT id FROM team_member WHERE "emailKey" = $1', [email.trim().toLowerCase()])).toEqual([]);
@@ -91,7 +85,7 @@ describe('accept refusals (Review Focus 2 and 3)', () => {
     // Arrange
     const ownerOfB = businesses.b.owner.email;
     expect((await ownerInvites(await bodyForA(ownerOfB))).status).toBe(201);
-    const token = await tokenOf(ownerOfB);
+    const token = await invitationTokenFor(ownerOfB);
 
     // Act
     const answer = await acceptWith(token);
@@ -119,7 +113,7 @@ describe('accept refusals (Review Focus 2 and 3)', () => {
     expect((await ownerInvites(await bodyForA(outsider.email))).status).toBe(201);
 
     // Act
-    const answer = await acceptWith(await tokenOf(outsider.email));
+    const answer = await acceptWith(await invitationTokenFor(outsider.email));
 
     // Assert
     expect(answer).toMatchObject({ status: 409, body: { code: 'team.account-elsewhere' } });
@@ -134,7 +128,7 @@ describe('accept refusals (Review Focus 2 and 3)', () => {
       const email = freshEmail('late');
       await kit.signIn(inviter, a.stores[0]);
       expect((await kit.rest('POST', '/employees', await bodyForA(email))).status).toBe(201);
-      const token = await tokenOf(email);
+      const token = await invitationTokenFor(email);
       const sql =
         change === 'is removed'
           ? 'UPDATE administrator SET "deletedAt" = now() WHERE id = $1'

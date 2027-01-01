@@ -149,7 +149,7 @@ export const detailAdminApiSchema = gql`
     conflictWith: String
   }
 
-  "What staff recorded once the parcel ended: \`kind\` is \`partly-accepted\` or \`paid-on-return\`, \`cash\` what the courier took, whole DZD."
+  "What staff recorded once the parcel ended: \`kind\` is \`partly-accepted\`, \`kept-everything\`, \`paid-on-return\` or \`back-unpaid\`, \`cash\` what the courier took, whole DZD."
   type CodOrderDetailAcceptance {
     acceptanceId: String!
     kind: String!

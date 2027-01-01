@@ -16,7 +16,7 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac)\.[a-z]+(-[a-z]+)+\b/;
 const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
@@ -46,7 +46,7 @@ export const loaded = (page) =>
     STILL_LOADING,
   );
 
-async function settle(page, idle) {
+export async function settle(page, idle) {
   if (idle) await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
@@ -77,7 +77,14 @@ async function withWholeContent(page, work) {
       element.scrollHeight > element.clientHeight + 1;
     const dialogs = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')];
     if (dialogs.length > 0) {
-      return Math.ceil(Math.max(0, ...dialogs.filter(scrolls).map((element) => element.scrollHeight / 0.9 + 24)));
+      const bodies = dialogs.flatMap((element) => [...element.querySelectorAll('.cod-dialog-scroll-body')]);
+      return Math.ceil(
+        Math.max(
+          0,
+          ...dialogs.filter(scrolls).map((element) => element.scrollHeight / 0.9 + 24),
+          ...bodies.map((element) => window.innerHeight + element.scrollHeight - element.clientHeight),
+        ),
+      );
     }
     const bottoms = [...document.querySelectorAll('*')]
       .filter(scrolls)

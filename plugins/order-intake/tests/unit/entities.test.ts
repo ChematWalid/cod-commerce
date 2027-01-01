@@ -137,8 +137,8 @@ describe('order intake entities', () => {
     expect(checksOf(CodOrderEntity)).toEqual(
       expect.arrayContaining([
         '"acceptedTotal" BETWEEN 0 AND "total"',
-        '"returnedCash" > 0 AND "returnedCash" <= "total"',
-        '("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash")',
+        '"returnedCash" BETWEEN 0 AND "total"',
+        '("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash") + "keptEverything"::int',
         '"acceptanceId" IS NULL OR "acceptanceVersion" IS NOT DISTINCT FROM "acceptanceId"',
       ]),
     );

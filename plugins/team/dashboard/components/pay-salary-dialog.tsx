@@ -37,12 +37,15 @@ function PayForm({ member, onClose }: { readonly member: TeamMemberDto; readonly
   const language = useUiLanguage();
   const [key] = useState(() => crypto.randomUUID());
   const pay = usePay(member.id, onClose);
-  const amount = formatAmount(member.baseSalary ?? 0, language);
+  const body =
+    member.baseSalary === null
+      ? i18n._('team.pay-body-hidden')
+      : i18n._('team.pay-body', { amount: isolateLtr(formatAmount(member.baseSalary, language)) });
   return (
     <>
       <DialogHeader>
         <DialogTitle>{i18n._('team.pay-title', { name: displayNameOf(member) })}</DialogTitle>
-        <DialogDescription>{i18n._('team.pay-body', { amount: isolateLtr(amount) })}</DialogDescription>
+        <DialogDescription>{body}</DialogDescription>
       </DialogHeader>
       <p className="text-muted-foreground text-xs">{i18n._('team.pay-placeholder-note')}</p>
       <ErrorAlert error={pay.error} />

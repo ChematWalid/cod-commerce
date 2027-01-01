@@ -27,9 +27,12 @@ export function endedParcelWorld() {
     world.change(orderId, { endId, amount, endedAt: ENDED_AT });
   };
   const correctionOf = (endId: string, end: ParcelEnd) =>
-    new VoidEndService(ports.cash, new ReverseReturnFeeService(ports), new ReleaseDeliveryService(ports)).apply(scope, {
-      ...{ ...parcel, endId, end, carrierAccountId },
-    });
+    new VoidEndService(
+      ports.cash,
+      new ReverseReturnFeeService(ports),
+      new ReleaseDeliveryService(ports),
+      ports.signals,
+    ).apply(scope, { ...parcel, endId, end, carrierAccountId });
   const correct = (kind: string, billed: number, change: object = {}) => {
     const entryId = entries.findLast((entry) => entry.kind === kind)?.id ?? '';
     const asked = { carrierAccountId, entryId, billed, note: 'agreed', ...change };

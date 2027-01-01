@@ -2,15 +2,15 @@ import type { UpdateMemberInput } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, toast } from '@vendure/dashboard';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { LOADING_MESSAGE_ID, MEMBERS_QUERY_KEY } from '../constants';
 import type { TeamMemberDto } from '../dto';
 import { useGrantOptions } from '../hooks/use-grant-options';
-import { grantErrorsOf, type MemberGrantDraft, memberUpdateInputOf } from '../invite-form-validation';
-import { displayNameOf } from '../member-view-model';
+import { editErrorsOf, type MemberGrantDraft, memberUpdateInputOf } from '../invite-form-validation';
+import { displayNameOf, type EditableFields, editableFieldsOf } from '../member-view-model';
 import { updateMember } from '../queries';
 import { ErrorAlert, FormFooter } from './form-footer';
-import { GrantFields } from './grant-fields';
+import { GrantFields, SalaryField } from './grant-fields';
 
 interface EditMemberDialogProps {
   readonly member: TeamMemberDto | null;
@@ -18,13 +18,16 @@ interface EditMemberDialogProps {
   readonly onClose: () => void;
 }
 
-/** The member's current grant and pay terms as the form edits them. */
-function draftOf(member: TeamMemberDto): MemberGrantDraft {
+const HIDDEN_SALARY_HINT_ID = 'team.salary-hidden-hint';
+
+const salaryTextOf = (member: TeamMemberDto): string => (member.baseSalary === null ? '' : String(member.baseSalary));
+
+function draftOf(member: TeamMemberDto, fields: EditableFields): MemberGrantDraft {
   return {
     roleIds: member.roles.map((role) => role.id),
     storeAccess: member.storeAccess,
     storeIds: member.storeIds,
-    baseSalary: member.baseSalary === null ? '' : String(member.baseSalary),
+    baseSalary: fields.salary ? salaryTextOf(member) : null,
     commissionConfigIds: member.commissionConfigIds,
   };
 }
@@ -42,13 +45,22 @@ function useUpdate(memberId: string, onClose: () => void) {
   });
 }
 
+function useEditDraft(member: TeamMemberDto, fields: EditableFields) {
+  const [initial] = useState(() => draftOf(member, fields));
+  const [draft, setDraft] = useState(initial);
+  const patch = (change: Partial<MemberGrantDraft>): void => {
+    setDraft({ ...draft, ...change });
+  };
+  return { draft, errors: editErrorsOf(initial, draft), input: memberUpdateInputOf(initial, draft), patch };
+}
+
 function EditForm({ member, held, onClose }: EditMemberDialogProps & { readonly member: TeamMemberDto }): ReactNode {
   const { i18n } = useLingui();
-  const initial = useMemo(() => draftOf(member), [member]);
-  const [draft, setDraft] = useState(initial);
-  const grant = useGrantOptions(true, held);
+  const fields = editableFieldsOf(held);
+  const { draft, errors, input, patch } = useEditDraft(member, fields);
+  const grant = useGrantOptions(fields.grant, held);
   const update = useUpdate(member.id, onClose);
-  const input = memberUpdateInputOf(initial, draft);
+  const salaryHintId = member.baseSalary === null ? HIDDEN_SALARY_HINT_ID : undefined;
   return (
     <>
       <DialogHeader>
@@ -56,14 +68,17 @@ function EditForm({ member, held, onClose }: EditMemberDialogProps & { readonly 
       </DialogHeader>
       <div className="cod-dialog-scroll-body grid gap-4">
         {grant.loading && <p>{i18n._(LOADING_MESSAGE_ID)}</p>}
-        <GrantFields
-          draft={draft}
-          errors={grantErrorsOf(draft)}
-          options={grant.options}
-          onChange={(change) => {
-            setDraft({ ...draft, ...change });
-          }}
-        />
+        {fields.grant ? (
+          <GrantFields
+            draft={draft}
+            errors={errors}
+            options={grant.options}
+            salaryHintId={salaryHintId}
+            onChange={patch}
+          />
+        ) : (
+          <SalaryField draft={draft} errors={errors} hintId={salaryHintId} onChange={patch} />
+        )}
       </div>
       <ErrorAlert error={update.error ?? grant.error} />
       <FormFooter
@@ -78,7 +93,6 @@ function EditForm({ member, held, onClose }: EditMemberDialogProps & { readonly 
   );
 }
 
-/** "Edit": roles and stores (rbac decides, D204), base salary and commission structures of an active member. */
 export function EditMemberDialog({ member, held, onClose }: EditMemberDialogProps): ReactNode {
   return (
     <Dialog

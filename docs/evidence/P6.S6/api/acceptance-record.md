@@ -2,7 +2,7 @@
 
 Records what the buyer kept and the cash the courier took, delivery included. Needs `orders.acceptance.record`; changing what stands needs `orders.acceptance.correct` and a reason.
 
-### Everything kept: 422
+### Everything kept for less than the total: 422
 
 ```http
 PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
@@ -19,18 +19,18 @@ Content-Type: application/json
     }
   ],
   "seen": null,
-  "cash": 3500
+  "cash": 3499
 }
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"7f-PbUkgmQQ5ReULzgYUyGebyVVgz8"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+etag: W/"82-2a6HUa6I4ip3trfYwdWc6UG8PsY"
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "statusCode": 422,
   "code": "returns.acceptance-everything",
-  "message": "The buyer kept everything, so there is nothing to record."
+  "message": "If the buyer kept everything, the cash is the order's total."
 }
 ```
 
@@ -57,7 +57,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7f-th84Qn8PJbapCJxZL2x89Hv16+Q"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+date: Fri, 01 Jan 2027 18:55:06 GMT
 
 {
   "statusCode": 422,
@@ -89,7 +89,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"8c-cRUMcx7qpEAet0TadlDc47imwBQ"
-date: Tue, 29 Dec 2026 11:00:05 GMT
+date: Fri, 01 Jan 2027 18:55:06 GMT
 
 {
   "statusCode": 422,
@@ -121,7 +121,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7e-0QsFehPS+s8+y4MnwmVrekkCpGg"
-date: Tue, 29 Dec 2026 11:00:05 GMT
+date: Fri, 01 Jan 2027 18:55:06 GMT
 
 {
   "statusCode": 422,
@@ -153,7 +153,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:05 GMT
+date: Fri, 01 Jan 2027 18:55:06 GMT
 
 {
   "statusCode": 404,
@@ -184,13 +184,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8f-+2eexx1Do9Q3QYDbkNyA7vqR/94"
-date: Tue, 29 Dec 2026 11:00:05 GMT
+etag: W/"8f-+DzlewTYSrB6lOqdZxi/q/+yz5w"
+date: Fri, 01 Jan 2027 18:55:07 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:05.943Z",
+  "timestamp": "2027-01-01T18:55:07.388Z",
   "path": "/orders/<ORDER_KEPT>/acceptance"
 }
 ```
@@ -217,8 +217,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-cHf7kh9ZBYHrisM7ErmaEbZ1GoI"
-date: Tue, 29 Dec 2026 11:00:06 GMT
+etag: W/"6b-7XbwXBVdFQJUj176kQRsQOb9wIM"
+date: Fri, 01 Jan 2027 18:55:07 GMT
 
 {
   "acceptanceId": "<ACCEPTANCE>",
@@ -249,8 +249,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-cHf7kh9ZBYHrisM7ErmaEbZ1GoI"
-date: Tue, 29 Dec 2026 11:00:06 GMT
+etag: W/"6b-7XbwXBVdFQJUj176kQRsQOb9wIM"
+date: Fri, 01 Jan 2027 18:55:07 GMT
 
 {
   "acceptanceId": "<ACCEPTANCE>",
@@ -282,7 +282,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-KQ/SINkaAQ/TY+6WeYuMSTuu0Vw"
-date: Tue, 29 Dec 2026 11:00:06 GMT
+date: Fri, 01 Jan 2027 18:55:07 GMT
 
 {
   "statusCode": 422,
@@ -315,7 +315,7 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"82-DQ9QoBGdirQNCr1wmA1Iq4fO72Y"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+date: Fri, 01 Jan 2027 18:55:08 GMT
 
 {
   "statusCode": 403,
@@ -347,7 +347,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+date: Fri, 01 Jan 2027 18:55:08 GMT
 
 {
   "statusCode": 409,
@@ -367,7 +367,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621712287895552",
+      "itemId": "264827779265069056",
       "componentId": null,
       "quantity": 2
     }
@@ -378,13 +378,13 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-O2d1Y2RxFnpxpymkYIDkSG9z2E8"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+etag: W/"6b-W5hTA22H6bjxrEnttUagJHAiBBI"
+date: Fri, 01 Jan 2027 18:55:09 GMT
 
 {
   "acceptanceId": "<FIRST_VERSION>",
   "version": "<FIRST_VERSION>",
-  "refusedReturnId": "263622103398354944"
+  "refusedReturnId": "264828812125011968"
 }
 ```
 
@@ -399,7 +399,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621712287895552",
+      "itemId": "264827779265069056",
       "componentId": null,
       "quantity": 1
     }
@@ -411,13 +411,13 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-TbjIpccNJz+ztZ8tpxjHO3VE1w0"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+etag: W/"6b-o3BLXAtjw0wIB2HoImHEkzZJkCE"
+date: Fri, 01 Jan 2027 18:55:09 GMT
 
 {
   "acceptanceId": "<SECOND_VERSION>",
   "version": "<SECOND_VERSION>",
-  "refusedReturnId": "263622104291741696"
+  "refusedReturnId": "264828813408468992"
 }
 ```
 
@@ -432,7 +432,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621712287895552",
+      "itemId": "264827779265069056",
       "componentId": null,
       "quantity": 2
     }
@@ -444,7 +444,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Tue, 29 Dec 2026 11:00:08 GMT
+date: Fri, 01 Jan 2027 18:55:10 GMT
 
 {
   "statusCode": 409,
@@ -464,7 +464,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621715693670400",
+      "itemId": "264827783518093312",
       "componentId": null,
       "quantity": 1
     }
@@ -475,12 +475,12 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-ESBK5f7Rzxs4BzM2J0ULIj1i7ts"
-date: Tue, 29 Dec 2026 11:00:08 GMT
+etag: W/"6b-ChAIsZPE7cEaSMBx5yqDjcVJyeg"
+date: Fri, 01 Jan 2027 18:55:11 GMT
 
 {
-  "acceptanceId": "263622109891137536",
-  "version": "263622109891137536",
+  "acceptanceId": "264828820794638336",
+  "version": "264828820794638336",
   "refusedReturnId": "<PROCESSED_RETURN>"
 }
 ```
@@ -496,7 +496,7 @@ Content-Type: application/json
 {
   "products": [
     {
-      "variantId": "75",
+      "variantId": "76",
       "totalQuantity": 2,
       "damageQuantity": 0
     }
@@ -505,15 +505,15 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"76-WJl3xOVLKDC0TFCNMyegOeBXVgE"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"76-4LKSWNZoMq8IaKgslX94XIxaGQY"
+date: Fri, 01 Jan 2027 18:55:11 GMT
 
 {
   "id": "<PROCESSED_RETURN>",
   "lines": [
     {
-      "productId": "47",
-      "variantId": "75",
+      "productId": "48",
+      "variantId": "76",
       "restockQty": 2,
       "damagedQty": 0,
       "missingQty": 0
@@ -533,20 +533,20 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621715693670400",
+      "itemId": "264827783518093312",
       "componentId": null,
       "quantity": 2
     }
   ],
-  "seen": "263622109891137536",
+  "seen": "264828820794638336",
   "cash": 2500,
   "reason": "Counted again"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"165-be7DC7hoO/TG54WVJ9uDZqGx1lw"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"165-K/X9TPNgWh0q9FrDwKPuGR4ReKU"
+date: Fri, 01 Jan 2027 18:55:11 GMT
 
 {
   "statusCode": 409,
@@ -584,7 +584,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621755464060928",
+      "itemId": "264827837926604800",
       "componentId": null,
       "quantity": 1
     }
@@ -596,7 +596,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7e-0QsFehPS+s8+y4MnwmVrekkCpGg"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+date: Fri, 01 Jan 2027 18:55:11 GMT
 
 {
   "statusCode": 422,
@@ -616,7 +616,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621755464060928",
+      "itemId": "264827837926604800",
       "componentId": null,
       "quantity": 1
     }
@@ -626,13 +626,45 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-/k8kH3HVg3zqCERrbkpOWo4bm64"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"6b-2utL5cOu531GPwdIc79udqUhQ10"
+date: Fri, 01 Jan 2027 18:55:11 GMT
 
 {
-  "acceptanceId": "263622112269307904",
-  "version": "263622112269307904",
-  "refusedReturnId": "263622112260919296"
+  "acceptanceId": "264828823944560640",
+  "version": "264828823944560640",
+  "refusedReturnId": "264828823931977728"
+}
+```
+
+### The buyer kept and paid for everything: the answer is kept, and no return is opened
+
+```http
+PUT http://127.0.0.1:23100/orders/<ORDER_WHOLE>/acceptance
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+
+{
+  "kept": [
+    {
+      "itemId": "264827774768775168",
+      "componentId": null,
+      "quantity": 3
+    }
+  ],
+  "seen": null,
+  "cash": 3500
+}
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"5b-b8y9qGcl4M2YNj4/XsJ65q1bbwg"
+date: Fri, 01 Jan 2027 18:55:12 GMT
+
+{
+  "acceptanceId": "264828826381451264",
+  "version": "264828826381451264",
+  "refusedReturnId": null
 }
 ```
 
@@ -652,20 +684,20 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"5b-eS6PM8bHjpoeeeHO9dIKakL/8TQ"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"5b-zzOb6qujgFe8+zk4p18xaREmAgQ"
+date: Fri, 01 Jan 2027 18:55:12 GMT
 
 {
-  "acceptanceId": "263622113661816832",
-  "version": "263622113661816832",
+  "acceptanceId": "264828827337752576",
+  "version": "264828827337752576",
   "refusedReturnId": null
 }
 ```
 
-### A parcel that came back with nothing paid: 422, there is nothing to record
+### A parcel that came back with nothing paid: the answer is kept
 
 ```http
-PUT http://127.0.0.1:23100/orders/<ORDER_CAME_BACK>/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_UNPAID_BACK>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -676,15 +708,15 @@ Content-Type: application/json
   "cash": 0
 }
 
-HTTP/1.1 422 Unprocessable Entity
+HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7e-0QsFehPS+s8+y4MnwmVrekkCpGg"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"5b-aO7+Yn8G9OuZ7hO6rnMSGrL3yKE"
+date: Fri, 01 Jan 2027 18:55:12 GMT
 
 {
-  "statusCode": 422,
-  "code": "returns.acceptance-cash",
-  "message": "Enter the cash the courier collected, up to the order's total."
+  "acceptanceId": "264828827912372224",
+  "version": "264828827912372224",
+  "refusedReturnId": null
 }
 ```
 

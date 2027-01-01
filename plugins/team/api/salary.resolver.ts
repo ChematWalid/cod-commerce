@@ -11,7 +11,7 @@ export class SalaryResolver {
   constructor(private readonly actions: MemberActions) {}
 
   @Mutation()
-  @requirePermission('team.members.edit')
+  @requirePermission('team.salaries.pay')
   payTeamMember(
     @Ctx() ctx: RequestContext,
     @Args('id') id: string,

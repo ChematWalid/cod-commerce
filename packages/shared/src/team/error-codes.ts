@@ -18,6 +18,8 @@ export const TEAM_ERROR_CODES = {
   SELF_ACTION: 'team.self-action',
   RESEND_LIMIT: 'team.resend-limit',
   TOO_MANY_PENDING: 'team.too-many-pending',
+  FORBIDDEN: 'team.forbidden',
+  SALARY_NOT_SET: 'team.salary-not-set',
 } as const;
 
 /** One of the {@link TEAM_ERROR_CODES} values. */

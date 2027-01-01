@@ -65,7 +65,7 @@ export const inviteMemberSchema = z
     roleIds: roleIdsSchema,
     storeAccess: storeAccessSchema,
     storeIds: storeIdsSchema.default([]),
-    baseSalary: salarySchema,
+    baseSalary: salarySchema.optional(),
     commissionConfigIds: commissionIdsSchema.default([]),
     locale: z.enum(TEAM_EMAIL_LOCALES).default(DEFAULT_TEAM_EMAIL_LOCALE),
   })

@@ -155,7 +155,6 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
       'CHK_cod_order_accepted_total',
       '"acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = "total" + 1',
     ],
-    ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 0'],
     ['cod_order', 'CHK_cod_order_returned_cash', '"acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = -1'],
     [
       'cod_order',
@@ -197,6 +196,7 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
       [`${delivered}, "payoutState" = 'paid'`, 3_500, 'paid'],
       [returned, 0, null],
       [`${returned}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`, 500, 'awaiting'],
+      [`${returned}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 0`, 0, null],
       [`status = 'Returned', "lostAt" = now()`, 0, null],
       [`status = 'Shipped'`, 3_500, null],
     ];

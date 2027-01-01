@@ -9,7 +9,7 @@ import type { ParcelEnds } from '../../domain/ports/parcel-ends.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
 import { type ChargePorts, requireCarrier } from '../charges/charge-ports';
 
-export interface CollectionPorts extends Omit<ChargePorts, 'settings'> {
+export interface CollectionPorts extends Omit<ChargePorts, 'settings' | 'signals'> {
   readonly cash: HeldCash;
   readonly ends: ParcelEnds;
   readonly collections: Collections;
