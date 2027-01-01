@@ -11,6 +11,7 @@ import {
   chooseStore,
   createDisposableStore,
   expectSwitcherOn,
+  inTestOrHook,
   switchableStores,
 } from './store-switcher-fixtures';
 
@@ -50,15 +51,13 @@ describe('a page opened after the active store was archived', () => {
     const sold = await storeAndVariant(setup, `${ORIGIN}/admin-api`);
     const phone = `+2136${Date.now().toString().slice(-8)}`;
     orderId = (await placeOrder(setup, ORIGIN, { ...sold, name: BUYER, phone, confirm: false })).id;
-    await expect
-      .poll(async () => {
-        const found = await carriersApi<{ items: { id: string }[] }>(setup, `${ORIGIN}/customers/search`, 'POST', {
-          search: phone,
-        });
-        customerId = found.items[0]?.id ?? '';
-        return customerId;
-      })
-      .not.toBe('');
+    customerId = await inTestOrHook(async () => {
+      const search = { search: phone };
+      const found = await carriersApi<{ items: { id: string }[] }>(setup, `${ORIGIN}/customers/search`, 'POST', search);
+      const [buyer] = found.items;
+      if (buyer === undefined) throw new Error('The buyer is not a customer yet');
+      return buyer.id;
+    });
     await setup.context().close();
   }, 120_000);
 
