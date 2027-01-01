@@ -1,8 +1,15 @@
-import type { TenantScope } from '@cod/shared';
-import { isCountedSale, type ParcelOut, unitsCountedOut } from '../../domain/locations/found-units';
+import type { StockReason, TenantScope } from '@cod/shared';
+import {
+  countedInFrom,
+  isCountedSale,
+  type ParcelOut,
+  unitsCountedIn,
+  unitsCountedOut,
+} from '../../domain/locations/found-units';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
-import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { OrderStockLocks } from '../../domain/ports/order-stock.port';
+import type { LastShelfCounts } from '../../domain/locations/shelf-counts';
+import type { ItemRef, MovementDraft } from '../../domain/ports/movement-recorder.port';
+import type { OrderStockLocks, StockedOrder } from '../../domain/ports/order-stock.port';
 import type { ParcelOrigins, PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { type CountedPorts, countsNow } from '../counts-now';
@@ -20,15 +27,42 @@ export interface ParcelOutWith {
   readonly fulfilmentId: string;
 }
 
-export interface FoundUnitsOfParcel extends ParcelOutWith {
-  readonly codOrderId: string;
+export interface ParcelBeside extends StockedOrder {
+  readonly parcelId: string;
   readonly originId: string | null;
-  readonly settledParcelIds: readonly string[];
+  readonly otherParcelIds: readonly string[];
+}
+
+export interface FoundUnitsOfParcel extends ParcelBeside {
+  readonly fulfilmentId: string;
+}
+
+interface CountedVariant {
+  readonly item: ItemRef;
+  readonly counts: LastShelfCounts;
+}
+
+interface ParcelOuts {
+  readonly outs: readonly ParcelOut[];
+  readonly outsOfOthers: readonly ParcelOut[];
+  readonly moves: ReadonlyMap<string, readonly PlacedMove[]>;
+}
+
+interface Correction extends CountedVariant {
+  readonly codOrderId: string;
+  readonly unitCost: number | null;
+  readonly direction: 'in' | 'out';
+  readonly reason: StockReason;
 }
 
 const variantsOf = (moves: readonly PlacedMove[]): readonly string[] => [
   ...new Set(moves.map(({ variantId }) => variantId)),
 ];
+
+const ofVariantIn =
+  (moves: ParcelOuts['moves'], variantId: string) =>
+  (fulfilmentId: string): readonly PlacedMove[] =>
+    (moves.get(fulfilmentId) ?? []).filter((move) => move.variantId === variantId);
 
 export class FoundUnits {
   constructor(private readonly ports: FoundUnitsPorts) {}
@@ -45,53 +79,83 @@ export class FoundUnits {
   }
 
   async keepCounted(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<readonly string[]> {
-    const { placed, origins, locks } = this.ports;
-    const { parcelId, storeId, codOrderId, settledParcelIds, originId } = parcel;
-    const store = { scope, storeId };
-    const taken = (await placed.ofFulfilment(store, parcel.fulfilmentId)).filter(isCountedSale);
-    const outsOf = await origins.outsOf(scope, [parcelId, ...settledParcelIds]);
-    const outs = outsOf.get(parcelId) ?? [];
-    if (taken.length === 0 || outs.length === 0) return [];
-    const outsOfSettled = settledParcelIds.flatMap((id) => outsOf.get(id) ?? []);
-    const moves = await this.movesWith(store, outs);
-    const { names } = await locks.order(scope, { codOrderId, storeId });
+    const { storeId, codOrderId, originId, fulfilmentId } = parcel;
+    const taken = (await this.ports.placed.ofFulfilment({ scope, storeId }, fulfilmentId)).filter(isCountedSale);
+    const { moves, ...outs } = await this.outsBeside(scope, parcel);
+    if (taken.length === 0 || outs.outs.length === 0) return [];
     const kept: string[] = [];
-    for (const [variantId, sku] of await locks.stock(scope, variantsOf(taken))) {
-      const item = { storeId, variantId, name: names.get(variantId) ?? sku, sku };
-      const counts = await countsNow(this.ports, scope, item);
-      if (counts === null) continue;
-      const ofVariant = (move: PlacedMove): boolean => move.variantId === variantId;
-      const movesOf = (id: string): readonly PlacedMove[] => (moves.get(id) ?? []).filter(ofVariant);
-      const sales = taken.filter(ofVariant);
-      const found = { variantId, outs, outsOfSettled, movesOf, sales, originId, counts: counts.lastShelfCounts };
-      const countedOut = unitsCountedOut(found);
-      await this.putBack(scope, { codOrderId, item, unitCost: sales[0]?.unitCost ?? null }, countedOut);
-      if (countedOut.length > 0) kept.push(variantId);
+    for (const { item, counts } of await this.countedAmong(scope, parcel, variantsOf(taken))) {
+      const { variantId } = item;
+      const sales = taken.filter((move) => move.variantId === variantId);
+      const goods = { ...outs, variantId, movesOf: ofVariantIn(moves, variantId), sales, originId, counts };
+      const places = unitsCountedOut(goods);
+      const back = { direction: 'in', reason: 'found_after_count', unitCost: sales[0]?.unitCost ?? null } as const;
+      await this.correct(scope, { ...back, codOrderId, item, counts }, places);
+      if (places.length > 0) kept.push(variantId);
     }
     return kept;
   }
 
-  private async putBack(
-    scope: TenantScope,
-    { codOrderId, ...goods }: Pick<MovementDraft, 'item' | 'unitCost'> & { readonly codOrderId: string },
-    places: readonly UnitsAtPlace[],
-  ): Promise<void> {
-    for (const { locationId, units } of places) {
-      await this.ports.movements.record(scope, {
-        ...{ ...goods, bucket: 'shelf', direction: 'in', reason: 'found_after_count', quantity: units },
-        ...{ links: { codOrderId, locationId }, actorId: null },
-      });
+  async neverLeft(scope: TenantScope, parcel: ParcelBeside): Promise<void> {
+    const { codOrderId, originId, parcelId } = parcel;
+    const { moves, ...beside } = await this.outsBeside(scope, parcel);
+    const sales = [...moves.values()].flat().filter(isCountedSale);
+    let outs = beside.outs;
+    for (const { item, counts } of await this.countedAmong(scope, parcel, variantsOf(sales))) {
+      const { variantId } = item;
+      const goods = { ...beside, variantId, movesOf: ofVariantIn(moves, variantId), originId, counts };
+      const countedIn = unitsCountedIn(goods);
+      const unitCost = sales.findLast((move) => move.variantId === variantId)?.unitCost ?? null;
+      const off = { direction: 'out', reason: 'never_sent_after_count', unitCost } as const;
+      const places = countedIn.flatMap((units) => units.places);
+      await this.correct(scope, { ...off, codOrderId, item, counts }, places);
+      const ended = new Set(countedIn.map(({ out }) => out.fulfilmentId));
+      outs = countedInFrom(outs, ended, variantId);
     }
+    if (outs !== beside.outs) await this.ports.origins.setOuts(scope, parcelId, outs);
   }
 
-  private async movesWith(
-    store: StoreScope,
-    outs: readonly ParcelOut[],
-  ): Promise<ReadonlyMap<string, readonly PlacedMove[]>> {
+  private async outsBeside(
+    scope: TenantScope,
+    { parcelId, storeId, otherParcelIds }: ParcelBeside,
+  ): Promise<ParcelOuts> {
+    const outsOf = await this.ports.origins.outsOf(scope, [parcelId, ...otherParcelIds]);
+    const outs = outsOf.get(parcelId) ?? [];
+    const store: StoreScope = { scope, storeId };
     const moves = new Map<string, readonly PlacedMove[]>();
     for (const { fulfilmentId } of outs) {
       moves.set(fulfilmentId, await this.ports.placed.ofFulfilment(store, fulfilmentId));
     }
-    return moves;
+    return { outs, outsOfOthers: otherParcelIds.flatMap((id) => outsOf.get(id) ?? []), moves };
+  }
+
+  private async countedAmong(
+    scope: TenantScope,
+    { codOrderId, storeId }: StockedOrder,
+    variantIds: readonly string[],
+  ): Promise<readonly CountedVariant[]> {
+    if (variantIds.length === 0) return [];
+    const { locks } = this.ports;
+    const { names } = await locks.order(scope, { codOrderId, storeId });
+    const counted: CountedVariant[] = [];
+    for (const [variantId, sku] of await locks.stock(scope, variantIds)) {
+      const item = { storeId, variantId, name: names.get(variantId) ?? sku, sku };
+      const counts = await countsNow(this.ports, scope, item);
+      if (counts !== null) counted.push({ item, counts: counts.lastShelfCounts });
+    }
+    return counted;
+  }
+
+  private async correct(
+    scope: TenantScope,
+    { item, unitCost, direction, reason, codOrderId }: Correction,
+    places: readonly UnitsAtPlace[],
+  ): Promise<void> {
+    for (const { locationId, units: quantity } of places) {
+      await this.ports.movements.record(scope, {
+        ...{ item, unitCost, bucket: 'shelf', direction, reason, quantity },
+        ...{ links: { codOrderId, locationId }, actorId: null },
+      });
+    }
   }
 }

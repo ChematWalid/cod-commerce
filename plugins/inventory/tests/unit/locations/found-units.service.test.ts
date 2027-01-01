@@ -53,7 +53,7 @@ async function keptOf(given: Given, fulfilmentId = '90') {
   const ids = { parcelId: '5', storeId: '11', codOrderId: '2001', fulfilmentId, originId: DEPOT };
   const variantIds = await units.keepCounted(CALLER.scope, {
     ...ids,
-    settledParcelIds: Object.keys(given.others ?? {}),
+    otherParcelIds: Object.keys(given.others ?? {}),
   });
   expect(variantIds).toEqual([...new Set(journal.map(({ item }) => item.variantId))]);
   return journal;
@@ -151,6 +151,54 @@ describe('units taken out again when the second parcel was taken back', () => {
     const others = { ...given.others, '7': [outWith('71', 4)] };
 
     expect(await unitsOf({ ...given, others, counts: countedAs(5) })).toEqual(KEPT);
+  });
+});
+
+describe('units of a parcel that never left', () => {
+  const takenOff = async (given: Given) => {
+    const { units, journal, remembered } = worldOf(given);
+    const ids = { parcelId: '5', storeId: '11', codOrderId: '1001', originId: DEPOT };
+    await units.neverLeft(CALLER.scope, { ...ids, otherParcelIds: Object.keys(given.others ?? {}) });
+    const told = journal.map(({ item, direction, reason, quantity, links }) => [
+      ...[item.variantId, direction, reason, quantity, links.locationId],
+    ]);
+    return { told, outs: remembered.get('5') };
+  };
+  const OFF = [['42', 'out', 'never_sent_after_count', 2, DEPOT]];
+  const returned = [moveOf(2), moveOf(-2, { shelfCounts: 3 })];
+
+  it.each<[string, Given, unknown[]]>([
+    ['before they were sent', { outs: [outWith('70', 1)], counts: countedAs(1) }, []],
+    ['while the books had them out', { counts: countedAs(3) }, OFF],
+    ['after they were given back', { counts: countedAs(4) }, []],
+    ['while they were out, at another location', { counts: countsAt({ [MAIN]: 3 }) }, []],
+    ['while they were out, all locations at once', { counts: wholeCounts(3) }, OFF],
+    ['while they were out, and is no longer', { counts: countedAs(3), isCountedNow: false }, []],
+  ])('last counted %s', async (_when, given, told) => {
+    expect((await takenOff({ earlier: returned, ...given })).told).toEqual(told);
+  });
+
+  it.each<[string, number, unknown[]]>([
+    ['before another parcel took them over', 1, OFF],
+    ['after it did', 2, []],
+  ])('last counted %s', async (_when, count, told) => {
+    const given = { earlier: [moveOf(2)], others: { '6': [outWith('70', 1)] }, counts: countedAs(count) };
+
+    expect((await takenOff(given)).told).toEqual(told);
+  });
+
+  it('are found later after all: the count had been right without them, so they go back on the shelf', async () => {
+    const given = { earlier: returned, counts: countedAs(3) };
+    const { outs = [] } = await takenOff(given);
+
+    expect(await unitsOf({ ...given, outs })).toEqual(KEPT);
+  });
+
+  it('are judged once, whatever is answered again', async () => {
+    const given = { earlier: returned, counts: countedAs(3) };
+    const { outs = [] } = await takenOff(given);
+
+    expect((await takenOff({ ...given, outs })).told).toEqual([]);
   });
 });
 

@@ -2,7 +2,7 @@ import type { SentOrder } from '@cod/shared';
 import { OwnOrder } from '../../application/own-order';
 import { ParcelSteps } from '../../application/parcel-steps';
 import type { ParcelPatch, ParcelRecord, SentParcel } from '../../domain/parcel';
-import type { FoundParcelUnits } from '../../domain/ports/dispatch-origins.port';
+import type { FoundParcelUnits, ParcelBeside } from '../../domain/ports/dispatch-origins.port';
 import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
 
 export const NOW = new Date('2026-12-22T10:00:00Z');
@@ -96,6 +96,7 @@ export function settlementWorld({
   };
   const kept: FoundParcelUnits[] = [];
   const outs: [string, string][] = [];
+  const neverLeft: ParcelBeside[] = [];
   const parcelSteps = new ParcelSteps({
     transactions: { run: (scope, work) => work(scope) },
     parcels: store,
@@ -116,6 +117,7 @@ export function settlementWorld({
     origins: {
       originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`),
       keepCounted: (_scope, found) => (kept.push(found), Promise.resolve(countedOut)),
+      neverLeft: (_scope, parcel) => Promise.resolve(void neverLeft.push(parcel)),
       wentOut: (_scope, { parcelId, fulfilmentId }) => Promise.resolve(void outs.push([parcelId, fulfilmentId])),
     },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
@@ -162,6 +164,7 @@ export function settlementWorld({
     followed,
     kept,
     outs,
+    neverLeft,
     remembered,
     parcelSteps,
     store,

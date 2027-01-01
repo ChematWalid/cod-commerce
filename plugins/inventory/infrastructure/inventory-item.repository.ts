@@ -46,7 +46,7 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     if (item === null) return null;
     const perLocation = await this.shelfCounts.lastCountsOf(scope, { storeId, variantId });
     const lastShelfCounts = { everywhere: item.lastWholeCount, ...perLocation };
-    return { shelf: item.shelfCounts, damaged: item.damagedCounts, lastShelfCounts };
+    return { shelf: item.shelfCounts, damaged: item.damagedCounts, lastShelfCounts, restartedAt: item.restartedAt };
   }
 
   async counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void> {
@@ -91,7 +91,11 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
 
   async startCounting({ scope, storeId }: StockCaller, { variantId }: StockVariant): Promise<StockItem> {
     const countedBefore = await this.items.findOne(scope, { storeId, variantId });
-    if (countedBefore !== null) return countedBefore;
+    if (countedBefore !== null) {
+      const restartedAt = countedBefore.shelfCounts + 1;
+      await this.items.update(scope, { id: countedBefore.id }, { restartedAt });
+      return { ...countedBefore, restartedAt };
+    }
     const item = { id: this.ids.next(), variantId, damagedQty: 0, shelfCounts: 0, lowQuantity: null, unitCost: null };
     await this.items.insert(scope, { ...item, storeId });
     return item;

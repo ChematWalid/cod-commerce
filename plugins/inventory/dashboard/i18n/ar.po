@@ -1156,5 +1156,9 @@ msgid "inventory.reason-found-after-count"
 msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-never-sent-after-count"
+msgstr "لم تُرسل، وقد احتسبها الجرد من قبل"
+
+#. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "تحتوي مواقعكم الأخرى على أكثر من هذا المجموع. أعيدوا وحدات قبل تخفيضه."

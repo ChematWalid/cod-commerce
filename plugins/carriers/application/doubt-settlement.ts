@@ -93,7 +93,7 @@ export class DoubtSettlement {
       const answered = parcel.neverSentAt === null ? await this.firstAnswer(tx, parcel, by) : {};
       await ports.parcels.update(tx, parcel.id, { ...NOTHING_FOUND, ...answered });
       if (parcel.neverSentAt !== null) return null;
-      await this.ports.steps.releaseUnlessHeld(tx, parcel);
+      await this.ports.steps.releaseNeverSent(tx, parcel);
       return 'settled';
     });
   }

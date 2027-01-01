@@ -7,7 +7,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrigins } from '../domain/ports/dispatch-origins.port';
+import type { DispatchOrigins, ParcelBeside } from '../domain/ports/dispatch-origins.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { holdingUnitsOf } from '../domain/unanswered';
 
@@ -15,7 +15,7 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
-  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted'>;
+  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted' | 'neverLeft'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -29,6 +29,9 @@ export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } a
 
 const isKnownAtCarrier = ({ trackingNumber, ownOrderId }: ParcelRecord): boolean =>
   trackingNumber !== null || ownOrderId !== null;
+
+const mayHaveTheUnits = (other: ParcelRecord, ofOrder: readonly ParcelRecord[]): boolean =>
+  isKnownAtCarrier(other) || isLiveParcel(other) || holdingUnitsOf(ofOrder).some(({ id }) => id === other.id);
 
 const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
   new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
@@ -86,14 +89,19 @@ export class ParcelSteps {
     parcel: ParcelRecord,
     { codOrderId, fulfilmentId }: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
   ): Promise<readonly string[]> {
-    const { id: parcelId, storeId } = parcel;
-    const ofOrder = await this.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
-    const settled = ofOrder.filter((other) => other.id !== parcelId && isKnownAtCarrier(other));
-    const originId = await this.ports.origins.originOf(tx, parcel);
-    const settledParcelIds = settled.map(({ id }) => id);
-    return this.ports.origins.keepCounted(tx, {
-      ...{ parcelId, storeId, codOrderId, fulfilmentId, originId, settledParcelIds },
-    });
+    const beside = await this.besideThose(tx, parcel, isKnownAtCarrier);
+    return this.ports.origins.keepCounted(tx, { ...beside, codOrderId, fulfilmentId });
+  }
+
+  private async besideThose(
+    tx: TenantScope,
+    { id: parcelId, storeId, codOrderId }: ParcelRecord,
+    isAmong: (other: ParcelRecord, ofOrder: readonly ParcelRecord[]) => boolean,
+  ): Promise<ParcelBeside> {
+    const ofOrder = await this.ports.parcels.ofOrders(tx, [codOrderId]);
+    const others = ofOrder.filter((other) => other.id !== parcelId && isAmong(other, ofOrder));
+    const originId = await this.ports.origins.originOf(tx, { id: parcelId, storeId });
+    return { parcelId, storeId, codOrderId, originId, otherParcelIds: others.map(({ id }) => id) };
   }
 
   async sendOff(tx: TenantScope, parcel: LeavingParcel): Promise<ShippedOrder> {
@@ -106,6 +114,13 @@ export class ParcelSteps {
     await this.ports.fulfilments.ship(tx, { ...order, fulfilmentId, trackingNumber });
     const announced = { parcelId: id, orderId, carrierAccountId, trackingNumber, trackingStatus, dispatchedAt };
     return this.ports.announcer.dispatched(tx, { ...order, ...announced });
+  }
+
+  async releaseNeverSent(tx: TenantScope, parcel: ParcelRecord): Promise<void> {
+    await this.releaseUnlessHeld(tx, parcel);
+    const ofOrder = await this.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
+    if (holdingUnitsOf(ofOrder).some(({ id }) => id === parcel.id)) return;
+    await this.ports.origins.neverLeft(tx, await this.besideThose(tx, parcel, mayHaveTheUnits));
   }
 
   async releaseUnlessHeld(tx: TenantScope, { codOrderId, storeId }: ParcelRecord): Promise<void> {
