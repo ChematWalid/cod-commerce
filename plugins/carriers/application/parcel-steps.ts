@@ -15,7 +15,7 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
-  readonly origins: Pick<DispatchOrigins, 'originOf'>;
+  readonly origins: Pick<DispatchOrigins, 'originOf' | 'keepCounted'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -70,6 +70,19 @@ export class ParcelSteps {
   ): ReturnType<OrderFulfilments['openAsSent']> {
     const originId = await this.ports.origins.originOf(tx, { id, storeId });
     return this.ports.fulfilments.openAsSent(tx, { codOrderId, storeId, fulfilmentId, originId });
+  }
+
+  async keepCounted(
+    tx: TenantScope,
+    { id, codOrderId, storeId, fulfilmentId: leftWith }: ParcelRecord,
+    followedBy: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
+  ): Promise<void> {
+    if (leftWith === null || leftWith === followedBy.fulfilmentId) return;
+    const wasSentAgain = (await this.ports.parcels.ofOrders(tx, [codOrderId])).some(
+      (other) => other.id !== id && other.fulfilmentId === leftWith && other.trackingNumber !== null,
+    );
+    const originId = await this.ports.origins.originOf(tx, { id, storeId });
+    await this.ports.origins.keepCounted(tx, { ...followedBy, storeId, leftWith, originId, wasSentAgain });
   }
 
   async sendOff(tx: TenantScope, parcel: LeavingParcel): Promise<ShippedOrder> {

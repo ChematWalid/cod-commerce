@@ -2,6 +2,7 @@ import type { SentOrder } from '@cod/shared';
 import { OwnOrder } from '../../application/own-order';
 import { ParcelSteps } from '../../application/parcel-steps';
 import type { ParcelPatch, ParcelRecord, SentParcel } from '../../domain/parcel';
+import type { FoundParcelUnits } from '../../domain/ports/dispatch-origins.port';
 import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
 
 export const NOW = new Date('2026-12-22T10:00:00Z');
@@ -91,6 +92,7 @@ export function settlementWorld({
     ofTracking: (_scope: unknown, _account: string, numbers: readonly string[]) =>
       Promise.resolve([...rows.values()].filter(({ trackingNumber }) => numbers.includes(trackingNumber ?? ''))),
   };
+  const kept: FoundParcelUnits[] = [];
   const parcelSteps = new ParcelSteps({
     transactions: { run: (scope, work) => work(scope) },
     parcels: store,
@@ -108,7 +110,10 @@ export function settlementWorld({
       ship: (_scope, { fulfilmentId }) => step(`ship ${fulfilmentId}`),
       release: (_scope, { fulfilmentId }) => step(`release ${fulfilmentId}`),
     },
-    origins: { originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`) },
+    origins: {
+      originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`),
+      keepCounted: (_scope, found) => Promise.resolve(void kept.push(found)),
+    },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now,
   });
@@ -147,5 +152,5 @@ export function settlementWorld({
     followedAfterHand: (_scope: unknown, { codOrderId }: { readonly codOrderId: string }) =>
       Promise.resolve(void followed.push(codOrderId)),
   };
-  return { ownOrder, journal, followed, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
+  return { ownOrder, journal, followed, kept, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
 }

@@ -64,6 +64,8 @@ export class OwnOrder {
     const originId = await this.ports.origins.originOf(tx, parcel);
     const from = { storeId, carrierAccountId, trackingNumber, originId, sent };
     const made = await this.ports.orders.make(tx, { ...from, originalId: codOrderId });
+    const { codOrderId: madeId, fulfilmentId } = made;
+    await this.ports.steps.keepCounted(tx, parcel, { codOrderId: madeId, fulfilmentId });
     await this.sendOff(tx, parcel, made, { accepted, originId });
     await this.ports.steps.ports.parcels.update(tx, parcel.id, {
       ...{ foundNumber: trackingNumber, carrierParcelId, trackingStatus },

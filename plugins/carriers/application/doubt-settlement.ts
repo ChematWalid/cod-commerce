@@ -121,10 +121,12 @@ export class DoubtSettlement {
   }
 
   private async unitsAsSent(tx: TenantScope, parcel: ParcelRecord): Promise<string | null> {
-    const { fulfilmentId } = parcel;
+    const { fulfilmentId, codOrderId } = parcel;
     if (fulfilmentId === null) return null;
     const opening = await this.ports.steps.openAsSentAtOrigin(tx, { ...parcel, fulfilmentId });
-    return opening.kind === 'opened' ? opening.fulfilmentId : null;
+    if (opening.kind !== 'opened') return null;
+    await this.ports.steps.keepCounted(tx, parcel, { codOrderId, fulfilmentId: opening.fulfilmentId });
+    return opening.fulfilmentId;
   }
 
   private async waitsForAnswer(

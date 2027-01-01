@@ -33,6 +33,10 @@ export class RegisteredDispatchOrigins implements DispatchOrigins, DispatchOrigi
     return (await this.origins?.originOf(...asked)) ?? null;
   }
 
+  async keepCounted(...found: Parameters<DispatchOrigins['keepCounted']>): Promise<void> {
+    await this.origins?.keepCounted(...found);
+  }
+
   async openAt(
     ...asked: Parameters<DispatchOrigins['openAt']>
   ): Promise<ReadonlyMap<string, readonly DispatchOriginView[]>> {
