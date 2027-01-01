@@ -124,13 +124,14 @@ describe('an order whose parcel is in doubt', () => {
       world.standing = 'shipped';
       return route.fulfill({ json: { outcome: 'shipped', shortItems: [] } });
     });
-    await answerFor(page, ['OrderOpsCancel'], (route) => {
+    await answerFor(page, ['mutation OrderOpsCancel('], (route) => {
       world.cancels.push((route.request().postDataJSON() as { variables: unknown }).variables);
       world.standing = 'neverSent';
       return { data: { cancelCodOrder: { id: orderId, status: 'canceled' } } };
     });
     await answerFor(page, ['OrderOpsOrderDetail'], async (route) => {
-      const answer = (await (await route.fetch()).json()) as { data: { codOrderDetail: object } };
+      const answer = (await (await route.fetch()).json()) as { data: { codOrderDetail: object } | null };
+      if (answer.data === null) return answer;
       const codOrderDetail = { ...answer.data.codOrderDetail, ...DETAILS[world.standing] };
       world.detailReads += 1;
       return { ...answer, data: { ...answer.data, codOrderDetail } };
