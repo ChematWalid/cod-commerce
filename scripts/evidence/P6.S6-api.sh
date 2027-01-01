@@ -267,16 +267,22 @@ exchange_and_returned_api() {
   quiet_put refused "$(kept_body 'cash:500')"
 }
 
-short_return() {
+goods_come_back() {
+  local key=$1 sent=$2 arrived=$3
   as_owner
-  unit_of short "${VARIANTS[short]}"
-  rest POST "/orders/${IDS[short]}/returns" "{\"items\":[{\"itemId\":\"$UNIT_LINE\",\"quantity\":2}]}" "$owner" "$demo"
-  expect_status "two shirts are sent back" 201
-  SHORT_RETURN=$(js 'b.id' "$work/b")
-  remember_id SHORT_RETURN "$SHORT_RETURN"
-  rest POST "/orders/returns/process/$SHORT_RETURN" \
-    "{\"products\":[{\"variantId\":\"${VARIANTS[short]}\",\"totalQuantity\":1,\"damageQuantity\":0}]}" "$owner" "$demo"
-  expect_status "one of the two arrived" 200
+  unit_of "$key" "${VARIANTS[$key]}"
+  rest POST "/orders/${IDS[$key]}/returns" "{\"items\":[{\"itemId\":\"$UNIT_LINE\",\"quantity\":$sent}]}" "$owner" "$demo"
+  expect_status "$sent units of $key are sent back" 201
+  RETURN_ID=$(js 'b.id' "$work/b")
+  remember_id "RETURN_OF_${key^^}" "$RETURN_ID"
+  rest POST "/orders/returns/process/$RETURN_ID" \
+    "{\"products\":[{\"variantId\":\"${VARIANTS[$key]}\",\"totalQuantity\":$arrived,\"damageQuantity\":0}]}" "$owner" "$demo"
+  expect_status "$arrived of $sent units of $key arrived" 200
+}
+
+short_return() {
+  goods_come_back short 2 1
+  SHORT_RETURN=$RETURN_ID
   say_kept short 2
   quiet_put short "$(kept_body 'cash:2500')"
 }
