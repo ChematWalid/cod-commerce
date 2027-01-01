@@ -29,6 +29,7 @@ export class LocationWorld {
   readonly unitsAt = this.rows.setUnits.bind(this.rows);
   readonly changeLocation = this.rows.changeLocation.bind(this.rows);
   isSending = false;
+  unitsReads = 0;
   readonly admin = new LocationAdminService(this.ports, () => NOW);
   readonly book = new LocationBook(this.ports);
 
@@ -44,7 +45,13 @@ export class LocationWorld {
   private portsOfWorld(): LocationPorts {
     return {
       locations: this.rows.stored,
-      elsewhere: this.rows.elsewhere,
+      elsewhere: {
+        ...this.rows.elsewhere,
+        ofVariants: (store, variantIds) => {
+          this.unitsReads += 1;
+          return this.rows.elsewhere.ofVariants(store, variantIds);
+        },
+      },
       levels: {
         levelsOf: (_scope, variantIds) =>
           Promise.resolve(new Map(variantIds.map((id) => [id, { onHand: this.onHand.get(id) ?? 0, allocated: 0 }]))),

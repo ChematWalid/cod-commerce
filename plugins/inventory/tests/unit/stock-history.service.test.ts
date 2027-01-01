@@ -26,7 +26,13 @@ const SENT: HistoryEntry = {
   orderNumber: '1001',
   parcelId: '80',
   returnId: null,
+  locationId: null,
+  closedLocationId: null,
+  transferId: null,
 };
+const PLACE = { kind: 'warehouse', wilayaCode: null, address: null, shipsFromHere: true, closedAt: null } as const;
+const DEPOT = { ...PLACE, id: '1', name: 'Depot', holdsRest: true, isDefault: true, isOpen: true };
+const SHOP = { ...PLACE, id: '2', name: 'Shop', holdsRest: false, isDefault: false, isOpen: true };
 const entryOf = (id: string, more: Partial<HistoryEntry> = {}): HistoryEntry => ({
   ...SENT,
   id,
@@ -34,12 +40,20 @@ const entryOf = (id: string, more: Partial<HistoryEntry> = {}): HistoryEntry => 
   ...more,
 });
 
-const pageOf = (entries: readonly HistoryEntry[], { visible = ['70'], priced = ['5'], limit = 50 } = {}) =>
+const pageOf = (
+  entries: readonly HistoryEntry[],
+  { visible = ['70'], priced = ['5'], limit = 50, placed = ['5'], locations = [DEPOT, SHOP] } = {},
+) =>
   new StockHistoryService({
-    history: { newestFirst: (_scope, _filter, page) => Promise.resolve(entries.slice(0, page.limit)) },
+    history: {
+      newestFirst: (_scope, _filter, page) => Promise.resolve(entries.slice(0, page.limit)),
+      sidesOf: (_scope, asked) =>
+        Promise.resolve(entries.filter(({ transferId }) => asked.some((each) => each.transferId === transferId))),
+    },
+    locations: { ofStore: () => Promise.resolve(locations) },
     visibleOrders: { among: () => Promise.resolve(new Set(visible)) },
     members: { namesOf: () => Promise.resolve(new Map([[3, 'Amina B']])) },
-  }).page(SCOPE, { storeIds: ['5'], pricedStoreIds: new Set(priced) }, {}, { limit });
+  }).page(SCOPE, { storeIds: ['5'], pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) }, {}, { limit });
 
 describe('what an entry of the stock history says', () => {
   it.each([
@@ -92,5 +106,37 @@ describe('a page of the stock history', () => {
 
     expect(items.map(({ id }) => id)).toEqual(['3', '2']);
     expect(pageInfo).toMatchObject({ endCursor: '1970-01-01T00:00:00.002Z_2', hasNextPage: true });
+  });
+});
+
+describe('where an entry of the stock history happened', () => {
+  const moved = { reason: 'transfer', transferId: '900', codOrderId: null } as const;
+  const sides = [
+    entryOf('2', { ...moved, direction: 'in', locationId: '2' }),
+    entryOf('1', { ...moved, direction: 'out', locationId: '1' }),
+  ];
+
+  it('names both locations of a transfer, on each of its two entries', async () => {
+    const { items } = await pageOf(sides);
+
+    expect(items.map(({ location }) => location)).toEqual([
+      { name: 'Shop', transfer: { from: 'Depot', to: 'Shop' }, closed: null },
+      { name: 'Depot', transfer: { from: 'Depot', to: 'Shop' }, closed: null },
+    ]);
+  });
+
+  it('names the closed location units could not go back to', async () => {
+    const { items } = await pageOf([entryOf('1', { locationId: '1', closedLocationId: '2' })]);
+
+    expect(items[0]?.location).toEqual({ name: 'Depot', transfer: null, closed: 'Shop' });
+  });
+
+  it.each([
+    ['a member who may not see locations', { placed: [] }],
+    ['a store with one location', { locations: [DEPOT] }],
+  ])('is not said to %s', async (_case, options) => {
+    const { items } = await pageOf([entryOf('1', { locationId: '1' })], options);
+
+    expect(items[0]).not.toHaveProperty('location');
   });
 });

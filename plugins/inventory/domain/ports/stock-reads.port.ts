@@ -6,6 +6,7 @@ import type { StockItem, StockLevels } from './stock-desk.port';
 export interface StockReach {
   readonly storeIds: readonly string[];
   readonly pricedStoreIds: ReadonlySet<string>;
+  readonly placedStoreIds: ReadonlySet<string>;
 }
 
 export interface StockFilter {
@@ -55,6 +56,7 @@ export interface HistoryFilter {
   readonly storeIds: readonly string[];
   readonly productId?: string;
   readonly variantId?: string;
+  readonly locationId?: string;
   readonly reasons?: readonly StockReason[];
   readonly direction?: 'in' | 'out';
   readonly from?: Date;
@@ -78,6 +80,15 @@ export interface HistoryEntry extends Movement {
   readonly orderNumber: string | null;
   readonly parcelId: string | null;
   readonly returnId: string | null;
+  readonly locationId: string | null;
+  readonly closedLocationId: string | null;
+  readonly transferId: string | null;
+}
+
+export interface TransferSide {
+  readonly transferId: string | null;
+  readonly direction: HistoryEntry['direction'];
+  readonly locationId: string | null;
 }
 
 export type EntryPosition = Pick<HistoryEntry, 'id' | 'recordedAt'>;
@@ -88,6 +99,7 @@ export interface StockHistory {
     filter: HistoryFilter,
     window: PageWindow<EntryPosition>,
   ): Promise<readonly HistoryEntry[]>;
+  sidesOf(scope: TenantScope, entries: readonly HistoryEntry[]): Promise<readonly TransferSide[]>;
 }
 
 export interface MemberNames {

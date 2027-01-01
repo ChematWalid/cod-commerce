@@ -82,6 +82,7 @@ export const LOCATION_PROVIDERS: Provider[] = [
       new TransferStockService({
         ...{ products, shelf, items, book, locations, away, movements, requests, activity },
         nextId: () => ids.next(),
+        now: () => new Date(),
       }),
     inject: [
       CatalogStockProducts,

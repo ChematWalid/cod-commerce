@@ -1,6 +1,7 @@
 export const STOCK_ITEM_NAME_MAX = 200;
 export const LOCATION_NAME_MAX = 255;
 export const LOCATION_ADDRESS_MAX = 200;
+export const LOCATIONS_TO_CHOOSE_MIN = 2;
 export const STOCK_STORES_MAX = 100;
 export const STOCK_SEARCH_MAX = 100;
 export const STOCK_LIST_PAGE_SIZE = 50;

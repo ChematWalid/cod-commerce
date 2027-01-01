@@ -27,7 +27,8 @@ export class MovementRecorder {
     await this.changeQuantities(scope, draft, variant.productId);
     await this.keepCounts(scope, draft, reach);
     const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
-    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt: now() };
+    const recordedAt = draft.recordedAt ?? now();
+    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
     await signals.recorded(scope, movement);

@@ -66,6 +66,9 @@ function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): R
         >
           {i18n._('inventory.see-movements')}
         </DropdownMenuItem>
+        {held.has(STOCK_KEYS.transfer) && item.places !== undefined && (
+          <DialogItem dialog="transfer" labelId="inventory.transfer" onPick={open} />
+        )}
         {editableFieldsOf(held).size > 0 && <DialogItem dialog="edit" labelId="inventory.edit" onPick={open} />}
         {held.has(STOCK_KEYS.stopCounting) && (
           <DialogItem dialog="stop" labelId="inventory.stop" isDestructive onPick={open} />

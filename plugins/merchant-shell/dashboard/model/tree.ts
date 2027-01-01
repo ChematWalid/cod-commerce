@@ -115,7 +115,7 @@ export const SHELL_TREE = [
     storeLeaf('settings.domains', 'settings/domains', ['store.domains.view'], 'P8.S9'),
     storeLeaf('settings.billing', 'settings/billing', ['settings.business.view'], 'P9.S1'),
     storeLeaf('settings.statuses', 'settings/statuses', ['store.stores.view'], 'P4.S1'),
-    storeLeaf('settings.locations', 'settings/locations', ['inventory.stock.view'], 'P6.S2'),
+    storeLeaf('settings.locations', 'settings/locations', ['inventory.locations.view'], 'P6.S2'),
     storeLeaf('settings.spam', 'settings/spam', ['orders.spam.manage'], 'P4.S5'),
   ]),
 ] as const;
