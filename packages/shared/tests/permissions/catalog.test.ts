@@ -190,6 +190,13 @@ describe('permission catalog', () => {
     for (const part of parts) expect(help).toContain(part);
   });
 
+  it('says in both languages whose salary a holder of team.salaries.edit cannot set', () => {
+    const help = PERMISSION_CATALOG.find(({ key }) => key === 'team.salaries.edit')?.help;
+
+    expect(help?.en).toContain('has a permission they don’t have');
+    expect(help?.ar).toContain('لديه صلاحية لا يملكها');
+  });
+
   it.each([
     ['finance.profit.view', 'few sales', 'purchase price', 'مبيعات قليلة', 'سعر الشراء'],
     ['finance.expenses.view', 'one day', 'one person’s pay', 'يوم واحد', 'راتب شخص واحد'],
