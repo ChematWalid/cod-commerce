@@ -70,16 +70,19 @@ describe('order-ops transition guard', () => {
     ['Confirmed', 'Cancelled', ['Pending']],
     ['Confirmed', 'Pending', ['Pending']],
     ['Confirmed', 'Cancelled', []],
-  ] as const)('refuses %s to %s while a parcel is in doubt, with shipments %j', async (from, to, shipments) => {
-    // Arrange
-    const { transitions } = fakes(true, [...shipments], false, false, true);
+  ] as const)(
+    'refuses %s to %s while an answer about a parcel is awaited, with shipments %j',
+    async (from, to, shipments) => {
+      // Arrange
+      const { transitions } = fakes(true, [...shipments], false, false, true);
 
-    // Act
-    const refusal = await transitions.refusalOf(from, to, dataOf(2));
+      // Act
+      const refusal = await transitions.refusalOf(from, to, dataOf(2));
 
-    // Assert
-    expect(refusal).toBe(ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT);
-  });
+      // Assert
+      expect(refusal).toBe(ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT);
+    },
+  );
 
   it.each([
     [['Cancelled'], ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING],
@@ -107,15 +110,6 @@ describe('order-ops transition guard', () => {
 
     // Assert
     expect(refusal).toBe(ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST);
-  });
-
-  it.each([
-    [['Pending'], ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT],
-    [['Shipped'], ORDER_OPS_ERROR_CODES.CANCEL_FULFILMENT_FIRST],
-  ])('names the parcel, not the shipment, when a found one holds %j', async (shipments, expected) => {
-    const { transitions } = fakes(true, shipments, false, false, false, true);
-
-    expect(await transitions.refusalOf('Confirmed', 'Cancelled', dataOf(2))).toBe(expected);
   });
 
   it.each(['Delivered', 'Returned'] as const)(

@@ -73,6 +73,18 @@ describe('decideLeafView', () => {
     expect(decideLeafView(input({ activeChannelId: '9' }))).toEqual({ kind: 'loading' });
   });
 
+  it('keeps a business-wide page waiting too, so it asks nothing of an archived store and does not flash forbidden', () => {
+    const over = { leaf: leafOf('inventory.stock'), storeParam: undefined, activeChannelId: '9' };
+
+    expect(decideLeafView(input(over))).toEqual({ kind: 'loading' });
+  });
+
+  it('decides a business-wide page at once when there is no store to move to', () => {
+    const over = { leaf: leafOf('inventory.stock'), storeParam: undefined, activeChannelId: '9', stores: [] };
+
+    expect(decideLeafView(input(over))).toEqual({ kind: 'forbidden' });
+  });
+
   it('shows not found when the caller has no store at all', () => {
     expect(decideLeafView(input({ stores: [] }))).toEqual({ kind: 'not-found' });
   });

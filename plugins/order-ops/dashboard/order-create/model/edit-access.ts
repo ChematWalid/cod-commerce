@@ -41,7 +41,11 @@ export const formLocksOf = (order: OrderDetailDto): FormLocks => ({
   lines: !allows(order, EDIT_ITEMS_ACTION),
 });
 
+export const waitsForParcelAnswer = ({ awaitsParcelAnswer, editReach }: OrderDetailDto): boolean =>
+  awaitsParcelAnswer && editReach !== FULL_REACH;
+
 export function editNoticeIdOf(order: OrderDetailDto): string | null {
+  if (waitsForParcelAnswer(order)) return 'order-ops.form-edit-parcel-in-doubt';
   if (order.editReach !== FULL_REACH) return 'order-ops.form-edit-reach-contact';
   const { contact, lines } = formLocksOf(order);
   if (contact) return 'order-ops.form-edit-items-only';

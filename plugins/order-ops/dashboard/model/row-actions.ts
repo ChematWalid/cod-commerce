@@ -54,10 +54,17 @@ export function rowActionPlanOf(state: string, held: ReadonlySet<string>, isDupl
 /** The `status` a set-status sends to bring a cancelled order back. */
 export const RESTORE_STATUS = 'pending';
 
+export interface CancelJob {
+  readonly kind: 'cancel';
+  readonly cancelReasonId?: string;
+  readonly note?: string;
+  readonly neverSentParcelIds?: readonly string[];
+}
+
 /** One change of an order's state a row asks for. */
 export type OrderActionJob =
   | { readonly kind: 'confirm'; readonly hasSeenWarnings: boolean }
-  | { readonly kind: 'cancel'; readonly cancelReasonId?: string; readonly note?: string }
+  | CancelJob
   | { readonly kind: 'schedule'; readonly scheduleDate: string }
   | { readonly kind: 'merge' }
   /** `pending` restores; any other text names a custom status. */
@@ -75,12 +82,10 @@ export function requestOf(id: string, job: OrderActionJob): OrderActionRequest {
   switch (job.kind) {
     case 'confirm':
       return { method: 'POST', path: `/orders/confirm/${id}`, body: undefined };
-    case 'cancel':
-      return {
-        method: 'POST',
-        path: `/orders/cancel/${id}`,
-        body: { cancelReasonId: job.cancelReasonId, note: job.note },
-      };
+    case 'cancel': {
+      const { cancelReasonId, note, neverSentParcelIds } = job;
+      return { method: 'POST', path: `/orders/cancel/${id}`, body: { cancelReasonId, note, neverSentParcelIds } };
+    }
     case 'schedule':
       return { method: 'POST', path: `/orders/schedule/${id}`, body: { scheduleDate: job.scheduleDate } };
     case 'merge':

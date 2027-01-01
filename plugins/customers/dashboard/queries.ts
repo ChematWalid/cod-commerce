@@ -7,6 +7,7 @@ import type {
   CustomerUnblockView,
   Province,
 } from '@cod/shared';
+import { useIsStoreChosen } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, toast } from '@vendure/dashboard';
@@ -26,11 +27,13 @@ export function useCustomers(params: Readonly<Record<string, string | undefined>
 
 /** One customer and a page of their orders. */
 export function useCustomer(id: string, ordersPage: number) {
+  const isStoreChosen = useIsStoreChosen();
   return useQuery({
     queryKey: [...CUSTOMERS_QUERY_KEY, 'detail', id, ordersPage],
     queryFn: () =>
       customersRequest<CustomerDetailView>(`/customers/${id}${queryOf({ ordersPage: String(ordersPage) })}`),
     placeholderData: keepPreviousData,
+    enabled: isStoreChosen,
     retry: false,
   });
 }

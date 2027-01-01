@@ -1,4 +1,4 @@
-import { CANCEL_REFUSAL_CODES } from '@cod/shared';
+import { CANCEL_REFUSAL_CODES, PARCEL_IN_DOUBT_CODE } from '@cod/shared';
 
 /** The stable codes of the order-ops domain errors and refusals; the API surfaces map them, never their messages. */
 export const ORDER_OPS_ERROR_CODES = {
@@ -24,7 +24,9 @@ export const ORDER_OPS_ERROR_CODES = {
   VENDURE_STORE_DELETE_REFUSED: 'order-ops.vendure-store-delete-refused',
   GOODS_ARRIVED: 'order-ops.goods-arrived',
   PARCEL_LIVE: 'order-ops.parcel-live',
-  PARCEL_IN_DOUBT: 'order-ops.parcel-in-doubt',
+  PARCEL_IN_DOUBT: PARCEL_IN_DOUBT_CODE,
+  PARCEL_ANSWER_FORBIDDEN: 'order-ops.parcel-answer-forbidden',
+  PARCEL_ANSWER_OUTDATED: 'order-ops.parcel-answer-outdated',
   SHIPMENT_MISSING: 'order-ops.shipment-missing',
   SHIPMENT_CHANGED: 'order-ops.shipment-changed',
   ORDER_ENDED: 'order-ops.order-ended',

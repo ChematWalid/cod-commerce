@@ -1,5 +1,6 @@
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { DoubtsByVariant } from '../../application/doubted-units';
 import { StockListService } from '../../application/stock-list.service';
 import { StockSummaryService } from '../../application/stock-summary.service';
 import { totalOf } from '../../domain/inventory-totals';
@@ -18,9 +19,14 @@ const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {
   ...more,
 });
 
-const listing = (rows: readonly StockRow[], atCarrier: Readonly<Record<string, number>> = {}) => {
+const listing = (
+  rows: readonly StockRow[],
+  atCarrier: Readonly<Record<string, number>> = {},
+  doubts: DoubtsByVariant = new Map(),
+) => {
   const asked: StockFilter[] = [];
   const service = new StockListService({
+    doubts: { of: () => Promise.resolve(doubts) },
     goods: { atCarrierOf: () => Promise.resolve(new Map(Object.entries(atCarrier))) },
     rows: {
       productIds: (_scope, filter, { limit }) => {
@@ -59,6 +65,15 @@ describe('a page of the stock list', () => {
     const { items } = await service.page(SCOPE, reachOf(['5', '6'], ['6']), { limit: 50 });
 
     expect(items.map(({ variants }) => variants.map((variant) => 'price' in variant))).toEqual([[false], [true]]);
+  });
+
+  it('tells the units in doubt of a variant apart, and says nothing of the others', async () => {
+    const inDoubt = [{ units: 2, orderNumber: '1042' }];
+    const { service } = listing([rowOf('43', '9'), rowOf('44', '9')], {}, new Map([['43', inDoubt]]));
+
+    const { items } = await service.page(SCOPE, reachOf(['5'], []), { limit: 50 });
+
+    expect(items[0]?.variants.map((variant) => variant.inDoubt)).toEqual([inDoubt, undefined]);
   });
 
   it('asks for the variants at a carrier by what the totals count there', async () => {

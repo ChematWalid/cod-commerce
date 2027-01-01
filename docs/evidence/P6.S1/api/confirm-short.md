@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"5a-Ocgbik/kRVjiNdt9IamxgigT+sk"
-date: Tue, 29 Dec 2026 12:32:31 GMT
+date: Fri, 01 Jan 2027 13:01:40 GMT
 
 {
   "warnings": [
@@ -39,8 +39,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"160-gIzloxFQ/UvygxMgFfDXTQDrPvw"
-date: Tue, 29 Dec 2026 12:32:31 GMT
+etag: W/"160-C9z/YorfWzBkHEhSqG+FvDBuU2U"
+date: Fri, 01 Jan 2027 13:01:40 GMT
 
 {
   "id": "<ORDER_FIRST>",
@@ -48,9 +48,9 @@ date: Tue, 29 Dec 2026 12:32:31 GMT
   "storeId": "<STORE_DEMO>",
   "status": "confirmed",
   "customStatus": null,
-  "statusSince": "2026-12-29T12:32:31.374Z",
+  "statusSince": "2027-01-01T13:01:40.483Z",
   "scheduledAt": null,
-  "confirmedAt": "2026-12-29T12:32:31.374Z",
+  "confirmedAt": "2027-01-01T13:01:40.483Z",
   "cancelReasonId": null,
   "isSpam": false,
   "warnings": [
@@ -82,8 +82,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"80-4y45kn4g8asn87aYuIH60g1aL1U"
-date: Tue, 29 Dec 2026 12:32:31 GMT
+etag: W/"80-zl2yaNMfJpgbWhTYWFydzCeLz28"
+date: Fri, 01 Jan 2027 13:01:40 GMT
 
 [
   {

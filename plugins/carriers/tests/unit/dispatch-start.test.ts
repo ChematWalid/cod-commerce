@@ -56,7 +56,11 @@ describe('starting a dispatch', () => {
     const { planner, locked } = plannerOf();
 
     // Act
-    const plan = await planner.plan(AGENT, requestOf('1', '2'), { lock: true, sight: NOTHING_SEEN });
+    const plan = await planner.plan(AGENT, requestOf('1', '2'), {
+      lock: true,
+      sight: NOTHING_SEEN,
+      answerableStoreIds: new Set(),
+    });
 
     // Assert
     expect(locked).toEqual([['1']]);
@@ -82,6 +86,7 @@ describe('starting a dispatch', () => {
       requesterOf: () => Promise.resolve(null),
       origins: new RegisteredDispatchOrigins(),
       sightOf: () => Promise.resolve(NOTHING_SEEN),
+      answerableStoresOf: () => Promise.resolve(new Set()),
     });
 
     // Act

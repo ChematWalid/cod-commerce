@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { ROW_CALL_TEST_ID, ROW_CONFIRM_TEST_ID, ROW_MENU_TEST_ID } from '../constants';
 import type { OrderActions } from '../hooks/use-order-actions';
+import { useOrdersRefresh } from '../hooks/use-orders-refresh';
 import type { OrderRowView } from '../model/order-row-view';
 import { RESTORE_STATUS, type RowActionPlan, rowActionPlanOf } from '../model/row-actions';
 import { type ConfirmCheck, useConfirmCheck } from '../hooks/use-confirm-check';
@@ -161,12 +162,14 @@ function RowDialogs({
   readonly open: OpenDialog | null;
   readonly onClose: () => void;
 }): ReactNode {
+  const refresh = useOrdersRefresh();
   if (open === 'cancel') {
     return (
       <CancelOrderDialog
         scope={scope}
         row={row}
-        onCancel={(cancelReasonId, note) => actions.perform(row, { kind: 'cancel', cancelReasonId, note })}
+        onCancel={(cancel) => actions.perform(row, { kind: 'cancel', ...cancel })}
+        onParcelAnswered={refresh}
         onClose={onClose}
       />
     );

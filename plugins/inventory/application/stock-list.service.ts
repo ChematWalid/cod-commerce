@@ -1,11 +1,13 @@
 import type { StockListPage, StockListQuery, StockProductView, StockVariantView, TenantScope } from '@cod/shared';
 import type { GoodsAtCarriers, StockFilter, StockReach, StockRow, StockRows } from '../domain/ports/stock-reads.port';
+import type { DoubtedUnits, DoubtsByVariant } from './doubted-units';
 import { pageWithin } from './page-within';
-import { stockItemViewOf } from './stock-item-views';
+import { inDoubtOf, stockItemViewOf } from './stock-item-views';
 
 export interface StockListPorts {
   readonly rows: StockRows;
   readonly goods: GoodsAtCarriers;
+  readonly doubts: Pick<DoubtedUnits, 'of'>;
 }
 
 type ListQuery = Omit<StockListQuery, 'storeIds'>;
@@ -23,8 +25,10 @@ export class StockListService {
       cursorOf: (productId) => productId,
     });
     const rows = await this.ports.rows.ofProducts(scope, filter, productIds);
+    const variantIds = rows.map(({ variantId }) => variantId);
+    const doubts = await this.ports.doubts.of(scope, reach.storeIds, variantIds);
     return {
-      items: productsOf(rows, (row) => variantViewOf(row, reach, atCarrier)),
+      items: productsOf(rows, (row) => variantViewOf(row, reach, { atCarrier, doubts })),
       pageInfo,
     };
   }
@@ -36,13 +40,19 @@ function filterOf({ storeIds }: StockReach, { status, q: search }: ListQuery, at
   return { storeIds, search, variantIds };
 }
 
-const variantViewOf = (row: StockRow, reach: StockReach, atCarrier: UnitsOfVariant): StockVariantView => ({
+interface UnitsElsewhere {
+  readonly atCarrier: UnitsOfVariant;
+  readonly doubts: DoubtsByVariant;
+}
+
+const variantViewOf = (row: StockRow, reach: StockReach, { atCarrier, doubts }: UnitsElsewhere): StockVariantView => ({
   ...stockItemViewOf(row, row, { levels: true, prices: reach.pricedStoreIds.has(row.storeId) }),
   name: row.name,
   sku: row.sku,
   atCarrier: atCarrier.get(row.variantId) ?? 0,
   isLow: row.isLow,
   isOut: row.isOut,
+  ...inDoubtOf(doubts.get(row.variantId)),
 });
 
 function productsOf(rows: readonly StockRow[], viewOf: (row: StockRow) => StockVariantView): StockProductView[] {
