@@ -61,6 +61,8 @@ export function financeApiKit(snowflakeWorkerId: number) {
     correctExpense: (entryId: string, body: Body) => once('POST', of(R.expenseCorrection, entryId), body),
     adSpends: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.adSpend}?${new URLSearchParams(query).toString()}`),
+    adsOfProduct: (productId: string) =>
+      store.rest('GET', `${R.adsOfProduct}?${new URLSearchParams({ productId }).toString()}`),
     recordAdSpend: (body: Body) => once('POST', R.adSpend, body),
     correctAdSpend: (id: string, body: Body) => once('POST', of(R.adSpendCorrection, id), body),
     rates: (query: Readonly<Record<string, string>> = {}) =>

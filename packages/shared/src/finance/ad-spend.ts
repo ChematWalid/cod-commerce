@@ -29,6 +29,14 @@ export const adSpendBodySchema = z
   .refine(({ storeId, productId }) => productId === undefined || storeId !== undefined)
   .refine(({ productId, adId }) => adId === undefined || productId !== undefined);
 
+export const adsOfProductQuerySchema = z.strictObject({ productId: coreIdSchema });
+
+/** An ad that brought an order of the product, under its latest campaign name. */
+export interface AdOfProductView {
+  readonly adId: string;
+  readonly campaign: string | null;
+}
+
 export interface AdSpendView {
   readonly id: string;
   readonly platform: AdPlatform;

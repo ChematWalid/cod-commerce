@@ -14,7 +14,7 @@ const LATEST_CAMPAIGN_SQL = `(ARRAY_AGG(placed."attribution" ->> 'utmCampaign' O
 const HOLDS_PRODUCT_SQL = `EXISTS (SELECT 1 FROM "cod_order_item" item
   WHERE item."businessId" = placed."businessId" AND item."codOrderId" = placed."id" AND item."productId" = :productId)`;
 
-/** The ads that brought a product's orders, each with its latest campaign name; it checks no permission. */
+/** The ads that brought a product's orders, most orders first, each with its latest campaign name; it checks no permission. */
 @Injectable()
 export class ProductAdIdsReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
@@ -31,6 +31,8 @@ export class ProductAdIdsReader {
       .andWhere(`${AD_ID_SQL} IS NOT NULL`)
       .andWhere(HOLDS_PRODUCT_SQL, { productId })
       .groupBy(AD_ID_SQL)
+      .orderBy('orders', 'DESC')
+      .addOrderBy('"adId"', 'ASC')
       .getRawMany<{ readonly adId: string; readonly campaign: string | null; readonly orders: string }>();
     return ads.map(({ adId, campaign, orders }) => ({ adId, campaign, orders: Number(orders) }));
   }

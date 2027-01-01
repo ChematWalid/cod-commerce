@@ -13,6 +13,7 @@ export interface FinanceRows {
   readonly expenseId: string;
   readonly expenseEntryId: string;
   readonly adSpendId: string;
+  readonly productId: string;
 }
 
 export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
@@ -30,4 +31,5 @@ export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   expenseId: '9007199254740921',
   expenseEntryId: '9007199254740923',
   adSpendId: '9007199254740925',
+  productId: '2147483601',
 };

@@ -1,5 +1,5 @@
 import { ProductAdIdsReader } from '@cod/plugin-order-intake';
-import type { TenantScope } from '@cod/shared';
+import type { AdOfProductView, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { ProductAds } from '../../domain/ports/ad-spends.port';
 
@@ -7,7 +7,7 @@ import type { ProductAds } from '../../domain/ports/ad-spends.port';
 export class ProductAdsAdapter implements ProductAds {
   constructor(private readonly ads: ProductAdIdsReader) {}
 
-  async has(scope: TenantScope, productId: string, adId: string): Promise<boolean> {
-    return (await this.ads.of(scope, productId)).some((ad) => ad.adId === adId);
+  async of(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]> {
+    return (await this.ads.of(scope, productId)).map(({ adId, campaign }) => ({ adId, campaign }));
   }
 }

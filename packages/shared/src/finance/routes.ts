@@ -29,6 +29,7 @@ export const FINANCE_ROUTES = {
   expenseEntries: '/expenses/entries',
   expenseCorrection: '/expenses/entries/:id/correction',
   adSpend: '/finance/ads-spend',
+  adsOfProduct: '/finance/ads-spend/ads',
   adSpendCorrection: '/finance/ads-spend/:id/correction',
   exchangeRates: '/finance/exchange-rates',
 } as const;

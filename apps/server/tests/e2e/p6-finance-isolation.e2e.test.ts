@@ -140,9 +140,14 @@ describeP5Sweep<FinanceRows>(
       const booked = (await asOwner(http, business, 'GET', {
         path: R.expenseEntries,
       })) as unknown as ExpenseEntriesView;
+      const product = { title: `Product ${business.label}`, status: 'active', price: 1_000 };
+      const sold = (await asOwner(http, business, 'POST', { path: '/catalog/products', body: product })) as unknown as {
+        readonly product: { readonly id: string };
+      };
       const adSpendId = await post(R.adSpend, { platform: 'meta', currency: 'USD', amount: 100, spentOn: SWEPT_DAY });
       return {
         ...{ storeId: business.stores[0].id, expenseId, expenseEntryId: String(booked.rows[0]?.id), adSpendId },
+        productId: sold.product.id.replace(/^T_/, ''),
         ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
         collectionId,
         refundId: await seedRefund(sql, businessId, business.stores[0].id, carrierId),

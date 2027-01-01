@@ -23,7 +23,7 @@ export function costWorld() {
   const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
   const rates: NewExchangeRate[] = [];
   const productsOf = new Map([['5', ['50']]]);
-  const ads = new Map([['50', ['ad-1']]]);
+  const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
   const settings = { hasNoFixedCosts: true };
 
   const expenseOf = (id: string): Expense => {
@@ -47,7 +47,7 @@ export function costWorld() {
       isInStore: (_scope, storeId, productId) => Promise.resolve(productsOf.get(storeId)?.includes(productId) === true),
       isInBusiness: (_scope, productId) => Promise.resolve([...productsOf.values()].flat().includes(productId)),
     },
-    ads: { has: (_scope, productId, adId) => Promise.resolve(ads.get(productId)?.includes(adId) === true) },
+    ads: { of: (_scope, productId) => Promise.resolve(ads.get(productId) ?? []) },
     expenses: {
       insert: (_tx, expense) => {
         const id = nextId();

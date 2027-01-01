@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { AdOfProductView, TenantScope } from '@cod/shared';
 import type { NewAdSpend } from '../costs/ad-spend';
 import type { Correction } from '../costs/correction';
 import type { PagePosition, PageWindow } from '../page';
@@ -16,5 +16,5 @@ export interface AdSpends {
 }
 
 export interface ProductAds {
-  has(scope: TenantScope, productId: string, adId: string): Promise<boolean>;
+  of(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]>;
 }

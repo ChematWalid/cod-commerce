@@ -1,5 +1,7 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  type AdOfProductView,
+  adsOfProductQuerySchema,
   adSpendBodySchema,
   type AdSpendsView,
   bookedCorrectionBodySchema,
@@ -45,6 +47,13 @@ export class AdSpendController {
     const { from, to, ...page } = parsed(bookedDaysQuerySchema, query);
     const { rows, next } = await this.lists.adSpends(scopeOf(ctx), { from, to }, windowOf(page));
     return { rows, nextCursor: nextCursorOf(next) };
+  }
+
+  @Get(R.adsOfProduct)
+  @requirePermission(K.recordAdSpend)
+  async adsOfProduct(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<readonly AdOfProductView[]> {
+    await this.gate.require(ctx, K.recordAdSpend);
+    return this.lists.adsOf(scopeOf(ctx), parsed(adsOfProductQuerySchema, query).productId);
   }
 
   @Post(R.adSpend)

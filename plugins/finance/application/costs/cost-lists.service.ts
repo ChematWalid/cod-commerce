@@ -1,4 +1,5 @@
 import {
+  type AdOfProductView,
   type AdSpendView,
   type CorrectionView,
   dzdOf,
@@ -9,7 +10,7 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
-import { RateMissingError } from '../../domain/costs/cost-errors';
+import { ProductNotFoundError, RateMissingError } from '../../domain/costs/cost-errors';
 import { type Correction, standingAmountOf } from '../../domain/costs/correction';
 import { isEnded } from '../../domain/costs/expense';
 import { type Page, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
@@ -76,7 +77,9 @@ async function viewedPage<Row extends PagePosition, View>(
 }
 
 export class CostListsService {
-  constructor(private readonly ports: Pick<CostPorts, 'expenses' | 'entries' | 'adSpends' | 'rates'>) {}
+  constructor(
+    private readonly ports: Pick<CostPorts, 'expenses' | 'entries' | 'adSpends' | 'rates' | 'ads' | 'products'>,
+  ) {}
 
   expenses(scope: TenantScope, page: PageWindow): Promise<Page<ExpenseView>> {
     const today = todayOf(new Date());
@@ -93,6 +96,11 @@ export class CostListsService {
 
   adSpends(scope: TenantScope, days: BookedDays, page: PageWindow): Promise<Page<AdSpendView>> {
     return viewedPage(page, (window) => this.ports.adSpends.latestFirst(scope, days, window), adSpendView);
+  }
+
+  async adsOf(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]> {
+    if (!(await this.ports.products.isInBusiness(scope, productId))) throw new ProductNotFoundError();
+    return this.ports.ads.of(scope, productId);
   }
 
   rates(scope: TenantScope, page: PageWindow): Promise<Page<ExchangeRateView>> {

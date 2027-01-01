@@ -51,6 +51,7 @@ const DECLARED_KEYS = {
   'GET /expenses/entries': ['finance.expenses.view'],
   'POST /expenses/entries/:id/correction': ['finance.expenses.correct'],
   'GET /finance/ads-spend': ['finance.ad-spend.view'],
+  'GET /finance/ads-spend/ads': ['finance.ad-spend.record'],
   'POST /finance/ads-spend': ['finance.ad-spend.record'],
   'POST /finance/ads-spend/:id/correction': ['finance.ad-spend.correct'],
   'GET /finance/exchange-rates': ['finance.ad-spend.view'],

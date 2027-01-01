@@ -35,7 +35,8 @@ export class RecordAdSpendService {
 
   private async requireAdOfProduct({ scope }: FinanceCaller, { productId, adId }: NewAdSpend): Promise<void> {
     if (productId === null || adId === null) return;
-    if (!(await this.ports.ads.has(scope, productId, adId))) throw new AdNotOfProductError();
+    const ads = await this.ports.ads.of(scope, productId);
+    if (!ads.some((ad) => ad.adId === adId)) throw new AdNotOfProductError();
   }
 
   private async requireRate({ scope }: FinanceCaller, { currency, spentOn }: NewAdSpend): Promise<void> {

@@ -63,6 +63,18 @@ describe('ad spend', () => {
     expect(answer.body).toMatchObject({ code });
   });
 
+  it("names no product of another business, nor lists that product's ads", async () => {
+    const theirs = await productIn(b(), b().stores[0]);
+    await store().asOwner(a());
+
+    const answers = [
+      await refusedWithoutAWrite(() => recordAdSpend(spent({ storeId: a().stores[0].id, productId: theirs })), 404),
+      await refusedWithoutAWrite(() => kit.adsOfProduct(theirs), 404),
+    ];
+
+    for (const { body } of answers) expect(body).toMatchObject({ code: C.PRODUCT_NOT_FOUND });
+  });
+
   it('names an ad that brought an order of its product, in its business, and no other', async () => {
     const productId = await productIn(a(), a().stores[0]);
     for (const [business, adId] of [
@@ -70,10 +82,12 @@ describe('ad spend', () => {
       [b(), 'ad-b'],
     ] as const) {
       const orderId = await placed(business, { total: 1_000 });
-      await kit.sql('UPDATE cod_order SET attribution = $2 WHERE id = $1', [orderId, JSON.stringify({ adId })]);
+      const attribution = JSON.stringify({ adId, utmCampaign: 'Winter' });
+      await kit.sql('UPDATE cod_order SET attribution = $2 WHERE id = $1', [orderId, attribution]);
       await kit.sql('UPDATE cod_order_item SET "productId" = $2 WHERE "codOrderId" = $1', [orderId, productId]);
     }
     await store().asOwner(a());
+    expect((await kit.adsOfProduct(productId)).body).toEqual([{ adId: 'ad-a', campaign: 'Winter' }]);
     const ofProduct = (adId: string) => spent({ storeId: a().stores[0].id, productId, adId });
 
     const foreign = await refusedWithoutAWrite(() => recordAdSpend(ofProduct('ad-b')), 422);
