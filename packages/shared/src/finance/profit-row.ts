@@ -8,8 +8,8 @@ export interface ProfitParameters {
   readonly before: string;
 }
 
-/** How an amount is shared over products; `product`: whole, to the one whose id is the row's `detail`. */
-export type ProfitSplit = 'product';
+/** How an amount is shared over products: `product`, whole, to the one whose id is the row's `detail`; `accepted` and `ordered`, over the lines of its order by the worth of those units. */
+export type ProfitSplit = 'product' | 'accepted' | 'ordered';
 
 /** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, and `isUnknown` where a price is missing. */
 export interface ProfitRowColumns {
