@@ -16,6 +16,27 @@ const kit = {
   ...acceptanceKit(dispatching),
 };
 
+const partiel = (parcelId: string) =>
+  kit.hear(parcelId, 'in-transit', { status: null, rawStatus: 'Partiel', eventKey: 'partial' });
+const returned = (parcelId: string) => kit.hear(parcelId, 'returned', { rawStatus: 'Retour remis' });
+const heard = async (...words: readonly ((parcelId: string) => Promise<unknown>)[]) => {
+  const order = await kit.confirmed(undefined, 2);
+  const parcelId = await kit.dispatched(order);
+  for (const say of words) await say(parcelId);
+  await kit.consume(order.codOrderId);
+  await kit.api().asOwner(suite.fixtures.a);
+  return order.codOrderId;
+};
+const noteOf = async (codOrderId: string) => {
+  const { status, body } = await kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, codOrderId));
+  expect(status).toBe(200);
+  return (body as unknown as TrackingDetail).saysPartlyAccepted;
+};
+
+beforeAll(() => {
+  Object.assign(fakes.finds, { readsAsPartlyAccepted: (word: string) => word === 'Partiel' });
+});
+
 describe('cash paid on a parcel that came back (D6621)', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeEach(() => kit.api().asOwner(suite.fixtures.a));
 
@@ -72,28 +93,9 @@ describe(
   'a parcel the carrier called partly accepted, which came back whole (issue 848)',
   { timeout: TEST_TIMEOUT_MS },
   () => {
-    beforeAll(() => {
-      Object.assign(fakes.finds, { readsAsPartlyAccepted: (word: string) => word === 'Partiel' });
-    });
     beforeEach(() => kit.api().asOwner(suite.fixtures.a));
 
     const NOTHING_PAID = { kept: [], cash: 0 };
-    const partiel = (parcelId: string) =>
-      kit.hear(parcelId, 'in-transit', { status: null, rawStatus: 'Partiel', eventKey: 'partial' });
-    const returned = (parcelId: string) => kit.hear(parcelId, 'returned', { rawStatus: 'Retour remis' });
-    const heard = async (...words: readonly ((parcelId: string) => Promise<unknown>)[]) => {
-      const order = await kit.confirmed(undefined, 2);
-      const parcelId = await kit.dispatched(order);
-      for (const say of words) await say(parcelId);
-      await kit.consume(order.codOrderId);
-      await kit.api().asOwner(suite.fixtures.a);
-      return order.codOrderId;
-    };
-    const noteOf = async (codOrderId: string) => {
-      const { status, body } = await kit.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, codOrderId));
-      expect(status).toBe(200);
-      return (body as unknown as TrackingDetail).saysPartlyAccepted;
-    };
 
     it.each([
       ['"Partiel", then returned', [partiel, returned]],
@@ -149,6 +151,92 @@ describe(
       expect([other, without]).toEqual([404, 403]);
       expect(await noteOf(codOrderId)).toBe(true);
       expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null, returnedCash: null });
+    });
+  },
+);
+
+describe(
+  'a parcel the carrier called partly accepted, whose buyer kept everything (issue 871)',
+  { timeout: TEST_TIMEOUT_MS },
+  () => {
+    beforeEach(() => kit.api().asOwner(suite.fixtures.a));
+
+    const delivered = async () => {
+      const codOrderId = await heard(partiel);
+      const { status, text } = await kit.api().rest('POST', pathOf(TRACKING_ROUTES.deliver, codOrderId));
+      expect(status, text).toBe(201);
+      return codOrderId;
+    };
+    const everythingOf = async (codOrderId: string) => ({
+      ...{ kept: await kit.keptOf(codOrderId), cash: (await kit.formOf(codOrderId)).total },
+    });
+
+    it('loses the note and stays an ordinary delivered order, its whole cash collected and no return', async () => {
+      const codOrderId = await delivered();
+      const before = await noteOf(codOrderId);
+      const everything = await everythingOf(codOrderId);
+
+      const { acceptanceId, refusedReturnId } = await kit.accepted(codOrderId, everything);
+
+      expect([before, await noteOf(codOrderId)]).toEqual([true, false]);
+      expect(refusedReturnId).toBeNull();
+      expect(await kit.storedOf(codOrderId)).toMatchObject({
+        ...{ status: 'Delivered', acceptanceId, acceptedTotal: null, returnedCash: null, cash: everything.cash },
+      });
+      expect((await kit.unitsOf(codOrderId)).map(({ acceptedQuantity }) => acceptedQuantity)).toEqual([null]);
+      expect(await kit.returnsOf(codOrderId)).toEqual([]);
+      expect(await kit.saidOf(codOrderId)).toMatchObject([
+        { acceptanceAction: 'record', acceptanceId, refusedUnits: 0 },
+      ]);
+    });
+
+    it('writes the answer once when it is sent twice', async () => {
+      const codOrderId = await delivered();
+      const everything = await everythingOf(codOrderId);
+      const first = await kit.accepted(codOrderId, everything);
+      const written = await kit.acceptanceWrites(codOrderId);
+
+      expect(await kit.accepted(codOrderId, everything)).toEqual(first);
+      expect(await kit.acceptanceWrites(codOrderId)).toEqual(written);
+    });
+
+    it('can be corrected to a part, and back to everything, with a reason', async () => {
+      const codOrderId = await delivered();
+      const everything = await everythingOf(codOrderId);
+      const { version } = await kit.accepted(codOrderId, everything);
+      const part = { kept: await kit.keptOf(codOrderId, 1), cash: 1_000, seen: version };
+
+      const unexplained = await kit.send(codOrderId, part);
+      const partly = await kit.accepted(codOrderId, { ...part, reason: 'One was refused' });
+      const awaited = await kit.returnsOf(codOrderId);
+      await kit.accepted(codOrderId, { ...everything, seen: partly.version, reason: 'Kept after all' });
+
+      expect(codeOf(unexplained)).toEqual([422, A.REASON]);
+      expect(awaited).toMatchObject([{ kind: 'refused', state: 'open' }]);
+      expect(await kit.returnsOf(codOrderId)).toMatchObject([{ kind: 'refused', state: 'void' }]);
+      expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptedTotal: null, cash: everything.cash });
+    });
+
+    it('keeps the note when another business, or a member without the permission, answers', async () => {
+      const codOrderId = await delivered();
+      const body = { seen: null, ...(await everythingOf(codOrderId)) };
+
+      await kit.api().asOwner(suite.fixtures.b);
+      const other = (await kit.send(codOrderId, body)).status;
+      await kit.api().asMember(suite.fixtures.a, ['orders.view', 'orders.view-all']);
+      const without = (await kit.send(codOrderId, body)).status;
+      await kit.api().asOwner(suite.fixtures.a);
+
+      expect([other, without]).toEqual([404, 403]);
+      expect(await noteOf(codOrderId)).toBe(true);
+    });
+
+    it('is refused by the database on an order that was not delivered, or beside another answer', async () => {
+      const codOrderId = await heard(partiel, returned);
+      const answered = '"acceptanceId" = 1, "acceptanceVersion" = 1, "keptEverything" = true';
+
+      await expect(kit.set(codOrderId, answered)).rejects.toThrow('CHK_cod_order_accepted_delivered');
+      await expect(kit.set(codOrderId, `${answered}, "returnedCash" = 0`)).rejects.toThrow('CHK_cod_order_accept');
     });
   },
 );

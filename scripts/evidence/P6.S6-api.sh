@@ -160,7 +160,7 @@ refused_values_api() {
   local f=$1 path=$2
   as_owner
   say_kept kept 3
-  step "$f" "Everything kept: 422" PUT "$path" "$(kept_body 'cash:3500')" 422 'b.code==="returns.acceptance-everything"'
+  step "$f" "Everything kept for less than the total: 422" PUT "$path" "$(kept_body 'cash:3499')" 422 'b.code==="returns.acceptance-everything"'
   say_kept kept 0
   step "$f" "Nothing kept: 422, the parcel came back instead" PUT "$path" "$(kept_body 'cash:0')" 422 'b.code==="returns.acceptance-nothing"'
   say_kept kept 4

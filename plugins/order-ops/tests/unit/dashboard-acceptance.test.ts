@@ -224,7 +224,12 @@ describe('the answer that clears', () => {
     ['everything was kept and paid', FORM, everything, { seen: null, cash: 3_500 }],
     ['everything after all, with the reason', CORRECTION, everything, { seen: '77', cash: 3_500, reason: 'counted' }],
     ['nothing was paid on a returned parcel', RETURNED, [], { seen: null, cash: 0 }],
-    ['nothing after all', { ...RETURNED, acceptanceId: '78', version: '78', cash: 500 }, [], { cash: 0, reason: 'counted' }],
+    [
+      'nothing after all',
+      { ...RETURNED, acceptanceId: '78', version: '78', cash: 500 },
+      [],
+      { cash: 0, reason: 'counted' },
+    ],
   ])('says that %s, whatever was typed before', (_case, form, quantities, sent) => {
     const typedBefore = drafted(form, { kept: shirts(2), cash: '700', reason: 'counted' });
 
