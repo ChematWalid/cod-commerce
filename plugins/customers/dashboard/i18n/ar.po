@@ -550,3 +550,11 @@ msgstr "لم يتغيّر شيء. اختر سبب إلغاء ثم أعد الم�
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-note"
 msgstr "لم يتغيّر شيء. سبب الإلغاء هذا يتطلب ملاحظة."
+
+#. js-lingui-explicit-id
+msgid "customers.order-collected"
+msgstr "المُحصَّل {amount}"
+
+#. js-lingui-explicit-id
+msgid "customers.order-partly-accepted"
+msgstr "مقبول جزئيًا"

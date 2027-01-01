@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { ConfirmCheck } from '../../hooks/use-confirm-check';
+import { AcceptanceCard } from '../components/acceptance-card';
 import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
@@ -91,7 +92,8 @@ const block = (i18n: I18n, { column, id, titleId, content }: BlockSpec): ReactNo
   </PageBlock>
 );
 
-function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput): ReactNode[] {
+function mainBlocks(i18n: I18n, input: OrderBlocksInput): ReactNode[] {
+  const { order, scope, storeState } = input;
   const specs: BlockSpec[] = [
     {
       column: 'main',
@@ -124,7 +126,7 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       content: <CommentsCard scope={scope} order={order} />,
     },
   ];
-  return [...exchangeSpecs(order, scope), ...specs].map((spec) => block(i18n, spec));
+  return [...exchangeSpecs(order, scope), ...acceptanceSpecs(input), ...specs].map((spec) => block(i18n, spec));
 }
 
 /** First on an exchange's two orders, so the warning of a return that could not reopen is never below the fold. */
@@ -132,6 +134,16 @@ function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonl
   if (!order.exchange) return [];
   const content = <ExchangeCard order={order} scope={scope} />;
   return [{ column: 'main', id: BLOCKS.exchange, titleId: 'order-ops.exchange-card-title', content }];
+}
+
+function acceptanceSpecs({ order, storeState, onSelect }: OrderBlocksInput): readonly BlockSpec[] {
+  if (!order.acceptance) return [];
+  const content = <AcceptanceCard order={order} ready={storeState === 'ready'} onSelect={onSelect} />;
+  const titleId =
+    order.acceptance.kind === 'partly-accepted'
+      ? 'order-ops.acceptance-card-title'
+      : 'order-ops.acceptance-card-paid-title';
+  return [{ column: 'main', id: BLOCKS.acceptance, titleId, content }];
 }
 
 /** The shipment card of the carriers plugin, for those who may dispatch. */

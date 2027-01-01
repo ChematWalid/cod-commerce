@@ -80,7 +80,14 @@ function ChosenDialog({
     case 'return':
     case 'close':
       return (
-        <FinalMoveDialog move={moveOf(dialog)} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />
+        <FinalMoveDialog
+          move={moveOf(dialog)}
+          scope={scope}
+          id={dialog.id}
+          number={dialog.number}
+          heading={heading}
+          onClose={onClose}
+        />
       );
     case 'end':
       return <EndDialog scope={scope} detail={dialog.detail} heading={heading} onClose={onClose} />;

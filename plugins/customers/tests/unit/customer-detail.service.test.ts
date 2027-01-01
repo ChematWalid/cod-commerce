@@ -63,6 +63,25 @@ describe('customer detail (D4703, D4710)', () => {
     expect([detail.phone, detail.phoneVisible]).toEqual([PHONE, true]);
   });
 
+  it('shows the cash collected beside the total of an order that brought in less, and nothing new on others', async () => {
+    const partly = { status: 'Delivered', total: 5_000, collected: 2_500, isPartlyAccepted: true } as const;
+    const orders = [
+      aBuyerOrder(A.businessId, S1, PHONE, partly),
+      aBuyerOrder(A.businessId, S1, PHONE, { status: 'Returned', total: 3_500, collected: 0 }),
+      aBuyerOrder(A.businessId, S1, PHONE, { status: 'Delivered', total: 1_000 }),
+    ];
+    const { service } = detailWorld(orders);
+
+    const detail = await service.detail(aCaller({ view: [S1, S2] }), '7001', query());
+
+    const [ordinary, back, kept] = detail.orders.items;
+    expect(kept).toMatchObject({ total: 5_000, collected: 2_500, isPartlyAccepted: true });
+    expect(back).toMatchObject({ total: 3_500, collected: 0 });
+    expect(Object.keys(ordinary ?? {}).sort()).toEqual([
+      ...['createdAt', 'id', 'itemCount', 'orderNumber', 'status', 'storeId', 'total'],
+    ]);
+  });
+
   it("lists only the orders of the caller's order reach, and masks the phone without view-phone everywhere", async () => {
     // Arrange
     const { service } = detailWorld([aBuyerOrder(A.businessId, S1, PHONE), aBuyerOrder(A.businessId, S2, PHONE)], [S2]);

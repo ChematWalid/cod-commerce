@@ -70,6 +70,18 @@ describe('totalsOf', () => {
   });
 });
 
+describe('the cash an ended order brought in (issue 811)', () => {
+  const order = { total: 3_500, discountTotal: 0, shippingPriceSource: 'quote', items: [item()] } as const;
+
+  it.each([2_500, 500, 0])('stands beside the total when it is %i of 3 500', (collected) => {
+    expect(totalsOf(order, collected)).toEqual({ ...totalsOf(order), collected });
+  });
+
+  it.each([null, 3_500])('is left out when it is %s', (collected) => {
+    expect(totalsOf(order, collected)).not.toHaveProperty('collected');
+  });
+});
+
 describe('itemViewsOf', () => {
   it('names a line from its variant, marks gifts and add-ons, and reads a null kind as a cart line', () => {
     // Arrange
@@ -132,6 +144,26 @@ describe('the products of a pack', () => {
       { ...packed[0], name: 'Red shirt', sku: 'SH-R' },
       { ...packed[1], name: null, sku: null },
     ]);
+  });
+});
+
+describe('the units a buyer refused', () => {
+  const NO_NAMES = { names: new Map(), packProductIds: new Set<string>() };
+
+  it('are told on the line, or on the product of the pack', () => {
+    const shirt = { variantId: '31', productId: '3', quantity: 1, shareTotal: 1_600, refusedQuantity: 1 };
+    const cap = { variantId: '41', productId: '4', quantity: 1, shareTotal: 400 };
+
+    const [line, pack] = itemViewsOf([item({ refusedQuantity: 1 }), item({ packed: [shirt, cap] })], NO_NAMES);
+
+    expect(line).toMatchObject({ quantity: 2, refusedQuantity: 1 });
+    expect(pack).not.toHaveProperty('refusedQuantity');
+    expect(pack?.components[0]).toMatchObject({ refusedQuantity: 1 });
+    expect(pack?.components[1]).not.toHaveProperty('refusedQuantity');
+  });
+
+  it('leave no trace on a line kept whole', () => {
+    expect(itemViewsOf([item()], NO_NAMES)[0]).not.toHaveProperty('refusedQuantity');
   });
 });
 
@@ -203,6 +235,24 @@ describe('pillsOf', () => {
     expect(pillsOf('Delivered')).toEqual({ delivery: 'delivered', payment: 'collected' });
     expect(pillsOf('Returned')).toEqual({ delivery: 'returned', payment: 'not_due' });
     expect(pillsOf('Cancelled')).toEqual({ delivery: 'canceled', payment: 'not_due' });
+  });
+});
+
+describe('the pills of an order staff recorded something of (D6616)', () => {
+  const PARTLY = { acceptanceId: '77', kind: 'partly-accepted', cash: 2_500 } as const;
+  const PAID = { acceptanceId: '78', kind: 'paid-on-return', cash: 500 } as const;
+
+  it("say partly delivered and collected, unlike Vendure's own partial delivery", () => {
+    const collected = { delivery: 'partially_delivered', payment: 'collected' };
+
+    expect(pillsOf('Delivered', null, PARTLY)).toEqual(collected);
+    expect(pillsOf('Delivered', 'delivered', PARTLY)).toEqual(collected);
+    expect(pillsOf('PartiallyDelivered').payment).toBe('partially_collected');
+  });
+
+  it('keep the delivery of a returned order whose buyer paid something', () => {
+    expect(pillsOf('Returned', null, PAID)).toEqual({ delivery: 'returned', payment: 'collected' });
+    expect(pillsOf('Returned', 'returned', PAID)).toEqual({ delivery: 'returned', payment: 'collected' });
   });
 });
 

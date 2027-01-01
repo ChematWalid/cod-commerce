@@ -80,7 +80,7 @@ export function ActionDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent data-testid={testId}>
+      <DialogContent data-testid={testId} className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

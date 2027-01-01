@@ -29,7 +29,7 @@ export const timelineAdminApiSchema = gql`
     exchangeWith: String
     "What an exchange's row warns of, such as a return that could not reopen; null on a plain link."
     exchangeCode: String
-    "What a return's row says happened to it: open, processed or void; null on every other row."
+    "What a return's row says happened to it: open, processed, void, reversed, paid-first or refused-first; null on every other row."
     returnState: String
   }
 

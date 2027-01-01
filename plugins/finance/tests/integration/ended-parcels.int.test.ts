@@ -43,7 +43,9 @@ async function endedParcelWorld() {
     orderId,
     delivered: (end, cash) => now(`${endedAs(DELIVERED, end)}, total = ${String(cash)}`),
     cameBack: (end, cash) =>
-      now(`${endedAs(RETURNED, end)}${cash === 0 ? '' : `, "acceptanceId" = 1, "returnedCash" = ${String(cash)}`}`),
+      now(
+        `${endedAs(RETURNED, end)}${cash === 0 ? '' : `, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = ${String(cash)}`}`,
+      ),
     endTakenBack: () => now(ON_THE_WAY),
     otherDelivered: (cash) => order(a(), carrier, cash),
     heardReturn: (end) => hearReturn(a(), parcel, idOf(end)),

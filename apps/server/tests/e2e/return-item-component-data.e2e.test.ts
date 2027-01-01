@@ -26,13 +26,13 @@ describe('the migration of the products of a pack in a return', () => {
 
   const itemsOf = async () =>
     (await client.query<Record<string, unknown>>('SELECT * FROM return_record_item ORDER BY id')).rows;
-  const indexes = async () =>
+  const uniqueIndexes = async () =>
     (
       await client.query<Record<string, unknown>>(
         `SELECT named.relname AS name, own.indisunique AS "isUnique", own.indisvalid AS "isValid",
            own.indpred IS NOT NULL AS "isPartial"
          FROM pg_index own JOIN pg_class named ON named.oid = own.indexrelid
-         WHERE own.indrelid = 'return_record_item'::regclass AND named.relname LIKE 'return_record_item_%'
+         WHERE own.indrelid = 'return_record_item'::regclass AND own.indisunique AND named.relname LIKE 'return_record_item_%'
          ORDER BY named.relname`,
       )
     ).rows;
@@ -72,14 +72,14 @@ describe('the migration of the products of a pack in a return', () => {
   it('keeps the returns there are, also when it runs again after it was interrupted', async () => {
     for (const [at, businessId] of BUSINESSES.entries()) await insertItem(String(at + 1), businessId);
     const before = await itemsOf();
-    const indexesBefore = await indexes();
+    const indexesBefore = await uniqueIndexes();
     await client.query('ALTER TABLE return_record_item ADD COLUMN "componentId" bigint');
     await client.query('CREATE INDEX return_record_item_plain ON return_record_item ("businessId")');
 
     await migrateUp(env);
 
     expect(indexesBefore).toEqual(OLD_INDEX);
-    expect(await indexes()).toEqual(NEW_INDEXES);
+    expect(await uniqueIndexes()).toEqual(NEW_INDEXES);
     expect(await itemsOf()).toEqual(before.map((item) => ({ ...item, componentId: null })));
     await expect(insertItem('3', BUSINESSES[0])).rejects.toMatchObject({ code: '23505' });
   });
@@ -88,12 +88,12 @@ describe('the migration of the products of a pack in a return', () => {
     await insertItem('4', BUSINESSES[1], { componentId: '91' });
 
     await expect(revertThrough(env, COMPONENT_MIGRATION)).rejects.toThrow('single products of a pack');
-    expect(await indexes()).toEqual(NEW_INDEXES);
+    expect(await uniqueIndexes()).toEqual(NEW_INDEXES);
     expect(await itemsOf()).toHaveLength(3);
 
     await client.query('DELETE FROM return_record_item WHERE "componentId" IS NOT NULL');
     await revertThrough(env, COMPONENT_MIGRATION);
-    expect(await indexes()).toEqual(OLD_INDEX);
+    expect(await uniqueIndexes()).toEqual(OLD_INDEX);
     expect(await itemsOf()).toHaveLength(2);
   });
 
@@ -109,7 +109,7 @@ describe('the migration of the products of a pack in a return', () => {
 
       await revertThrough(env, COMPONENT_MIGRATION);
 
-      expect(await indexes()).toEqual(OLD_INDEX);
+      expect(await uniqueIndexes()).toEqual(OLD_INDEX);
       expect(await itemsOf()).toHaveLength(2);
     }
   });

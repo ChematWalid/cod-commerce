@@ -116,19 +116,19 @@ describe('buyer orders reader', () => {
     [
       'counts what the courier took on a partly accepted order',
       'Delivered',
-      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptedTotal" = 2500',
+      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 2500',
       2_500,
     ],
     [
       'counts 0 on an order accepted for nothing, not its total',
       'Delivered',
-      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptedTotal" = 0',
+      '"deliveredAt" = now(), "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 0',
       0,
     ],
     [
       'counts what the buyer of a returned order paid for the delivery',
       'Returned',
-      '"returnedAt" = now(), "acceptanceId" = 1, "returnedCash" = 500',
+      '"returnedAt" = now(), "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500',
       500,
     ],
   ])('%s', async (_name, status, ending, spent) => {
