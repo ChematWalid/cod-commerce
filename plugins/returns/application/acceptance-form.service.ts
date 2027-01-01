@@ -21,12 +21,12 @@ export class AcceptanceFormService<Ctx> {
     return this.members.run(ctx, async (member) => {
       const found = await this.standing.shown(member, orderId);
       const { order } = found;
-      const { acceptanceId, total, shippingPrice: shipping } = order;
+      const { acceptanceId, acceptanceVersion: version, total, shippingPrice: shipping } = order;
       const asks = asksOf(order);
       const kept = keptOf(order);
       return {
         blocked: await this.standing.blockOf(member, found),
-        ...{ asks, acceptanceId, total, shipping, isExchange: isExchange(order) },
+        ...{ asks, acceptanceId, version, total, shipping, isExchange: isExchange(order) },
         cash: acceptanceId === null ? null : collectedCashOf(order),
         units: order.items.map(({ id, itemId, componentId, label, pack, quantity: ordered }) => ({
           ...{ itemId, componentId, label, packLabel: pack?.label ?? null, ordered },

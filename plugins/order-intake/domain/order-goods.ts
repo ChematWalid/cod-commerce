@@ -1,4 +1,5 @@
-import { cartLineKeyOf, type PackedUnits, splitTotal } from '@cod/shared';
+import { cartLineKeyOf, type PackedUnits, type PaidItem, splitTotal } from '@cod/shared';
+import { type RefusedUnits, refusedUnitsOf } from './order-units';
 import { type CodOrderEditItem, type CodOrderItemComponentRow, editItemOf, type ReadModelScope } from './rows';
 
 export interface PackedProduct {
@@ -100,17 +101,23 @@ export const recordedContentsOf = (items: readonly RecordedPack[]): readonly Rec
 
 type StoredComponent = Pick<CodOrderItemComponentRow, 'variantId' | 'productId' | 'quantity' | 'shareTotal'>;
 
-export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'> {
-  readonly packed: readonly StoredComponent[];
+type Accepted = Pick<PaidItem, 'acceptedQuantity'>;
+
+export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'>, RefusedUnits {
+  readonly packed: readonly (StoredComponent & RefusedUnits)[];
 }
 
-type StoredLine = CodOrderEditItem & { readonly components: readonly StoredComponent[] };
+type StoredLine = CodOrderEditItem & Accepted & { readonly components: readonly (StoredComponent & Accepted)[] };
 
 export const storedItemOf = (item: StoredLine): CodOrderStoredItem => ({
   ...editItemOf(item),
+  ...refusedUnitsOf(item),
   contents: contentsOf(item),
-  packed: item.components.map(({ variantId, productId, quantity, shareTotal }) => ({
-    ...{ variantId, productId, shareTotal },
-    quantity: quantity / item.quantity,
+  packed: item.components.map((packed) => ({
+    variantId: packed.variantId,
+    productId: packed.productId,
+    shareTotal: packed.shareTotal,
+    quantity: packed.quantity / item.quantity,
+    ...refusedUnitsOf(packed),
   })),
 });

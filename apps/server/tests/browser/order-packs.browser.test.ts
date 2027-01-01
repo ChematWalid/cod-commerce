@@ -19,13 +19,13 @@ const TEXTS = {
     ...{ comma: ',', name: /^Full name/, phone: /^Phone/, wilaya: /^Wilaya/, commune: /^Commune/ },
     ...{ search: 'Search by name or SKU', add: /^Add selected/, use: 'Use this choice', still: 'Still to choose' },
     ...{ choose: /^Choose the products of/, inPack: 'In the pack', back: 'Goods are coming back' },
-    openReturn: 'Open the return',
+    ...{ openReturn: 'Open the return', paid: 'Yes, everything was paid' },
   },
   ar: {
     ...{ comma: '،', name: /^الاسم الكامل/, phone: /^الهاتف/, wilaya: /^الولاية/, commune: /^البلدية/ },
     ...{ search: 'ابحث بالاسم أو رمز SKU', add: /^إضافة المحدد/, use: 'اعتمد هذا الاختيار', still: 'بقي أن تختار' },
     ...{ choose: /^اختر منتجات/, inPack: 'في الحزمة', back: 'سلع ستعود' },
-    openReturn: 'فتح المرتجع',
+    ...{ openReturn: 'فتح المرتجع', paid: 'نعم، دُفع كل شيء' },
   },
 } as const;
 type Language = keyof typeof TEXTS;
@@ -178,7 +178,8 @@ describe('packs in the dashboard', () => {
       await page.getByTestId('order-detail-more-actions').click();
       await page.getByRole('menuitem', { name: texts.back }).click();
       const dialog = page.getByTestId('order-goods-back');
-      const counts = dialog.getByRole('group');
+      await dialog.getByRole('button', { name: texts.paid, exact: true }).click();
+      const counts = dialog.getByRole('list').getByRole('group');
       await expect.poll(() => counts.count()).toBe(4);
 
       const names = await counts.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));

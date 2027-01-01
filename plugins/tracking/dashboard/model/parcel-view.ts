@@ -39,6 +39,27 @@ export const goneSince = ({
 }: Pick<TrackingRow, 'trackingStatus' | 'carrierDeletedAt'>): string | null =>
   trackingStatus !== null && isParcelEnd(trackingStatus) ? null : carrierDeletedAt;
 
+export const cashLabelIdOf = ({
+  trackingStatus,
+  total,
+  orderTotal,
+}: Pick<TrackingRow, 'trackingStatus' | 'total' | 'orderTotal'>): string | null => {
+  if (total === orderTotal) return null;
+  return trackingStatus !== null && isParcelEnd(trackingStatus)
+    ? 'tracking.cash-collected'
+    : 'tracking.cash-to-collect';
+};
+
+export const askKeptLabelIdOf = ({ trackingStatus }: Pick<TrackingRow, 'trackingStatus'>): string =>
+  trackingStatus === 'returned' ? 'tracking.ask-paid' : 'tracking.ask-kept';
+
+export const correctsEndFirst = ({
+  trackingStatus,
+  saysPartlyAccepted,
+  end,
+}: Pick<TrackingDetail, 'trackingStatus' | 'saysPartlyAccepted' | 'end'>): boolean =>
+  trackingStatus === 'returned' && saysPartlyAccepted && (end?.correction ?? null) !== null;
+
 export const stepOf = (status: TrackingStatus): number => STEP_OF_STATUS[status];
 
 type Way = Pick<TrackingDetail, 'trackingStatus' | 'end' | 'history'>;

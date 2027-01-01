@@ -165,7 +165,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     const amountsIn = async (path: string, template: string) => {
       const answer = await kit.ask('POST', path, { body: { ...page, template }, expected: 200 });
       const [header = [], row = []] = await fileRowsOf(suite.app, String(fieldsOf(answer)['downloadUrl']), 'csv');
-      return [row[header.indexOf('Total')], row[header.indexOf('To collect')]];
+      return [row[header.indexOf('Total')], row[header.indexOf('Cash at delivery')]];
     };
 
     // Act

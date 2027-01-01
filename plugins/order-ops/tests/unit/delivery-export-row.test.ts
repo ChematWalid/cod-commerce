@@ -8,7 +8,7 @@ import {
   orderExportJobRequestSchema,
   tellsPayout,
   templateColumnsOf,
-  withoutIdleCollect,
+  withoutIdleColumns,
 } from '../../domain/order-export';
 import { sourceOf } from '../fakes/in-memory-exports';
 
@@ -84,7 +84,7 @@ describe('the deliveries export rows', () => {
     const columns = templateColumnsOf('cash-reconciliation');
     const exchange = { ...sourceOf(1), collect: 900, tracking: { ...PARCEL, trackingStatus: 'delivered' } };
 
-    const { header, rows } = withoutIdleCollect(columns, {
+    const { header, rows } = withoutIdleColumns(columns, {
       header: headerIdsOf(columns),
       rows: [cellsOf(deliveryExportRowOf(exchange, 'Noest', NOW), columns)],
     });

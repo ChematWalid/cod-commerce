@@ -41,6 +41,8 @@ const DETAIL_IDS: Readonly<Record<string, string>> = {
   processed: 'order-ops.event-return-processed',
   void: 'order-ops.event-return-void',
   reversed: 'order-ops.event-return-reversed',
+  'paid-first': 'order-ops.event-return-paid-first',
+  'refused-first': 'order-ops.event-return-refused-first',
 };
 
 const CHANGED_CONTENTS_ID = 'order-ops.changed-contents';

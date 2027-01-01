@@ -69,7 +69,7 @@ const OWN_PARTS: readonly MatrixPart[] = [
   ...wholeSuite('customers', '@cod/plugin-customers'),
   ...shardedSuite('carriers', '@cod/plugin-carriers', 2),
   ...shardedSuite('tracking', '@cod/plugin-tracking', 3),
-  ...shardedSuite('returns', '@cod/plugin-returns', 2),
+  ...shardedSuite('returns', '@cod/plugin-returns', 3),
   ...shardedSuite('inventory', '@cod/plugin-inventory', 6),
   ...shardedSuite('finance', '@cod/plugin-finance', 5),
   ...wholeSuite('carrier-yalidine', '@cod/plugin-carrier-yalidine'),

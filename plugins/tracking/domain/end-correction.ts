@@ -26,6 +26,10 @@ export interface Silence {
   readonly now: Date;
 }
 
+export type CorrectableParcel = Pick<TrackedParcel, 'disputedAt' | 'lastReportedAt' | 'carrierDeletedAt'> & {
+  readonly wasPartlyAccepted: boolean;
+};
+
 export interface CorrectionRule {
   readonly right: EndCorrectionRight | null;
   readonly possibleFrom: string | null;
@@ -33,13 +37,13 @@ export interface CorrectionRule {
 
 export function correctionRuleOf(
   { source, endedAt }: Pick<RecordedEnd, 'source' | 'endedAt'>,
-  parcel: Pick<TrackedParcel, 'disputedAt' | 'lastReportedAt' | 'carrierDeletedAt'>,
+  parcel: CorrectableParcel,
   carrier: HandMoves | null,
   { days, now }: Silence,
 ): CorrectionRule {
   if (source === 'staff' || parcel.disputedAt !== null) return { right: 'free', possibleFrom: null };
   const withReason = { right: 'with-reason', possibleFrom: null } as const;
-  if (unheardOf(carrier, parcel.carrierDeletedAt) !== null) return withReason;
+  if (parcel.wasPartlyAccepted || unheardOf(carrier, parcel.carrierDeletedAt) !== null) return withReason;
   const possibleFrom = daysAfter(dayOf(parcel.lastReportedAt ?? endedAt, BUSINESS_TIME_ZONE), days);
   return dayOf(now, BUSINESS_TIME_ZONE) >= possibleFrom ? withReason : { right: null, possibleFrom };
 }

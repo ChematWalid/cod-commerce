@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentsOf } from '../../domain/order-goods';
-import { type ItemWithComponents, orderUnitsOf } from '../../domain/order-units';
+import { contentsOf, storedItemOf } from '../../domain/order-goods';
+import { type ItemWithComponents, orderUnitsOf, refusedCountOf } from '../../domain/order-units';
 import { stockLinesOf } from '../../domain/stock-lines';
 import { stockUnitsOf } from '../../domain/stock-units';
 
@@ -58,6 +58,33 @@ describe('orderUnitsOf (D6710)', () => {
 
     const units = orderUnitsOf(items).map(({ variantId, quantity }) => ({ productVariantId: variantId, quantity }));
     expect(stockUnitsOf({ lines: units })).toEqual(held);
+  });
+});
+
+describe('the units a buyer refused', () => {
+  const partlyKept = { ...shirt, quantity: 3, acceptedQuantity: 1 };
+
+  it('are counted over the lines and the products of packs', () => {
+    expect(refusedCountOf([shirt])).toBe(0);
+    expect(refusedCountOf([partlyKept, pack])).toBe(3);
+  });
+
+  it('stand beside the ordered quantity of a line and of a pack product, and nowhere else', () => {
+    const line = {
+      ...{ offerIds: [], unitPrice: 2_000, originalUnitPrice: null },
+      ...{ giftOfferId: null, addonOfferId: null, parentVariantId: null },
+      kind: 'cart' as const,
+    };
+
+    const [whole, partly, packed] = [shirt, partlyKept, pack].map((item) => storedItemOf({ ...line, ...item }));
+
+    expect(whole).not.toHaveProperty('refusedQuantity');
+    expect(partly).toMatchObject({ quantity: 3, refusedQuantity: 2 });
+    expect(packed).not.toHaveProperty('refusedQuantity');
+    expect(packed?.packed).toEqual([
+      { variantId: '31', productId: '71', quantity: 1, shareTotal: 3_200, refusedQuantity: 1 },
+      { variantId: '41', productId: '72', quantity: 2, shareTotal: 1_600 },
+    ]);
   });
 });
 

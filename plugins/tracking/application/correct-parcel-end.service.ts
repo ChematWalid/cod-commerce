@@ -18,6 +18,7 @@ import type { CorrectedReturns } from '../domain/ports/corrected-returns.port';
 import type { CorrectedStock } from '../domain/ports/corrected-stock.port';
 import type { RecordedEnd } from '../domain/ports/parcel-ends.port';
 import type { EndCorrection } from './end-correction';
+import type { PartialWords } from './partial-words';
 import type { RecordedEnds } from './recorded-ends';
 
 export interface CorrectParcelEndPorts {
@@ -30,6 +31,7 @@ export interface CorrectParcelEndPorts {
   readonly recordedEnds: Pick<RecordedEnds, 'presentOf'>;
   readonly returns: Pick<CorrectedReturns, 'contradictedBy'>;
   readonly corrections: Pick<EndCorrection, 'correct'>;
+  readonly partialWords: Pick<PartialWords, 'saidOf'>;
   readonly stock: Pick<CorrectedStock, 'undoing'>;
   readonly silence: { daysOf(scope: TenantScope): Promise<number> };
   readonly now: () => Date;
@@ -105,7 +107,8 @@ export class CorrectParcelEndService {
   ): Promise<void> {
     const carrier = await this.ports.accounts.of(tx, parcel.carrierAccountId);
     const silence = { days: await this.ports.silence.daysOf(tx), now: this.ports.now() };
-    const { right } = correctionRuleOf(end, parcel, carrier, silence);
+    const wasPartlyAccepted = await this.ports.partialWords.saidOf(tx, { ...parcel, carrier });
+    const { right } = correctionRuleOf(end, { ...parcel, wasPartlyAccepted }, carrier, silence);
     if (right === null) refuse(C.END_IS_THE_CARRIERS);
     if (right === 'with-reason' && asked.reason === null) refuse(C.CORRECTION_REASON_REQUIRED);
     const { dispatchedAt } = parcel;

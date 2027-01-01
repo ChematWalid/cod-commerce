@@ -15,6 +15,7 @@ interface StoredAcceptance {
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
   readonly acceptanceId: string | null;
+  readonly acceptanceVersion: string | null;
   readonly cash: number;
 }
 
@@ -41,13 +42,14 @@ export function acceptanceKit({ api }: ReturnType<typeof dispatchKit>) {
   const accepted = async (codOrderId: string, body: object) => {
     const answer = await send(codOrderId, { seen: null, ...body });
     expect(answer.status, answer.text).toBe(200);
-    return answer.body as { acceptanceId: string; refusedReturnId: string | null };
+    return answer.body as { acceptanceId: string; version: string; refusedReturnId: string | null };
   };
 
   const storedOf = async (codOrderId: string): Promise<StoredAcceptance | undefined> =>
     (
       await api().sql<StoredAcceptance>(
-        `SELECT status, total, "acceptedTotal", "returnedCash", "acceptanceId", (${collectedCashSql('o')})::int AS cash
+        `SELECT status, total, "acceptedTotal", "returnedCash", "acceptanceId", "acceptanceVersion",
+           (${collectedCashSql('o')})::int AS cash
          FROM cod_order o WHERE id = $1`,
         [codOrderId],
       )

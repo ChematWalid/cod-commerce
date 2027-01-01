@@ -88,14 +88,12 @@ export function bodyOf(
   };
 }
 
-export type ResultLine = Pick<ReturnResultLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty' | 'short'> &
-  Pick<ExpectedProduct, 'label' | 'packs'>;
+export type ResultLine = ReturnResultLine & Pick<ExpectedProduct, 'label' | 'packs'>;
 
 /** A processed return's lines, each named as the item it was. */
 export function resultOf({ items, result }: Pick<ReturnRow, 'items' | 'result'>): ResultLine[] {
-  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty, short }) => {
-    const item = items.find((expected) => expected.variantId === variantId);
-    const named = { variantId, label: item?.label ?? null, packs: item?.packs ?? [] };
-    return { ...named, restockQty, damagedQty, missingQty, ...(short === undefined ? {} : { short }) };
+  return (result ?? []).map((line) => {
+    const item = items.find((expected) => expected.variantId === line.variantId);
+    return { ...line, label: item?.label ?? null, packs: item?.packs ?? [] };
   });
 }

@@ -136,9 +136,11 @@ describe('correcting what a buyer kept', { timeout: TEST_TIMEOUT_MS }, () => {
     const undone = await kit.undo(codOrderId, { seen, reason: 'Wrong order' });
     const again = await kit.undo(codOrderId, { seen, reason: 'Wrong order' });
 
+    const { version } = await kit.formOf(codOrderId);
+    expect(version).not.toBe(seen);
     expect([undone.body, again.body]).toEqual([
-      { acceptanceId: null, refusedReturnId: null },
-      { acceptanceId: null, refusedReturnId: null },
+      { acceptanceId: null, version, refusedReturnId: null },
+      { acceptanceId: null, version, refusedReturnId: null },
     ]);
     expect(await kit.storedOf(codOrderId)).toMatchObject({ acceptanceId: null, acceptedTotal: null });
     expect((await kit.unitsOf(codOrderId)).map(({ acceptedQuantity }) => acceptedQuantity)).toEqual([null]);
@@ -188,8 +190,8 @@ describe('an acceptance whose parcel ended otherwise (D6612)', { timeout: TEST_T
     const parcelId = await kit.dispatched(order);
     await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
     await kit.api().asOwner(suite.fixtures.a);
-    const kept = await kit.keptOf(order.codOrderId, 2);
-    return { ...order, parcelId, ...(await kit.accepted(order.codOrderId, { kept, cash: 3_000 })) };
+    const body = { kept: await kit.keptOf(order.codOrderId, 2), cash: 3_000 };
+    return { ...order, parcelId, body, ...(await kit.accepted(order.codOrderId, body)) };
   };
   const correct = async (order: ConfirmedOrder, to: string, body: object = {}) =>
     kit.api().rest('POST', pathOf(TRACKING_ROUTES.correctEnd, order.codOrderId), {
@@ -208,13 +210,17 @@ describe('an acceptance whose parcel ended otherwise (D6612)', { timeout: TEST_T
         ['undelivered', 'open', 3],
       ],
     ],
-  ])('is forgotten with it when it is corrected to %s', async (to, returns) => {
+  ])('is forgotten with it when it is corrected to %s, and no late request brings it back', async (to, returns) => {
     const order = await staffDelivered();
 
     const answer = await correct(order, to);
     await kit.consume(order.codOrderId);
 
+    const late = [null, order.version].map((seen) =>
+      kit.send(order.codOrderId, { ...order.body, seen, reason: 'Late' }),
+    );
     expect(answer.status, answer.text).toBe(201);
+    for (const refused of await Promise.all(late)) expect(codeOf(refused)).toEqual([409, A.CHANGED]);
     expect(await kit.storedOf(order.codOrderId)).toMatchObject({ acceptanceId: null, acceptedTotal: null, cash: 0 });
     expect((await kit.unitsOf(order.codOrderId)).map(({ acceptedQuantity }) => acceptedQuantity)).toEqual([null]);
     expect(await statesOf(order)).toEqual(returns);

@@ -17,6 +17,11 @@ export function EndNotice({ detail: { end } }: { readonly detail: TrackingDetail
           <AlertDescription>{i18n._('tracking.disputed-hint')}</AlertDescription>
         </Alert>
       )}
+      {end.isRefusedPartReported && (
+        <p className="text-sm" data-testid="tracking-refused-part">
+          {i18n._('tracking.refused-part-reported')}
+        </p>
+      )}
       {end.reason !== null && (
         <p className="text-sm [overflow-wrap:anywhere]">
           {i18n._('tracking.lost-because')} <bdi>{end.reason}</bdi>

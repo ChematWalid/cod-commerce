@@ -3,9 +3,8 @@ import type { TrackingGrants } from '../../domain/ports/tracking-reads.port';
 import { describe, expect, it } from 'vitest';
 import { endViewOf } from '../../application/parcel-end-view';
 import { correctionRuleOf } from '../../domain/end-correction';
-import { eventWorld, heardRow, NOW, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
+import { eventWorld, heardRow, NOW, PARCEL, recordedEnd, REPORTING, SCOPE } from '../fixtures/event-world';
 
-const REPORTING = { manualStatus: false, loginRefused: false, accountDeleted: false };
 const word: ParcelEventInput = {
   ...{ parcelId: PARCEL.id, occurredAt: NOW, eventKey: 'k', source: 'carrier' },
   ...{ status: 'in-transit', rawStatus: 'En transit' },
@@ -61,7 +60,7 @@ describe("a member's right to correct an end the carrier told", () => {
   const end = recordedEnd('carrier', { endedAt: new Date('2026-12-20T10:00:00Z') });
   const silence = { days: 14, now: NOW };
   const ruleOf = (lastReportedAt: Date | null, parcel = {}) =>
-    correctionRuleOf(end, { ...PARCEL, lastReportedAt, ...parcel }, REPORTING, silence);
+    correctionRuleOf(end, { ...PARCEL, wasPartlyAccepted: false, lastReportedAt, ...parcel }, REPORTING, silence);
 
   it('says from which day it is possible, counted from the last news or else from the end', () => {
     expect([ruleOf(new Date('2026-12-21T10:00:00Z')), ruleOf(null)]).toEqual([
@@ -72,12 +71,25 @@ describe("a member's right to correct an end the carrier told", () => {
   });
 
   it('is shown only to a member who may correct', () => {
-    const order = { parcel: { ...PARCEL, trackingStatus: 'delivered' }, capabilities: REPORTING } as never;
+    const order = { row: {}, parcel: { ...PARCEL, trackingStatus: 'delivered' }, capabilities: REPORTING } as never;
     const ends = { end, corrections: [], countedSince: [], silence };
     const viewFor = (correctEnd: boolean) => endViewOf(order, ends, { correctEnd } as TrackingGrants);
 
     expect(viewFor(true)).toMatchObject({ correction: null, correctableFrom: '2027-01-03' });
     expect(viewFor(false)).toMatchObject({ correction: null, correctableFrom: null });
+  });
+
+  it('calls goods coming back a dispute, but not when the buyer kept only a part', () => {
+    const parcel = { ...PARCEL, trackingStatus: 'delivered', disputedAt: NOW };
+    const ends = { end, corrections: [], countedSince: [], silence };
+    const viewOf = (row: object) =>
+      endViewOf({ row, parcel, capabilities: REPORTING } as never, ends, { correctEnd: true } as TrackingGrants);
+
+    expect(viewOf({})).toMatchObject({ isDisputed: true, correction: 'free' });
+    expect(viewOf({})).not.toHaveProperty('isRefusedPartReported');
+    expect(viewOf({ isPartlyAccepted: true })).toMatchObject({
+      ...{ isDisputed: false, isRefusedPartReported: true, correction: 'free' },
+    });
   });
 });
 
