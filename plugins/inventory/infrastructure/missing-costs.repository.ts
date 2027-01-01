@@ -35,6 +35,8 @@ const IN_A_PARCEL_LOST_OR_BACK = `EXISTS (
 const LEFT_WITHOUT_COST = `move.units > 0 AND move."unitCost" IS NULL
   AND (sent.state NOT IN ('Pending', 'Cancelled') OR (sent.state = 'Cancelled' AND ${IN_A_PARCEL_LOST_OR_BACK}))`;
 
+const IS_COUNTED = `(item.id IS NOT NULL AND variant."trackInventory" = 'TRUE')`;
+
 const FILL_SQL = `
   WITH filled AS (
     UPDATE goods_move move SET "unitCost" = $4::int, "costFilledAt" = $5::timestamptz
@@ -103,8 +105,8 @@ export class MissingCostsRepository implements MissingCosts {
       .addSelect(nameSql('product_variant_translation', 'variant.id'), 'name')
       .addSelect('COUNT(DISTINCT move."codOrderId")', 'orders')
       .addSelect('SUM(move.units)', 'units')
-      .addSelect(`item.id IS NOT NULL AND variant."trackInventory" = 'TRUE'`, 'isCounted')
-      .addSelect('item."unitCost"', 'price')
+      .addSelect(IS_COUNTED, 'isCounted')
+      .addSelect(`CASE WHEN ${IS_COUNTED} THEN item."unitCost" END`, 'price')
       .groupBy('move."storeId"')
       .addGroupBy('variant.id')
       .addGroupBy('item.id');

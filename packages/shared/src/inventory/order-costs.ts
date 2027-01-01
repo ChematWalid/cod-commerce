@@ -20,7 +20,7 @@ export const fillOrderCostsBodySchema = z.strictObject({
 });
 export type FillOrderCostsBody = z.output<typeof fillOrderCostsBodySchema>;
 
-/** A variant that left with orders without a buy price; `price` is the one it has now, and only a counted variant keeps one. */
+/** A variant that left with orders without a buy price; `price` is the one it has now, null for a variant that is not counted. */
 export interface MissingCostView {
   readonly storeId: string;
   readonly productId: string;

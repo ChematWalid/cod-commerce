@@ -171,6 +171,19 @@ describe('completing past orders without a buy price', { timeout: TEST_TIMEOUT_M
     expect([waiting, await missingOf(variantId)]).toEqual([undefined, expect.objectContaining({ orders: 1 })]);
   });
 
+  it('shows no price of a product once it is no longer counted', async () => {
+    const { variantId, itemId } = await withoutPrice('Counting stopped');
+    await kit.sentAndHeard(variantId, 1);
+    await stock.edit(itemId, { price: 950 });
+    const counted = await missingOf(variantId);
+
+    const stopped = await stock.stop(itemId);
+
+    expect(stopped.status, stopped.text).toBe(204);
+    expect(counted).toMatchObject({ isCounted: true, price: 950 });
+    expect(await missingOf(variantId)).toMatchObject({ isCounted: false, price: null });
+  });
+
   it('refuses when another number of orders is open than the member saw', async () => {
     const { variantId } = await withoutPrice('Seen wrong');
     const { order } = await kit.sentAndHeard(variantId, 1);
