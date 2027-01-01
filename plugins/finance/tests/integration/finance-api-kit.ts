@@ -51,6 +51,21 @@ export function financeApiKit(snowflakeWorkerId: number) {
     compensations: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.compensations}?${new URLSearchParams(query).toString()}`),
     enterCompensation: (id: string, body: Body) => once('POST', of(R.compensationEntries, id), body),
+    expenses: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.expenses}?${new URLSearchParams(query).toString()}`),
+    addExpense: (body: Body) => once('POST', R.expenses, body),
+    changeExpense: (id: string, body: Body) => once('PATCH', of(R.expense, id), body),
+    stopExpense: (id: string, endsOn: string) => once('POST', of(R.expenseStop, id), { endsOn }),
+    expenseEntries: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.expenseEntries}?${new URLSearchParams(query).toString()}`),
+    correctExpense: (entryId: string, body: Body) => once('POST', of(R.expenseCorrection, entryId), body),
+    adSpends: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.adSpend}?${new URLSearchParams(query).toString()}`),
+    recordAdSpend: (body: Body) => once('POST', R.adSpend, body),
+    correctAdSpend: (id: string, body: Body) => once('POST', of(R.adSpendCorrection, id), body),
+    rates: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.exchangeRates}?${new URLSearchParams(query).toString()}`),
+    setRate: (body: Body) => once('POST', R.exchangeRates, body),
     moneyMap: () => store.rest('GET', R.moneyMap),
     outlook: (days = '7') => store.rest('GET', `${R.outlook}?${new URLSearchParams({ days }).toString()}`),
     settings: () => store.rest('GET', R.settings),
@@ -98,6 +113,12 @@ export function financeApiKit(snowflakeWorkerId: number) {
         businessId,
       ]),
       settings: await all('finance_settings', 'id'),
+      expenses: await all('expense', 'id'),
+      expenseAmounts: await all('expense_amount', 'id'),
+      expenseChanges: await all('expense_change', 'id'),
+      expenseEntries: await all('expense_entry', 'id'),
+      adSpends: await all('ad_spend', 'id'),
+      rates: await all('exchange_rate', 'id'),
       activity: await all('activity_log', 'id'),
     };
   };

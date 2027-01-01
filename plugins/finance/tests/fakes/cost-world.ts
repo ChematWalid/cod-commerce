@@ -1,0 +1,131 @@
+import type { CostPorts } from '../../application/costs/cost-ports';
+import type { NewAdSpend } from '../../domain/costs/ad-spend';
+import { standingAmountOf } from '../../domain/costs/correction';
+import { AdSpendNotFoundError } from '../../domain/costs/cost-errors';
+import type { DatedAmount, Expense } from '../../domain/costs/expense';
+import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
+import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
+import type { ExpenseCharge, PastChange } from '../../domain/ports/expenses.port';
+import { walletWorld } from './wallet-world';
+
+const refused = (): never => {
+  throw new Error('the lists are read from the database only');
+};
+
+export function costWorld() {
+  const wallets = walletWorld();
+  const { nextId, keys, ledger } = wallets.ports;
+  const expenses = new Map<string, Expense>();
+  const amounts: (DatedAmount & { readonly expenseId: string })[] = [];
+  const charges: (ExpenseCharge & { readonly id: string })[] = [];
+  const changes: Omit<PastChange, 'actorId'>[] = [];
+  const adSpends: (NewAdSpend & { readonly id: string })[] = [];
+  const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
+  const rates: NewExchangeRate[] = [];
+  const productsOf = new Map([['5', ['50']]]);
+  const ads = new Map([['50', ['ad-1']]]);
+  const settings = { hasNoFixedCosts: true };
+
+  const expenseOf = (id: string): Expense => {
+    const expense = expenses.get(id);
+    if (expense === undefined) throw new Error(`no cost ${id}`);
+    return expense;
+  };
+
+  const ports: CostPorts = {
+    ...{ keys, ledger, wallets: wallets.ports.wallets, activity: wallets.ports.activity },
+    settings: {
+      returnFee: () => Promise.resolve(200),
+      saveReturnFee: () => Promise.resolve(nextId()),
+      forgetNoFixedCosts: () => {
+        settings.hasNoFixedCosts = false;
+        return Promise.resolve();
+      },
+    },
+    stores: { has: (_scope, id) => Promise.resolve(id === '5' || id === '6') },
+    products: {
+      isInStore: (_scope, storeId, productId) => Promise.resolve(productsOf.get(storeId)?.includes(productId) === true),
+      isInBusiness: (_scope, productId) => Promise.resolve([...productsOf.values()].flat().includes(productId)),
+    },
+    ads: { has: (_scope, productId, adId) => Promise.resolve(ads.get(productId)?.includes(adId) === true) },
+    expenses: {
+      insert: (_tx, { actorId: _actor, ...expense }) => {
+        const id = nextId();
+        expenses.set(id, { ...expense, id, endsOn: null });
+        return Promise.resolve(id);
+      },
+      lock: (_tx, id) => Promise.resolve(expenses.get(id) ?? null),
+      change: (_tx, id, patch) => {
+        expenses.set(id, { ...expenseOf(id), ...patch });
+        return Promise.resolve();
+      },
+      setAmount: (_tx, expenseId, { amount, validFrom }) => {
+        amounts.push({ expenseId, amount, validFrom });
+        return Promise.resolve();
+      },
+      amountOn: (_tx, expenseId, day) => {
+        const [found] = amounts
+          .filter((dated) => dated.expenseId === expenseId && dated.validFrom <= day)
+          .reverse()
+          .sort((one, other) => other.validFrom.localeCompare(one.validFrom));
+        return Promise.resolve(found?.amount ?? null);
+      },
+      noteChange: (_tx, _id, { kind, fromDay }) => {
+        changes.push({ kind, fromDay });
+        return Promise.resolve();
+      },
+      isInUse: (_tx, walletId) =>
+        Promise.resolve([...expenses.values()].some((one) => one.walletId === walletId && one.nextDueOn !== null)),
+      latestFirst: refused,
+    },
+    entries: {
+      book: (_tx, charge) => {
+        const id = nextId();
+        charges.push({ ...charge, id });
+        return Promise.resolve(id);
+      },
+      lastBookedOn: (_tx, expenseId) =>
+        Promise.resolve(charges.filter((charge) => charge.expenseId === expenseId).at(-1)?.dueOn ?? null),
+      latestFirst: refused,
+    },
+    adSpends: {
+      insert: (_tx, { actorId: _actor, ...spend }) => {
+        const id = nextId();
+        adSpends.push({ ...spend, id });
+        return Promise.resolve(id);
+      },
+      latestFirst: refused,
+    },
+    rates: {
+      insert: (_tx, { actorId: _actor, ...rate }) => {
+        rates.push(rate);
+        return Promise.resolve(nextId());
+      },
+      isKnownOn: (_scope, currency, day) =>
+        Promise.resolve(rates.some((rate) => rate.currency === currency && rate.validFrom <= day)),
+      latestFirst: refused,
+    },
+  };
+
+  const correctionsOf = (id: string) => corrections.filter(({ aboutId }) => aboutId === id);
+  const bookedAdSpends: BookedAmounts = {
+    ledgerType: 'ad-spend-correction',
+    change: 'ad-spend-corrected',
+    lockStanding: (_tx, id) => {
+      const spend = adSpends.find((one) => one.id === id);
+      if (spend === undefined) return Promise.reject(new AdSpendNotFoundError());
+      const { walletId, currency, storeId } = spend;
+      const standing = standingAmountOf(spend.amount, correctionsOf(id));
+      return Promise.resolve({ id, standing, walletId, currency, storeId });
+    },
+    appendCorrection: (_tx, aboutId, { amount }) => {
+      corrections.push({ aboutId, amount });
+      return Promise.resolve(nextId());
+    },
+  };
+
+  return {
+    ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
+    bookedAdSpends,
+  };
+}

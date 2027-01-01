@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@cod/plugin-carriers": "workspace:*",
+    "@cod/plugin-catalog": "workspace:*",
     "@cod/plugin-inventory": "workspace:*",
     "@cod/plugin-order-intake": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",

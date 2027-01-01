@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { type DomainError, idSchema } from '@cod/shared';
 import type { z } from 'zod';
 import type { OperationRequest } from '../application/once';
+import { AdSpendNotFoundError, ExpenseEntryNotFoundError, ExpenseNotFoundError } from '../domain/costs/cost-errors';
 import { CompensationNotFoundError } from '../domain/dues/compensation-errors';
 import { RefundNotFoundError } from '../domain/dues/due-errors';
 import {
@@ -52,3 +53,6 @@ export const collectionIdOf = pathIdOf(CollectionNotFoundError);
 export const refundIdOf = pathIdOf(RefundNotFoundError);
 export const compensationIdOf = pathIdOf(CompensationNotFoundError);
 export const chargeIdOf = pathIdOf(ChargeNotFoundError);
+export const expenseIdOf = pathIdOf(ExpenseNotFoundError);
+export const expenseEntryIdOf = pathIdOf(ExpenseEntryNotFoundError);
+export const adSpendIdOf = pathIdOf(AdSpendNotFoundError);

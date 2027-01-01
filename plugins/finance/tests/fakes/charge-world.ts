@@ -97,6 +97,7 @@ export function chargeWorld() {
         settings.returnFee = returnFee;
         return Promise.resolve(settings.id);
       },
+      forgetNoFixedCosts: () => Promise.resolve(),
     },
   };
 

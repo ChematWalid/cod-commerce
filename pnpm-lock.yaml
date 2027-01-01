@@ -1752,6 +1752,9 @@ importers:
       '@cod/plugin-carriers':
         specifier: workspace:*
         version: link:../carriers
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-inventory':
         specifier: workspace:*
         version: link:../inventory

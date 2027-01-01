@@ -1,0 +1,45 @@
+import { PLATFORM_CURRENCY_CODE } from '@cod/shared';
+import type { NewAdSpend } from '../../domain/costs/ad-spend';
+import { momentOn, todayOf } from '../../domain/costs/business-day';
+import { AdNotOfProductError, RateMissingError } from '../../domain/costs/cost-errors';
+import { DateInFutureError } from '../../domain/dues/due-errors';
+import type { FinanceCaller } from '../../domain/finance-caller';
+import { once, type Operation, type OperationRequest } from '../once';
+import { type CostPorts, requireCostScope, requirePayingWallet } from './cost-ports';
+
+export class RecordAdSpendService {
+  constructor(private readonly ports: CostPorts) {}
+
+  record(caller: FinanceCaller, spend: NewAdSpend, request: OperationRequest): Promise<Operation> {
+    const { adSpends, ledger, keys, activity } = this.ports;
+    const { scope, actorId } = caller;
+    return once(keys, scope, request, async () => {
+      const now = new Date();
+      const { walletId, amount, currency, spentOn, storeId, note } = spend;
+      if (spentOn > todayOf(now)) throw new DateInFutureError();
+      await requireCostScope(this.ports, scope, spend);
+      await this.requireAdOfProduct(caller, spend);
+      await this.requireRate(caller, spend);
+      await requirePayingWallet(this.ports, scope, walletId, currency);
+      const groupId = await adSpends.insert(scope, { ...spend, actorId });
+      if (walletId !== null) {
+        await ledger.postToOpenWallet(scope, {
+          ...{ walletId, type: 'ad-spend', amount: -amount, currency, groupId, actorId, note: note ?? undefined },
+          ...{ occurredAt: momentOn(spentOn, now), storeId: storeId ?? undefined },
+        });
+      }
+      await activity.record(caller, 'ad-spend-recorded', groupId);
+      return groupId;
+    });
+  }
+
+  private async requireAdOfProduct({ scope }: FinanceCaller, { productId, adId }: NewAdSpend): Promise<void> {
+    if (productId === null || adId === null) return;
+    if (!(await this.ports.ads.has(scope, productId, adId))) throw new AdNotOfProductError();
+  }
+
+  private async requireRate({ scope }: FinanceCaller, { currency, spentOn }: NewAdSpend): Promise<void> {
+    if (currency === PLATFORM_CURRENCY_CODE) return;
+    if (!(await this.ports.rates.isKnownOn(scope, currency, spentOn))) throw new RateMissingError();
+  }
+}

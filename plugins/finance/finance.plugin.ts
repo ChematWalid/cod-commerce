@@ -1,4 +1,5 @@
 import { CarriersPlugin } from '@cod/plugin-carriers';
+import { CatalogPlugin } from '@cod/plugin-catalog';
 import { InventoryPlugin } from '@cod/plugin-inventory';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -11,6 +12,10 @@ import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
 import { CollectionsController } from './api/collections/collections.controller';
+import { AdSpendController } from './api/costs/ad-spend.controller';
+import { ExchangeRatesController } from './api/costs/exchange-rates.controller';
+import { ExpenseEntriesController } from './api/costs/expense-entries.controller';
+import { ExpensesController } from './api/costs/expenses.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
 import { FinanceSettingsController } from './api/finance-settings.controller';
@@ -31,6 +36,7 @@ import { CarrierCollectionOrderEntity } from './infrastructure/collections/carri
 import { CarrierCollectionEntity } from './infrastructure/collections/carrier-collection.entity';
 import { COLLECTION_PROVIDERS } from './infrastructure/collections/collection.providers';
 import { AdSpendEntity } from './infrastructure/costs/ad-spend.entity';
+import { COST_PROVIDERS } from './infrastructure/costs/cost.providers';
 import { ExchangeRateEntity } from './infrastructure/costs/exchange-rate.entity';
 import { ExpenseAmountEntity } from './infrastructure/costs/expense-amount.entity';
 import { ExpenseChangeEntity } from './infrastructure/costs/expense-change.entity';
@@ -62,6 +68,10 @@ const CONTROLLERS = [
   CompensationsController,
   OutlookController,
   FinanceSettingsController,
+  ExpensesController,
+  ExpenseEntriesController,
+  AdSpendController,
+  ExchangeRatesController,
 ];
 
 @VendurePlugin({
@@ -71,6 +81,7 @@ const CONTROLLERS = [
     RateLimitPlugin,
     PlatformPartitionsPlugin,
     PlatformOutboxPlugin,
+    CatalogPlugin,
     OrderIntakePlugin,
     CarriersPlugin,
     TrackingPlugin,
@@ -110,6 +121,7 @@ const CONTROLLERS = [
     ...COLLECTION_PROVIDERS,
     ...DUE_PROVIDERS,
     ...OUTLOOK_PROVIDERS,
+    ...COST_PROVIDERS,
   ],
   controllers: CONTROLLERS,
   exports: [FinanceSettingsRepository],
