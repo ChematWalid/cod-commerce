@@ -90,7 +90,7 @@ describe('the "Parcel in doubt" filter (D6144)', { timeout: TEST_TIMEOUT_MS }, (
 
   it('reads no finished parcel, however many there are', async () => {
     await kit.api().sql(
-      `INSERT INTO parcel SELECT (jsonb_populate_record(p, jsonb_build_object('id', 2000000000 + n,
+      `INSERT INTO parcel SELECT (jsonb_populate_record(p, jsonb_build_object('id', 2000000000 + n, 'codOrderId', 2000000000 + n,
          'state', 'failed', 'callStartedAt', NULL, 'reference', 'finished-' || n))).*
        FROM parcel p, generate_series(1, $2::int) n
        WHERE p.id = (SELECT min(id) FROM parcel WHERE "codOrderId" = $1)`,
