@@ -1,11 +1,5 @@
-import { Modal, SelectField, TextAreaField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
-import {
-  INVENTORY_ROUTES,
-  isolateName,
-  MANUAL_STOCK_REASONS,
-  STOCK_NOTE_MAX,
-  type StockVariantView,
-} from '@cod/shared';
+import { Modal, SelectField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import { INVENTORY_ROUTES, isolateName, MANUAL_STOCK_REASONS, type StockVariantView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
@@ -26,6 +20,7 @@ import { REASON_LABEL_IDS } from '../model/entry-view';
 import type { Direction } from '../model/movements-search';
 import { Problem, Units } from './atoms';
 import type { ItemDialogProps } from './dialog-props';
+import { NoteField } from './note-field';
 import { WalletSwitch } from './wallet-switch';
 
 const REASON_HINT_IDS: Readonly<Record<ManualReason, string>> = {
@@ -73,20 +68,6 @@ function ReasonFields({ form, onChange }: FieldsProps): ReactNode {
       </div>
       <p className="text-muted-foreground text-sm">{i18n._(REASON_HINT_IDS[form.reason])}</p>
     </>
-  );
-}
-
-function NoteField({ form, onChange }: FieldsProps): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <TextAreaField
-      label={i18n._('inventory.note')}
-      maxLength={STOCK_NOTE_MAX}
-      value={form.note}
-      onChange={(note) => {
-        onChange({ ...form, note });
-      }}
-    />
   );
 }
 
@@ -160,7 +141,12 @@ export function AdjustDialog({ scope, item, onClose }: ItemDialogProps): ReactNo
             }}
           />
         )}
-        <NoteField {...fields} />
+        <NoteField
+          note={form.note}
+          onChange={(note) => {
+            setForm({ ...form, note });
+          }}
+        />
         <Problem error={error} />
       </div>
     </Modal>

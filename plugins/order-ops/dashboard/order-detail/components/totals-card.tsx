@@ -4,6 +4,8 @@ import { Button } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import type { OrderDetailDiscountDto, OrderDetailDto } from '../dto';
 import { useOrderWrite } from '../hooks/use-order-write';
+import { collectedLineOf } from '../model/collected-cash';
+import { orderExchangeMoneyOf } from '../model/exchange-money';
 import { removeOrderDiscount } from '../writes';
 import { Money } from './atoms';
 import { ExchangeMoneyList } from './exchange-money';
@@ -142,13 +144,14 @@ interface TotalsCardProps {
   readonly ready: boolean;
 }
 
-/** The order's money: goods, each discount (a manual one can be removed), delivery and the total to collect. */
+/** The order's money: goods, each discount (a manual one can be removed), delivery, the total and the cash collected where it differs. */
 export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode {
   const { i18n } = useLingui();
   const removal = useRemoveDiscount(scope, order.id, order.totals.total);
   const canRemove = ready && order.allowedActions.includes('discount');
   const { totals } = order;
-  const money = order.exchange?.money;
+  const money = orderExchangeMoneyOf(order);
+  const collected = collectedLineOf(order);
   const manualShipping =
     totals.shippingPriceSource === 'manual' ? (
       <span className="text-muted-foreground ms-2 text-xs">{i18n._('order-ops.detail-shipping-manual')}</span>
@@ -167,13 +170,13 @@ export function TotalsCard({ order, scope, ready }: TotalsCardProps): ReactNode 
       ))}
       <MoneyLine labelId="order-ops.detail-shipping" extra={manualShipping} amount={totals.shipping} />
       <div className="border-border border-t pt-3">
-        {/* An exchange's total is its value, not the cash: that is what the credit leaves of it. */}
         <MoneyLine
           strong
-          labelId={money ? 'order-ops.exchange-total' : 'order-ops.detail-total'}
+          labelId={money || collected ? 'order-ops.exchange-total' : 'order-ops.detail-total'}
           amount={totals.total}
         />
       </div>
+      {collected && <MoneyLine strong labelId={collected.labelId} amount={collected.amount} />}
       {money && <ExchangeMoneyList money={money} />}
       <RemoveDialog removal={removal} />
     </div>

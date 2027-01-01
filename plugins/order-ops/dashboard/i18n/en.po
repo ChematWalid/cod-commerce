@@ -2424,6 +2424,14 @@ msgid "order-ops.event-return-void"
 msgstr "Return cancelled"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-paid-first"
+msgstr "Return: the unit that arrived is the one the buyer paid for"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-refused-first"
+msgstr "Return: the unit that arrived is the one refused at delivery"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "Exchange"
 
@@ -2846,3 +2854,299 @@ msgstr "{name}, from the pack {pack}, in each: {contents}"
 #. js-lingui-explicit-id
 msgid "order-ops.form-line-packs-name"
 msgstr "{name}, per pack: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-partly-accepted"
+msgstr "Partly accepted"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-on-return"
+msgstr "The buyer paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-paid"
+msgstr "This exchange did not happen. Nothing to give back; the buyer keeps the first order's goods."
+
+#. js-lingui-explicit-id
+msgid "order-ops.item-refused"
+msgstr "{count} refused by the buyer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-record-acceptance"
+msgstr "What the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-correct-acceptance"
+msgstr "Correct what the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-title"
+msgstr "What the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-body"
+msgstr "Record it here once the parcel has ended."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-title"
+msgstr "What did the buyer keep?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-body"
+msgstr "Lower the number of each product the buyer refused."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-title"
+msgstr "Did the buyer pay anything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-body"
+msgstr "The parcel came back. Enter what the buyer still paid, for example the delivery."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-ordered"
+msgstr "{count} ordered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash"
+msgstr "Cash the courier collected, delivery included"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid"
+msgstr "Cash the buyer paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-hint"
+msgstr "For what they kept, with delivery: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-shipping-hint"
+msgstr "Delivery on this order: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-differs"
+msgstr "This is not the amount for what they kept. Save it if it is what the courier really collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-owed"
+msgstr "To give back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-waiting"
+msgstr "Working out the amounts…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-failed"
+msgstr "The amounts could not be worked out."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-reason"
+msgstr "Why are you changing this?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-goods"
+msgstr "{count, plural, one {# unit was refused.} other {# units were refused.}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-cash"
+msgstr "The order will show {amount} collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo"
+msgstr "The buyer took everything"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-title"
+msgstr "Did the buyer take everything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-body"
+msgstr "The order will count as fully accepted and paid in full, and the refused products are no longer expected back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid"
+msgstr "The buyer paid nothing"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-title"
+msgstr "Did the buyer pay nothing?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-body"
+msgstr "The order will show that nothing was collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-back"
+msgstr "Go back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-saved"
+msgstr "Saved."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undone"
+msgstr "Corrected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-load-failed"
+msgstr "This could not be loaded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-allowed"
+msgstr "You don't have permission to do this. Ask the business owner."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-refused"
+msgstr "Lower the number of at least one product."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-undo"
+msgstr "Nothing is refused any more. If so, use “The buyer took everything”."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-nothing"
+msgstr "If the buyer kept nothing, mark the parcel as returned instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-cash"
+msgstr "Enter the cash the courier collected, in whole dinars, without separators or spaces."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-paid"
+msgstr "Enter what the buyer paid. If they paid nothing, there is nothing to save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-unpaid"
+msgstr "Enter what the buyer paid. If they paid nothing, use “The buyer paid nothing”."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-amounts"
+msgstr "The amounts must be ready before you can save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-reason"
+msgstr "Say why you are changing this."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-everything"
+msgstr "The buyer kept everything, so there is nothing to record."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-units"
+msgstr "The products of this order changed. Check the numbers and save again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-refused"
+msgstr "Enter the cash the courier collected, up to the order's total."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-changed"
+msgstr "Someone changed this order in the meantime. The form is up to date again: check it, then save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-delivered"
+msgstr "This order was not delivered yet, so nothing can be recorded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-parcel-travelling"
+msgstr "A parcel of this order may still arrive. Wait until the delivery company says how it ended."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-in-progress"
+msgstr "A return already covers products of this order. If it is still open, cancel it in Returns first; you can open it again afterwards. If it was processed, what the buyer kept can't change while that return stands."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-exchanged"
+msgstr "This order was exchanged, so what the buyer kept can't change any more."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-collected"
+msgstr "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-now"
+msgstr "This can't be changed on this order now. Ask the business owner."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-title"
+msgstr "Partly accepted"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-partly"
+msgstr "The buyer kept only a part of this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid-title"
+msgstr "Paid on a returned parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid"
+msgstr "The parcel came back, but the buyer paid something."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-correct"
+msgstr "Correct"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-question"
+msgstr "Did the buyer pay for everything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-hint"
+msgstr "If the courier brought back products the buyer refused, say what they kept first."
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-yes"
+msgstr "Yes, everything was paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-no"
+msgstr "No, they kept only a part"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns"
+msgstr "Returns of these goods were already processed. Saving undoes them:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-refused"
+msgstr "Returns of these goods were already processed. Ask the business owner, or someone who can undo processed returns, to do this:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-save"
+msgstr "Undo the returns and save"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-return"
+msgstr "Processed return: {restock} back on the shelf, {damaged} damaged, {missing} missing"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-shelf"
+msgstr "{name}: {count, plural, one {# unit comes} other {# units come}} off the shelf."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-back-on-shelf"
+msgstr "{name}: {count, plural, one {# unit goes} other {# units go}} back on the shelf."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-damaged"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as damaged."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-missing"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as missing."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer written off."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-shelf-stays"
+msgstr "{name}: the shelf was counted since, so its number stays."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-damaged-stays"
+msgstr "{name}: the damaged units were counted since, so their number stays."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-stock"
+msgstr "The stock does not change."

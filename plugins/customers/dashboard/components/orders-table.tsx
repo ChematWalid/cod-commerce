@@ -1,8 +1,8 @@
 import { LtrRun, ListPager } from '@cod/plugin-merchant-shell/shell-api';
 import type { CustomerOrderView } from '@cod/shared';
-import { CUSTOMERS_PAGE_DEFAULT, formatAmount, formatDzdAmount } from '@cod/shared';
+import { CUSTOMERS_PAGE_DEFAULT, formatAmount, formatDzdAmount, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { dayOf, STATUS_LABEL_IDS } from '../model/view';
 
@@ -12,6 +12,21 @@ interface OrdersTableProps {
   readonly total: number;
   /** Set on the paged table; the in-progress list is one page. */
   readonly paging?: { readonly page: number; readonly onPage: (page: number) => void };
+}
+
+function TotalCell({ order, locale }: { readonly order: CustomerOrderView; readonly locale: string }): ReactNode {
+  const { i18n } = useLingui();
+  const { total, collected } = order;
+  return (
+    <TableCell>
+      <bdi>{formatDzdAmount(total, locale)}</bdi>
+      {collected !== undefined && (
+        <span className="text-muted-foreground block text-xs">
+          {i18n._('customers.order-collected', { amount: isolateName(formatDzdAmount(collected, locale)) })}
+        </span>
+      )}
+    </TableCell>
+  );
 }
 
 function OrderRow({ order, locale }: { readonly order: CustomerOrderView; readonly locale: string }): ReactNode {
@@ -25,10 +40,13 @@ function OrderRow({ order, locale }: { readonly order: CustomerOrderView; readon
       <TableCell className={ITEMS_HIDDEN_ON_PHONE}>
         <LtrRun>{formatAmount(order.itemCount, locale)}</LtrRun>
       </TableCell>
+      <TotalCell order={order} locale={locale} />
       <TableCell>
-        <bdi>{formatDzdAmount(order.total, locale)}</bdi>
+        <span className="flex flex-wrap items-center gap-1">
+          {i18n._(STATUS_LABEL_IDS[order.status])}
+          {order.isPartlyAccepted && <Badge variant="outline">{i18n._('customers.order-partly-accepted')}</Badge>}
+        </span>
       </TableCell>
-      <TableCell>{i18n._(STATUS_LABEL_IDS[order.status])}</TableCell>
     </TableRow>
   );
 }

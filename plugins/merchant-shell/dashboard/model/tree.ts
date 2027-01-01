@@ -109,6 +109,7 @@ export const SHELL_TREE = [
     leaf('inventory.stock', '/inventory', ['inventory.stock.view'], 'P6.S1'),
     leaf('inventory.packaging', '/inventory/packaging', ['inventory.stock.view'], 'P6.S2'),
     leaf('inventory.movements', '/inventory/movements', ['inventory.stock.view'], 'P6.S1'),
+    leaf('inventory.missing', '/inventory/missing', ['inventory.missing.view'], 'P6.S1'),
   ]),
   group('finance', [
     leaf('finance.report', '/finance', ['finance.records.view'], 'P6.S4'),

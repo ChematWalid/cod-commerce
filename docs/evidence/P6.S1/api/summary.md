@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"128-6u02DISI7zxQaJMZvRcGpq4WMsU"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "onShelf": {
@@ -50,7 +50,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"128-6u02DISI7zxQaJMZvRcGpq4WMsU"
-date: Tue, 29 Dec 2026 05:13:47 GMT
+date: Tue, 29 Dec 2026 12:14:27 GMT
 
 {
   "onShelf": {
@@ -88,7 +88,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"88-9F7aREOVumAnioipGhF7q7id+dI"
-date: Tue, 29 Dec 2026 05:13:49 GMT
+date: Tue, 29 Dec 2026 12:14:29 GMT
 
 {
   "onShelf": {
@@ -117,13 +117,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-/7AB3ZzrvdqGCAoCvRQQkmIoEcA"
-date: Tue, 29 Dec 2026 05:13:50 GMT
+etag: W/"7c-c1F/mgz1yhLdNQxaYpHks1UmnL4"
+date: Tue, 29 Dec 2026 12:14:30 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:13:50.563Z",
+  "timestamp": "2026-12-29T12:14:30.637Z",
   "path": "/inventory/summary"
 }
 ```

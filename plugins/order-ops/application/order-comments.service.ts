@@ -61,14 +61,23 @@ export class OrderCommentsService {
     request: OrderCommentRequest,
     now = new Date(),
   ): Promise<OrderCommentView> {
-    const { scope } = caller;
     const order = await callerOrderOf(this.ports.orders, caller, id);
     // shortcut: two adds at once may pass the count together and exceed the cap by one, harmless for a soft bound.
-    if ((await this.ports.comments.countOf(scope, [order.storeId], order.id)) >= ORDER_COMMENT_MAX_PER_ORDER) {
+    if ((await this.ports.comments.countOf(caller.scope, [order.storeId], order.id)) >= ORDER_COMMENT_MAX_PER_ORDER) {
       throw new OrderCommentLimitReachedError();
     }
+    return this.write(caller, order, request.body, now);
+  }
+
+  /** Adds the reason another plugin demands for a change, also once the order is at its limit. @throws {OrderNotFoundError} */
+  async addRequiredReason(caller: ActionCaller, id: string, reason: string, now = new Date()): Promise<void> {
+    await this.write(caller, await callerOrderOf(this.ports.orders, caller, id), reason, now);
+  }
+
+  private async write(caller: ActionCaller, order: ActionOrder, body: string, now: Date): Promise<OrderCommentView> {
+    const { scope } = caller;
     const authorId = await this.ports.administrator.idOf(scope);
-    const comment = { storeId: order.storeId, codOrderId: order.id, authorId, body: request.body, createdAt: now };
+    const comment = { storeId: order.storeId, codOrderId: order.id, authorId, body, createdAt: now };
     const commentId = await this.ports.comments.insert(scope, comment);
     await this.ports.events.append(scope, {
       storeId: order.storeId,

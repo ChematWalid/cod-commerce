@@ -233,7 +233,7 @@ msgstr "رفض المشتري هذه المنتجات عند تسليم الطر
 
 #. js-lingui-explicit-id
 msgid "returns.hint-processed"
-msgstr "تمت معالجة هذا المرتجع ولا يمكن تغييره."
+msgstr "تمت معالجة هذا المرتجع. لا يمكن تغيير ما وصل."
 
 #. js-lingui-explicit-id
 msgid "returns.expected"
@@ -274,6 +274,26 @@ msgstr "لم تصل {missing}"
 #. js-lingui-explicit-id
 msgid "returns.short"
 msgstr "احتُسب مرفوضاً عند التسليم، بلا استرداد: {refused}. مدفوع ولم يصل بعد: {paid}. يُحتسب استرداد ما دفعه المشتري عند العثور على القطعة المفقودة."
+
+#. js-lingui-explicit-id
+msgid "returns.paid-first"
+msgstr "قال فريقكم إن المدفوع وصل أولًا. {paidArrived, plural, zero {لم تصل أي وحدة مدفوعة.} one {وصلت وحدة مدفوعة واحدة، ويستحق المشتري استرداد ثمنها.} two {وصلت وحدتان مدفوعتان، ويستحق المشتري استرداد ثمنهما.} few {وصلت # وحدات مدفوعة، ويستحق المشتري استرداد ثمنها.} many {وصلت # وحدة مدفوعة، ويستحق المشتري استرداد ثمنها.} other {وصلت # وحدة مدفوعة، ويستحق المشتري استرداد ثمنها.}}{refusedArrived, plural, zero {} one { ووصلت أيضًا وحدة واحدة رُفضت عند التسليم، بلا استرداد.} two { ووصلت أيضًا وحدتان رُفضتا عند التسليم، بلا استرداد.} few { ووصلت أيضًا # وحدات رُفضت عند التسليم، بلا استرداد.} many { ووصلت أيضًا # وحدة رُفضت عند التسليم، بلا استرداد.} other { ووصلت أيضًا # وحدة رُفضت عند التسليم، بلا استرداد.}}{paidAwaited, plural, zero {} one { وحدة مدفوعة واحدة لم تصل بعد.} two { وحدتان مدفوعتان لم تصلا بعد.} few { # وحدات مدفوعة لم تصل بعد.} many { # وحدة مدفوعة لم تصل بعد.} other { # وحدة مدفوعة لم تصل بعد.}}{refusedAwaited, plural, zero {} one { وحدة مرفوضة واحدة لم تصل بعد.} two { وحدتان مرفوضتان لم تصلا بعد.} few { # وحدات مرفوضة لم تصل بعد.} many { # وحدة مرفوضة لم تصل بعد.} other { # وحدة مرفوضة لم تصل بعد.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-paid"
+msgstr "الوحدة التي وصلت هي المدفوعة"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-refused"
+msgstr "احتسابها الوحدة المرفوضة"
+
+#. js-lingui-explicit-id
+msgid "returns.choice-saved"
+msgstr "تم الحفظ."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-to-choose"
+msgstr "لم يعد هناك ما يُختار لهذا المنتج."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"

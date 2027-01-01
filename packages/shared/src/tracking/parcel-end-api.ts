@@ -52,7 +52,8 @@ export interface UndoneReturn {
   readonly missing: number;
 }
 
-export type UndoneStockMove = 'off-shelf' | 'back-on-shelf' | 'off-damaged' | 'no-longer-missing';
+export type UndoneStockMove =
+  'off-shelf' | 'back-on-shelf' | 'off-damaged' | 'no-longer-missing' | 'no-longer-written-off';
 
 /** Units of one item that undoing a return would move now. */
 export interface UndoneUnits {
@@ -81,6 +82,8 @@ export interface ParcelEndView {
   readonly source: ParcelEventSource;
   readonly reason: string | null;
   readonly isDisputed: boolean;
+  /** The carrier reports goods coming back of a parcel the buyer kept a part of, as expected. */
+  readonly isRefusedPartReported?: true;
   readonly correction: EndCorrectionRight | null;
   /** The day (`YYYY-MM-DD`) from which a member may correct it if the carrier says nothing new; null when it is not about time. */
   readonly correctableFrom: string | null;

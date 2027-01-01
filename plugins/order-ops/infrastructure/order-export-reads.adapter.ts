@@ -19,7 +19,7 @@ import { type ListCaller, OrderListAdapter } from './order-list.adapter';
 
 type Ctx = ExportContext<RequestContext>;
 
-const NO_FACTS: CodOrderExportFacts = { subtotal: 0, appliedOffers: [] };
+const NO_FACTS: CodOrderExportFacts = { subtotal: 0, appliedOffers: [], refusedUnits: 0 };
 
 /** The wilaya's name in `script` (shared data, as the geo seed), or its code for one the data does not name. */
 function wilayaNameOf(code: string, script: PlaceNameScript): string {
@@ -106,6 +106,7 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
       wilayaName: wilayaNameOf(item.wilayaCode, script),
       communeName: townName ?? String(item.communeOns),
       subtotal: facts.subtotal,
+      refusedUnits: facts.refusedUnits,
       offers: facts.appliedOffers.map((offer) => offer.code ?? offer.offerId),
     };
   }

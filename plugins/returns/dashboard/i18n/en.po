@@ -233,7 +233,7 @@ msgstr "The buyer refused these when the parcel was delivered and didn't pay for
 
 #. js-lingui-explicit-id
 msgid "returns.hint-processed"
-msgstr "This return is processed. It can't be changed."
+msgstr "This return is processed. What arrived can't be changed."
 
 #. js-lingui-explicit-id
 msgid "returns.expected"
@@ -274,6 +274,26 @@ msgstr "Didn't arrive {missing}"
 #. js-lingui-explicit-id
 msgid "returns.short"
 msgstr "Counted as refused at delivery, no refund: {refused}. Paid for and still awaited: {paid}. The refund for what the buyer paid follows when the missing unit is found."
+
+#. js-lingui-explicit-id
+msgid "returns.paid-first"
+msgstr "Your team said that a paid unit arrived first. {paidArrived, plural, one {# paid unit arrived: the buyer is owed a refund for it.} other {# paid units arrived: the buyer is owed a refund for them.}}{refusedArrived, plural, =0 {} one { # unit refused at delivery arrived too, with no refund.} other { # units refused at delivery arrived too, with no refund.}}{paidAwaited, plural, =0 {} one { # paid unit is still awaited.} other { # paid units are still awaited.}}{refusedAwaited, plural, one { # refused unit is still awaited.} other { # refused units are still awaited.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-paid"
+msgstr "The one that arrived is the paid one"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-refused"
+msgstr "Count it as the refused one"
+
+#. js-lingui-explicit-id
+msgid "returns.choice-saved"
+msgstr "Saved."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-to-choose"
+msgstr "There is nothing to choose for this product any more."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"

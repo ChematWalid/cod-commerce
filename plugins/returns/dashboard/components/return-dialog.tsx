@@ -53,7 +53,7 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
       {isOpen && actions.canProcess ? (
         <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} scope={actions.scope} />
       ) : (
-        <ReadOnlyReturn row={row} />
+        <ReadOnlyReturn row={row} scope={actions.scope} canProcess={actions.canProcess} />
       )}
       <SeeRefunds scope={actions.scope} kind={row.kind} />
       {actions.notice}

@@ -13,6 +13,7 @@ const IN_TRANSIT: SentGoods = {
   damagedQty: 0,
   writtenOffQty: 0,
   missingInParcelQty: 0,
+  refusedOnTheWayQty: 0,
 };
 const DELIVERED = { status: 'Delivered', deliveredAt: AT } as const;
 const RETURNED = { status: 'Returned', returnedAt: AT } as const;
@@ -31,6 +32,8 @@ describe('the units of an order that are at a carrier', () => {
     ['returned, the missing one written off', { ...RETURNED, restockedQty: 2, damagedQty: 1, writtenOffQty: 1 }, 0],
     ['lost', { ...RETURNED, returnedAt: null, lostAt: AT }, 0],
     ['delivered, one missing in the parcel that brought them back', { ...DELIVERED, missingInParcelQty: 1 }, 1],
+    ['delivered, two refused and on their way back', { ...DELIVERED, refusedOnTheWayQty: 2 }, 2],
+    ['one refused on its way, one missing', { ...DELIVERED, refusedOnTheWayQty: 1, missingInParcelQty: 1 }, 2],
     ['delivered, one the buyer never handed over', { ...DELIVERED, restockedQty: 3 }, 0],
   ])('%s', (_case, facts, units) => {
     expect(atCarrierOf({ ...IN_TRANSIT, ...facts })).toBe(units);

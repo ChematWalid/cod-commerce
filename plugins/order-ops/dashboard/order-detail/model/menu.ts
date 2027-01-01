@@ -21,6 +21,8 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { action: 'duplicate', labelId: 'order-ops.action-duplicate', destructive: false },
   { action: 'exchange', labelId: 'order-ops.action-exchange', destructive: false },
   { action: 'open_return', labelId: 'order-ops.action-open-return', destructive: false },
+  { action: 'record_acceptance', labelId: 'order-ops.action-record-acceptance', destructive: false },
+  { action: 'correct_acceptance', labelId: 'order-ops.action-correct-acceptance', destructive: false },
   { action: 'trust_device', labelId: 'order-ops.action-trust-device', destructive: false },
   { action: 'mark_spam', labelId: 'order-ops.action-mark-spam', destructive: true },
   { action: 'restore', labelId: 'order-ops.action-restore', destructive: false },
@@ -55,7 +57,8 @@ export function orderMenuOf(
 }
 
 /** The dialogs the page opens; the other actions run at once. */
-export type OrderDialog = 'cancel' | 'schedule' | 'status' | 'discount' | 'contact' | 'spam' | 'trust' | 'goods-back';
+export type OrderDialog =
+  'cancel' | 'schedule' | 'status' | 'discount' | 'contact' | 'spam' | 'trust' | 'goods-back' | 'acceptance';
 
 /** Which dialog each menu action opens. */
 export const DIALOG_OF_ACTION: Readonly<Record<string, OrderDialog>> = {
@@ -66,6 +69,8 @@ export const DIALOG_OF_ACTION: Readonly<Record<string, OrderDialog>> = {
   mark_spam: 'spam',
   trust_device: 'trust',
   [OPEN_RETURN_ACTION]: 'goods-back',
+  record_acceptance: 'acceptance',
+  correct_acceptance: 'acceptance',
 };
 
 /** The dialog an action opens, or undefined for an action that runs at once. */

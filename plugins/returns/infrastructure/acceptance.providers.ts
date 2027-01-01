@@ -5,6 +5,7 @@ import type { RequestContext } from '@vendure/core';
 import { AcceptanceFormService } from '../application/acceptance-form.service';
 import { AcceptanceStandingReader } from '../application/acceptance-standing';
 import { AcceptanceService } from '../application/acceptance.service';
+import { ArrivedFirstService } from '../application/arrived-first.service';
 import { RefusedGoods } from '../application/refused-goods';
 import { ReturnReversal } from '../application/return-reversal';
 import { ReturnSettlement } from '../application/return-settlement';
@@ -43,6 +44,15 @@ const acceptanceServiceOf = (...deps: AcceptanceDeps): AcceptanceService<Request
     { standing, goods, reversal, settlement },
   );
 };
+
+type ArrivedFirstDeps = [
+  ReturnedOrdersAdapter,
+  ReturnRepository,
+  RegisteredReturnedStock,
+  OrderAcceptanceOutbox,
+  ReturnsSignals,
+  SnowflakeIdGeneratorPort,
+];
 
 /** What a buyer kept of an order, over the providers that open, process and undo returns. */
 export const ACCEPTANCE_PROVIDERS: Provider[] = [
@@ -85,6 +95,23 @@ export const ACCEPTANCE_PROVIDERS: Provider[] = [
       ReturnsSignals,
       ReturnReversal,
       ReturnSettlement,
+      SNOWFLAKE_ID_GENERATOR,
+    ],
+  },
+  {
+    provide: ArrivedFirstService,
+    useFactory: (...[orders, returns, stock, events, signals, ids]: ArrivedFirstDeps) => {
+      const nextId = (): string => ids.next();
+      return new ArrivedFirstService<RequestContext>({
+        ...{ orders, returns, stock, journal: orders, events, signals, nextId, now },
+      });
+    },
+    inject: [
+      ReturnedOrdersAdapter,
+      ReturnRepository,
+      RegisteredReturnedStock,
+      OrderAcceptanceOutbox,
+      ReturnsSignals,
       SNOWFLAKE_ID_GENERATOR,
     ],
   },

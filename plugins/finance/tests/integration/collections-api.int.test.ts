@@ -130,7 +130,12 @@ describe('recording what a carrier paid', () => {
 
   it('collects a partly accepted order at what was accepted, from an account deleted since', async () => {
     const carrier = await newCarrier({ isDeleted: true });
-    await order(a(), carrier, 5_000, `${DELIVERED}, "acceptanceId" = 1, "acceptedTotal" = 2500`);
+    await order(
+      a(),
+      carrier,
+      5_000,
+      `${DELIVERED}, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 2500`,
+    );
 
     expect(await cashOf(carrier)).toMatchObject({ isDeleted: true, held: '2500' });
     expect(await collected(carrier)).toMatchObject({ receivedAmount: 2_500, difference: 0 });
@@ -138,7 +143,12 @@ describe('recording what a carrier paid', () => {
 
   it('covers what a returned parcel brought, less its fee, like any other cash', async () => {
     const carrier = await newCarrier();
-    const id = await order(a(), carrier, 4_000, `${RETURNED}, "acceptanceId" = 1, "returnedCash" = 500`);
+    const id = await order(
+      a(),
+      carrier,
+      4_000,
+      `${RETURNED}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`,
+    );
     await fee(a(), carrier, 200);
 
     expect(await collected(carrier, { walletId: await made() })).toMatchObject({ receivedAmount: 300, orderCount: 1 });

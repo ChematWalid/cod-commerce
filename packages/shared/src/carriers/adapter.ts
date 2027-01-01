@@ -234,6 +234,9 @@ export interface CarrierAdapter {
     call: CarrierCall,
   ): Promise<readonly ParcelStatusEvent[]>;
 
+  /** Whether this word of the carrier says that the buyer kept only part of the parcel; it only asks staff (D6617). */
+  readsAsPartlyAccepted?(rawStatus: string): boolean;
+
   /** Reads the events of a verified webhook; the gateway handler checks the signature before calling this. */
   parseWebhook?(account: CarrierAccountView, request: CarrierWebhookRequest): readonly ParcelStatusEvent[];
 

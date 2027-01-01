@@ -13,8 +13,8 @@ export const ORDER_EXPORT_DOWNLOAD_TTL_SECONDS = 3600;
 /**
  * Every column an order export may write, in the `Everything` order. `headerId` is the i18n id the writer translates
  * into the header, so a column is renamed in the `.po` files only. `phoneNational` is the buyer phone as typed at home
- * (trunk prefix, no country code), the form couriers dial. `collect` is what the courier collects; a file whose orders
- * all collect their total leaves it out.
+ * (trunk prefix, no country code), the form couriers dial. `collect` is what the courier collects or collected; a file
+ * whose orders all collect their total leaves it out, as it does `refusedUnits` when no buyer refused any.
  */
 export const ORDER_EXPORT_COLUMNS = [
   { key: 'orderNumber', headerId: 'order-ops.export.order-number' },
@@ -32,6 +32,7 @@ export const ORDER_EXPORT_COLUMNS = [
   { key: 'shipping', headerId: 'order-ops.export.shipping' },
   { key: 'total', headerId: 'order-ops.export.total' },
   { key: 'collect', headerId: 'order-ops.export.collect' },
+  { key: 'refusedUnits', headerId: 'order-ops.export.refused-units' },
   { key: 'offers', headerId: 'order-ops.export.offers' },
 ] as const;
 
@@ -81,6 +82,7 @@ export const ORDER_EXPORT_TEMPLATES: readonly OrderExportTemplate[] = [
       'shipping',
       'total',
       'collect',
+      'refusedUnits',
       'offers',
     ],
   },

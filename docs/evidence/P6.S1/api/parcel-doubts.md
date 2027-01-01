@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"14c-gEDRAbVBNki0RBHC6gEeIJhmE1w"
-date: Tue, 29 Dec 2026 05:33:57 GMT
+etag: W/"14c-tQXbsNEtTp1SCvW9jdljq7NO2WQ"
+date: Tue, 29 Dec 2026 12:33:54 GMT
 
 [
   {
@@ -23,7 +23,7 @@ date: Tue, 29 Dec 2026 05:33:57 GMT
       "name": "Elogistia Alger",
       "system": "elogistia"
     },
-    "sentAt": "2026-12-29T05:33:02.137Z",
+    "sentAt": "2026-12-29T12:32:58.389Z",
     "foundNumber": null,
     "neverSentAt": null,
     "isCarrierStillAsked": false,
@@ -46,8 +46,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"165-BwXMPS0L/GjPVNXGbMU5CxCl9SY"
-date: Tue, 29 Dec 2026 05:33:57 GMT
+etag: W/"165-pMhjO+OAFz5SZWHGrlZjf9qvKtg"
+date: Tue, 29 Dec 2026 12:33:54 GMT
 
 [
   {
@@ -58,9 +58,9 @@ date: Tue, 29 Dec 2026 05:33:57 GMT
       "name": "Elogistia Alger",
       "system": "elogistia"
     },
-    "sentAt": "2026-12-29T05:33:02.137Z",
+    "sentAt": "2026-12-29T12:32:58.389Z",
     "foundNumber": "ELO-SYN-FOUND",
-    "neverSentAt": "2026-12-29T05:33:04.541Z",
+    "neverSentAt": "2026-12-29T12:33:00.841Z",
     "isCarrierStillAsked": false,
     "answers": [
       "carrierHasIt"
@@ -80,13 +80,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-esEL5vdhYBDqCvw7o9EEoTn/nWg"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+etag: W/"92-IIpGd4/JgxaCUc/k15wKk5WvG5w"
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:33:58.372Z",
+  "timestamp": "2026-12-29T12:33:55.230Z",
   "path": "/orders/<ORDER_UNSURE>/parcel-doubts"
 }
 ```
@@ -100,8 +100,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"29c-+6OQiAI2zFpAUuyBoUSMb6ROK20"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+etag: W/"2ac-Tp7EcE5WL4ph72+gn/fw/J8NfXU"
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "parcel": {
@@ -116,10 +116,11 @@ date: Tue, 29 Dec 2026 05:33:58 GMT
     "trackingNumber": null,
     "trackingStatus": null,
     "openingAllowed": false,
-    "createdAt": "2026-12-29T05:33:02.137Z",
+    "createdAt": "2026-12-29T12:32:58.389Z",
     "dispatchedAt": null,
     "orderDisagrees": false,
-    "check": null
+    "check": null,
+    "rerouted": null
   },
   "doubts": [
     {
@@ -130,7 +131,7 @@ date: Tue, 29 Dec 2026 05:33:58 GMT
         "name": "Elogistia Alger",
         "system": "elogistia"
       },
-      "sentAt": "2026-12-29T05:33:02.137Z",
+      "sentAt": "2026-12-29T12:32:58.389Z",
       "foundNumber": null,
       "neverSentAt": null,
       "isCarrierStillAsked": false,
@@ -154,8 +155,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"83-8hBNOxZz9mV/YtfCiEJMEY2myHg"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+etag: W/"83-F7q1YSBOGU8f96YSzUiWvCMYl+A"
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "statusCode": 404,

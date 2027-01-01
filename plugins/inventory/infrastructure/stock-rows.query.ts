@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { PageWindow, StockFilter, StockRow, StockRows, StockStanding } from '../domain/ports/stock-reads.port';
 import { InventoryItemEntity } from './inventory-item.entity';
+import { nameSql } from './names.sql';
 import { contextOf } from './scope-context';
 import { COUNTED_VARIANT, IS_DAMAGED, IS_LOW, IS_OUT } from './stock-rules.sql';
 
@@ -12,10 +13,6 @@ type RawStockRow = Omit<StockRow, keyof StoredIds> & StoredIds;
 type Matching = SelectQueryBuilder<InventoryItemEntity>;
 
 const STATUS_SQL = { low: IS_LOW, out: IS_OUT, damaged: IS_DAMAGED } as const;
-
-const nameSql = (table: string, baseId: string): string =>
-  `COALESCE((SELECT named.name FROM ${table} named WHERE named."baseId" = ${baseId}
-     ORDER BY (named."languageCode" = :language) DESC, named.id LIMIT 1), '')`;
 
 const isNamedLike = (table: string, baseId: string): string =>
   `EXISTS (SELECT 1 FROM ${table} named WHERE named."baseId" = ${baseId}

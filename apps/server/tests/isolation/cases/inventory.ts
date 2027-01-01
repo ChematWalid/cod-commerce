@@ -7,21 +7,36 @@ import {
   IMPORT_CONTENT_TYPE_OF_FORMAT,
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
+  RETURN_ROUTES,
   type StockItemView,
   toBusinessId,
   toStoreId,
 } from '@cod/shared';
 import { RequestContextService } from '@vendure/core';
-import { asOwner, seedCarriers } from '../carriers-world';
+import { asOwner } from '../carriers-world';
 import { aVariant } from '../intake-world';
 import { type InventoryRows, keyed, NEW_LOCATION } from '../inventory-operations';
 import type { BusinessWorld } from '../world';
+import { seedReturns } from './returns';
 import type { TrackingSeed } from './tracking';
 
 const SHEET_ID_BASE = 7_000_000_000_000_000n;
 
+async function seedMissingUnits(seed: TrackingSeed, business: BusinessWorld) {
+  const { returnId, variantId, ...carriers } = await seedReturns(seed, business);
+  await asOwner(seed.http, business, 'POST', {
+    path: RETURN_ROUTES.process.replace(':id', returnId),
+    body: { products: [{ variantId, totalQuantity: 0, damageQuantity: 0 }] },
+  });
+  const [missing] = await seed.sql<{ id: string }[]>('SELECT id::text AS id FROM goods_back WHERE "returnId" = $1', [
+    returnId,
+  ]);
+  if (missing === undefined) throw new Error('the processed return misses no units');
+  return { ...carriers, missingId: missing.id };
+}
+
 export async function seedInventory(seed: TrackingSeed, business: BusinessWorld): Promise<InventoryRows> {
-  const carriers = await seedCarriers(seed.app, seed.ports, seed.http, business);
+  const carriers = await seedMissingUnits(seed, business);
   const { channelToken, id: storeId } = business.stores[0];
   const ctx = await seed.app.get(RequestContextService).create({ apiType: 'admin', channelOrToken: channelToken });
   const variantId = await aVariant(seed.app, Number(ctx.channelId), `Counted${business.label}`, 3000);

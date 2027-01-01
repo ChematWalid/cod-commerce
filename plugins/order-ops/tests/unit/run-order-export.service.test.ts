@@ -1,7 +1,7 @@
 import { CATALOG_IMPORT_JOB_ERROR_CODES, ORDER_EXPORT_MAX_ROWS, orderListQuerySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { RunOrderExportService } from '../../application/run-order-export.service';
-import { exportColumnsOf, headerIdsOf, templateColumnsOf } from '../../domain/order-export';
+import { exportColumnsOf, headerIdsOf, orderExportJobRequestSchema } from '../../domain/order-export';
 import type { OrderExportJob } from '../../domain/ports/order-export.port';
 import { FakeExportFiles, FakeExportJobs, FakeExportReads, sourceOf } from '../fakes/in-memory-exports';
 import { InMemoryOrderOpsMeter } from '../fakes/in-memory-meter';
@@ -15,13 +15,12 @@ const queued: OrderExportJob = {
   storeId: STORE,
   status: 'queued',
   format: 'csv',
-  request: {
+  request: orderExportJobRequestSchema.parse({
     template: 'accounting',
-    columns: [...templateColumnsOf('accounting')],
-    query: orderListQuerySchema.parse({ storeIds: [STORE], tab: 'ready', limit: 100 }),
+    query: { storeIds: [STORE], tab: 'ready', limit: 100 },
     header: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
     script: 'fr',
-  },
+  }),
   rowCount: 0,
   errorCode: null,
   isCallers: false,

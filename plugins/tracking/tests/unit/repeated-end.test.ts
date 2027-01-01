@@ -108,7 +108,7 @@ describe('a carrier that repeats the word of an end staff corrected', () => {
 describe('the doubt a member sees', () => {
   it('is told of a parcel on its way, and belongs to the end of one that ended', () => {
     const told = (trackingStatus: TrackingStatus, disputedAt: Date | null) =>
-      endRepeated({ row: { trackingStatus }, parcel: { ...PARCEL, disputedAt } });
+      endRepeated({ row: { trackingStatus }, parcel: { ...PARCEL, wasPartlyAccepted: false, disputedAt } });
 
     expect([told('in-transit', NOW), told('in-transit', null), told('delivered', NOW)]).toEqual([true, false, false]);
   });
