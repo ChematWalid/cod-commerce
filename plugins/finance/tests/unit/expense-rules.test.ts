@@ -1,6 +1,6 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { correctionOf, standingAmountOf } from '../../domain/costs/correction';
+import { differenceTo, standingAmountOf } from '../../domain/costs/correction';
 import { endingOf, type Expense, isEnded, rightForAmount, rightForCategory } from '../../domain/costs/expense';
 
 const TODAY = '2027-01-15';
@@ -86,11 +86,11 @@ describe('a cost that has ended', () => {
 
 describe('putting a booked amount right', () => {
   it('adds the difference to what stands', () => {
-    expect(correctionOf(20_000, 18_000)).toBe(-2_000);
-    expect(correctionOf(standingAmountOf(20_000, [{ amount: -2_000 }]), 0)).toBe(-18_000);
+    expect(differenceTo(18_000, 20_000)).toBe(-2_000);
+    expect(differenceTo(0, standingAmountOf(20_000, [{ amount: -2_000 }]))).toBe(-18_000);
   });
 
   it.each([-1, 0.5, Number.NaN])('never makes it %d', (wanted) => {
-    expect(() => correctionOf(20_000, wanted)).toThrow(coded(C.INVALID_AMOUNT));
+    expect(() => differenceTo(wanted, 20_000)).toThrow(coded(C.INVALID_AMOUNT));
   });
 });

@@ -5,15 +5,14 @@ const DATED_VALUES = {
 
 export interface ValueOnDay {
   readonly table: keyof typeof DATED_VALUES;
-  readonly businessId: string;
-  readonly owner: string;
-  readonly day: string;
+  readonly businessIdSql: string;
+  readonly ownerSql: string;
+  readonly daySql: string;
 }
 
-/** The value that counts on a day: the newest row of the latest day up to it, or null. Every name is SQL. */
-export function valueOnDaySql({ table, businessId, owner, day }: ValueOnDay): string {
+export function valueOnDaySql({ table, businessIdSql, ownerSql, daySql }: ValueOnDay): string {
   const columns = DATED_VALUES[table];
   return `(SELECT dated."${columns.value}" FROM "${table}" dated
-    WHERE dated."businessId" = ${businessId} AND dated."${columns.owner}" = ${owner} AND dated."validFrom" <= ${day}
+    WHERE dated."businessId" = ${businessIdSql} AND dated."${columns.owner}" = ${ownerSql} AND dated."validFrom" <= ${daySql}
     ORDER BY dated."validFrom" DESC, dated."id" DESC LIMIT 1)`;
 }

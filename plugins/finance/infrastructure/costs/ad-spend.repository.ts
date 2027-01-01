@@ -22,7 +22,12 @@ import { valueOnDaySql } from './value-on-day.sql';
 
 const SOURCE = 'manual';
 const RATE_SQL = valueOnDaySql({
-  ...{ table: 'exchange_rate', businessId: 'spend."businessId"', owner: 'spend."currency"', day: 'spend."spentOn"' },
+  ...{
+    table: 'exchange_rate',
+    businessIdSql: 'spend."businessId"',
+    ownerSql: 'spend."currency"',
+    daySql: 'spend."spentOn"',
+  },
 });
 
 const spendOf = (row: AdSpendEntity): NewAdSpend => ({

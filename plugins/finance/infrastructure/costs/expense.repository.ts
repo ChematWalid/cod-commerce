@@ -21,8 +21,8 @@ import { valueOnDaySql } from './value-on-day.sql';
 const DAY_SHOWN_SQL = `COALESCE(expense."nextDueOn",
   GREATEST(expense."startsOn", LEAST(expense."endsOn", CAST(:today AS date))))`;
 
-const amountSql = (day: string): string =>
-  valueOnDaySql({ table: 'expense_amount', businessId: 'expense."businessId"', owner: 'expense."id"', day });
+const amountSql = (daySql: string): string =>
+  valueOnDaySql({ table: 'expense_amount', businessIdSql: 'expense."businessId"', ownerSql: 'expense."id"', daySql });
 
 const expenseOf = (row: ExpenseEntity): Expense => ({
   ...{ id: row.id, storeId: row.storeId, productId: row.productId, schedule: row.schedule, category: row.category },

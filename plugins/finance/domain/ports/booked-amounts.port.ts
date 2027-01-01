@@ -15,7 +15,6 @@ export interface NewCorrection {
   readonly actorId: number | undefined;
 }
 
-/** Amounts that were booked and are put right by a record about them. */
 export interface BookedAmounts {
   readonly ledgerType: LedgerType;
   readonly change: FinanceChange;

@@ -1,6 +1,6 @@
 import { PLATFORM_CURRENCY_CODE } from '@cod/shared';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
-import { momentOn, todayOf } from '../../domain/costs/business-day';
+import { nowOrStartOf, todayOf } from '../../domain/costs/business-day';
 import { AdNotOfProductError, RateMissingError } from '../../domain/costs/cost-errors';
 import { DateInFutureError } from '../../domain/dues/due-errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
@@ -25,7 +25,7 @@ export class RecordAdSpendService {
       if (walletId !== null) {
         await ledger.postToOpenWallet(scope, {
           ...{ walletId, type: 'ad-spend', amount: -amount, currency, groupId, actorId, note: note ?? undefined },
-          ...{ occurredAt: momentOn(spentOn, now), storeId: storeId ?? undefined },
+          ...{ occurredAt: nowOrStartOf(spentOn, now), storeId: storeId ?? undefined },
         });
       }
       await activity.record(caller, 'ad-spend-recorded', groupId);

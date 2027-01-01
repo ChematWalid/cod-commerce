@@ -1,5 +1,5 @@
 import { daysAfter, dueDaysOf, nextDueDayOf, PLATFORM_CURRENCY_CODE, type TenantScope } from '@cod/shared';
-import { momentOn } from '../../domain/costs/business-day';
+import { nowOrStartOf } from '../../domain/costs/business-day';
 import { ExpenseAmountMissingError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import { dueUntil, type Expense } from '../../domain/costs/expense';
 import type { CostPorts } from './cost-ports';
@@ -30,7 +30,7 @@ export class BookDueExpenses {
     if (walletId === null) return;
     await ledger.postToOpenWallet(tx, {
       ...{ walletId, type: 'expense', amount: -amount, currency: PLATFORM_CURRENCY_CODE, groupId },
-      ...{ occurredAt: momentOn(dueOn, new Date()), storeId: storeId ?? undefined },
+      ...{ occurredAt: nowOrStartOf(dueOn, new Date()), storeId: storeId ?? undefined },
     });
   }
 }

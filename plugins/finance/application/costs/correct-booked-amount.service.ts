@@ -1,4 +1,4 @@
-import { correctionOf } from '../../domain/costs/correction';
+import { differenceTo } from '../../domain/costs/correction';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
 import { onceOrNothing, type Operation, type OperationRequest } from '../once';
@@ -34,7 +34,7 @@ export class CorrectBookedAmountService {
     const { scope, actorId } = caller;
     const operation = await onceOrNothing(keys, scope, request, async () => {
       const { standing, walletId, currency, storeId } = await booked.lockStanding(scope, id);
-      const added = correctionOf(standing, amount);
+      const added = differenceTo(amount, standing);
       if (added === 0) return null;
       const groupId = await booked.appendCorrection(scope, id, { amount: added, note, actorId });
       if (walletId !== null) {
