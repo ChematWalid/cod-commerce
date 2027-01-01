@@ -36,11 +36,9 @@ export class InventorySignals implements MovementEvents, OnApplicationBootstrap 
 
   private tell(businessId: string, { id, item, links, reason, bucket, direction, quantity }: JournalledMovement): void {
     quietly(() => {
-      this.movements ??= metrics
-        .getMeter(INVENTORY_METER_NAME)
-        .createCounter(INVENTORY_METRICS.stockMovements, {
-          description: 'Stock movements, by item, reason and direction',
-        });
+      this.movements ??= metrics.getMeter(INVENTORY_METER_NAME).createCounter(INVENTORY_METRICS.stockMovements, {
+        description: 'Stock movements, by item, reason and direction',
+      });
       this.movements.add(1, { item: 'packagingId' in item ? 'package' : 'variant', reason, direction });
     });
     const { storeId } = item;
