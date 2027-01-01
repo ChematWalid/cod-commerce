@@ -23,7 +23,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Fri, 01 Jan 2027 18:20:06 GMT
+date: Fri, 01 Jan 2027 18:55:04 GMT
 
 {
   "statusCode": 404,
@@ -52,13 +52,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"95-LoB9jJ1urQxOzmlvYUz9sWl0RIU"
-date: Fri, 01 Jan 2027 18:20:07 GMT
+etag: W/"95-ZTHhuX5mdEpp68Mt2ObG6IYPD6Y"
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T18:20:07.267Z",
+  "timestamp": "2027-01-01T18:55:05.281Z",
   "path": "/orders/<ORDER_KEPT>/acceptance-quote"
 }
 ```
@@ -84,7 +84,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"29-bSzYHSJ/66c9H7Yfs4RusSB0e5s"
-date: Fri, 01 Jan 2027 18:20:07 GMT
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "expected": 2500,
@@ -114,7 +114,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"82-2a6HUa6I4ip3trfYwdWc6UG8PsY"
-date: Fri, 01 Jan 2027 18:20:07 GMT
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "statusCode": 422,
@@ -134,7 +134,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264819209144369152",
+      "itemId": "264827837926604800",
       "componentId": null,
       "quantity": 1
     }
@@ -144,7 +144,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"28-WhHpRDH9ftHtxjWqUI9isJFnkqE"
-date: Fri, 01 Jan 2027 18:20:07 GMT
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "expected": 1500,

@@ -18,7 +18,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Fri, 01 Jan 2027 18:20:11 GMT
+date: Fri, 01 Jan 2027 18:55:09 GMT
 
 {
   "statusCode": 409,
@@ -42,7 +42,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-DCnZplQqhpEDnioxmyL9NoSIU0I"
-date: Fri, 01 Jan 2027 18:20:11 GMT
+date: Fri, 01 Jan 2027 18:55:09 GMT
 
 {
   "statusCode": 422,
@@ -67,7 +67,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Fri, 01 Jan 2027 18:20:11 GMT
+date: Fri, 01 Jan 2027 18:55:09 GMT
 
 {
   "statusCode": 404,
@@ -91,13 +91,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"94-BXCcvXmyz/DwGJ5D5QlR7SPyINs"
-date: Fri, 01 Jan 2027 18:20:12 GMT
+etag: W/"94-ojp+bby+h4i+cQkJvCWnM6I0NL8"
+date: Fri, 01 Jan 2027 18:55:10 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T18:20:12.442Z",
+  "timestamp": "2027-01-01T18:55:10.649Z",
   "path": "/orders/<ORDER_UNDONE>/acceptance/undo"
 }
 ```
@@ -117,8 +117,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-tygPTkDXPMlINRJnew2gWQTW6I4"
-date: Fri, 01 Jan 2027 18:20:12 GMT
+etag: W/"4b-5ZDKeaYRN1fiVpnK524zpThmiaM"
+date: Fri, 01 Jan 2027 18:55:10 GMT
 
 {
   "acceptanceId": null,
@@ -142,8 +142,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-tygPTkDXPMlINRJnew2gWQTW6I4"
-date: Fri, 01 Jan 2027 18:20:12 GMT
+etag: W/"4b-5ZDKeaYRN1fiVpnK524zpThmiaM"
+date: Fri, 01 Jan 2027 18:55:10 GMT
 
 {
   "acceptanceId": null,
@@ -161,18 +161,18 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "264820023191666688",
+  "seen": "264828823944560640",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-lGgj0fCtpwunap6Dnl+b7oU1yIw"
-date: Fri, 01 Jan 2027 18:20:13 GMT
+etag: W/"4b-3cONiaK+ZJZzXKXpRJz7e/CRfEE"
+date: Fri, 01 Jan 2027 18:55:12 GMT
 
 {
   "acceptanceId": null,
-  "version": "264820024441569280",
+  "version": "264828825228017664",
   "refusedReturnId": null
 }
 ```

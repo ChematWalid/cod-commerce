@@ -10,7 +10,7 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `
 (`apps/server/tests/browser/exchange-carrier.cjs`), whose ends staff record. One goes to a synthetic carrier
 (`P5.S7-carrier-stub.mjs`) that answers "Partiel". Neither shows what a real carrier says.
 
-- Image tagged `cod-platform:evidence-b6c29471`, last image-relevant commit `b6c294718ff73773d5047b49dce7321f0268932f`.
+- Image tagged `cod-platform:evidence-8be15ebe`, last image-relevant commit `8be15ebe7171a1762149fefc896015a129bd2113`.
 
 ## API transcripts
 

@@ -11,17 +11,17 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"292-y9Suf4sZbPZX8KUX5XfRLMFpv78"
-date: Fri, 01 Jan 2027 18:20:15 GMT
+etag: W/"292-glpDUC8rv4jGo2se8DDHxppWDB4"
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "id": "<SHORT_RETURN>",
   "codOrderId": "<ORDER_SHORT>",
   "storeId": "<STORE_DEMO>",
   "kind": "after-delivery",
-  "openedAt": "2027-01-01T18:20:14.899Z",
-  "processedAt": "2027-01-01T18:20:14.962Z",
-  "trackingNumber": "XT-264819188462256133",
+  "openedAt": "2027-01-01T18:55:13.202Z",
+  "processedAt": "2027-01-01T18:55:13.275Z",
+  "trackingNumber": "XT-264827817391292421",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
@@ -72,7 +72,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-DCnZplQqhpEDnioxmyL9NoSIU0I"
-date: Fri, 01 Jan 2027 18:20:15 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 422,
@@ -97,7 +97,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"8a-AiYG6coJSFDVuyohySxgtG5wxck"
-date: Fri, 01 Jan 2027 18:20:15 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 409,
@@ -122,7 +122,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Fri, 01 Jan 2027 18:20:15 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 404,
@@ -146,13 +146,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"9a-gOcyVBTaNgJ6pD36gFWl1/9La3M"
-date: Fri, 01 Jan 2027 18:20:16 GMT
+etag: W/"9a-rtkxCJ6o9I2FMZ4Zm+/HC2In6lA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T18:20:16.239Z",
+  "timestamp": "2027-01-01T18:55:14.593Z",
   "path": "/orders/returns/<SHORT_RETURN>/arrived-first"
 }
 ```
@@ -172,8 +172,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-zYFFod/L1C7htsbT56TxoP3GrN8"
-date: Fri, 01 Jan 2027 18:20:16 GMT
+etag: W/"3b-EVPLEMdVvWniGxExDjKsdj7NfhA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
@@ -197,8 +197,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-zYFFod/L1C7htsbT56TxoP3GrN8"
-date: Fri, 01 Jan 2027 18:20:16 GMT
+etag: W/"3b-EVPLEMdVvWniGxExDjKsdj7NfhA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
@@ -216,17 +216,17 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2b7-Hnoa+OAOVihI7eq9j+z4GmZckW8"
-date: Fri, 01 Jan 2027 18:20:16 GMT
+etag: W/"2b7-ncLJ5228C4+abpyNpBDbYrkUNB8"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
   "codOrderId": "<ORDER_SHORT>",
   "storeId": "<STORE_DEMO>",
   "kind": "after-delivery",
-  "openedAt": "2027-01-01T18:20:14.899Z",
-  "processedAt": "2027-01-01T18:20:14.962Z",
-  "trackingNumber": "XT-264819188462256133",
+  "openedAt": "2027-01-01T18:55:13.202Z",
+  "processedAt": "2027-01-01T18:55:13.275Z",
+  "trackingNumber": "XT-264827817391292421",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
@@ -278,8 +278,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3e-16IJrbnI6WKHUfW5qUHFH1+oEVc"
-date: Fri, 01 Jan 2027 18:20:16 GMT
+etag: W/"3e-s5rUVEs/yHZ3Cx/PYKVtH6jZ1uQ"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
