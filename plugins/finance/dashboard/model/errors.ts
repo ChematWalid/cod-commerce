@@ -101,6 +101,18 @@ const detailOf = (error: unknown, code: string, name: string): unknown =>
 export const heldNowOf = (error: unknown): CarrierHeldView | undefined =>
   detailOf(error, C.HELD_CHANGED, 'held') as CarrierHeldView | undefined;
 
+export interface Failure {
+  readonly of: 'save' | 'figures';
+  readonly error: unknown;
+}
+
+const isTold = (error: unknown): boolean => error === null || heldNowOf(error) !== undefined;
+
+export function failureOf(saveError: unknown, figuresError: unknown): Failure | null {
+  if (!isTold(saveError)) return { of: 'save', error: saveError };
+  return isTold(figuresError) ? null : { of: 'figures', error: figuresError };
+}
+
 export const refundNowOf = (error: unknown): RefundView | undefined =>
   detailOf(error, C.REFUND_CHANGED, 'refund') as RefundView | undefined;
 

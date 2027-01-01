@@ -43,5 +43,8 @@ export function useSave(scope: StoreScope | null, { saved, onSaved, onRefused }:
   const save = (write: Write): void => {
     if (!saving.isPending) saving.mutate(write);
   };
-  return { save, isSaving: saving.isPending, error: saving.error };
+  const forgetError = (): void => {
+    if (saving.isError) saving.reset();
+  };
+  return { save, isSaving: saving.isPending, error: saving.error, forgetError };
 }

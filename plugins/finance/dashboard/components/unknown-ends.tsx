@@ -1,4 +1,5 @@
 import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { separatorOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { orderNumbersOf, unknownEndsOf } from '../model/errors';
@@ -12,10 +13,9 @@ export function UnknownEnds({ error, onLeaveOut }: UnknownEndsProps): ReactNode 
   const { i18n } = useLingui();
   const orders = unknownEndsOf(error);
   if (orders.length === 0) return null;
-  const separator = i18n.locale.startsWith('ar') ? '، ' : ', ';
   return (
     <div className="grid justify-items-start gap-2 text-sm">
-      <p>{i18n._('finance.unknown-ends', { orders: orderNumbersOf(orders, separator) })}</p>
+      <p>{i18n._('finance.unknown-ends', { orders: orderNumbersOf(orders, separatorOf(i18n.locale)) })}</p>
       <TapButton
         variant="outline"
         onClick={() => {

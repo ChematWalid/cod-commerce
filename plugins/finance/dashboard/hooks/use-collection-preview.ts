@@ -3,11 +3,11 @@ import { type CollectionPreviewView, FINANCE_ROUTES } from '@cod/shared';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { sendWrite } from '../api';
 import { COLLECTION_PREVIEW_QUERY_KEY, TYPING_DELAY_MS } from '../constants';
-import type { CollectionDraft } from '../model/collection-form';
+import type { PreviewDraft } from '../model/collection-form';
 
 export function useCollectionPreview(
   scope: StoreScope | null,
-  draft: CollectionDraft | null,
+  draft: PreviewDraft | null,
   onRefused: (error: unknown) => void,
 ) {
   const typed = JSON.stringify(draft);

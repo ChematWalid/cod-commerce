@@ -948,10 +948,6 @@ msgid "finance.opening-saved"
 msgstr "سُجّل الرصيد الافتتاحي"
 
 #. js-lingui-explicit-id
-msgid "finance.held-before-day"
-msgstr "أموال كل الطلبات قبل ذلك اليوم"
-
-#. js-lingui-explicit-id
 msgid "finance.charges-before-day"
 msgstr "الرسوم قبل ذلك اليوم"
 

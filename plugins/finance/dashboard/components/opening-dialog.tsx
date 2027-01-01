@@ -1,66 +1,63 @@
 import { DateField, Fact, Modal, CountText } from '@cod/plugin-merchant-shell/shell-api';
-import { BUSINESS_TIME_ZONE, dayOf, FINANCE_ROUTES, isolateName } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, type CollectionPreviewView, dayOf, FINANCE_ROUTES, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
-import { useHeldOrders } from '../hooks/use-held-orders';
-import { useSave } from '../hooks/use-save';
+import { useWorkedOut } from '../hooks/use-worked-out';
 import { isOrderLeftOut, leftOutIdsOf } from '../model/collection-form';
-import { CARRIER_CHARGES, Money, Problem, SignedMoney } from './atoms';
+import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
 import type { CarrierDialogProps } from './collection-dialog';
+import { HeldChanged } from './collection-summary';
 import { NoteField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
-import { UnknownEnds } from './unknown-ends';
+import { WorkedOutFailure } from './worked-out-failure';
 
 const NOBODY_LEFT_OUT: Readonly<Record<string, boolean>> = {};
 
 function useOpening({ scope, carrier, onClose }: CarrierDialogProps) {
-  const { carrierAccountId } = carrier;
   const [today] = useState(() => dayOf(new Date(), BUSINESS_TIME_ZONE));
   const [day, setDay] = useState(today);
   const [note, setNote] = useState('');
   const [isAsked, setIsAsked] = useState(false);
   const [chosen, setChosen] = useState(NOBODY_LEFT_OUT);
-  const held = useHeldOrders(scope, {
-    carrierAccountId,
-    disputedCount: carrier.disputed.orderCount,
-    deliveredBefore: day,
+  const { draft, ...worked } = useWorkedOut(scope, carrier, {
+    ...{ deliveredBefore: day, isValid: true, saved: { id: 'finance.opening-saved' }, onSaved: onClose },
+    draftOf: ({ carrierAccountId, heldKey, orders }) => ({
+      ...{ deliveryAgentId: carrierAccountId, heldKey, deliveredBefore: day },
+      leaveOutOrderIds: leftOutIdsOf(orders, chosen),
+    }),
   });
-  const saving = useSave(scope, { saved: { id: 'finance.opening-saved' }, onSaved: onClose });
+  const { saving, isReady } = worked;
   const isNoteMissing = note.trim() === '';
   const save = (): void => {
     setIsAsked(true);
-    if (isNoteMissing || held.first === undefined) return;
-    const { heldKey } = held.first;
-    const leaveOutOrderIds = leftOutIdsOf(held.orders, chosen);
-    const body = {
-      deliveryAgentId: carrierAccountId,
-      deliveredBefore: day,
-      heldKey,
-      leaveOutOrderIds,
-      note: note.trim(),
-    };
-    saving.save({ path: FINANCE_ROUTES.openingBalance, body });
+    if (isNoteMissing || !isReady) return;
+    saving.save({ path: FINANCE_ROUTES.openingBalance, body: { ...draft, note: note.trim() } });
   };
   const leave = (ids: readonly string[], isLeft: boolean): void => {
     setChosen({ ...chosen, ...Object.fromEntries(ids.map((id) => [id, isLeft])) });
+    saving.forgetError();
+  };
+  const show = (next: string): void => {
+    setDay(next);
+    saving.forgetError();
   };
   const noteProblem = isAsked && isNoteMissing ? 'finance.note-needed' : undefined;
-  return { today, day, setDay, note, setNote, noteProblem, chosen, leave, held, save, saving };
+  return { ...worked, today, day, show, note, setNote, noteProblem, chosen, leave, save };
 }
 
-function OpeningFigures({ first }: Pick<ReturnType<typeof useHeldOrders>, 'first'>): ReactNode {
-  if (first === undefined) return null;
+function OpeningFigures({ preview }: { readonly preview: CollectionPreviewView | undefined }): ReactNode {
+  if (preview === undefined) return null;
   return (
     <dl className="bg-card grid grid-cols-2 gap-3 rounded-lg border p-3">
-      <Fact labelId="finance.held-before-day">
-        <Money amount={first.amount} />
+      <Fact labelId="finance.cash-covered">
+        <Money amount={preview.coveredAmount} />
       </Fact>
       <Fact labelId="finance.orders">
-        <CountText count={first.orderCount} />
+        <CountText count={preview.orderCount} />
       </Fact>
       <Fact labelId="finance.charges-before-day">
-        <SignedMoney amount={first.charges} words={CARRIER_CHARGES} />
+        <SignedMoney amount={preview.charges} words={CARRIER_CHARGES} />
       </Fact>
     </dl>
   );
@@ -68,18 +65,19 @@ function OpeningFigures({ first }: Pick<ReturnType<typeof useHeldOrders>, 'first
 
 function OpeningFields({ opening }: { readonly opening: ReturnType<typeof useOpening> }): ReactNode {
   const { i18n } = useLingui();
-  const { today, day, setDay, note, setNote, noteProblem, chosen, leave, held, saving } = opening;
+  const { today, day, show, note, setNote, noteProblem, chosen, leave, held, figures, preview } = opening;
   return (
     <div className="grid grid-cols-1 gap-4">
+      <HeldChanged held={figures.changed} />
       <DateField
         label={i18n._('finance.opening-day')}
         value={day}
         max={today}
         onChange={(next) => {
-          setDay(next ?? today);
+          show(next ?? today);
         }}
       />
-      <OpeningFigures first={held.first} />
+      <OpeningFigures preview={preview} />
       <OrderTicks
         legendId="finance.orders-in-it"
         hintId="finance.opening-orders-hint"
@@ -91,9 +89,8 @@ function OpeningFields({ opening }: { readonly opening: ReturnType<typeof useOpe
         }}
       />
       <NoteField note={note} isNeeded problemId={noteProblem} onChange={setNote} />
-      <Problem error={saving.error} />
-      <UnknownEnds
-        error={saving.error}
+      <WorkedOutFailure
+        worked={opening}
         onLeaveOut={(ids) => {
           leave(ids, true);
         }}
@@ -105,7 +102,7 @@ function OpeningFields({ opening }: { readonly opening: ReturnType<typeof useOpe
 export function OpeningDialog(props: CarrierDialogProps): ReactNode {
   const { i18n } = useLingui();
   const opening = useOpening(props);
-  const { held, saving, save } = opening;
+  const { isReady, saving, save } = opening;
   const { isSaving } = saving;
   return (
     <Modal
@@ -115,7 +112,7 @@ export function OpeningDialog(props: CarrierDialogProps): ReactNode {
       closeLabel={i18n._('finance.cancel')}
       submit={{
         ...{ label: i18n._('finance.opening-save'), onSubmit: save },
-        ...{ pending: isSaving || !held.isReady, background: !isSaving },
+        ...{ pending: isSaving || !isReady, background: !isSaving },
       }}
       onClose={props.onClose}
     >

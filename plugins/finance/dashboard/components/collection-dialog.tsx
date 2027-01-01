@@ -6,14 +6,12 @@ import { DIALOG_TEST_ID } from '../constants';
 import { type CollectionState, useCollectionForm } from '../hooks/use-collection-form';
 import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY } from '../model/amount';
-import { heldNowOf } from '../model/errors';
-import { Problem } from './atoms';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged } from './collection-summary';
 import { AmountField } from './entry-fields';
 import { LoadError } from './list-states';
-import { UnknownEnds } from './unknown-ends';
+import { WorkedOutFailure } from './worked-out-failure';
 
 export interface CarrierDialogProps {
   readonly scope: StoreScope | null;
@@ -23,8 +21,7 @@ export interface CarrierDialogProps {
 
 function CollectionFields({ collection }: { readonly collection: CollectionState }): ReactNode {
   const { i18n } = useLingui();
-  const { form, change, problems, held, wallet, figures, preview, error, saveError, retry } = collection;
-  const isTold = heldNowOf(error) !== undefined;
+  const { form, change, problems, held, wallet, figures, preview } = collection;
   const part = { form, held, problems, onChange: change };
   const { answer } = wallet;
   return (
@@ -44,10 +41,8 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <CollectionReasons {...part} preview={preview} />
       {answer.isError && <LoadError error={answer.error} onRetry={() => void answer.refetch()} />}
       <CollectionOptions {...part} wallet={wallet} openCharges={figures.shown.openCharges} />
-      {!isTold && saveError !== null && <Problem error={saveError} />}
-      {!isTold && saveError === null && error !== null && <LoadError error={error} onRetry={retry} />}
-      <UnknownEnds
-        error={error}
+      <WorkedOutFailure
+        worked={collection}
         onLeaveOut={(ids) => {
           change({ isLeftOut: { ...form.isLeftOut, ...Object.fromEntries(ids.map((id) => [id, true])) } });
         }}
@@ -60,7 +55,8 @@ export function CollectionDialog({ scope, carrier, onClose }: CarrierDialogProps
   const { i18n } = useLingui();
   const { money } = useWords();
   const collection = useCollectionForm(scope, carrier, onClose);
-  const { preview, isReady, isSaving, record } = collection;
+  const { preview, isReady, saving, record } = collection;
+  const { isSaving } = saving;
   const label =
     isReady && preview !== undefined
       ? i18n._('finance.record-amount', { amount: money(preview.receivedAmount) })

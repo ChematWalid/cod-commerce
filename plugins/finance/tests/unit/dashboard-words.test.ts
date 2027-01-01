@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { FINANCE_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { FINANCE_KEYS } from '../../dashboard/constants';
-import { errorWordsOf, FinanceApiError, heldNowOf, SHOWN_CODES, unknownEndsOf } from '../../dashboard/model/errors';
+import {
+  errorWordsOf,
+  failureOf,
+  FinanceApiError,
+  heldNowOf,
+  SHOWN_CODES,
+  unknownEndsOf,
+} from '../../dashboard/model/errors';
 
 const DASHBOARD = join(__dirname, '../../dashboard');
 const wordsIn = (language: string): ReadonlyMap<string, string> => {
@@ -68,5 +75,20 @@ describe('what a refusal carries', () => {
 
     expect(unknownEndsOf(new FinanceApiError(409, FINANCE_ERROR_CODES.PARCEL_END_UNKNOWN, { orders }))).toEqual(orders);
     expect(unknownEndsOf(new TypeError('offline'))).toEqual([]);
+  });
+});
+
+describe('the failure a dialog tells', () => {
+  const told = new FinanceApiError(409, FINANCE_ERROR_CODES.HELD_CHANGED, { held: { held: '700' } });
+  const refused = new FinanceApiError(422, FINANCE_ERROR_CODES.CHARGES_OUT_OF_RANGE);
+
+  it('is the one of the figures once the new figures of a refused save are shown', () => {
+    expect(failureOf(told, refused)).toEqual({ of: 'figures', error: refused });
+    expect(failureOf(null, told)).toBeNull();
+  });
+
+  it('is the one of the save while it stands', () => {
+    expect(failureOf(refused, null)).toEqual({ of: 'save', error: refused });
+    expect(failureOf(refused, refused)).toMatchObject({ of: 'save' });
   });
 });

@@ -60,6 +60,13 @@ export const reasonsFor = (direction: Direction): readonly TypedReason[] =>
 
 const typedOf = (text: string | undefined): number | null | undefined => typedAmountOf(text ?? '', HOME_CURRENCY);
 
+export interface OpeningDraft {
+  readonly deliveryAgentId: string;
+  readonly heldKey: string;
+  readonly deliveredBefore: string;
+  readonly leaveOutOrderIds: readonly string[];
+}
+
 export interface CollectionDraft {
   readonly deliveryAgentId: string;
   readonly heldKey: string;
@@ -69,6 +76,8 @@ export interface CollectionDraft {
   readonly differences: readonly { readonly category: TypedReason; readonly amount: number }[];
   readonly unpaidOrderIds: readonly string[];
 }
+
+export type PreviewDraft = CollectionDraft | OpeningDraft;
 
 export type CollectionProblems = Partial<Record<'amount' | 'charges' | TypedReason, string>>;
 

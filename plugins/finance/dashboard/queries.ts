@@ -14,7 +14,7 @@ import {
   type OutlookView,
   type WalletsView,
 } from '@cod/shared';
-import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { financeRequest } from './api';
 import { FINANCE_QUERY_KEY } from './constants';
 
@@ -45,9 +45,9 @@ interface Paged {
   readonly nextCursor: string | null;
 }
 
-export const usePages = <P extends Paged>(scope: StoreScope | null, path: string, params: Params = {}) =>
+export const usePages = <P extends Paged>(scope: StoreScope | null, path: string, params: Params = {}, asOf = '') =>
   useInfiniteQuery({
-    queryKey: [...FINANCE_QUERY_KEY, path, scope?.storeId ?? null, params],
+    queryKey: [...FINANCE_QUERY_KEY, path, scope?.storeId ?? null, params, asOf],
     queryFn:
       scope === null
         ? skipToken
@@ -66,6 +66,8 @@ export type PagesQuery<P extends Paged> = ReturnType<typeof usePages<P>>;
 
 export const membersOf = (pages: readonly { readonly members: MemberNamesView }[]): MemberNamesView =>
   Object.fromEntries(pages.flatMap(({ members }) => Object.entries(members)));
+
+export const useIsRereading = (): boolean => useIsFetching({ queryKey: FINANCE_QUERY_KEY }) > 0;
 
 export function useRefreshFinance(): () => Promise<void> {
   const client = useQueryClient();

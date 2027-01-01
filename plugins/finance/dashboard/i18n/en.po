@@ -948,10 +948,6 @@ msgid "finance.opening-saved"
 msgstr "Opening balance recorded"
 
 #. js-lingui-explicit-id
-msgid "finance.held-before-day"
-msgstr "Cash of all orders before that day"
-
-#. js-lingui-explicit-id
 msgid "finance.charges-before-day"
 msgstr "Charges before that day"
 
