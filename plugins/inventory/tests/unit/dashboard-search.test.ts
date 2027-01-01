@@ -76,7 +76,7 @@ describe('the address of the movements page', () => {
 
     expect(movements.movementsParamsOf(shown, '3')).toEqual({ locationId: '7', storeIds: '3' });
     expect(movements.isNarrowed(shown)).toBe(true);
-    expect(paramsOf(withChange(shown, movements.NO_FILTERS))).toEqual({});
+    expect(urlParamsOf(withChange(shown, movements.NO_FILTERS))).toEqual({});
   });
 
   it('is narrowed by any filter, not by the page or the stores', () => {
