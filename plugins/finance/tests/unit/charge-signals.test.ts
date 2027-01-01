@@ -7,8 +7,13 @@ import { committingBus, recordedSignals } from '../fakes/signal-recorder';
 
 const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
 const FACTS = {
-  ...{ kind: 'fee-correction', entryId: '12', aboutEntryId: '11', carrierAccountId: '8' },
-  ...{ storeId: '5', codOrderId: '10', parcelId: '71' },
+  kind: 'fee-correction',
+  entryId: '12',
+  aboutEntryId: '11',
+  carrierAccountId: '8',
+  storeId: '5',
+  codOrderId: '10',
+  parcelId: '71',
 } as const;
 
 afterEach(() => {
