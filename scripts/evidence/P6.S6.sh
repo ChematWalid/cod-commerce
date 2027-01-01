@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P6.S6 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=5
-SCREEN_COUNT=100
+SCREEN_COUNT=108
 ev_stack_env
 
 use_exchange_carrier() {
@@ -100,6 +100,7 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`dialog-exchange\` | An exchange: what is collected and given back, worked out by the server |
 | \`dialog-returned-parcel\` | A parcel that came back: only the cash is asked |
 | \`dialog-nothing-paid\`, \`order-back-unpaid\` | The answer that the buyer paid nothing, and the order page after it |
+| \`dialog-everything-kept\`, \`order-everything-kept\` | The answer that the buyer kept and paid for everything, and the order page after it |
 | \`dialog-correction\`, \`dialog-undo\` | A correction with its reason, and the question before it is taken back |
 | \`dialog-contradicted-returns\` | The processed return that a correction would undo |
 | \`dialog-no-permission\` | The same dialog for a member without either key |

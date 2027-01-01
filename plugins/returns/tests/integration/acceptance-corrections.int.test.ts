@@ -226,6 +226,21 @@ describe('an acceptance whose parcel ended otherwise (D6612)', { timeout: TEST_T
     expect(await statesOf(order)).toEqual(returns);
   });
 
+  it('is forgotten too when everything was kept and the parcel came back after all', async () => {
+    const order = await kit.confirmed(undefined, 3);
+    await kit.hear(await kit.dispatched(order), 'delivered', { source: 'staff', actorId: 1 });
+    await kit.api().asOwner(suite.fixtures.a);
+    const cash = (await kit.formOf(order.codOrderId)).total;
+    await kit.accepted(order.codOrderId, { kept: await kit.keptOf(order.codOrderId), cash });
+
+    const answer = await correct(order, 'returned');
+    await kit.consume(order.codOrderId);
+
+    expect(answer.status, answer.text).toBe(201);
+    expect(await kit.storedOf(order.codOrderId)).toMatchObject({ status: 'Returned', acceptanceId: null, cash: 0 });
+    expect((await kit.returnsOf(order.codOrderId)).map(({ kind }) => kind)).toEqual(['undelivered']);
+  });
+
   it('keeps refused goods that are back when the rest came back too, until it was delivered after all', async () => {
     const order = await staffDelivered();
     await processed(order.refusedReturnId, 1, order.codOrderId);

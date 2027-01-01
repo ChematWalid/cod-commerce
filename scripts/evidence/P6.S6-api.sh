@@ -6,7 +6,7 @@
 
 ACCEPTANCE_KEYS='orders.acceptance.record orders.acceptance.correct orders.returns.process'
 SHIRT_PRICE=1000
-DELIVERED_ORDERS=(kept undone back short packed swapped_first refused_first)
+DELIVERED_ORDERS=(kept whole undone back short packed swapped_first refused_first)
 RETURNED_ORDERS=(came_back paid_back unpaid_back)
 
 as_member_with() {
@@ -71,6 +71,7 @@ acceptance_orders() {
   connect_account test-exchange 'Test courier' '{}'
   account=$ACCOUNT_ID
   shirts_order kept 'Karim Messaoudi' 'Synthetic linen shirt'
+  shirts_order whole 'Farid Benali' 'Synthetic jersey shirt'
   shirts_order undone 'Samia Kaci' 'Synthetic cotton shirt'
   shirts_order back 'Omar Brahimi' 'Synthetic silk shirt'
   shirts_order short 'Yacine Haddad' 'Synthetic wool shirt'
@@ -253,6 +254,10 @@ exchange_and_returned_api() {
   step "$forms" "The exchange after it was recorded: nothing was collected" GET "$(form_path swapped)" - 200 'b.isExchange===true&&b.cash===0&&b.units[0].kept===1'
   say_kept swapped 1
   step "$out/api/acceptance-undo.md" "An exchange, taken back the same way" POST "$(form_path swapped)/undo" "$(undo_body)" 200 'b.acceptanceId===null'
+  say_kept whole 3
+  step "$f" "The buyer kept and paid for everything: the answer is kept, and no return is opened" PUT "$(form_path whole)" "$(kept_body 'cash:3500')" 200 \
+    'b.acceptanceId!==null&&b.refusedReturnId===null'
+  step "$forms" "The order whose buyer kept everything: an ordinary one, paid in full" GET "$(form_path whole)" - 200 'b.cash===3500&&b.units[0].kept===3&&b.version!==null'
   KEPT='[]' SEEN=null
   step "$f" "A parcel that came back: the buyer paid 500 for the delivery" PUT "$(form_path paid_back)" "$(kept_body 'cash:500')" 200 \
     'b.acceptanceId!==null&&b.refusedReturnId===null'
