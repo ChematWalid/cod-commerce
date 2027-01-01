@@ -111,21 +111,29 @@ function useSeenVersion(form: AcceptanceForm | undefined) {
   };
 }
 
+function useTypedAnswer(form: AcceptanceForm | undefined) {
+  const [typed, setTyped] = useState(NOTHING_TYPED);
+  const [wantsUndo, setWantsUndo] = useState(false);
+  const isUndoing = wantsUndo && form !== undefined && canClear(form);
+  return {
+    ...{ typed, isUndoing, setWantsUndo },
+    isTakingBack: isUndoing && isCorrection(form),
+    draft: form === undefined ? null : draftOf(form, typed),
+    type: (update: Partial<AcceptanceDraft>): void => {
+      if (form !== undefined) setTyped(typedOver(form, typed, update));
+    },
+  };
+}
+
 export function useAcceptance(props: AcceptanceDialogProps) {
   const held = useHeldPermissions(props.scope);
   const read = useAcceptanceForm(props.scope, props.order.id);
   const form = read.data;
   const seen = useSeenVersion(form);
-  const [typed, setTyped] = useState(NOTHING_TYPED);
-  const [wantsUndo, setWantsUndo] = useState(false);
-  const isUndoing = wantsUndo && form !== undefined && canClear(form);
-  const draft = form === undefined ? null : draftOf(form, typed);
+  const { typed, draft, isUndoing, isTakingBack, type, setWantsUndo } = useTypedAnswer(form);
   const quote = useQuoteView(props, form, typed);
-  const { write, contradiction, errorId, close } = useAcceptanceWrite(
-    props,
-    isUndoing && form !== undefined && isCorrection(form),
-    () => void read.refetch(),
-  );
+  const reread = (): void => void read.refetch();
+  const { write, contradiction, errorId, close } = useAcceptanceWrite(props, isTakingBack, reread);
   const restart = (): void => {
     write.reset();
     seen.accept();
@@ -144,9 +152,8 @@ export function useAcceptance(props: AcceptanceDialogProps) {
       write.mutate(sent);
     },
     change: (update: Partial<AcceptanceDraft>): void => {
-      if (form === undefined) return;
       restart();
-      setTyped(typedOver(form, typed, update));
+      type(update);
     },
     undo: (next: boolean): void => {
       restart();
