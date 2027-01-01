@@ -70,7 +70,7 @@ describe('the order page of what a buyer kept or paid (P6.S6)', () => {
       ...['id', 'storeId', 'orderNumber', 'createdAt', 'status', 'customStatus', 'isSpam', 'scheduledAt'],
       ...['confirmedAt', 'cancelReasonId', 'pills', 'items', 'totals', 'discounts', 'buyer', 'standing'],
       ...['capabilities', 'assigneeId', 'carrierAccountId', 'assignment', 'source', 'customFields', 'people'],
-      ...['allowedActions', 'editable', 'editReach', 'paymentEditable'],
+      ...['allowedActions', 'editable', 'editReach', 'awaitsParcelAnswer', 'paymentEditable'],
     ]);
     expect(before.pills).toEqual({ delivery: 'not_shipped', payment: 'pending' });
     expect(before.totals).toEqual({

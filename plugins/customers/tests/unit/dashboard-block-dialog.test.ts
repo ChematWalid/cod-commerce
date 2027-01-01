@@ -98,7 +98,7 @@ describe('block dialog wording', () => {
 describe('block result summary', () => {
   it('says blocked, then only the counts that are not zero', () => {
     // Arrange
-    const result = { created: true, cancelled: 2, skipped: 0, failed: 1, remaining: 0 };
+    const result = { created: true, cancelled: 2, skipped: 0, failed: 1, inDoubt: 0, remaining: 0 };
 
     // Act
     const lines = blockResultOf(result);
@@ -111,9 +111,20 @@ describe('block result summary', () => {
     ]);
   });
 
+  it('says apart which failed orders wait for an answer about their parcel, in both catalogues', () => {
+    const lines = blockResultOf({ created: true, cancelled: 0, skipped: 0, failed: 3, inDoubt: 2, remaining: 0 });
+
+    expect(lines.slice(1)).toEqual([
+      { id: 'customers.result-failed', values: { count: 1 } },
+      { id: 'customers.result-in-doubt', values: { count: 2 } },
+    ]);
+    expect(messageOf('en', 'customers.result-in-doubt')).not.toBe('');
+    expect(messageOf('ar', 'customers.result-in-doubt')).not.toBe('');
+  });
+
   it('says how many unshipped orders the cap left, and offers to cancel the rest, in both catalogues', () => {
     // Arrange
-    const result = { created: true, cancelled: 200, skipped: 0, failed: 0, remaining: 40 };
+    const result = { created: true, cancelled: 200, skipped: 0, failed: 0, inDoubt: 0, remaining: 40 };
 
     // Act
     const lines = blockResultOf(result);
@@ -128,7 +139,7 @@ describe('block result summary', () => {
 
   it('says so when the number was already blocked', () => {
     // Arrange / Act
-    const lines = blockResultOf({ created: false, cancelled: 0, skipped: 0, failed: 0, remaining: 0 });
+    const lines = blockResultOf({ created: false, cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0 });
 
     // Assert
     expect(lines).toEqual([{ id: 'customers.result-already-blocked', values: { count: 0 } }]);

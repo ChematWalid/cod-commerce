@@ -32,6 +32,8 @@ export const actionsAdminApiSchema = gql`
   input CancelCodOrderInput {
     cancelReasonId: String
     note: String
+    "The order's parcels in doubt that were never sent; naming one also needs orders.parcels.settle-doubt."
+    neverSentParcelIds: [String!]
   }
 
   extend type Mutation {

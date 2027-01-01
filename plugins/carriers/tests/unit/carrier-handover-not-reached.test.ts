@@ -55,11 +55,34 @@ describe('CarrierHandover, after an outage before anything was asked of the carr
     expect(result).toMatchObject({ callStartedAt });
   });
 
-  it('puts the mark of an earlier create back, though this one had already saved its own', async () => {
-    // Arrange: the carrier has none, so a new create starts, and finds the carrier down before it sends anything
+  it('puts no mark back that the carrier disproved: it has none, and the new create was not sent', async () => {
     const callStartedAt = secondsAgo(CARRIER_LIMITS.createGraceSeconds);
     const row = { attempts: 1, callStartedAt, loginStamp: loginStampOf(LOGIN) };
     const world = handoverOf({ kind: 'finds', row });
+    world.adapter.script[0] = failing(new CarrierUnavailableError({ notSent: true }));
+
+    const result = await world.run();
+
+    expect(world.steps).not.toContain('create');
+    expect(result).toMatchObject({ kind: 'later', why: 'not_reached', callStartedAt: null });
+  });
+
+  it('never marks a call as older than its own dispatch, when the clock of the worker is behind', async () => {
+    const stateAt = new Date(NOW.getTime() + 5);
+    const world = handoverOf({ row: { stateAt } });
+
+    await world.run();
+
+    expect(world.row.callStartedAt).toEqual(stateAt);
+  });
+
+  it('puts the mark of an earlier create back, though this one had already saved its own', async () => {
+    const sent = handoverOf({ kind: 'idempotent' });
+    await sent.run();
+    const callStartedAt = secondsAgo(CARRIER_LIMITS.createGraceSeconds);
+    const { inputHash } = sent.row;
+    const row = { attempts: 1, callStartedAt, inputHash, loginStamp: loginStampOf(LOGIN) };
+    const world = handoverOf({ kind: 'idempotent', row });
     world.adapter.script[0] = failing(new CarrierUnavailableError({ notSent: true }));
 
     // Act

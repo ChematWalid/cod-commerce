@@ -6,6 +6,7 @@ import {
   type CustomerBlockView,
   type CustomerUnblockView,
   DomainError,
+  PARCEL_IN_DOUBT_CODE,
   type TenantScope,
   UNSHIPPED_STATES,
 } from '@cod/shared';
@@ -162,13 +163,14 @@ export class CustomerBlockService {
       this.ports.orders.ordersOf(scope, cancelStores, phoneE164, { offset: 0, limit: this.ports.cancelCap, states }),
       this.ports.orders.ordersOf(scope, reach.businessStores, phoneE164, { offset: 0, limit: 1, states }),
     ]);
-    const cancels = { cancelled: 0, skipped: all.total - inReach.total, failed: 0 };
+    const cancels = { cancelled: 0, skipped: all.total - inReach.total, failed: 0, inDoubt: 0 };
     for (const order of inReach.items) {
       try {
         await this.ports.cancels.cancelForBlock(scope, order.id, request);
         cancels.cancelled += 1;
       } catch (error: unknown) {
         cancels.failed += 1;
+        if (error instanceof DomainError && error.code === PARCEL_IN_DOUBT_CODE) cancels.inDoubt += 1;
         this.ports.onCancelFailure(scope, order.id, error);
       }
     }
@@ -178,4 +180,4 @@ export class CustomerBlockService {
   }
 }
 
-const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0, remaining: 0 };
+const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0 };

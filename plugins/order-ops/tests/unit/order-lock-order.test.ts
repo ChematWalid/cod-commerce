@@ -137,7 +137,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
       record: () => Promise.resolve(),
       isMergedAway: () => Promise.resolve(false),
       isExchange: () => Promise.resolve(false),
-      hasParcelInDoubt: () => Promise.resolve(false),
+      hasUnsettledParcel: () => Promise.resolve(false),
     } as never,
     { move: take('counters') } as never,
     connection as never,

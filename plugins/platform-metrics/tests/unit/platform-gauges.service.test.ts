@@ -230,6 +230,21 @@ describe('parcels in doubt', () => {
   });
 });
 
+describe('parcels dispatching for longer than they may', () => {
+  it('are counted apart: those the carrier accepted, and those it did not', async () => {
+    const parcelsOverdue = () => Promise.resolve({ accepted: 2, notAccepted: 1 });
+    const sources = fakeSources({ dispatch: { ...fakeSources().dispatch, parcelsOverdue } });
+
+    const readings = await new PlatformGaugesService(sources).read();
+
+    const overdue = readings.filter(({ metric }) => metric === 'parcels_dispatch_overdue');
+    expect(overdue.map(({ value, attributes }) => [attributes, value])).toEqual([
+      [{ accepted: 'true' }, 2],
+      [{ accepted: 'false' }, 1],
+    ]);
+  });
+});
+
 describe('the inbound webhook gateway', () => {
   it.each([
     ['0 while it is on', true, 0],

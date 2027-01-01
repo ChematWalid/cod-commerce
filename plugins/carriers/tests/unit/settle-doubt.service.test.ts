@@ -179,3 +179,47 @@ describe('what a member sees of the parcels nobody confirmed', () => {
     expect(view).toMatchObject({ state: 'notAdopted', foundNumber: 'T-1', answers, needsTrackingNumber: false });
   });
 });
+
+describe('whether an answer is still awaited', () => {
+  const FOUND = { foundNumber: 'T-1' } as const;
+
+  it.each<[string, Given, boolean]>([
+    ['a parcel nobody confirmed', {}, true],
+    ['a found parcel the order can follow', { row: FOUND }, true],
+    ['a found parcel of an order that changed', { row: FOUND, stillHeld: false }, false],
+    ['a found parcel said never sent before', { row: { ...FOUND, neverSentAt: NOW, neverSentBy: 'member' } }, false],
+    ['a parcel said never sent', { row: { neverSentAt: NOW, neverSentBy: 'member' } }, false],
+  ])('is right for %s, and what the member is offered agrees', async (_name, given, isAwaited) => {
+    const { service } = serviceOf(given);
+
+    const offered = await service.doubts(null, ORDER_ID);
+
+    expect(await service.awaitsAnswer(SCOPE, ORDER_ID)).toBe(isAwaited);
+    expect(offered.some(({ neverSentAt, answers }) => neverSentAt === null && answers.length > 0)).toBe(isAwaited);
+  });
+});
+
+describe('"never sent" said while cancelling the order', () => {
+  it('settles each parcel, and reports it only when told that it is committed', async () => {
+    const parcels = [{ id: '6', reference: 'r2', state: 'failed', callStartedAt: NOW }] as const;
+    const { service, rows, answered, ended } = serviceOf({ parcels });
+
+    const report = await service.settleWithCancel(SCOPE, ORDER_ID, ['5', '6']);
+
+    expect(['5', '6'].map((id) => rows.get(id)?.neverSentBy)).toEqual(['member', 'member']);
+    expect([answered, ended]).toEqual([['neverSent', 'neverSent'], []]);
+    report?.();
+    expect(ended).toEqual(['member', 'member']);
+  });
+
+  it.each<[string, Given]>([
+    ['one that was found', { row: { foundNumber: 'T-1' } }],
+    ['one that was answered for', { row: { neverSentAt: NOW, neverSentBy: 'member' } }],
+    ["another order's", { row: { codOrderId: '1002' } }],
+  ])('says so for %s', async (_name, given) => {
+    const { service, ended } = serviceOf(given);
+
+    expect(await service.settleWithCancel(SCOPE, ORDER_ID, ['5'])).toBeNull();
+    expect(ended).toEqual([]);
+  });
+});

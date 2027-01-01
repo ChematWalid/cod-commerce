@@ -68,6 +68,8 @@ const count = (min: number, max?: number) => {
 };
 const text = z.string().trim().min(1).max(ORDER_LIST_TEXT_MAX_LENGTH);
 const instant = z.iso.datetime({ offset: true });
+/** `in-doubt`: nobody knows whether the carrier has a parcel of the order, or it has one the order does not follow (D6144). */
+export const ORDER_PARCEL_FILTERS = ['in-doubt'] as const;
 /** The API vocabulary, `abandoned` excluded: it is never an order (ADR 0009). */
 const listStatus = z.enum(ORDER_STATUSES).exclude(['abandoned']);
 
@@ -100,6 +102,7 @@ export const orderListQuerySchema = z
     deliveryType: z.enum(ORDER_DELIVERY_TYPES).optional(),
     duplicates: z.enum(['only', 'hide']).optional(),
     stock: z.enum(ORDER_STOCK_FILTERS).optional(),
+    parcel: z.enum(ORDER_PARCEL_FILTERS).optional(),
     offerId: idSchema.optional(),
     // Compared case-normalised, like the offers' own codes (plugins/offers `normalizeCode`: trim, upper case).
     promoCode: text.transform((code) => code.toUpperCase()).optional(),
