@@ -473,7 +473,7 @@ msgstr "بواسطة"
 
 #. js-lingui-explicit-id
 msgid "finance.unknown-member"
-msgstr "عضو سابق"
+msgstr "شخص من خارج فريقك"
 
 #. js-lingui-explicit-id
 msgid "finance.every-wallet"

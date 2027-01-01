@@ -2,6 +2,7 @@ import { type StoreScope, TabBar, TapButton } from '@cod/plugin-merchant-shell/s
 import { type CompensationState, type CompensationsView, type CompensationView, FINANCE_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
+import { keepFocusOnPage } from '../focus';
 import { correctCompensationOf, expectOf, giveBackOf, keepOf, receiveOf } from '../model/due-entries';
 import { compensationNowOf } from '../model/errors';
 import { usePages, useCarrierCash } from '../queries';
@@ -97,7 +98,13 @@ function OneParcel({ scope, parcelId, onClear, ...list }: OneParcelProps): React
   const { i18n } = useLingui();
   const found = usePages<CompensationsView>(scope, FINANCE_ROUTES.compensations, { parcelId });
   const everyParcel = (
-    <TapButton variant="outline" onClick={onClear}>
+    <TapButton
+      variant="outline"
+      onClick={() => {
+        onClear();
+        keepFocusOnPage();
+      }}
+    >
       {i18n._('finance.every-lost-parcel')}
     </TapButton>
   );

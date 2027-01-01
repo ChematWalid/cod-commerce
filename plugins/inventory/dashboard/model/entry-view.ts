@@ -64,5 +64,5 @@ export function changeOf({ kind, quantity, price, previousPrice }: StockEntryVie
 
 export const authorOf = ({ member }: Pick<StockEntryView, 'member'>): string | Words => {
   if (member === null) return { id: 'inventory.by-system' };
-  return member.name ?? { id: 'inventory.by-former-member' };
+  return member.name ?? { id: 'inventory.by-outsider' };
 };

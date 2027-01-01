@@ -3,7 +3,7 @@ import type { Words } from '@cod/shared';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
 import { sendWrite } from '../api';
-import { PAGE_ELEMENT_ID } from '../constants';
+import { keepFocusOnPage } from '../focus';
 import type { Write } from '../model/write';
 import { useRefreshFinance } from '../queries';
 import { useWords } from './use-words';
@@ -16,12 +16,6 @@ interface SaveAsked {
   readonly saved: Words;
   readonly onSaved: () => void;
   readonly onRefused?: ((error: Error) => void) | undefined;
-}
-
-function keepFocusOnPage(): void {
-  requestAnimationFrame(() => {
-    if (document.activeElement === document.body) document.getElementById(PAGE_ELEMENT_ID)?.focus();
-  });
 }
 
 export function useSave(scope: StoreScope | null, { saved, onSaved, onRefused }: SaveAsked) {

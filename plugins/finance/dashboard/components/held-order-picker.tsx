@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { HeldOrders } from '../hooks/use-held-orders';
 import { useWords } from '../hooks/use-words';
 import { Day, Money } from './atoms';
-import { LoadError, ShowMore } from './list-states';
+import { ShowMore } from './list-states';
 
 interface OrderTicksProps {
   readonly legendId: string;
@@ -54,9 +54,6 @@ export function OrderTicks({ legendId, hintId, held, orders, isTicked, onTick }:
     <fieldset className="grid grid-cols-1 gap-2">
       <legend className="text-sm font-medium">{i18n._(legendId)}</legend>
       {hintId !== undefined && <p className="text-muted-foreground text-xs">{i18n._(hintId)}</p>}
-      {pages.isError && pages.data === undefined && (
-        <LoadError error={pages.error} onRetry={() => void pages.refetch()} />
-      )}
       <ul className="max-h-64 overflow-y-auto">
         {orders.map((order) => (
           <OrderTick key={order.id} order={order} isTicked={isTicked} onTick={onTick} />

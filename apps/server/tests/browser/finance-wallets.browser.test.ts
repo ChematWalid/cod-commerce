@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
-import type { PlacedOrder } from './dispatch-fixtures';
+import type { PricedOrder } from './dispatch-fixtures';
 import {
   dispatchedOrders,
   openAfterDelivery,
@@ -32,7 +32,8 @@ const PICTURES = [
   { name: 'lost-parcels', address: 'lost-parcels', testId: 'finance-compensation' },
 ] as const;
 const PICTURES_TIMEOUT_MS = 240_000;
-const EXPECTED_CASH = /Expected\s*8.600/;
+const expectedCash = (orders: readonly PricedOrder[]) =>
+  new RegExp(`Expected\\s*${orders.reduce((cash, { total }) => cash + total, 0).toLocaleString('en')}`);
 const LANGUAGES = ['en', 'ar'] as const;
 
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
@@ -80,8 +81,8 @@ async function overflowsAfterShots(page: Page, name: string, row?: Locator): Pro
 describe('the wallets page', () => {
   let browser: Browser;
   let page: Page;
-  let kept: PlacedOrder;
-  let sentBack: PlacedOrder;
+  let kept: PricedOrder;
+  let sentBack: PricedOrder;
 
   beforeAll(async () => {
     browser = await chromium.launch();
@@ -92,7 +93,7 @@ describe('the wallets page', () => {
       `Karim ${runId}`,
       `Lina ${runId}`,
     ]);
-    const [first, second, lost] = placed as [PlacedOrder, PlacedOrder, PlacedOrder];
+    const [first, second, lost] = placed as [PricedOrder, PricedOrder, PricedOrder];
     [kept, sentBack] = [first, second];
     await parcelIsLost(setup, lost);
     await parcelEnds(setup, kept, 'deliver');
@@ -143,7 +144,7 @@ describe('the wallets page', () => {
     await openTabUntil(page, 'carrier-cash', courier.filter({ hasText: 'Owes you' }));
 
     await courier.getByRole('button', { name: 'Record collection' }).click();
-    await expect.poll(() => dialogOf(page).innerText()).toMatch(EXPECTED_CASH);
+    await expect.poll(() => dialogOf(page).innerText()).toMatch(expectedCash([kept, sentBack]));
     expect(await overflowsAfterShots(page, 'collection')).toBe(false);
     await dialogOf(page)
       .getByRole('button', { name: /^Record .*\d/ })

@@ -13,7 +13,13 @@ import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { setDisplayLanguage } from './dashboard-session';
-import { type OrderedItems, type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+import {
+  type OrderedItems,
+  type PlacedOrder,
+  placeOrder,
+  type PricedOrder,
+  storeAndVariant,
+} from './dispatch-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
@@ -34,7 +40,7 @@ export async function dispatchedOrders(
   page: Page,
   account: string,
   buyers: readonly (string | BuyerOrder)[],
-): Promise<PlacedOrder[]> {
+): Promise<PricedOrder[]> {
   await setDisplayLanguage(page, 'en');
   await addActiveMember(browser, page, uniqueEmail('courier'));
   await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
@@ -42,7 +48,7 @@ export async function dispatchedOrders(
   const accounts = await carriersApi<CarrierAccountDetails[]>(page, `${ORIGIN}${CARRIER_ROUTES.accounts}`);
   const agentId = accounts.find(({ name }) => name === account)?.id ?? '';
   const store = await storeAndVariant(page, `${ORIGIN}/admin-api`);
-  const orders: PlacedOrder[] = [];
+  const orders: PricedOrder[] = [];
   for (const buyer of buyers) {
     const order = typeof buyer === 'string' ? { name: buyer } : buyer;
     orders.push(await placeOrder(page, ORIGIN, { ...store, ...order, confirm: true }));
