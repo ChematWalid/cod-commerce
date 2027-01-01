@@ -10,7 +10,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const counting = foundCountKit(suite, dispatching, orders);
 const { kit, doubts, found, unconfirmed } = counting;
-const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce, sentAgain } = counting;
+const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce } = counting;
 
 const expectShelf = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
   await kit.consume(order);
