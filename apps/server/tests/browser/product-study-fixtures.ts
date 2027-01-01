@@ -1,10 +1,8 @@
-import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
 import { randomUUID } from 'node:crypto';
 import { IDEMPOTENCY_KEY_HEADER, SIMULATION_ROUTES, type StudyView } from '@cod/shared';
 import type { Browser, Page } from 'playwright-core';
 import { carriersApi as sessionApi } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
-import { DASHBOARD_LABELS } from './dashboard-session';
 import { adminApi, INVITEE_PASSWORD, invitationToken, openAcceptPage } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
@@ -37,14 +35,6 @@ export async function addStudyViewer(
   await invitee.getByRole('button', { name: 'Create account' }).click();
   await invitee.waitForURL((url) => url.pathname.endsWith('/login'));
   await invitee.context().close();
-}
-
-export async function loginAsStudyViewer(page: Page, email: string): Promise<void> {
-  await page.goto(`${DASHBOARD_URL}/login`);
-  await page.getByRole('textbox', { name: DASHBOARD_LABELS.email }).fill(email);
-  await page.getByRole('textbox', { name: DASHBOARD_LABELS.password }).fill(INVITEE_PASSWORD);
-  await page.getByRole('button', { name: DASHBOARD_LABELS.signIn }).click();
-  await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
 }
 
 export async function createStudy(owner: Page, name: string): Promise<void> {
