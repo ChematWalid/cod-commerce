@@ -1,51 +1,77 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATALOG_HEAVY_FILES } from './integration-matrix';
+import { parse } from 'yaml';
+import type { MatrixPart } from './integration-matrix';
+import { runsPackage, workspacePackages } from './workspace-packages';
+
+interface IntegrationWorkflow {
+  jobs: { integration: { strategy: { matrix: { include: MatrixPart[] } } } };
+}
 
 const repoRoot = resolve(__dirname, '../../..');
-const WORKSPACE_ROOTS = ['apps', 'packages', 'plugins'] as const;
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.turbo', '.next', 'coverage']);
 const SUITE_FILE = /[.](int|e2e)[.]test[.]ts$/;
+const NEW_FILE = 'tests/integration/brand-new.int.test.ts';
 
-interface Manifest {
-  name: string;
-  scripts?: Record<string, string>;
-}
+const ci = parse(readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8')) as IntegrationWorkflow;
+const parts = ci.jobs.integration.strategy.matrix.include;
 
-function hasSuiteFile(dir: string): boolean {
-  return readdirSync(dir, { withFileTypes: true }).some((entry) => {
-    if (entry.isDirectory()) return !SKIPPED_DIRS.has(entry.name) && hasSuiteFile(join(dir, entry.name));
-    return entry.isFile() && SUITE_FILE.test(entry.name);
-  });
-}
+const suiteFilesIn = (dir: string): string[] =>
+  existsSync(join(dir, 'tests'))
+    ? readdirSync(join(dir, 'tests'), { recursive: true, encoding: 'utf8' })
+        .filter((file) => SUITE_FILE.test(file))
+        .map((file) => `tests/${file}`)
+    : [];
 
-function packagesWithIntegrationScript(): { name: string; dir: string }[] {
-  return WORKSPACE_ROOTS.flatMap((root) => readdirSync(join(repoRoot, root)).map((name) => join(repoRoot, root, name)))
-    .filter((dir) => existsSync(join(dir, 'package.json')))
-    .map((dir) => ({ dir, manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest }))
-    .filter(({ manifest }) => manifest.scripts?.['test:integration'] !== undefined)
-    .map(({ dir, manifest }) => ({ name: manifest.name, dir }));
-}
+const suites = workspacePackages(repoRoot)
+  .filter(({ scripts }) => scripts?.['test:integration'] !== undefined)
+  .map(({ name, dir }) => ({ name, files: suiteFilesIn(dir) }));
+
+const filesRunBy = (command: string, files: readonly string[]): string[] => {
+  const vitestArgs = command.split(' -- ')[1]?.split(' ') ?? [];
+  const named = vitestArgs.filter((arg) => !arg.startsWith('--'));
+  const [shard = 1, shardCount = 1] = (/--shard=(\d+)\/(\d+)/.exec(command) ?? []).slice(1).map(Number);
+
+  return files
+    .filter((file) => named.length === 0 || named.some((name) => file.includes(name)))
+    .filter((file) => !vitestArgs.includes(`--exclude=${file}`))
+    .filter((_, index) => index % shardCount === shard - 1);
+};
+
+const timesRun = (name: string, files: readonly string[], file: string): number =>
+  parts.filter(({ command }) => runsPackage(command, name) && filesRunBy(command, files).includes(file)).length;
 
 describe('integration suites', () => {
-  it('gives every package with a test:integration script at least one integration test file', () => {
-    // Arrange: vitest exits 1 on "No test files found", which turns the root `pnpm test:integration` and the CI
-    // part `others` red; a package adds the script together with its first *.int.test.ts.
-    const packages = packagesWithIntegrationScript();
-
-    // Act
-    const empty = packages.filter(({ dir }) => !hasSuiteFile(dir)).map(({ name }) => name);
-
-    // Assert
-    expect(packages.length).toBeGreaterThan(0);
-    expect(empty).toEqual([]);
+  it('gives every package with a test:integration script a test file, since vitest fails without one', () => {
+    expect(suites.length).toBeGreaterThan(0);
+    expect(suites.filter(({ files }) => files.length === 0).map(({ name }) => name)).toEqual([]);
   });
 
-  // A renamed file would leave CI part `catalog-1` with no test file and move its slow tests into `catalog-2`.
-  it('names only existing catalog files in the catalog file-group part', () => {
-    const missing = CATALOG_HEAVY_FILES.filter((file) => !existsSync(join(repoRoot, 'plugins/catalog', file)));
+  it.each(suites)('runs every test file of $name in exactly one part, a new one included', ({ name, files }) => {
+    const withNewFile = [...files, NEW_FILE];
+
+    expect(withNewFile.filter((file) => timesRun(name, withNewFile, file) !== 1)).toEqual([]);
+  });
+
+  it('runs a package nobody has listed yet in the others part', () => {
+    const selected = parts.filter(({ command }) => runsPackage(command, '@cod/plugin-brand-new'));
+
+    expect(selected.map(({ part }) => part)).toEqual(['others']);
+  });
+
+  it('names only test files that exist', () => {
+    const missing = parts.flatMap(({ command }) => {
+      const files = suites.find(({ name }) => runsPackage(command, name))?.files ?? [];
+      return (command.match(/(?<= |--exclude=)tests\/\S+/g) ?? []).filter((file) => !files.includes(file));
+    });
 
     expect(missing).toEqual([]);
+  });
+
+  it('runs the suites of a shared part one at a time, since their test servers listen on one port', () => {
+    const shared = parts.filter(({ command }) => command.split(' --filter=@').length > 2);
+
+    expect(shared.length).toBeGreaterThan(0);
+    expect(shared.filter(({ command }) => !command.includes('--concurrency=1'))).toEqual([]);
   });
 });
