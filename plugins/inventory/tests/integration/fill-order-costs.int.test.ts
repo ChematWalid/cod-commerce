@@ -141,6 +141,36 @@ describe('completing past orders without a buy price', { timeout: TEST_TIMEOUT_M
     expect(await kit.goodsOutOf(order)).toMatchObject({ unitCost: PRICE });
   });
 
+  it('counts a lost parcel once when an earlier one of its order was taken back before it left', async () => {
+    const { variantId } = await withoutPrice('Sent again, then lost');
+    const order = await kit.ordered(variantId, 2);
+    const first = await kit.handed(order);
+    await kit.consume(order);
+    await kit.undispatched(order, first);
+    const second = await kit.handed(order);
+    await kit.consume(order);
+    await kit.markLost(second);
+    await kit.consume(order);
+    const lost = await missingOf(variantId);
+
+    await filled(variantId, 1);
+
+    expect(lost).toMatchObject({ orders: 1, units: 2 });
+    const sales = (await kit.movesOf(order)).filter(({ units }) => units > 0);
+    expect(sales.map(({ unitCost }) => unitCost)).toEqual([null, PRICE]);
+  });
+
+  it('leaves out a shipment that is still being prepared', async () => {
+    const { variantId } = await withoutPrice('Not gone yet');
+    const order = await kit.ordered(variantId, 1);
+    await kit.oneUnitSentByHand(order);
+    const waiting = await missingOf(variantId);
+
+    await kit.moveFulfilment(order, 'Shipped');
+
+    expect([waiting, await missingOf(variantId)]).toEqual([undefined, expect.objectContaining({ orders: 1 })]);
+  });
+
   it('refuses when another number of orders is open than the member saw', async () => {
     const { variantId } = await withoutPrice('Seen wrong');
     const { order } = await kit.sentAndHeard(variantId, 1);
