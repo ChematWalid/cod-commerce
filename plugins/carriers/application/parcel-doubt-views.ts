@@ -49,7 +49,8 @@ export class ParcelDoubtViews {
     if (await orderMayFollow(this.ports.units, scope, parcel, ofOrder))
       return { leadsTo: 'thisOrder', blockedBy: null };
     const { kind } = await this.ports.ownOrder.planFor(scope, parcel, ofOrder);
-    return { leadsTo: kind === 'possible' ? 'ownOrder' : null, blockedBy: kind === 'productDeleted' ? kind : null };
+    if (kind === 'possible') return { leadsTo: 'ownOrder', blockedBy: null };
+    return { leadsTo: null, blockedBy: kind === 'none' ? null : kind };
   }
 
   private async viewOf(

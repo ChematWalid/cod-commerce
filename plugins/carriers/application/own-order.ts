@@ -21,6 +21,7 @@ export interface OwnOrderPorts {
 export type OwnOrderPlan =
   | { readonly kind: 'possible'; readonly sent: SentOrder }
   | { readonly kind: 'productDeleted' }
+  | { readonly kind: 'siblingLeaving' }
   | { readonly kind: 'none' };
 
 interface FoundAt {
@@ -35,6 +36,7 @@ export class OwnOrder {
   async planFor(scope: TenantScope, parcel: ParcelRecord, ofOrder: readonly ParcelRecord[]): Promise<OwnOrderPlan> {
     const sent = await this.sentWith(scope, parcel);
     if (sent === null) return { kind: 'none' };
+    if (ofOrder.some(({ state }) => state === 'dispatching')) return { kind: 'siblingLeaving' };
     const canMake = await this.ports.orders.canMake(scope, parcel.storeId, sent);
     return canMake ? { kind: 'possible', sent } : { kind: 'productDeleted' };
   }

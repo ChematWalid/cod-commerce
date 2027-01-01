@@ -28,6 +28,10 @@ msgid "carriers.doubt-found-product-deleted"
 msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يتابعه أي طلب: حُذف منتج منه منذ ذلك الحين. اطلبوا من الشركة إرجاعه."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-found-sibling-leaving"
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date}. يجري الآن إرسال طرد آخر للطلب. بعد حسم ذلك، سيتابع الطلب هذا الطرد أو يُنشأ له طلب خاص."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-make-order"
 msgstr "إنشاء طلب له"
 

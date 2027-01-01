@@ -35,6 +35,7 @@ describe('the notice of a parcel nobody confirmed', () => {
     ['carriers.doubt-found-after-never', { ...FOUND, neverSentAt: DOUBT.sentAt }],
     ['carriers.doubt-found-not-followed', { ...FOUND, answers: [], leadsTo: null }],
     ['carriers.doubt-found-own-order', { ...FOUND, leadsTo: 'ownOrder' }],
+    ['carriers.doubt-found-sibling-leaving', { ...FOUND, answers: [], leadsTo: null, blockedBy: 'siblingLeaving' }],
     ['carriers.doubt-found-product-deleted', { ...FOUND, answers: [], leadsTo: null, blockedBy: 'productDeleted' }],
   ])('reads %s', (id, doubt) => {
     expect(doubtMessageIdOf(doubt)).toBe(id);

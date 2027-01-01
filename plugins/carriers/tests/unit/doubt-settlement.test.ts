@@ -153,6 +153,20 @@ describe('an order of its own for a parcel its first order cannot follow', () =>
     expect(rows.get('5')).toMatchObject({ foundNumber: 'T-1', ownOrderId: null });
   });
 
+  it.each([
+    ['is refused, so the first order follows the parcel', 'failed', 'adopted'],
+    ['is accepted, so an order is made', 'dispatched', 'ownOrder'],
+  ] as const)('waits while another parcel is being sent, until that one %s', async (_name, ended, outcome) => {
+    const sibling = { id: '6', reference: 'r2', state: 'dispatching' } as const;
+    const { doubts, rows } = doubtsOf({}, { sent: SENT, parcels: [sibling] });
+
+    const heard = await doubts.carrierHasIt(SCOPE, '5', byCarrier);
+    rows.set('6', { ...rows.get('6'), state: ended } as ParcelRecord);
+    const later = await doubts.carrierHasIt(SCOPE, '5', byCarrier);
+
+    expect([heard?.kind, later?.kind]).toEqual(['notAdopted', outcome]);
+  });
+
   it('fails as one typed error, and is not tried when only a note is asked', async () => {
     const { doubts, rows } = doubtsOf({}, { ...CANNOT_FOLLOW, making: new Error('no stock level') });
 

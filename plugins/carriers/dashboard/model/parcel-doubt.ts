@@ -14,10 +14,15 @@ export interface NumbersForm {
 
 export const NO_NUMBERS: NumbersForm = { trackingNumber: '', carrierParcelId: '' };
 
+const BLOCKED_IDS: Readonly<Record<NonNullable<ParcelDoubtView['blockedBy']>, string>> = {
+  productDeleted: 'carriers.doubt-found-product-deleted',
+  siblingLeaving: 'carriers.doubt-found-sibling-leaving',
+};
+
 export const doubtMessageIdOf = (doubt: ParcelDoubtView): string => {
   const { state, answers, neverSentAt, leadsTo, blockedBy } = doubt;
   if (state === 'inDoubt') return 'carriers.doubt-unknown';
-  if (blockedBy === 'productDeleted') return 'carriers.doubt-found-product-deleted';
+  if (blockedBy !== null) return BLOCKED_IDS[blockedBy];
   if (answers.length === 0) return 'carriers.doubt-found-not-followed';
   if (leadsTo === 'ownOrder') return 'carriers.doubt-found-own-order';
   return neverSentAt === null ? 'carriers.doubt-found' : 'carriers.doubt-found-after-never';

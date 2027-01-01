@@ -220,6 +220,11 @@ describe('what "the carrier has it" leads to', () => {
     ['this order when it was marked as shipped by hand', { ...CHANGED, leftByHand: true }, FOLLOWS],
     ['an order of its own once it changed', { stillHeld: false, sent: SENT }, { leadsTo: 'ownOrder', blockedBy: null }],
     [
+      'nothing yet while another parcel is being sent',
+      { ...CHANGED, parcels: [{ id: '6', reference: 'r2', state: 'dispatching' }] },
+      { leadsTo: null, blockedBy: 'siblingLeaving' },
+    ],
+    [
       'nothing once a product is deleted',
       { stillHeld: false, sent: SENT, productDeleted: true },
       { leadsTo: null, blockedBy: 'productDeleted' },

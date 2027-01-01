@@ -1,7 +1,8 @@
 import { FoundOrderPlacer } from '@cod/plugin-order-intake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
+import { refusing } from '../../../carriers/tests/fixtures/dispatching-carrier';
+import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { foundOrderKit } from './found-order-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
@@ -12,7 +13,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
 const doubts = parcelDoubtKit(suite, dispatching, kit);
-const { takeOver, forgetAnswer } = doubts;
+const { takeOver, nextCheck, forgetAnswer } = doubts;
 const editedSince = editedSinceKit(orders, kit, doubts);
 const found = foundOrderKit(dispatching, kit, doubts);
 
@@ -104,6 +105,45 @@ describe('two at once about one found parcel', { timeout: TEST_TIMEOUT_MS }, () 
   });
 });
 
+describe('a parcel found while another one of its order is being sent', { timeout: TEST_TIMEOUT_MS }, () => {
+  const foundMeanwhile = async (title: string) => {
+    const lost = await doubts.inDoubt(title);
+    const agentId = await dispatching.account('finds');
+    await dispatching.dispatch({ ids: [lost.order.codOrderId], agentId, retryUnanswered: true });
+    const second = dispatching.jobs[0]?.parcelId ?? '';
+    await takeOver();
+    expect(await dispatching.rowOf(lost.parcelId)).toMatchObject({ foundNumber: lost.numberAtCarrier });
+    expect(await found.ownOrdersOf(lost.order)).toEqual([]);
+    expect(await found.doubtsOf(lost.order)).toMatchObject([{ leadsTo: null, blockedBy: 'siblingLeaving' }]);
+    return { ...lost, second };
+  };
+
+  it('is followed by the first order once the other one is refused', async () => {
+    const { order, parcelId, second, variantId, numberAtCarrier } = await foundMeanwhile('Other one refused');
+    fakes.finds.script.push(refusing('wrongPhone'));
+    await dispatching.run(second);
+
+    await nextCheck(parcelId);
+    await kit.consume(order);
+
+    expect(await found.ownOrdersOf(order)).toEqual([]);
+    expect(await dispatching.orderRowOf(order)).toMatchObject({ status: 'Shipped', trackingNumber: numberAtCarrier });
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it('gets an order of its own once the other one is accepted', async () => {
+    const { order, parcelId, second, variantId } = await foundMeanwhile('Other one accepted');
+    await dispatching.run(second);
+
+    await nextCheck(parcelId);
+    for (const one of [order, await found.onlyOwnOrderOf(order)]) await kit.consume(one);
+
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 1, allocated: 0 });
+    await kit.expectBooksToAgree(variantId);
+  });
+});
+
 describe('a corrected phone', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each(['the first order', 'the order of the found parcel'] as const)(
     'on %s reaches the other, whose buyer keeps the name',
@@ -136,7 +176,7 @@ describe('an order that could not be made', { timeout: TEST_TIMEOUT_MS }, () => 
     await takeOver();
     const noted = [await dispatching.rowOf(parcelId), await found.ownOrdersOf(order), await kit.levelOf(variantId)];
     placing.mockRestore();
-    await takeOver();
+    await nextCheck(parcelId);
     await kit.consume(await found.onlyOwnOrderOf(order));
 
     expect(noted).toMatchObject([

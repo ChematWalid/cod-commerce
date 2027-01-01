@@ -119,7 +119,7 @@ export interface ParcelDoubtView {
   readonly answers: readonly DoubtAnswer[];
   /** The order that follows the parcel once `carrierHasIt` is said; null while none can. */
   readonly leadsTo: 'thisOrder' | 'ownOrder' | null;
-  readonly blockedBy: 'productDeleted' | null;
+  readonly blockedBy: 'productDeleted' | 'siblingLeaving' | null;
   /** What must come with `carrierHasIt`. */
   readonly needsTrackingNumber: boolean;
   readonly needsCarrierParcelId: boolean;

@@ -28,6 +28,10 @@ msgid "carriers.doubt-found-product-deleted"
 msgstr "{name} has a parcel of this order, sent on {date}, that no order follows: a product in it was deleted since. Ask the company to send it back."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-found-sibling-leaving"
+msgstr "{name} has a parcel of this order, sent on {date}. Another parcel of the order is being sent now. Once that is settled, the order follows this one or an order is made for it."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-make-order"
 msgstr "Make an order for it"
 

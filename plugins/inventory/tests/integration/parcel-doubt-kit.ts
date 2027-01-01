@@ -26,7 +26,12 @@ export function parcelDoubtKit(
   const forgetAnswer = (parcelId: string) =>
     dispatching.api().sql(`UPDATE parcel SET "neverSentAt" = NULL, "neverSentBy" = NULL WHERE id = $1`, [parcelId]);
 
-  return { inDoubt, settle, takeOver, forgetAnswer };
+  const nextCheck = async (parcelId: string): Promise<void> => {
+    await dispatching.api().sql('UPDATE parcel SET "lookupAt" = NULL WHERE id = $1', [parcelId]);
+    await takeOver();
+  };
+
+  return { inDoubt, settle, takeOver, nextCheck, forgetAnswer };
 }
 
 export const editedSinceKit =
