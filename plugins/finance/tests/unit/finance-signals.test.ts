@@ -39,7 +39,8 @@ describe('finance signals', () => {
       [
         ...['stock-purchase', 'carrier-payout', 'carrier-charge-paid', 'add-cash', 'spend', 'transfer-in'],
         ...['transfer-out', 'balance-correction', 'capital-add', 'capital-reduce', 'buyer-refund'],
-        ...['carrier-compensation', 'carrier-compensation-returned', 'undo'],
+        ...['carrier-compensation', 'carrier-compensation-returned', 'expense', 'expense-correction'],
+        ...['ad-spend', 'ad-spend-correction', 'salary', 'salary-correction', 'undo'],
       ].map((type) => ['finance_ledger_entries_total', { type }]),
     );
     expect(added).toEqual([]);
@@ -73,6 +74,20 @@ describe('finance signals', () => {
         storeId: '5',
       },
     ]);
+  });
+
+  it.each(['salary', 'salary-correction'] as const)('log a %s without its amount', async (type) => {
+    const { signals, commit, added, lines } = booted();
+
+    await signals.posted(SCOPE, '1', {
+      ...{ walletId: '7', type, amount: -31_337, currency: 'DZD', occurredAt: new Date(0), groupId: '61' },
+    });
+    commit();
+
+    expect(lines).toEqual([
+      { event: 'finance.ledger_entry', businessId: '9', entryId: '1', type, walletId: '7', groupId: '61' },
+    ]);
+    expect(JSON.stringify([added, lines])).not.toContain('31337');
   });
 
   it('warn of an overdrawn wallet with ids alone', () => {

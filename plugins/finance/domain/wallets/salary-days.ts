@@ -1,17 +1,15 @@
-import { BUSINESS_TIME_ZONE, dayStartIn, LEDGER_TYPES, type LedgerType } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayStartIn, LEDGER_TYPES } from '@cod/shared';
 import { NO_MONEY } from '../constants';
 import type { LedgerFilter, LedgerRow, SalaryDay } from '../ports/ledger-reads.port';
-import { SALARY_TYPES } from './ledger-types';
+import { isSalaryType } from './ledger-types';
 import type { WalletFlow } from './totals';
-
-const isSalary = (type: LedgerType): boolean => SALARY_TYPES.some((one) => one === type);
 
 export const withoutSalaries = (filter: LedgerFilter): LedgerFilter => ({
   ...filter,
-  types: (filter.types ?? LEDGER_TYPES).filter((type) => !isSalary(type)),
+  types: (filter.types ?? LEDGER_TYPES).filter((type) => !isSalaryType(type)),
 });
 
-export const asksForSalaries = ({ types }: LedgerFilter): boolean => types === undefined || types.some(isSalary);
+export const asksForSalaries = ({ types }: LedgerFilter): boolean => types === undefined || types.some(isSalaryType);
 
 export const isInDirection = ({ direction }: LedgerFilter, { amount }: SalaryDay): boolean =>
   direction === undefined || (direction === 'in' ? amount > NO_MONEY : amount < NO_MONEY);

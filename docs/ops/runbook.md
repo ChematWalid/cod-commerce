@@ -520,7 +520,8 @@ and `finance_due_entries_total{kind,entry}` count entries after their commit.
 `carrier_collection_duration_seconds{step}` times a payout from its start to its commit, without repeated or refused
 requests. Spans `finance.collection.record`, `finance.collection.opening-balance`, `finance.collection.undo`.
 
-Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry`, `finance.wallet.overdrawn`,
+Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry` (a salary or its correction without the
+amount), `finance.salary.handled` (business, payment and outcome, never the amount), `finance.wallet.overdrawn`,
 `finance.collection.recorded`, `.opening-balance`, `.undone`, `.held-changed` (the carrier's cash changed while the dialog
 was open; the merchant sees the new figures) and `.parcel-end-unknown`, `finance.due.opened`, `finance.due.entry_recorded`,
 `finance.delivery.released`, `finance.return_fee.reversed`, `finance.charge.corrected` (ids only).

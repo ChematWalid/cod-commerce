@@ -4,6 +4,8 @@ export const CAPITAL_TYPES = ['capital-add', 'capital-reduce'] as const satisfie
 
 export const SALARY_TYPES = ['salary', 'salary-correction'] as const satisfies readonly LedgerType[];
 
+export const isSalaryType = (type: LedgerType): boolean => SALARY_TYPES.some((one) => one === type);
+
 export interface LedgerItem extends Pick<StockMovementRecordedPayload, 'itemType' | 'itemId' | 'itemName'> {
   readonly quantity: number;
 }

@@ -83,7 +83,7 @@ describe('hearing that a salary was paid', () => {
     await consumer.handle(deliveryOf({ ...PAYLOAD, businessId: '10' }), SCOPE);
 
     expect(booked.mock.calls).toEqual([[SCOPE, PAID]]);
-    expect(handled).toHaveBeenCalledWith(SCOPE, 'salary-paid', 'repeated');
+    expect(handled).toHaveBeenCalledWith(SCOPE, 'salary-paid', 'repeated', PAID.paymentId);
   });
 
   it.each([{ amount: '30000' }, { amount: -1 }, { memberId: undefined }, { paidAt: 'yesterday' }])(

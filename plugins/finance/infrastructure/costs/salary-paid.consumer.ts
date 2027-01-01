@@ -40,7 +40,8 @@ export class SalaryPaidConsumer implements OnModuleInit {
 
   async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     try {
-      await this.signals.handled(scope, SOURCE, await this.salaries.book(scope, salaryOf(delivery)));
+      const salary = salaryOf(delivery);
+      await this.signals.handled(scope, SOURCE, await this.salaries.book(scope, salary), salary.paymentId);
     } catch (error: unknown) {
       this.signals.failed(SOURCE, delivery, error);
       throw error;

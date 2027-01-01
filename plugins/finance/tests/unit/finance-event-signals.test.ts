@@ -48,6 +48,26 @@ describe('the events finance heard', () => {
     expect(added).toEqual([['finance_events_total', 1, { source: 'stock-purchase', outcome: 'posted' }]]);
   });
 
+  it('log a salary with its payment and how it ended alone, after the commit', async () => {
+    const { signals, commit, lines } = booted();
+
+    await signals.handled(SCOPE, 'salary-paid', 'posted', '61');
+    expect(lines).toEqual([]);
+    commit();
+
+    expect(lines).toEqual([{ event: 'finance.salary.handled', businessId: '9', paymentId: '61', outcome: 'posted' }]);
+  });
+
+  it('log nothing of a salary that failed but ids and the kind of fault', () => {
+    const { signals, lines } = booted();
+    const payload = { amount: 31_337, memberId: '71', paymentId: '61' };
+
+    signals.failed('salary-paid', { ...DELIVERY, topic: 'salary.paid', payload }, new Error('31337 refused'));
+
+    expect(lines).toHaveLength(1);
+    expect(JSON.stringify(lines)).not.toContain('31337');
+  });
+
   it('count a failure at once, and log it with ids and the kind of fault alone', () => {
     const { signals, added, lines } = booted();
 
