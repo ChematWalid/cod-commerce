@@ -1,6 +1,6 @@
 import { keepPreviousData, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { nextStoreAction, settledStoresOf } from '../dashboard/model/store-session';
+import { isStoreChosen, nextStoreAction, settledStoresOf } from '../dashboard/model/store-session';
 import type { SwitchableStoreView } from '../dashboard/model/types';
 
 const store = (channelId: string, language = 'ar'): SwitchableStoreView => ({
@@ -77,6 +77,30 @@ function delayedStoreList(firstChannelId: string) {
     },
   };
 }
+
+describe('isStoreChosen', () => {
+  const answered = { isPlaceholderData: false, isError: false };
+
+  it.each([
+    ['the active store is one the merchant can use', { activeChannelId: '2', data: { stores: [store('2')] } }, true],
+    ['the active store is archived or lost', { activeChannelId: '9', data: { stores: [store('2')] } }, false],
+    ['no store is active yet', { activeChannelId: undefined, data: { stores: [store('2')] } }, false],
+    ['the list has not answered', { activeChannelId: '2', data: undefined }, false],
+    ['the merchant has no store to move to', { activeChannelId: '9', data: { stores: [] } }, true],
+  ] as const)('answers for a read when %s', (_when, choice, expected) => {
+    expect(isStoreChosen({ ...answered, ...choice })).toBe(expected);
+  });
+
+  it('waits while the list is the one of the store before', () => {
+    const data = { stores: [store('2')] };
+
+    expect(isStoreChosen({ activeChannelId: '2', data, isPlaceholderData: true, isError: false })).toBe(false);
+  });
+
+  it('lets the read report the error when the list cannot be read', () => {
+    expect(isStoreChosen({ ...answered, activeChannelId: '2', data: undefined, isError: true })).toBe(true);
+  });
+});
 
 describe('the store rules while the list is on its way', () => {
   it('stays on a new store that the previous list does not hold yet', async () => {

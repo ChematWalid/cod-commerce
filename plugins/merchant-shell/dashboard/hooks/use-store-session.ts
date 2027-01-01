@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useAuth, useChannel, useUserSettings } from '@vendure/dashboard';
 import { useEffect, useRef } from 'react';
 import { rewriteToActiveStore } from '../model/store-path';
-import { nextStoreAction, settledStoresOf } from '../model/store-session';
+import { isStoreChosen, nextStoreAction, settledStoresOf } from '../model/store-session';
 import type { SwitchableStoreView } from '../model/types';
 import { useSwitchableStores } from '../queries';
 import { useSettledActiveChannel } from './use-settled-active-channel';
@@ -115,4 +115,11 @@ export function useActiveStore(): SwitchableStoreView | undefined {
   const { activeChannelId } = useSettledActiveChannel();
   const { data } = useSwitchableStores(activeChannelId);
   return data?.stores.find((store) => store.channelId === activeChannelId);
+}
+
+/** Whether a read that is not bound to a store may go out yet; an archived or lost store is replaced first. */
+export function useIsStoreChosen(): boolean {
+  const { activeChannelId } = useSettledActiveChannel();
+  const { data, isPlaceholderData, isError } = useSwitchableStores(activeChannelId);
+  return isStoreChosen({ activeChannelId, data, isPlaceholderData, isError });
 }

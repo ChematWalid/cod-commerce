@@ -28,7 +28,7 @@ export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
 export { settledStoresOf } from './model/store-session';
 export type { ShellLeafId } from './model/tree';
 export type { ShellPageProps, SwitchableStoreView } from './model/types';
-export { useActiveStore } from './hooks/use-store-session';
+export { useActiveStore, useIsStoreChosen } from './hooks/use-store-session';
 export { useSettledActiveChannel } from './hooks/use-settled-active-channel';
 export { useStoreCarriers, useSwitchableStores } from './queries';
 export { type CarrierFieldView, carrierFieldView, carrierIdOf, NO_CARRIER } from './model/default-carrier';
