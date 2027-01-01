@@ -20,7 +20,10 @@ const dispatchAgain = ({ codOrderId }: ConfirmedOrder, agentId: string, retryUna
 
 type Edited = Awaited<ReturnType<typeof editedSince>>;
 
-const expectOnlyANewParcelShips = async ({ order, parcelId, accountId, variantId, editedTo }: Edited) => {
+const expectOnlyANewParcelShips = async (
+  { order, parcelId, accountId, variantId, editedTo }: Edited,
+  leftOnTheShelf: number,
+) => {
   const asked = await dispatchAgain(order, accountId, false);
   const askedJobs = [...dispatching.jobs];
   const again = await dispatchAgain(order, accountId, true);
@@ -39,7 +42,7 @@ const expectOnlyANewParcelShips = async ({ order, parcelId, accountId, variantId
   expect(sent['trackingNumber']).not.toBe(first['foundNumber']);
   expect(await dispatching.orderRowOf(order)).toMatchObject({ trackingNumber: sent['trackingNumber'] });
   expect(await dispatching.eventsOf(order)).toHaveLength(1);
-  expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+  expect(await kit.levelOf(variantId)).toEqual({ onHand: leftOnTheShelf, allocated: 0 });
   expect(await kit.levelOf(editedTo)).toEqual({ onHand: 4, allocated: 0 });
   await kit.expectBooksToAgree(editedTo);
 };
@@ -53,14 +56,15 @@ describe('sending an order whose earlier parcel holds other goods', { timeout: T
       foundNumber: edited.numberAtCarrier,
     });
 
-    await expectOnlyANewParcelShips(edited);
+    await expectOnlyANewParcelShips(edited, 5);
   });
 
   it('never goes on under the reference of a doubt from before units were kept off the shelf', async () => {
     const edited = await editedSince('Edited before the deploy');
     await forgetAnswer(edited.parcelId);
 
-    await expectOnlyANewParcelShips(edited);
+    await expectOnlyANewParcelShips(edited, 3);
+    expect(await dispatching.rowOf(edited.parcelId)).toMatchObject({ ownOrderId: expect.any(String) as unknown });
   });
 });
 
