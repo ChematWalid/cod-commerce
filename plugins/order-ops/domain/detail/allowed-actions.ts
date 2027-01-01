@@ -17,6 +17,8 @@ export interface ActionFlags {
   readonly mergedAway: boolean;
   /** The order exchanges another, so it is never restored either (D5317). */
   readonly isExchange: boolean;
+  /** Made for a parcel found at the carrier: the buyer did not order it, so it is never sent again. */
+  readonly isForFoundParcel: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
   /** The COD payment can follow a price change: one live payment, still authorized (a settled one locks the money). */
@@ -71,7 +73,10 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
     also: ['orders.view-all', 'team.members.view'],
     when: (status) => !FINISHED_ORDER_STATES.includes(status),
   },
-  dispatch: { permission: 'orders.dispatch', when: (status) => status === 'Confirmed' },
+  dispatch: {
+    permission: 'orders.dispatch',
+    when: (status, { isForFoundParcel }) => status === 'Confirmed' && !isForFoundParcel,
+  },
 };
 
 export const DETAIL_ACTION_PERMISSIONS: readonly PermissionKey[] = [

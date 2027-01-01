@@ -1,5 +1,5 @@
 /** The Admin API's answers for the order page; a `DateTime` arrives as an ISO string, an unset field as `null`. */
-import type { OrderExchange, PackedUnits } from '@cod/shared';
+import type { OrderDetailFoundParcel, OrderExchange, PackedUnits } from '@cod/shared';
 
 /** An order's place among exchanges, and the other order of one whose return could not reopen (R19). */
 export interface OrderExchangeDto extends OrderExchange {
@@ -76,6 +76,7 @@ export interface AssignmentDto {
 
 export interface OrderDetailDto {
   readonly carrierAccountId: string | null;
+  readonly foundParcel?: OrderDetailFoundParcel | null;
   /** Null on an order that is no exchange and has none. */
   readonly exchange?: OrderExchangeDto | null;
   readonly id: string;

@@ -24,6 +24,7 @@ const FLAGS: ActionFlags = {
   isSpam: false,
   mergedAway: false,
   isExchange: false,
+  isForFoundParcel: false,
   editReach: 'all',
   paymentEditable: true,
 };
@@ -174,6 +175,11 @@ describe('allowedActionsOf, per fact', () => {
     // Assert
     expect(actions).not.toContain('restore');
     expect(actions).toContain('duplicate');
+  });
+
+  it('leaves dispatch out for an order made for a found parcel, which the server never sends again', () => {
+    expect(allowed('Confirmed', ALL_PERMISSIONS, { ...FLAGS, isForFoundParcel: true })).not.toContain('dispatch');
+    expect(allowed('Confirmed')).toContain('dispatch');
   });
 
   it('leaves restore out for a cancelled exchange, which is never restored (D5317)', () => {

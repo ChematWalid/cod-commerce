@@ -1,6 +1,7 @@
 import {
   apiStatusOf,
   type OrderDetail,
+  type OrderDetailLinkedOrder,
   type OrderDetailPerson,
   type PermissionKey,
   type TenantScope,
@@ -32,6 +33,7 @@ import type {
   BanCapability,
   CommuneNames,
   ExchangeConflicts,
+  MadeOrders,
   ManualDiscountLister,
   OrderAssignmentStates,
   OrderSourceReader,
@@ -59,7 +61,10 @@ export interface OrderDetailPorts {
   readonly assignments: OrderAssignmentStates;
   readonly events: Pick<OrderEventStore, 'listOf'> & MergedOrderLookup;
   readonly conflicts: ExchangeConflicts;
+  readonly madeOrders: MadeOrders;
 }
+
+const linkTo = ({ id, orderNumber }: OrderDetailLinkedOrder): OrderDetailLinkedOrder => ({ id, orderNumber });
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
 export type PermissionsOnStore = (storeId: string) => ReadonlySet<PermissionKey>;
@@ -97,8 +102,7 @@ export class OrderDetailService {
       status: apiStatusOf(order.status),
       customStatus: await this.customStatusOf(caller, order.customStatusId),
       isSpam: order.isSpam,
-      scheduledAt: order.scheduledAt,
-      confirmedAt: order.confirmedAt,
+      ...{ scheduledAt: order.scheduledAt, confirmedAt: order.confirmedAt },
       cancelReasonId: order.cancelReasonId,
       pills: pillsOf(order.status, order.trackingStatus),
       items: await this.itemsOf(caller, order.storeId, held.items),
@@ -108,6 +112,7 @@ export class OrderDetailService {
       ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
       assignment,
       ...(await this.exchangeOf(scope, order)),
+      ...(await this.foundParcelOf(scope, order)),
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
       people: await this.peopleOf(caller, order, { manual, assignment }),
@@ -124,7 +129,9 @@ export class OrderDetailService {
     order: ActionOrder,
   ): Promise<Omit<ActionFlags, 'editReach' | 'paymentEditable'>> {
     const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
-    return { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) };
+    const { isSpam, foundParcelOfOrderId } = order;
+    const isForFoundParcel = foundParcelOfOrderId !== null;
+    return { hasDevice: order.deviceId !== null, isSpam, mergedAway, isExchange: isExchange(order), isForFoundParcel };
   }
 
   /**
@@ -153,6 +160,17 @@ export class OrderDetailService {
   private async exchangeOf(scope: TenantScope, { id, exchange }: ActionOrder): Promise<Pick<OrderDetail, 'exchange'>> {
     if (exchange === null) return {};
     return { exchange: { ...exchange, conflictWith: await this.ports.conflicts.conflictOf(scope, id) } };
+  }
+
+  private async foundParcelOf(
+    scope: TenantScope,
+    { id, storeId, foundParcelOfOrderId }: ActionOrder,
+  ): Promise<Pick<OrderDetail, 'foundParcel'>> {
+    const first =
+      foundParcelOfOrderId === null ? null : await this.ports.orders.find(scope, [storeId], foundParcelOfOrderId);
+    const made = await this.ports.madeOrders.madeForParcelsOf(scope, id);
+    if (first === null && made.length === 0) return {};
+    return { foundParcel: { firstOrder: first && linkTo(first), madeOrders: made.map(linkTo) } };
   }
 
   private async itemsOf(

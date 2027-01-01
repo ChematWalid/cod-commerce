@@ -13,6 +13,7 @@ const FLAGS: ActionFlags = {
   isSpam: false,
   mergedAway: false,
   isExchange: false,
+  isForFoundParcel: false,
   editReach: 'all',
   paymentEditable: true,
 };

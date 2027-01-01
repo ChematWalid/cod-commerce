@@ -20,6 +20,8 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
   status: 'order-ops.changed-status',
   parcelNeverSent: 'order-ops.changed-parcel-never-sent',
   parcelAtCarrier: 'order-ops.changed-parcel-at-carrier',
+  foundParcelOrder: 'order-ops.changed-found-parcel-order',
+  madeForFoundParcel: 'order-ops.changed-made-for-found-parcel',
 };
 
 /** The sentence id of each row kind. */

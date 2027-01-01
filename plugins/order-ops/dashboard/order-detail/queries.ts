@@ -25,6 +25,7 @@ import type {
 const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(id: $id) {
   id storeId orderNumber createdAt status isSpam scheduledAt confirmedAt assigneeId carrierAccountId editable editReach awaitsParcelAnswer paymentEditable
   exchange { ofOrderId siblingOrderId conflictWith money { credit state collect owed } }
+  foundParcel { firstOrder { id orderNumber } madeOrders { id orderNumber } }
   customStatus { id name color }
   pills { delivery payment }
   items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind contents { variantId quantity }

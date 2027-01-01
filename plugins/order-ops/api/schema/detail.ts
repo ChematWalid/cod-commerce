@@ -143,6 +143,18 @@ export const detailAdminApiSchema = gql`
     conflictWith: String
   }
 
+  type CodOrderDetailLinkedOrder {
+    id: String!
+    orderNumber: String
+  }
+
+  "A parcel an order could no longer follow, which became an order of its own."
+  type CodOrderDetailFoundParcel {
+    "Set on an order made for a found parcel."
+    firstOrder: CodOrderDetailLinkedOrder
+    madeOrders: [CodOrderDetailLinkedOrder!]!
+  }
+
   "The order page's shell in one read; \`allowedActions\` are the caller's on this order's store."
   type CodOrderDetail {
     id: String!
@@ -167,6 +179,7 @@ export const detailAdminApiSchema = gql`
     "The carrier account chosen for the order; it may no longer exist."
     carrierAccountId: String
     exchange: CodOrderDetailExchange
+    foundParcel: CodOrderDetailFoundParcel
     source: CodOrderDetailSource!
     customFields: CodOrderDetailCustomFields!
     people: [CodOrderDetailPerson!]!
