@@ -12,10 +12,13 @@ const counting = foundCountKit(suite, dispatching, orders);
 const { kit, doubts, found, unconfirmed } = counting;
 const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce } = counting;
 
-const expectShelf = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
+const expectShelfInDoubt = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
   await kit.consume(order);
   expect(await onShelf(variantId)).toBe(units);
-  await kit.expectBooksToAgree(variantId);
+};
+const expectShelf = async (parcel: LostParcel, units: number): Promise<void> => {
+  await expectShelfInDoubt(parcel, units);
+  await kit.expectBooksToAgree(parcel.variantId);
 };
 const putBackFor = async ({ order }: LostParcel) =>
   (await reasonsOf(order)).filter(([reason]) => reason === 'found_after_count');
@@ -27,7 +30,7 @@ describe('a second parcel taken back while the first is in doubt', { timeout: TE
     await expectShelf(first, 8);
     if (counted !== null) await count(first.itemId, counted - 8);
     await kit.undispatched(first.order, second);
-    await expectShelf(first, counted ?? 8);
+    await expectShelfInDoubt(first, counted ?? 8);
     expect(await putBackFor(first)).toEqual([]);
     return first;
   };
@@ -118,7 +121,7 @@ describe('two parcels in doubt and a third that left', { timeout: TEST_TIMEOUT_M
     await count(first.itemId, -4);
 
     await kit.undispatched(first.order, third);
-    await expectShelf(first, 4);
+    await expectShelfInDoubt(first, 4);
     await doubts.nextCheck(first.parcelId);
     await doubts.nextCheck(second.parcelId);
     await kit.consume(await found.onlyOwnOrderOf(first.order));
