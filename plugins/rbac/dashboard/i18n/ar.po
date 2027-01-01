@@ -264,6 +264,22 @@ msgid "rbac.target-finance-settings"
 msgstr "إعدادات المالية"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-expense"
+msgstr "مصروف"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-expense-entry"
+msgstr "مبلغ مسجّل من مصروف"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-ad-spend"
+msgstr "إنفاق إعلاني"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-exchange-rate"
+msgstr "سعر صرف"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "النظام"
 
@@ -638,6 +654,34 @@ msgstr "تصحيح حركة تعويض"
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"
 msgstr "تغيير رسوم الإرجاع الافتراضية"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.added"
+msgstr "إضافة مصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.changed"
+msgstr "تعديل مصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.stopped"
+msgstr "إيقاف مصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.corrected"
+msgstr "تصحيح مبلغ مسجّل من مصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend.recorded"
+msgstr "تسجيل إنفاق إعلاني"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend.corrected"
+msgstr "تصحيح إنفاق إعلاني"
+
+#. js-lingui-explicit-id
+msgid "finance.exchange-rate.set"
+msgstr "تحديد سعر صرف"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

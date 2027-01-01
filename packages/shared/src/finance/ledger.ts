@@ -19,6 +19,12 @@ export const LEDGER_TYPES = [
   'buyer-refund',
   'carrier-compensation',
   'carrier-compensation-returned',
+  'expense',
+  'expense-correction',
+  'ad-spend',
+  'ad-spend-correction',
+  'salary',
+  'salary-correction',
   'undo',
 ] as const;
 export type LedgerType = (typeof LEDGER_TYPES)[number];
