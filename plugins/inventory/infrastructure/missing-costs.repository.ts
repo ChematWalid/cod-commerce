@@ -55,28 +55,7 @@ export class MissingCostsRepository implements MissingCosts {
   ): Promise<readonly MissingCostView[]> {
     const [direction, beyond] = before === undefined ? (['DESC', '<'] as const) : (['ASC', '>'] as const);
     const position = after ?? before;
-    const select = this.sold(scope, storeIds)
-      .leftJoin(
-        'inventory_item',
-        'item',
-        `item."businessId" = move."businessId" AND item."storeId" = move."storeId" AND item."variantId" = variant.id`,
-      )
-      .andWhere(LEFT_WITHOUT_COST)
-      .select('move."storeId"', 'storeId')
-      .addSelect('variant.id', 'variantId')
-      .addSelect('variant."productId"', 'productId')
-      .addSelect('variant.sku', 'sku')
-      .addSelect(nameSql('product_translation', 'variant."productId"'), 'title')
-      .addSelect(nameSql('product_variant_translation', 'variant.id'), 'name')
-      .addSelect('COUNT(DISTINCT move."codOrderId")', 'orders')
-      .addSelect('SUM(move.units)', 'units')
-      .addSelect(`item.id IS NOT NULL AND variant."trackInventory" = 'TRUE'`, 'isCounted')
-      .addSelect('item."unitCost"', 'price')
-      .groupBy('move."storeId"')
-      .addGroupBy('variant.id')
-      .addGroupBy('item.id')
-      .orderBy('variant.id', direction)
-      .limit(limit);
+    const select = this.withoutCost(scope, storeIds).orderBy('variant.id', direction).limit(limit);
     if (position !== undefined) select.andWhere(`variant.id ${beyond} :position`, { position });
     const rows = (await select.getRawMany<RawMissingCost>()).map(viewOf);
     return before === undefined ? rows : rows.reverse();
@@ -96,6 +75,29 @@ export class MissingCostsRepository implements MissingCosts {
     await this.connection
       .getRepository(contextOf(scope), GoodsMoveEntity)
       .query(FILL_SQL, [scope.businessId, storeId, variantId, unitCost, filledAt]);
+  }
+
+  private withoutCost(scope: TenantScope, storeIds: readonly string[]): SelectQueryBuilder<GoodsMoveEntity> {
+    return this.sold(scope, storeIds)
+      .leftJoin(
+        'inventory_item',
+        'item',
+        `item."businessId" = move."businessId" AND item."storeId" = move."storeId" AND item."variantId" = variant.id`,
+      )
+      .andWhere(LEFT_WITHOUT_COST)
+      .select('move."storeId"', 'storeId')
+      .addSelect('variant.id', 'variantId')
+      .addSelect('variant."productId"', 'productId')
+      .addSelect('variant.sku', 'sku')
+      .addSelect(nameSql('product_translation', 'variant."productId"'), 'title')
+      .addSelect(nameSql('product_variant_translation', 'variant.id'), 'name')
+      .addSelect('COUNT(DISTINCT move."codOrderId")', 'orders')
+      .addSelect('SUM(move.units)', 'units')
+      .addSelect(`item.id IS NOT NULL AND variant."trackInventory" = 'TRUE'`, 'isCounted')
+      .addSelect('item."unitCost"', 'price')
+      .groupBy('move."storeId"')
+      .addGroupBy('variant.id')
+      .addGroupBy('item.id');
   }
 
   private sold(scope: TenantScope, storeIds: readonly string[]): SelectQueryBuilder<GoodsMoveEntity> {
