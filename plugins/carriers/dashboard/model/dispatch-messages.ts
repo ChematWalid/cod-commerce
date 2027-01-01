@@ -16,6 +16,7 @@ export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
   locationInDoubt: 'carriers.reason-location-in-doubt',
   resendNotAllowed: 'carriers.reason-resend-not-allowed',
   notConfirmed: 'carriers.reason-not-confirmed',
+  madeForFoundParcel: 'carriers.reason-made-for-found-parcel',
   notFound: 'carriers.reason-not-found',
   noCarrier: 'carriers.reason-no-carrier',
   exchangeUnavailable: 'carriers.reason-exchange-unavailable',
