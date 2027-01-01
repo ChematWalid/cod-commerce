@@ -11,6 +11,7 @@ import { InventoryLocationEntity } from './locations/inventory-location.entity';
 import { MovementPlaceEntity } from './locations/movement-place.entity';
 import { ParcelOriginEntity } from './locations/parcel-origin.entity';
 import { ShelfCountEntity } from './locations/shelf-count.entity';
+import { MissingSettlementEntity } from './missing-settlement.entity';
 
 export const INVENTORY_ENTITIES = [
   InventoryItemEntity,
@@ -26,4 +27,5 @@ export const INVENTORY_ENTITIES = [
   GoodsBackPlaceEntity,
   GoodsLostPlaceEntity,
   ShelfCountEntity,
+  MissingSettlementEntity,
 ];

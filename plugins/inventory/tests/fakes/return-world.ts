@@ -40,6 +40,7 @@ export const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBa
   damagedMoved: 1,
   shelfCounts: 3,
   damagedCounts: 1,
+  settled: [],
   ...change,
 });
 
@@ -84,7 +85,7 @@ export class ReturnWorld {
     back: {
       ofOrder: () => Promise.resolve([...this.back]),
       add: (_scope, _order, goods) => {
-        this.back.push(goods);
+        this.back.push({ ...goods, settled: [] });
         return Promise.resolve();
       },
     },

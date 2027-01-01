@@ -61,6 +61,7 @@ describe('what undoing the returns does to the stock', () => {
       units('back-on-shelf', 1),
       units('off-damaged', 1),
       units('no-longer-missing', 3),
+      units('no-longer-written-off', 2),
     ];
     const countedSince = [{ name: 'Rug', bucket: 'damaged' }] as const;
 
@@ -69,6 +70,7 @@ describe('what undoing the returns does to the stock', () => {
       { messageId: 'tracking.undo-back-on-shelf', name: 'Clock', count: 1 },
       { messageId: 'tracking.undo-off-damaged', name: 'Clock', count: 1 },
       { messageId: 'tracking.undo-no-longer-missing', name: 'Clock', count: 3 },
+      { messageId: 'tracking.undo-no-longer-written-off', name: 'Clock', count: 2 },
       { messageId: 'tracking.undo-damaged-stays', name: 'Rug' },
     ]);
   });

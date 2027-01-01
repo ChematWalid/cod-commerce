@@ -14,8 +14,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"f1-DM4TU/jzZgmJyG2y0W9q/SJoWa8"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+etag: W/"f1-PnxvmlYyEQGXg0HZG6ZarFQ1Jys"
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "statusCode": 409,
@@ -32,7 +32,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 30e01e2a-617b-4e2c-aa66-48da107b4127
+Idempotency-Key: b396ea20-bad1-4bd8-835d-522f5924325c
 
 {
   "inventories": [
@@ -46,7 +46,7 @@ Idempotency-Key: 30e01e2a-617b-4e2c-aa66-48da107b4127
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"f0-UrVe+LbRHmpChXpB/SFb95EoWmQ"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "statusCode": 409,
@@ -66,8 +66,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"122-d4sZlCxUh8gSyBQB3jVfiwvU3TE"
-date: Tue, 29 Dec 2026 05:33:58 GMT
+etag: W/"122-XZbyxauZ2UIKOQvVYiDS+G6Gahs"
+date: Tue, 29 Dec 2026 12:33:55 GMT
 
 {
   "statusCode": 409,

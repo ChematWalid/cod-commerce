@@ -5,7 +5,7 @@ Changes the buy price (`inventory.buy-prices.edit`) or the low level (`inventory
 ### Set the price and the low level
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -17,11 +17,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7b-m8hEK6l3b8zO0WRgbEgDIUs1i9s"
-date: Tue, 29 Dec 2026 05:13:43 GMT
+etag: W/"7b-1V5ERVmqmRZZ0liPEKNrS7Hzhoo"
+date: Tue, 29 Dec 2026 12:14:23 GMT
 
 {
-  "id": "263534920612184064",
+  "id": "263640785369436160",
   "variantId": "73",
   "onHand": 6,
   "allocated": 0,
@@ -35,7 +35,7 @@ date: Tue, 29 Dec 2026 05:13:43 GMT
 ### Nothing to change: 422
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -45,7 +45,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 05:13:43 GMT
+date: Tue, 29 Dec 2026 12:14:23 GMT
 
 {
   "statusCode": 422,
@@ -57,7 +57,7 @@ date: Tue, 29 Dec 2026 05:13:43 GMT
 ### Another business names the item: 404
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -69,7 +69,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"6b-gQ2rUf+WPo0NbDvBGU2VssavLkg"
-date: Tue, 29 Dec 2026 05:13:43 GMT
+date: Tue, 29 Dec 2026 12:14:23 GMT
 
 {
   "statusCode": 404,
@@ -81,7 +81,7 @@ date: Tue, 29 Dec 2026 05:13:43 GMT
 ### A member who may see stock and buy prices, and change nothing: 403
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -92,21 +92,21 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"87-Nnoj3JvvuVAPGFHCskubtV4nKag"
-date: Tue, 29 Dec 2026 05:13:44 GMT
+etag: W/"87-k/RBM66NBXb43mvVWIe/yHZWdSo"
+date: Tue, 29 Dec 2026 12:14:24 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:13:44.794Z",
-  "path": "/inventory/263534920612184064"
+  "timestamp": "2026-12-29T12:14:24.945Z",
+  "path": "/inventory/263640785369436160"
 }
 ```
 
 ### A member with the write keys, without inventory.stock.view and inventory.buy-prices: no price, no levels
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -117,11 +117,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2c-hJzSihiY4pePBy3hIYw5YIZSrzs"
-date: Tue, 29 Dec 2026 05:13:45 GMT
+etag: W/"2c-G3nWcRQKncPFBygTo6hdY8SqPew"
+date: Tue, 29 Dec 2026 12:14:26 GMT
 
 {
-  "id": "263534920612184064",
+  "id": "263640785369436160",
   "variantId": "73"
 }
 ```
@@ -129,7 +129,7 @@ date: Tue, 29 Dec 2026 05:13:45 GMT
 ### The same member sets a price, without inventory.buy-prices.edit: 403
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/263534920612184064
+PATCH http://127.0.0.1:23100/inventory/263640785369436160
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -140,14 +140,14 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"87-uCsyTanRKkoj4TfhAt+GfM02Cik"
-date: Tue, 29 Dec 2026 05:13:46 GMT
+etag: W/"87-9y5UqydBy134StjMfWYXc8roecw"
+date: Tue, 29 Dec 2026 12:14:26 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T05:13:46.017Z",
-  "path": "/inventory/263534920612184064"
+  "timestamp": "2026-12-29T12:14:26.201Z",
+  "path": "/inventory/263640785369436160"
 }
 ```
 

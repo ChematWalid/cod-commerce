@@ -65,6 +65,9 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.LOCATION_HOLDS_STOCK]: 'inventory.code-location-holds-stock',
   [C.LOCATION_IS_SENDING]: 'inventory.code-location-is-sending',
   [C.TOO_MANY_LOCATIONS]: 'inventory.code-too-many-locations',
+  [C.MISSING_NOT_FOUND]: 'inventory.code-missing-not-found',
+  [C.MISSING_CHANGED]: 'inventory.code-missing-changed',
+  [C.MISSING_PARCEL_LOST]: 'inventory.code-missing-parcel-lost',
   [C.CONFLICT]: 'inventory.code-conflict',
 };
 

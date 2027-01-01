@@ -28,6 +28,7 @@ const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {
   'back-on-shelf': 'tracking.undo-back-on-shelf',
   'off-damaged': 'tracking.undo-off-damaged',
   'no-longer-missing': 'tracking.undo-no-longer-missing',
+  'no-longer-written-off': 'tracking.undo-no-longer-written-off',
 };
 
 const STAYS_IDS: Readonly<Record<CountedSince['bucket'], string>> = {
