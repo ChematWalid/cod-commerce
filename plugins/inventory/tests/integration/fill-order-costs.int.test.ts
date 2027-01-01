@@ -3,9 +3,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { COUNTING_QUEUE, untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
+import { packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { codeOf, missingUnitsKit } from './missing-units-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { packStockKit } from './pack-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 import { sentByHandKit } from './sent-by-hand-kit';
 import { stockReadsKit } from './stock-reads-kit';
@@ -16,6 +18,7 @@ const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const returns = returnStockKit(suite, dispatching, goods);
 const kit = { ...goods, ...returns, ...missingUnitsKit(dispatching, goods, returns), ...sentByHandKit(suite) };
+const packs = packStockKit(suite, orders, goods);
 const { stock } = kit;
 const reads = stockReadsKit(dispatching);
 
@@ -204,6 +207,40 @@ describe('completing past orders without a buy price', { timeout: TEST_TIMEOUT_M
     const entries = (await stock.activityOf(variantId)).filter(({ action }) => action.endsWith('order-costs.filled'));
     expect(entries).toHaveLength(1);
     expect(JSON.stringify(entries[0]?.diff)).not.toContain(String(PRICE));
+  });
+
+  it('refuses a key that was used for another price', async () => {
+    const { variantId } = await withoutPrice('Same key, other price');
+    const { order } = await kit.sentAndHeard(variantId, 1);
+    const key = '3f0c1f0e-5f0d-4b7e-9a51-0d6f3c1f7a12';
+    await fill(variantId, 1, key);
+
+    const reused = await stock.fillCosts({ variantId, unitCost: 800, seen: 1 }, key);
+
+    expect(codeOf(reused)).toEqual([422, 'inventory.idempotency-key-reused']);
+    expect(await pricesOf(order)).toEqual(FILLED);
+  });
+
+  it('lists and fills the products inside a pack, never the pack', async () => {
+    const [{ variantId: shirt }, { variantId: cap }] = [await withoutPrice('Packed shirt'), await withoutPrice('Cap')];
+    const pack = await packs.packOf('Without prices', shirt, cap);
+    const order = await packs.ordered([packLine(pack, [shirt, cap], 2)]);
+    await kit.handed(order);
+    await kit.consume(order);
+    const listed = [await missingOf(shirt), await missingOf(cap), await missingOf(pack)];
+
+    await filled(shirt, 1);
+
+    expect(listed).toEqual([
+      expect.objectContaining({ orders: 1, units: 2 }),
+      expect.objectContaining({ orders: 1, units: 2 }),
+      undefined,
+    ]);
+    expect(await packs.outOf(order)).toMatchObject([
+      { variantId: shirt, unitCost: PRICE },
+      { variantId: cap, unitCost: null },
+    ]);
+    expect(codeOf(await fill(pack, 1))).toEqual([404, 'inventory.order-costs-not-found']);
   });
 
   it.each(['counted', 'uncounted'])(

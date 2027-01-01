@@ -11,8 +11,13 @@ const TOLD = '2027-01-02T08:00:00.000Z';
 const CORRECTED = '2027-01-03T08:00:00.000Z';
 const TOLD_AGAIN = '2027-01-04T08:00:00.000Z';
 const ROW_MADE = '2027-01-05T08:00:00.000Z';
+const MADE_AFTER = '2027-01-06T08:00:00.000Z';
+
+const TELLING = { businessId: 7, kind: 'status', status: 'delivered', source: 'carrier', occurredAt: ENDED };
 
 const idMadeAt = (at: string): string => String(BigInt(Date.parse(at) - SNOWFLAKE_EPOCH_MS) << 22n);
+
+const EARLIER = '2026-12-31T08:00:00.000Z';
 
 const TABLES = `
   CREATE TABLE "parcel_end" ("id" bigint, "businessId" bigint, "parcelId" bigint, "end" text, "source" text,
@@ -28,14 +33,12 @@ describe('the migration that says when the ends of parcels were told', () => {
     client.query(`INSERT INTO "parcel_end" VALUES ($1, 7, $2, 'delivered', 'carrier', $3, $4)`, [
       ...[id, parcelId, ENDED, afterCorrectionId],
     ]);
-  const event = (
-    parcelId: number,
-    recordedAt: string,
-    { businessId = 7, kind = 'status', status = 'delivered' } = {},
-  ) =>
-    client.query(`INSERT INTO "parcel_event" VALUES ($1, $2, $3, $4, 'carrier', $5, $6)`, [
-      ...[businessId, parcelId, kind, status, ENDED, recordedAt],
+  const event = (parcelId: number, recordedAt: string, change: Partial<typeof TELLING> = {}) => {
+    const { businessId, kind, status, source, occurredAt } = { ...TELLING, ...change };
+    return client.query('INSERT INTO "parcel_event" VALUES ($1, $2, $3, $4, $5, $6, $7)', [
+      ...[businessId, parcelId, kind, status, source, occurredAt, recordedAt],
     ]);
+  };
   const recordedOf = async (parcelId: number): Promise<string[]> =>
     (
       await client.query<{ recordedAt: Date }>(
@@ -57,14 +60,16 @@ describe('the migration that says when the ends of parcels were told', () => {
   it('takes the event that told each end, and the id only where no event is left', async () => {
     const [worked, corrected, untold] = [1, 2, 3];
     await end(idMadeAt(ROW_MADE), worked);
-    await event(worked, '2026-12-31T08:00:00.000Z', { businessId: 8 });
-    await event(worked, '2026-12-31T08:00:00.000Z', { kind: 'note' });
-    await event(worked, '2026-12-31T08:00:00.000Z', { status: 'in-transit' });
+    await event(worked, EARLIER, { businessId: 8 });
+    await event(worked, EARLIER, { kind: 'note' });
+    await event(worked, EARLIER, { status: 'in-transit' });
+    await event(worked, EARLIER, { source: 'staff' });
+    await event(worked, EARLIER, { occurredAt: '2026-12-29T10:00:00.000Z' });
     await event(worked, TOLD);
     await event(worked, TOLD_AGAIN);
-    await end(idMadeAt(TOLD), corrected);
+    await end(idMadeAt(ROW_MADE), corrected);
     await client.query('INSERT INTO "parcel_end_correction" VALUES (900, 7, $1)', [CORRECTED]);
-    await end(idMadeAt(TOLD_AGAIN), corrected, 900);
+    await end(idMadeAt(MADE_AFTER), corrected, 900);
     await event(corrected, TOLD);
     await event(corrected, TOLD_AGAIN);
     await end(idMadeAt(ROW_MADE), untold);
