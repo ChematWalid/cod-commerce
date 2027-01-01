@@ -1,6 +1,6 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class FinanceCosts1799900000002 implements MigrationInterface {
+export class FinanceCosts1799900000012 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE TABLE "expense" ("businessId" bigint NOT NULL, "storeId" bigint, "id" bigint NOT NULL, "productId" integer, "schedule" text NOT NULL, "category" text NOT NULL, "name" text NOT NULL, "walletId" bigint, "startsOn" date NOT NULL, "nextDueOn" date, "endsOn" date, "createdById" integer, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "CHK_expense_category" CHECK ("category" NOT IN ('salaries', 'commissions')), CONSTRAINT "CHK_expense_product" CHECK ("productId" IS NULL OR "storeId" IS NOT NULL), CONSTRAINT "CHK_expense_per_order" CHECK ("schedule" <> 'per-order' OR ("walletId" IS NULL AND "nextDueOn" IS NULL)), CONSTRAINT "CHK_expense_ends" CHECK ("endsOn" >= "startsOn" - 1), CONSTRAINT "PK_edd925b450e13ea36197c9590fc" PRIMARY KEY ("id"))`);
     await queryRunner.query(`CREATE INDEX "IDX_d0dd7c58abc891d8ecc66686c7" ON "expense" ("businessId")`);
@@ -76,7 +76,7 @@ export class FinanceCosts1799900000002 implements MigrationInterface {
     await queryRunner.query(`DO $$ BEGIN
       IF EXISTS (SELECT 1 FROM "expense") OR EXISTS (SELECT 1 FROM "expense_entry") OR EXISTS (SELECT 1 FROM "ad_spend")
         OR EXISTS (SELECT 1 FROM "exchange_rate") THEN
-        RAISE EXCEPTION 'Cannot revert FinanceCosts1799900000002: recorded costs, ad spend and exchange rates would be lost';
+        RAISE EXCEPTION 'Cannot revert FinanceCosts1799900000012: recorded costs, ad spend and exchange rates would be lost';
       END IF;
     END $$`);
     await queryRunner.query(`DROP TABLE "exchange_rate"`);

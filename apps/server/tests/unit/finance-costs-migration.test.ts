@@ -1,6 +1,6 @@
 import { COST_GUARDS_SQL } from '@cod/plugin-finance';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FinanceCosts1799900000002 } from '../../src/migrations/1799900000002-finance-costs';
+import { FinanceCosts1799900000012 } from '../../src/migrations/1799900000012-finance-costs';
 import { checksOf, indexesOf, statementsOf } from './finance-migration-parity';
 
 const TABLES = ['expense', 'expense_amount', 'expense_change', 'expense_entry', 'ad_spend', 'exchange_rate'];
@@ -8,7 +8,7 @@ let statements: readonly string[];
 let undoing: readonly string[];
 
 beforeAll(async () => {
-  const migration = new FinanceCosts1799900000002();
+  const migration = new FinanceCosts1799900000012();
   statements = await statementsOf(migration);
   undoing = await statementsOf({
     up: (runner) => migration.down(runner),
