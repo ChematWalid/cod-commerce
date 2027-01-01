@@ -11,7 +11,7 @@ const AREA_COUNTS: Record<string, number> = {
   tracking: 3,
   catalog: 8,
   offers: 4,
-  inventory: 14,
+  inventory: 17,
   finance: 26,
   analytics: 2,
   team: 12,
@@ -43,6 +43,7 @@ const MONEY_KEYS = [
 ];
 
 const LOCATION_KEYS = ['inventory.locations.view', 'inventory.locations.manage', 'inventory.stock.transfer'];
+const PACKAGING_KEYS = ['inventory.packaging.view', 'inventory.packaging.edit', 'inventory.packaging.adjust'];
 const MISSING_KEYS = ['inventory.missing.view', 'inventory.missing.settle'];
 
 const SENSITIVE_KEYS = [
@@ -91,11 +92,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 134 unique keys', () => {
+  it('holds exactly 137 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(134);
-    expect(new Set(keys).size).toBe(134);
+    expect(keys).toHaveLength(137);
+    expect(new Set(keys).size).toBe(137);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -117,10 +118,10 @@ describe('permission catalog', () => {
     expect([...sensitive].sort()).toEqual([...SENSITIVE_KEYS].sort());
   });
 
-  it('has 29 view-level keys and none is sensitive', () => {
+  it('has 30 view-level keys and none is sensitive', () => {
     const views = PERMISSION_CATALOG.filter((entry) => entry.level === 'view');
 
-    expect(views).toHaveLength(29);
+    expect(views).toHaveLength(30);
     expect(views.some((entry) => entry.sensitive)).toBe(false);
   });
 
@@ -141,6 +142,7 @@ describe('permission catalog', () => {
       'orders.stock-warnings.view',
       ...STOCK_FILE_KEYS,
       ...LOCATION_KEYS,
+      ...PACKAGING_KEYS,
       ...MISSING_KEYS,
       ...MONEY_KEYS,
     ]);
@@ -181,7 +183,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(134);
+    expect(seen.size).toBe(137);
   });
 });
 
@@ -202,7 +204,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(134);
+    expect(new Set(names).size).toBe(137);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

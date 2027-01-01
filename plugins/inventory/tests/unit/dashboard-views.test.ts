@@ -13,7 +13,14 @@ import {
 } from '../../dashboard/model/stock-view';
 
 const entry = (change: Partial<StockEntryView>): StockEntryView => ({
-  ...{ id: '1', recordedAt: '2026-12-28T15:28:51.144Z', storeId: '3', productId: '4', variantId: '5' },
+  ...{
+    id: '1',
+    recordedAt: '2026-12-28T15:28:51.144Z',
+    storeId: '3',
+    productId: '4',
+    variantId: '5',
+    packagingId: null,
+  },
   ...{ itemName: 'Cap', itemSku: '', kind: 'units', reason: 'received', bucket: 'shelf', direction: 'in' },
   ...{ quantity: 4, note: null, member: null, order: null },
   ...change,

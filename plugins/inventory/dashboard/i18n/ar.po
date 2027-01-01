@@ -1176,6 +1176,146 @@ msgid "inventory.location-any-closed"
 msgstr "{location} (مغلق)"
 
 #. js-lingui-explicit-id
+msgid "inventory.packaging"
+msgstr "مواد التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint"
+msgstr "العلب والأكياس ومواد التغليف الأخرى. مع كل طرد يحتوي منتجًا مرتبطًا بمادة تغليف، تُخصم قطعة واحدة منها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-add"
+msgstr "إضافة مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-form-body"
+msgstr "سمِّ مادة التغليف واختر المنتجات التي تُرسل بها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name-needed"
+msgstr "اكتب اسمًا لمادة التغليف."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price-field"
+msgstr "سعر القطعة الواحدة (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-low-hint"
+msgstr "تظهر علامة «منخفض» عندما يبقى هذا العدد أو أقل. اتركه فارغًا لإلغائها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-first-count"
+msgstr "العدد الموجود لديك الآن"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products"
+msgstr "المنتجات التي تستعملها"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products-hint"
+msgstr "يُحسب التغيير للطرود التي تُرسل من الآن فصاعدًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-no-products"
+msgstr "لا يستعملها أي منتج"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink-of"
+msgstr "إزالة {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-added"
+msgstr "أُضيفت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-saved"
+msgstr "حُفظت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint-received"
+msgstr "مواد تغليف اشتريتها. تُحسب بسعرها المحفوظ."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive"
+msgstr "أرشفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive-body"
+msgstr "لن تستعمل الطرود الجديدة {name}. يبقى عددها وسجلها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archived"
+msgstr "أُرشفت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-is-archived"
+msgstr "مؤرشفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore"
+msgstr "استعادة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore-body"
+msgstr "ستستعمل الطرود التي تحتوي منتجاتها {name} من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restored"
+msgstr "استُعيدت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-available"
+msgstr "متوفر"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-transit"
+msgstr "في الطريق"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-delivered"
+msgstr "تم توصيلها"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price"
+msgstr "سعر الوحدة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-title"
+msgstr "لا توجد مواد تغليف بعد"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-body"
+msgstr "كل مادة تغليف تضيفها يُخصم منها مع كل طرد يستعملها."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-not-found"
+msgstr "مادة التغليف هذه ليست في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-product-not-found"
+msgstr "أحد هذه المنتجات لم يعد في هذا المتجر. أزله ثم احفظ من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-packagings"
+msgstr "بلغ هذا المتجر أقصى عدد من مواد التغليف. أعد تسمية مادة لم تعد تستعملها أو استعدها."
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-packaging"
+msgstr "مادة تغليف"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-at"
 msgstr "في {location}"
 

@@ -224,6 +224,10 @@ msgid "rbac.target-stock-location"
 msgstr "Stock location"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-packaging"
+msgstr "Packaging"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-stock-sheet"
 msgstr "Stock sheet"
 
@@ -518,6 +522,26 @@ msgstr "Stock location closed"
 #. js-lingui-explicit-id
 msgid "inventory.location.reopened"
 msgstr "Stock location reopened"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.created"
+msgstr "Packaging added"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.updated"
+msgstr "Packaging edited"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.archived"
+msgstr "Packaging archived"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.restored"
+msgstr "Packaging restored"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.adjusted"
+msgstr "Packaging count corrected"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"

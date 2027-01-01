@@ -2,11 +2,21 @@ import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tena
 import type { StockReason, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { MovementJournal, RecordedMovement } from '../domain/ports/movement-recorder.port';
+import type {
+  ItemRef,
+  JournalledMovement,
+  MovementJournal,
+  PackagingRef,
+} from '../domain/ports/movement-recorder.port';
 import type { StockedOrder } from '../domain/ports/order-stock.port';
 import { InventoryMovementEntity } from './inventory-movement.entity';
 
 const REASONS_OF_CORRECTIONS: readonly StockReason[] = ['return_reversed', 'parcel_lost_reversed'];
+
+const identityOf = (item: ItemRef | PackagingRef) =>
+  'packagingId' in item
+    ? { packagingId: item.packagingId, variantId: null, itemSku: null }
+    : { packagingId: null, variantId: item.variantId, itemSku: item.sku };
 
 @Injectable()
 export class MovementJournalRepository implements MovementJournal {
@@ -30,8 +40,8 @@ export class MovementJournalRepository implements MovementJournal {
     );
   }
 
-  async append(scope: TenantScope, { item, links, ...movement }: RecordedMovement): Promise<void> {
-    const { storeId, variantId, name: itemName, sku: itemSku } = item;
-    await this.movements.insert(scope, { ...movement, ...links, storeId, variantId, itemName, itemSku });
+  async append(scope: TenantScope, { item, links, ...movement }: JournalledMovement): Promise<void> {
+    const { storeId, name: itemName } = item;
+    await this.movements.insert(scope, { ...movement, ...links, ...identityOf(item), storeId, itemName });
   }
 }

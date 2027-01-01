@@ -50,7 +50,7 @@ export const isPurchase = ({ reason, direction, unitCost }: Movement & { readonl
 export const isMended = ({ bucket, direction, reason }: Movement): boolean =>
   reason === 'damaged' && bucket === 'shelf' && direction === 'in';
 
-const signedQuantity = ({ direction, quantity }: Movement): number => {
+export const signedQuantity = ({ direction, quantity }: Movement): number => {
   if (direction === 'none') return 0;
   return direction === 'in' ? quantity : -quantity;
 };

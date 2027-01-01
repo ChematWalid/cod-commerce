@@ -14,6 +14,7 @@ export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
+  packagingLow: 'packaging_low_total',
   holdMismatches: 'inventory_hold_mismatch_items',
   soldOutChanged: 'sold_out_changed_total',
   sheetRows: 'stock_sheet_rows_total',

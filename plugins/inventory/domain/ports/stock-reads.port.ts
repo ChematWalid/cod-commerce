@@ -7,6 +7,7 @@ export interface StockReach {
   readonly storeIds: readonly string[];
   readonly pricedStoreIds: ReadonlySet<string>;
   readonly placedStoreIds: ReadonlySet<string>;
+  readonly packagingStoreIds: ReadonlySet<string>;
 }
 
 export interface StockFilter {
@@ -54,6 +55,7 @@ export interface StockTotals {
 
 export interface HistoryFilter {
   readonly storeIds: readonly string[];
+  readonly packagingStoreIds: ReadonlySet<string>;
   readonly productId?: string;
   readonly variantId?: string;
   readonly locationId?: string;
@@ -67,10 +69,11 @@ export interface HistoryEntry extends Movement {
   readonly id: string;
   readonly recordedAt: Date;
   readonly storeId: string;
-  readonly productId: string;
-  readonly variantId: string;
+  readonly productId: string | null;
+  readonly variantId: string | null;
+  readonly packagingId: string | null;
   readonly itemName: string;
-  readonly itemSku: string;
+  readonly itemSku: string | null;
   readonly unitCost: number | null;
   readonly previousUnitCost: number | null;
   readonly isAlreadyPaid: boolean;

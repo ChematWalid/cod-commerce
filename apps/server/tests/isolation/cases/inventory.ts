@@ -7,6 +7,7 @@ import {
   IMPORT_CONTENT_TYPE_OF_FORMAT,
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
+  PACKAGING_ROUTES,
   RETURN_ROUTES,
   type StockItemView,
   toBusinessId,
@@ -15,7 +16,7 @@ import {
 import { RequestContextService } from '@vendure/core';
 import { asOwner } from '../carriers-world';
 import { aVariant } from '../intake-world';
-import { type InventoryRows, keyed, NEW_LOCATION } from '../inventory-operations';
+import { type InventoryRows, keyed, NEW_LOCATION, packagingFor } from '../inventory-operations';
 import type { BusinessWorld } from '../world';
 import { seedReturns } from './returns';
 import type { TrackingSeed } from './tracking';
@@ -52,6 +53,17 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
     body: NEW_LOCATION,
     ...keyed(),
   });
+  const [counted] = await seed.sql<{ productId: string }[]>(
+    'SELECT "productId"::text AS "productId" FROM product_variant WHERE id = $1',
+    [variantId],
+  );
+  const productId = counted?.productId ?? '';
+  const packaging = await asOwner(seed.http, business, 'POST', {
+    path: PACKAGING_ROUTES.all,
+    body: packagingFor(productId),
+    ...keyed(),
+  });
+  const packagingId = String(packaging['id']);
   const sheetId = String(SHEET_ID_BASE + BigInt(variantId));
   const sheet = new TextEncoder().encode(`variant_id,quantity\n${variantId},9`);
   await seed.app
@@ -61,5 +73,6 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
       sheet,
       IMPORT_CONTENT_TYPE_OF_FORMAT.csv,
     );
-  return { ...carriers, itemId: item.id, variantId, storeId, sheetId, locationId: String(location['id']) };
+  const locationId = String(location['id']);
+  return { ...carriers, itemId: item.id, variantId, productId, storeId, sheetId, locationId, packagingId };
 }
