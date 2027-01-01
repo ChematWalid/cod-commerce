@@ -2,10 +2,10 @@
 
 Records what the buyer kept and the cash the courier took, delivery included. Needs `orders.acceptance.record`; changing what stands needs `orders.acceptance.correct` and a reason.
 
-### Everything kept: 422
+### Everything kept for less than the total: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -13,31 +13,31 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 3
     }
   ],
   "seen": null,
-  "cash": 3500
+  "cash": 3499
 }
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"7f-PbUkgmQQ5ReULzgYUyGebyVVgz8"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+etag: W/"82-2a6HUa6I4ip3trfYwdWc6UG8PsY"
+date: Fri, 01 Jan 2027 18:20:07 GMT
 
 {
   "statusCode": 422,
   "code": "returns.acceptance-everything",
-  "message": "The buyer kept everything, so there is nothing to record."
+  "message": "If the buyer kept everything, the cash is the order's total."
 }
 ```
 
 ### Nothing kept: 422, the parcel came back instead
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -45,7 +45,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 0
     }
@@ -57,7 +57,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7f-th84Qn8PJbapCJxZL2x89Hv16+Q"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+date: Fri, 01 Jan 2027 18:20:08 GMT
 
 {
   "statusCode": 422,
@@ -69,7 +69,7 @@ date: Fri, 01 Jan 2027 15:50:04 GMT
 ### More kept than ordered: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -77,7 +77,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 4
     }
@@ -89,7 +89,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"8c-cRUMcx7qpEAet0TadlDc47imwBQ"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+date: Fri, 01 Jan 2027 18:20:08 GMT
 
 {
   "statusCode": 422,
@@ -101,7 +101,7 @@ date: Fri, 01 Jan 2027 15:50:04 GMT
 ### More cash than the order's total: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -109,7 +109,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -121,7 +121,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7e-0QsFehPS+s8+y4MnwmVrekkCpGg"
-date: Fri, 01 Jan 2027 15:50:05 GMT
+date: Fri, 01 Jan 2027 18:20:08 GMT
 
 {
   "statusCode": 422,
@@ -133,7 +133,7 @@ date: Fri, 01 Jan 2027 15:50:05 GMT
 ### Another business: 404
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -141,7 +141,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -153,7 +153,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Fri, 01 Jan 2027 15:50:05 GMT
+date: Fri, 01 Jan 2027 18:20:08 GMT
 
 {
   "statusCode": 404,
@@ -165,7 +165,7 @@ date: Fri, 01 Jan 2027 15:50:05 GMT
 ### A member without either key: 403
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -173,7 +173,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -184,21 +184,21 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8f-uJ5Jk4Vl6bioPlqUylvdQaf4FiY"
-date: Fri, 01 Jan 2027 15:50:05 GMT
+etag: W/"8f-s0T02YbM/pLDx6NimzMmkfRGubI"
+date: Fri, 01 Jan 2027 18:20:09 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T15:50:05.839Z",
-  "path": "/orders/264781422374424576/acceptance"
+  "timestamp": "2027-01-01T18:20:09.383Z",
+  "path": "/orders/<ORDER_KEPT>/acceptance"
 }
 ```
 
 ### Three shirts, one refused: 2 500 collected of 3 500, and the refused shirt is expected back
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -206,7 +206,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -217,20 +217,20 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-7+HVFgfIa5f/VRMQxhPPxk9Gla4"
-date: Fri, 01 Jan 2027 15:50:05 GMT
+etag: W/"6b-bGy132padlA8LtjXeDIge9ay/80"
+date: Fri, 01 Jan 2027 18:20:09 GMT
 
 {
-  "acceptanceId": "264782241903677440",
-  "version": "264782241903677440",
-  "refusedReturnId": "264782241886900224"
+  "acceptanceId": "<ACCEPTANCE>",
+  "version": "<ACCEPTANCE>",
+  "refusedReturnId": "<REFUSED_RETURN>"
 }
 ```
 
 ### The same request again: the same answer, nothing written
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -238,7 +238,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -249,20 +249,20 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-7+HVFgfIa5f/VRMQxhPPxk9Gla4"
-date: Fri, 01 Jan 2027 15:50:05 GMT
+etag: W/"6b-bGy132padlA8LtjXeDIge9ay/80"
+date: Fri, 01 Jan 2027 18:20:09 GMT
 
 {
-  "acceptanceId": "264782241903677440",
-  "version": "264782241903677440",
-  "refusedReturnId": "264782241886900224"
+  "acceptanceId": "<ACCEPTANCE>",
+  "version": "<ACCEPTANCE>",
+  "refusedReturnId": "<REFUSED_RETURN>"
 }
 ```
 
 ### A change without a reason: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -270,19 +270,19 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 1
     }
   ],
-  "seen": "264782241903677440",
+  "seen": "<ACCEPTANCE>",
   "cash": 1500
 }
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-KQ/SINkaAQ/TY+6WeYuMSTuu0Vw"
-date: Fri, 01 Jan 2027 15:50:06 GMT
+date: Fri, 01 Jan 2027 18:20:09 GMT
 
 {
   "statusCode": 422,
@@ -294,7 +294,7 @@ date: Fri, 01 Jan 2027 15:50:06 GMT
 ### A member who may record but not correct: 403
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -302,12 +302,12 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 1
     }
   ],
-  "seen": "264782241903677440",
+  "seen": "<ACCEPTANCE>",
   "cash": 1500,
   "reason": "Counted again"
 }
@@ -315,7 +315,7 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"82-DQ9QoBGdirQNCr1wmA1Iq4fO72Y"
-date: Fri, 01 Jan 2027 15:50:06 GMT
+date: Fri, 01 Jan 2027 18:20:10 GMT
 
 {
   "statusCode": 403,
@@ -327,7 +327,7 @@ date: Fri, 01 Jan 2027 15:50:06 GMT
 ### Somebody else recorded it since this member opened the form: 409
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781422374424576/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -335,7 +335,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 1
     }
@@ -347,7 +347,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Fri, 01 Jan 2027 15:50:06 GMT
+date: Fri, 01 Jan 2027 18:20:10 GMT
 
 {
   "statusCode": 409,
@@ -359,7 +359,7 @@ date: Fri, 01 Jan 2027 15:50:06 GMT
 ### A second order, recorded the same way
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781426086383616/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -367,7 +367,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781425247522816",
+      "itemId": "264819150889680896",
       "componentId": null,
       "quantity": 2
     }
@@ -378,20 +378,20 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-47+xqyxk5FvlY/KKmSjVjJp9AP8"
-date: Fri, 01 Jan 2027 15:50:07 GMT
+etag: W/"6b-dN5lkfoocq5Coz3zlKi9UFXsNYo"
+date: Fri, 01 Jan 2027 18:20:11 GMT
 
 {
-  "acceptanceId": "264782246689378304",
-  "version": "264782246689378304",
-  "refusedReturnId": "264782246680989696"
+  "acceptanceId": "<FIRST_VERSION>",
+  "version": "<FIRST_VERSION>",
+  "refusedReturnId": "264820012143869952"
 }
 ```
 
 ### Corrected with a reason: one kept, 1 500 collected
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781426086383616/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -399,32 +399,32 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781425247522816",
+      "itemId": "264819150889680896",
       "componentId": null,
       "quantity": 1
     }
   ],
-  "seen": "264782246689378304",
+  "seen": "<FIRST_VERSION>",
   "cash": 1500,
   "reason": "Counted again"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-V6X/lZ3R1nQK/eT9J/syvxBGpu4"
-date: Fri, 01 Jan 2027 15:50:07 GMT
+etag: W/"6b-0YMGR6SCipN60i44pxtneFaYtYI"
+date: Fri, 01 Jan 2027 18:20:11 GMT
 
 {
-  "acceptanceId": "264782247515656193",
-  "version": "264782247515656193",
-  "refusedReturnId": "264782247507267584"
+  "acceptanceId": "<SECOND_VERSION>",
+  "version": "<SECOND_VERSION>",
+  "refusedReturnId": "264820013276332032"
 }
 ```
 
 ### The first request of that order arrives late, after the undo: 409, it is not recorded again
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781426086383616/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -432,7 +432,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781425247522816",
+      "itemId": "264819150889680896",
       "componentId": null,
       "quantity": 2
     }
@@ -444,7 +444,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+date: Fri, 01 Jan 2027 18:20:12 GMT
 
 {
   "statusCode": 409,
@@ -456,7 +456,7 @@ date: Fri, 01 Jan 2027 15:50:08 GMT
 ### A third order: one of three kept, two shirts are expected back
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781430083555328/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_BACK>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -464,7 +464,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781429257277440",
+      "itemId": "264819155381780480",
       "componentId": null,
       "quantity": 1
     }
@@ -475,20 +475,20 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-3MIc+9d+UySr12H+L3bA3zBYmlM"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+etag: W/"6b-Rid0H1MfkoTtYDTs8MgA/ueipeE"
+date: Fri, 01 Jan 2027 18:20:12 GMT
 
 {
-  "acceptanceId": "264782252657872896",
-  "version": "264782252657872896",
-  "refusedReturnId": "264782252645289984"
+  "acceptanceId": "264820020150796288",
+  "version": "264820020150796288",
+  "refusedReturnId": "<PROCESSED_RETURN>"
 }
 ```
 
 ### Both shirts arrive and are processed
 
 ```http
-POST http://127.0.0.1:23100/orders/returns/process/264782252645289984
+POST http://127.0.0.1:23100/orders/returns/process/<PROCESSED_RETURN>
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -496,7 +496,7 @@ Content-Type: application/json
 {
   "products": [
     {
-      "variantId": "75",
+      "variantId": "76",
       "totalQuantity": 2,
       "damageQuantity": 0
     }
@@ -505,15 +505,15 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"76-DfYOmiOUBgKTscQGQ81um8Ege78"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+etag: W/"76-xiPzKYhGCss5ib1NYuFbJuOickU"
+date: Fri, 01 Jan 2027 18:20:13 GMT
 
 {
-  "id": "264782252645289984",
+  "id": "<PROCESSED_RETURN>",
   "lines": [
     {
-      "productId": "47",
-      "variantId": "75",
+      "productId": "48",
+      "variantId": "76",
       "restockQty": 2,
       "damagedQty": 0,
       "missingQty": 0
@@ -525,7 +525,7 @@ date: Fri, 01 Jan 2027 15:50:08 GMT
 ### Then staff say that two were kept: 409, the processed return says otherwise and is named
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781430083555328/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_BACK>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -533,20 +533,20 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781429257277440",
+      "itemId": "264819155381780480",
       "componentId": null,
       "quantity": 2
     }
   ],
-  "seen": "264782252657872896",
+  "seen": "264820020150796288",
   "cash": 2500,
   "reason": "Counted again"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"165-JSWF6X0iPJwtFBl3Fveto5QcKBM"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+etag: W/"165-pZHJRKzScwZatcgFGoQfrWBcOdk"
+date: Fri, 01 Jan 2027 18:20:13 GMT
 
 {
   "statusCode": 409,
@@ -554,7 +554,7 @@ date: Fri, 01 Jan 2027 15:50:08 GMT
   "message": "Some refused items were already processed in Returns. Confirm that this undoes it.",
   "returns": [
     {
-      "id": "264782252645289984",
+      "id": "<PROCESSED_RETURN>",
       "kind": "refused",
       "restock": 2,
       "damaged": 0,
@@ -576,7 +576,7 @@ date: Fri, 01 Jan 2027 15:50:08 GMT
 ### An exchange with typed cash: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781476459974656/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_SWAPPED>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -584,7 +584,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781475721777152",
+      "itemId": "264819209144369152",
       "componentId": null,
       "quantity": 1
     }
@@ -596,7 +596,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7e-0QsFehPS+s8+y4MnwmVrekkCpGg"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+date: Fri, 01 Jan 2027 18:20:13 GMT
 
 {
   "statusCode": 422,
@@ -608,7 +608,7 @@ date: Fri, 01 Jan 2027 15:50:08 GMT
 ### The same without cash: the server works the amounts out
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781476459974656/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_SWAPPED>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -616,7 +616,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781475721777152",
+      "itemId": "264819209144369152",
       "componentId": null,
       "quantity": 1
     }
@@ -626,20 +626,52 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6b-SPFdt7zqvlwUgUQrZ19X1YMFbes"
-date: Fri, 01 Jan 2027 15:50:08 GMT
+etag: W/"6b-AT31UTzY9gk2ATptDMfZYm0g96U"
+date: Fri, 01 Jan 2027 18:20:13 GMT
 
 {
-  "acceptanceId": "264782254926991360",
-  "version": "264782254926991360",
-  "refusedReturnId": "264782254918602752"
+  "acceptanceId": "264820023191666688",
+  "version": "264820023191666688",
+  "refusedReturnId": "264820023179083776"
+}
+```
+
+### The buyer kept and paid for everything: the answer is kept, and no return is opened
+
+```http
+PUT http://127.0.0.1:23100/orders/<ORDER_WHOLE>/acceptance
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+
+{
+  "kept": [
+    {
+      "itemId": "264819146305306624",
+      "componentId": null,
+      "quantity": 3
+    }
+  ],
+  "seen": null,
+  "cash": 3500
+}
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"5b-+3t63T/uMxNVsgbcQtR/OaNmN80"
+date: Fri, 01 Jan 2027 18:20:14 GMT
+
+{
+  "acceptanceId": "264820025574031360",
+  "version": "264820025574031360",
+  "refusedReturnId": null
 }
 ```
 
 ### A parcel that came back: the buyer paid 500 for the delivery
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781447548637184/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_PAID_BACK>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -652,12 +684,12 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"5b-AzRfqY1Yr+JifrXMKyUMh9Lr2OM"
-date: Fri, 01 Jan 2027 15:50:09 GMT
+etag: W/"5b-6sqVb+TAe8I2iN/fnVTJzvliA8Y"
+date: Fri, 01 Jan 2027 18:20:14 GMT
 
 {
-  "acceptanceId": "264782256256585728",
-  "version": "264782256256585728",
+  "acceptanceId": "264820026538721280",
+  "version": "264820026538721280",
   "refusedReturnId": null
 }
 ```
@@ -665,7 +697,7 @@ date: Fri, 01 Jan 2027 15:50:09 GMT
 ### A parcel that came back with nothing paid: the answer is kept
 
 ```http
-PUT http://127.0.0.1:23100/orders/264781451289956352/acceptance
+PUT http://127.0.0.1:23100/orders/<ORDER_UNPAID_BACK>/acceptance
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -678,12 +710,12 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"5b-Kn4P5m5M+Tn92QbCsPRBbSX6R60"
-date: Fri, 01 Jan 2027 15:50:09 GMT
+etag: W/"5b-i3yqjJ+ju3Sabrr5OOLFmz+HsXU"
+date: Fri, 01 Jan 2027 18:20:14 GMT
 
 {
-  "acceptanceId": "264782256717959168",
-  "version": "264782256717959168",
+  "acceptanceId": "264820027100758016",
+  "version": "264820027100758016",
   "refusedReturnId": null
 }
 ```

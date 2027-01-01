@@ -5,9 +5,9 @@ const DELIVERED = 'CHK_cod_order_accepted_delivered';
 const ON_A_DELIVERY = `"lostAt" IS NULL AND ("deliveredAt" IS NOT NULL OR ("status" = 'Delivered' AND "returnedAt" IS NULL))`;
 
 const checkedBy = async (queryRunner: QueryRunner, acceptance: string, delivered: string): Promise<void> => {
-  const replaced = ([name, expression]: readonly string[]): string =>
+  const replaced = ([name, expression]: readonly [string, string]): string =>
     `DROP CONSTRAINT IF EXISTS "${name}", ADD CONSTRAINT "${name}" CHECK (${expression}) NOT VALID`;
-  const checks = [
+  const checks: readonly (readonly [string, string])[] = [
     [ACCEPTANCE, acceptance],
     [DELIVERED, delivered],
   ];

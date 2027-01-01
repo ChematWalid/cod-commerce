@@ -33,6 +33,7 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `
 | `dialog-exchange` | An exchange: what is collected and given back, worked out by the server |
 | `dialog-returned-parcel` | A parcel that came back: only the cash is asked |
 | `dialog-nothing-paid`, `order-back-unpaid` | The answer that the buyer paid nothing, and the order page after it |
+| `dialog-everything-kept`, `order-everything-kept` | The answer that the buyer kept and paid for everything, and the order page after it |
 | `dialog-correction`, `dialog-undo` | A correction with its reason, and the question before it is taken back |
 | `dialog-contradicted-returns` | The processed return that a correction would undo |
 | `dialog-no-permission` | The same dialog for a member without either key |
@@ -77,3 +78,4 @@ All 92 pictures of the first run (commit d816a4796) were opened, on 2026-12-29: 
 - **Fixed after looking:** the copy button beside a long tracking number was cut off at the edge of the phone in the parcel's drawer. After "The one that arrived is the paid one", the message promised a refund that nothing works out before P6.S3 merges; it now says "Saved."
 - **Left as it is:** a field label that needs two lines on a phone has tight lines; the label is the shell's and the same on every form. The orders list writes "DZD 3,500" where the other screens write "3,500 DA", as it did before this session.
 - **Added for issue 848** (commit 4e295a9fa, opened on 2027-01-01): `dialog-nothing-paid`, `order-back-unpaid` and a new `dialog-returned-parcel`. The order shows 0 DA collected and one return; the Arabic is aligned to the right.
+- **Added for issue 871** (commit 9e62046aa, opened on 2027-01-01): `dialog-everything-kept` and `order-everything-kept`. The order reads as any delivered order, with the full total, no card and no mark; the timeline says who answered and when.

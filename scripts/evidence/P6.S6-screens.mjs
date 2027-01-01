@@ -218,7 +218,7 @@ const OWNER_WALKS = {
   menuCorrect: menuWith('kept', 'order-ops.action-correct-acceptance', 'menu-correct'),
   ...{ paidBeforeGoodsBack, paidBeforeExchange },
   ordersList: listWith('/cod-orders?tab=all', 'order-ops-order-row', 'order-ops.chip-partly-accepted', 'orders-list'),
-  trackingList: listWith('/tracking?view=all', 'tracking-row', 'tracking.partly-accepted', 'tracking-list'),
+  trackingList: listWith('/tracking?view=delivered', 'tracking-row', 'tracking.partly-accepted', 'tracking-list'),
   drawerDelivered: drawerWith('undone', 'tracking.ask-kept', 'drawer-delivered'),
   drawerReturned: drawerWith('came_back', 'tracking.ask-paid', 'drawer-returned'),
   drawerPartial: drawerWith('partial', 'tracking.says-partly-accepted', 'drawer-carrier-says-partial'),

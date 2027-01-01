@@ -5,7 +5,7 @@ What the kept units and the delivery come to. Writes nothing. Needs the same key
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/orders/264781422374424576/acceptance-quote
+POST http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance-quote
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -13,7 +13,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -23,7 +23,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Fri, 01 Jan 2027 15:50:03 GMT
+date: Fri, 01 Jan 2027 18:20:06 GMT
 
 {
   "statusCode": 404,
@@ -35,7 +35,7 @@ date: Fri, 01 Jan 2027 15:50:03 GMT
 ### A member without either key: 403
 
 ```http
-POST http://127.0.0.1:23100/orders/264781422374424576/acceptance-quote
+POST http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance-quote
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -43,7 +43,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -52,21 +52,21 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"95-c/TV34TiZNMyuDlWupEvuSTDQuw"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+etag: W/"95-LoB9jJ1urQxOzmlvYUz9sWl0RIU"
+date: Fri, 01 Jan 2027 18:20:07 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T15:50:04.303Z",
-  "path": "/orders/264781422374424576/acceptance-quote"
+  "timestamp": "2027-01-01T18:20:07.267Z",
+  "path": "/orders/<ORDER_KEPT>/acceptance-quote"
 }
 ```
 
 ### Two of three shirts kept: 2 500 with the delivery
 
 ```http
-POST http://127.0.0.1:23100/orders/264781422374424576/acceptance-quote
+POST http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance-quote
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -74,7 +74,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 2
     }
@@ -84,7 +84,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"29-bSzYHSJ/66c9H7Yfs4RusSB0e5s"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+date: Fri, 01 Jan 2027 18:20:07 GMT
 
 {
   "expected": 2500,
@@ -96,7 +96,7 @@ date: Fri, 01 Jan 2027 15:50:04 GMT
 ### Everything kept is no partial acceptance: 422
 
 ```http
-POST http://127.0.0.1:23100/orders/264781422374424576/acceptance-quote
+POST http://127.0.0.1:23100/orders/<ORDER_KEPT>/acceptance-quote
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -104,7 +104,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781421334237184",
+      "itemId": "<LINE_OF_KEPT>",
       "componentId": null,
       "quantity": 3
     }
@@ -113,20 +113,20 @@ Content-Type: application/json
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"7f-PbUkgmQQ5ReULzgYUyGebyVVgz8"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+etag: W/"82-2a6HUa6I4ip3trfYwdWc6UG8PsY"
+date: Fri, 01 Jan 2027 18:20:07 GMT
 
 {
   "statusCode": 422,
   "code": "returns.acceptance-everything",
-  "message": "The buyer kept everything, so there is nothing to record."
+  "message": "If the buyer kept everything, the cash is the order's total."
 }
 ```
 
 ### An exchange worth 2 000 of returned goods, one of two caps kept: nothing to collect, 500 to give back
 
 ```http
-POST http://127.0.0.1:23100/orders/264781476459974656/acceptance-quote
+POST http://127.0.0.1:23100/orders/<ORDER_SWAPPED>/acceptance-quote
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -134,7 +134,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "264781475721777152",
+      "itemId": "264819209144369152",
       "componentId": null,
       "quantity": 1
     }
@@ -144,7 +144,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"28-WhHpRDH9ftHtxjWqUI9isJFnkqE"
-date: Fri, 01 Jan 2027 15:50:04 GMT
+date: Fri, 01 Jan 2027 18:20:07 GMT
 
 {
   "expected": 1500,
