@@ -48,6 +48,10 @@ msgid "carriers.doubt-toast-own-order"
 msgstr "The parcel now has its own order: {number}."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order-short"
+msgstr "The parcel now has its own order: {number}. The shelf did not have enough of: {items}. Count them."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-has-it"
 msgstr "The carrier has it"
 

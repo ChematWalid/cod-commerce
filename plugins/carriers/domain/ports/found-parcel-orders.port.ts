@@ -8,6 +8,7 @@ export interface MadeOrder {
   readonly orderId: string;
   readonly orderNumber: string;
   readonly fulfilmentId: string;
+  readonly shortVariantIds: readonly string[];
 }
 
 export interface FoundParcelOrders {

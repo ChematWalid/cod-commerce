@@ -106,7 +106,7 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
   });
 
   it('tells which order was made for a parcel its own could not follow', async () => {
-    const adoption = { kind: 'ownOrder', codOrderId: '2001', orderNumber: '#9' } as const;
+    const adoption = { kind: 'ownOrder', codOrderId: '2001', orderNumber: '#9', shortVariantIds: [] } as const;
     const { service, told } = takeoverOf({ adoption });
 
     await service.runDue();

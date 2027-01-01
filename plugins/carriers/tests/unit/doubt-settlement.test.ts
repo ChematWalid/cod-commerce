@@ -104,7 +104,8 @@ describe('an order of its own for a parcel its first order cannot follow', () =>
 
     const adoption = await doubts.carrierHasIt(SCOPE, '5', byCarrier);
 
-    expect(adoption).toEqual({ kind: 'ownOrder', codOrderId: MADE.codOrderId, orderNumber: MADE.orderNumber });
+    const { codOrderId, orderNumber, shortVariantIds } = MADE;
+    expect(adoption).toEqual({ kind: 'ownOrder', codOrderId, orderNumber, shortVariantIds });
     expect(rows.get('5')).toMatchObject({ state: 'failed', ownOrderId: '2001', foundNumber: 'T-1', sentOrder: null });
     expect(rows.get('900')).toMatchObject({
       ...{ codOrderId: '2001', orderId: '201', fulfilmentId: '90', state: 'dispatched', trackingNumber: 'T-1' },

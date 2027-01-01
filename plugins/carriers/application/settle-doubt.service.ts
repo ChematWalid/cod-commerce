@@ -129,7 +129,7 @@ export class SettleDoubtService<Ctx> {
     const parcel = await this.parcelOf(scope, codOrderId, request.parcelId);
     if (parcel.neverSentAt !== null && parcel.foundNumber === null) throw new DoubtAnsweredError('neverSent');
     const accepted = await this.acceptedOf(scope, parcel, request);
-    const shortItems = await this.shortItemsOf(scope, parcel);
+    const shortItems = await this.namesOf(scope, parcel, await this.ports.shortItems.of(scope, codOrderId));
     const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
     const found = { accepted, by: 'member', isOutdated, isNoteOnly } as const;
     const settled = await this.settledBy(scope, parcel, await this.ports.doubts.carrierHasIt(scope, parcel.id, found));
@@ -144,9 +144,10 @@ export class SettleDoubtService<Ctx> {
       return { ...NOTHING_MORE, outcome: 'shipped', end: await this.endOf(scope, parcel, 'member') };
     }
     if (adoption.kind === 'ownOrder') {
-      const { codOrderId: id, orderNumber } = adoption;
+      const { codOrderId: id, orderNumber, shortVariantIds } = adoption;
+      const shortItems = await this.namesOf(scope, { ...parcel, codOrderId: id }, new Set(shortVariantIds));
       const end = { ...(await this.endOf(scope, parcel, 'own_order')), ownOrderId: id };
-      return { ...NOTHING_MORE, outcome: 'ownOrder', ownOrder: { id, orderNumber }, end };
+      return { outcome: 'ownOrder', shortItems, ownOrder: { id, orderNumber }, end };
     }
     if (!adoption.isNewlyFound && !adoption.isNoteOnly) throw new OrderCarrierRefusalError(C.ORDER_CANNOT_FOLLOW);
     return { ...NOTHING_MORE, outcome: 'recorded', end: await this.endOf(scope, parcel, 'not_adopted') };
@@ -170,12 +171,15 @@ export class SettleDoubtService<Ctx> {
     return { trackingNumber, carrierParcelId: typed.carrierParcelId ?? null, trackingStatus: 'to-desk' };
   }
 
-  private async shortItemsOf(scope: TenantScope, parcel: ParcelRecord): Promise<readonly string[]> {
-    const { storeId, codOrderId } = parcel;
-    const short = await this.ports.shortItems.of(scope, codOrderId);
+  private async namesOf(
+    scope: TenantScope,
+    { storeId, codOrderId }: Pick<ParcelRecord, 'storeId' | 'codOrderId'>,
+    short: ReadonlySet<string>,
+  ): Promise<readonly string[]> {
     if (short.size === 0) return NONE_SHORT;
     const [order] = await this.ports.orders.findForDispatch(scope, [storeId], [codOrderId]);
-    const labels = (order?.items ?? []).filter(({ variantId }) => short.has(variantId)).map(({ label }) => label ?? '');
+    const goods = (order?.items ?? []).flatMap((item) => [item, ...item.components]);
+    const labels = goods.filter(({ variantId }) => short.has(variantId)).map(({ label }) => label ?? '');
     return [...new Set(labels)];
   }
 

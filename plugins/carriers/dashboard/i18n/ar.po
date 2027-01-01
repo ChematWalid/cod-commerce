@@ -48,6 +48,10 @@ msgid "carriers.doubt-toast-own-order"
 msgstr "أصبح للطرد طلب خاص به: {number}."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order-short"
+msgstr "أصبح للطرد طلب خاص به: {number}. لم يكن على الرف ما يكفي من: {items}. أعيدوا عدّها."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-has-it"
 msgstr "الطرد لدى شركة التوصيل"
 

@@ -14,8 +14,8 @@ import { MADE, NOW, SENT, type SettlementGiven, settlementWorld } from './settle
 const ORDER_ID = '1001';
 const CALLER: DispatchCaller = { scope: SCOPE, storeIds: ['11'] };
 const ITEMS = [
-  { variantId: '1', label: 'Blue shawl', quantity: 2 },
-  { variantId: '2', label: 'Mug', quantity: 1 },
+  { variantId: '1', label: 'Blue shawl', quantity: 2, components: [] },
+  { variantId: '9', label: 'Tea set', quantity: 1, components: [{ variantId: '2', label: 'Mug', quantity: 1 }] },
 ];
 
 interface Given extends SettlementGiven {
@@ -114,13 +114,13 @@ describe('a member answers for a parcel in doubt', () => {
     expect(ended).toEqual(['not_adopted']);
   });
 
-  it('names the order made for a parcel the first one cannot follow', async () => {
+  it('names the order made for a parcel the first one cannot follow, and what was short, also inside a pack', async () => {
     const { settle, answered, ended } = serviceOf({ sentAgain: { kind: 'refused' }, sent: SENT });
 
     const settled = await settle(HAS_IT);
 
     const ownOrder = { id: MADE.codOrderId, orderNumber: MADE.orderNumber };
-    expect(settled).toEqual({ outcome: 'ownOrder', shortItems: [], ownOrder });
+    expect(settled).toEqual({ outcome: 'ownOrder', shortItems: ['Mug'], ownOrder });
     expect([answered, ended]).toEqual([['carrierHasIt'], ['own_order']]);
   });
 

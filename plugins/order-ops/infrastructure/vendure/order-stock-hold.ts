@@ -55,9 +55,14 @@ export class OrderStockHold {
     });
   }
 
-  async withUnitsAtHand<T>(ctx: RequestContext, units: OrderUnits, work: () => Promise<T>): Promise<T> {
+  async withUnitsAtHand<T>(
+    ctx: RequestContext,
+    units: OrderUnits,
+    work: (shortages: readonly StockShortage[]) => Promise<T>,
+  ): Promise<T> {
     const variants = await this.saleable.lockStockOf(ctx, units);
-    return this.onLoan(ctx, await this.saleable.shortagesOf(ctx, { order: units, unheld: units, variants }), work);
+    const shortages = await this.saleable.shortagesOf(ctx, { order: units, unheld: units, variants });
+    return this.onLoan(ctx, shortages, () => work(shortages));
   }
 
   private async onLoan<T>(

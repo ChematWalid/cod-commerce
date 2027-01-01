@@ -82,6 +82,11 @@ describe('the notice of a parcel nobody confirmed', () => {
       id: 'carriers.doubt-toast-shipped-short',
       values: { items: 'Mug, Shawl' },
     });
+    const ownOrder = { id: '2001', orderNumber: '#00000009' };
+    expect(settledMessageOf({ outcome: 'ownOrder', shortItems: ['Mug'], ownOrder })).toMatchObject({
+      id: 'carriers.doubt-toast-own-order-short',
+      values: { items: 'Mug' },
+    });
     expect(settledMessageOf({ outcome: 'recorded', shortItems: [], ownOrder: null })).toEqual({
       id: 'carriers.doubt-toast-recorded',
     });

@@ -15,6 +15,7 @@ export interface FoundParcelOrder {
   readonly orderId: string;
   readonly orderNumber: string;
   readonly fulfilmentId: string;
+  readonly shortVariantIds: readonly string[];
 }
 
 /** Makes the order of a parcel its first order can no longer follow, in the transaction `scope` carries. */

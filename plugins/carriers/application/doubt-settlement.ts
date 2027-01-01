@@ -3,6 +3,7 @@ import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
 import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
 import type { FollowJournal, UnitsAsSent } from '../domain/ports/doubt.port';
+import type { MadeOrder } from '../domain/ports/found-parcel-orders.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
 import { orderMayFollow } from './may-follow';
@@ -33,7 +34,7 @@ export interface FoundParcel {
 
 export type Adoption =
   | ({ readonly kind: 'adopted'; readonly outdated: boolean } & ShippedOrder)
-  | { readonly kind: 'ownOrder'; readonly codOrderId: string; readonly orderNumber: string }
+  | ({ readonly kind: 'ownOrder' } & Pick<MadeOrder, 'codOrderId' | 'orderNumber' | 'shortVariantIds'>)
   | { readonly kind: 'notAdopted'; readonly isNewlyFound: boolean; readonly isNoteOnly: boolean }
   | { readonly kind: 'numberTaken' };
 
@@ -145,8 +146,9 @@ export class DoubtSettlement {
     const plan = await this.ports.ownOrder.planFor(tx, parcel, ofOrder);
     if (plan.kind !== 'possible') return this.noteFound(tx, parcel, found);
     const { accepted } = found;
-    const { codOrderId, orderNumber } = await this.ports.ownOrder.make(tx, { parcel, accepted, sent: plan.sent });
-    return { kind: 'ownOrder', codOrderId, orderNumber };
+    const made = await this.ports.ownOrder.make(tx, { parcel, accepted, sent: plan.sent });
+    const { codOrderId, orderNumber, shortVariantIds } = made;
+    return { kind: 'ownOrder', codOrderId, orderNumber, shortVariantIds };
   }
 
   private async noteFound(

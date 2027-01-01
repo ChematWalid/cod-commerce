@@ -93,11 +93,17 @@ const DONE_IDS: Readonly<Record<SettledDoubtView['outcome'], string>> = {
   recorded: 'carriers.doubt-toast-recorded',
 };
 
+const SHORT_IDS = {
+  shipped: 'carriers.doubt-toast-shipped-short',
+  ownOrder: 'carriers.doubt-toast-own-order-short',
+} as const;
+
 export function settledMessageOf({ outcome, shortItems, ownOrder }: SettledDoubtView): {
   readonly id: string;
   readonly values?: Readonly<Record<string, string>>;
 } {
-  if (ownOrder !== null) return { id: DONE_IDS[outcome], values: { number: isolateName(ownOrder.orderNumber) } };
-  if (shortItems.length === 0) return { id: DONE_IDS[outcome] };
-  return { id: 'carriers.doubt-toast-shipped-short', values: { items: shortItems.join(', ') } };
+  const number = ownOrder === null ? {} : { number: isolateName(ownOrder.orderNumber) };
+  const items = shortItems.join(', ');
+  if (items !== '') return { id: SHORT_IDS[ownOrder === null ? 'shipped' : 'ownOrder'], values: { ...number, items } };
+  return ownOrder === null ? { id: DONE_IDS[outcome] } : { id: DONE_IDS[outcome], values: number };
 }

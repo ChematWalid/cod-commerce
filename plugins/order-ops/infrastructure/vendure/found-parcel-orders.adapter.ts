@@ -73,12 +73,13 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
 
   async make(scope: TenantScope, found: FoundParcelToOrder): Promise<FoundParcelOrder> {
     const onStore = await this.stores.onStore(scope, found.storeId);
-    return this.stock.withUnitsAtHand(onStore, unitsOf(found.sent), async () => {
+    return this.stock.withUnitsAtHand(onStore, unitsOf(found.sent), async (shortages) => {
       const placed = await this.place(onStore, scope, found);
       await this.confirm(onStore, placed.orderId);
       const fulfilmentId = await this.open(scope, placed.codOrderId, found);
       await this.record(scope, placed.codOrderId, found);
-      return { ...placed, fulfilmentId };
+      const short = shortages.filter(({ takesOrdersWhenOut }) => !takesOrdersWhenOut);
+      return { ...placed, fulfilmentId, shortVariantIds: short.map(({ variantId }) => String(variantId)) };
     });
   }
 

@@ -61,7 +61,8 @@ function aHoldOnOneOfTwoUnits(
       steps.push('sell');
       return open();
     });
-  const withUnitsAtHand = (work: () => Promise<string>) => hold.withUnitsAtHand(ctx, order, work);
+  const withUnitsAtHand = (work: Parameters<typeof hold.withUnitsAtHand<string>>[2]) =>
+    hold.withUnitsAtHand(ctx, order, work);
   return { steps, sell, withUnitsAtHand };
 }
 
@@ -131,12 +132,12 @@ describe('OrderStockHold.withUnitsAtHand', () => {
   it('lends what the shelf lacks for the whole work, then takes it back', async () => {
     const { steps, withUnitsAtHand } = aHoldOnOneOfTwoUnits([shortageOf({ units: 2 })], SHELF);
 
-    const made = await withUnitsAtHand(() => {
-      steps.push('place, confirm, open');
+    const made = await withUnitsAtHand((shortages) => {
+      steps.push(`place, confirm, open, short of ${String(shortages[0]?.units)}`);
       return Promise.resolve('N');
     });
 
     expect(made).toBe('N');
-    expect(steps).toEqual(['shelf 7@3 2', 'place, confirm, open', 'shelf 7@3 -2']);
+    expect(steps).toEqual(['shelf 7@3 2', 'place, confirm, open, short of 2', 'shelf 7@3 -2']);
   });
 });

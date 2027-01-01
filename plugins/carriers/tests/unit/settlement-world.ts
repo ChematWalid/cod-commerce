@@ -41,7 +41,13 @@ export interface SettlementGiven {
 }
 
 export const SENT = { items: [], total: 900 } as unknown as SentOrder;
-export const MADE = { codOrderId: '2001', orderId: '201', orderNumber: '#00000009', fulfilmentId: '90' };
+export const MADE = {
+  codOrderId: '2001',
+  orderId: '201',
+  orderNumber: '#00000009',
+  fulfilmentId: '90',
+  shortVariantIds: ['2'],
+};
 
 export class NumberTaken extends Error {}
 
