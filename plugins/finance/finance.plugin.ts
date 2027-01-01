@@ -30,6 +30,12 @@ import { CarrierCollectionDifferenceEntity } from './infrastructure/collections/
 import { CarrierCollectionOrderEntity } from './infrastructure/collections/carrier-collection-order.entity';
 import { CarrierCollectionEntity } from './infrastructure/collections/carrier-collection.entity';
 import { COLLECTION_PROVIDERS } from './infrastructure/collections/collection.providers';
+import { AdSpendEntity } from './infrastructure/costs/ad-spend.entity';
+import { ExchangeRateEntity } from './infrastructure/costs/exchange-rate.entity';
+import { ExpenseAmountEntity } from './infrastructure/costs/expense-amount.entity';
+import { ExpenseChangeEntity } from './infrastructure/costs/expense-change.entity';
+import { ExpenseEntryEntity } from './infrastructure/costs/expense-entry.entity';
+import { ExpenseEntity } from './infrastructure/costs/expense.entity';
 import { DUE_PROVIDERS } from './infrastructure/dues/due.providers';
 import { FinanceDueEntryEntity } from './infrastructure/dues/finance-due-entry.entity';
 import { FinanceDueEntity } from './infrastructure/dues/finance-due.entity';
@@ -82,6 +88,12 @@ const CONTROLLERS = [
     CarrierCollectionOrderEntity,
     FinanceDueEntity,
     FinanceDueEntryEntity,
+    ExpenseEntity,
+    ExpenseAmountEntity,
+    ExpenseChangeEntity,
+    ExpenseEntryEntity,
+    AdSpendEntity,
+    ExchangeRateEntity,
   ],
   providers: [
     FinancePartitions,

@@ -66,5 +66,6 @@ export { RequestTenantScope, requestContextOf } from './infrastructure/request-t
 export { TenantContextResolver } from './infrastructure/tenant-context.resolver';
 export { TenantRepository, TenantRepositoryFactory, tenantQuery } from './infrastructure/tenant-repository';
 export { TenantTransaction } from './infrastructure/tenant-transaction';
+export { CORE_ID_COLUMN } from './infrastructure/core-id.column';
 export { TenantEntity } from './infrastructure/tenant.entity';
 export { TenancyPlugin, type TenancyPluginOptions } from './tenancy.plugin';

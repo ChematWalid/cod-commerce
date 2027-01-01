@@ -1,0 +1,89 @@
+import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+
+export class ProductNotFoundError extends DomainError {
+  readonly code = C.PRODUCT_NOT_FOUND;
+
+  constructor() {
+    super('The business has no such product');
+  }
+}
+
+export class ProductOfAnotherStoreError extends DomainError {
+  readonly code = C.PRODUCT_OF_ANOTHER_STORE;
+
+  constructor() {
+    super('The product is not in the store the money was spent on');
+  }
+}
+
+export class ExpenseNotFoundError extends DomainError {
+  readonly code = C.EXPENSE_NOT_FOUND;
+
+  constructor() {
+    super('The business has no such cost');
+  }
+}
+
+export class ExpenseEntryNotFoundError extends DomainError {
+  readonly code = C.EXPENSE_ENTRY_NOT_FOUND;
+
+  constructor() {
+    super('The business booked no such cost');
+  }
+}
+
+export class ExpenseStartTooOldError extends DomainError {
+  readonly code = C.EXPENSE_START_TOO_OLD;
+
+  constructor() {
+    super('A cost starts at most a year back');
+  }
+}
+
+export class ExpenseDayOutOfRangeError extends DomainError {
+  readonly code = C.EXPENSE_DAY_OUT_OF_RANGE;
+
+  constructor() {
+    super('A change counts from a day of the cost that is not booked yet');
+  }
+}
+
+export class ExpenseEndedError extends DomainError {
+  readonly code = C.EXPENSE_ENDED;
+
+  constructor() {
+    super('The cost never falls due again');
+  }
+}
+
+export class ExpenseAmountMissingError extends DomainError {
+  readonly code = 'finance.expense-amount-missing';
+
+  constructor() {
+    super('A cost has no amount on a day it falls due');
+  }
+}
+
+export class AdSpendNotFoundError extends DomainError {
+  readonly code = C.AD_SPEND_NOT_FOUND;
+
+  constructor() {
+    super('The business recorded no such ad spend');
+  }
+}
+
+export class AdNotOfProductError extends DomainError {
+  readonly code = C.AD_NOT_OF_PRODUCT;
+
+  constructor() {
+    super('No order of the product came from the ad');
+  }
+}
+
+export class RateMissingError extends DomainError {
+  readonly code = C.RATE_MISSING;
+
+  constructor() {
+    super('The currency has no exchange rate on the day');
+  }
+}
