@@ -83,7 +83,7 @@ export class OrderOpsTransitions {
     ctx: RequestContext,
     order: Order,
   ): Promise<string | undefined> {
-    if (await this.parcelInDoubtHolds(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
+    if (await this.parcelAwaitsAnswer(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT;
     if (await this.isReturnOfNothing(from, to, ctx, order)) return ORDER_OPS_ERROR_CODES.SHIPMENT_MISSING;
     const holding = await this.holdingStatesOf(from, to, ctx, order);
     if (holding.length === 0) return undefined;
@@ -142,7 +142,7 @@ export class OrderOpsTransitions {
     return fulfilments.map(({ state }) => state).filter((state) => state !== 'Cancelled');
   }
 
-  private async parcelInDoubtHolds(
+  private async parcelAwaitsAnswer(
     from: OrderState,
     to: OrderState,
     ctx: RequestContext,
@@ -150,7 +150,7 @@ export class OrderOpsTransitions {
   ): Promise<boolean> {
     const cancels = to === 'Cancelled' && isCodOrderState(from);
     const unconfirms = from === 'Confirmed' && to === 'Pending';
-    return (cancels || unconfirms) && this.recorder.hasParcelInDoubt(ctx, order);
+    return (cancels || unconfirms) && this.recorder.hasUnsettledParcel(ctx, order);
   }
 
   private async isReturnOfNothing(

@@ -24,6 +24,8 @@ export const DISPATCH_REASONS = [
   'stockShort',
   'locationShort',
   'locationInDoubt',
+  /** The carrier may have an earlier parcel, and the member may not answer for parcels, so not send a second one. */
+  'resendNotAllowed',
   'notConfirmed',
   'notFound',
   /** The order names no carrier account that still exists: one must be chosen. */

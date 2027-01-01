@@ -14,6 +14,7 @@ const READY: PreflightFacts = {
   stockShort: false,
   locationShort: false,
   locationInDoubt: false,
+  resendNotAllowed: false,
   unanswered: false,
 };
 
@@ -35,6 +36,7 @@ describe('dispatch preflight (D5112)', () => {
     ['stockShort', { stockShort: true, locationShort: true }],
     ['locationShort', { locationShort: true }],
     ['locationInDoubt', { locationInDoubt: true, unanswered: true }],
+    ['resendNotAllowed', { resendNotAllowed: true, unanswered: true }],
     ['carrierNoAnswer', { unanswered: true }],
   ])('refuses %s for %o', (reason, facts) => {
     expect(refusalOf({ ...READY, ...facts })).toBe(reason);

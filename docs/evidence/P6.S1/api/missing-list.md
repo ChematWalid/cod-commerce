@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"654-dMsMbQZd6hFFsmRQOfJhxiyDMSQ"
-date: Tue, 29 Dec 2026 12:36:22 GMT
+etag: W/"654-JEsoCCHnygsZu2ZprgVXL4SZ5wg"
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [
@@ -36,64 +36,64 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     {
       "id": "<MISSING_SCREENS>",
       "storeId": "<STORE_DEMO>",
-      "productId": "87",
-      "variantId": "123",
+      "productId": "92",
+      "variantId": "128",
       "title": "Synthetic robe",
       "name": "Synthetic robe",
       "sku": "",
       "units": 5,
-      "since": "2026-12-17T12:36:22.388Z",
+      "since": "2026-12-20T13:04:46.413Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SCREENS>",
-        "orderNumber": "#00000022",
-        "returnId": "263646317945815040",
-        "parcelId": "263646306105298945",
-        "trackingNumber": "#00000022"
+        "orderNumber": "#00000027",
+        "returnId": "264740632189206528",
+        "parcelId": "264740621539872769",
+        "trackingNumber": "#00000027"
       },
       "value": "4500"
     },
     {
       "id": "<MISSING_SETTLED>",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "title": "Synthetic belt",
       "name": "Synthetic belt",
       "sku": "",
       "units": 3,
-      "since": "2026-12-29T12:36:21.199Z",
+      "since": "2027-01-01T13:04:45.782Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "returnId": "263646320181379072",
-        "parcelId": "263646306105298946",
-        "trackingNumber": "#00000023"
+        "orderNumber": "#00000028",
+        "returnId": "264740633573326848",
+        "parcelId": "264740621539872770",
+        "trackingNumber": "#00000028"
       },
       "value": "2700"
     },
     {
       "id": "<MISSING_KEPT>",
       "storeId": "<STORE_DEMO>",
-      "productId": "89",
-      "variantId": "125",
+      "productId": "94",
+      "variantId": "130",
       "title": "Synthetic gloves",
       "name": "Synthetic gloves",
       "sku": "",
       "units": 1,
-      "since": "2026-12-29T12:36:21.922Z",
+      "since": "2027-01-01T13:04:46.197Z",
       "carrierAccount": null,
       "order": {
         "id": "<ORDER_KEPT>",
-        "orderNumber": "#00000024",
-        "returnId": "263646323092230144",
+        "orderNumber": "#00000029",
+        "returnId": "264740635242663936",
         "parcelId": null,
         "trackingNumber": null
       },
@@ -101,8 +101,8 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-17T12:36:22.388Z_<MISSING_SCREENS>",
-    "endCursor": "2026-12-29T12:36:21.922Z_<MISSING_KEPT>",
+    "startCursor": "2026-12-20T13:04:46.413Z_<MISSING_SCREENS>",
+    "endCursor": "2027-01-01T13:04:46.197Z_<MISSING_KEPT>",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -118,8 +118,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4e3-PfJ815/3W0XMEYjmTUrJAbhc1UA"
-date: Tue, 29 Dec 2026 12:36:22 GMT
+etag: W/"4e3-JQ7zIWqsYm05mOyK0Zz7pGsVGuY"
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [
@@ -143,53 +143,53 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     {
       "id": "<MISSING_SCREENS>",
       "storeId": "<STORE_DEMO>",
-      "productId": "87",
-      "variantId": "123",
+      "productId": "92",
+      "variantId": "128",
       "title": "Synthetic robe",
       "name": "Synthetic robe",
       "sku": "",
       "units": 5,
-      "since": "2026-12-17T12:36:22.388Z",
+      "since": "2026-12-20T13:04:46.413Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SCREENS>",
-        "orderNumber": "#00000022",
-        "returnId": "263646317945815040",
-        "parcelId": "263646306105298945",
-        "trackingNumber": "#00000022"
+        "orderNumber": "#00000027",
+        "returnId": "264740632189206528",
+        "parcelId": "264740621539872769",
+        "trackingNumber": "#00000027"
       },
       "value": "4500"
     },
     {
       "id": "<MISSING_SETTLED>",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "title": "Synthetic belt",
       "name": "Synthetic belt",
       "sku": "",
       "units": 3,
-      "since": "2026-12-29T12:36:21.199Z",
+      "since": "2027-01-01T13:04:45.782Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "returnId": "263646320181379072",
-        "parcelId": "263646306105298946",
-        "trackingNumber": "#00000023"
+        "orderNumber": "#00000028",
+        "returnId": "264740633573326848",
+        "parcelId": "264740621539872770",
+        "trackingNumber": "#00000028"
       },
       "value": "2700"
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-17T12:36:22.388Z_<MISSING_SCREENS>",
-    "endCursor": "2026-12-29T12:36:21.199Z_<MISSING_SETTLED>",
+    "startCursor": "2026-12-20T13:04:46.413Z_<MISSING_SCREENS>",
+    "endCursor": "2027-01-01T13:04:45.782Z_<MISSING_SETTLED>",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -205,8 +205,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2f0-GMBD4XsxdRihQokTwYWw5zknALk"
-date: Tue, 29 Dec 2026 12:36:22 GMT
+etag: W/"2f0-gsJPT1uVL4SFeqO7Ld0c5mQQjMM"
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [
@@ -230,18 +230,18 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     {
       "id": "<MISSING_KEPT>",
       "storeId": "<STORE_DEMO>",
-      "productId": "89",
-      "variantId": "125",
+      "productId": "94",
+      "variantId": "130",
       "title": "Synthetic gloves",
       "name": "Synthetic gloves",
       "sku": "",
       "units": 1,
-      "since": "2026-12-29T12:36:21.922Z",
+      "since": "2027-01-01T13:04:46.197Z",
       "carrierAccount": null,
       "order": {
         "id": "<ORDER_KEPT>",
-        "orderNumber": "#00000024",
-        "returnId": "263646323092230144",
+        "orderNumber": "#00000029",
+        "returnId": "264740635242663936",
         "parcelId": null,
         "trackingNumber": null
       },
@@ -249,8 +249,8 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T12:36:21.922Z_<MISSING_KEPT>",
-    "endCursor": "2026-12-29T12:36:21.922Z_<MISSING_KEPT>",
+    "startCursor": "2027-01-01T13:04:46.197Z_<MISSING_KEPT>",
+    "endCursor": "2027-01-01T13:04:46.197Z_<MISSING_KEPT>",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -260,14 +260,14 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
 ### After the first row
 
 ```http
-GET http://127.0.0.1:23100/inventory/missing?after=2026-12-17T12:36:22.388Z_<MISSING_SCREENS>
+GET http://127.0.0.1:23100/inventory/missing?after=2026-12-20T13:04:46.413Z_<MISSING_SCREENS>
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4a1-JzkGgBnrTyey9yFWWK7pnTAaeNY"
-date: Tue, 29 Dec 2026 12:36:22 GMT
+etag: W/"4a1-wQDavKvIeFtAbK9JANaqvU05jwU"
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [
@@ -291,41 +291,41 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     {
       "id": "<MISSING_SETTLED>",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "title": "Synthetic belt",
       "name": "Synthetic belt",
       "sku": "",
       "units": 3,
-      "since": "2026-12-29T12:36:21.199Z",
+      "since": "2027-01-01T13:04:45.782Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "returnId": "263646320181379072",
-        "parcelId": "263646306105298946",
-        "trackingNumber": "#00000023"
+        "orderNumber": "#00000028",
+        "returnId": "264740633573326848",
+        "parcelId": "264740621539872770",
+        "trackingNumber": "#00000028"
       },
       "value": "2700"
     },
     {
       "id": "<MISSING_KEPT>",
       "storeId": "<STORE_DEMO>",
-      "productId": "89",
-      "variantId": "125",
+      "productId": "94",
+      "variantId": "130",
       "title": "Synthetic gloves",
       "name": "Synthetic gloves",
       "sku": "",
       "units": 1,
-      "since": "2026-12-29T12:36:21.922Z",
+      "since": "2027-01-01T13:04:46.197Z",
       "carrierAccount": null,
       "order": {
         "id": "<ORDER_KEPT>",
-        "orderNumber": "#00000024",
-        "returnId": "263646323092230144",
+        "orderNumber": "#00000029",
+        "returnId": "264740635242663936",
         "parcelId": null,
         "trackingNumber": null
       },
@@ -333,8 +333,8 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T12:36:21.199Z_<MISSING_SETTLED>",
-    "endCursor": "2026-12-29T12:36:21.922Z_<MISSING_KEPT>",
+    "startCursor": "2027-01-01T13:04:45.782Z_<MISSING_SETTLED>",
+    "endCursor": "2027-01-01T13:04:46.197Z_<MISSING_KEPT>",
     "hasNextPage": false,
     "hasPreviousPage": true
   }
@@ -344,14 +344,14 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
 ### Before the last row
 
 ```http
-GET http://127.0.0.1:23100/inventory/missing?before=2026-12-29T12:36:21.922Z_<MISSING_KEPT>
+GET http://127.0.0.1:23100/inventory/missing?before=2027-01-01T13:04:46.197Z_<MISSING_KEPT>
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4e2-K+DMvL2qLIKMZ/CgNm+/dkitGiE"
-date: Tue, 29 Dec 2026 12:36:22 GMT
+etag: W/"4e2-L2SwBEYpWHnj6EGijvDuXMz5eoQ"
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [
@@ -375,53 +375,53 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
     {
       "id": "<MISSING_SCREENS>",
       "storeId": "<STORE_DEMO>",
-      "productId": "87",
-      "variantId": "123",
+      "productId": "92",
+      "variantId": "128",
       "title": "Synthetic robe",
       "name": "Synthetic robe",
       "sku": "",
       "units": 5,
-      "since": "2026-12-17T12:36:22.388Z",
+      "since": "2026-12-20T13:04:46.413Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SCREENS>",
-        "orderNumber": "#00000022",
-        "returnId": "263646317945815040",
-        "parcelId": "263646306105298945",
-        "trackingNumber": "#00000022"
+        "orderNumber": "#00000027",
+        "returnId": "264740632189206528",
+        "parcelId": "264740621539872769",
+        "trackingNumber": "#00000027"
       },
       "value": "4500"
     },
     {
       "id": "<MISSING_SETTLED>",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "title": "Synthetic belt",
       "name": "Synthetic belt",
       "sku": "",
       "units": 3,
-      "since": "2026-12-29T12:36:21.199Z",
+      "since": "2027-01-01T13:04:45.782Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "returnId": "263646320181379072",
-        "parcelId": "263646306105298946",
-        "trackingNumber": "#00000023"
+        "orderNumber": "#00000028",
+        "returnId": "264740633573326848",
+        "parcelId": "264740621539872770",
+        "trackingNumber": "#00000028"
       },
       "value": "2700"
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-17T12:36:22.388Z_<MISSING_SCREENS>",
-    "endCursor": "2026-12-29T12:36:21.199Z_<MISSING_SETTLED>",
+    "startCursor": "2026-12-20T13:04:46.413Z_<MISSING_SCREENS>",
+    "endCursor": "2027-01-01T13:04:45.782Z_<MISSING_SETTLED>",
     "hasNextPage": true,
     "hasPreviousPage": false
   }
@@ -431,14 +431,14 @@ date: Tue, 29 Dec 2026 12:36:22 GMT
 ### Both at once: 422
 
 ```http
-GET http://127.0.0.1:23100/inventory/missing?after=2026-12-17T12:36:22.388Z_<MISSING_SCREENS>&before=2026-12-29T12:36:21.922Z_<MISSING_KEPT>
+GET http://127.0.0.1:23100/inventory/missing?after=2026-12-20T13:04:46.413Z_<MISSING_SCREENS>&before=2027-01-01T13:04:46.197Z_<MISSING_KEPT>
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "statusCode": 422,
@@ -457,7 +457,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"b5-SwlOPTTAjKb3ywti5VYCByVKsGU"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "statusCode": 403,
@@ -476,7 +476,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"75-vz6WHMiBZnKl0vQWrIrqiKgcsIE"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+date: Fri, 01 Jan 2027 13:04:46 GMT
 
 {
   "totals": [],
@@ -499,8 +499,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"43c-GQ5Sfk/UkjKohAkqFNa0zppft5Y"
-date: Tue, 29 Dec 2026 12:36:25 GMT
+etag: W/"43c-EP0YAJr8rKMbQ7X0ykuHvMerb4s"
+date: Fri, 01 Jan 2027 13:04:48 GMT
 
 {
   "totals": [
@@ -520,48 +520,48 @@ date: Tue, 29 Dec 2026 12:36:25 GMT
     {
       "id": "<MISSING_SCREENS>",
       "storeId": "<STORE_DEMO>",
-      "productId": "87",
-      "variantId": "123",
+      "productId": "92",
+      "variantId": "128",
       "title": "Synthetic robe",
       "name": "Synthetic robe",
       "sku": "",
       "units": 5,
-      "since": "2026-12-17T12:36:22.388Z",
+      "since": "2026-12-20T13:04:46.413Z",
       "carrierAccount": {
         "id": "<ACCOUNT_ENDS_COURIER>",
         "name": "Ends courier"
       },
       "order": {
         "id": "<ORDER_SCREENS>",
-        "orderNumber": "#00000022",
-        "returnId": "263646317945815040",
-        "parcelId": "263646306105298945",
-        "trackingNumber": "#00000022"
+        "orderNumber": "#00000027",
+        "returnId": "264740632189206528",
+        "parcelId": "264740621539872769",
+        "trackingNumber": "#00000027"
       }
     },
     {
       "id": "<MISSING_KEPT>",
       "storeId": "<STORE_DEMO>",
-      "productId": "89",
-      "variantId": "125",
+      "productId": "94",
+      "variantId": "130",
       "title": "Synthetic gloves",
       "name": "Synthetic gloves",
       "sku": "",
       "units": 1,
-      "since": "2026-12-29T12:36:21.922Z",
+      "since": "2027-01-01T13:04:46.197Z",
       "carrierAccount": null,
       "order": {
         "id": "<ORDER_KEPT>",
-        "orderNumber": "#00000024",
-        "returnId": "263646323092230144",
+        "orderNumber": "#00000029",
+        "returnId": "264740635242663936",
         "parcelId": null,
         "trackingNumber": null
       }
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-17T12:36:22.388Z_<MISSING_SCREENS>",
-    "endCursor": "2026-12-29T12:36:21.922Z_<MISSING_KEPT>",
+    "startCursor": "2026-12-20T13:04:46.413Z_<MISSING_SCREENS>",
+    "endCursor": "2027-01-01T13:04:46.197Z_<MISSING_KEPT>",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -577,13 +577,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7c-foI467LirItwIWW4B2fhptQ5+9g"
-date: Tue, 29 Dec 2026 12:36:26 GMT
+etag: W/"7c-AePXNiBORTOvxs4X2F8qzpA4TFg"
+date: Fri, 01 Jan 2027 13:04:48 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T12:36:26.029Z",
+  "timestamp": "2027-01-01T13:04:48.824Z",
   "path": "/inventory/missing"
 }
 ```

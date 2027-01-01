@@ -4,6 +4,7 @@ import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { buildEditDiff, changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
 import {
   assertEditable,
+  awaitsParcelAnswer,
   editReachOf,
   needsPricing,
   outOfReachCodeOf,
@@ -92,6 +93,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     expect(outOfReachCodeOf(order)).toBe(C.PARCEL_IN_DOUBT);
     expect(outOfReachCodeOf({ ...order, hasUnsettledParcel: false })).toBe(C.ORDER_NOT_EDITABLE);
     expect(outOfReachCodeOf({ ...order, status: 'Shipped' })).toBe(C.ORDER_NOT_EDITABLE);
+    expect([order, { ...order, status: 'Shipped' } as const].map(awaitsParcelAnswer)).toEqual([true, false]);
   });
 
   it('names the parcel when its units block an order it was found for', () => {

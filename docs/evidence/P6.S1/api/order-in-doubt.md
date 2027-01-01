@@ -14,8 +14,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"f1-PnxvmlYyEQGXg0HZG6ZarFQ1Jys"
-date: Tue, 29 Dec 2026 12:33:55 GMT
+etag: W/"f1-Zx5Uz7+RF1IEWk13cRNMDpLqfEs"
+date: Fri, 01 Jan 2027 13:03:02 GMT
 
 {
   "statusCode": 409,
@@ -32,12 +32,12 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: b396ea20-bad1-4bd8-835d-522f5924325c
+Idempotency-Key: 7543d6b6-fc63-4ae4-9ed6-3462973f582c
 
 {
   "inventories": [
     {
-      "variantId": "119",
+      "variantId": "120",
       "quantity": 5
     }
   ]
@@ -45,14 +45,14 @@ Idempotency-Key: b396ea20-bad1-4bd8-835d-522f5924325c
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"f0-UrVe+LbRHmpChXpB/SFb95EoWmQ"
-date: Tue, 29 Dec 2026 12:33:55 GMT
+etag: W/"f0-6/JEhWsUvXwAX2swvboRl09FnZQ"
+date: Fri, 01 Jan 2027 13:03:02 GMT
 
 {
   "statusCode": 409,
   "code": "inventory.order-in-doubt",
-  "message": "Order #00000021 has a parcel the delivery company did not confirm: it may have it. Open the order and answer whether the parcel was sent, then count.",
-  "orderNumber": "#00000021"
+  "message": "Order #00000022 has a parcel the delivery company did not confirm: it may have it. Open the order and answer whether the parcel was sent, then count.",
+  "orderNumber": "#00000022"
 }
 ```
 
@@ -66,15 +66,15 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"122-XZbyxauZ2UIKOQvVYiDS+G6Gahs"
-date: Tue, 29 Dec 2026 12:33:55 GMT
+etag: W/"122-3arOZeTsLr1emIbvEbF+KoA+joY"
+date: Fri, 01 Jan 2027 13:03:02 GMT
 
 {
   "statusCode": 409,
   "code": "carriers.account-has-parcels-in-doubt",
-  "message": "3 parcels sent with this account are not confirmed by the delivery company. First answer on their orders whether they were sent, then delete the account.",
+  "message": "4 parcels sent with this account are not confirmed by the delivery company. First answer on their orders whether they were sent, then delete the account.",
   "path": "/delivery/carriers/<ACCOUNT_ENDS_CARRIER>",
-  "parcels": 3
+  "parcels": 4
 }
 ```
 

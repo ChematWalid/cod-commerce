@@ -20,6 +20,14 @@ msgid "order-ops.parcel-in-doubt"
 msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. أجيبوا أولًا في صفحة الطلب: هل أُرسل الطرد أم لا؟"
 
 #. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-forbidden"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. يجب أن يجيب شخص لديه صلاحية الإجابة عن الطرود إن كان قد أُرسل، وبعدها يمكن إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-outdated"
+msgstr "أصبح يُعرف أكثر عن طرد هذا الطلب. أعيدوا تحميل الصفحة وانظروا إلى الطرد، ثم قرروا."
+
+#. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
 msgstr "الحالات المخصصة"
 
@@ -710,6 +718,10 @@ msgstr "إرسال"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-edit"
 msgstr "تعديل الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-edit-contact-note"
+msgstr "تعديل بيانات الاتصال والملاحظة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-error-amount"
@@ -1448,6 +1460,10 @@ msgid "order-ops.form-edit-reach-contact"
 msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-parcel-in-doubt"
+msgstr "لا يُعرف بعد إن كان طرد هذا الطلب قد أُرسل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان إلى أن يجيب أحد في صفحة الطلب."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
 msgstr "تغيّر المجموع أثناء عملك. لم يتم إنشاء أي طلب."
 
@@ -1982,6 +1998,10 @@ msgstr "ملاحظة"
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-keep"
 msgstr "إبقاء الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.cancel-never-sent-hint"
+msgstr "{count, plural, zero {سيُحفظ أن الطرود لم تُرسل قط، وتعود منتجاتها إلى الرف.} one {سيُحفظ أن الطرد لم يُرسل قط، وتعود منتجاته إلى الرف.} two {سيُحفظ أن الطردين لم يُرسلا قط، وتعود منتجاتهما إلى الرف.} few {سيُحفظ أن الطرود لم تُرسل قط، وتعود منتجاتها إلى الرف.} many {سيُحفظ أن الطرود لم تُرسل قط، وتعود منتجاتها إلى الرف.} other {سيُحفظ أن الطرود لم تُرسل قط، وتعود منتجاتها إلى الرف.}}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
@@ -2666,6 +2686,14 @@ msgstr "المخزون"
 #. js-lingui-explicit-id
 msgid "order-ops.stock-short"
 msgstr "مخزونها غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-parcel"
+msgstr "الطرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-filter-in-doubt"
+msgstr "طرد غير مؤكد"
 
 #. js-lingui-explicit-id
 msgid "order-ops.stock-checking"

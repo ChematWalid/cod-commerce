@@ -23,7 +23,9 @@ export { isDeliveredParcel, isLiveParcel, type ParcelPatch, type ParcelRecord } 
 export { unansweredOf } from './domain/unanswered';
 export { DoubtSettlement } from './application/doubt-settlement';
 /** Whether the parcel aliased so may be at its carrier although nobody confirmed it. */
-export { parcelUnsettledSql } from './infrastructure/parcel-in-doubt.sql';
+export { ordersHeldByDoubtSql, parcelUnsettledSql } from './infrastructure/parcel-in-doubt.sql';
+/** Whether the dispatch under way asked its carrier already, for the parcel aliased so. */
+export { askedByThisDispatchSql } from './infrastructure/dispatch-wait.sql';
 export { parcelCheckOf } from './domain/order-agreement';
 export { parcelRefOf } from './domain/parcel-ref';
 export { waitOf } from './domain/retry-after';

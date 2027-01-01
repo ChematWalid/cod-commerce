@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, useIsStoreChosen } from '@cod/plugin-merchant-shell/shell-api';
 import { ACTIVITY_ACTIONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -109,11 +109,13 @@ function ActivityTable({ items }: { readonly items: readonly ActivityLogItemDto[
 
 function ActivityLogPage(): ReactNode {
   const { i18n } = useLingui();
+  const isStoreChosen = useIsStoreChosen();
   const log = useInfiniteQuery({
     queryKey: ACTIVITY_LOG_QUERY_KEY,
     queryFn: ({ pageParam }) => fetchActivityLog(pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    enabled: isStoreChosen,
     retry: false,
   });
   const items = log.data?.pages.flatMap((page) => page.items) ?? [];

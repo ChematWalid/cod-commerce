@@ -6,7 +6,13 @@ import {
   type StoreScope,
   useHeldPermissions,
 } from '@cod/plugin-merchant-shell/shell-api';
-import { ORDER_DELIVERY_TYPES, ORDER_STATUSES, ORDER_STOCK_FILTERS, type OrderListQuery } from '@cod/shared';
+import {
+  ORDER_DELIVERY_TYPES,
+  ORDER_PARCEL_FILTERS,
+  ORDER_STATUSES,
+  ORDER_STOCK_FILTERS,
+  type OrderListQuery,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { OFFERS_VIEW_KEY, PRODUCTS_VIEW_KEY, STOCK_WARNINGS_KEY } from '../constants';
@@ -152,6 +158,21 @@ function StockField({ scope, query, onChange }: ScopedFieldsProps): ReactNode {
   );
 }
 
+function ParcelField({ query, onChange }: FieldsProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <ChoiceField
+      label={i18n._('order-ops.filter-parcel')}
+      anyLabel={i18n._('order-ops.filter-any')}
+      value={query.parcel}
+      choices={ORDER_PARCEL_FILTERS.map((value) => ({ value, label: i18n._('order-ops.parcel-filter-in-doubt') }))}
+      onChange={(parcel) => {
+        onChange(parcel === undefined ? { parcel } : { parcel, tab: 'all' });
+      }}
+    />
+  );
+}
+
 /** Product and offer: each needs its own read, so each shows only to a caller who may make it. */
 function CatalogFields({ scope, query, onChange }: ScopedFieldsProps): ReactNode {
   const { i18n } = useLingui();
@@ -233,6 +254,7 @@ export function FilterPanel({ scope, query, customStatuses, onChange }: FilterPa
       <PlaceFields query={query} onChange={onChange} />
       <HandlingFields scope={scope} query={query} onChange={onChange} />
       <StockField scope={scope} query={query} onChange={onChange} />
+      <ParcelField query={query} onChange={onChange} />
       <CatalogFields scope={scope} query={query} onChange={onChange} />
       <BasketFields query={query} onChange={onChange} />
     </>

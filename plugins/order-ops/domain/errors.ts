@@ -176,6 +176,20 @@ export class OrderMoveRefusedError extends DomainError {
   }
 }
 
+export class ParcelAnswerForbiddenError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_FORBIDDEN;
+  constructor() {
+    super('This member may not answer for parcels');
+  }
+}
+
+export class ParcelAnswerOutdatedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_OUTDATED;
+  constructor() {
+    super('The parcel is no longer waiting for this answer');
+  }
+}
+
 export class VendureMutationRefusedError extends DomainError {
   constructor(readonly code: string) {
     super(`Vendure's own mutation was refused: ${code}`);

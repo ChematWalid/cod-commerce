@@ -104,6 +104,7 @@ describe('dispatch schemas', () => {
         'businessSuspended',
         'locationShort',
         'locationInDoubt',
+        'resendNotAllowed',
       ]),
     );
   });

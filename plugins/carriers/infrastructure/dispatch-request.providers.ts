@@ -22,6 +22,7 @@ import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelRepository } from './parcel.repository';
 
 const DISPATCH: PermissionKey = 'orders.dispatch';
+const SETTLE_DOUBT: PermissionKey = 'orders.parcels.settle-doubt';
 
 const reachOf = (stores: ActionStores): DispatchReach<RequestContext> => ({
   run: (ctx, work) => stores.run(ctx, DISPATCH, work),
@@ -43,6 +44,11 @@ const sightOf =
     const held = await stores.holdings(ctx, [SEES_LOCATIONS, SEES_UNITS]);
     return { locations: held.get(SEES_LOCATIONS) ?? new Set(), units: held.get(SEES_UNITS) ?? new Set() };
   };
+
+const answerableStoresOf =
+  (stores: ActionStores) =>
+  async (ctx: RequestContext): Promise<ReadonlySet<string>> =>
+    (await stores.holdings(ctx, [SETTLE_DOUBT])).get(SETTLE_DOUBT) ?? new Set();
 
 const activityOf = (activity: SettingsActivityAdapter): DispatchActivity => ({
   dispatchAsked: async (scope, orders) => {
@@ -107,6 +113,7 @@ const STARTER: Provider = {
       requesterOf: requesterOf(administrators),
       origins,
       sightOf: sightOf(stores),
+      answerableStoresOf: answerableStoresOf(stores),
     }),
   inject: [
     ActionStores,
