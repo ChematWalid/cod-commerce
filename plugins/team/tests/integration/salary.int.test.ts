@@ -121,12 +121,10 @@ describe('paying a salary (D212)', () => {
 
     // Act
     const work = app.get(TransactionalConnection).withTransaction(ctx, async (transactional) => {
-      await app
-        .get(PaySalaryService)
-        .pay(asOperationContext(transactional), actor, {
-          id: toSnowflake(member.memberId),
-          idempotencyKey: 'rolled-back',
-        });
+      await app.get(PaySalaryService).pay(asOperationContext(transactional), actor, {
+        id: toSnowflake(member.memberId),
+        idempotencyKey: 'rolled-back',
+      });
       throw new Error('roll the payment back');
     });
 
