@@ -322,7 +322,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Carrier payout duration p95 by step",
+      "title": "Carrier payout duration p95 by step, over a day",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -366,11 +366,12 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, step) (rate(carrier_collection_duration_seconds_bucket[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, step) (rate(carrier_collection_duration_seconds_bucket[1d])))",
           "legendFormat": "{{step}}",
           "range": true
         }
-      ]
+      ],
+      "description": "Over one day, since payouts are rare. The first payout of each step after a start of the server is not in it."
     },
     {
       "id": 7,

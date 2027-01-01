@@ -521,11 +521,11 @@ requests. Spans `finance.collection.record`, `finance.collection.opening-balance
 Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry`, `finance.wallet.overdrawn`,
 `finance.collection.recorded`, `.opening-balance`, `.undone`, `.held-changed` (the carrier's cash changed while the dialog
 was open; the merchant sees the new figures) and `.parcel-end-unknown`, `finance.due.opened`, `finance.due.entry_recorded`,
-`finance.delivery.released`, `finance.return_fee.reversed`.
+`finance.delivery.released`, `finance.return_fee.reversed`, `finance.charge.corrected` (ids only).
 
 | Alert | What it means | Do |
 |---|---|---|
-| `FinanceEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. A money entry of one business may be missing, and will not come by itself. A malformed event is `OutboxDeliveriesParked`. | 1. Find the event: `finance.event.failed` in the worker logs names `source`, `topic`, `businessId`, `outboxId`, `aggregateId` and the error class (`failure`). 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. This is safe: what was already written is not written again. 4. Check that the delivery ended `done`. Never type the entry by hand in a wallet: the event sent again would then count the money twice. |
+| `FinanceEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. A money entry of one business may be missing, and will not come by itself. A malformed event is `OutboxDeliveriesParked`. | 1. Find the event in the worker logs: `Outbox delivery <outbox id>:<consumer> of business <business id> failed (<code>)` is always written when a delivery is given up. Search `finance.event.failed` with that `outboxId` for the cause: `source`, `topic`, `aggregateId` and the error class (`failure`), once per failed attempt. That second line is missing when the attempt failed outside finance's own code: the database could not be reached before it began, or the commit failed after it. Then read `lastError` of the delivery (step 3 of [Put a failed delivery back](#put-a-failed-delivery-back)). 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. This is safe: what was already written is not written again. 4. Check that the delivery ended `done`. Never type the entry by hand in a wallet: the event sent again would then count the money twice. |
 
 ## Stock counts differ
 

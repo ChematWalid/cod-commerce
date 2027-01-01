@@ -2449,12 +2449,14 @@ tests:
         alertname: StockEventsFailing
         exp_alerts: []
 
-  - name: FinanceEventsFailing notifies at the first delivery given up, never at a retry
+  - name: FinanceEventsFailing notifies at the first delivery given up, never at a retry or a malformed event
     interval: 1m
     input_series:
       - series: 'outbox_deliveries_total{consumer="finance-return-fee", result="failed"}'
         values: '0x10 1x100'
       - series: 'outbox_deliveries_total{consumer="finance-stock-purchase", result="retry"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="finance-lost-parcel", result="parked"}'
         values: '0+1x110'
       - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
         values: '0+1x110'
