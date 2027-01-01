@@ -30,6 +30,15 @@ type WalletOfCurrency = Pick<Wallet, 'id' | 'currency'>;
 
 const added = (amounts: readonly bigint[]): bigint => amounts.reduce((sum, amount) => sum + amount, NO_MONEY);
 
+export function perWallet(flows: readonly WalletFlow[]): readonly WalletFlow[] {
+  const sums = new Map<string, WalletFlow>();
+  for (const { walletId, in: plus, out } of flows) {
+    const sum = sums.get(walletId);
+    sums.set(walletId, { walletId, in: plus + (sum?.in ?? NO_MONEY), out: out + (sum?.out ?? NO_MONEY) });
+  }
+  return [...sums.values()];
+}
+
 function byCurrency<T extends { readonly walletId: string }>(
   sums: readonly T[],
   wallets: readonly WalletOfCurrency[],

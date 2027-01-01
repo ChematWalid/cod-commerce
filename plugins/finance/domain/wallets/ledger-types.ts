@@ -2,6 +2,8 @@ import type { LedgerType, StockMovementRecordedPayload, WalletCurrency } from '@
 
 export const CAPITAL_TYPES = ['capital-add', 'capital-reduce'] as const satisfies readonly LedgerType[];
 
+export const SALARY_TYPES = ['salary', 'salary-correction'] as const satisfies readonly LedgerType[];
+
 export interface LedgerItem extends Pick<StockMovementRecordedPayload, 'itemType' | 'itemId' | 'itemName'> {
   readonly quantity: number;
 }

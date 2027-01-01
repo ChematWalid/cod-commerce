@@ -60,6 +60,8 @@ export interface LedgerRowView {
   readonly quantity: number | null;
   readonly actorId: string | null;
   readonly note: string | null;
+  /** The row stands for every salary entry of its day, since its reader may not see single ones. */
+  readonly isDayTotal?: true;
 }
 
 /** Sums of one currency as decimal text, since they may pass what a JSON number holds exactly; `out` is positive. */
