@@ -173,7 +173,7 @@ describe('recovery after the loss of Valkey', () => {
     // processor throws before the handler) and is inserted afterwards, `enqueued`, as a lost final update leaves it.
     backoffMs = SHORT_BACKOFF_MS;
     // A topic no plugin consumes: a real consumer would add a delivery of its own and park this payload.
-    const ref = await commitEventRef('salary.paid', { n: -1 });
+    const ref = await commitEventRef('offer.applied', { n: -1 });
     const keptJobId = `od-${ref.id}-${CRITICAL_EFFECT_CONSUMER}`;
     await server.app.get(PlatformQueues).add('order-effects', {
       jobId: keptJobId,
