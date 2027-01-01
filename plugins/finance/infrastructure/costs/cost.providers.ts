@@ -1,5 +1,5 @@
 import { BaseSalariesReader, MemberNamesReader } from '@cod/plugin-team';
-import { asOperationContext, BusinessStoreDirectory } from '@cod/plugin-tenancy';
+import { asOperationContext, BusinessStoreDirectory, BusinessTransactions } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
@@ -28,7 +28,6 @@ import { FinanceSettingsRepository } from '../finance-settings.repository';
 import { contextOf } from '../scope-context';
 import { StoresAdapter } from '../stores.adapter';
 import { AdSpendRepository } from './ad-spend.repository';
-import { BusinessTransactionsAdapter } from './business-transactions.adapter';
 import { DueExpenseScan } from './due-expense.scan';
 import { ExchangeRateRepository } from './exchange-rate.repository';
 import { ExpenseEntryRepository } from './expense-entry.repository';
@@ -85,7 +84,6 @@ export const COST_PROVIDERS: Provider[] = [
   ProductAdsAdapter,
   OtelExpenseSignals,
   DueExpenseScan,
-  BusinessTransactionsAdapter,
   { provide: WALLET_USES, useExisting: ExpenseRepository },
   {
     provide: COST_PORTS,
@@ -139,7 +137,7 @@ export const COST_PROVIDERS: Provider[] = [
     // eslint-disable-next-line max-params -- wiring: one argument per port
     useFactory: (
       pages: DueExpenseScan,
-      transactions: BusinessTransactionsAdapter,
+      transactions: BusinessTransactions,
       due: BookDueExpenses,
       signals: OtelExpenseSignals,
       directory: BusinessStoreDirectory,
@@ -150,7 +148,7 @@ export const COST_PROVIDERS: Provider[] = [
           isActive: (tx) => directory.isActiveBusiness(asOperationContext(contextOf(tx)), tx.businessId),
         },
       }),
-    inject: [DueExpenseScan, BusinessTransactionsAdapter, BookDueExpenses, OtelExpenseSignals, BusinessStoreDirectory],
+    inject: [DueExpenseScan, BusinessTransactions, BookDueExpenses, OtelExpenseSignals, BusinessStoreDirectory],
   },
   {
     provide: DUE_EXPENSES,

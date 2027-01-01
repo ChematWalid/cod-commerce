@@ -1,11 +1,12 @@
-import { RequestTenantScope, TenantTransaction } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { RequestContextService } from '@vendure/core';
-import type { BusinessTransactions } from '../../domain/ports/due-expense-run.port';
+import { RequestTenantScope } from './request-tenant-scope';
+import { TenantTransaction } from './tenant-transaction';
 
+/** Runs work in a transaction of one business, outside any request. */
 @Injectable()
-export class BusinessTransactionsAdapter implements BusinessTransactions {
+export class BusinessTransactions {
   constructor(
     private readonly contexts: RequestContextService,
     private readonly transactions: TenantTransaction,

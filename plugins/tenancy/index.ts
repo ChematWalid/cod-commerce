@@ -65,6 +65,7 @@ export { isUniqueViolation } from './infrastructure/unique-violation';
 export { RequestTenantScope, requestContextOf } from './infrastructure/request-tenant-scope';
 export { TenantContextResolver } from './infrastructure/tenant-context.resolver';
 export { TenantRepository, TenantRepositoryFactory, tenantQuery } from './infrastructure/tenant-repository';
+export { BusinessTransactions } from './infrastructure/business-transactions';
 export { TenantTransaction } from './infrastructure/tenant-transaction';
 export { CORE_ID_COLUMN } from './infrastructure/core-id.column';
 export { TenantEntity } from './infrastructure/tenant.entity';
