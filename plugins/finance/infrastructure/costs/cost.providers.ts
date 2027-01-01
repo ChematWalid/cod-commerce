@@ -1,4 +1,5 @@
 import { BaseSalariesReader, MemberNamesReader } from '@cod/plugin-team';
+import { asOperationContext, BusinessStoreDirectory } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
 import { AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
@@ -24,6 +25,7 @@ import { WALLET_USES } from '../../domain/ports/wallet-uses.port';
 import { WALLETS } from '../../domain/ports/wallets.port';
 import { FinanceActivityAdapter } from '../finance-activity.adapter';
 import { FinanceSettingsRepository } from '../finance-settings.repository';
+import { contextOf } from '../scope-context';
 import { StoresAdapter } from '../stores.adapter';
 import { AdSpendRepository } from './ad-spend.repository';
 import { BusinessTransactionsAdapter } from './business-transactions.adapter';
@@ -134,13 +136,21 @@ export const COST_PROVIDERS: Provider[] = [
   },
   {
     provide: ProcessDueExpensesService,
+    // eslint-disable-next-line max-params -- wiring: one argument per port
     useFactory: (
       pages: DueExpenseScan,
       transactions: BusinessTransactionsAdapter,
       due: BookDueExpenses,
       signals: OtelExpenseSignals,
-    ) => new ProcessDueExpensesService({ pages, transactions, due, signals }),
-    inject: [DueExpenseScan, BusinessTransactionsAdapter, BookDueExpenses, OtelExpenseSignals],
+      directory: BusinessStoreDirectory,
+    ) =>
+      new ProcessDueExpensesService({
+        ...{ pages, transactions, due, signals },
+        businesses: {
+          isActive: (tx) => directory.isActiveBusiness(asOperationContext(contextOf(tx)), tx.businessId),
+        },
+      }),
+    inject: [DueExpenseScan, BusinessTransactionsAdapter, BookDueExpenses, OtelExpenseSignals, BusinessStoreDirectory],
   },
   {
     provide: DUE_EXPENSES,

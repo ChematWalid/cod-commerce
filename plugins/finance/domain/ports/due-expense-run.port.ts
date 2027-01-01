@@ -14,6 +14,10 @@ export interface BusinessTransactions {
   run<T>(businessId: string, work: (tx: TenantScope) => Promise<T>): Promise<T>;
 }
 
+export interface ActiveBusinesses {
+  isActive(tx: TenantScope): Promise<boolean>;
+}
+
 export interface BookedExpense {
   readonly expenseId: string;
   readonly schedule: Schedule;

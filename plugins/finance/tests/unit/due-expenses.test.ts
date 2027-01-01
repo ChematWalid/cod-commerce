@@ -37,6 +37,7 @@ function dailyRun(perPage = 2) {
   const world = merchant();
   const failures: [string, unknown][] = [];
   const broken = new Set<string>();
+  const business = { isActive: true };
   const due = new BookDueExpenses(world.ports);
   const service = new ProcessDueExpensesService({
     pages: {
@@ -49,12 +50,13 @@ function dailyRun(perPage = 2) {
         ),
     },
     transactions: { run: (_business, work) => work(SCOPE) },
+    businesses: { isActive: () => Promise.resolve(business.isActive) },
     due: {
       book: (tx, id, today) => (broken.has(id) ? Promise.reject(new TypeError('odd')) : due.book(tx, id, today)),
     },
     signals: { failed: ({ id }, error) => failures.push([id, error]) },
   });
-  return { ...world, service, failures, broken };
+  return { ...world, service, failures, broken, business };
 }
 
 afterEach(() => {
@@ -78,6 +80,19 @@ describe('the daily booking of costs', () => {
 
     await service.run(NOW);
 
+    expect(charges.map(({ dueOn }) => dueOn)).toEqual(['2026-12-31', '2027-01-07', '2027-01-14']);
+  });
+
+  it('passes over a business that is not active, and makes up its days once it is again', async () => {
+    const { add, service, charges, failures, business } = dailyRun();
+    await add({ schedule: 'weekly', startsOn: '2026-12-31' });
+
+    business.isActive = false;
+    expect(await service.run(new Date('2027-01-08T05:00:00Z'))).toEqual({ days: 0 });
+    expect([charges, failures]).toEqual([[], []]);
+
+    business.isActive = true;
+    await service.run(NOW);
     expect(charges.map(({ dueOn }) => dueOn)).toEqual(['2026-12-31', '2027-01-07', '2027-01-14']);
   });
 

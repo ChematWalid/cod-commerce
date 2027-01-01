@@ -135,6 +135,22 @@ describe('the daily booking of costs', () => {
     ).toEqual([{ businessId: a().businessId }, { businessId: b().businessId }]);
   });
 
+  it('passes over a suspended business, and makes up each missed day on its own day once it is active', async () => {
+    const walletId = await holding(90_000);
+    const id = await add({ schedule: 'weekly', startsOn: dayFromToday(1), walletId });
+    const become = (status: string) => sql('UPDATE business SET status = $2 WHERE id = $1', [a().businessId, status]);
+
+    await become('suspended');
+    await runOn(dayFromToday(8)).finally(() => become('active'));
+    expect([await daysOf(id), await paidFrom(walletId)]).toEqual([[], []]);
+
+    await runOn(dayFromToday(9));
+    expect(await daysOf(id)).toEqual([1, 8].map(dayFromToday));
+    expect((await paidFrom(walletId)).map(({ occurredAt }) => occurredAt)).toEqual(
+      [1, 8].map((days) => dayStartIn(dayFromToday(days), BUSINESS_TIME_ZONE)),
+    );
+  });
+
   it('goes on after a cost it cannot book, fails, and books it once it can', async () => {
     const told = vi.spyOn(Logger, 'error').mockReturnValue(undefined);
     const startsOn = dayFromToday(2);

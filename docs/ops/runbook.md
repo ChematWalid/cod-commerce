@@ -534,7 +534,7 @@ A line of a finished order in the answer is the one that kept its hold. When eve
 The task `expenses-process-due` (05:00 UTC, 06:00 in Algiers, D6413) books every cost whose `expense."nextDueOn"` has
 come: one `expense_entry` a due day and, for a cost paid from a wallet, one `wallet_transaction` on that day. Each cost
 has a transaction of its own, so one that fails stops no other. A missed day is made up by the next run, and no run books
-a day twice.
+a day twice. A suspended business is passed over, which is no failure; its days are made up once it is active again.
 
 | Alert | What it means | Do |
 |---|---|---|

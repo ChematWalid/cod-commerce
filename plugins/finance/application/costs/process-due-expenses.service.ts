@@ -1,6 +1,7 @@
 import { todayOf } from '../../domain/costs/business-day';
 import { ExpensesNotBookedError } from '../../domain/costs/cost-errors';
 import type {
+  ActiveBusinesses,
   BusinessTransactions,
   DueExpense,
   DueExpensePages,
@@ -13,6 +14,7 @@ const BEFORE_EVERY_ID = '0';
 export interface DueExpenseRunPorts {
   readonly pages: DueExpensePages;
   readonly transactions: BusinessTransactions;
+  readonly businesses: ActiveBusinesses;
   readonly due: Pick<BookDueExpenses, 'book'>;
   readonly signals: Pick<ExpenseSignals, 'failed'>;
 }
@@ -37,8 +39,8 @@ export class ProcessDueExpensesService {
   }
 
   private book({ id, businessId }: DueExpense, today: string): Promise<number> {
-    const { transactions, due } = this.ports;
-    return transactions.run(businessId, (tx) => due.book(tx, id, today));
+    const { transactions, businesses, due } = this.ports;
+    return transactions.run(businessId, async (tx) => ((await businesses.isActive(tx)) ? due.book(tx, id, today) : 0));
   }
 
   private async *dueBy(today: string): AsyncGenerator<DueExpense> {
