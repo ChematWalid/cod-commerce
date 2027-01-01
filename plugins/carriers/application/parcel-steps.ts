@@ -23,6 +23,7 @@ export interface ParcelStepPorts {
 export interface LockedParcel {
   readonly parcelId: string;
   readonly state: ParcelState;
+  readonly lockBefore?: (tx: TenantScope, parcel: ParcelRecord) => Promise<void>;
 }
 
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
@@ -44,7 +45,7 @@ export class ParcelSteps {
 
   withLocked<T>(
     scope: TenantScope,
-    { parcelId, state }: LockedParcel,
+    { parcelId, state, lockBefore }: LockedParcel,
     work: (tx: TenantScope, parcel: ParcelRecord) => Promise<T | null>,
   ): Promise<T | null> {
     const { transactions, parcels, fulfilments } = this.ports;
@@ -53,7 +54,10 @@ export class ParcelSteps {
       if (seen?.state !== state) return null;
       const held: { parcel: ParcelRecord | null; result: T | null } = { parcel: null, result: null };
       await inOrderLockOrder({
-        orderRows: () => fulfilments.lock(tx, seen),
+        orderRows: async () => {
+          await lockBefore?.(tx, seen);
+          await fulfilments.lock(tx, seen);
+        },
         parcelRows: async () => {
           held.parcel = await parcels.lock(tx, parcelId);
         },

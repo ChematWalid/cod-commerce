@@ -126,6 +126,7 @@ export function settlementWorld({
   const remembered: string[] = [];
   const ownOrder = new OwnOrder({
     orders: {
+      lockExchanged: (_scope, { codOrderId }) => step(`lock exchanged by ${codOrderId}`),
       sentWith: () => Promise.resolve(sent),
       canMake: () => Promise.resolve(!productDeleted),
       make: async (_scope, { originalId, trackingNumber, originId }) => {

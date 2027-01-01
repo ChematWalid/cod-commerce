@@ -33,6 +33,10 @@ interface FoundAt {
 export class OwnOrder {
   constructor(private readonly ports: OwnOrderPorts) {}
 
+  lockExchanged(tx: TenantScope, { codOrderId, storeId }: ParcelRecord): Promise<void> {
+    return this.ports.orders.lockExchanged(tx, { codOrderId, storeId });
+  }
+
   async planFor(scope: TenantScope, parcel: ParcelRecord, ofOrder: readonly ParcelRecord[]): Promise<OwnOrderPlan> {
     const sent = await this.sentWith(scope, parcel);
     if (sent === null) return { kind: 'none' };

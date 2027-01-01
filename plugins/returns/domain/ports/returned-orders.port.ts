@@ -95,6 +95,7 @@ export interface ReturnJournal {
   conflicted(scope: TenantScope, record: ReturnRecord): Promise<void>;
   /** One row on each order of an exchange just placed, naming the other, and one of the activity log. */
   exchanged(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void>;
+  exchangeFound(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void>;
 }
 
 /** Why an ended parcel opened no return: a fact that no retry changes. */

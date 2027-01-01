@@ -105,6 +105,14 @@ export function exchangeKit(
     return parcelId;
   };
 
+  const confirmedExchange = async () => {
+    const original = await returns.aDelivered(2);
+    const itemId = await returns.lineOf(original.codOrderId);
+    const placed = await exchange(original.codOrderId, [{ itemId, quantity: 2 }]);
+    await confirm(placed);
+    return { original, itemId, exchange: placed };
+  };
+
   const cancelAsStaff = ({ codOrderId }: ConfirmedOrder) =>
     ask('POST', `/orders/cancel/${codOrderId}`, { body: {}, expected: 200 });
 
@@ -123,7 +131,7 @@ export function exchangeKit(
 
   return {
     ...{ ask, prefill, quote, place, processReturn, draftOf, quotedBody, exchange, firstLineOf },
-    ...{ confirm, sent, cancelAsStaff, linksOf, detailOf },
+    ...{ confirm, confirmedExchange, sent, cancelAsStaff, linksOf, detailOf },
   };
 }
 

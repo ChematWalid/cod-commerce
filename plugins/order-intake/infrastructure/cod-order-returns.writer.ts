@@ -9,6 +9,7 @@ export interface ExchangeLink {
   readonly originalId: string;
   readonly exchangeId: string;
   readonly credit: number;
+  readonly isCurrent: boolean;
 }
 
 type ExchangeColumns = Pick<CodOrderEntity, 'exchangeSiblingOrderId' | 'exchangeOfOrderId' | 'exchangeCredit'>;
@@ -23,14 +24,14 @@ export class CodOrderReturnsWriter {
   }
 
   /**
-   * Makes `exchangeId` the original's current exchange, once: its credit is frozen (D5315). A replaced exchange keeps
+   * Makes `exchangeId` an exchange of the original, once, and with `isCurrent` the one its page names: its credit is frozen (D5315). A replaced exchange keeps
    * its own link to the original.
    * @throws Error when the business misses either order, when `exchangeId` already is an exchange, or when both are one
    * order, so the caller's transaction rolls back.
    */
-  async link(scope: TenantScope, { originalId, exchangeId, credit }: ExchangeLink): Promise<void> {
+  async link(scope: TenantScope, { originalId, exchangeId, credit, isCurrent }: ExchangeLink): Promise<void> {
     if (originalId === exchangeId) throw new Error(`Order ${exchangeId} cannot be its own exchange`);
-    await this.set(scope, { id: originalId }, { exchangeSiblingOrderId: exchangeId });
+    if (isCurrent) await this.set(scope, { id: originalId }, { exchangeSiblingOrderId: exchangeId });
     await this.set(
       scope,
       { id: exchangeId, exchangeOfOrderId: IsNull() },

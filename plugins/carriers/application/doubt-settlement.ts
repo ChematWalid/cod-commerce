@@ -8,7 +8,7 @@ import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
 import { orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
-import { NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
+import { type LockedParcel, NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
 
 export interface DoubtPorts {
   readonly steps: ParcelSteps;
@@ -22,7 +22,7 @@ export interface DoubtPorts {
   readonly accounts: SharedAccounts;
   readonly units: UnitsAsSent;
   readonly journal: FollowJournal;
-  readonly ownOrder: Pick<OwnOrder, 'planFor' | 'sentWith' | 'make'>;
+  readonly ownOrder: Pick<OwnOrder, 'lockExchanged' | 'planFor' | 'sentWith' | 'make'>;
 }
 
 export interface FoundParcel {
@@ -48,7 +48,9 @@ export class DoubtSettlement {
   constructor(private readonly ports: DoubtPorts) {}
 
   carrierHasIt(scope: TenantScope, parcelId: string, found: FoundParcel): Promise<Adoption | null> {
-    return this.withUnconfirmed(scope, parcelId, async (tx, parcel, ofOrder) => {
+    const lockBefore: NonNullable<LockedParcel['lockBefore']> = (tx, parcel) =>
+      this.ports.ownOrder.lockExchanged(tx, parcel);
+    return this.withUnconfirmed(scope, { parcelId, lockBefore }, async (tx, parcel, ofOrder) => {
       const isAnsweredOtherwise = parcel.neverSentAt !== null && parcel.foundNumber === null;
       if (found.by === 'member' && isAnsweredOtherwise) return null;
       if (!(await this.ports.accounts.share(tx, parcel.carrierAccountId))) return null;
@@ -87,7 +89,7 @@ export class DoubtSettlement {
 
   neverSent(scope: TenantScope, parcelId: string, by: NeverSentBy): Promise<'settled' | 'found' | null> {
     const { ports } = this.ports.steps;
-    return this.withUnconfirmed(scope, parcelId, async (tx, parcel) => {
+    return this.withUnconfirmed(scope, { parcelId }, async (tx, parcel) => {
       if (by === 'member' && parcel.neverSentAt !== null) return null;
       if (by === 'member' && parcel.foundNumber !== null) return 'found';
       const answered = parcel.neverSentAt === null ? await this.firstAnswer(tx, parcel, by) : {};
@@ -116,11 +118,11 @@ export class DoubtSettlement {
 
   private withUnconfirmed<T>(
     scope: TenantScope,
-    parcelId: string,
+    locked: Omit<LockedParcel, 'state'>,
     work: (tx: TenantScope, parcel: ParcelRecord, ofOrder: readonly ParcelRecord[]) => Promise<T | null>,
   ): Promise<T | null> {
     const { steps } = this.ports;
-    return steps.withLocked(scope, { parcelId, state: 'failed' }, async (tx, parcel) => {
+    return steps.withLocked(scope, { ...locked, state: 'failed' }, async (tx, parcel) => {
       const ofOrder = await steps.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
       return unconfirmedOf(ofOrder).some(({ id }) => id === parcel.id) ? work(tx, parcel, ofOrder) : null;
     });

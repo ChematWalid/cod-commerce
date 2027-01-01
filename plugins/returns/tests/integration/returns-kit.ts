@@ -125,7 +125,7 @@ export function returnsKit(suite: IntakeSuite, dispatching: ReturnType<typeof di
       const reader = suite.app.get(CodOrderReturnsReader);
       const order = await reader.find(scope, [original.storeId], original.codOrderId, { lock: true });
       if (order === null) throw new Error('no original');
-      const link = { originalId: original.codOrderId, exchangeId, credit: 0 };
+      const link = { originalId: original.codOrderId, exchangeId, credit: 0, isCurrent: true };
       await suite.app.get(CodOrderReturnsWriter).link(scope, link);
       await service().plan(scope, order, { exchangeOrderId: exchangeId, items });
     });

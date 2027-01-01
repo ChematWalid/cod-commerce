@@ -194,8 +194,8 @@ describe('cod order returns reader and writer', () => {
     const scope = await kit.scopeOf(a);
 
     // Act
-    await writer().link(scope, { originalId: first, exchangeId: second, credit: 3_000 });
-    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
+    await writer().link(scope, { originalId: first, exchangeId: second, credit: 3_000, isCurrent: true });
+    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0, isCurrent: true });
 
     // Assert
     expect(await Promise.all(ids.map((id) => kit.rowOf(id)))).toMatchObject([
@@ -205,15 +205,29 @@ describe('cod order returns reader and writer', () => {
     ]);
   });
 
+  it('leaves the current exchange of the original alone when it links another one beside it', async () => {
+    const { a } = fixtures;
+    const ids: string[] = [];
+    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const [first = '', current = '', beside = ''] = ids;
+    const scope = await kit.scopeOf(a);
+
+    await writer().link(scope, { originalId: first, exchangeId: current, credit: 3_000, isCurrent: true });
+    await writer().link(scope, { originalId: first, exchangeId: beside, credit: 3_000, isCurrent: false });
+
+    expect(await kit.rowOf(first)).toMatchObject({ exchangeSiblingOrderId: current });
+    expect(await kit.rowOf(beside)).toMatchObject({ exchangeOfOrderId: first, exchangeCredit: 3_000 });
+  });
+
   it('reads an order with every exchange before and after it, from any of them, and none of another business', async () => {
     const { a, b } = fixtures;
     const ids: string[] = [];
     for (let count = 0; count < 4; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
     const [first = '', lost = '', second = '', third = ''] = ids;
     const scope = await kit.scopeOf(a);
-    await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000 });
-    await writer().link(scope, { originalId: first, exchangeId: second, credit: 2_000 });
-    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0 });
+    await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000, isCurrent: true });
+    await writer().link(scope, { originalId: first, exchangeId: second, credit: 2_000, isCurrent: true });
+    await writer().link(scope, { originalId: second, exchangeId: third, credit: 0, isCurrent: true });
     await kit.sql(`UPDATE cod_order SET "orderNumber" = 'R-1' WHERE id = $1`, [first]);
     const refunds = server.app.get(CodOrderRefundsReader);
 
@@ -252,8 +266,8 @@ describe('cod order returns reader and writer', () => {
 
     // Act
     const links = [
-      { originalId: foreign, exchangeId: id, credit: 1 },
-      { originalId: id, exchangeId: foreign, credit: 1 },
+      { originalId: foreign, exchangeId: id, credit: 1, isCurrent: true },
+      { originalId: id, exchangeId: foreign, credit: 1, isCurrent: true },
     ];
 
     // Assert
@@ -267,14 +281,14 @@ describe('cod order returns reader and writer', () => {
     const ids: string[] = [];
     for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
     const [original = '', exchange = '', other = ''] = ids;
-    await linkInTransaction({ originalId: original, exchangeId: exchange, credit: 3_000 });
+    await linkInTransaction({ originalId: original, exchangeId: exchange, credit: 3_000, isCurrent: true });
     const before = await Promise.all(ids.map((id) => kit.rowOf(id)));
 
     // Act
     const refused = [
-      { originalId: original, exchangeId: exchange, credit: 500 },
-      { originalId: other, exchangeId: exchange, credit: 500 },
-      { originalId: other, exchangeId: other, credit: 500 },
+      { originalId: original, exchangeId: exchange, credit: 500, isCurrent: true },
+      { originalId: other, exchangeId: exchange, credit: 500, isCurrent: true },
+      { originalId: other, exchangeId: other, credit: 500, isCurrent: true },
     ];
 
     // Assert

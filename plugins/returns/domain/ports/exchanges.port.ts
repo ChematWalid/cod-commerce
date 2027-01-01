@@ -81,7 +81,12 @@ export interface OrderCopies {
 export interface ExchangeLinks {
   link(
     scope: TenantScope,
-    link: { readonly originalId: string; readonly exchangeId: string; readonly credit: number },
+    link: {
+      readonly originalId: string;
+      readonly exchangeId: string;
+      readonly credit: number;
+      readonly isCurrent: boolean;
+    },
   ): Promise<void>;
 }
 

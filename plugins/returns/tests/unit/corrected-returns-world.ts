@@ -123,6 +123,8 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
   const opening = new OpenReturnService(ports as never, settlement);
   const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
   return {
+    orders: ports.orders,
+    settlement,
     service,
     opening,
     records,
