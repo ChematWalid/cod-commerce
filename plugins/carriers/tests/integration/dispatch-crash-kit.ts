@@ -3,6 +3,7 @@ import type { IntakeSuite } from '../../../order-intake/tests/integration/order-
 import { CarrierCalls } from '../../application/carrier-calls';
 import { CarrierHandover } from '../../application/carrier-handover';
 import { ParcelSettlement } from '../../application/parcel-settlement';
+import { ParcelSteps } from '../../application/parcel-steps';
 import { CarrierAccounts } from '../../index';
 import { NO_HTTP } from '../fixtures/no-http';
 import { type dispatchKit, fakes } from './dispatch-kit';
@@ -50,5 +51,12 @@ export function crashKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>
     });
   };
 
-  return { crashAt };
+  const breakShipping = (): (() => void) => {
+    const broken = vi.spyOn(suite.app.get(ParcelSteps), 'sendOff').mockRejectedValue(new TypeError('synthetic fault'));
+    return () => {
+      broken.mockRestore();
+    };
+  };
+
+  return { crashAt, breakShipping };
 }

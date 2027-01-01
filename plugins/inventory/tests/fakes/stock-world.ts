@@ -17,6 +17,8 @@ import type {
   StockRequest,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
+import type { UnitsInDoubt } from '../../domain/ports/units-in-doubt.port';
+import { doubtedUnitsAmong } from './doubted-units';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
 import { RequestKeys } from './request-keys';
 
@@ -50,7 +52,8 @@ export class StockWorld {
   protected readonly writer = new StockItemWriter(this.ports, this.recorder());
   protected readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
-  readonly views = new StockItemViews(this.ports);
+  readonly unitsInDoubt: UnitsInDoubt[] = [];
+  readonly views = new StockItemViews(this.ports, doubtedUnitsAmong(this.unitsInDoubt, this.ports.visibleOrders));
 
   variant(variantId: string, productId = `1${variantId}`, sku = `S${variantId}`): string {
     this.variants.set(variantId, { variantId, productId, isPack: false, name: `V${variantId}`, sku });

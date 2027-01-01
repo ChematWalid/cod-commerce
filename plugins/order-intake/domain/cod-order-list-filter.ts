@@ -45,6 +45,7 @@ export interface CodOrderListFilter {
   readonly isDuplicate?: boolean;
   /** Only the open orders of these stores that are short on stock; set by the list itself, from what the caller may see. */
   readonly shortInStores?: readonly string[];
+  readonly hasParcelInDoubt?: boolean;
   readonly offerId?: string;
   /** A promo code as the offers store it: trimmed and upper-cased. */
   readonly promoCode?: string;
@@ -127,6 +128,7 @@ export function listFilterOf(query: OrderListQuery, context: CodOrderListFilterC
     assigneeId: assigneeOf(query, context),
     deliveryType: query.deliveryType,
     isDuplicate: duplicatesOf(query),
+    hasParcelInDoubt: query.parcel === 'in-doubt' ? true : undefined,
     offerId: query.offerId,
     promoCode: query.promoCode?.trim().toUpperCase(),
     hasDiscount: query.hasDiscount,

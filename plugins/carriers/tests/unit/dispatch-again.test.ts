@@ -5,7 +5,7 @@ import { loginStampOf } from '../../domain/login-stamp';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { CarrierAccountRecord } from '../../domain/ports/account-store.port';
 import type { DispatchOrderFacts } from '../../domain/ports/dispatch-orders.port';
-import { DispatchingCarrier } from '../fixtures/dispatching-carrier';
+import { type DispatchFake, DispatchingCarrier } from '../fixtures/dispatching-carrier';
 import { SCOPE } from './accounts-world';
 
 const ACCOUNT = {
@@ -51,16 +51,18 @@ interface Given {
   readonly row?: Partial<ParcelRecord>;
   readonly stillHeld?: boolean;
   readonly retryUnanswered?: boolean;
+  readonly mayAnswer?: boolean;
+  readonly kind?: DispatchFake;
   readonly locationId?: string;
   readonly origin?: string | null;
 }
 
-const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, origin = 'depot' }: Given) =>
+const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, origin = 'depot', ...given }: Given) =>
   new DispatchPlanner({
     orders: { placesOf: () => Promise.resolve([ORDER]), findForDispatch: () => Promise.resolve([ORDER]) },
     parcels: { ofOrders: (_scope, ids) => Promise.resolve(ids.length === 0 ? [] : [{ ...UNANSWERED, ...row }]) },
     accounts: { shareAll: () => Promise.resolve([ACCOUNT]) },
-    adapters: { find: () => new DispatchingCarrier('finds') },
+    adapters: { find: () => new DispatchingCarrier(given.kind ?? 'finds') },
     places: { check: () => Promise.resolve({ wilaya: true, commune: true }) },
     stock: { shortOrdersOf: () => Promise.resolve(new Set()) },
     units: { stillHeld: (_scope, { fulfilmentId }) => Promise.resolve(stillHeld && fulfilmentId === '70') },
@@ -75,6 +77,7 @@ const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, or
     {
       lock: true,
       sight: EVERYTHING,
+      answerableStoreIds: new Set(given.mayAnswer === false ? ['12'] : ['11']),
     },
   );
 
@@ -99,6 +102,23 @@ describe('dispatching an order whose earlier parcel got no answer', () => {
 
     expect(plan.parcels).toMatchObject([{ fulfilmentId: '70' }]);
     expect(plan.parcels[0]?.reference).toBeUndefined();
+  });
+
+  it.each<[string, Given]>([
+    ['the carrier was found to have it', { row: { foundNumber: 'T-1' } }],
+    ['the order holds other units since', { stillHeld: false }],
+    ['the carrier cannot be asked', { kind: 'neither' }],
+  ])('makes no second parcel for who may not answer for parcels of the store when %s', async (_name, given) => {
+    const plan = await planOf({ ...given, retryUnanswered: true, mayAnswer: false });
+
+    expect(plan.parcels).toEqual([]);
+    expect(plan.failures).toEqual([{ codOrderId: '1', reason: 'resendNotAllowed', detail: null }]);
+  });
+
+  it('keeps the first reference for who accepts a risk they may not take, where that is safe', async () => {
+    const plan = await planOf({ retryUnanswered: true, mayAnswer: false });
+
+    expect(plan.parcels).toMatchObject([{ reference: 'r1', fulfilmentId: '70' }]);
   });
 
   it.each([false, true])('refuses another location by name (new reference: %s)', async (retryUnanswered) => {

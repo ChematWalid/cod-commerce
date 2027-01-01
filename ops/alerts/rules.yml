@@ -601,14 +601,14 @@ groups:
         annotations:
           summary: More than 20 % of dispatches to a carrier system have failed for 15 minutes
           description: The carrier is down, slow, rate limiting or refusing. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
-      - alert: DispatchStuck
-        expr: max(dispatch_oldest_dispatching_seconds) > 600
-        for: 1m
+      - alert: ParcelDispatchOverdue
+        expr: max by (accepted) (parcels_dispatch_overdue) > 0
+        for: 2m
         labels:
           severity: notify
         annotations:
-          summary: A parcel has been dispatching for more than 10 minutes
-          description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+          summary: A parcel has been dispatching for longer than it may
+          description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
       - alert: CarrierAdapterProblems
         expr: |
           sum by (carrier_system, problem) (increase(carrier_adapter_problems_total[1h])) >= 5
@@ -801,7 +801,7 @@ groups:
           severity: notify
         annotations:
           summary: A carrier task has not succeeded on time
-          description: Carrier prices go stale, or unconfirmed parcels are not looked up. See docs/ops/runbook.md "Carriers and dispatch".
+          description: Carrier prices go stale, or overdue parcels are not ended and unconfirmed ones not looked up. See docs/ops/runbook.md "Carriers and dispatch".
       # A histogram cannot be seeded: the first refusal of a new series is not counted.
       - alert: CarrierAuthRefused
         expr: sum by (carrier_system) (increase(carrier_call_duration_seconds_count{result="auth"}[1h])) >= 3

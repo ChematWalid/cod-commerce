@@ -24,6 +24,10 @@ export class ModuleDispatchBacklog implements DispatchBacklogSource {
     return this.source().parcelsNotAdopted();
   }
 
+  parcelsOverdue(): ReturnType<DispatchBacklogSource['parcelsOverdue']> {
+    return this.source().parcelsOverdue();
+  }
+
   private source(): DispatchBacklogSource {
     return this.modules.get<DispatchBacklogSource>(DISPATCH_BACKLOG_SOURCE, { strict: false });
   }

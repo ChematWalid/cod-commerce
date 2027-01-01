@@ -1,7 +1,7 @@
 import {
   type BlockCancelPolicy,
+  cancelOneOrderRequestSchema,
   type CancelOrderRequest,
-  cancelOrderRequestSchema,
   type PermissionKey,
   scheduleOrderRequestSchema,
   setOrderStatusRequestSchema,
@@ -9,6 +9,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ACTION_REACH, type ActionCaller, type ActionReachPort } from '../application/action-caller';
+import { type CancelNeverSentRequest, CancelNeverSentService } from '../application/cancel-never-sent.service';
 import type { OrderCanceller } from '../application/order-canceller';
 import { type OrderActionResult, OrderActionsService } from '../application/order-actions.service';
 import { BLOCK_CANCEL } from '../domain/cancel-policy';
@@ -39,11 +40,13 @@ const ROUTED_STATUSES: Readonly<Record<string, RoutedStatus>> = {
  */
 @Injectable()
 export class OrderActions implements OrderCanceller<RequestContext> {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     private readonly service: OrderActionsService,
     private readonly stores: ActionStores,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'actionEnded'>,
     @Inject(ACTION_REACH) private readonly reach: ActionReachPort<RequestContext>,
+    private readonly neverSent: CancelNeverSentService,
   ) {}
 
   confirm(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
@@ -51,8 +54,22 @@ export class OrderActions implements OrderCanceller<RequestContext> {
   }
 
   cancel(ctx: RequestContext, id: unknown, body: unknown): Promise<OrderActionResult> {
-    const input = parseInput(cancelOrderRequestSchema, body ?? {});
+    const { neverSentParcelIds, ...input } = parseInput(cancelOneOrderRequestSchema, body ?? {});
+    if (neverSentParcelIds !== undefined) return this.cancelNeverSent(ctx, id, { ...input, neverSentParcelIds });
     return this.run(ctx, P.cancel, id, (caller, orderId) => this.service.cancel(caller, orderId, input));
+  }
+
+  private async cancelNeverSent(
+    ctx: RequestContext,
+    id: unknown,
+    request: CancelNeverSentRequest,
+  ): Promise<OrderActionResult> {
+    const answerable = (await this.stores.holdings(ctx, [P.settleDoubt])).get(P.settleDoubt) ?? new Set();
+    const { result, reportSettled } = await this.run(ctx, P.cancel, id, (caller, orderId) =>
+      this.neverSent.cancel(caller, orderId, request, answerable),
+    );
+    reportSettled();
+    return result;
   }
 
   /** A customer block's cancel (D4705): the staff reason policy, noted "customer blocked", in the cancel reach. */

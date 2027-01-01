@@ -97,13 +97,18 @@ export class IdempotencyKeyReusedError extends DomainError {
   }
 }
 
+function codeOfShipment({ isBeingSent, isWaitingItsTurn, isInDoubt }: Omit<OpenShipment, 'codOrderId'>): string {
+  if (isBeingSent) return C.ORDER_BEING_SENT;
+  if (isWaitingItsTurn) return C.ORDER_WAITING;
+  return isInDoubt ? C.ORDER_IN_DOUBT : C.SHIPMENT_UNFINISHED;
+}
+
 export class ShipmentOpenError extends DomainError {
   readonly code: string;
 
-  constructor(readonly shipment: Pick<OpenShipment, 'orderNumber' | 'isBeingSent' | 'isInDoubt'>) {
+  constructor(readonly shipment: Omit<OpenShipment, 'codOrderId'>) {
     super('An order of the variant has a shipment nobody has answered for');
-    const unanswered = shipment.isInDoubt ? C.ORDER_IN_DOUBT : C.SHIPMENT_UNFINISHED;
-    this.code = shipment.isBeingSent ? C.ORDER_BEING_SENT : unanswered;
+    this.code = codeOfShipment(shipment);
   }
 }
 

@@ -1,5 +1,6 @@
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { resolveStoreParam } from './store-path';
+import { staysOnChannel } from './store-session';
 import type { ShellLeaf } from './tree';
 import type { SwitchableStoreView } from './types';
 
@@ -53,7 +54,7 @@ function resolveStore(
   }
   if (active !== undefined) return active;
   // An active channel outside the list is moved by the store session, unless there is nowhere to move to.
-  return stores.length === 0 ? NOT_FOUND : LOADING;
+  return staysOnChannel(activeChannelId, stores) ? NOT_FOUND : LOADING;
 }
 
 const isView = (value: LeafView | SwitchableStoreView): value is LeafView => 'kind' in value;
@@ -70,6 +71,8 @@ export function decideLeafView({ leaf, storeParam, activeChannelId, stores, chan
     const resolved = resolveStore(storeParam ?? '', activeChannelId, stores, channels);
     if (isView(resolved)) return resolved;
     store = resolved;
+  } else if (!staysOnChannel(activeChannelId, stores)) {
+    return LOADING;
   }
   const allowed = grants(
     leaf,
