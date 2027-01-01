@@ -12,7 +12,7 @@ import { CarrierHandover } from '../../application/carrier-handover';
 import { failing } from '../fixtures/dispatching-carrier';
 import { pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { type ConfirmedOrder, dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
-import { holding } from './row-holder';
+import { deadlocksIn, holding } from './row-holder';
 
 const suite = dispatchSuite(979);
 const kit = dispatchKit(suite);
@@ -43,10 +43,7 @@ const createsOf = (reference: unknown) => fakes.finds.creates.filter((input) => 
 /** Each order of two flows is set up with a lock held from outside, never by a lucky `Promise.all` (napkin Domain 1). */
 describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
   afterAll(async () => {
-    const [found] = await kit
-      .api()
-      .sql<{ deadlocks: string }>('SELECT deadlocks::text FROM pg_stat_database WHERE datname = current_database()');
-    expect(found?.deadlocks).toBe('0');
+    expect(await deadlocksIn(suite.app)).toBe('0');
   });
 
   it('two requests for one order open one parcel and one job, and both list it', async () => {

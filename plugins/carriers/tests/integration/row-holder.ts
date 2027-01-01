@@ -18,3 +18,12 @@ export async function holding<T>(
     await holder.release();
   }
 }
+
+export async function deadlocksIn(app: INestApplication): Promise<string | undefined> {
+  const [found] = await app
+    .get(TransactionalConnection)
+    .rawConnection.query<{ deadlocks: string }[]>(
+      'SELECT deadlocks::text FROM pg_stat_database WHERE datname = current_database()',
+    );
+  return found?.deadlocks;
+}

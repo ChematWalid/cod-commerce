@@ -13,7 +13,11 @@ const parcels = (count: number): OverdueParcel[] =>
     since: new Date(index),
   }));
 
-function worldOf(waiting: OverdueParcel[], isBroken: (id: string) => boolean = () => false) {
+function worldOf(
+  waiting: OverdueParcel[],
+  isBroken: (id: string) => boolean = () => false,
+  isClosed: (businessId: string) => boolean = () => false,
+) {
   const ended: string[] = [];
   const told: unknown[] = [];
   const service = new OverdueDispatches({
@@ -23,7 +27,10 @@ function worldOf(waiting: OverdueParcel[], isBroken: (id: string) => boolean = (
         return Promise.resolve(later.slice(0, limit));
       },
     },
-    scopes: { of: (businessId) => Promise.resolve({ ...SCOPE, businessId }) },
+    scopes: {
+      of: (businessId) =>
+        isClosed(businessId) ? Promise.reject(new TypeError('synthetic')) : Promise.resolve({ ...SCOPE, businessId }),
+    },
     runner: {
       endOverdue: (_scope, id) => {
         if (isBroken(id)) return Promise.reject(new RangeError('synthetic'));
@@ -45,6 +52,18 @@ describe('OverdueDispatches', () => {
     expect(counts).toEqual({ ended: 2 });
     expect(ended).toEqual(['2', '3']);
     expect(told).toEqual([{ businessId: '1', parcelId: '1', error: 'RangeError' }]);
+  });
+
+  it('ends the parcels of other businesses when one business cannot be opened', async () => {
+    const { service, ended, told } = worldOf(parcels(3), undefined, (businessId) => businessId === '1');
+
+    await service.endAll();
+
+    expect(ended).toEqual(['2']);
+    expect(told).toEqual([
+      { businessId: '1', parcelId: '1', error: 'TypeError' },
+      { businessId: '1', parcelId: '3', error: 'TypeError' },
+    ]);
   });
 
   it('is not held up by a whole page of parcels that fail', async () => {

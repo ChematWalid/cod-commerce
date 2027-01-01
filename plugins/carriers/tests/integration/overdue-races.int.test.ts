@@ -1,11 +1,10 @@
-import { TransactionalConnection } from '@vendure/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { untilSessionsWaitOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
 import { OverdueDispatches } from '../../application/overdue-dispatches.service';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
-import { holding } from './row-holder';
+import { deadlocksIn, holding } from './row-holder';
 
 const PARCEL = 'SELECT 1 FROM parcel WHERE id = $1 FOR UPDATE';
 const ANY_STATEMENT = '';
@@ -38,12 +37,7 @@ async function inTheCall() {
 
 describe('the task that ends overdue parcels', { timeout: TEST_TIMEOUT_MS }, () => {
   afterAll(async () => {
-    const [found] = await suite.app
-      .get(TransactionalConnection)
-      .rawConnection.query<{ deadlocks: string }[]>(
-        'SELECT deadlocks::text FROM pg_stat_database WHERE datname = current_database()',
-      );
-    expect(found?.deadlocks).toBe('0');
+    expect(await deadlocksIn(suite.app)).toBe('0');
   });
 
   it('leaves a parcel alone while an attempt holds it, however old it is', async () => {
