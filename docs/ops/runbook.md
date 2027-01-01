@@ -42,6 +42,7 @@ Rules that hold for every procedure:
 | `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
 | `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
+| `FinanceExpensesFailing`, `FinanceExpensesStalled` | [Costs that fall due](#costs-that-fall-due) |
 | Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -527,6 +528,18 @@ HAVING sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
 
 A line of a finished order in the answer is the one that kept its hold. When every line is of an open order and right,
 `stockAllocated` itself was changed without a movement.
+
+## Costs that fall due
+
+The task `expenses-process-due` (05:00 UTC, 06:00 in Algiers, D6413) books every cost whose `expense."nextDueOn"` has
+come: one `expense_entry` a due day and, for a cost paid from a wallet, one `wallet_transaction` on that day. Each cost
+has a transaction of its own, so one that fails stops no other. A missed day is made up by the next run, and no run books
+a day twice.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `FinanceExpensesFailing` (notify) | A run of the last 26 hours could not book some costs. The others were booked. | `finance.expense.failed` in the worker logs names `businessId`, `expenseId` and the error class. `finance.wallet-archived` or `finance.wallet-not-found`: the wallet of the cost cannot pay, which archiving refuses while a cost uses it, so it is a fault of ours. Fix the cause and let the next run book what is missing, or run the task by hand in the job screen. Never insert an entry by hand. |
+| `FinanceExpensesStalled` (notify) | No run succeeded for 26 hours, also because one cost keeps failing. | `Scheduled task expenses-process-due failed: finance.expenses-not-booked` in the worker logs: as above. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The next run makes up the missed days. |
 
 ## Vendure's own order and stock operations
 

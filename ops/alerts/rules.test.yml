@@ -2423,6 +2423,47 @@ tests:
               summary: The nightly hold check has never succeeded
               description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
 
+  - name: FinanceExpensesFailing notifies at the first cost that could not be booked, and ends a day later
+    interval: 1m
+    input_series:
+      - series: 'finance_expenses_booked_total{schedule="monthly", outcome="failed"}'
+        values: '0x10 1x1700'
+      - series: 'finance_expenses_booked_total{schedule="monthly", outcome="booked"}'
+        values: '0+5x1710'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: FinanceExpensesFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: FinanceExpensesFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Costs that fall due could not be booked
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - eval_time: 27h
+        alertname: FinanceExpensesFailing
+        exp_alerts: []
+
+  - name: The daily booking of costs stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="expenses-process-due"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: FinanceExpensesStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: FinanceExpensesStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The daily booking of costs has not succeeded for 26 hours
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+
   - name: StockEventsFailing notifies at the first delivery given up, never at a retry
     interval: 1m
     input_series:
