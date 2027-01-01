@@ -10,5 +10,6 @@ export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
   MISSING_PAGE_TEST_ID as INVENTORY_MISSING_PAGE_TEST_ID,
   MOVEMENTS_PAGE_TEST_ID as INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+  PACKAGING_PAGE_TEST_ID as INVENTORY_PACKAGING_PAGE_TEST_ID,
   STOCK_PAGE_TEST_ID as INVENTORY_STOCK_PAGE_TEST_ID,
 } from './dashboard/constants';

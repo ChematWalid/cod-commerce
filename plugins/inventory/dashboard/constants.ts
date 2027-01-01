@@ -14,6 +14,9 @@ export const STOCK_KEYS = {
   viewLocations: 'inventory.locations.view',
   manageLocations: 'inventory.locations.manage',
   transfer: 'inventory.stock.transfer',
+  viewPackaging: 'inventory.packaging.view',
+  editPackaging: 'inventory.packaging.edit',
+  adjustPackaging: 'inventory.packaging.adjust',
   viewMissing: 'inventory.missing.view',
   settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;
@@ -33,6 +36,17 @@ export const PLACE_TEST_ID = 'inventory-place';
 export const LOCATIONS_PAGE_ID = 'inventory-locations';
 export const LOCATIONS_PAGE_TEST_ID = 'inventory-locations-page';
 export const LOCATION_TEST_ID = 'inventory-location';
+
+export const PACKAGING_PAGE_ID = 'inventory-packaging';
+export const PACKAGING_PAGE_TEST_ID = 'inventory-packaging-page';
+export const PACKAGING_TEST_ID = 'inventory-package';
+
+export const PACKAGING_ACTION_IDS = {
+  adjust: 'inventory.adjust',
+  edit: 'inventory.edit',
+  archive: 'inventory.packaging-archive',
+  restore: 'inventory.packaging-restore',
+} as const;
 
 export const KIND_LABEL_IDS = {
   warehouse: 'inventory.kind-warehouse',
