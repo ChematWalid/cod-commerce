@@ -27,6 +27,8 @@ const BEFORE: EditSnapshot = {
   buyer: BUYER,
 };
 
+const EDITABLE = { hasFixedLines: false, isForFoundParcel: false, hasParcelInDoubt: false, hasUnsettledParcel: false };
+
 describe('which orders an edit may change (ADR 0009 §1)', () => {
   it('re-prices any edit but one of the note, the name or the street address alone', () => {
     // Act
@@ -67,10 +69,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     ['Cancelled', false, 'note-only'],
   ])('%s with a live fulfilment %s edits %s', (status, fulfilled, reach) => {
     // Act
-    const answer = editReachOf(
-      { status, hasFixedLines: false, isForFoundParcel: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
-      fulfilled,
-    );
+    const answer = editReachOf({ status, ...EDITABLE }, fulfilled);
 
     // Assert
     expect(answer).toBe(reach);
@@ -78,13 +77,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
 
   it('edits the contact of an order whose parcel is in doubt, and refuses the rest for the parcel', () => {
     // Arrange
-    const order = {
-      status: 'Confirmed',
-      hasFixedLines: false,
-      isForFoundParcel: false,
-      hasParcelInDoubt: true,
-      hasUnsettledParcel: true,
-    } as const;
+    const order = { status: 'Confirmed', ...EDITABLE, hasParcelInDoubt: true, hasUnsettledParcel: true } as const;
 
     // Act
     const reaches = [true, false].map((fulfilled) => editReachOf(order, fulfilled));
@@ -98,7 +91,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
   });
 
   it('never changes the goods of an order made for a found parcel, also once it was taken back', () => {
-    const order = { hasFixedLines: false, isForFoundParcel: true, hasParcelInDoubt: false, hasUnsettledParcel: false };
+    const order = { ...EDITABLE, isForFoundParcel: true };
 
     const reaches = (['Confirmed', 'Shipped', 'Cancelled'] as const).map((status) =>
       editReachOf({ ...order, status }, false),
@@ -108,13 +101,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
   });
 
   it('names the parcel when its units block an order it was found for', () => {
-    const order = {
-      status: 'Confirmed',
-      hasFixedLines: false,
-      isForFoundParcel: false,
-      hasParcelInDoubt: false,
-      hasUnsettledParcel: true,
-    } as const;
+    const order = { status: 'Confirmed', ...EDITABLE, hasUnsettledParcel: true } as const;
 
     expect([true, false].map((fulfilled) => editReachOf(order, fulfilled))).toEqual(['contact', 'all']);
     expect(outOfReachCodeOf(order)).toBe(C.PARCEL_IN_DOUBT);
@@ -125,10 +112,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     (status) => {
       // Act
       const reaches = [true, false].map((fulfilled) =>
-        editReachOf(
-          { status, hasFixedLines: true, isForFoundParcel: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
-          fulfilled,
-        ),
+        editReachOf({ status, ...EDITABLE, hasFixedLines: true }, fulfilled),
       );
 
       // Assert
