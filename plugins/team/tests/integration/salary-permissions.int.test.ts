@@ -36,9 +36,9 @@ afterAll(async () => {
   await server.destroy();
 });
 
-async function targetWithSalary(salary: number): Promise<string> {
+async function targetWithSalary(salary: number, ...keys: readonly PermissionKey[]): Promise<string> {
   const { a } = businesses;
-  const { memberId } = await kit.teamMemberWith(a, await kit.customRole(a, ['team.members.view']));
+  const { memberId } = await kit.teamMemberWith(a, await kit.customRole(a, ['team.members.view', ...keys]));
   await kit.query('UPDATE team_member SET "baseSalary" = $2 WHERE id = $1', [memberId, salary]);
   return memberId;
 }
@@ -79,7 +79,8 @@ describe('team.members.edit alone', () => {
     const paidGraphql = await failureOf(adminClient.query(PAY_TEAM_MEMBER, { id, idempotencyKey: 'editor' }));
 
     // Assert
-    expect(seen).toMatchObject({ status: 200, body: { baseSalary: null } });
+    expect(seen.status).toBe(200);
+    expect(seen.body).not.toHaveProperty('baseSalary');
     expect(teamMember.baseSalary).toBeNull();
     expect(set).toMatchObject(FORBIDDEN_FIELD);
     expect(setGraphql.codes).toEqual(['team.forbidden']);
@@ -126,12 +127,27 @@ describe('team.salaries.edit alone', () => {
     const paid = await kit.rest('POST', `/employees/${id}/pay`, { idempotencyKey: 'setter' });
 
     // Assert
-    expect(set).toMatchObject({ status: 200, body: { baseSalary: null } });
+    expect(set.status).toBe(200);
+    expect(set.body).not.toHaveProperty('baseSalary');
     expect(updateTeamMember.baseSalary).toBeNull();
     expect(both).toMatchObject(FORBIDDEN_FIELD);
     expect(commissions).toMatchObject(FORBIDDEN_FIELD);
     expect([limit.status, paid.status]).toEqual([403, 403]);
     expect(await storedSalary(id)).toBe(NEW_SALARY + 1);
+  });
+
+  it('refuses to set the salary of a member who holds a permission the caller lacks, and writes nothing', async () => {
+    // Arrange
+    const id = await targetWithSalary(SALARY, 'orders.view');
+    await signedInHolding('team.salaries.edit');
+
+    // Act
+    const set = await kit.rest('PATCH', `/employees/${id}`, { baseSalary: NEW_SALARY });
+
+    // Assert
+    expect(set).toMatchObject({ status: 403, body: { code: 'rbac.privilege-exceeded' } });
+    expect(await storedSalary(id)).toBe(SALARY);
+    expect(await activityOf(id)).toEqual([]);
   });
 
   it('refuses to set its own salary', async () => {
@@ -221,7 +237,8 @@ describe('a salary in an invitation', () => {
     const rest = await kit.rest('POST', '/employees', input);
 
     // Assert
-    expect(rest).toMatchObject({ status: 201, body: { baseSalary: null } });
+    expect(rest.status).toBe(201);
+    expect(rest.body).not.toHaveProperty('baseSalary');
     expect(await storedByEmail(email)).toEqual([{ baseSalary: 0 }]);
   });
 });
