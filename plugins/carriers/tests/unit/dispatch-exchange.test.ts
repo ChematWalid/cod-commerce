@@ -47,7 +47,7 @@ const planOf = ({ order, parcels = [DELIVERED], agentId, supportsExchange = true
   }).plan(
     { scope: SCOPE, storeIds: ['11'] },
     { ids: ['1'], ...(agentId === undefined ? {} : { agentId }) } as unknown as DispatchRequest,
-    { lock: true, sight: { locations: new Set(), units: new Set() } },
+    { lock: true, sight: { locations: new Set(), units: new Set() }, answerableStoreIds: new Set() },
   );
 
 describe('planning the dispatch of an exchange (D5310)', () => {

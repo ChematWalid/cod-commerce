@@ -25,6 +25,7 @@ export function fakeSources(overrides: Partial<PlatformGaugeSources> = {}): Plat
       oldestOpenActionAt: () => Promise.resolve(null),
       parcelsInDoubt: () => Promise.resolve({ count: 0, oldestAt: null }),
       parcelsNotAdopted: () => Promise.resolve(0),
+      parcelsOverdue: () => Promise.resolve({ accepted: 0, notAccepted: 0 }),
     },
     webhooks: { backlog: () => Promise.resolve(0), isEnabled: () => Promise.resolve(true) },
     locations: { countShort: () => Promise.resolve(0) },

@@ -4,7 +4,7 @@ import type { DispatchQueuePort, DispatchSignals, OrderParcels } from '../domain
 import type { DispatchOrigins, LocationSight, ParcelOrigin } from '../domain/ports/dispatch-origins.port';
 import type { DispatchActivity, DispatchBatches } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller, DispatchReach } from '../domain/ports/order-carrier.port';
-import type { DispatchPlan, DispatchPlanner } from './dispatch-plan';
+import type { DispatchPlan, DispatchPlanner, PlanOptions } from './dispatch-plan';
 
 /** What {@link DispatchService} works with; every port but the queue joins the reach's transaction. */
 export interface DispatchPorts<Ctx> {
@@ -19,6 +19,7 @@ export interface DispatchPorts<Ctx> {
   readonly requesterOf: (ctx: Ctx) => Promise<string | null>;
   readonly origins: Pick<DispatchOrigins, 'remember'>;
   readonly sightOf: (ctx: Ctx) => Promise<LocationSight>;
+  readonly answerableStoresOf: (ctx: Ctx) => Promise<ReadonlySet<string>>;
 }
 
 /** A batch that is saved, and its parcels whose job is still to be queued. */
@@ -29,9 +30,8 @@ interface Started {
   readonly opened: readonly string[];
 }
 
-interface Requester {
+interface Requester extends Omit<PlanOptions, 'lock'> {
   readonly requestedById: string | null;
-  readonly sight: LocationSight;
 }
 
 const originIn =
@@ -50,9 +50,9 @@ export class DispatchService<Ctx> {
 
   /** What {@link start} would refuse now; it writes nothing. */
   async preflight(ctx: Ctx, request: DispatchRequest): Promise<DispatchPreflightResult> {
-    const sight = await this.ports.sightOf(ctx);
+    const member = await this.memberOf(ctx);
     return this.ports.reach.run(ctx, async (caller) => {
-      const { failures } = await this.ports.planner.plan(caller, request, { lock: false, sight });
+      const { failures } = await this.ports.planner.plan(caller, request, { lock: false, ...member });
       return { preflightFailures: [...failures] };
     });
   }
@@ -69,9 +69,8 @@ export class DispatchService<Ctx> {
   }
 
   private async startBatch(ctx: Ctx, request: DispatchRequest): Promise<DispatchStartResult> {
-    const requestedById = await this.ports.requesterOf(ctx);
-    const sight = await this.ports.sightOf(ctx);
-    const started = await this.ports.reach.run(ctx, (caller) => this.open(caller, request, { requestedById, sight }));
+    const requester = { requestedById: await this.ports.requesterOf(ctx), ...(await this.memberOf(ctx)) };
+    const started = await this.ports.reach.run(ctx, (caller) => this.open(caller, request, requester));
     const { caller, batchId, plan } = started;
     for (const { reason } of plan.failures) {
       this.ports.signals.preflightRefused({ businessId: caller.scope.businessId, reason });
@@ -80,14 +79,19 @@ export class DispatchService<Ctx> {
     return { dispatchBatchId: batchId as Snowflake, preflightFailures: [...plan.failures] };
   }
 
+  private async memberOf(ctx: Ctx): Promise<Omit<PlanOptions, 'lock'>> {
+    const sight = await this.ports.sightOf(ctx);
+    return { sight, answerableStoreIds: await this.ports.answerableStoresOf(ctx) };
+  }
+
   private async open(
     caller: DispatchCaller,
     request: DispatchRequest,
-    { requestedById, sight }: Requester,
+    { requestedById, ...member }: Requester,
   ): Promise<Started> {
     const { scope } = caller;
     const { batches, parcels, planner, activity, origins } = this.ports;
-    const plan = await planner.plan(caller, request, { lock: true, sight });
+    const plan = await planner.plan(caller, request, { lock: true, ...member });
     const batchId = batches.newId();
     const rows = plan.parcels.map((parcel) => {
       const id = batches.newId();

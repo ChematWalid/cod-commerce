@@ -23,7 +23,7 @@ scripts/ops/otel-validate.sh   # the collector config the metrics come from
 |---|---|---|
 | API rate, errors, latency per route | `@opentelemetry/instrumentation-http` in the api (`job="cod/cod-api"`) | `http_server_request_duration_seconds_{bucket,count,sum}` |
 | Event-loop delay, heap per role | `@opentelemetry/instrumentation-runtime-node` | `nodejs_eventloop_delay_p99_seconds`, `v8js_memory_heap_used_bytes` |
-| Outbox, scheduler, queues, intake spool | `plugins/platform-metrics` on the worker (`job="cod/cod-worker"`) | `outbox_pending`, `outbox_oldest_age_seconds`, `scheduler_task_last_success_age_seconds`, `queue_pool_jobs`, `queue_jobs`, `queue_oldest_waiting_age_seconds`, `intake_spool_length`, `dispatch_oldest_dispatching_seconds` |
+| Outbox, scheduler, queues, intake spool | `plugins/platform-metrics` on the worker (`job="cod/cod-worker"`) | `outbox_pending`, `outbox_oldest_age_seconds`, `scheduler_task_last_success_age_seconds`, `queue_pool_jobs`, `queue_jobs`, `queue_oldest_waiting_age_seconds`, `intake_spool_length`, `dispatch_oldest_dispatching_seconds`, `parcels_dispatch_overdue` |
 | Each role's `/readyz` | collector `httpcheck/readyz` receiver, every 30 s on the node | `httpcheck_status{http_url, http_status_class}` |
 | Valkey | collector `redis` receiver (`redis.maxmemory` switched on) | `redis_memory_used_bytes`, `redis_maxmemory_bytes`, `redis_keyspace_*_total`, … |
 | Postgres | collector `postgresql` receiver | `postgresql_backends`, `postgresql_connection_max`, `postgresql_commits_total`, … |

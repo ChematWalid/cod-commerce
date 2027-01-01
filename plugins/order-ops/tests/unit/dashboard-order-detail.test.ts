@@ -54,6 +54,7 @@ const ORDER: OrderDetailDto = {
   allowedActions: ['confirm', 'edit', 'cancel'],
   editable: true,
   editReach: 'all',
+  awaitsParcelAnswer: false,
   paymentEditable: true,
   capabilities: { ban: false },
 };

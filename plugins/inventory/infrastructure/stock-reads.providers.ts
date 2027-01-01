@@ -1,28 +1,39 @@
 import { VendureAdministratorNames } from '@cod/plugin-order-ops';
 import type { Provider } from '@nestjs/common';
+import { DoubtedUnits } from '../application/doubted-units';
 import { StockHistoryService } from '../application/stock-history.service';
 import { StockListService } from '../application/stock-list.service';
 import { StockSummaryService } from '../application/stock-summary.service';
 import { LocationBook } from '../application/locations/location-book.service';
+import type { UnitsInDoubtReads } from '../domain/ports/units-in-doubt.port';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { StoreLocationsRepository } from './locations/store-locations.repository';
 import { StockHistoryQuery } from './stock-history.query';
 import { StockRowsQuery } from './stock-rows.query';
+import { UnitsInDoubtQuery } from './units-in-doubt.query';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
 export const STOCK_READS_PROVIDERS: Provider[] = [
   StockRowsQuery,
   StockHistoryQuery,
   VendureAdministratorNames,
+  UnitsInDoubtQuery,
+  {
+    provide: DoubtedUnits,
+    useFactory: (reads: UnitsInDoubtReads, visibleOrders: VisibleOrdersAdapter) =>
+      new DoubtedUnits({ reads, visibleOrders }),
+    inject: [UnitsInDoubtQuery, VisibleOrdersAdapter],
+  },
   {
     provide: StockListService,
     useFactory: (
       rows: StockRowsQuery,
       goods: InventoryTotalsReader,
+      doubts: DoubtedUnits,
       locations: StoreLocationsRepository,
       places: LocationBook,
-    ) => new StockListService({ rows, goods, locations, places }),
-    inject: [StockRowsQuery, InventoryTotalsReader, StoreLocationsRepository, LocationBook],
+    ) => new StockListService({ rows, goods, doubts, locations, places }),
+    inject: [StockRowsQuery, InventoryTotalsReader, DoubtedUnits, StoreLocationsRepository, LocationBook],
   },
   {
     provide: StockSummaryService,

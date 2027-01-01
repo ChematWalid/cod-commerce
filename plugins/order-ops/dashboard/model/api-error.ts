@@ -23,6 +23,8 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.restore-offer-limit',
   'order-ops.cancel-fulfilment-first',
   'order-ops.parcel-in-doubt',
+  'order-ops.parcel-answer-forbidden',
+  'order-ops.parcel-answer-outdated',
   'order-ops.pre-confirm-check-failed',
   'order-ops.device-missing',
   'order-ops.order-not-pending',

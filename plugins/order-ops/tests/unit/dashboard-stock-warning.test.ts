@@ -69,8 +69,8 @@ describe('the stock of a line', () => {
   });
 });
 
-describe('the stock filter', () => {
-  it('has a chip in words', () => {
+describe('the stock and parcel filters', () => {
+  it('have a chip in words', () => {
     const nameOf = valueNamerOf({
       text,
       customStatuses: new Map(),
@@ -82,6 +82,14 @@ describe('the stock filter', () => {
 
     expect(filterChipsOf({ stock: 'short' }, nameOf)).toEqual([
       { id: 'stock', labelId: 'order-ops.filter-stock', value: 'T(order-ops.stock-short)', fields: ['stock'] },
+    ]);
+    expect(filterChipsOf({ parcel: 'in-doubt' }, nameOf)).toEqual([
+      {
+        id: 'parcel',
+        labelId: 'order-ops.filter-parcel',
+        value: 'T(order-ops.parcel-filter-in-doubt)',
+        fields: ['parcel'],
+      },
     ]);
   });
 });

@@ -324,6 +324,14 @@ msgid "inventory.alert-at"
 msgstr "Alert at {count}"
 
 #. js-lingui-explicit-id
+msgid "inventory.units-in-doubt"
+msgstr "{count, plural, one {# unit may be with the carrier: don't count it} other {# units may be with the carrier: don't count them}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt-of"
+msgstr "{count, plural, one {# unit may be with the carrier, order {order}: don't count it} other {# units may be with the carrier, order {order}: don't count them}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.col-product"
 msgstr "Product"
 
@@ -1030,6 +1038,14 @@ msgstr "An order of this product is being sent to the carrier. Try again once th
 #. js-lingui-explicit-id
 msgid "inventory.code-order-being-sent-named"
 msgstr "Order {number} is being sent to the carrier. Try again once the carrier has answered. If this lasts more than {minutes} minutes, open the order."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting"
+msgstr "An order of this product is waiting for its turn to be sent to the carrier. Try again once it has been sent. If this lasts more than {hours, plural, one {# hour} other {# hours}}, contact support."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting-named"
+msgstr "Order {number} is waiting for its turn to be sent to the carrier. Try again once it has been sent. If this lasts more than {hours, plural, one {# hour} other {# hours}}, contact support."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-in-doubt"

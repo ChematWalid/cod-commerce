@@ -1,5 +1,6 @@
 import { toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import type { DoubtsByVariant } from '../../application/doubted-units';
 import { StockListService } from '../../application/stock-list.service';
 import { StockSummaryService } from '../../application/stock-summary.service';
 import type { StockLocation } from '../../domain/locations/stock-location';
@@ -32,10 +33,12 @@ const SHOP: StockLocation = { ...PLACE, id: '2', name: 'Shop', holdsRest: false,
 const listing = (
   rows: readonly StockRow[],
   atCarrier: Readonly<Record<string, number>> = {},
+  doubts: DoubtsByVariant = new Map(),
   locations: readonly StockLocation[] = [DEPOT],
 ) => {
   const asked: StockFilter[] = [];
   const service = new StockListService({
+    doubts: { of: () => Promise.resolve(doubts) },
     locations: { ofStore: () => Promise.resolve(locations) },
     places: {
       atPlace: (_store, ids) =>
@@ -81,6 +84,15 @@ describe('a page of the stock list', () => {
     expect(items.map(({ variants }) => variants.map((variant) => 'price' in variant))).toEqual([[false], [true]]);
   });
 
+  it('tells the units in doubt of a variant apart, and says nothing of the others', async () => {
+    const inDoubt = [{ units: 2, orderNumber: '1042' }];
+    const { service } = listing([rowOf('43', '9'), rowOf('44', '9')], {}, new Map([['43', inDoubt]]));
+
+    const { items } = await service.page(SCOPE, reachOf(['5'], []), { limit: 50 });
+
+    expect(items[0]?.variants.map((variant) => variant.inDoubt)).toEqual([inDoubt, undefined]);
+  });
+
   it('asks for the variants at a carrier by what the totals count there', async () => {
     const { service, asked } = listing([], { '43': 2, '44': 0 });
 
@@ -92,7 +104,7 @@ describe('a page of the stock list', () => {
 
 describe('the locations of a size in the stock list', () => {
   const placesOf = async (locations: readonly StockLocation[], placed: readonly string[]) => {
-    const { service } = listing([rowOf('43', '9')], {}, locations);
+    const { service } = listing([rowOf('43', '9')], {}, new Map(), locations);
     const { items } = await service.page(SCOPE, reachOf(['5'], [], placed), { limit: 50 });
     return items[0]?.variants[0]?.places;
   };

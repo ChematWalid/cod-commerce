@@ -28,6 +28,7 @@ export interface SettlementGiven {
   readonly parcels?: readonly Partial<ParcelRecord>[];
   readonly opening?: Opening | Error;
   readonly sentAgain?: SentAgain;
+  readonly now?: () => Date;
 }
 
 const byNewest = (left: ParcelRecord, right: ParcelRecord): number => (BigInt(left.id) < BigInt(right.id) ? 1 : -1);
@@ -36,6 +37,7 @@ export function settlementWorld({
   parcels = [{}],
   opening = { kind: 'opened', fulfilmentId: '70' },
   sentAgain = { kind: 'opened', fulfilmentId: '70' },
+  now = () => NOW,
 }: SettlementGiven = {}) {
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
   const steps: string[] = [];
@@ -54,7 +56,12 @@ export function settlementWorld({
       if (patch.state === 'failed') steps.push('end');
       return Promise.resolve();
     },
-    updateHeld: () => Promise.resolve(true),
+    updateHeld: (_scope: unknown, id: string, lease: Date, patch: ParcelPatch) => {
+      const row = rows.get(id);
+      if (row?.claimedUntil?.getTime() !== lease.getTime()) return Promise.resolve(false);
+      rows.set(id, { ...row, ...patch });
+      return Promise.resolve(true);
+    },
     accept: () => Promise.resolve('saved' as const),
     ofOrders: (_scope: unknown, orderIds: readonly string[]) =>
       Promise.resolve([...rows.values()].filter(({ codOrderId }) => orderIds.includes(codOrderId)).sort(byNewest)),
@@ -80,7 +87,7 @@ export function settlementWorld({
     },
     origins: { originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`) },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
-    now: () => NOW,
+    now,
   });
   return { parcelSteps, store, rows, steps, patches, opened, sentFrom };
 }

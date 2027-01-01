@@ -175,6 +175,8 @@ export interface CustomerBlockView {
   readonly cancelled: number;
   readonly skipped: number;
   readonly failed: number;
+  /** Of the failed ones, those whose parcel may be at the carrier: someone has to answer for it first (D6143). */
+  readonly inDoubt: number;
   /** Unshipped orders in the caller's cancel reach left untried past the inline cap; a new block cancels them (D4720). */
   readonly remaining: number;
 }

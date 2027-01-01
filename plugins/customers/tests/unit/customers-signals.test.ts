@@ -8,7 +8,7 @@ describe('customers signals (OTel)', () => {
     const { signals, recorded } = recordingSignals();
 
     // Act
-    signals.blockCancelled({ cancelled: 3, skipped: 0, failed: 2, remaining: 0 });
+    signals.blockCancelled({ cancelled: 3, skipped: 0, failed: 2, inDoubt: 0, remaining: 0 });
 
     // Assert
     expect(countsOf(recorded, CUSTOMERS_METRICS.blockCancels)).toEqual([
@@ -68,7 +68,7 @@ describe('customers signals (OTel)', () => {
     signals.blockEnded('banned');
     signals.rebuildBusiness('rebuilt');
     signals.rebuildRun('stopped');
-    signals.blockCancelled({ cancelled: 1, skipped: 1, failed: 1, remaining: 0 });
+    signals.blockCancelled({ cancelled: 1, skipped: 1, failed: 1, inDoubt: 0, remaining: 0 });
     const answer = await signals.traced('customers.block', () => Promise.resolve(42));
 
     // Assert

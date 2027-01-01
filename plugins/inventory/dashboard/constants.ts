@@ -72,6 +72,7 @@ export const LOCATION_CONFIRMS = {
   reopen: { route: 'reopen', bodyId: 'inventory.location-reopen-body', doneId: 'inventory.location-reopened' },
 } as const;
 export const VARIANT_TEST_ID = 'inventory-variant';
+export const UNITS_IN_DOUBT_TEST_ID = 'inventory-units-in-doubt';
 export const DIALOG_TEST_ID = 'inventory-dialog';
 export const ADD_TEST_ID = 'inventory-add';
 export const SHEET_TEST_ID = 'inventory-sheet';

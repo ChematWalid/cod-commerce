@@ -117,6 +117,7 @@ describe('requestOf', () => {
       path: '/orders/cancel/11',
       body: { cancelReasonId: '3', note: 'n' },
     });
+    expect(requestOf('11', { kind: 'cancel', neverSentParcelIds: ['5'] }).body).toEqual({ neverSentParcelIds: ['5'] });
     expect(requestOf('11', { kind: 'schedule', scheduleDate: '2027-01-01T10:00:00.000Z' })).toMatchObject({
       path: '/orders/schedule/11',
       body: { scheduleDate: '2027-01-01T10:00:00.000Z' },
