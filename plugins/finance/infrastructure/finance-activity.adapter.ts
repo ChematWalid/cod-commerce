@@ -117,6 +117,7 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.EXPENSE_ENTRY,
     summary: 'Booked cost corrected',
   },
+  'salary-corrected': { action: A.SALARY_CORRECTED, entityType: T.EXPENSE_ENTRY, summary: 'Paid salary corrected' },
   'ad-spend-recorded': { action: A.AD_SPEND_RECORDED, entityType: T.AD_SPEND, summary: 'Ad spend recorded' },
   'ad-spend-corrected': { action: A.AD_SPEND_CORRECTED, entityType: T.AD_SPEND, summary: 'Ad spend corrected' },
   'exchange-rate-set': { action: A.EXCHANGE_RATE_SET, entityType: T.EXCHANGE_RATE, summary: 'Exchange rate set' },

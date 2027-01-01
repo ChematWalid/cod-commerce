@@ -13,10 +13,13 @@ import { ExpenseEntryNotFoundError, ExpenseNotFoundError } from '../../domain/co
 import type { PageWindow } from '../../domain/page';
 import type { BookedAmounts, NewCorrection, StandingAmount } from '../../domain/ports/booked-amounts.port';
 import type { BookedDays, ExpenseCharge, ExpenseEntries, ListedExpenseEntry } from '../../domain/ports/expenses.port';
-import { correctionOfRow, correctionsByBooked } from './correction-rows';
+import { correctionOfRow } from './correction-rows';
+import { correctionsAbout } from './entry-corrections';
 import { ExpenseEntryEntity } from './expense-entry.entity';
 import { ExpenseEntity } from './expense.entity';
-import { dayPositionOf, latestDayFirst } from './latest-day-first';
+import { dayPositionOf, latestDayFirst, withinDays } from './latest-day-first';
+
+const DAY = 'entry.dueOn';
 
 interface ChargeRow extends ExpenseEntryEntity {
   expenseId: string;
@@ -83,24 +86,13 @@ export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
     return id;
   }
 
-  async latestFirst(
-    scope: TenantScope,
-    { from, to }: BookedDays,
-    window: PageWindow,
-  ): Promise<readonly ListedExpenseEntry[]> {
+  async latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedExpenseEntry[]> {
     const listed = tenantQuery(scope, this.entries, 'entry').andWhere(
       'entry.aboutEntryId IS NULL AND entry.expenseId IS NOT NULL',
     );
-    if (from !== undefined) listed.andWhere('entry.dueOn >= :from', { from });
-    if (to !== undefined) listed.andWhere('entry.dueOn <= :to', { to });
-    const charges = (await latestDayFirst(listed, 'entry.dueOn', window).getMany()).filter(isChargeRow);
-    const correctionsOf = correctionsByBooked(
-      await this.entries.find(scope, {
-        where: { aboutEntryId: In(charges.map(({ id }) => id)) },
-        order: { createdAt: 'ASC', id: 'ASC' },
-      }),
-      ({ aboutEntryId }) => aboutEntryId,
-    );
+    const page = latestDayFirst(withinDays(listed, DAY, days), DAY, window);
+    const charges = (await page.getMany()).filter(isChargeRow);
+    const correctionsOf = await correctionsAbout(this.entries, scope, charges);
     const expenses = await this.expenses.find(scope, { where: { id: In(charges.map(({ expenseId }) => expenseId)) } });
     return charges.map(({ id, expenseId, dueOn, amount, walletId }) => {
       const expense = expenses.find((one) => one.id === expenseId);

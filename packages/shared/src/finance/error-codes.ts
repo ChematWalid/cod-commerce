@@ -47,6 +47,7 @@ export const FINANCE_ERROR_CODES = {
   PRODUCT_OF_ANOTHER_STORE: 'finance.product-of-another-store',
   EXPENSE_NOT_FOUND: 'finance.expense-not-found',
   EXPENSE_ENTRY_NOT_FOUND: 'finance.expense-entry-not-found',
+  OWN_SALARY: 'finance.own-salary',
   EXPENSE_START_TOO_OLD: 'finance.expense-start-too-old',
   EXPENSE_DAY_OUT_OF_RANGE: 'finance.expense-day-out-of-range',
   EXPENSE_STOP_IN_PAST: 'finance.expense-stop-in-past',

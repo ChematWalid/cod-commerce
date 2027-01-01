@@ -8,7 +8,8 @@ import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Finance';
 
-export type FinanceEventSource = 'stock-purchase' | 'refund-due' | 'lost-parcel' | 'return-fee' | 'end-corrected';
+export type FinanceEventSource =
+  'stock-purchase' | 'refund-due' | 'lost-parcel' | 'return-fee' | 'end-corrected' | 'salary-paid';
 export type FinanceEventOutcome = 'posted' | 'repeated' | 'ignored' | 'failed';
 
 class FinanceEventHandledEvent extends VendureEvent {

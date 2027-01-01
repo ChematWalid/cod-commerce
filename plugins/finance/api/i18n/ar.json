@@ -48,6 +48,7 @@
     "finance-product-of-another-store": "هذا المنتج ليس في المتجر الذي اخترتموه. اختاروا متجره أو منتجًا آخر.",
     "finance-expense-not-found": "لم نجد هذا المصروف.",
     "finance-expense-entry-not-found": "لم نجد هذا المبلغ ضمن المصاريف المسجّلة.",
+    "finance-own-salary": "لا يمكنكم تصحيح راتبكم بأنفسكم. اطلبوا ذلك من شخص آخر لديه الصلاحية.",
     "finance-expense-start-too-old": "يمكن أن يبدأ المصروف قبل سنة واحدة على الأكثر. اختاروا يومًا أقرب.",
     "finance-expense-day-out-of-range": "اختاروا يومًا ضمن مدة هذا المصروف، بعد آخر دفعة سُجّلت له.",
     "finance-expense-stop-in-past": "اختاروا اليوم أو يومًا لاحقًا.",

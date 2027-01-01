@@ -10,6 +10,7 @@ import type { FinanceActivityLog } from '../../domain/ports/finance-activity.por
 import type { FinanceSettings } from '../../domain/ports/finance-settings.port';
 import type { FinanceKeys } from '../../domain/ports/keys.port';
 import type { Ledger } from '../../domain/ports/ledger.port';
+import type { MemberNames, Salaries } from '../../domain/ports/salaries.port';
 import type { StoreProducts } from '../../domain/ports/store-products.port';
 import type { Stores } from '../../domain/ports/stores.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
@@ -19,6 +20,8 @@ import { lockWallet } from '../wallets/wallet-desk-ports';
 export interface CostPorts {
   readonly expenses: Expenses;
   readonly entries: ExpenseEntries;
+  readonly salaries: Salaries;
+  readonly memberNames: MemberNames;
   readonly adSpends: AdSpends;
   readonly rates: ExchangeRates;
   readonly stores: Stores;

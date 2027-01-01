@@ -17,10 +17,11 @@ import type { BookedAmounts, NewCorrection, StandingAmount } from '../../domain/
 import type { BookedDays, ByWhom } from '../../domain/ports/expenses.port';
 import { AdSpendEntity } from './ad-spend.entity';
 import { correctionOfRow, correctionsByBooked } from './correction-rows';
-import { dayPositionOf, latestDayFirst } from './latest-day-first';
+import { dayPositionOf, latestDayFirst, withinDays } from './latest-day-first';
 import { valueOnDaySql } from './value-on-day.sql';
 
 const SOURCE = 'manual';
+const DAY = 'spend.spentOn';
 const RATE_SQL = valueOnDaySql({
   ...{
     table: 'exchange_rate',
@@ -62,17 +63,11 @@ export class AdSpendRepository implements AdSpends, BookedAmounts {
     return this.append(tx, { ...spendOf(await this.locked(tx, aboutId)), ...correction }, aboutId);
   }
 
-  async latestFirst(
-    scope: TenantScope,
-    { from, to }: BookedDays,
-    window: PageWindow,
-  ): Promise<readonly ListedAdSpend[]> {
+  async latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedAdSpend[]> {
     const listed = tenantQuery(scope, this.spends, 'spend')
       .addSelect(RATE_SQL, 'dzdPer100')
       .andWhere('spend.aboutId IS NULL');
-    if (from !== undefined) listed.andWhere('spend.spentOn >= :from', { from });
-    if (to !== undefined) listed.andWhere('spend.spentOn <= :to', { to });
-    const { entities, raw } = await latestDayFirst(listed, 'spend.spentOn', window).getRawAndEntities<{
+    const { entities, raw } = await latestDayFirst(withinDays(listed, DAY, days), DAY, window).getRawAndEntities<{
       readonly dzdPer100: number | null;
     }>();
     const correctionsOf = correctionsByBooked(

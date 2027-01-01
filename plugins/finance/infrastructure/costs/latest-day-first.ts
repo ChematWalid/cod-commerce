@@ -1,12 +1,23 @@
 import { dayOf, dayStartIn } from '@cod/shared';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import type { PagePosition, PageWindow } from '../../domain/page';
+import type { BookedDays } from '../../domain/ports/expenses.port';
 
 const DAY_ZONE = 'UTC';
 
 export const dayPositionOf = (day: string): Pick<PagePosition, 'occurredAt'> => ({
   occurredAt: dayStartIn(day, DAY_ZONE),
 });
+
+export function withinDays<T extends ObjectLiteral>(
+  query: SelectQueryBuilder<T>,
+  dayColumn: string,
+  { from, to }: BookedDays,
+): SelectQueryBuilder<T> {
+  if (from !== undefined) query.andWhere(`${dayColumn} >= :from`, { from });
+  if (to !== undefined) query.andWhere(`${dayColumn} <= :to`, { to });
+  return query;
+}
 
 export function latestDayFirst<T extends ObjectLiteral>(
   query: SelectQueryBuilder<T>,

@@ -17,6 +17,7 @@ import { AdSpendController } from './api/costs/ad-spend.controller';
 import { ExchangeRatesController } from './api/costs/exchange-rates.controller';
 import { ExpenseEntriesController } from './api/costs/expense-entries.controller';
 import { ExpensesController } from './api/costs/expenses.controller';
+import { SalariesController } from './api/costs/salaries.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
 import { FinanceSettingsController } from './api/finance-settings.controller';
@@ -72,6 +73,7 @@ const CONTROLLERS = [
   FinanceSettingsController,
   ExpensesController,
   ExpenseEntriesController,
+  SalariesController,
   AdSpendController,
   ExchangeRatesController,
 ];

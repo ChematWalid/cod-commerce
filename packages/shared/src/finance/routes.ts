@@ -28,6 +28,8 @@ export const FINANCE_ROUTES = {
   expenseStop: '/expenses/:id/stop',
   expenseEntries: '/expenses/entries',
   expenseCorrection: '/expenses/entries/:id/correction',
+  salaries: '/expenses/salaries',
+  salaryCorrection: '/expenses/salaries/:id/correction',
   adSpend: '/finance/ads-spend',
   adsOfProduct: '/finance/ads-spend/ads',
   adSpendCorrection: '/finance/ads-spend/:id/correction',

@@ -1,7 +1,8 @@
-import { BaseSalariesReader } from '@cod/plugin-team';
+import { BaseSalariesReader, MemberNamesReader } from '@cod/plugin-team';
 import type { Provider } from '@nestjs/common';
 import { AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
+import { BookSalaryService } from '../../application/costs/book-salary.service';
 import { ChangeExpenseService } from '../../application/costs/change-expense.service';
 import { ComingExpensesService } from '../../application/costs/coming-expenses.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
@@ -10,6 +11,7 @@ import {
   AD_SPEND_CORRECTIONS,
   CorrectBookedAmountService,
   EXPENSE_CORRECTIONS,
+  SALARY_CORRECTIONS,
 } from '../../application/costs/correct-booked-amount.service';
 import { ProcessDueExpensesService } from '../../application/costs/process-due-expenses.service';
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
@@ -31,12 +33,15 @@ import { ExpenseEntryRepository } from './expense-entry.repository';
 import { ExpenseRepository } from './expense.repository';
 import { OtelExpenseSignals } from './expense.signals';
 import { ProductAdsAdapter } from './product-ads.adapter';
+import { SalaryEntryRepository } from './salary-entry.repository';
+import { SalaryPaidConsumer } from './salary-paid.consumer';
 import { StoreProductsAdapter } from './store-products.adapter';
 
 const COST_PORTS = Symbol('CostPorts');
 
 const SERVICES = [
   BookDueExpenses,
+  BookSalaryService,
   ChangeExpenseService,
   RecordAdSpendService,
   SetExchangeRateService,
@@ -46,6 +51,8 @@ const SERVICES = [
 type Ports = [
   CostPorts['expenses'],
   CostPorts['entries'],
+  CostPorts['salaries'],
+  CostPorts['memberNames'],
   CostPorts['adSpends'],
   CostPorts['rates'],
   CostPorts['stores'],
@@ -68,6 +75,8 @@ const correctionsOf = (token: symbol, Booked: new (...args: never[]) => BookedAm
 export const COST_PROVIDERS: Provider[] = [
   ExpenseRepository,
   ExpenseEntryRepository,
+  SalaryEntryRepository,
+  SalaryPaidConsumer,
   AdSpendRepository,
   ExchangeRateRepository,
   StoreProductsAdapter,
@@ -82,6 +91,8 @@ export const COST_PROVIDERS: Provider[] = [
       ...[
         expenses,
         entries,
+        salaries,
+        memberNames,
         adSpends,
         rates,
         stores,
@@ -95,12 +106,14 @@ export const COST_PROVIDERS: Provider[] = [
         signals,
       ]: Ports
     ): CostPorts => ({
-      ...{ expenses, entries, adSpends, rates, stores, products, ads },
+      ...{ expenses, entries, salaries, memberNames, adSpends, rates, stores, products, ads },
       ...{ wallets, ledger, keys, settings, activity, signals },
     }),
     inject: [
       ExpenseRepository,
       ExpenseEntryRepository,
+      SalaryEntryRepository,
+      MemberNamesReader,
       AdSpendRepository,
       ExchangeRateRepository,
       StoresAdapter,
@@ -136,6 +149,7 @@ export const COST_PROVIDERS: Provider[] = [
     inject: [ExpenseRepository, ExpenseEntryRepository, BaseSalariesReader],
   },
   correctionsOf(EXPENSE_CORRECTIONS, ExpenseEntryRepository),
+  correctionsOf(SALARY_CORRECTIONS, SalaryEntryRepository),
   correctionsOf(AD_SPEND_CORRECTIONS, AdSpendRepository),
   ...SERVICES.map((Service) => ({
     provide: Service,

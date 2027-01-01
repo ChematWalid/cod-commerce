@@ -10,6 +10,7 @@ import {
   FINANCE_ROUTES as R,
   type LedgerPageView,
   type RefundsView,
+  type SalariesView,
   type WalletsView,
 } from '@cod/shared';
 import { expect } from 'vitest';
@@ -60,6 +61,16 @@ async function seedCompensation(sql: Sql, businessId: string, storeId: string, c
   return compensationId;
 }
 
+async function seedSalary(sql: Sql, businessId: string, carrierId: string, walletId: string): Promise<string> {
+  const salaryId = String(BigInt(carrierId) + 5n);
+  await sql(
+    `INSERT INTO expense_entry ("businessId", id, "salaryPaymentId", "memberId", "administratorId", "dueOn", amount,
+       "walletId", "createdAt") VALUES ($1, $2, $2, $2, 2147483601, $3, 900, $4, now())`,
+    [businessId, salaryId, SWEPT_DAY, walletId],
+  );
+  return salaryId;
+}
+
 describeP5Sweep<FinanceRows>(
   'P6 isolation: wallets, their entries and the charges of carriers stay inside their business',
   {
@@ -92,6 +103,7 @@ describeP5Sweep<FinanceRows>(
       'finance.ad-spend.correct',
       'finance.exchange-rates.edit',
       'finance.exchange-rates.correct',
+      'team.salaries.view',
       'inventory.buy-prices',
     ],
     unknownRows: UNKNOWN_FINANCE_ROWS,
@@ -146,11 +158,13 @@ describeP5Sweep<FinanceRows>(
       };
       const adSpendId = await post(R.adSpend, { platform: 'meta', currency: 'USD', amount: 100, spentOn: SWEPT_DAY });
       return {
-        ...{ storeId: business.stores[0].id, expenseId, expenseEntryId: String(booked.rows[0]?.id), adSpendId },
+        ...{ storeId: business.stores[0].id, expenseId, adSpendId },
+        expenseEntryId: String(booked.rows.find((row) => row.kind === 'cost')?.id),
         productId: sold.product.id.replace(/^T_/, ''),
         ...{ businessId, walletId, walletName, otherWalletId, carrierId, feeId, paymentId },
         collectionId,
         refundId: await seedRefund(sql, businessId, business.stores[0].id, carrierId),
+        salaryEntryId: await seedSalary(sql, businessId, carrierId, walletId),
         compensationId: await seedCompensation(sql, businessId, business.stores[0].id, carrierId),
       };
     },
@@ -178,6 +192,10 @@ describeP5Sweep<FinanceRows>(
       });
       const costs = (await asOwner(http, business, 'GET', { path: R.expenses })) as unknown as ExpensesView;
       expect(costs.rows).toMatchObject([{ id: own.expenseId, amount: 40, isEnded: true }]);
+      const salaries = (await asOwner(http, business, 'GET', {
+        path: `${R.salaries}?month=${SWEPT_DAY.slice(0, 'YYYY-MM'.length)}`,
+      })) as unknown as SalariesView;
+      expect(salaries.rows).toMatchObject([{ id: own.salaryEntryId, amount: 900, name: null }]);
       const spent = (await asOwner(http, business, 'GET', { path: R.adSpend })) as unknown as AdSpendsView;
       expect(spent.rows).toMatchObject([{ id: own.adSpendId, amount: 100, dzd: 246 }]);
       const cash = (await asOwner(http, business, 'GET', {

@@ -29,6 +29,7 @@ export type FinanceChange =
   | 'expense-changed'
   | 'expense-stopped'
   | 'expense-corrected'
+  | 'salary-corrected'
   | 'ad-spend-recorded'
   | 'ad-spend-corrected'
   | 'exchange-rate-set';

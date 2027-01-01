@@ -7,6 +7,7 @@ export interface StandingAmount {
   readonly walletId: string | null;
   readonly currency: WalletCurrency;
   readonly storeId: string | null;
+  readonly paidToAdministratorId?: number;
 }
 
 export interface NewCorrection {

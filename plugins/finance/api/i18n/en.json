@@ -48,6 +48,7 @@
     "finance-product-of-another-store": "This product isn't in the store you chose. Choose its store, or another product.",
     "finance-expense-not-found": "This cost was not found.",
     "finance-expense-entry-not-found": "This amount was not found among the recorded costs.",
+    "finance-own-salary": "You can't correct your own salary. Ask someone else who may.",
     "finance-expense-start-too-old": "A cost can start at most one year back. Choose a later day.",
     "finance-expense-day-out-of-range": "Choose a day while this cost runs, after the last payment already recorded for it.",
     "finance-expense-stop-in-past": "Choose today or a later day.",

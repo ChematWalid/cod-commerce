@@ -130,6 +130,7 @@ export const ACTIVITY_ACTIONS = {
   EXPENSE_CHANGED: 'finance.expense.changed',
   EXPENSE_STOPPED: 'finance.expense.stopped',
   EXPENSE_CORRECTED: 'finance.expense.corrected',
+  SALARY_CORRECTED: 'finance.salary.corrected',
   AD_SPEND_RECORDED: 'finance.ad-spend.recorded',
   AD_SPEND_CORRECTED: 'finance.ad-spend.corrected',
   EXCHANGE_RATE_SET: 'finance.exchange-rate.set',
@@ -189,6 +190,7 @@ const ALL_STORES_ONLY_PREFIXES = [
   'finance.carrier-collection.',
   'finance.return-fee.',
   'finance.expense.',
+  'finance.salary.',
   'finance.ad-spend.',
   'finance.exchange-rate.',
 ] as const;

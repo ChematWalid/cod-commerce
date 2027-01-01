@@ -32,6 +32,14 @@ export class ExpenseEntryNotFoundError extends DomainError {
   }
 }
 
+export class OwnSalaryError extends DomainError {
+  readonly code = C.OWN_SALARY;
+
+  constructor() {
+    super('Nobody corrects their own salary');
+  }
+}
+
 export class ExpenseStartTooOldError extends DomainError {
   readonly code = C.EXPENSE_START_TOO_OLD;
 

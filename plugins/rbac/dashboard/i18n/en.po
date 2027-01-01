@@ -672,6 +672,10 @@ msgid "finance.expense.corrected"
 msgstr "Booked amount of a cost corrected"
 
 #. js-lingui-explicit-id
+msgid "finance.salary.corrected"
+msgstr "Salary payment corrected"
+
+#. js-lingui-explicit-id
 msgid "finance.ad-spend.recorded"
 msgstr "Ad spend recorded"
 

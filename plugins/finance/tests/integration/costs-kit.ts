@@ -43,7 +43,9 @@ export function costsKit(kit: ReturnType<typeof financeApiKit>) {
   };
   const bookedOf = async (expenseId: string): Promise<readonly ExpenseEntryView[]> => {
     const { body } = await kit.expenseEntries({ limit: '100' });
-    return (body as ExpenseEntriesView).rows.filter((entry) => entry.expenseId === expenseId);
+    return (body as ExpenseEntriesView).rows.flatMap((entry) =>
+      entry.kind === 'cost' && entry.expenseId === expenseId ? [entry] : [],
+    );
   };
   const entryIdOf = async (expenseId: string): Promise<string> => {
     const [entry] = await bookedOf(expenseId);

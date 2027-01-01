@@ -7,6 +7,7 @@ import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
 import type { BookedExpense } from '../../domain/ports/due-expense-run.port';
 import type { ExpenseCharge, ExpenseDue, PastChange } from '../../domain/ports/expenses.port';
+import { salaryEntries } from './salary-entries';
 import { walletWorld } from './wallet-world';
 
 const refused = (): never => {
@@ -24,6 +25,8 @@ export function costWorld() {
   const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
   const rates: NewExchangeRate[] = [];
   const booked: BookedExpense[] = [];
+  const salaries = salaryEntries(nextId);
+  const memberNames = new Map<string, string>();
   const salariesBooked = new Map<string, number>();
   const productsOf = new Map([['5', ['50']]]);
   const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
@@ -103,6 +106,8 @@ export function costWorld() {
         Promise.resolve(charges.filter((charge) => charge.expenseId === expenseId).at(-1)?.dueOn ?? null),
       latestFirst: refused,
     },
+    salaries: salaries.salaries,
+    memberNames: { of: () => Promise.resolve(memberNames) },
     adSpends: {
       insert: (_tx, spend) => {
         const id = nextId();
@@ -141,7 +146,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
-    ...{ booked, salariesBooked },
+    ...{ booked, salariesBooked, salaries, memberNames },
     bookedAdSpends,
   };
 }

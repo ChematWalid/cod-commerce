@@ -28,12 +28,15 @@ export const FINANCE_KEYS_OF = {
   correctAdSpend: 'finance.ad-spend.correct',
   editRates: 'finance.exchange-rates.edit',
   correctRates: 'finance.exchange-rates.correct',
+  viewSalaries: 'team.salaries.view',
   viewBuyPrices: 'inventory.buy-prices',
 } as const satisfies Record<string, PermissionKey>;
 
 const K = FINANCE_KEYS_OF;
 
 export const SEES_BALANCES = [K.viewWallets, K.viewBuyPrices] as const;
+
+export const SEES_SALARY_PAYMENTS = [K.viewSalaries, K.viewExpenses] as const;
 
 export const SEES_OUTLOOK = [...SEES_BALANCES, K.viewExpenses] as const;
 

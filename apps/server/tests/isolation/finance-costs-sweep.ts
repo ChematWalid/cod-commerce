@@ -16,8 +16,8 @@ const posting = (path: string, body: Readonly<Record<string, unknown>>): Carrier
   body: { ...body, idempotencyKey: randomUUID() },
 });
 
-const reading = (route: string): Route => ({
-  ...{ method: 'GET', route, call: () => ({ path: route }), foreign: [], secondStoreMember: NEEDS_EVERY_STORE },
+const reading = (route: string, path = route): Route => ({
+  ...{ method: 'GET', route, call: () => ({ path }), foreign: [], secondStoreMember: NEEDS_EVERY_STORE },
 });
 
 const writing = (method: Route['method'], route: string, call: Route['call'], foreign: readonly Foreign[]): Route => ({
@@ -60,7 +60,7 @@ const inStoreFrom = (call: (named: Readonly<Record<string, string>>) => CarrierC
 
 const byId = (
   route: string,
-  key: 'expenseId' | 'expenseEntryId' | 'adSpendId',
+  key: 'expenseId' | 'expenseEntryId' | 'salaryEntryId' | 'adSpendId',
   body: Readonly<Record<string, unknown>>,
   code: string,
 ): Route => {
@@ -85,6 +85,8 @@ export const COST_SWEEP: readonly Route[] = [
   byId(R.expenseStop, 'expenseId', { endsOn: SWEPT_DAY }, C.EXPENSE_NOT_FOUND),
   reading(R.expenseEntries),
   byId(R.expenseCorrection, 'expenseEntryId', RIGHT_AMOUNT, C.EXPENSE_ENTRY_NOT_FOUND),
+  reading(R.salaries, `${R.salaries}?month=${SWEPT_DAY.slice(0, 'YYYY-MM'.length)}`),
+  byId(R.salaryCorrection, 'salaryEntryId', RIGHT_AMOUNT, C.EXPENSE_ENTRY_NOT_FOUND),
   reading(R.adSpend),
   writing(
     'POST',

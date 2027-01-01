@@ -70,6 +70,11 @@ export const bookedDaysQuerySchema = z
   .strictObject({ from: z.iso.date().optional(), to: z.iso.date().optional(), ...pageFields })
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 
+const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/);
+
+/** The salaries paid in one month, `YYYY-MM`. */
+export const salariesQuerySchema = z.strictObject({ month: monthSchema, ...pageFields });
+
 export interface ExpenseAmountView {
   readonly amount: number;
   readonly validFrom: string;
@@ -108,6 +113,7 @@ export interface CorrectionView {
 }
 
 export interface ExpenseEntryView {
+  readonly kind: 'cost';
   readonly id: string;
   readonly expenseId: string;
   readonly name: string;
@@ -122,7 +128,32 @@ export interface ExpenseEntryView {
   readonly corrections: readonly CorrectionView[];
 }
 
+/** Every salary paid in `month`, `YYYY-MM`, as one amount, whatever days were asked for. */
+export interface SalariesOfMonthView {
+  readonly kind: 'salaries';
+  readonly category: 'salaries';
+  readonly month: string;
+  readonly amount: number;
+}
+
 export interface ExpenseEntriesView {
-  readonly rows: readonly ExpenseEntryView[];
+  readonly rows: readonly (ExpenseEntryView | SalariesOfMonthView)[];
+  readonly nextCursor: string | null;
+}
+
+export interface SalaryPaymentRowView {
+  readonly id: string;
+  readonly memberId: string;
+  /** Null when Team no longer knows the member. */
+  readonly name: string | null;
+  readonly paidOn: string;
+  readonly bookedAmount: number;
+  /** `bookedAmount` with its corrections, whole DZD. */
+  readonly amount: number;
+  readonly corrections: readonly CorrectionView[];
+}
+
+export interface SalariesView {
+  readonly rows: readonly SalaryPaymentRowView[];
   readonly nextCursor: string | null;
 }
