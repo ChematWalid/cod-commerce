@@ -20,7 +20,6 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "id" bigint NOT NULL,
     "variantId" integer,
     "productId" integer,
-    "packagingId" bigint,
     "itemName" text NOT NULL,
     "itemSku" text,
     "bucket" text NOT NULL,
@@ -39,6 +38,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "locationId" bigint,
     "closedLocationId" bigint,
     "transferId" bigint,
+    "packagingId" bigint,
     CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
     CONSTRAINT "CHK_inventory_movement_item" CHECK (
       num_nonnulls("variantId", "productId", "itemSku") = CASE WHEN "packagingId" IS NULL THEN 3 ELSE 0 END
