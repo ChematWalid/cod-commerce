@@ -32,6 +32,7 @@ export interface CodOrderEditSource {
   readonly buyerOrdersBefore: number;
   readonly hasFixedLines: boolean;
   readonly isExchange: boolean;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly CodOrderStoredItem[];
   readonly recordedContents: readonly RecordedContents[];
 }
@@ -49,6 +50,7 @@ export function editSourceOf(row: CodOrderEntity, items: readonly ItemWithProduc
     buyerOrdersBefore,
     hasFixedLines: hasFixedLines(row),
     isExchange: row.exchangeOfOrderId !== null,
+    isForFoundParcel: row.foundParcelOfOrderId !== null,
     items: items.map(storedItemOf),
     recordedContents: recordedContentsOf(items),
   };

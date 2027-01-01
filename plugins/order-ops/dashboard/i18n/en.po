@@ -1508,6 +1508,10 @@ msgid "order-ops.exchange-restore-refused"
 msgstr "A cancelled exchange cannot be restored. Make a new exchange from the first order."
 
 #. js-lingui-explicit-id
+msgid "order-ops.found-parcel-restore-refused"
+msgstr "The buyer did not order this a second time, so it cannot be restored. If they want it now, make a new order."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "This order was merged into another one, so it cannot be restored."
 

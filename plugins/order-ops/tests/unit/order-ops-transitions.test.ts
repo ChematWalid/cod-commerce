@@ -43,15 +43,13 @@ describe('order-ops transition guard', () => {
     expect(check.isSaleable).not.toHaveBeenCalled();
   });
 
-  it('refuses to restore an exchange, whoever moves it (D5317)', async () => {
-    // Arrange
-    const { transitions } = fakes(true, [], false, true);
+  it.each([
+    ['an exchange (D5317)', 'exchange', ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED],
+    ['the order of a found parcel', 'foundParcel', ORDER_OPS_ERROR_CODES.FOUND_PARCEL_RESTORE_REFUSED],
+  ] as const)('refuses to restore %s, whoever moves it', async (_name, madeFor, code) => {
+    const { transitions } = fakes(true, [], false, madeFor);
 
-    // Act
-    const refusal = await transitions.refusalOf('Cancelled', 'Pending', dataOf(1));
-
-    // Assert
-    expect(refusal).toBe(ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED);
+    expect(await transitions.refusalOf('Cancelled', 'Pending', dataOf(1))).toBe(code);
   });
 
   it('lets a restore through without a stock check: its effects check the units after the counters (D4968)', async () => {

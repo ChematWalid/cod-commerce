@@ -99,6 +99,15 @@ export interface CodOrderRow extends ReadModelScope {
   readonly foundParcelOfOrderId?: string | null;
 }
 
+export type MadeFor = 'exchange' | 'foundParcel';
+
+type OrderOrigin = { readonly [Key in 'exchangeOfOrderId' | 'foundParcelOfOrderId']: string | null };
+
+export function madeForOf({ exchangeOfOrderId, foundParcelOfOrderId }: OrderOrigin): MadeFor | null {
+  if (exchangeOfOrderId !== null) return 'exchange';
+  return foundParcelOfOrderId === null ? null : 'foundParcel';
+}
+
 /**
  * A `cod_order_item` row: one ordered line at the price the order was placed at, with the token facts P4.S3 rebuilds
  * the order's cart from (#353). The token fields are null on rows recorded before they were kept.

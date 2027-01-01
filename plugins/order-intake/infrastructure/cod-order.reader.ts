@@ -14,7 +14,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import type { AppliedOfferRecord } from '../domain/rows';
+import { type AppliedOfferRecord, type MadeFor, madeForOf } from '../domain/rows';
 import { type OrderOutcome, orderOutcomeOf } from '../domain/order-outcome';
 import { refusedCountOf } from '../domain/order-units';
 import { buyerPlacedSql } from './buyer-placed';
@@ -169,10 +169,10 @@ export class CodOrderReader {
     return row && goodsPlaceOf(row);
   }
 
-  /** Whether the business's order on Vendure order `orderId` exchanges another one; false for an unknown one. */
-  async isExchange(scope: TenantScope, orderId: string): Promise<boolean> {
+  /** Why the business's order on Vendure order `orderId` was made without the buyer asking; null for the buyer's own. */
+  async madeForOf(scope: TenantScope, orderId: string): Promise<MadeFor | null> {
     const row = await this.orders.findOne(scope, { orderId });
-    return row !== null && row.exchangeOfOrderId !== null;
+    return row && madeForOf(row);
   }
 
   /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */

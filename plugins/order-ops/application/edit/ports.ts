@@ -39,6 +39,7 @@ export interface EditableOrder {
   readonly hasUnsettledParcel: boolean;
   /** It gives goods of another order back, so it is never merged (P5.S3). */
   readonly isExchange: boolean;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly StoredEditItem[];
   readonly recordedContents: readonly RecordedPack[];
 }

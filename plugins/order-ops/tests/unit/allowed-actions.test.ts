@@ -205,8 +205,8 @@ describe('allowedActionsOf, per fact', () => {
     expect(allowed('Confirmed')).toContain('dispatch');
   });
 
-  it('leaves restore out for a cancelled exchange, which is never restored (D5317)', () => {
-    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, isExchange: true })).not.toContain('restore');
+  it.each(['isExchange', 'isForFoundParcel'] as const)('leaves restore out for a cancelled order with %s', (flag) => {
+    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, [flag]: true })).not.toContain('restore');
   });
 
   it('lists exchange for a delivered order only, to a member with both of its keys (D5308)', () => {

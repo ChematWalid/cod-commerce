@@ -17,7 +17,7 @@ export interface ActionFlags {
   readonly mergedAway: boolean;
   /** The order exchanges another, so it is never restored either (D5317). */
   readonly isExchange: boolean;
-  /** Made for a parcel found at the carrier: the buyer did not order it, so it is never sent again. */
+  /** Made for a parcel found at the carrier: the buyer did not order it, so it is never sent again or restored. */
   readonly isForFoundParcel: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
@@ -46,7 +46,8 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   cancel: { permission: 'orders.cancel', when: (status) => moves(status, 'Cancelled') },
   restore: {
     permission: 'orders.cancel',
-    when: (status, { mergedAway, isExchange }) => status === 'Cancelled' && !mergedAway && !isExchange,
+    when: (status, { mergedAway, isExchange, isForFoundParcel }) =>
+      status === 'Cancelled' && !mergedAway && !isExchange && !isForFoundParcel,
   },
   // A scheduled order may be given a new callback time, so it lists `schedule` too.
   schedule: { permission: 'orders.schedule', when: (status) => status === 'Pending' || status === 'Scheduled' },

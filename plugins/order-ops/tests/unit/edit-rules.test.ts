@@ -68,7 +68,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
   ])('%s with a live fulfilment %s edits %s', (status, fulfilled, reach) => {
     // Act
     const answer = editReachOf(
-      { status, hasFixedLines: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
+      { status, hasFixedLines: false, isForFoundParcel: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
       fulfilled,
     );
 
@@ -81,6 +81,7 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     const order = {
       status: 'Confirmed',
       hasFixedLines: false,
+      isForFoundParcel: false,
       hasParcelInDoubt: true,
       hasUnsettledParcel: true,
     } as const;
@@ -96,10 +97,21 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     expect([order, { ...order, status: 'Shipped' } as const].map(awaitsParcelAnswer)).toEqual([true, false]);
   });
 
+  it('never changes the goods of an order made for a found parcel, also once it was taken back', () => {
+    const order = { hasFixedLines: false, isForFoundParcel: true, hasParcelInDoubt: false, hasUnsettledParcel: false };
+
+    const reaches = (['Confirmed', 'Shipped', 'Cancelled'] as const).map((status) =>
+      editReachOf({ ...order, status }, false),
+    );
+
+    expect(reaches).toEqual(['contact', 'contact', 'note-only']);
+  });
+
   it('names the parcel when its units block an order it was found for', () => {
     const order = {
       status: 'Confirmed',
       hasFixedLines: false,
+      isForFoundParcel: false,
       hasParcelInDoubt: false,
       hasUnsettledParcel: true,
     } as const;
@@ -113,7 +125,10 @@ describe('which orders an edit may change (ADR 0009 §1)', () => {
     (status) => {
       // Act
       const reaches = [true, false].map((fulfilled) =>
-        editReachOf({ status, hasFixedLines: true, hasParcelInDoubt: false, hasUnsettledParcel: false }, fulfilled),
+        editReachOf(
+          { status, hasFixedLines: true, isForFoundParcel: false, hasParcelInDoubt: false, hasUnsettledParcel: false },
+          fulfilled,
+        ),
       );
 
       // Assert

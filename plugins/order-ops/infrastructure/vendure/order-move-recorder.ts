@@ -48,10 +48,9 @@ export class OrderMoveRecorder {
     return codOrderId !== null && this.events.isMergedAway(tenant, codOrderId);
   }
 
-  /** Whether the store's order exchanges another one, so no restore may bring it back (D5317), whoever moves it. */
-  async isExchange(ctx: RequestContext, order: Order): Promise<boolean> {
+  async madeForOf(ctx: RequestContext, order: Order): ReturnType<CodOrderReader['madeForOf']> {
     const tenant = await this.tenantOf(ctx, order);
-    return tenant !== null && this.reader.isExchange(tenant, String(order.id));
+    return tenant === null ? null : this.reader.madeForOf(tenant, String(order.id));
   }
 
   async hasUnsettledParcel(ctx: RequestContext, order: Order): Promise<boolean> {

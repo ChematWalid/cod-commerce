@@ -100,6 +100,7 @@ export const anEditableOrder = (over: Partial<EditableOrder> = {}): EditableOrde
   hasParcelInDoubt: false,
   hasUnsettledParcel: false,
   isExchange: false,
+  isForFoundParcel: false,
   recordedContents: [],
   items: [anItem('7', 1, 2_500)],
   ...over,
