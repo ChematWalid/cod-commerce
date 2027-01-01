@@ -23,7 +23,10 @@ function aHoldOnOneOfTwoUnits(
   levels: readonly { readonly stockLocationId: number }[],
 ) {
   const steps: string[] = [];
-  const saleable = { shortagesOf: () => Promise.resolve(shortages) };
+  const saleable = {
+    lockStockOf: () => Promise.resolve(new Map()),
+    shortagesOf: () => Promise.resolve(shortages),
+  };
   const stock = {
     createAllocationsForOrderLines: (_ctx: unknown, lines: readonly { quantity: number }[]) => {
       steps.push(`hold ${lines.map(({ quantity }) => quantity).join()}`);
@@ -58,7 +61,8 @@ function aHoldOnOneOfTwoUnits(
       steps.push('sell');
       return open();
     });
-  return { steps, sell };
+  const withUnitsAtHand = (work: () => Promise<string>) => hold.withUnitsAtHand(ctx, order, work);
+  return { steps, sell, withUnitsAtHand };
 }
 
 const SHELF = [{ stockLocationId: 3 }];
@@ -120,5 +124,19 @@ describe('OrderStockHold.sellHeld', () => {
     const selling = sell(true, () => Promise.reject(new Error('refused')));
 
     await expect(selling).rejects.toThrow('refused');
+  });
+});
+
+describe('OrderStockHold.withUnitsAtHand', () => {
+  it('lends what the shelf lacks for the whole work, then takes it back', async () => {
+    const { steps, withUnitsAtHand } = aHoldOnOneOfTwoUnits([shortageOf({ units: 2 })], SHELF);
+
+    const made = await withUnitsAtHand(() => {
+      steps.push('place, confirm, open');
+      return Promise.resolve('N');
+    });
+
+    expect(made).toBe('N');
+    expect(steps).toEqual(['shelf 7@3 2', 'place, confirm, open', 'shelf 7@3 -2']);
   });
 });
