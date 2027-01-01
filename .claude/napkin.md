@@ -20,7 +20,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 2. **[2026-11-29] The main checkout is shared by parallel sessions**
    Do instead: work in your own `git worktree add ../cod-worktrees/<name> -b <branch> origin/main`; never stash, reset or switch branches in `cod-commerce/`.
 3. **[2026-11-29] Shell commands on `/mnt/drive3` can exceed the 2-minute tool timeout**
-   Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`).
+   Do instead: run `git worktree add`, `git fetch`, `pnpm install` and repo-wide `find` in the background, or use `git ls-files` / `git grep` instead of `find` and recursive grep (the main checkout has huge `node_modules`; never recurse into `node_modules`).
 4. **[2026-11-29] Evidence runs read the worktree's HEAD and tree for their whole run, not only at build time**
    Do instead: never switch branches or edit tracked files in a worktree while `design.sh` (or any `ev_stack_up`) runs; pin it to the built commit (`git switch --detach <sha>`), or use a second worktree.
 5. **[2026-11-29] Host is often saturated (load 30+); heavy jobs collide across sessions**
@@ -105,8 +105,9 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
     Do instead: from `apps/server`, a throwaway script `createDatabase(name)` (tests/e2e/support/test-database) → `runMigrations(buildVendureConfig(env,'migrate'))` → `generateMigration` + `normalizeGeneratedMigration`, then re-run to see "No changes". A unique `@Index(['businessId'])` on a `TenantEntity` collides with its inherited plain index name: give it an explicit name. An index on a hot table goes in its own migration with `transaction = false` + `CONCURRENTLY` (ADR 0016 §5), but its `down` stays plain: TypeORM's undo always wraps `down` in a transaction.
     A sub-select's scalar sub-select used by several aggregates runs once per use (EXPLAIN loops triple, 2026-12-29): `WITH … AS MATERIALIZED`.
     A migration holds its SQL as text and imports only types (ADR 0016). A value import from a plugin makes every app boot of the server e2e suite fail to load and retry for 27 s, so both parts are cut at 10 minutes with no output (2026-12-28). `TenantEntity`'s `businessId` can't be overridden as a primary column: use an `id` and a unique index.
-10. **[2026-12-19] Vendure owns the table name `customer`; `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node)**
-   Do instead: name plugin tables `cod_<thing>`; generate migrations through a throwaway vitest test against your own Postgres, then rerun to see "No changes".
+    Vendure owns the table name `customer`: name plugin tables `cod_<thing>`. `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node): generate through a throwaway vitest test against your own Postgres (2026-12-19).
+10. **[2026-12-29] CI cuts each integration job at 10 minutes; a plugin whose suites outgrow it looks hung**
+    Do instead: split it into shards in `.github/workflows/ci.yml` (`--shard=i/n`, as `inventory` in three) before a job passes about 7 minutes. A suite that loads `InventoryPlugin` runs `STORE_FIRST_LOCATION_SQL` after boot (the store trigger lives in a migration, which a synchronized schema skips).
 
 ## User Directives
 

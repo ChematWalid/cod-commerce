@@ -689,7 +689,7 @@ msgstr "Write numbers like 1000, without dots or commas."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-help-rows"
-msgstr "Up to {max} rows per file."
+msgstr "Up to {max} rows per file. Split a longer export into several files."
 
 #. js-lingui-explicit-id
 msgid "inventory.sheet-file"
@@ -1158,3 +1158,231 @@ msgstr "Found at the delivery company, already left out by a count"
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "Your other locations hold more than this total. Move units back before lowering it."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-missing"
+msgstr "This store has several stock locations, so the file needs a “location” column. Export your stock to get one."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-forbidden"
+msgstr "This file names stock locations you may not see. Remove the “location” column and upload it again."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-not-found"
+msgstr "No open location has this name or number."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-ambiguous"
+msgstr "Several locations have this name. Export your stock and keep the location as written there."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-figures-differ"
+msgstr "Another row of this variant gives a different price or low-stock alert."
+
+#. js-lingui-explicit-id
+msgid "inventory.per-location"
+msgstr "Units per location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location"
+msgstr "Location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any"
+msgstr "Every location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any-closed"
+msgstr "{location} (closed)"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-at"
+msgstr "At {location}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-to"
+msgstr "From {from} to {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-closed"
+msgstr "{location} is closed, so the units came here."
+
+#. js-lingui-explicit-id
+msgid "inventory.locations"
+msgstr "Stock locations"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-kind"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-no-wilaya"
+msgstr "Not set"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-ships"
+msgstr "Ships from here"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address"
+msgstr "Address"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default"
+msgstr "Default"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-closed"
+msgstr "Closed"
+
+#. js-lingui-explicit-id
+msgid "inventory.yes"
+msgstr "Yes"
+
+#. js-lingui-explicit-id
+msgid "inventory.no"
+msgstr "No"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-warehouse"
+msgstr "Warehouse"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-shop"
+msgstr "Shop"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-carrier-hub"
+msgstr "Carrier hub"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-add"
+msgstr "Add location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit-of"
+msgstr "Edit {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-form-body"
+msgstr "Where you keep stock."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name-needed"
+msgstr "Enter a name."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address-wrong"
+msgstr "Enter a shorter address on one line."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-added"
+msgstr "Location added"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-saved"
+msgstr "Location saved"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-make-default"
+msgstr "Make default"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidate"
+msgstr "Bring all stock here"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close"
+msgstr "Close location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen"
+msgstr "Reopen location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default-body"
+msgstr "New stock will go to {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close-body"
+msgstr "{name} will take no more stock. You can reopen it later."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen-body"
+msgstr "{name} can hold stock again."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-made-default"
+msgstr "Default location changed"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-was-closed"
+msgstr "Location closed"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopened"
+msgstr "Location reopened"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidated"
+msgstr "All stock is in one location"
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-body"
+msgstr "Every unit at your other locations will move to {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-left"
+msgstr "Products still elsewhere: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer"
+msgstr "Transfer"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-title"
+msgstr "Transfer {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-body"
+msgstr "Move units from one location to another. Your total does not change."
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-from"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-to"
+msgstr "To"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-units"
+msgstr "Units"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-invalid"
+msgstr "Enter a whole number of units and two different locations."
+
+#. js-lingui-explicit-id
+msgid "inventory.transferred"
+msgstr "Stock transferred"
+
+#. js-lingui-explicit-id
+msgid "inventory.place-with-units"
+msgstr "{name} ({count})"

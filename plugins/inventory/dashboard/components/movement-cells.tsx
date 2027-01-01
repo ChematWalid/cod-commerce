@@ -1,4 +1,4 @@
-import type { StockEntryView } from '@cod/shared';
+import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -57,6 +57,23 @@ export function EntryChanged({ entry }: EntryProps): ReactNode {
   );
 }
 
+function EntryLocation({ entry }: EntryProps): ReactNode {
+  const { i18n } = useLingui();
+  const { location } = entry;
+  if (location === undefined) return null;
+  const { name, transfer, closed } = location;
+  return (
+    <span className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+      {transfer === null
+        ? i18n._('inventory.entry-at', { location: isolateName(name) })
+        : i18n._('inventory.entry-from-to', { from: isolateName(transfer.from), to: isolateName(transfer.to) })}
+      {closed !== null && (
+        <span className="block">{i18n._('inventory.entry-closed', { location: isolateName(closed) })}</span>
+      )}
+    </span>
+  );
+}
+
 export function EntryReason({ entry }: EntryProps): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -70,6 +87,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
           <ItemName>{entry.note}</ItemName>
         </span>
       )}
+      <EntryLocation entry={entry} />
       <OrderLink order={entry.order} />
     </div>
   );

@@ -53,7 +53,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, readonly string[], strin
   ['settings.domains', '/stores/active/settings/domains', ['store.domains.view'], 'P8.S9'],
   ['settings.billing', '/stores/active/settings/billing', ['settings.business.view'], 'P9.S1'],
   ['settings.statuses', '/stores/active/settings/statuses', ['store.stores.view'], 'P4.S1'],
-  ['settings.locations', '/stores/active/settings/locations', ['inventory.stock.view'], 'P6.S2'],
+  ['settings.locations', '/stores/active/settings/locations', ['inventory.locations.view'], 'P6.S2'],
   ['settings.spam', '/stores/active/settings/spam', ['orders.spam.manage'], 'P4.S5'],
 ];
 
