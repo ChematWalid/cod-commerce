@@ -4,10 +4,10 @@ import { FinanceInputInvalidError } from '../domain/errors';
 import type { PagePosition, PageWindow } from '../domain/page';
 import { parsed } from './finance-request';
 
-const positionSchema = z.tuple([z.iso.datetime({ precision: 3 }), idSchema]);
+const positionSchema = z.tuple([z.iso.datetime({ precision: 3 }), idSchema, z.boolean()]);
 
-export const cursorOf = ({ occurredAt, id }: PagePosition): string =>
-  Buffer.from(JSON.stringify([occurredAt.toISOString(), id])).toString('base64url');
+export const cursorOf = ({ occurredAt, id, isAhead = false }: PagePosition): string =>
+  Buffer.from(JSON.stringify([occurredAt.toISOString(), id, isAhead])).toString('base64url');
 
 function jsonOf(text: string): unknown {
   try {
@@ -18,8 +18,8 @@ function jsonOf(text: string): unknown {
 }
 
 function positionOf(cursor: string): PagePosition {
-  const [occurredAt, id] = parsed(positionSchema, jsonOf(Buffer.from(cursor, 'base64url').toString()));
-  return { occurredAt: new Date(occurredAt), id };
+  const [occurredAt, id, isAhead] = parsed(positionSchema, jsonOf(Buffer.from(cursor, 'base64url').toString()));
+  return { occurredAt: new Date(occurredAt), id, isAhead };
 }
 
 export const windowOf = ({ cursor, limit }: { readonly cursor?: string; readonly limit: number }): PageWindow => ({

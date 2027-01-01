@@ -751,6 +751,14 @@ groups:
         annotations:
           summary: The stock of a return could not move
           description: The return was rolled back and stays as it was. See docs/ops/runbook.md "Returns and exchanges".
+      - alert: AcceptanceFailing
+        expr: sum(increase(returns_acceptances_total{outcome="failed"}[30m])) > 3
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Recording what buyers kept keeps failing
+          description: Cash and refused goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".
       # One is enough: staff must check goods and cash on two orders (R19).
       - alert: ExchangeReturnConflict
         expr: sum(increase(returns_exchange_conflicts_total[1h])) > 0
@@ -816,6 +824,29 @@ groups:
         annotations:
           summary: Stock did not follow an order
           description: The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".
+      - alert: InventoryHoldMismatch
+        expr: max(last_over_time(inventory_hold_mismatch_items[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Products hold other units than their open orders
+          description: The shop may sell too much or too little of them. See docs/ops/runbook.md "Stock counts differ".
+      - alert: InventoryHoldCheckStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="inventory-hold-check"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly hold check has not succeeded for 26 hours
+          description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+      - alert: InventoryHoldCheckNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="inventory-hold-check"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly hold check has never succeeded
+          description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
       - alert: ParcelOrderNotReopened
         expr: sum(increase(parcel_orders_not_reopened_total[1h])) > 0
         labels:

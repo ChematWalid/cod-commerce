@@ -46,8 +46,9 @@ function productionWritersOf(written: Written): [string, string[]][] {
  * can come back, may write a line.
  */
 describe('who writes the lines of an order', () => {
-  it('is the placement and the edit projection alone', () => {
+  it('is the placement, the edit projection, and what the buyer kept of them', () => {
     expect(productionWritersOf(LINES)).toEqual([
+      ['plugins/order-intake/infrastructure/cod-order-acceptance.writer.ts', ['update', 'update']],
       ['plugins/order-intake/infrastructure/cod-order.projector.ts', ['delete', 'insert']],
       ['plugins/order-intake/infrastructure/cod-order.writer.ts', ['insert']],
     ]);
@@ -55,6 +56,7 @@ describe('who writes the lines of an order', () => {
 
   it('leaves the products of a pack to the one store behind OrderGoodsWriter (D6728)', () => {
     expect(productionWritersOf(COMPONENTS)).toEqual([
+      ['plugins/order-intake/infrastructure/cod-order-acceptance.writer.ts', ['update', 'update']],
       ['plugins/order-intake/infrastructure/cod-order-item-component.repository.ts', ['insert']],
     ]);
   });

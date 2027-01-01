@@ -108,7 +108,7 @@ export class UpdateProductService {
       const refs = await this.references.check(tx, scope, references, heldImagesOf(record));
       await this.references.shareImages(tx, references);
       const saved = await this.save(tx, id, updateOf(record, patch, refs, this.ports));
-      await saveLinks(this.ports, tx, { scope, productId: id }, { refs, settings: patch.settings });
+      await saveLinks(this.ports, tx, { scope, productId: id, type: record.type }, { refs, settings: patch.settings });
       await this.ports.events.publish(tx, scope, id, 'updated');
       return { product: await viewOf(this.ports, tx, scope, saved), warnings: warningsOf(saved) };
     });

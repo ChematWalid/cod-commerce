@@ -230,6 +230,8 @@ jobs:
           wait_http 200 http://localhost:3100/dashboard/ 60
       # Sends the verification emails the auth browser test reads from Mailpit.
       - name: Start the worker
+        env:
+          STOREFRONT_INTERNAL_URL: http://localhost:3001
         run: |
           ROLE=worker setsid node --env-file-if-exists=.env --enable-source-maps ${{ matrix.preload }} apps/server/dist/main-worker.js > worker.log 2>&1 &
       # next start re-reads next.config.ts, so it needs the build's deployment id; REDIS_URL (the job env) is the

@@ -25,7 +25,7 @@ export interface ProcessedReturn {
 
 export interface ReversedReturn {
   readonly record: ReturnRecord;
-  readonly endId: string;
+  readonly endId: string | null;
   readonly at: Date;
 }
 
@@ -33,6 +33,7 @@ export interface ReversedReturn {
 export interface ReturnEvents {
   processed(scope: TenantScope, processed: ProcessedReturn): Promise<void>;
   reversed(scope: TenantScope, reversed: ReversedReturn): Promise<void>;
+  standingChanged(scope: TenantScope, record: ReturnRecord): Promise<void>;
 }
 
 /** Whether a member processed one return by hand, or several at once. */

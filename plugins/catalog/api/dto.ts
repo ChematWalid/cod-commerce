@@ -77,8 +77,9 @@ export type CatalogSlugAvailabilityDto = SlugAvailability;
 const mediaRefOf = (id: CoreId | null): CatalogMediaRefDto | null => (id === null ? null : { id });
 
 function toVariantDto(variant: VariantView): CatalogVariantDto {
-  const { featuredAssetId, ...rest } = variant;
-  return { ...rest, featuredAsset: mediaRefOf(featuredAssetId) };
+  const { id, name, sku, price, oldPrice, barcode, isHidden, optionValues, featuredAssetId, soldOut } = variant;
+  const featuredAsset = mediaRefOf(featuredAssetId);
+  return { id, name, sku, price, oldPrice, barcode, isHidden, optionValues, featuredAsset, soldOut };
 }
 
 export function toProductDto(view: ProductView): CatalogProductDto {

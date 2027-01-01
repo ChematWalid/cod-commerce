@@ -61,8 +61,9 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
       },
     },
     storefront: {
-      changed: (_scope, storeId, productId) => {
-        writes.push(['told', storeId, productId]);
+      changed: () => Promise.reject(new Error('a movement neither starts nor stops counting')),
+      stockChanged: (_scope, storeId, changes) => {
+        writes.push(['told', storeId, changes]);
         return Promise.resolve();
       },
     },
@@ -101,6 +102,7 @@ describe('recording a stock movement', () => {
     expect(writes).toEqual([
       ['shelf', '42', 3],
       ['place', '42', '5', 3],
+      ['told', '5', [{ productId: '8', variantId: '42', before: 5, after: 8 }]],
       ['journal', movement],
       ['event', movement],
       ['signal', movement],
@@ -129,18 +131,23 @@ describe('recording a stock movement', () => {
   );
 
   it.each([
-    ['the last units leave', 3, { direction: 'out', reason: 'theft_or_loss' }, 1],
-    ['units come to an empty shelf', 0, {}, 1],
-    ['some are left', 4, { direction: 'out', reason: 'theft_or_loss' }, 0],
-    ['open orders still hold them all', -3, {}, 0],
-  ] as const)('tells the storefront only when the answer changes: %s', async (_case, sellable, change, times) => {
-    const { recorder, writes } = recorderOver({ sellable });
+    ['units leave', { direction: 'out', reason: 'theft_or_loss' }, [{ before: 5, after: 2 }]],
+    ['units arrive', {}, [{ before: 5, after: 8 }]],
+    ['one side of a transfer', { direction: 'out', reason: 'transfer' }, []],
+    ['the other side', { reason: 'transfer', links: { locationId: '6' } }, []],
+    ['goods an order held leave', { direction: 'out', reason: 'order_dispatched' }, []],
+  ] as const)(
+    'passes on what was left before and after, only when the total moves: %s',
+    async (_case, change, told) => {
+      const { recorder, writes } = recorderOver();
 
-    await recorder.record(scope, { ...received, ...change });
+      await recorder.record(scope, { ...received, ...change });
 
-    const told = writes.filter((write) => (write as unknown[])[0] === 'told');
-    expect(told).toEqual(Array.from({ length: times }, () => ['told', '5', '8']));
-  });
+      expect(writes.filter((write) => (write as unknown[])[0] === 'told')).toEqual(
+        told.map((units) => ['told', '5', [{ productId: '8', variantId: '42', ...units }]]),
+      );
+    },
+  );
 
   it.each([
     ['stock_count', { quantity: 0, direction: 'none' }, true],

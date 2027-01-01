@@ -45,7 +45,11 @@ const OWNER_ONLY_MONEY_KEYS: readonly PermissionKey[] = [
   'finance.compensations.correct',
 ];
 
-const OWNER_ONLY_CORRECTION_KEYS: readonly PermissionKey[] = ['orders.parcels.correct-end', 'orders.returns.reverse'];
+const OWNER_ONLY_CORRECTION_KEYS: readonly PermissionKey[] = [
+  'orders.parcels.correct-end',
+  'orders.returns.reverse',
+  'orders.acceptance.correct',
+];
 
 const MANAGER_EXCLUDED: ReadonlySet<PermissionKey> = new Set<PermissionKey>([
   'orders.delete',

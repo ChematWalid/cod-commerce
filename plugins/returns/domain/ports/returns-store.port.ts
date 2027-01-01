@@ -1,5 +1,5 @@
 import type { ReturnKind, ReturnLine, ReturnState, TenantScope } from '@cod/shared';
-import type { ExpectedUnits, ReturnedUnits } from '../units';
+import type { ExpectedUnits, RefusedMark, ReturnedUnits } from '../units';
 
 /** One return and the units it expects. */
 export interface ReturnRecord {
@@ -36,6 +36,7 @@ export interface ReturnsStore {
   find(scope: TenantScope, id: string): Promise<ReturnRecord | null>;
   /** Every return of the order, oldest first. */
   ofOrder(scope: TenantScope, codOrderId: string): Promise<readonly ReturnRecord[]>;
+  ofExchange(scope: TenantScope, exchangeOrderId: string): Promise<readonly ReturnRecord[]>;
   insert(scope: TenantScope, draft: NewReturn): Promise<ReturnRecord>;
   /** Changes return `id` while it is `from`; false, writing nothing, when it is not. */
   change(
@@ -46,6 +47,10 @@ export interface ReturnsStore {
   ): Promise<boolean>;
   /** Turns return `id` from open to processed; false, writing nothing, when it is not open. */
   claim(scope: TenantScope, id: string, claim: ProcessClaim): Promise<boolean>;
+  /** Writes how many units of a return were refused ones. */
+  markRefused(scope: TenantScope, mark: RefusedMark): Promise<void>;
+  /** Forgets every refused unit marked on the returns of the order. */
+  clearRefused(scope: TenantScope, codOrderId: string): Promise<void>;
   linesOf(scope: TenantScope, returnId: string): Promise<readonly ReturnLine[]>;
   /** Writes where the units of each variant of `record` went, in the transaction that claimed it. */
   addLines(scope: TenantScope, record: ReturnRecord, lines: readonly ReturnLine[]): Promise<void>;

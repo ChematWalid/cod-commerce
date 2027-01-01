@@ -1,4 +1,4 @@
-import type { GoodsFacts } from '../orders/goods-place';
+import { type GoodsFacts, goodsPlaceOf } from '../orders/goods-place';
 import { type CollectedCashFacts, collectedCashOf, reachedBuyer } from './cash';
 
 /** What became of an exchange's parcel (D5322): `void` is an exchange that did not happen. */
@@ -50,13 +50,13 @@ export function exchangeSettlementOf({ total, credit, outcome }: SettledExchange
 /** The facts of any order that say how much cash its courier collects. */
 export interface CashFacts extends ExchangeFacts, CollectedCashFacts {}
 
-const settlementOf = (order: CashFacts, credit: number): ExchangeSettlement =>
+/** Where the money of `order` stands, an exchange with this frozen `credit`; accepted in part, only that part counts. */
+export const settlementOf = (order: CashFacts, credit: number): ExchangeSettlement =>
   exchangeSettlementOf({ total: order.acceptedTotal ?? order.total, credit, outcome: exchangeOutcomeOf(order) });
 
-/** The cash of an order, whole DZD: what was collected once its parcel ended with cash, else what its courier asks for. */
+/** The cash of an order, whole DZD: what was collected once its goods are delivered, back or lost, else what its courier asks for. */
 export function cashToCollectOf(order: CashFacts): number {
-  const collected = collectedCashOf(order);
-  if (reachedBuyer(order) || collected > 0) return collected;
+  if (goodsPlaceOf(order) !== 'away') return collectedCashOf(order);
   return order.exchangeCredit === null ? order.total : settlementOf(order, order.exchangeCredit).collect;
 }
 

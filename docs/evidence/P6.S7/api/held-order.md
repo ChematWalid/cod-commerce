@@ -11,16 +11,16 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"37f-pOo+9IIkse/CXtptENLVXHmfpy4"
-date: Tue, 29 Dec 2026 02:11:15 GMT
+etag: W/"37f-SKMAnJ9Ukiox4XTXRJIyRQEOq+A"
+date: Tue, 29 Dec 2026 09:04:16 GMT
 
 {
   "items": [
     {
       "id": "<HOLD>",
       "storeId": "<STORE_DEMO>",
-      "createdAt": "2026-12-29T02:11:15.653Z",
-      "expiresAt": "2027-01-28T02:11:15.653Z",
+      "createdAt": "2026-12-29T09:04:16.147Z",
+      "expiresAt": "2027-01-28T09:04:16.147Z",
       "customer": {
         "name": "test",
         "phone": "+213555555555",

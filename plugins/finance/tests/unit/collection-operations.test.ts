@@ -1,7 +1,8 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { desk } from '../fakes/collection-desk';
-import { newRequest } from '../fakes/wallet-world';
+import { HeldChangedError } from '../../domain/errors';
+import { CALLER, newRequest } from '../fakes/wallet-world';
 
 describe('recording what a carrier paid', () => {
   it('covers every order held, into the wallet, with one entry, one event and one activity row', async () => {
@@ -185,6 +186,27 @@ describe('recording what a carrier paid', () => {
       },
     });
     expect([saved.size, wallets.entries, outcomes]).toEqual([0, [], ['held-changed']]);
+  });
+
+  it('is refused with the figures from after it waited for the carrier, and taken with the key they come with', async () => {
+    const { deliver, change, record, keyOf, carrierAccountId, ports, whileNextLockWaits, state } = desk();
+    deliver(2_000);
+    const corrected = deliver(3_500, { payoutState: 'withdrawn' });
+    const [before, day] = [keyOf(carrierAccountId), new Date('2026-12-10T10:00:00Z')];
+    whileNextLockWaits(() => {
+      change(corrected, { payoutState: null });
+      return ports.charges.append(CALLER.scope, {
+        ...{ carrierAccountId, kind: 'payout-owed-back', amount: 3_500, occurredAt: day },
+      });
+    });
+
+    const refused = await record({ heldKey: before }).catch((error: unknown) => error);
+    if (!(refused instanceof HeldChangedError)) throw new Error('the payout was not refused');
+    const { heldKey, ...figures } = refused.details.held;
+    await record({ heldKey });
+
+    expect(figures).toEqual({ held: '5500', orderCount: 2, openCharges: '3500' });
+    expect(state()).toEqual({ held: 0, open: 0, wallet: 2_000 });
   });
 
   const NOTHING_RECEIVED = { amount: 0, differences: [{ category: 'other', amount: -2_000 }] } as const;

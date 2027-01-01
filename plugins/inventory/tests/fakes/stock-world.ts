@@ -236,6 +236,7 @@ export class StockWorld {
           this.changedProducts.push(productId);
           return Promise.resolve();
         },
+        stockChanged: () => Promise.resolve(),
       },
       requests: {
         claim: (caller, request) => {

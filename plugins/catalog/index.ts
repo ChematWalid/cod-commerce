@@ -59,7 +59,7 @@ export {
   type VisibleProductPage,
   type VisibleVariant,
 } from './application/catalog-read.service';
-export { packChoicesOf } from './application/pack-choices.service';
+export { PackChoicesService } from './application/pack-choices.service';
 export { DemoCatalogSeedService, type DemoSeedExtras } from './application/demo-catalog-seed.service';
 export {
   DEMO_COLLECTION_KEYS,

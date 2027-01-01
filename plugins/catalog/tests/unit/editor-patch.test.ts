@@ -26,6 +26,23 @@ describe('editor patch', () => {
     expect(isEmptyPatch(patchOf(saved, saved))).toBe(true);
   });
 
+  it('never sends for a pack whether orders go on without stock', () => {
+    const pack = editorFormOf({
+      ...savedRunner,
+      type: 'pack',
+      settings: { ...savedRunner.settings, allowOutOfStockOrders: null },
+    });
+    const switched = { ...pack.settings, soldOut: true, allowOutOfStockOrders: !pack.settings.allowOutOfStockOrders };
+
+    const patch = patchOf(pack, { ...pack, settings: switched });
+    const created = createInputOf({ ...emptyEditorForm(), title: 'Duo', type: 'pack' });
+
+    expect(patch).toEqual({ settings: { soldOut: true } });
+    expect(created.settings).not.toHaveProperty('allowOutOfStockOrders');
+    expect(productInputSchema.safeParse(created).success).toBe(true);
+    expect(createInputOf(saved).settings.allowOutOfStockOrders).toBe(true);
+  });
+
   it('clears an optional field with null', () => {
     // Arrange
     const form = { ...saved, weight: '', description: '' };

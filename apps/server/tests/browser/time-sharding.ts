@@ -12,7 +12,7 @@ const SECONDS: Readonly<Record<string, number>> = {
   carriers: 9,
   'catalog-editor': 18,
   'catalog-import': 20,
-  'catalog-packs': 4,
+  'catalog-packs': 60,
   'catalog-products': 11,
   collections: 31,
   'dashboard-arabic': 10,

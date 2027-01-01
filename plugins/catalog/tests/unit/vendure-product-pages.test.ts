@@ -59,6 +59,7 @@ describe("the pages of a store's products", () => {
       isSoldOut: is,
       soldOutBusinessId: scopeA.businessId,
       soldOutStoreId: scopeA.storeId,
+      soldOutChannelId: 7,
     });
   });
 

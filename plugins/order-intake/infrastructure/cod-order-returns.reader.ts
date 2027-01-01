@@ -30,11 +30,14 @@ export interface ReturnableOrder extends Readonly<
     CodOrderEntity,
     | 'id'
     | 'orderId'
+    | 'createdAt'
     | 'assigneeId'
     | 'status'
     | 'total'
     | 'acceptedTotal'
     | 'returnedCash'
+    | 'acceptanceId'
+    | 'payoutState'
     | 'exchangeCredit'
     | 'dispatchedAt'
     | 'deliveredAt'
@@ -56,12 +59,15 @@ const orderOf = (
 ): ReturnableOrder => ({
   id: row.id,
   orderId: row.orderId,
+  createdAt: row.createdAt,
   storeId: String(row.storeId),
   assigneeId: row.assigneeId,
   status: row.status,
   total: row.total,
   acceptedTotal: row.acceptedTotal,
   returnedCash: row.returnedCash,
+  acceptanceId: row.acceptanceId,
+  payoutState: row.payoutState,
   exchangeCredit: row.exchangeCredit,
   shippingPrice,
   dispatchedAt: row.dispatchedAt,

@@ -126,6 +126,11 @@ export class ChargesRepository implements Charges {
     return row === null ? null : entryOf(row);
   }
 
+  async ofDueEntry(scope: TenantScope, dueEntryId: string): Promise<ChargeEntry | null> {
+    const row = await this.entries.findOne(scope, { dueEntryId });
+    return row === null ? null : entryOf(row);
+  }
+
   async about(scope: TenantScope, entryId: string): Promise<readonly ChargeEntry[]> {
     return (await this.entries.find(scope, { where: { aboutEntryId: entryId } })).map(entryOf);
   }

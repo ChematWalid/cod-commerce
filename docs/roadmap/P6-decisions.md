@@ -67,7 +67,7 @@
 | D6509 | Create and duplicate need an `Idempotency-Key` header (a uuid, 400 `simulation.idempotency-key-required` without), as orders do (D4300). The key and a hash of the request are columns of the study, unique per business and looked up under the business lock of D6506. A repeated key answers 201 with the first study as it stands now: no second study, activity entry, counter or place in the 200, also when the list is full or a copy's source is gone. The same key for another request is 422 `simulation.idempotency-key-reused`. After a save with no answer the editor stays open; saving again repeats the first request with its key, then updates that study if the values changed since. The notice says trying again is safe. Update needs no key: repeating it writes the same values (and one more activity entry). | A timed-out save cost the draft or made a second study. Columns, not a claim table: the lock already serialises writers. | A deleted study frees its key, so a very late repeat creates it again; a separate key table would prevent that. |
 
 ## P6.S7
-D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text of D6700 to D6729 is in `docs/roadmap/plans/P6.S7-plan.md`.
+The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.S7-plan.md`.
 
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
@@ -85,8 +85,8 @@ D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text 
 | D6711 | What a pack allows is stored by id in `catalog_pack_option`; choices are read live. | Catalog cannot import catalog-packs. | — |
 | D6712 | Choices are every live, enabled, not hidden variant; a pinned one may be hidden. | A new or deleted size counts at once. | — |
 | D6713 | A pack that cannot be packed is `not-available`. | Nobody can send it. | — |
-| D6714 | **Not built.** A pack is sold out when one of its positions cannot be filled. | One rule for products and packs. | See D6729. |
-| D6715 | **Not built.** Inventory tells the storefront about the packs holding a variant whose sold-out answer flips. | A pack can be short when its product is not. | — |
+| D6714 | A pack is sold out when one of its positions cannot be filled. Whether it can still be ordered is a second answer: not when a short product takes no orders when out, or the pack is switched off by hand. | One rule for products and packs. | See D6729. |
+| D6715 | A stock change sends the product's `product.changed` when its units above 0 moved and the lower side is under the most units any pack needs of it, at least 1. Units are the total over the store's locations, in one `stock_level` row. No news is sent for the pack, and there is no told table (rewritten 2026-12-29). | A pack can be short when its product is not. | More cache refreshes for products in big packs. |
 | D6716 | A placed or held order keeps its contents. A variant no longer live answers `pack-changed` when the pack can still be filled, else `not-available` (amended in review). | Later pack changes change no order. | A wording change. |
 | D6717 | A duplicate or exchange is checked against today's pack. | New goods leave the shelf now. | — |
 | D6718 | A pack cannot be an add-on; saving such an offer is 422 (issue 779). | No add-on screen takes a choice. | A merchant waits. |
@@ -100,7 +100,7 @@ D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text 
 | D6726 | New key `orders.items.edit`: products, sizes, quantities, add-ons of a placed order; merge needs it too. | An address fix need not allow moving stock and money. | One more line in the role editor. |
 | D6727 | The public page tells choices, units and whether each can be ordered; never stock left, part price or share. | The buyer must see what they buy. | — |
 | D6728 | `OrderGoodsWriter` is the one writer of component rows and price-0 lines. | Two places could disagree. | — |
-| D6729 | **Not built.** Packs have no "keep selling when out of stock"; each product's setting decides. | Two settings for one shelf could contradict. | A pack with the setting off may keep selling. |
+| D6729 | Packs have no "keep selling when out of stock"; each product's setting decides. | Two settings for one shelf could contradict. | A pack with the setting off may keep selling. |
 | D6730 | `catalog_pack_option` and the component primary keys do not start with `businessId` (TypeORM limit; variant ids are global). | No clean other way. | None seen. |
 | D6731 | A size mapped by `shared_option` stays sellable in the pack when hidden alone. | D6712: hiding stops selling it alone. | One clause in the reader. |
 | D6732 | `INTAKE_SPOOL_MAX` is 30 000, was 50 000; a test ties it to the widest order. | The worst entry is 51 KB; the old cap was undersized already. | 503 past 30 000 orders waiting in one outage. |
@@ -116,3 +116,7 @@ D6714, D6715 and D6729 are **not built yet** (Task 7, second PR). The full text 
 | D6742 | `cod_order_item_component` has `acceptedQuantity` (D6339). | The second to merge adds it. | One migration. |
 | D6743 | The revert of the permission migration takes the key from every custom role, hand-given ones too. | The old code does not know the key. | Such keys are set again. |
 | D6744 | Accepted: the order page's second catalogue read and the pack check's queries on every quote. | Batched, not growing per line. | Fix if a load run shows it. |
+| D6745 | On `product.changed` of a product inside packs, the projection also rewrites `soldOut` and `listed` of those packs, under the store's lock. The pack page gets no extra cache tags. | Lists read stored rows. | News of packed products of one store are handled one after another. |
+| D6746 | A pack has no "Low". | The alert level belongs to a counted variant, and a pack is never counted. | A merchant sees "Low" on the product only. |
+| D6747 | The pack's stock setting is null, by two migrations. Sending it is refused, and so is a pack named by id in "Stop orders" or "Resume orders"; "for all" skips packs. | A value dropped in silence looks saved. | Old containers, also after a rollback, cannot list packs. No real store before P10. |
+| D6748 | Accepted: a pack saved while its product's stock moves can show an old badge until the next news of that product. | Closing it needs a lock between saving a pack and ordering, or one that could deadlock. | A buyer learns "sold out" from the quote. |

@@ -1,5 +1,5 @@
 import { RequestTenantScope } from '@cod/plugin-tenancy';
-import { RETURN_ERROR_CODES as C } from '@cod/shared';
+import { ACCEPTANCE_ERROR_CODES as A, RETURN_ERROR_CODES as C } from '@cod/shared';
 import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
 import { type EventBus, Logger, type RequestContext, type VendureEvent } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,10 +73,13 @@ describe('returns signals', () => {
       [{ move: 'processed' }, 0],
       [{ move: 'reversed' }, 0],
     ]);
-    expect(of(M.processed)).toHaveLength(8);
+    expect(of(M.acceptances)).toEqual(
+      ['record', 'correct', 'undo'].map((action) => [{ action, outcome: 'failed' }, 0]),
+    );
+    expect(of(M.processed)).toHaveLength(10);
     expect(of(M.processed).every(([, value]) => value === 0)).toBe(true);
     expect(of(M.opened)).toEqual(
-      ['undelivered', 'after-delivery', 'exchange'].map((kind) => [{ kind, outcome: 'failed' }, 0]),
+      ['undelivered', 'after-delivery', 'exchange', 'refused'].map((kind) => [{ kind, outcome: 'failed' }, 0]),
     );
   });
 
@@ -96,6 +99,20 @@ describe('returns signals', () => {
     expect(of(M.units)).toEqual([
       [{ result: 'restock' }, 2],
       [{ result: 'damaged' }, 1],
+    ]);
+  });
+
+  it('counts each request to say what a buyer kept, by action and outcome', () => {
+    const signals = booted();
+
+    signals.acceptanceEnded(CTX, '5', 'record', { outcome: 'ok', acceptanceId: '7', refusedUnits: 1 });
+    signals.acceptanceEnded(CTX, '5', 'record', { outcome: 'unchanged', acceptanceId: '7', refusedUnits: 0 });
+    signals.acceptanceEnded(CTX, '5', 'undo', { outcome: 'refused', code: A.CHANGED });
+
+    expect(of(M.acceptances)).toEqual([
+      [{ action: 'record', outcome: 'ok' }, 1],
+      [{ action: 'record', outcome: 'unchanged' }, 1],
+      [{ action: 'undo', outcome: 'refused' }, 1],
     ]);
   });
 

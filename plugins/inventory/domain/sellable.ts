@@ -3,4 +3,11 @@ export interface SellableChange {
   readonly after: number;
 }
 
-export const flipsSoldOut = ({ before, after }: SellableChange): boolean => before > 0 !== after > 0;
+export type SaleState = 'sold-out' | 'on-sale';
+
+const saleStateOf = (units: number): SaleState => (units > 0 ? 'on-sale' : 'sold-out');
+
+export function saleStateEntered({ before, after }: SellableChange): SaleState | null {
+  const state = saleStateOf(after);
+  return state === saleStateOf(before) ? null : state;
+}

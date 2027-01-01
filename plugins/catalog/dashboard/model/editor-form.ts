@@ -6,7 +6,7 @@ import {
   wholeNumberOf,
 } from '@cod/shared';
 import type { CatalogProductDto, CatalogVariantDto } from '../dto';
-import { isPackComputed } from './editor-pack';
+import { isPackComputed, isPackForm } from './editor-pack';
 import type { OptionsDraft } from './options-draft';
 
 /** A variant row of the editor: what the variants table edits, numbers as typed. */
@@ -36,6 +36,7 @@ export interface SettingsDraft {
 export interface StockVerdict {
   readonly isCounted: boolean;
   readonly soldOut: boolean;
+  readonly isShortPack: boolean;
 }
 
 /** Everything the editor edits. Text and numbers are kept as typed (`''` is "none") and parsed on save. */
@@ -121,7 +122,7 @@ export const emptyEditorForm = (): EditorForm => ({
   options: [],
   variants: [],
   settings: DEFAULT_SETTINGS,
-  stock: { isCounted: false, soldOut: false },
+  stock: { isCounted: false, soldOut: false, isShortPack: false },
 });
 
 const variantDraftOf = (variant: CatalogVariantDto): VariantDraft => ({
@@ -138,12 +139,18 @@ const settingsDraftOf = ({ settings }: CatalogProductDto): SettingsDraft => ({
   nameInDelivery: textOf(settings.nameInDelivery),
   isFragile: settings.isFragile,
   allowParcelOpening: settings.allowParcelOpening,
-  allowOutOfStockOrders: settings.allowOutOfStockOrders,
+  allowOutOfStockOrders: settings.allowOutOfStockOrders !== false,
   soldOut: settings.soldOut,
   quantityEnabled: settings.quantityRules.enabled,
   quantityMin: String(settings.quantityRules.min),
   quantityStep: String(settings.quantityRules.step),
   orderManagerIds: settings.orderManagerIds,
+});
+
+const stockVerdictOf = (product: CatalogProductDto): StockVerdict => ({
+  isCounted: product.countedFromStock,
+  soldOut: product.soldOut,
+  isShortPack: isPackForm(product) && product.soldOut && !product.settings.soldOut,
 });
 
 /** A saved product as the editor's form; the form the editor compares with to send only what changed. */
@@ -173,7 +180,7 @@ export const editorFormOf = (product: CatalogProductDto): EditorForm => ({
   options: product.optionGroups.map((group) => ({ name: group.name, values: group.values.map(({ name }) => name) })),
   variants: product.variants.map(variantDraftOf),
   settings: settingsDraftOf(product),
-  stock: { isCounted: product.countedFromStock, soldOut: product.soldOut },
+  stock: stockVerdictOf(product),
 });
 
 /** Number fields of the product: money must be typed, sizes may be empty. */

@@ -11,12 +11,21 @@ export type FinanceChange =
   | 'wallet-restored'
   | 'charge-paid'
   | 'charge-corrected'
+  | 'payout-owed-back-corrected'
   | 'charge-payment-undone'
   | 'collection-recorded'
   | 'collection-undone'
   | 'opening-balance-recorded'
+  | 'refund-paid'
+  | 'refund-payment-corrected'
+  | 'refund-amount-changed'
+  | 'compensation-amount-changed'
+  | 'compensation-received'
+  | 'compensation-given-back'
+  | 'compensation-kept'
+  | 'compensation-corrected'
   | 'return-fee-changed';
 
 export interface FinanceActivityLog {
-  record(caller: FinanceCaller, change: FinanceChange, changedId: string): Promise<void>;
+  record(caller: FinanceCaller, change: FinanceChange, changedId: string, storeId?: string): Promise<void>;
 }

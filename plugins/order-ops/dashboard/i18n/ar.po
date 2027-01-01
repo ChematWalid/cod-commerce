@@ -2428,6 +2428,10 @@ msgid "order-ops.event-exchange"
 msgstr "استبدال"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-acceptance"
+msgstr "سُجّل ما احتفظ به المشتري من الطرد أو تغيّر"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
 msgstr "لم يعد الاستبدال ومرتجع الطلب الأول متوافقين. تحققوا من السلع والمبلغ."
 
@@ -2737,7 +2741,7 @@ msgstr "اختر ما يوضع في الحزمة الواحدة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-units"
-msgstr "{units} × {product}"
+msgstr "{units} × {product}"
 
 #. js-lingui-explicit-id
 msgid "order-ops.pack-chosen"

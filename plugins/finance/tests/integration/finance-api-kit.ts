@@ -45,6 +45,12 @@ export function financeApiKit(snowflakeWorkerId: number) {
       store.rest('GET', `${R.payouts}?${new URLSearchParams(query).toString()}`),
     undoCollection: (id: string, body: Body = { note: 'counted twice' }) =>
       once('POST', R.collectionUndo.replace(':collectionId', id), body),
+    refunds: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.refunds}?${new URLSearchParams(query).toString()}`),
+    enter: (refundId: string, body: Body) => once('POST', of(R.refundEntries, refundId), body),
+    compensations: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.compensations}?${new URLSearchParams(query).toString()}`),
+    enterCompensation: (id: string, body: Body) => once('POST', of(R.compensationEntries, id), body),
     settings: () => store.rest('GET', R.settings),
     changeSettings: (body: Body) => once('PUT', R.settings, body),
   };
@@ -84,6 +90,8 @@ export function financeApiKit(snowflakeWorkerId: number) {
       collections: await all('carrier_collection', 'id'),
       differences: await all('carrier_collection_difference', 'id'),
       coverage: await all('carrier_collection_order', 'id'),
+      refunds: await all('finance_due', 'id'),
+      refundEntries: await all('finance_due_entry', 'id'),
       payoutStates: await kit.sql(`SELECT id, "payoutState" FROM cod_order WHERE "businessId" = $1 ORDER BY id`, [
         businessId,
       ]),

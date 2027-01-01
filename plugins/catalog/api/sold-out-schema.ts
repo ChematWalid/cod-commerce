@@ -9,7 +9,7 @@ export const soldOutAdminApiSchema = gql`
   type CatalogSoldOutProduct {
     productId: ID!
     title: String!
-    allowOutOfStockOrders: Boolean!
+    allowOutOfStockOrders: Boolean
   }
 
   type CatalogSoldOutProductList {

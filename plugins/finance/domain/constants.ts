@@ -9,6 +9,7 @@ export const FINANCE_METRICS = {
   ledgerEntries: 'finance_ledger_entries_total',
   events: 'finance_events_total',
   collections: 'finance_collections_total',
+  dueEntries: 'finance_due_entries_total',
 } as const;
 export const FINANCE_SPANS = {
   record: 'finance.collection.record',

@@ -7,29 +7,21 @@ import {
   choiceOf,
   contentsOrdered,
   hostOf,
+  isAsWideAsTheScreen,
+  NAME,
   openPack,
-  type PackStore,
+  PHONE,
+  SCREENS,
   sellOut,
   SETTLE_MS,
   stepOf,
   storeOldCart,
+  SUBMIT,
+  TEST_MS,
   twoCapsAndAMug,
   variantIdOf,
 } from './pack-kit';
 
-const STORES: readonly PackStore[] = [
-  { subdomain: 'demo', locale: 'ar' },
-  { subdomain: 'demo2', locale: 'en' },
-];
-const SIZES = [
-  { size: 'phone', viewport: { width: 375, height: 812 } },
-  { size: 'desktop', viewport: { width: 1280, height: 900 } },
-] as const;
-const SCREENS = STORES.flatMap((store) => SIZES.map((size) => ({ ...store, ...size })));
-const TEST_MS = 120_000;
-const NAME = '#cod-form input[name="name"]';
-const PHONE = '#cod-form input[name="phone"]';
-const SUBMIT = '#cod-form button[type="submit"]';
 const PRODUCT_PACK = '.variant-picker .pack';
 
 const withUnits = (units: readonly (readonly [string, number])[]) =>
@@ -38,9 +30,6 @@ const withUnits = (units: readonly (readonly [string, number])[]) =>
     .sort((left, right) => Number(left.variantId) - Number(right.variantId));
 
 const pressed = (page: Page, label: string) => choiceOf(page, label).first().getAttribute('aria-pressed');
-
-const isAsWideAsTheScreen = (page: Page): Promise<boolean> =>
-  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 describe('a pack in the storefront', () => {
   let browser: Browser;

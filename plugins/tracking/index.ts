@@ -10,6 +10,7 @@ export {
   type CorrectedStock,
   type CorrectedStockRegistrar,
 } from './domain/ports/corrected-stock.port';
+export { RegisteredCorrectedStock } from './infrastructure/corrected-stock.registry';
 export { UnknownParcelEndError } from './domain/errors';
 export type { ParcelEventInput } from './domain/ports/apply-parcel-event.port';
 export { PARCEL_EVENT_SCHEMA } from './infrastructure/parcel-event-schema';

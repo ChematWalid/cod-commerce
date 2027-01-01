@@ -25,6 +25,7 @@ const MISSING_HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
   undelivered: 'returns.missing-hint',
   'after-delivery': 'returns.missing-hint-delivered',
   exchange: 'returns.missing-hint-delivered',
+  refused: 'returns.missing-hint',
 };
 
 interface FieldsProps {

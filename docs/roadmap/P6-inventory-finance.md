@@ -420,6 +420,7 @@ Added on 2026-12-28 by the owner's ruling on [issue 651](https://github.com/Chem
 
 **Read first**
 - `CLAUDE.md` and this session's plan in `docs/roadmap/plans/` once written.
+- docs/roadmap/plans/P6.S6-plan.md (executable plan)
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P6.S1.md`, `P6.S3.md`, `P6.S7.md`, `P5.S3.md`
 - Issue 651 with its comments (the owner's rulings, the exchange rule included)
 - Section "Contract for P6.S6: the cash function" in `docs/roadmap/plans/P6.S3-plan.md`

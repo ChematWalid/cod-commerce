@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CarrierChargeEntryEntity } from '../../infrastructure/charges/carrier-charge-entry.entity';
 import { OPENING_CHARGE_CASES } from '../fakes/opening-charge-cases';
 import { collectionsKit, refusalOf } from './collections-kit';
+import { lostParcelsKit } from './compensations-kit';
 import { aCoverage } from './coverage-seed';
 import { DELIVERED, RETURNED } from './held-orders-kit';
 
@@ -32,6 +33,7 @@ const {
   payoutStateOf,
   undoCollection,
 } = kit;
+const { givenBackEntry } = lostParcelsKit(kit);
 
 describe('undoing a payout', () => {
   it('holds the orders and opens the charges again, keeps both ledger rows, and can be collected again', async () => {
@@ -108,7 +110,12 @@ describe('the opening balance of a carrier', () => {
     const old = DELIVERED.replace('2026-12-10', '2026-11-20');
     const ids = [
       await order(a(), carrier, 2_000, old),
-      await order(a(), carrier, 4_000, `${RETURNED.replace('2026-12-10', '2026-11-21')}, "returnedCash" = 500`),
+      await order(
+        a(),
+        carrier,
+        4_000,
+        `${RETURNED.replace('2026-12-10', '2026-11-21')}, "acceptanceId" = 1, "returnedCash" = 500`,
+      ),
       await order(a(), carrier, 3_000),
     ];
     await fee(a(), carrier, 200, '2026-11-21T10:00:00Z');
@@ -152,10 +159,19 @@ describe('what an opening balance settles', () => {
     const ids: string[] = [];
     for (const { aboutIndex, amount, ...entry } of entries) {
       const id = kit.newId();
+      const dueEntryId = entry.kind.startsWith('compensation-') ? await givenBackEntry(a(), carrier) : null;
       const coverageId = entry.kind === 'payout-owed-back' ? await aCoverage(kit, a().businessId, carrier) : null;
       const aboutEntryId = aboutIndex === undefined ? null : ids[aboutIndex];
       await kit.rowsOf(CarrierChargeEntryEntity).insert(scope, {
-        ...{ id, carrierAccountId: carrier, amount: String(amount), createdAt: new Date(), coverageId, aboutEntryId },
+        ...{
+          id,
+          carrierAccountId: carrier,
+          amount: String(amount),
+          createdAt: new Date(),
+          coverageId,
+          aboutEntryId,
+          dueEntryId,
+        },
         ...entry,
       });
       ids.push(id);

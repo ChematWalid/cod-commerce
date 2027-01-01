@@ -8,15 +8,33 @@ export const INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON = 'inventory_movement has
 export const LOCATIONS_PER_STORE_MAX = 50;
 export const CONSOLIDATED_MOVES_AT_ONCE_MAX = 50;
 
+export const INVENTORY_FAILURE_MAX_LENGTH = 200;
+
 export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
+  holdMismatches: 'inventory_hold_mismatch_items',
+  soldOutChanged: 'sold_out_changed_total',
+  sheetRows: 'stock_sheet_rows_total',
+  sheetDuration: 'stock_sheet_duration_seconds',
 } as const;
 export const INVENTORY_SPANS = {
   transfer: 'inventory.transfer',
   consolidate: 'inventory.consolidate',
+  sync: 'inventory.sync',
+  sheet: 'inventory.sheet',
 } as const;
+export const SHEET_DURATION_BUCKETS_S = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30];
+
+export const HOLD_CHECK_TASK_ID = 'inventory-hold-check';
+export const HOLD_CHECK_SCHEDULE = '0 4 * * *';
+export const HOLD_CHECK_TIMEOUT_MS = 600_000;
+export const HOLD_CHECK_GIVES_UP_AFTER_MS = HOLD_CHECK_TIMEOUT_MS - 10_000;
+export const HOLD_CHECK_STORES_PER_PAGE = 100;
+export const HOLD_MISMATCHES_NAMED = 100;
+export const HOLD_MISMATCHES_NAMED_PER_STORE = 20;
+export const HOLD_FAILURES_NAMED = 100;
 
 export const LOCATIONS_TO_CHOOSE_MIN = 2;
 

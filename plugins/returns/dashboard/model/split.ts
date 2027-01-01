@@ -1,4 +1,10 @@
-import { normalizeForSearch, type ProcessReturnBody, type ReturnLine, type ReturnRow, toSnowflake } from '@cod/shared';
+import {
+  normalizeForSearch,
+  type ProcessReturnBody,
+  type ReturnResultLine,
+  type ReturnRow,
+  toSnowflake,
+} from '@cod/shared';
 
 /** How the screen names a return: its order's number. */
 export const numberOf = (row: ReturnRow): string => row.orderNumber ?? row.codOrderId;
@@ -82,13 +88,14 @@ export function bodyOf(
   };
 }
 
-export type ResultLine = Pick<ReturnLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty'> &
+export type ResultLine = Pick<ReturnResultLine, 'variantId' | 'restockQty' | 'damagedQty' | 'missingQty' | 'short'> &
   Pick<ExpectedProduct, 'label' | 'packs'>;
 
 /** A processed return's lines, each named as the item it was. */
 export function resultOf({ items, result }: Pick<ReturnRow, 'items' | 'result'>): ResultLine[] {
-  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty }) => {
+  return (result ?? []).map(({ variantId, restockQty, damagedQty, missingQty, short }) => {
     const item = items.find((expected) => expected.variantId === variantId);
-    return { variantId, label: item?.label ?? null, packs: item?.packs ?? [], restockQty, damagedQty, missingQty };
+    const named = { variantId, label: item?.label ?? null, packs: item?.packs ?? [] };
+    return { ...named, restockQty, damagedQty, missingQty, ...(short === undefined ? {} : { short }) };
   });
 }

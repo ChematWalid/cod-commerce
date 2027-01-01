@@ -23,6 +23,9 @@ export const DOMAIN_EVENT_NAMES = {
   StockMovementRecorded: 'stock.movement_recorded',
   OrderFulfilmentChanged: 'order.fulfilment_changed',
   CarrierCollectionRecorded: 'carrier.collection_recorded',
+  OrderAcceptanceChanged: 'order.acceptance_changed',
+  ReturnStandingChanged: 'return.standing_changed',
+  ReturnMissingSettled: 'return.missing_settled',
 } as const;
 
 /** One of the {@link DOMAIN_EVENT_NAMES} values. */

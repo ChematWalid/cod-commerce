@@ -4,12 +4,12 @@ import type { OperationContext } from '../domain/ports/operation-context';
 import { priceWarningsOf } from '../domain/price-warnings';
 import type { ProductRecord, VariantRecord } from '../domain/product';
 import {
-  DEFAULT_PRODUCT_SETTINGS,
+  defaultSettingsOf,
   type ProductSettingsChange,
   type ProductSettingsValues,
   settingsValuesOf,
 } from '../domain/product-settings';
-import { isVariantSoldOut, type ProductSaleState } from '../domain/sold-out';
+import { isVariantOrderable, isVariantSoldOut, type ProductSaleState } from '../domain/sold-out';
 import type { StoreScope } from '../domain/store-scope';
 import type { ProductPorts } from './catalog-ports';
 import type { CheckedReferences } from './product-references';
@@ -17,6 +17,7 @@ import { type ProductTarget, saveProductSettings } from './product-settings.serv
 
 export interface VariantView extends VariantRecord {
   readonly soldOut: boolean;
+  readonly orderable: boolean;
 }
 
 export interface ProductView extends ProductRecord {
@@ -35,7 +36,7 @@ export interface ProductSaveResult {
   readonly warnings: readonly string[];
 }
 
-export type ProductSaleView = Pick<ProductView, 'id' | 'title' | 'variants' | 'settings'>;
+export type ProductSaleView = Pick<ProductView, 'id' | 'title' | 'variants'>;
 
 export async function saleViewsOf(
   ports: ProductPorts,
@@ -46,12 +47,11 @@ export async function saleViewsOf(
   const ids = records.map(({ id }) => id);
   const states = await ports.saleStates.of(ctx, scope, ids);
   return Promise.all(
-    records.map(async (record) => ({
-      id: record.id,
-      title: record.title,
-      variants: variantViewsOf(record, stateOf(states, record.id)),
-      settings: await settingsOf({ ports, ctx, scope }, record.id),
-    })),
+    records.map(async (record) => {
+      const settings = await settingsOf({ ports, ctx, scope }, record);
+      const variants = variantViewsOf(record, stateOf(states, record.id), settings);
+      return { id: record.id, title: record.title, variants };
+    }),
   );
 }
 
@@ -88,12 +88,23 @@ function stateOf(states: ReadonlyMap<CoreId, ProductSaleState>, id: CoreId): Pro
   return state;
 }
 
-const variantViewsOf = (record: ProductRecord, state: ProductSaleState): VariantView[] =>
-  record.variants.map((variant) => ({ ...variant, soldOut: isVariantSoldOut(state, variant.id) }));
+const variantViewsOf = (
+  record: ProductRecord,
+  state: ProductSaleState,
+  { allowOutOfStockOrders }: ProductSettingsValues,
+): VariantView[] =>
+  record.variants.map((variant) => ({
+    ...variant,
+    soldOut: isVariantSoldOut(state, variant.id),
+    orderable: isVariantOrderable(state, variant.id, allowOutOfStockOrders),
+  }));
 
-async function settingsOf({ ports, ctx, scope }: ViewSource, id: CoreId): Promise<ProductSettingsValues> {
+async function settingsOf(
+  { ports, ctx, scope }: ViewSource,
+  { id, type }: ProductRecord,
+): Promise<ProductSettingsValues> {
   const settings = await ports.settings.findByProduct(ctx, scope, id);
-  return settings === undefined ? DEFAULT_PRODUCT_SETTINGS : settingsValuesOf(settings);
+  return settings === undefined ? defaultSettingsOf(type) : settingsValuesOf(settings);
 }
 
 async function viewWith(
@@ -107,11 +118,11 @@ async function viewWith(
     ports.tags.tagIdsOf(ctx, scope, record.id),
     ports.highlights.highlightIdsOf(ctx, scope, record.id),
     ports.collections.collectionIdsOf(ctx, scope, record.id),
-    settingsOf(source, record.id),
+    settingsOf(source, record),
   ]);
   return {
     ...record,
-    variants: variantViewsOf(record, state),
+    variants: variantViewsOf(record, state, settings),
     soldOut: state.soldOut,
     countedFromStock: state.countedFromStock,
     tagIds,

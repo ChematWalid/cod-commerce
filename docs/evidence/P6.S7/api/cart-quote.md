@@ -43,7 +43,7 @@ CF-Connecting-IP: 203.0.113.70
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 02:11:03 GMT
+date: Tue, 29 Dec 2026 09:04:05 GMT
 
 {
   "currency": "DZD",
@@ -83,7 +83,7 @@ date: Tue, 29 Dec 2026 02:11:03 GMT
   "orderPricingMode": "quote",
   "lineProblems": [],
   "quoteToken": "[REDACTED]",
-  "expiresAt": "2026-12-29T02:26:03.000Z"
+  "expiresAt": "2026-12-29T09:19:05.000Z"
 }
 ```
 
@@ -114,7 +114,7 @@ CF-Connecting-IP: 203.0.113.70
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 02:11:03 GMT
+date: Tue, 29 Dec 2026 09:04:05 GMT
 
 {
   "currency": "DZD",
@@ -201,7 +201,7 @@ CF-Connecting-IP: 203.0.113.70
 HTTP/1.1 200 OK
 cache-control: private, no-store
 content-type: application/json; charset=utf-8
-date: Tue, 29 Dec 2026 02:11:03 GMT
+date: Tue, 29 Dec 2026 09:04:05 GMT
 
 {
   "currency": "DZD",

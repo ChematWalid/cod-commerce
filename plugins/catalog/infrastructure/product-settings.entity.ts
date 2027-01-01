@@ -23,8 +23,8 @@ export class ProductSettingsEntity extends TenantEntity {
   @Column({ type: 'boolean' })
   allowParcelOpening!: boolean;
 
-  @Column({ type: 'boolean' })
-  allowOutOfStockOrders!: boolean;
+  @Column({ type: 'boolean', nullable: true })
+  allowOutOfStockOrders!: boolean | null;
 
   @Column({ type: 'boolean' })
   soldOut!: boolean;

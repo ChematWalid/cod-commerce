@@ -41,6 +41,7 @@ Rules that hold for every procedure:
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
+| `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
 | Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -464,6 +465,7 @@ malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
 |---|---|---|
 | `ReturnOpenFailing` (notify) | More than 2 returns could not be opened because of a fault in an hour (`returns_opened_total{outcome="failed"}`). | `returns.open.failed` names the order, the kind and the error class. The consumer retries; a return opened by hand is asked for again once fixed. |
 | `ReturnProcessingFailing` (notify) | More than 3 requests to process a return failed on the server in 30 min. | `returns.process.failed` names the return (or, when it failed before finding the return of an exchange, the exchange's `codOrderId`), the error class and the SQLSTATE; moving the stock is part of the request, so a fault of `plugins/inventory` shows here too. Nothing was written and no unit moved: once the fault is fixed, staff process the same returns again. Check the database and the last deploy. |
+| `AcceptanceFailing` (notify) | More than 3 requests to say what a buyer kept of a parcel failed on the server in 30 min. | `returns.acceptance_failed` names the order, the action (`record`, `correct`, `undo`), the error class and the SQLSTATE. Nothing was written: cash, kept units, the return of the refused goods and `order.acceptance_changed` go in one transaction. Once the fault is fixed, staff send the same form again. `returns.acceptance_refused` is no fault: its code says why. |
 | `ReturnStockFailing` (notify) | The stock of a return could not move: `move` is `processed` (a return being processed) or `reversed` (one undone by a parcel's correction). One is enough, since the same return may never go through. Lock conflicts don't count: the member is told to try again. | `returns.stock.failed` names the return, its order, the error class and the SQLSTATE. The whole request was rolled back: the return, the parcel's end and the shelf are as before. Fix the cause (`plugins/inventory`, the database, the last deploy), then have staff ask again. Never adjust the shelf by hand instead. |
 | `ExchangeReturnConflict` (notify) | An exchange was delivered, but the return of the first order's goods could not be reopened: those goods may already be counted in another return or exchange. | Take `codOrderId` and `exchangeOrderId` from `returns.exchange.conflict`; both order pages show the warning. Ask the business to check on both orders: which goods the courier took back (compare with the returns and exchanges already on the first order, so no unit is restocked or credited twice) and what cash was collected on delivery of the exchange against what was due. Nothing is corrected by itself. If the units come free (the other return is cancelled), the return reopens. |
 
@@ -473,6 +475,15 @@ Signals of `plugins/inventory` (P6.S1): alert in `cod-delivery`, panel "Stock ev
 follows orders through the outbox consumer `inventory-orders`, on the `order-effects` queue; every failed attempt logs
 `inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
 that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
+
+Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{reason,direction}` and
+`inventory.movement` tell each change of the shelf. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
+sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
+30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
+whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its
+first step to its last; a first count above 0 is an `on-sale` too.
+`parcel_ends_from_history_total{outcome="unknown"}` is an ended parcel whose history tells no end: `parcel.end.unknown`
+names it. Spans `inventory.sync` (an order followed), `inventory.sheet`, `inventory.transfer`, `inventory.consolidate`.
 
 Packs (P6.S7): dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `pack_lines_priced_total{outcome}` counts
 each pack line of a quote once; a cart priced again (order submit, staff order, hold release, order edit) adds only the
@@ -485,6 +496,36 @@ storefront or dashboard deploy. The nightly check of the units in packs is [`Pac
 | Alert | What it means | Do |
 |---|---|---|
 | `StockEventsFailing` (notify) | A delivery to `consumer` ran out of attempts in the last hour. The history and the frozen buy price of that order are behind. A malformed event is `OutboxDeliveriesParked`. | Find `codOrderId` and the error class in `inventory.sync_failed` and fix the cause, then [put the delivery back](#put-a-failed-delivery-back). Any later event of the same order, or its return, brings it up to date too, since the figures are worked out from the order. Never adjust the shelf by hand instead. |
+
+## Stock counts differ
+
+The task `inventory-hold-check` (04:00 UTC, D6110, D6169) compares, for every counted product, the units Vendure holds
+(`stock_level.stockAllocated`) with what the open orders hold: per order line the units allocated and not yet sold, and
+never more than the line still has to send. An order that is delivered, returned or cancelled holds nothing. A store is
+read in one statement, so an order moving meanwhile is no finding. The check repairs nothing.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `InventoryHoldMismatch` (notify) | The last run found products whose two figures differ (`inventory_hold_mismatch_items`). `allocated` above `owed`: units are kept from sale for nobody. Below: units an order needs can be sold again. | `inventory.hold_mismatch` in the worker logs names business, store and variant with both figures (the first 20 of a store, 100 a run). Run the statement below to see which order it is, then look at what moved it last in its timeline. It is a fault of ours: file it with the ids and both figures. The PR that fixes the cause also carries a reviewed migration that puts the affected rows right, since nothing else does. Do not edit rows by hand, and never adjust the shelf instead. With one worker the alert ends with the first run that finds nothing. The figure is per worker (issue 851): with more, one that found something in an earlier run keeps showing it until it restarts. |
+| `InventoryHoldCheckStalled` (notify) | No run succeeded for 26 hours. The gauge still shows the last good run, so a 0 proves nothing. | Worker logs for `Scheduled task inventory-hold-check failed`. `inventory.hold-check-incomplete`: some stores could not be read, `inventory.hold_check_failed` names each (the first 100) with the error class; the others were checked, and their findings are in the logs, but the gauge was not set. `inventory.hold-check-too-long`: it gave up just before its 10 minutes. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
+| `InventoryHoldCheckNeverRan` (notify) | No run has ever succeeded, a day after its first night. | As above. |
+
+```sql
+SELECT o.id AS "codOrderId", o.status, line.quantity,
+  sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
+    FILTER (WHERE m.type IN ('ALLOCATION', 'RELEASE', 'SALE')) AS held,
+  sum(-m.quantity) FILTER (WHERE m.type IN ('SALE', 'CANCELLATION')) AS sold
+FROM order_line line
+JOIN cod_order o ON o."orderId" = line."orderId"
+JOIN stock_movement m ON m."orderLineId" = line.id
+WHERE line."productVariantId" = <variantId>
+GROUP BY o.id, o.status, line.id
+HAVING sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
+  FILTER (WHERE m.type IN ('ALLOCATION', 'RELEASE', 'SALE')) <> 0;
+```
+
+A line of a finished order in the answer is the one that kept its hold. When every line is of an open order and right,
+`stockAllocated` itself was changed without a movement.
 
 ## Vendure's own order and stock operations
 

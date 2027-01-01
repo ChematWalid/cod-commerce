@@ -33,6 +33,7 @@ import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import {
   CARRIER_CHARGE_GUARDS_SQL,
+  FINANCE_DUE_GUARDS_SQL,
   FinancePlugin,
   WALLET_TRANSACTION_SCHEMA,
   WALLET_TRANSACTION_WALLET_FK_SQL,
@@ -68,6 +69,7 @@ export function financeKit(snowflakeWorkerId: number) {
     for (const statement of [
       WALLET_TRANSACTION_WALLET_FK_SQL,
       ...CARRIER_CHARGE_GUARDS_SQL,
+      ...FINANCE_DUE_GUARDS_SQL,
       ...STORE_FIRST_LOCATION_SQL,
       ...MOVEMENT_PLACES_ADD_UP_SQL,
     ]) {

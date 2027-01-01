@@ -37,7 +37,7 @@ async function productOf(title: string, soldOut = true): Promise<ProductResult> 
   return product;
 }
 
-const gatingOf = async (id: string): Promise<boolean> =>
+const gatingOf = async (id: string): Promise<boolean | null> =>
   (await suite.kit.gql<{ catalogProduct: ProductResult }>(PRODUCT, { id })).catalogProduct.settings
     .allowOutOfStockOrders;
 

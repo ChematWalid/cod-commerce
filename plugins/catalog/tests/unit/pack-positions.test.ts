@@ -6,15 +6,15 @@ const row = (overrides: Partial<PackChoiceRow> = {}): PackChoiceRow => ({
   productId: '11',
   quantity: 1,
   isOpen: true,
-  choice: { variantId: '111', unitsNeeded: 1, listPrice: 2000 },
+  choice: { variantId: '111', listPrice: 2000 },
   ...overrides,
 });
 
 describe('positionsOf (D6712, D6713)', () => {
   it('gathers the choices of each position', () => {
     // Arrange
-    const blue = { variantId: '112', unitsNeeded: 1, listPrice: 2100 };
-    const cap = { variantId: '121', unitsNeeded: 2, listPrice: 500 };
+    const blue = { variantId: '112', listPrice: 2100 };
+    const cap = { variantId: '121', listPrice: 500 };
 
     // Act
     const positions = positionsOf([

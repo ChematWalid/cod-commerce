@@ -13,7 +13,9 @@ import {
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
+import { AcceptanceChecks } from './acceptance-checks';
 import { CORE_ID_COLUMN } from './core-id.column';
+import { PayoutConstraints } from './payout-constraints';
 import { STORE_REQUIRED_CHECK } from './store-required';
 
 /**
@@ -24,9 +26,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
  */
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
-@Check('CHK_cod_order_accepted_total', '"acceptedTotal" BETWEEN 0 AND "total"')
-@Check('CHK_cod_order_returned_cash', '"returnedCash" > 0 AND "returnedCash" <= "total"')
-@Check('CHK_cod_order_payout_state', `"payoutState" IN ('paid', 'withdrawn')`)
+@AcceptanceChecks
+@PayoutConstraints
 @Index(['businessId', 'storeId', 'id'], { unique: true })
 @Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
@@ -44,16 +45,12 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index('cod_order_goods_open', ['businessId', 'storeId', 'id'], {
   where: `"goodsSettledAt" IS NULL AND "lostAt" IS NULL AND "status" NOT IN ('Cancelled', 'Pending', 'Scheduled') AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
 })
-@Index('cod_order_held_cash', ['businessId', 'carrierAccountId', 'id'], {
-  where: `"payoutState" IS NULL AND ("deliveredAt" IS NOT NULL OR "returnedCash" IS NOT NULL)`,
-})
+@Index('cod_order_exchanges_of', ['businessId', 'exchangeOfOrderId'], { where: '"exchangeOfOrderId" IS NOT NULL' })
 // Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
 // `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
 @Index('cod_order_list_applied_offers', { synchronize: false })
 @Index('cod_order_list_search', { synchronize: false })
-// Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
 @Index('cod_order_open_assignee', { synchronize: false })
-// The tracking list and its search by tracking number (P5.S2), built concurrently.
 @Index('cod_order_tracking_list', { synchronize: false })
 @Index('cod_order_tracking_number', { synchronize: false })
 export class CodOrderEntity extends TenantEntity {
@@ -296,4 +293,7 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   returnedCash!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  acceptanceId!: string | null;
 }
