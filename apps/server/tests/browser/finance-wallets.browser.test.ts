@@ -1,7 +1,7 @@
 import { FINANCE_WALLETS_PAGE_TEST_ID } from '@cod/plugin-finance';
 import { SHELL_FORBIDDEN_TEST_ID } from '@cod/plugin-merchant-shell';
-import { type Browser, chromium, type Page } from 'playwright-core';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
@@ -14,6 +14,9 @@ const FINANCE_BLIND_EMAIL = 'settingsview@demo.example.test';
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const TABS = ['wallets', 'carrier-cash', 'to-give-back', 'lost-parcels'] as const;
+const BALANCE_COLUMN = 1;
+const ROW_TIMEOUT_MS = 10_000;
+const WORKER_WAIT = { timeout: 60_000, interval: 1_000 };
 const LANGUAGES = ['en', 'ar'] as const;
 
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
@@ -22,6 +25,13 @@ const dialogOf = (page: Page) => page.getByTestId('finance-dialog');
 async function openTab(page: Page, tab: (typeof TABS)[number]): Promise<void> {
   await page.goto(`${DASHBOARD_URL}/finance/wallets?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).getByRole('tab', { selected: true }).first().waitFor();
+}
+
+async function openTabUntil(page: Page, tab: (typeof TABS)[number], row: Locator): Promise<void> {
+  await vi.waitFor(async () => {
+    await openTab(page, tab);
+    await row.waitFor({ timeout: ROW_TIMEOUT_MS });
+  }, WORKER_WAIT);
 }
 
 async function overflowsAfterShots(page: Page, name: string): Promise<boolean> {
@@ -94,29 +104,31 @@ describe('the wallets page', () => {
   });
 
   it('collects what the courier holds, and tracking then lists its orders as withdrawn', async () => {
-    await openTab(page, 'carrier-cash');
     const courier = shown(page, 'finance-carrier').filter({ hasText: COURIER });
-    await expect.poll(() => courier.innerText(), { timeout: 60_000 }).toContain('Owes you');
+    await openTabUntil(page, 'carrier-cash', courier.filter({ hasText: 'Owes you' }));
 
     await courier.getByRole('button', { name: 'Record collection' }).click();
-    await overflowsAfterShots(page, 'collection');
+    await dialogOf(page)
+      .getByRole('button', { name: /^Record .*\d/ })
+      .waitFor();
+    expect(await overflowsAfterShots(page, 'collection')).toBe(false);
     await dialogOf(page)
       .getByRole('button', { name: /^Record .*\d/ })
       .click();
     await dialogOf(page).waitFor({ state: 'detached' });
     await page.getByText(new RegExp(`Collection from .*${COURIER}.* recorded`)).waitFor();
-    await expect.poll(() => courier.innerText()).toContain('Nothing owed');
+    const balance = courier.getByRole('cell').nth(BALANCE_COLUMN);
+    await expect.poll(() => balance.innerText()).toBe('Nothing owed');
 
-    await page.goto(`${DASHBOARD_URL}/tracking?payout=withdrawn`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${DASHBOARD_URL}/tracking?view=all&payout=withdrawn`, { waitUntil: 'domcontentloaded' });
     for (const { orderNumber } of [kept, sentBack]) {
       await shown(page, 'tracking-row').filter({ hasText: orderNumber }).waitFor();
     }
   });
 
   it('pays a refund, which then leaves the list of those to pay', async () => {
-    await openTab(page, 'to-give-back');
     const refund = shown(page, 'finance-refund').filter({ hasText: sentBack.orderNumber });
-    await refund.waitFor({ timeout: 60_000 });
+    await openTabUntil(page, 'to-give-back', refund);
 
     await refund.getByRole('button', { name: /^Pay/ }).click();
     await dialogOf(page).getByRole('button', { name: 'Record payment' }).click();
