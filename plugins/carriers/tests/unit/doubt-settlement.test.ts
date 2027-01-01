@@ -228,6 +228,14 @@ describe('what a parcel was sent with', () => {
   });
 });
 
+describe('a parcel said never sent without a record of what it held', () => {
+  it("never takes today's order for what was sent", async () => {
+    const { doubts } = doubtsOf(SAID_NEVER, { sentAgain: CHANGED, sent: SENT });
+
+    expect(await doubts.carrierHasIt(SCOPE, '5', byMember)).toMatchObject({ kind: 'notAdopted' });
+  });
+});
+
 describe('a parcel that was never sent', () => {
   it('gives its units back once and remembers who said so', async () => {
     const { doubts, steps, rows } = doubtsOf();

@@ -43,9 +43,9 @@ export class OwnOrder {
 
   async sentWith(
     scope: TenantScope,
-    { sentOrder, codOrderId, storeId, fulfilmentId }: ParcelRecord,
+    { sentOrder, neverSentAt, codOrderId, storeId, fulfilmentId }: ParcelRecord,
   ): Promise<SentOrder | null> {
-    if (sentOrder !== null || fulfilmentId === null) return sentOrder;
+    if (sentOrder !== null || neverSentAt !== null || fulfilmentId === null) return sentOrder;
     return this.ports.orders.sentWith(scope, { codOrderId, storeId, fulfilmentId });
   }
 
