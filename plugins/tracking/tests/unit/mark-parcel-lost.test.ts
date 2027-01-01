@@ -20,6 +20,7 @@ describe('marking a parcel lost', () => {
         codOrderId: PARCEL.codOrderId,
         end: 'lost',
         endedAt: LOST_AT,
+        recordedAt: NOW,
         source: 'staff',
         rawStatus: null,
         actorId: 11,
