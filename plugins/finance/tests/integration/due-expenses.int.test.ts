@@ -119,8 +119,12 @@ describe('the daily booking of costs', () => {
     const walletOfB = await holding(50_000);
     const costOfB = await add({ schedule: 'monthly', startsOn, walletId: walletOfB, amount: 2_000 });
 
+    const activity = () => sql('SELECT id FROM activity_log ORDER BY id');
+    const before = await activity();
+
     await runOn(startsOn);
 
+    expect(await activity()).toEqual(before);
     expect([await paidFrom(walletOfA), await paidFrom(walletOfB)]).toMatchObject([
       ...[[{ amount: '-1000' }], [{ amount: '-2000' }]],
     ]);

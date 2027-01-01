@@ -82,9 +82,12 @@ describe('an exchange rate', () => {
     const second = inTransaction(businessId, set);
     await untilWaiting(kit);
     await first.commit();
-    await second;
+    const ids = [first.result.id, (await second).id];
 
     expect(asked).toEqual([['edit', 'correct'], ['correct']]);
+    expect(
+      await kit.sql('SELECT DISTINCT "businessId"::text FROM activity_log WHERE "entityId" = ANY($1)', [ids]),
+    ).toEqual([{ businessId }]);
   });
 });
 
