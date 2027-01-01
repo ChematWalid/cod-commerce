@@ -15,6 +15,7 @@ import type {
   HeldWindow,
   LockedHeld,
   OrderWithoutEnd,
+  RoadCash,
 } from '../../domain/ports/held-cash.port';
 
 @Injectable()
@@ -41,6 +42,10 @@ export class HeldCashAdapter implements HeldCash {
 
   heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly OrderWithoutEnd[]> {
     return this.reader.heldWithoutEnd(scope, carrierAccountId);
+  }
+
+  onTheRoad(scope: TenantScope): Promise<RoadCash> {
+    return this.reader.onTheRoad(scope);
   }
 
   async lockAllHeld(tx: TenantScope, carrierAccountId: string): Promise<LockedHeld> {

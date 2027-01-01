@@ -29,6 +29,8 @@ export interface LockedHeld {
   readonly totals: HeldTotals;
 }
 
+export type RoadCash = Pick<HeldTotals, 'amount' | 'orderCount'>;
+
 export type OrderWithoutEnd = Pick<HeldOrder, 'id' | 'orderNumber' | 'endedAt'>;
 
 export interface HeldCash {
@@ -36,6 +38,7 @@ export interface HeldCash {
   heldBy(scope: TenantScope, carrierAccountId: string, endedBefore?: Date): Promise<HeldTotals>;
   heldOrders(scope: TenantScope, carrierAccountId: string, window: HeldWindow): Promise<HeldPage>;
   heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly OrderWithoutEnd[]>;
+  onTheRoad(scope: TenantScope): Promise<RoadCash>;
   lockAllHeld(tx: TenantScope, carrierAccountId: string): Promise<LockedHeld>;
   lockOrders(tx: TenantScope, codOrderIds: readonly string[]): Promise<void>;
   mark(tx: TenantScope, codOrderIds: readonly string[], state: PayoutState | null): Promise<void>;

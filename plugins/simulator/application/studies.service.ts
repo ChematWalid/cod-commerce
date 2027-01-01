@@ -1,6 +1,7 @@
 import {
   calculateStudy,
   DomainError,
+  FINANCE_DEFAULTS,
   type StudyBody,
   type StudyDefaults,
   type StudyView,
@@ -10,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { MAX_STUDIES } from '../domain/constants';
 import { StudiesFullError, StudyKeyReusedError, StudyNotFoundError } from '../domain/errors';
+import type { BusinessFees } from './ports/business-fees.port';
 import type { SimulatorSignals } from './ports/simulator-signals.port';
 import type { StudyActivityLog, StudyChange } from './ports/study-activity.port';
 import type { StudiesLock, Study, StudyRequest, StudyStore } from './ports/studies.port';
@@ -19,7 +21,8 @@ export interface StudiesPorts {
   readonly lock: StudiesLock;
   readonly activity: StudyActivityLog;
   readonly signals: SimulatorSignals;
-  readonly defaultFees: Omit<StudyDefaults, 'usdRate'>;
+  readonly fees: BusinessFees;
+  readonly defaultFees: Pick<StudyDefaults, 'codFee'>;
 }
 
 const viewWithResults = ({ id, name, inputs, createdAt, updatedAt }: Study): StudyView => ({
@@ -43,9 +46,11 @@ export class StudiesService {
     return (await this.ports.studies.list(scope)).map(viewWithResults);
   }
 
-  async defaults(scope: TenantScope): Promise<StudyDefaults> {
-    const newest = await this.ports.studies.newest(scope);
-    return { ...this.ports.defaultFees, usdRate: newest?.inputs.usdRate ?? null };
+  async defaults(scope: TenantScope, seesReturnFee: boolean): Promise<StudyDefaults> {
+    const { studies, fees, defaultFees } = this.ports;
+    const newest = await studies.newest(scope);
+    const returnFee = seesReturnFee ? await fees.returnFee(scope) : FINANCE_DEFAULTS.returnFee;
+    return { ...defaultFees, returnFee, usdRate: newest?.inputs.usdRate ?? null };
   }
 
   async get(scope: TenantScope, id: string): Promise<StudyView> {

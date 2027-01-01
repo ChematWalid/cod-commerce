@@ -31,6 +31,7 @@ export function collectionWorld() {
   const events: [string, NewCollection][] = [];
   const outcomes: (CollectionOutcome | 'held-changed')[] = [];
   const steps: string[] = [];
+  const road: number[] = [];
 
   const deliver = (carrierAccountId: string, amount: number, change: Partial<FakeHeld> = {}): string => {
     const id = nextId();
@@ -93,6 +94,8 @@ export function collectionWorld() {
         nextAfterId: null,
       }),
     heldWithoutEnd: (_scope, id) => Promise.resolve(heldOf(id).filter(({ endId }) => endId === null)),
+    onTheRoad: () =>
+      Promise.resolve({ amount: road.reduce((sum, amount) => sum + amount, 0), orderCount: road.length }),
     lockAllHeld: (_tx, id) => {
       steps.push('orders');
       return Promise.resolve({ orders: heldOf(id), totals: totalsOf(heldOf(id)) });
@@ -219,6 +222,7 @@ export function collectionWorld() {
     events,
     outcomes,
     steps,
+    road,
     whileNextLockWaits,
   };
 }
