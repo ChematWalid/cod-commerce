@@ -78,7 +78,6 @@ const CUSTOMERS = '@cod/plugin-customers';
 const CARRIERS = '@cod/plugin-carriers';
 /** Tracking has a part of its own: its parcel suites boot Vendure test servers (P5.S2). */
 const TRACKING = '@cod/plugin-tracking';
-/** Returns runs in two shards: 21 files that boot Vendure test servers; one part was cancelled at its ten-minute limit. */
 const RETURNS = '@cod/plugin-returns';
 const INVENTORY = '@cod/plugin-inventory';
 /** The Yalidine adapter has a part of its own: `others` is near its budget (P5.S4). */
@@ -173,8 +172,9 @@ export const EXPECTED_MATRIX_PARTS: readonly MatrixPart[] = [
   { part: 'carriers-2', command: shardedCommand(CARRIERS, 2) },
   { part: 'tracking-1', command: shardedCommand(TRACKING, 1) },
   { part: 'tracking-2', command: shardedCommand(TRACKING, 2) },
-  { part: 'returns-1', command: shardedCommand(RETURNS, 1) },
-  { part: 'returns-2', command: shardedCommand(RETURNS, 2) },
+  { part: 'returns-1', command: shardedCommand(RETURNS, 1, 3) },
+  { part: 'returns-2', command: shardedCommand(RETURNS, 2, 3) },
+  { part: 'returns-3', command: shardedCommand(RETURNS, 3, 3) },
   { part: 'inventory-1', command: shardedCommand(INVENTORY, 1, 3) },
   { part: 'inventory-2', command: shardedCommand(INVENTORY, 2, 3) },
   { part: 'inventory-3', command: shardedCommand(INVENTORY, 3, 3) },
