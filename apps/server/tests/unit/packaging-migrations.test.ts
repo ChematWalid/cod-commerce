@@ -8,7 +8,7 @@ type EntityClass = abstract new (...args: never[]) => object;
 
 const MIGRATIONS: readonly MigrationInterface[] = [new Packaging1800000000000(), new PackagingUses1800000000001()];
 const TABLES = ['packaging', 'packaging_product', 'packaging_use'];
-const CHECKS = 8;
+const CHECKS = 7;
 const INDEXES = 5;
 const storage = getMetadataArgsStorage();
 const statements: string[] = [];

@@ -1,5 +1,5 @@
 import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateName } from '@cod/shared';
+import { isolateName, PACKAGING_PRODUCTS_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { PackagedProduct } from '../model/packaging';
@@ -35,7 +35,7 @@ export function PackagingProducts({ scope, canPick, products, onChange }: Packag
           </li>
         ))}
       </ul>
-      {canPick && (
+      {canPick && products.length < PACKAGING_PRODUCTS_MAX && (
         <ProductPicker
           scope={scope}
           takesPacks

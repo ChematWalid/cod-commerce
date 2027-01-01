@@ -40,7 +40,7 @@ describe('where the packaging of an order is', () => {
     ['damaged when any unit was given up', at('back'), OUT, [back('80', { ...nothing, writtenOffQty: 1 })], 'damaged'],
     ['still away while units are only missing', at('back'), OUT, [back('80', { ...nothing, missingQty: 2 })], 'away'],
     ['away again once the return was undone', at('away'), OUT, [], 'away'],
-  ] as const)('%s', (_case, standing, moves, returned, stage) => {
+  ] as const)('%s', (...[, standing, moves, returned, stage]) => {
     expect(stageOf(standing, moves, returned)).toBe(stage);
   });
 });

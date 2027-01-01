@@ -4,6 +4,7 @@ import {
   type PackagingChange,
   type PackagingDetails,
   type PackagingView,
+  updatePackagingBodySchema,
 } from '@cod/shared';
 import { STOCK_KEYS as K } from '../constants';
 import { typedNumberOf } from './numbers';
@@ -94,13 +95,13 @@ export function packagingChangeOf(packaging: PackagingView, form: PackagingForm)
   const price = typedNumberOf(form.price, MONEY_MAX_DZD) ?? null;
   const lowQuantity = typedNumberOf(form.lowQuantity) ?? null;
   const isPriceKept = packaging.price === undefined || price === packaging.price;
-  const change: PackagingChange = {
+  const parsed = updatePackagingBodySchema.safeParse({
     ...(name === packaging.name ? {} : { name }),
     ...(isPriceKept ? {} : { price }),
     ...(lowQuantity === packaging.lowQuantity ? {} : { lowQuantity }),
     ...(idsIn(form.products) === idsIn(packaging.products)
       ? {}
-      : { productIds: form.products.map(({ id }) => id) as NonNullable<PackagingChange['productIds']> }),
-  };
-  return Object.keys(change).length === 0 ? null : change;
+      : { productIds: form.products.map(({ id }) => id) }),
+  });
+  return parsed.success ? parsed.data : null;
 }

@@ -52,7 +52,7 @@ describe('a changed packaging', () => {
   });
 
   it('never sends a price the member cannot see', () => {
-    const { price: _hidden, ...unpriced } = BOX;
+    const unpriced: PackagingView = { ...BOX, price: undefined };
 
     expect(packagingChangeOf(unpriced, { ...packagingFormOf(unpriced), name: 'Box' })).toEqual({ name: 'Box' });
   });

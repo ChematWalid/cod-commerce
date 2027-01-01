@@ -63,10 +63,10 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it.each([
-    ['restocked', { arrived: 2 }, [10, 0], ['order_dispatched', 'return_restocked'], []],
-    ['damaged', { arrived: 2, damaged: 1 }, [9, 1], ['order_dispatched', 'return_damaged'], [-50]],
-    ['missing', { arrived: 0 }, [9, 0], ['order_dispatched'], []],
-  ])('of a refused parcel is what its goods are: %s', async (title, arrived, counts, moves, amounts) => {
+    ['restocked', { arrived: 2 }, [[10, 0], ['order_dispatched', 'return_restocked'], []]],
+    ['damaged', { arrived: 2, damaged: 1 }, [[9, 1], ['order_dispatched', 'return_damaged'], [-50]]],
+    ['missing', { arrived: 0 }, [[9, 0], ['order_dispatched'], []]],
+  ])('of a refused parcel is what its goods are: %s', async (title, arrived, ended) => {
     const { variantId, box } = await boxed(`Refused, ${title}`);
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     await kit.hear(parcelId, 'returned', BY_STAFF);
@@ -77,7 +77,7 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.consume(order);
 
     expect(onItsWay).toEqual([[9, 0], []]);
-    expect([await countsOf(box), await movesOf(box), await amountsOf(order)]).toEqual([counts, moves, amounts]);
+    expect([await countsOf(box), await movesOf(box), await amountsOf(order)]).toEqual(ended);
   });
 
   it.each([

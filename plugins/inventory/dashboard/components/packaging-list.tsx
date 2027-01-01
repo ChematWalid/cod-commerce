@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ReactNode } from 'react';
 import { PACKAGING_TEST_ID } from '../constants';
 import { Units } from './atoms';
-import { type PackagingActing, PackagingActions, PackagingName, PackagingPrice } from './packaging-cells';
+import { type PackagingActing, PackagingActions, PackagingName, PackagingPrice, type PackagingProps } from './packaging-cells';
 
 interface PackagingListProps extends PackagingActing {
   readonly packages: readonly PackagingView[];
@@ -22,6 +22,36 @@ const PRICE_ID = 'inventory.packaging-price';
 
 const isPriced = (packages: readonly PackagingView[]): boolean => packages.some(({ price }) => price !== undefined);
 const canAct = ({ canEdit, canAdjust }: PackagingActing['rights']): boolean => canEdit || canAdjust;
+
+interface PackagingRowProps extends PackagingProps, PackagingActing {
+  readonly hasPrices: boolean;
+  readonly hasActions: boolean;
+}
+
+function PackagingRow({ packaging, hasPrices, hasActions, ...acting }: PackagingRowProps): ReactNode {
+  return (
+    <TableRow data-testid={PACKAGING_TEST_ID}>
+      <TableCell className={CELL}>
+        <PackagingName packaging={packaging} />
+      </TableCell>
+      {COUNTS.map(({ count }) => (
+        <TableCell key={count} className={`${CELL} text-end`}>
+          <Units count={packaging[count]} />
+        </TableCell>
+      ))}
+      {hasPrices && (
+        <TableCell className={`${CELL} text-end`}>
+          <PackagingPrice packaging={packaging} />
+        </TableCell>
+      )}
+      {hasActions && (
+        <TableCell className={`${CELL} text-end`}>
+          <PackagingActions packaging={packaging} {...acting} />
+        </TableCell>
+      )}
+    </TableRow>
+  );
+}
 
 function PackagingTable({ packages, ...acting }: PackagingListProps): ReactNode {
   const { i18n } = useLingui();
@@ -43,26 +73,7 @@ function PackagingTable({ packages, ...acting }: PackagingListProps): ReactNode 
         </TableHeader>
         <TableBody>
           {packages.map((packaging) => (
-            <TableRow key={packaging.id} data-testid={PACKAGING_TEST_ID}>
-              <TableCell className={CELL}>
-                <PackagingName packaging={packaging} />
-              </TableCell>
-              {COUNTS.map(({ count }) => (
-                <TableCell key={count} className={`${CELL} text-end`}>
-                  <Units count={packaging[count]} />
-                </TableCell>
-              ))}
-              {hasPrices && (
-                <TableCell className={`${CELL} text-end`}>
-                  <PackagingPrice packaging={packaging} />
-                </TableCell>
-              )}
-              {hasActions && (
-                <TableCell className={`${CELL} text-end`}>
-                  <PackagingActions packaging={packaging} {...acting} />
-                </TableCell>
-              )}
-            </TableRow>
+            <PackagingRow key={packaging.id} {...{ packaging, hasPrices, hasActions }} {...acting} />
           ))}
         </TableBody>
       </Table>

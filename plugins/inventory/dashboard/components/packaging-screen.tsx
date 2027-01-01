@@ -32,8 +32,41 @@ function OpenedDialog({ scope, rights, opened: { action, packaging }, onClose }:
   return <PackagingArchiveDialog {...{ scope, packaging, onClose }} />;
 }
 
-export function PackagingScreen({ scope }: { readonly scope: StoreScope | null }): ReactNode {
+interface PackagingBodyProps {
+  readonly packages: readonly PackagingView[];
+  readonly rights: PackagingRights;
+  readonly onOpen: (action: PackagingAction, packaging: PackagingView | null) => void;
+}
+
+function PackagingBody({ packages, rights, onOpen }: PackagingBodyProps): ReactNode {
   const { i18n } = useLingui();
+  return (
+    <>
+      <p className="text-muted-foreground max-w-prose text-sm">{i18n._('inventory.packaging-hint')}</p>
+      {rights.canEdit && (
+        <div>
+          <TapButton
+            onClick={() => {
+              onOpen('edit', null);
+            }}
+          >
+            {i18n._('inventory.packaging-add')}
+          </TapButton>
+        </div>
+      )}
+      {packages.length === 0 ? (
+        <EmptyState
+          title={i18n._('inventory.packaging-empty-title')}
+          description={i18n._('inventory.packaging-empty-body')}
+        />
+      ) : (
+        <PackagingList packages={inUseFirst(packages)} rights={rights} onOpen={onOpen} />
+      )}
+    </>
+  );
+}
+
+export function PackagingScreen({ scope }: { readonly scope: StoreScope | null }): ReactNode {
   const rights = packagingRightsOf(useHeldPermissions(scope));
   const list = usePackages(scope);
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -44,30 +77,10 @@ export function PackagingScreen({ scope }: { readonly scope: StoreScope | null }
   if (list.data === undefined) {
     return list.isError ? <LoadError error={list.error} onRetry={retry} /> : <LoadingRows />;
   }
-  const { packages } = list.data;
   return (
     <div data-testid={PACKAGING_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
-      <p className="text-muted-foreground max-w-prose text-sm">{i18n._('inventory.packaging-hint')}</p>
-      {rights.canEdit && (
-        <div>
-          <TapButton
-            onClick={() => {
-              open('edit', null);
-            }}
-          >
-            {i18n._('inventory.packaging-add')}
-          </TapButton>
-        </div>
-      )}
       {list.isError && <LoadError error={list.error} onRetry={retry} />}
-      {packages.length === 0 ? (
-        <EmptyState
-          title={i18n._('inventory.packaging-empty-title')}
-          description={i18n._('inventory.packaging-empty-body')}
-        />
-      ) : (
-        <PackagingList packages={inUseFirst(packages)} rights={rights} onOpen={open} />
-      )}
+      <PackagingBody packages={list.data.packages} rights={rights} onOpen={open} />
       {opened !== null && (
         <OpenedDialog
           {...{ scope, rights, opened }}

@@ -48,6 +48,8 @@ const COLUMNS = [
   'transferId',
 ] as const satisfies readonly (keyof InventoryMovementEntity)[];
 
+const EQUAL_COLUMNS = ['productId', 'variantId', 'locationId', 'direction'] as const;
+
 const idOf = (stored: number | null): string | null => (stored === null ? null : String(stored));
 
 const byNewest = (one: HistoryEntry, other: HistoryEntry): number =>
@@ -119,18 +121,18 @@ export class StockHistoryQuery implements StockHistory {
 
   private matching(
     scope: TenantScope,
-    { storeId, seesPackaging, productId, variantId, locationId, reasons, direction, from, before }: StoreFilter,
+    { storeId, seesPackaging, reasons, from, before, ...filter }: StoreFilter,
   ): Movements {
     const matching = tenantQuery(scope, this.movements, 'movement').andWhere('movement.storeId = :storeId', {
       storeId,
     });
     if (!seesPackaging) matching.andWhere('movement.packagingId IS NULL');
-    if (productId !== undefined) matching.andWhere('movement.productId = :productId', { productId });
-    if (variantId !== undefined) matching.andWhere('movement.variantId = :variantId', { variantId });
-    if (locationId !== undefined) matching.andWhere('movement.locationId = :locationId', { locationId });
+    for (const column of EQUAL_COLUMNS) {
+      const value = filter[column];
+      if (value !== undefined) matching.andWhere(`movement.${column} = :${column}`, { [column]: value });
+    }
     if (reasons?.length === 1) matching.andWhere('movement.reason = :reason', { reason: reasons[0] });
     else if (reasons !== undefined) matching.andWhere('movement.reason = ANY(:reasons)', { reasons: [...reasons] });
-    if (direction !== undefined) matching.andWhere('movement.direction = :direction', { direction });
     if (from !== undefined) matching.andWhere('movement.recordedAt >= :from', { from });
     if (before !== undefined) matching.andWhere('movement.recordedAt < :before', { before });
     return matching;
