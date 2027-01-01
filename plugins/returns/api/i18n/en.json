@@ -11,6 +11,7 @@
     "returns-units-exceeded": "Choose units that can still come back.",
     "returns-pack-product-required": "Choose which products of the pack come back, not the pack as a whole.",
     "returns-not-cancellable": "This return can no longer be cancelled.",
+    "returns-nothing-to-choose": "There is nothing to choose for this product any more. Reload the return.",
     "returns-location-forbidden": "You may not choose a stock location in this store.",
     "returns-location-not-found": "This stock location is not in the order's store. Choose another one.",
     "returns-location-closed": "This stock location is closed. Choose another one.",
@@ -32,7 +33,7 @@
     "returns-acceptance-contradicted": "Some refused items were already processed in Returns. Confirm that this undoes it.",
     "returns-acceptance-not-delivered": "This order was not delivered yet, so nothing can be recorded.",
     "returns-acceptance-parcel-travelling": "A parcel of this order may still arrive. Wait until the delivery company says how it ended.",
-    "returns-acceptance-in-progress": "This order has a return in progress. Process it or cancel it first.",
+    "returns-acceptance-in-progress": "A return already covers products of this order. If it is still open, cancel it in Returns first; you can open it again afterwards. If it was processed, what the buyer kept can't change while that return stands.",
     "returns-acceptance-exchanged": "This order was exchanged, so what the buyer kept can't change any more.",
     "returns-acceptance-collected": "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again.",
     "returns-acceptance-not-now": "This can't be recorded on this order now. Ask the business owner."

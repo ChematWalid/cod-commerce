@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 import { ApplyParcelEventService } from '../../application/apply-parcel-event.service';
 import { CorrectParcelEndService } from '../../application/correct-parcel-end.service';
 import { EndCorrection } from '../../application/end-correction';
+import { PartialWords } from '../../application/partial-words';
 import { ParcelMover } from '../../application/parcel-mover';
 import { RecordedEnds } from '../../application/recorded-ends';
 import { WordAfterEnd } from '../../application/word-after-end';
@@ -16,7 +17,7 @@ import type { HandMoves } from '../../domain/hand-moves';
 import type { ParcelHistoryRow, TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
 import type { EndCorrection as AboutReturns, SettledCorrection } from '../../domain/ports/corrected-returns.port';
 import type { CorrectedStock } from '../../domain/ports/corrected-stock.port';
-import type { NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
+import type { HeardWord, NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
 
 export const SCOPE = { businessId: toBusinessId('9') };
 export const NOW = new Date('2026-12-28T12:00:00Z');
@@ -40,9 +41,14 @@ export const PARCEL: TrackedParcel = {
   reopenedAt: null,
 };
 
-const REPORTING: HandMoves = { manualStatus: false, loginRefused: false, accountDeleted: false };
+export const REPORTING: HandMoves = {
+  ...{ manualStatus: false, loginRefused: false, accountDeleted: false },
+  readsAsPartlyAccepted: () => false,
+};
 
-export const heardRow = (row: Partial<ParcelHistoryRow>): ParcelHistoryRow => ({
+type HeardRow = ParcelHistoryRow & HeardWord;
+
+export const heardRow = (row: Partial<HeardRow>): HeardRow => ({
   parcelId: PARCEL.id,
   storeId: PARCEL.storeId,
   codOrderId: PARCEL.codOrderId,
@@ -54,6 +60,7 @@ export const heardRow = (row: Partial<ParcelHistoryRow>): ParcelHistoryRow => ({
   actorId: null,
   note: null,
   driverPhone: null,
+  recordedAt: row.occurredAt ?? DISPATCHED_AT,
   ...row,
 });
 
@@ -75,7 +82,8 @@ export interface Known {
   readonly isAsked?: boolean;
   readonly ends?: readonly RecordedEnd[];
   readonly corrected?: readonly string[];
-  readonly history?: readonly ParcelHistoryRow[];
+  readonly correctedAt?: Date;
+  readonly history?: readonly HeardRow[];
   readonly contradicted?: readonly UndoneReturn[];
   readonly isPartlyAccepted?: boolean;
   readonly silenceDays?: number;
@@ -89,6 +97,7 @@ export function eventWorld(known: Known = {}) {
   const ends = [...(known.ends ?? [])];
   const correctedIds = new Set(known.corrected);
   const byMember = new Set(known.corrected);
+  let correctedAt = correctedIds.size === 0 ? undefined : (known.correctedAt ?? NOW);
   const history = [...(known.history ?? [])];
   const done = <Args extends unknown[]>(act: (...args: Args) => void = () => undefined) =>
     vi.fn((...args: Args) => {
@@ -105,14 +114,15 @@ export function eventWorld(known: Known = {}) {
     reopen: done(),
     claim: vi.fn(() => Promise.resolve(true)),
     append: done((_tx: TenantScope, row: ParcelHistoryRow) => {
-      history.push(row);
+      history.push({ ...row, recordedAt: NOW });
     }),
     record: vi.fn((_tx: TenantScope, end: NewParcelEnd) => {
       const id = String(700 + ends.length);
       ends.push({ ...end, id });
       return Promise.resolve(id);
     }),
-    correct: done((_tx: TenantScope, { endId, source }: NewEndCorrection) => {
+    correct: done((_tx: TenantScope, { endId, source, correctedAt: at }: NewEndCorrection) => {
+      correctedAt = at;
       correctedIds.add(endId);
       if (source === 'staff') byMember.add(endId);
     }),
@@ -151,17 +161,20 @@ export function eventWorld(known: Known = {}) {
   const heard = {
     ...{ claim, append },
     inOrderHeard: () => Promise.resolve(history),
-    lastSaidAt: () => {
+    wordsOf: () => Promise.resolve(history.filter(({ source }) => source === 'carrier')),
+    lastSaidAt: vi.fn(() => {
       const said = history.filter(({ source, kind }) => source === 'carrier' && kind === 'status');
       const times = said.map(({ occurredAt }) => occurredAt.getTime());
       return Promise.resolve(times.length === 0 ? null : new Date(Math.max(...times)));
-    },
+    }),
   };
   const recorded = {
     ...{ record, correct },
     presentOf: () => Promise.resolve(ends.find(({ id }) => !correctedIds.has(id)) ?? null),
     memberOverruledCarrier: () =>
       Promise.resolve(ends.some(({ id, source }) => source === 'carrier' && byMember.has(id))),
+    lastCorrectedAt: () =>
+      Promise.resolve(new Map(correctedAt === undefined ? [] : [[parcel.id, correctedAt] as const])),
     correctedWithWord: (_tx: TenantScope, _id: string, word: string) =>
       Promise.resolve(ends.findLast(({ id, rawStatus }) => correctedIds.has(id) && rawStatus === word) ?? null),
   };
@@ -173,8 +186,9 @@ export function eventWorld(known: Known = {}) {
   const written = { parcels, orders, history: heard, ends: recorded, events, activity, signals };
   const mover = new ParcelMover(written);
   const corrections = new EndCorrection({ ...written, returns, now }, mover);
+  const partialWords = new PartialWords({ history: heard, ends: recorded });
   const afterEnd = new WordAfterEnd(
-    { parcels, orders, history: heard, recordedEnds, ends: recorded, returns },
+    { parcels, accounts, orders, history: heard, recordedEnds, ends: recorded, returns, partialWords },
     corrections,
   );
   const service = new ApplyParcelEventService({
@@ -185,9 +199,31 @@ export function eventWorld(known: Known = {}) {
   const stock = { undoing: () => Promise.resolve(known.undoing ?? []) };
   const silence = { daysOf: () => Promise.resolve(known.silenceDays ?? 14) };
   const correcting = new CorrectParcelEndService({
-    ...{ silence, stock, transactions, parcels, orders, accounts, recordedEnds, returns, corrections, now },
+    ...{
+      silence,
+      stock,
+      transactions,
+      parcels,
+      orders,
+      accounts,
+      recordedEnds,
+      returns,
+      corrections,
+      partialWords,
+      now,
+    },
   });
-  return { service, correcting, wrote, contradictedBy, signals, locks, parcelNow: () => parcel, history };
+  return {
+    service,
+    correcting,
+    wrote,
+    contradictedBy,
+    lastSaidAt: heard.lastSaidAt,
+    signals,
+    locks,
+    parcelNow: () => parcel,
+    history,
+  };
 }
 
 export const expectNothingWritten = ({ wrote }: ReturnType<typeof eventWorld>): string[] =>

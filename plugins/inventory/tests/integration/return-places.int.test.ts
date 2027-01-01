@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { acceptanceKit } from '../../../returns/tests/integration/acceptance-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
 import { dispatchPlacesKit, LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
@@ -17,6 +18,7 @@ const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
 const stock = stockApiKit(dispatching);
+const acceptance = acceptanceKit(dispatching);
 const { inTransaction } = stockKit(suite, dispatching);
 const bookOf = () => suite.app.get(LocationBook);
 const places = dispatchPlacesKit({ dispatching, kit: goods, stock, inTransaction, bookOf });
@@ -73,6 +75,17 @@ describe("returned goods at the store's locations", { timeout: TEST_TIMEOUT_MS }
       ['return_restocked', depot],
       ['return_damaged', null],
     ]);
+    await expectBooks(variantId);
+  });
+
+  it('go back to the depot of their parcel when the buyer refused only one of them', async () => {
+    const { variantId, depot, main, order } = await delivered('Refused one');
+    const kept = await acceptance.keptOf(order.codOrderId, 1);
+    const { refusedReturnId } = await acceptance.accepted(order.codOrderId, { kept, cash: 100 });
+
+    await kit.process(order, refusedReturnId ?? '', { arrived: 1 });
+
+    expect(await placesOf(variantId)).toEqual({ [main]: 2, [depot]: 2 });
     await expectBooks(variantId);
   });
 

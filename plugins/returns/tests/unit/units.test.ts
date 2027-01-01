@@ -41,6 +41,15 @@ describe('the units of an order no return holds yet (D5301)', () => {
     expect([...unitsLeftOf(ORDER, returns)]).toEqual(ORDER.map(({ id }, at) => [id, left[at]]));
   });
 
+  it('leaves only the kept units while the refused ones are held by a return of their own (D6610)', () => {
+    const left = unitsLeftOf(ORDER, [aReturn('open', ['101', 1], ['103', 2])]);
+
+    expect(allLeftOf(ORDER, left).map(({ itemId, quantity }) => [itemId, quantity])).toEqual([
+      ['101', 2],
+      ['102', 1],
+    ]);
+  });
+
   it('takes what is chosen, line by line, a gift line apart from the paid line of its variant', () => {
     // Arrange
     const left = unitsLeftOf(ORDER, []);

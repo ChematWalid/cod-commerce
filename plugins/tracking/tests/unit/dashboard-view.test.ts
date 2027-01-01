@@ -12,7 +12,17 @@ import {
   type TrackingStatus,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { durationOf, isTakenBack, mergeResults, stepOf, STEPS, stepsOf } from '../../dashboard/model/parcel-view';
+import {
+  askKeptLabelIdOf,
+  cashLabelIdOf,
+  correctsEndFirst,
+  durationOf,
+  isTakenBack,
+  mergeResults,
+  stepOf,
+  STEPS,
+  stepsOf,
+} from '../../dashboard/model/parcel-view';
 import {
   codeMessageIdOf,
   errorMessageIdOf,
@@ -28,7 +38,33 @@ const catalogue = (plugin: string, language: string): Map<string, string> => {
   return new Map([...po.matchAll(/msgid "(.+)"\nmsgstr "(.*)"/g)].map((found) => [found[1] ?? '', found[2] ?? '']));
 };
 
+describe('the cash beside the total', () => {
+  it.each([
+    ['nothing when it is the total', 'delivered', 5_000, null],
+    ['what was collected once the parcel ended', 'delivered', 2_500, 'tracking.cash-collected'],
+    ['0 for a parcel that came back', 'returned', 0, 'tracking.cash-collected'],
+    ['what an exchange still collects', 'in-transit', 1_500, 'tracking.cash-to-collect'],
+  ] as const)('says %s', (_case, trackingStatus, total, labelId) => {
+    expect(cashLabelIdOf({ trackingStatus, total, orderTotal: 5_000 })).toBe(labelId);
+  });
+});
+
 describe('the parcel drawer', () => {
+  it('asks what was kept of a delivered parcel, and only the cash of one that came back', () => {
+    expect(askKeptLabelIdOf({ trackingStatus: 'delivered' })).toBe('tracking.ask-kept');
+    expect(askKeptLabelIdOf({ trackingStatus: 'returned' })).toBe('tracking.ask-paid');
+  });
+
+  it('puts correcting the end first when the carrier said "partly" and then ended the parcel as returned', () => {
+    const correctable = { correction: 'with-reason' } as ParcelEndView;
+    const returned = { trackingStatus: 'returned', saysPartlyAccepted: true, end: correctable } as const;
+
+    expect(correctsEndFirst(returned)).toBe(true);
+    expect(correctsEndFirst({ ...returned, saysPartlyAccepted: false })).toBe(false);
+    expect(correctsEndFirst({ ...returned, trackingStatus: 'delivered' })).toBe(false);
+    expect(correctsEndFirst({ ...returned, end: { ...correctable, correction: null } })).toBe(false);
+  });
+
   it('places every status on the stepper', () => {
     for (const status of TRACKING_STATUSES) expect(STEPS[stepOf(status)], status).toBeDefined();
     expect(stepOf('awaiting-validation')).toBe(0);

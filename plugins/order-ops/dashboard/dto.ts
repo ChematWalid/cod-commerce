@@ -52,10 +52,11 @@ export interface OrderListRowDto {
   readonly customerName: string;
   readonly itemCount: number;
   readonly total: number;
-  /** The cash the courier collects: the total, less the credit on an exchange. */
+  /** The cash the courier collects, or really collected once the parcel ended. */
   readonly collect: number;
   /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
+  readonly isPartlyAccepted?: boolean;
   readonly createdAt: string;
   readonly scheduledAt: string | null;
   readonly standing: OrderStandingDto | null;

@@ -9,7 +9,7 @@ import { pricingOfExchangeQuote } from '../../dashboard/order-create/model/prici
 import { typedQuantityOf } from '../../dashboard/order-create/model/quantity';
 import { attemptOf } from '../../dashboard/order-create/model/refusal';
 import { exchangeBodyOf } from '../../dashboard/order-create/model/requests';
-import { exchangeMoneyLinesOf } from '../../dashboard/order-detail/model/exchange-money';
+import { exchangeMoneyLinesOf, orderExchangeMoneyOf } from '../../dashboard/order-detail/model/exchange-money';
 import { goodsBackLinesOf, picksOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
 import { chosenUnitsOf } from '../../dashboard/order-detail/model/line-picks';
 import { dialogOfAction, menuItemsOf, orderMenuOf } from '../../dashboard/order-detail/model/menu';
@@ -112,6 +112,31 @@ describe('exchange money wording', () => {
     const lines = exchangeMoneyLinesOf({ ...money, state: 'void' });
 
     expect(lines).toEqual({ rows: [], noteId: 'order-ops.exchange-void' });
+  });
+
+  it('says what the buyer paid on an exchange that came back (issue 811)', () => {
+    const lines = exchangeMoneyLinesOf({ ...money, state: 'void', paidOnReturn: 500 });
+
+    expect(lines).toEqual({
+      rows: [{ labelId: 'order-ops.paid-on-return', amount: 500 }],
+      noteId: 'order-ops.exchange-void-paid',
+    });
+    for (const id of ['order-ops.paid-on-return', 'order-ops.exchange-void-paid']) {
+      expect(textOf(catalogue('en'), id)).toBeDefined();
+      expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
+    }
+  });
+
+  it('says what was paid on an exchange that came back, also when it is its whole total', () => {
+    const exchange = {
+      ...{ ofOrderId: '1', siblingOrderId: null, conflictWith: null },
+      money: { credit: 3_000, collect: 0, owed: 0, state: 'void' },
+    } as const;
+    const acceptance = { acceptanceId: '78', kind: 'paid-on-return', cash: 3_500 } as const;
+
+    expect(orderExchangeMoneyOf({ exchange, acceptance })?.paidOnReturn).toBe(3_500);
+    expect(orderExchangeMoneyOf({ exchange, acceptance: null })?.paidOnReturn).toBeNull();
+    expect(orderExchangeMoneyOf({ exchange: null, acceptance: null })).toBeNull();
   });
 
   it('shows no amount to give back when nothing is owed', () => {
@@ -248,6 +273,8 @@ describe('exchange timeline rows', () => {
     ['open', 'order-ops.event-return-open'],
     ['processed', 'order-ops.event-return-processed'],
     ['void', 'order-ops.event-return-void'],
+    ['paid-first', 'order-ops.event-return-paid-first'],
+    ['refused-first', 'order-ops.event-return-refused-first'],
     ['lost', 'order-ops.event-return'],
     [null, 'order-ops.event-return'],
   ])('words a return row in the state %s', (returnState, kindId) => {

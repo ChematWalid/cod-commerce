@@ -56,7 +56,11 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
       await seeded(carrier, 2_000, `status = 'Cancelled', "deliveredAt" = '2026-12-05T10:00:00Z'`),
     ];
     await seeded(carrier, 2_500, `${DELIVERED}, "exchangeCredit" = 2500`);
-    await seeded(carrier, 2_500, `${DELIVERED}, "exchangeCredit" = 1000, "acceptanceId" = 1, "acceptedTotal" = 900`);
+    await seeded(
+      carrier,
+      2_500,
+      `${DELIVERED}, "exchangeCredit" = 1000, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 900`,
+    );
     await seeded(carrier, 900, `status = 'Shipped'`);
     await seeded(carrier, 900, `status = 'Delivered'`);
     await seeded(carrier, 900, `status = 'Returned', "lostAt" = now()`);
@@ -99,8 +103,12 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
 
   it('counts a part accepted and what a returned parcel brought', async () => {
     const carrier = newCarrier();
-    await seeded(carrier, 5_000, `${DELIVERED}, "acceptanceId" = 1, "acceptedTotal" = 2500`);
-    await seeded(carrier, 4_000, `status = 'Returned', "returnedAt" = now(), "acceptanceId" = 1, "returnedCash" = 500`);
+    await seeded(carrier, 5_000, `${DELIVERED}, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 2500`);
+    await seeded(
+      carrier,
+      4_000,
+      `status = 'Returned', "returnedAt" = now(), "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`,
+    );
 
     expect(await reader().heldBy(await scope(), carrier, { disputedIds: [] })).toMatchObject({
       amount: 3_000,
@@ -124,7 +132,7 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
     await seeded(
       carrier,
       4_000,
-      `status = 'Returned', "returnedAt" = '2026-11-21T10:00:00Z', "acceptanceId" = 1, "returnedCash" = 500`,
+      `status = 'Returned', "returnedAt" = '2026-11-21T10:00:00Z', "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`,
     );
     await seeded(carrier, 2_000, `"deliveredAt" = '2026-12-02T10:00:00Z'`);
     const all = await reader().heldBy(await scope(), carrier, { disputedIds: [] });
@@ -155,7 +163,11 @@ describe('the cash carriers hold, read from the orders (D6300)', () => {
   it('marks as disputed only orders due whole, of its own business', async () => {
     const carrier = newCarrier();
     const whole = await seeded(carrier, 1_000, DELIVERED);
-    const partly = await seeded(carrier, 1_000, `${DELIVERED}, "acceptanceId" = 1, "acceptedTotal" = 500`);
+    const partly = await seeded(
+      carrier,
+      1_000,
+      `${DELIVERED}, "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 500`,
+    );
     const plain = await seeded(carrier, 1_000, DELIVERED);
     const theirs = await seeded(carrier, 1_000, DELIVERED, fixtures.b);
 

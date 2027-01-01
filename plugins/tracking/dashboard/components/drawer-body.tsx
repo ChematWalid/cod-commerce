@@ -156,7 +156,8 @@ export function DrawerBody({
       <RepeatedEndNotice detail={detail} />
       <GoneNotice detail={detail} />
       <Link
-        to={COD_ORDER_ROUTES.detail.replace('$id', detail.id)}
+        to={COD_ORDER_ROUTES.detail}
+        params={{ orderId: detail.id }}
         className="inline-flex min-h-11 items-center justify-self-start text-sm underline"
       >
         {i18n._('tracking.open-order')}

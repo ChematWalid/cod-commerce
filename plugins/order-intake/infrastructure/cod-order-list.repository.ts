@@ -1,5 +1,11 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { cashToCollectOf, orderExchangeOf, SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
+import {
+  cashToCollectOf,
+  orderExchangeOf,
+  SPAM_DUPLICATE_WINDOW_HOURS,
+  takesAcceptance,
+  toBusinessId,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
 import { payoutStateOf } from '../domain/awaiting-payout';
@@ -9,6 +15,7 @@ import type {
   CodOrderListQuery,
   CodOrderListScope,
 } from '../domain/cod-order-list';
+import { partlyAcceptedMarkOf } from '../domain/order-outcome';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
@@ -53,6 +60,8 @@ const trackingOf = (row: CodOrderEntity): CodOrderListItem['tracking'] => ({
   hasCourierNotes: row.hasCourierNotes,
   labelStatusId: row.labelStatusId,
   deliveredAt: row.deliveredAt,
+  acceptanceId: row.acceptanceId,
+  takesAcceptance: takesAcceptance(row),
 });
 
 const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
@@ -76,6 +85,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   itemCount: row.itemCount,
   total: row.total,
   collect: cashToCollectOf(row),
+  ...partlyAcceptedMarkOf(row),
   exchangeState: orderExchangeOf(row)?.money?.state ?? null,
   discountTotal: row.discountTotal,
   hasDiscount: row.hasDiscount,

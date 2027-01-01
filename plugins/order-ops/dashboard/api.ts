@@ -9,6 +9,7 @@ export class OrdersApiError extends Error {
     readonly code: string | undefined,
     /** The server's own sentence for the refusal (in the caller's language), when it sent one. */
     readonly detail?: string,
+    readonly body?: Readonly<Record<string, unknown>>,
   ) {
     super(`The orders API answered ${String(status)}`);
     this.name = 'OrdersApiError';
@@ -23,7 +24,7 @@ async function refusalOf(response: Response): Promise<OrdersApiError> {
   // A proxy can answer an error page instead of JSON: the status alone still tells the UI what to say.
   const body: unknown = await response.json().catch(() => null);
   const record: Record<string, unknown> = typeof body === 'object' && body !== null ? { ...body } : {};
-  return new OrdersApiError(response.status, textOf(record['code']), textOf(record['message']));
+  return new OrdersApiError(response.status, textOf(record['code']), textOf(record['message']), record);
 }
 
 /**
@@ -53,7 +54,7 @@ export async function ordersRequest<T>(path: string, params: Params = {}, signal
  */
 export async function ordersSend<T>(
   path: string,
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'PUT',
   body: object | undefined,
   as: string | { readonly token: string; readonly idempotencyKey: string },
 ): Promise<T> {

@@ -33,20 +33,9 @@ mkdir -p "$out/api" "$out/screens" "$work/shots"
 ev_signins
 ev_catalog
 
-# Only its functions are used: parcel_order, move, ids_body, transcript and foreign (and P5.S1's people and carrier).
+# Only its functions are used: parcel_order, move, ids_body, customer_of, transcript and foreign (and P5.S1's people and carrier).
 # shellcheck source=P5.S2-api.sh
 . scripts/evidence/P5.S2-api.sh
-
-customer_of() { # customer_of <name>: the projected customer's id, once the worker has it
-  local deadline=$((SECONDS + JOB_WAIT_SECONDS))
-  while :; do
-    rest GET "/customers?search=${1// /%20}" - "$owner" "$demo"; expect_status "search" 200
-    [[ "$(js 'b.total' "$work/b")" == 1 ]] && break
-    ((SECONDS < deadline)) || fail "no customer $1"
-    sleep 2
-  done
-  js 'b.items[0].id' "$work/b"
-}
 
 reset_limits
 setup_people

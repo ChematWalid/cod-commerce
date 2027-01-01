@@ -7,6 +7,7 @@ import { CarrierEventsService } from '../application/carrier-events.service';
 import { CorrectParcelEndService } from '../application/correct-parcel-end.service';
 import { EndCorrection } from '../application/end-correction';
 import { ParcelEndIds } from '../application/parcel-end-ids.service';
+import { PartialWords } from '../application/partial-words';
 import { ParcelMover } from '../application/parcel-mover';
 import { RecordedEnds } from '../application/recorded-ends';
 import { WordAfterEnd } from '../application/word-after-end';
@@ -48,6 +49,8 @@ type WordDeps = [
   RecordedEnds,
   RegisteredCorrectedReturns,
   ParcelEndRepository,
+  CarrierShipments,
+  PartialWords,
 ];
 type ApplyDeps = [
   TenantTransaction,
@@ -70,6 +73,7 @@ type CorrectDeps = [
   EndCorrection,
   RegisteredCorrectedStock,
   CarrierSilence,
+  PartialWords,
 ];
 
 const signals = trackingSignals;
@@ -130,9 +134,16 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
     ],
   },
   {
+    provide: PartialWords,
+    useFactory: (history: ParcelHistoryRepository, ends: ParcelEndRepository) => new PartialWords({ history, ends }),
+    inject: [ParcelHistoryRepository, ParcelEndRepository],
+  },
+  {
     provide: WordAfterEnd,
-    useFactory: (...[corrections, parcels, orders, history, recordedEnds, returns, ends]: WordDeps) =>
-      new WordAfterEnd({ parcels, orders, history, recordedEnds, returns, ends }, corrections),
+    useFactory: (
+      ...[corrections, parcels, orders, history, recordedEnds, returns, ends, accounts, partialWords]: WordDeps
+    ) =>
+      new WordAfterEnd({ parcels, accounts, orders, history, recordedEnds, returns, ends, partialWords }, corrections),
     inject: [
       EndCorrection,
       ParcelRepository,
@@ -141,6 +152,8 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RecordedEnds,
       RegisteredCorrectedReturns,
       ParcelEndRepository,
+      CarrierShipments,
+      PartialWords,
     ],
   },
   {
@@ -167,11 +180,22 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   {
     provide: CorrectParcelEndService,
     useFactory: (
-      ...[transactions, parcels, orders, accounts, recordedEnds, returns, corrections, stock, silence]: CorrectDeps
+      ...[
+        transactions,
+        parcels,
+        orders,
+        accounts,
+        recordedEnds,
+        returns,
+        corrections,
+        stock,
+        silence,
+        partialWords,
+      ]: CorrectDeps
     ) =>
       new CorrectParcelEndService({
         transactions: scopedTransactions(transactions),
-        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, stock, silence, now },
+        ...{ parcels, orders, accounts, recordedEnds, returns, corrections, stock, silence, partialWords, now },
       }),
     inject: [
       TenantTransaction,
@@ -183,6 +207,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       EndCorrection,
       RegisteredCorrectedStock,
       CarrierSilence,
+      PartialWords,
     ],
   },
   {

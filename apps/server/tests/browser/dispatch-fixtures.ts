@@ -31,16 +31,16 @@ export async function storeAndVariant(page: Page, adminApi: string): Promise<{ s
   const data = await query<{
     switchableStores: { stores: { id: string; channelId: string }[] };
     activeChannel: { id: string };
-    catalogProducts: { items: { status: string; variants: { id: string; isHidden: boolean }[] }[] };
+    catalogProducts: { items: { status: string; type: string; variants: { id: string; isHidden: boolean }[] }[] };
   }>(
     page,
     adminApi,
     `{ activeChannel { id } switchableStores { stores { id channelId } }
-       catalogProducts(options: { take: 20 }) { items { status variants { id isHidden } } } }`,
+       catalogProducts(options: { take: 20 }) { items { status type variants { id isHidden } } } }`,
   );
   const store = data.switchableStores.stores.find(({ channelId }) => channelId === data.activeChannel.id);
   const variant = data.catalogProducts.items
-    .filter(({ status }) => status.toLowerCase() === 'active')
+    .filter(({ status, type }) => status.toLowerCase() === 'active' && type !== 'pack')
     .flatMap(({ variants }) => variants)
     .find(({ isHidden }) => !isHidden);
   if (store === undefined || variant === undefined) throw new Error('The demo store has no product to order');
