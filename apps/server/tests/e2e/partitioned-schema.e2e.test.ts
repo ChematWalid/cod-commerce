@@ -200,7 +200,11 @@ describe('partitioned schema', () => {
         expect(created, schema.table).toEqual(await triggers('public', schema.table));
       }
       const stockChecks = async (schema: string): Promise<unknown[]> =>
-        (await client.query(CHECKS_SQL, [`${schema}.${INVENTORY_MOVEMENT_SCHEMA.table}`])).rows;
+        (
+          await client.query<{ name: string; definition: string }>(CHECKS_SQL, [
+            `${schema}.${INVENTORY_MOVEMENT_SCHEMA.table}`,
+          ])
+        ).rows;
       expect(await stockChecks('public')).toEqual(await stockChecks(CHECK_SCHEMA));
     } finally {
       await client.query('SET search_path TO public');
