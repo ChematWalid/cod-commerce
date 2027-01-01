@@ -54,8 +54,9 @@ export class CompensationsController {
   @requirePermission(K.viewCarrierCash)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<CompensationsView> {
     const { holds } = await this.gate.require(ctx, K.viewCarrierCash);
-    const { state, ...page } = parsed(compensationsQuerySchema, query);
-    const { rows, next, total } = await this.compensations.page(scopeOf(ctx), state, windowOf(page), {
+    const { state, parcelId, ...page } = parsed(compensationsQuerySchema, query);
+    const asked = parcelId === undefined ? { state } : { parcelId };
+    const { rows, next, total } = await this.compensations.page(scopeOf(ctx), asked, windowOf(page), {
       seesBuyPrices: holds(K.viewBuyPrices),
     });
     const members = await this.members.of(

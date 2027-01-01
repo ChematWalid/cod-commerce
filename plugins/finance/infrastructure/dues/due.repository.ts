@@ -5,7 +5,7 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import type { CompensationState, DueKind, RefundState, TenantScope } from '@cod/shared';
+import type { DueKind, RefundState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, type SelectQueryBuilder } from 'typeorm';
 import type { Compensation, LostParcel } from '../../domain/dues/compensation';
@@ -13,7 +13,13 @@ import type { Due, DueEntry, NewDue, NewDueEntry } from '../../domain/dues/due';
 import { CompensationParcelMissingError, DueMissingError } from '../../domain/dues/due-errors';
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
-import type { CompensationsFound, Dues, OpenedCompensation, RefundsFound } from '../../domain/ports/dues.port';
+import type {
+  CompensationsAsked,
+  CompensationsFound,
+  Dues,
+  OpenedCompensation,
+  RefundsFound,
+} from '../../domain/ports/dues.port';
 import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensation-standings.sql';
 import { DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
@@ -154,18 +160,18 @@ export class DueRepository implements Dues {
 
   async compensationsOldestFirst(
     scope: TenantScope,
-    state: CompensationState,
+    asked: CompensationsAsked,
     window: PageWindow,
   ): Promise<CompensationsFound> {
-    const compensations = await oldestIn(this.listedCompensations(scope, state), window).getMany();
+    const compensations = await oldestIn(this.listedCompensations(scope, asked), window).getMany();
     return {
       compensations: compensations.map(compensationOf),
       entries: await this.entriesOfAll(scope, compensations),
     };
   }
 
-  leftInCompensations(scope: TenantScope, state: CompensationState): Promise<bigint> {
-    return leftOf(this.listedCompensations(scope, state));
+  leftInCompensations(scope: TenantScope, asked: CompensationsAsked): Promise<bigint> {
+    return leftOf(this.listedCompensations(scope, asked));
   }
 
   private async entriesOfAll(scope: TenantScope, dues: readonly FinanceDueEntity[]): Promise<readonly DueEntry[]> {
@@ -185,11 +191,13 @@ export class DueRepository implements Dues {
     return this.ofKind(scope, COMPENSATION);
   }
 
-  private listedCompensations(scope: TenantScope, state: CompensationState): SelectQueryBuilder<FinanceDueEntity> {
-    return this.compensations(scope)
+  private listedCompensations(scope: TenantScope, asked: CompensationsAsked): SelectQueryBuilder<FinanceDueEntity> {
+    const listed = this.compensations(scope)
       .innerJoin(COMPENSATION_STANDINGS_SQL, 'standing', 'standing."dueId" = due.id')
-      .andWhere(COMPENSATION_STATE_SQL[state])
       .setParameters({ standingBusinessId: scope.businessId });
+    return 'parcelId' in asked
+      ? listed.andWhere('due.parcelId = :parcelId', asked)
+      : listed.andWhere(COMPENSATION_STATE_SQL[asked.state]);
   }
 
   private listed(scope: TenantScope, state: RefundState): SelectQueryBuilder<FinanceDueEntity> {

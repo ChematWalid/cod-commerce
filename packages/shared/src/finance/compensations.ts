@@ -8,8 +8,10 @@ import type { MemberNamesView } from './members';
 export const COMPENSATION_STATES = ['owed', 'to-answer', 'settled'] as const satisfies readonly DueState[];
 export type CompensationState = (typeof COMPENSATION_STATES)[number];
 
+/** With `parcelId`, the compensation of that parcel whatever its state. */
 export const compensationsQuerySchema = z.strictObject({
   state: z.enum(COMPENSATION_STATES).default('owed'),
+  parcelId: idSchema.optional(),
   ...pageFields,
 });
 
