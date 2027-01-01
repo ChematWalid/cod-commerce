@@ -208,6 +208,10 @@ msgid "team.field-salary"
 msgstr "Base salary (DZD) *"
 
 #. js-lingui-explicit-id
+msgid "team.field-salary-optional"
+msgstr "Base salary (DZD)"
+
+#. js-lingui-explicit-id
 msgid "team.salary-hidden-hint"
 msgstr "You can't see the salary set for this member. Leave this empty to keep it."
 

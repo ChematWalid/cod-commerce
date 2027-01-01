@@ -94,8 +94,9 @@ export function SalaryField({ draft, errors, hintId, onChange }: SalaryFieldProp
   const id = useId();
   const hintElementId = `${id}-hint`;
   if (draft.baseSalary === null) return null;
+  const labelId = hintId === undefined ? 'team.field-salary' : 'team.field-salary-optional';
   return (
-    <FieldFrame label={i18n._('team.field-salary')} htmlFor={id} errorId={errors.baseSalary}>
+    <FieldFrame label={i18n._(labelId)} htmlFor={id} errorId={errors.baseSalary}>
       <Input
         id={id}
         inputMode="numeric"
