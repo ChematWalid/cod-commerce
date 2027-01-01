@@ -3132,6 +3132,10 @@ msgid "order-ops.undo-no-longer-missing"
 msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as missing."
 
 #. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer written off."
+
+#. js-lingui-explicit-id
 msgid "order-ops.undo-shelf-stays"
 msgstr "{name}: the shelf was counted since, so its number stays."
 

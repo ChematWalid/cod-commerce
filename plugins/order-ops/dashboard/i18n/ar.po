@@ -3132,6 +3132,10 @@ msgid "order-ops.undo-no-longer-missing"
 msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الناقص."
 
 #. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, zero {لا يُلغى شطب أي قطعة} one {يُلغى شطب قطعة واحدة} two {يُلغى شطب قطعتين} few {يُلغى شطب # قطع} many {يُلغى شطب # قطعة} other {يُلغى شطب # قطعة}}."
+
+#. js-lingui-explicit-id
 msgid "order-ops.undo-shelf-stays"
 msgstr "{name}: جُرد الرف بعد ذلك، فيبقى عدده كما هو."
 

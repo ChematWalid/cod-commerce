@@ -187,6 +187,7 @@ const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {
   'back-on-shelf': 'order-ops.undo-back-on-shelf',
   'off-damaged': 'order-ops.undo-off-damaged',
   'no-longer-missing': 'order-ops.undo-no-longer-missing',
+  'no-longer-written-off': 'order-ops.undo-no-longer-written-off',
 };
 const STAYS_IDS = { shelf: 'order-ops.undo-shelf-stays', damaged: 'order-ops.undo-damaged-stays' } as const;
 
