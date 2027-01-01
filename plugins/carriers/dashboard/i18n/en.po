@@ -17,7 +17,7 @@ msgstr "It was answered that this parcel, sent on {date}, was never sent, but {n
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-not-followed"
-msgstr "{name} has a parcel of this order, sent on {date}, that the order cannot follow: the order changed since, or another parcel carries it. Ask the company to cancel it or send it back."
+msgstr "{name} has a parcel of this order, sent on {date}. The order cannot follow it, and no order can be made for it. Ask the company to cancel it or send it back."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-own-order"
@@ -98,6 +98,10 @@ msgstr "Saved: the parcel was never sent."
 #. js-lingui-explicit-id
 msgid "carriers.doubt-toast-recorded"
 msgstr "The number is saved, but the order cannot follow this parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order-failed"
+msgstr "Making the order failed. It is tried again the next time the delivery company is asked about this parcel, or you can try again now."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-toast-shipped"

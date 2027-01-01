@@ -17,7 +17,7 @@ msgstr "سبق أن أُجيب بأن هذا الطرد المرسل في {date}
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-not-followed"
-msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يمكن للطلب متابعته: تغيّر الطلب منذ ذلك الحين، أو يحمله طرد آخر. اطلبوا من الشركة إلغاءه أو إرجاعه."
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date}. لا يمكن للطلب متابعته، ولا يمكن إنشاء طلب خاص به. اطلبوا من الشركة إلغاءه أو إرجاعه."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-own-order"
@@ -98,6 +98,10 @@ msgstr "تم الحفظ: لم يُرسل الطرد قط."
 #. js-lingui-explicit-id
 msgid "carriers.doubt-toast-recorded"
 msgstr "تم حفظ الرقم، لكن لا يمكن للطلب متابعة هذا الطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order-failed"
+msgstr "تعذّر إنشاء الطلب. ستُعاد المحاولة عند سؤال شركة التوصيل عن هذا الطرد في المرة القادمة، أو يمكنكم إعادة المحاولة الآن."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-toast-shipped"

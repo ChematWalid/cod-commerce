@@ -154,11 +154,15 @@ export class DoubtSettlement {
   private async noteFound(
     tx: TenantScope,
     parcel: ParcelRecord,
-    { accepted, isNoteOnly = false }: FoundParcel,
+    { accepted, by, isNoteOnly = false }: FoundParcel,
   ): Promise<Adoption> {
     const { trackingNumber: foundNumber, carrierParcelId, trackingStatus } = accepted;
     const sentOrder = await this.ports.ownOrder.sentWith(tx, parcel);
-    const noted = { foundNumber, carrierParcelId, trackingStatus, sentOrder };
+    const isMadeByTheNextCheck = by === 'member' && isNoteOnly;
+    const noted = {
+      ...{ foundNumber, carrierParcelId, trackingStatus, sentOrder },
+      ...(isMadeByTheNextCheck ? { neverSentAt: null, neverSentBy: null } : {}),
+    };
     await this.ports.steps.ports.parcels.update(tx, parcel.id, noted);
     return { kind: 'notAdopted', isNewlyFound: parcel.foundNumber === null, isNoteOnly };
   }

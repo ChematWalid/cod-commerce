@@ -125,9 +125,9 @@ export interface ParcelDoubtView {
   readonly needsCarrierParcelId: boolean;
 }
 
-/** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `recorded`: none can, so it is only shown. */
+/** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `ownOrderFailed`: making it failed and is tried again. `recorded`: only shown. */
 export interface SettledDoubtView {
-  readonly outcome: 'neverSent' | 'shipped' | 'ownOrder' | 'recorded';
+  readonly outcome: 'neverSent' | 'shipped' | 'ownOrder' | 'ownOrderFailed' | 'recorded';
   readonly ownOrder: { readonly id: string; readonly orderNumber: string } | null;
   /** The products the shelf did not have enough of when the order shipped, by name. */
   readonly shortItems: readonly string[];

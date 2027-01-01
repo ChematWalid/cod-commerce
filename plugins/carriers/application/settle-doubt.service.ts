@@ -150,7 +150,8 @@ export class SettleDoubtService<Ctx> {
       return { outcome: 'ownOrder', shortItems, ownOrder: { id, orderNumber }, end };
     }
     if (!adoption.isNewlyFound && !adoption.isNoteOnly) throw new OrderCarrierRefusalError(C.ORDER_CANNOT_FOLLOW);
-    return { ...NOTHING_MORE, outcome: 'recorded', end: await this.endOf(scope, parcel, 'not_adopted') };
+    const outcome = adoption.isNoteOnly ? 'ownOrderFailed' : 'recorded';
+    return { ...NOTHING_MORE, outcome, end: await this.endOf(scope, parcel, 'not_adopted') };
   }
 
   private async acceptedOf(

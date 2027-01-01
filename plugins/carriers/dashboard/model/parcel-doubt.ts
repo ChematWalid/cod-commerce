@@ -90,6 +90,7 @@ const DONE_IDS: Readonly<Record<SettledDoubtView['outcome'], string>> = {
   neverSent: 'carriers.doubt-toast-never-sent',
   shipped: 'carriers.doubt-toast-shipped',
   ownOrder: 'carriers.doubt-toast-own-order',
+  ownOrderFailed: 'carriers.doubt-toast-own-order-failed',
   recorded: 'carriers.doubt-toast-recorded',
 };
 

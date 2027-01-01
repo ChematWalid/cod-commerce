@@ -124,14 +124,14 @@ describe('a member answers for a parcel in doubt', () => {
     expect([answered, ended]).toEqual([['carrierHasIt'], ['own_order']]);
   });
 
-  it('still shows a found parcel whose order could not be made, and reports why', async () => {
+  it('still shows a found parcel whose order could not be made, reports why, and lets the next check make it', async () => {
     const found = { foundNumber: 'T-1', neverSentAt: NOW, neverSentBy: 'member' } as const;
     const making = new TypeError('no stock level');
     const { settle, rows, ended } = serviceOf({ row: found, sentAgain: { kind: 'refused' }, sent: SENT, making });
 
-    expect(await settle(HAS_IT)).toMatchObject({ outcome: 'recorded' });
+    expect(await settle(HAS_IT)).toMatchObject({ outcome: 'ownOrderFailed' });
 
-    expect(rows.get('5')).toMatchObject({ foundNumber: 'T-1', ownOrderId: null });
+    expect(rows.get('5')).toMatchObject({ foundNumber: 'T-1', ownOrderId: null, neverSentAt: null });
     expect(ended).toEqual(['fault TypeError', 'not_adopted']);
   });
 
