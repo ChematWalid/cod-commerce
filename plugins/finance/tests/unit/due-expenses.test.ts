@@ -21,10 +21,11 @@ function merchant() {
   const world = costWorld();
   const add = async (change: Partial<NewExpense> & { readonly amount?: number } = {}): Promise<string> => {
     const { amount = 20_000, ...expense } = change;
-    const rent = {
+    const rent: NewExpense = {
       ...{ schedule: 'monthly', category: 'rent', name: 'Rent', walletId: null, startsOn: '2027-01-15' },
-      ...{ storeId: null, productId: null, ...expense },
-    } as const;
+      ...{ storeId: null, productId: null },
+      ...expense,
+    };
     const id = await world.ports.expenses.insert(SCOPE, { ...rent, nextDueOn: rent.startsOn, actorId: 3 });
     await world.ports.expenses.setAmount(SCOPE, id, { amount, validFrom: rent.startsOn, actorId: 3 });
     return id;

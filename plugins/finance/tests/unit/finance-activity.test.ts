@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 import { FinanceActivityAdapter } from '../../infrastructure/finance-activity.adapter';
 
 it('an activity entry names the business alone, so that it needs no request', async () => {
-  const publish = vi.fn((_event: ActivityRecordEvent) => Promise.resolve());
+  const publish = vi.fn<(event: ActivityRecordEvent) => Promise<void>>(() => Promise.resolve());
   const activity = new FinanceActivityAdapter({ publish } as unknown as EventBus, {} as ClientIpResolver);
   const scope = new RequestTenantScope(RequestContext.empty(), toBusinessId('9'));
 

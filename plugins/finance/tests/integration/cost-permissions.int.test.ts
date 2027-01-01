@@ -88,7 +88,7 @@ const ROUTES: readonly Route[] = [
   ...READS,
   ...NAMING,
   {
-    name: 'set a rate',
+    name: 'set the next rate of a currency',
     needs: [VIEW_ADS, 'finance.exchange-rates.edit'],
     call: () => kit.setRate({ currency: 'USD', dzdPer100: 24_550, validFrom: dayFromToday(1) }),
   },
@@ -110,6 +110,8 @@ const seeded = async (business: BusinessFixture, name: string): Promise<Rows> =>
   const productId = await productIn(business, business.stores[0]);
   const walletId = await kit.holding(1_000);
   const expenseId = await add({ schedule: 'monthly', name });
+  const firstRate = await kit.setRate({ currency: 'USD', dzdPer100: 24_000, validFrom: today() });
+  expect(firstRate.status, firstRate.text).toBe(201);
   const { body } = await kit.recordAdSpend({ ...spent, note: name });
   return {
     ...{ walletId, storeId: business.stores[0].id, expenseId, entryId: await entryIdOf(expenseId) },
