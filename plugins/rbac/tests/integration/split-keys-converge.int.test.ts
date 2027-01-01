@@ -1,6 +1,6 @@
 import { vendurePermissionName } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { type Permission, Role } from '@vendure/core';
+import { type Permission, Role, RoleService } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BusinessRoleEntity } from '../../infrastructure/business-role.entity';
 import { RoleBindingEntity } from '../../infrastructure/role-binding.entity';
@@ -57,7 +57,7 @@ describe('a custom role whose stored keys a migration split', () => {
     expect(effectivePermissions.permissions).toEqual(expect.arrayContaining([...SALARY_KEYS]));
   });
 
-  it("loses a key the catalogue no longer has in the engine too, and leaves another business's role as it was", async () => {
+  it("loses a key the catalogue no longer has once the server starts and converges, and leaves another business's role as it was", async () => {
     // Arrange
     const engineRoleOf = async (owners: RoleTeam, name: string): Promise<Role> => {
       await owners.asOwner();
@@ -75,6 +75,7 @@ describe('a custom role whose stored keys a migration split', () => {
     expect((await vendureRole(Number(ofA.id))).permissions).toContain(REMOVED_PERMISSION);
 
     // Act
+    await server.app.get(RoleService).initRoles();
     await converge().convergeAll(await context());
 
     // Assert
