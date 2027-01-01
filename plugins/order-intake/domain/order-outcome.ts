@@ -23,10 +23,11 @@ const collectedOf = (order: CollectedCashFacts): number | null =>
   goodsPlaceOf(order) === 'away' ? null : collectedCashOf(order);
 
 const acceptanceOf = (order: OutcomeFacts): OrderDetailAcceptance | null => {
-  const { acceptanceId, acceptedTotal } = order;
+  const { acceptanceId, acceptedTotal, returnedCash } = order;
   if (acceptanceId === null) return null;
   const cash = collectedCashOf(order);
   if (acceptedTotal !== null) return { acceptanceId, kind: 'partly-accepted', cash };
+  if (returnedCash === null) return { acceptanceId, kind: 'kept-everything', cash };
   return { acceptanceId, kind: cash > 0 ? 'paid-on-return' : 'back-unpaid', cash };
 };
 

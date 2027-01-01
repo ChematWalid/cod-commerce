@@ -34,7 +34,7 @@ export const ACCEPTANCE_QUERY_KEY = ['order-ops', 'acceptance'] as const;
 export const ACCEPTANCE_QUOTE_QUERY_KEY = ['order-ops', 'acceptance-quote'] as const;
 export const ORDER_STOCK_QUERY_KEY = ['order-ops', 'order-stock'] as const;
 export const ACCEPTANCE_CARD_TEXT_IDS: Readonly<
-  Record<OrderDetailAcceptance['kind'], { readonly title: string; readonly body: string }>
+  Record<Exclude<OrderDetailAcceptance['kind'], 'kept-everything'>, { readonly title: string; readonly body: string }>
 > = {
   'partly-accepted': { title: 'order-ops.acceptance-card-title', body: 'order-ops.acceptance-card-partly' },
   'paid-on-return': { title: 'order-ops.acceptance-card-paid-title', body: 'order-ops.acceptance-card-paid' },

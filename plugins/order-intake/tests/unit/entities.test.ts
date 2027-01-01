@@ -138,7 +138,7 @@ describe('order intake entities', () => {
       expect.arrayContaining([
         '"acceptedTotal" BETWEEN 0 AND "total"',
         '"returnedCash" BETWEEN 0 AND "total"',
-        '("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash")',
+        '("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash") + "keptEverything"::int',
         '"acceptanceId" IS NULL OR "acceptanceVersion" IS NOT DISTINCT FROM "acceptanceId"',
       ]),
     );

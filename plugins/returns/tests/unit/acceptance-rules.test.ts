@@ -85,6 +85,14 @@ describe('what staff say the buyer kept (D6603, D6604)', () => {
     expect(wantedOf(deal(), { kept: [kept('1', 1), kept('2', 0)], cash: 0 }).acceptedTotal).toBe(0);
   });
 
+  it('is an ordinary delivered order when everything was kept and paid, an exchange without typed cash', () => {
+    const everything = [kept('1', 1), kept('2', 1)];
+    const whole = { acceptedTotal: null, returnedCash: null, keptEverything: true };
+
+    expect(wantedOf(deal(), { kept: everything, cash: 5_000 })).toMatchObject(whole);
+    expect(wantedOf(deal({ exchangeCredit: 3_000 }), { kept: everything })).toMatchObject(whole);
+  });
+
   it('works out the worth of an exchange, which nobody types', () => {
     const exchange = deal({ exchangeCredit: 3_000 });
 
@@ -93,7 +101,8 @@ describe('what staff say the buyer kept (D6603, D6604)', () => {
   });
 
   it.each([
-    ['everything', [kept('1', 1), kept('2', 1)], 5_000, A.EVERYTHING],
+    ['everything for less than the total', [kept('1', 1), kept('2', 1)], 4_999, A.EVERYTHING],
+    ['everything without its cash', [kept('1', 1), kept('2', 1)], undefined, A.EVERYTHING],
     ['nothing', [kept('1', 0), kept('2', 0)], 0, A.NOTHING],
     ['a product left out', [kept('1', 1)], 2_500, A.UNITS],
     ['more than was ordered', [kept('1', 2), kept('2', 0)], 2_500, A.UNITS],
@@ -106,8 +115,8 @@ describe('what staff say the buyer kept (D6603, D6604)', () => {
   });
 
   it.each([
-    ['the cash', [], 500, { acceptedTotal: null, returnedCash: 500, kept: new Map() }],
-    ['nothing paid', [], 0, { acceptedTotal: null, returnedCash: 0, kept: new Map() }],
+    ['the cash', [], 500, { acceptedTotal: null, returnedCash: 500, keptEverything: false, kept: new Map() }],
+    ['nothing paid', [], 0, { acceptedTotal: null, returnedCash: 0, keptEverything: false, kept: new Map() }],
     ['no amount', [], undefined, A.CASH],
     ['more than the total', [], 5_001, A.CASH],
     ['units nobody kept', [kept('1', 1), kept('2', 0)], 500, A.UNITS],
@@ -131,6 +140,15 @@ describe('the same request sent twice (D6607)', () => {
     expect(repeatsWhatStands(standing, { kept: typed, cash: 2_400 })).toBe(false);
     expect(repeatsWhatStands(standing, { kept: [kept('1', 0), kept('2', 1)], cash: 2_500 })).toBe(false);
     expect(repeatsWhatStands({ ...standing, acceptanceId: null }, { kept: typed, cash: 2_500 })).toBe(false);
+  });
+
+  it('is known where everything was kept', () => {
+    const whole = deal({ acceptanceId: '77' });
+    const everything = [kept('1', 1), kept('2', 1)];
+
+    expect(repeatsWhatStands(whole, { kept: everything, cash: 5_000 })).toBe(true);
+    expect(repeatsWhatStands(whole, { kept: typed, cash: 2_500 })).toBe(false);
+    expect(repeatsWhatStands({ ...whole, acceptanceId: null }, { kept: everything, cash: 5_000 })).toBe(false);
   });
 
   it('is known on an exchange without any cash, and on a parcel that came back by its cash', () => {

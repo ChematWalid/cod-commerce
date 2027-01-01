@@ -20,10 +20,11 @@ export interface AcceptanceStanding {
   readonly hasLiveExchange: boolean;
 }
 
-/** What an acceptance says of an order: the worth of what was kept, or the cash of a parcel that came back. */
+/** What an acceptance says of an order: the worth of what was kept, that all of it was, or the cash of a parcel that came back. */
 export interface WantedAcceptance {
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
+  readonly keptEverything: boolean;
   readonly kept: ReadonlyMap<string, number>;
 }
 
@@ -83,13 +84,14 @@ function namedUnitsOf(order: ReturnedOrder, kept: readonly ChosenUnits[]): Reado
   return new Map([...named].map(([id, { quantity }]) => [id, quantity]));
 }
 
+const isAllKept = ({ items }: ReturnedOrder, kept: ReadonlyMap<string, number>): boolean =>
+  items.every(({ id, quantity }) => kept.get(id) === quantity);
+
 /** The kept units, when some and not all of the order were kept. @throws {ReturnRefusalError} */
 export function partlyKeptOf(order: ReturnedOrder, typed: readonly ChosenUnits[]): ReadonlyMap<string, number> {
   const kept = namedUnitsOf(order, typed);
-  const isEvery = (matches: (kept: number, ordered: number) => boolean): boolean =>
-    order.items.every(({ id, quantity }) => matches(kept.get(id) ?? 0, quantity));
-  if (isEvery((units, ordered) => units === ordered)) throw new ReturnRefusalError(A.EVERYTHING);
-  if (isEvery((units) => units === 0)) throw new ReturnRefusalError(A.NOTHING);
+  if (isAllKept(order, kept)) throw new ReturnRefusalError(A.EVERYTHING);
+  if ([...kept.values()].every((units) => units === 0)) throw new ReturnRefusalError(A.NOTHING);
   return kept;
 }
 
@@ -103,22 +105,32 @@ function exchangeTotalOf(order: ReturnedOrder, cash: number | undefined, kept: R
   return acceptedTotalOf(order, itemsKept(order, kept));
 }
 
+const wholeCashOf = (order: ReturnedOrder): number | undefined => (isExchange(order) ? undefined : order.total);
+
+const saysEverythingPaid = (order: ReturnedOrder, { kept, cash }: TypedAcceptance): boolean =>
+  cash === wholeCashOf(order) && isAllKept(order, namedUnitsOf(order, kept));
+
 /** What staff typed, as it stands on the order; an exchange's worth is worked out, never typed (D6603). @throws {ReturnRefusalError} */
 export function wantedOf(order: ReturnedOrder, { kept: typed, cash }: TypedAcceptance): WantedAcceptance {
   if (asksOf(order) === 'cash-only') {
     if (typed.length > 0) throw new ReturnRefusalError(A.UNITS);
-    return { acceptedTotal: null, returnedCash: cashOf(order, cash), kept: new Map() };
+    return { acceptedTotal: null, returnedCash: cashOf(order, cash), keptEverything: false, kept: new Map() };
+  }
+  if (saysEverythingPaid(order, { kept: typed, cash })) {
+    return { acceptedTotal: null, returnedCash: null, keptEverything: true, kept: everythingOf(order) };
   }
   const kept = partlyKeptOf(order, typed);
   const acceptedTotal = isExchange(order) ? exchangeTotalOf(order, cash, kept) : cashOf(order, cash);
-  return { acceptedTotal, returnedCash: null, kept };
+  return { acceptedTotal, returnedCash: null, keptEverything: false, kept };
 }
 
 /** Whether `typed` is what stands already: the answer to a request sent twice (D6607). */
 export function repeatsWhatStands(order: ReturnedOrder, { kept, cash }: TypedAcceptance): boolean {
   if (order.acceptanceId === null) return false;
   const typedCash =
-    isExchange(order) && order.returnedCash === null ? undefined : (order.returnedCash ?? order.acceptedTotal);
+    isExchange(order) && order.returnedCash === null
+      ? undefined
+      : (order.returnedCash ?? order.acceptedTotal ?? order.total);
   if (cash !== typedCash) return false;
   if (order.returnedCash !== null) return kept.length === 0;
   const standing = keptOf(order);

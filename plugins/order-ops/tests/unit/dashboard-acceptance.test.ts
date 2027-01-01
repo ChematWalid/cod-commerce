@@ -3,7 +3,6 @@ import {
   ACCEPTANCE_ERROR_CODES,
   acceptanceBlockCodeOf,
   type AcceptanceForm,
-  clearAcceptanceBodySchema,
   type ContradictedReturn,
   recordAcceptanceBodySchema,
 } from '@cod/shared';
@@ -13,6 +12,7 @@ import { ACCEPTANCE_BLOCK_MESSAGE_IDS } from '../../dashboard/model/return-messa
 import {
   canClear,
   canQuote,
+  clearedOf,
   contradictionIn,
   draftOf,
   isAnswerLost,
@@ -28,7 +28,6 @@ import {
   refusedCountOf,
   type TypedAcceptance,
   typedOver,
-  undoBodyOf,
   undoneLinesOf,
   waitIdOf,
 } from '../../dashboard/order-detail/model/acceptance';
@@ -45,6 +44,7 @@ const CORRECTION: AcceptanceForm = {
   ...{ ...FORM, acceptanceId: '77', version: '77', cash: 2_500 },
   units: [{ ...SHIRT, kept: 2 }, CAP, BELT],
 };
+const WHOLE: AcceptanceForm = { ...FORM, acceptanceId: '79', version: '79', cash: 3_500 };
 const RETURNED: AcceptanceForm = { ...FORM, asks: 'cash-only', units: [] };
 const IDLE: QuoteView = { status: 'idle' };
 const QUOTE = { expected: 2_500, collect: 2_500, owed: 0 };
@@ -84,7 +84,8 @@ describe('what was typed over the form', () => {
 
 describe('why saving waits', () => {
   it.each<[string, readonly [AcceptanceForm, Partial<TypedAcceptance>, QuoteView], string | null]>([
-    ['everything kept', [FORM, { cash: '3500' }, IDLE], 'refused'],
+    ['everything kept', [FORM, { cash: '3500' }, IDLE], 'undo'],
+    ['everything kept where that stands', [WHOLE, {}, IDLE], 'refused'],
     ['everything kept on a correction', [CORRECTION, { kept: shirts(3) }, IDLE], 'undo'],
     ['no cash', [FORM, { kept: shirts(2) }, READY], 'cash'],
     ['cash that is no whole number', [FORM, { kept: shirts(2), cash: '12.5' }, READY], 'cash'],
@@ -190,30 +191,22 @@ describe('the bodies', () => {
 
   it('give the reason of a correction and the returns it undoes', () => {
     const draft = drafted(CORRECTION, { reason: ' counted ' });
-    const record = recordBodyOf(CORRECTION, draft, contradiction);
-    const undo = undoBodyOf(CORRECTION, draft, contradiction);
 
-    expect(record).toMatchObject({ seen: '77', reason: 'counted', reverseReturnIds: ['5', '6'] });
-    expect(undo).toEqual({ seen: '77', reason: 'counted', reverseReturnIds: ['5', '6'] });
-    expect(clearAcceptanceBodySchema.safeParse(undo).success).toBe(true);
-    expect(undoBodyOf(FORM, draft, null)).toBeNull();
+    expect(recordBodyOf(CORRECTION, draft, contradiction)).toMatchObject({
+      ...{ seen: '77', reason: 'counted', reverseReturnIds: ['5', '6'] },
+    });
   });
 });
 
 describe('recording again after an undo', () => {
   it('is a first record once more: what the reloaded form was seen as, and no reason asked or sent', () => {
     const update = { kept: shirts(2), cash: '2500' };
-    const first = recordBodyOf(FORM, drafted(FORM, update), null);
-    const undo = undoBodyOf(CORRECTION, drafted(CORRECTION, { reason: 'counted' }), null);
     const reloaded: AcceptanceForm = { ...FORM, version: '78' };
     const again = recordBodyOf(reloaded, drafted(reloaded, update), null);
 
-    expect(first.seen).toBe(FORM.version);
-    expect(undo?.seen).toBe(CORRECTION.version);
-    expect(again).toEqual({ ...first, seen: '78' });
+    expect(again).toEqual({ ...recordBodyOf(FORM, drafted(FORM, update), null), seen: '78' });
     expect(again).not.toHaveProperty('reason');
     expect(waits(reloaded, update, READY)).toBeNull();
-    expect(undoBodyOf(reloaded, drafted(reloaded, { reason: 'counted' }), null)).toBeNull();
   });
 });
 
@@ -221,9 +214,32 @@ describe('the answer that clears', () => {
   it('is offered where it would change what stands', () => {
     const answered = { ...RETURNED, acceptanceId: '79', cash: 0 };
 
-    expect([FORM, CORRECTION, RETURNED, { ...answered, cash: 500 }, answered].map(canClear)).toEqual([
-      ...[false, true, true, true, false],
-    ]);
+    const forms = [FORM, CORRECTION, WHOLE, RETURNED, { ...answered, cash: 500 }, answered];
+
+    expect(forms.map(canClear)).toEqual([true, true, false, true, true, false]);
+  });
+
+  const everything = [3, 1, 1];
+  it.each<[string, AcceptanceForm, readonly number[], object]>([
+    ['everything was kept and paid', FORM, everything, { seen: null, cash: 3_500 }],
+    ['everything after all, with the reason', CORRECTION, everything, { seen: '77', cash: 3_500, reason: 'counted' }],
+    ['nothing was paid on a returned parcel', RETURNED, [], { seen: null, cash: 0 }],
+    ['nothing after all', { ...RETURNED, acceptanceId: '78', version: '78', cash: 500 }, [], { cash: 0, reason: 'counted' }],
+  ])('says that %s, whatever was typed before', (_case, form, quantities, sent) => {
+    const typedBefore = drafted(form, { kept: shirts(2), cash: '700', reason: 'counted' });
+
+    const body = recordBodyOf(form, clearedOf(form, typedBefore), null);
+
+    expect(body).toMatchObject(sent);
+    expect(body.kept.map(({ quantity }) => quantity)).toEqual(quantities);
+    expect('reason' in body).toBe('reason' in sent);
+    expect(recordAcceptanceBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it('types no cash for an exchange', () => {
+    const exchange = { ...FORM, isExchange: true };
+
+    expect(recordBodyOf(exchange, clearedOf(exchange, drafted(exchange, {})), null)).not.toHaveProperty('cash');
   });
 });
 

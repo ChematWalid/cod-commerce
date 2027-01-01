@@ -27,6 +27,8 @@ describe('the cash line of the order page (issue 811)', () => {
   it('says 0 of a parcel that brought in nothing, and nothing of an order that collects its total', () => {
     expect(collectedLineOf({ totals: { ...TOTALS, collected: 0 } })?.amount).toBe(0);
     expect(collectedLineOf({ acceptance: null, totals: TOTALS })).toBeNull();
+    const whole = { acceptanceId: '79', kind: 'kept-everything', cash: 3_500 } as const;
+    expect(collectedLineOf({ acceptance: whole, totals: TOTALS })).toBeNull();
   });
 
   it("leaves an exchange's cash to the lines of its own money", () => {

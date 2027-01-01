@@ -102,7 +102,9 @@ export class AcceptanceService<Ctx> {
       reason: body.reason,
       reverseReturnIds: body.reverseReturnIds ?? [],
       repeats: ({ acceptanceId }) => acceptanceId === null,
-      wanted: (order) => ({ acceptedTotal: null, returnedCash: null, kept: everythingOf(order) }),
+      wanted: (order) => ({
+        ...{ acceptedTotal: null, returnedCash: null, keptEverything: false, kept: everythingOf(order) },
+      }),
     });
   }
 

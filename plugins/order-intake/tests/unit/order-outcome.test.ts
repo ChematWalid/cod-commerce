@@ -21,6 +21,7 @@ describe('what an ended order brought in (issue 811)', () => {
     ['paid in full', DELIVERED, 3_500, {}],
     ['partly accepted', PARTLY, 2_500, { collected: 2_500, isPartlyAccepted: true }],
     ['partly accepted at the full price', { ...PARTLY, acceptedTotal: 3_500 }, 3_500, { isPartlyAccepted: true }],
+    ['kept whole, as staff said', { ...DELIVERED, acceptanceId: '79' }, 3_500, {}],
     ['back without cash', RETURNED, 0, { collected: 0 }],
     ['back, 500 paid', PAID_ON_RETURN, 500, { collected: 500 }],
     ['an exchange that came back, 500 paid', { ...PAID_ON_RETURN, exchangeCredit: 1_000 }, 500, { collected: 500 }],
@@ -37,6 +38,9 @@ describe('what an ended order brought in (issue 811)', () => {
     });
     expect(orderOutcomeOf({ ...PAID_ON_RETURN, returnedCash: 0 }).acceptance).toEqual({
       ...{ acceptanceId: '78', kind: 'back-unpaid', cash: 0 },
+    });
+    expect(orderOutcomeOf({ ...DELIVERED, acceptanceId: '79' }).acceptance).toEqual({
+      ...{ acceptanceId: '79', kind: 'kept-everything', cash: 3_500 },
     });
     expect(orderOutcomeOf(DELIVERED).acceptance).toBeNull();
   });

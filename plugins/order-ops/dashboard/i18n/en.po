@@ -2437,7 +2437,7 @@ msgstr "Exchange"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-acceptance"
-msgstr "What the buyer kept of the parcel was recorded or changed"
+msgstr "What the buyer kept or paid was recorded or changed"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
@@ -2957,7 +2957,7 @@ msgstr "Did the buyer take everything?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-undo-body"
-msgstr "The order will count as fully accepted and paid in full, and the refused products are no longer expected back."
+msgstr "The order will count as fully accepted and paid in full. No refused product is expected back."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-unpaid"
@@ -2997,7 +2997,7 @@ msgstr "Lower the number of at least one product."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-undo"
-msgstr "Nothing is refused any more. If so, use “The buyer took everything”."
+msgstr "No product is refused. If the buyer kept and paid for everything, use “The buyer took everything”."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-nothing"
@@ -3025,7 +3025,7 @@ msgstr "Say why you are changing this."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-everything"
-msgstr "The buyer kept everything, so there is nothing to record."
+msgstr "If the buyer kept everything, the cash is the order's total."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-units"

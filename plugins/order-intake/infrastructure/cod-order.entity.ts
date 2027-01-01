@@ -291,6 +291,9 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   returnedCash!: number | null;
 
+  @Column({ type: 'boolean', default: false })
+  keptEverything!: boolean;
+
   @Column({ type: 'bigint', nullable: true })
   acceptanceId!: string | null;
 

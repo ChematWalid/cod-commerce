@@ -138,9 +138,9 @@ function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonl
 
 function acceptanceSpecs({ order, storeState, onSelect }: OrderBlocksInput): readonly BlockSpec[] {
   const { acceptance } = order;
-  if (!acceptance) return [];
+  if (!acceptance || acceptance.kind === 'kept-everything') return [];
   const isReady = storeState === 'ready';
-  const content = <AcceptanceCard acceptance={acceptance} order={order} ready={isReady} onSelect={onSelect} />;
+  const content = <AcceptanceCard kind={acceptance.kind} order={order} ready={isReady} onSelect={onSelect} />;
   const titleId = ACCEPTANCE_CARD_TEXT_IDS[acceptance.kind].title;
   return [{ column: 'main', id: BLOCKS.acceptance, titleId, content }];
 }

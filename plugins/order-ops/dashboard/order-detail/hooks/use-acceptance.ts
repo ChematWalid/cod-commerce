@@ -12,6 +12,7 @@ import {
   type AcceptanceContradiction,
   type AcceptanceDraft,
   canQuote,
+  clearedOf,
   contradictionIn,
   draftOf,
   isAnswerLost,
@@ -25,12 +26,12 @@ import {
   lacksAcceptanceKey,
   NOTHING_TYPED,
   type QuoteView,
+  type RecordBody,
   type TypedAcceptance,
   quoteViewOf,
   reasonWaitIdOf,
   recordBodyOf,
   typedOver,
-  undoBodyOf,
   waitIdOf,
 } from '../model/acceptance';
 import { useOrderWrite } from './use-order-write';
@@ -73,7 +74,7 @@ function useAcceptanceWrite({ scope, order, onClose }: AcceptanceDialogProps, is
       void queryClient.invalidateQueries({ queryKey });
   };
   const write = useOrderWrite({
-    write: (sent: Parameters<typeof sendAcceptance>[2]) => sendAcceptance(scope, order.id, sent),
+    write: (sent: RecordBody) => sendAcceptance(scope, order.id, sent),
     doneId: isUndoing ? 'order-ops.acceptance-undone' : 'order-ops.acceptance-saved',
     onDone: () => {
       void queryClient.invalidateQueries({ queryKey: EXCHANGE_PREFILL_QUERY_KEY });
@@ -137,7 +138,7 @@ export function useAcceptance(props: AcceptanceDialogProps) {
     refusedAt: write.submittedAt,
     waitId: waitOf(isUndoing, form, draft, quote.view),
     send: (): void => {
-      const sent = writeOf(isUndoing, form, draft, contradiction);
+      const sent = bodyOf(isUndoing, form, draft, contradiction);
       if (sent === null) return;
       seen.accept();
       write.mutate(sent);
@@ -154,17 +155,14 @@ export function useAcceptance(props: AcceptanceDialogProps) {
   };
 }
 
-function writeOf(
+function bodyOf(
   isUndoing: boolean,
   form: AcceptanceForm | undefined,
   draft: AcceptanceDraft | null,
   contradiction: AcceptanceContradiction | null,
-): Parameters<typeof sendAcceptance>[2] | null {
+): RecordBody | null {
   if (form === undefined || draft === null) return null;
-  if (!isUndoing) return { kind: 'record', body: recordBodyOf(form, draft, contradiction) };
-  if (form.asks === 'cash-only') return { kind: 'record', body: recordBodyOf(form, { ...draft, cash: '0' }, null) };
-  const body = undoBodyOf(form, draft, contradiction);
-  return body === null ? null : { kind: 'undo', body };
+  return recordBodyOf(form, isUndoing ? clearedOf(form, draft) : draft, contradiction);
 }
 
 function waitOf(

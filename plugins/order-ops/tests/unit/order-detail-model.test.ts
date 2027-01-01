@@ -255,6 +255,12 @@ describe('the pills of an order staff recorded something of (D6616)', () => {
     expect(pillsOf('Returned', 'returned', PAID)).toEqual({ delivery: 'returned', payment: 'collected' });
   });
 
+  it('stay those of any delivered order once staff said that everything was kept', () => {
+    const whole = { acceptanceId: '79', kind: 'kept-everything', cash: 3_500 } as const;
+
+    expect(pillsOf('Delivered', 'delivered', whole)).toEqual(pillsOf('Delivered', 'delivered'));
+  });
+
   it('show nothing collected once staff said that the buyer paid nothing', () => {
     const unpaid = { acceptanceId: '79', kind: 'back-unpaid', cash: 0 } as const;
 
