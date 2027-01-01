@@ -107,17 +107,23 @@ describe('completing past orders without a buy price', { timeout: TEST_TIMEOUT_M
     expect(await kit.totalsOf()).toEqual(totals);
   });
 
-  it('sells another unit of an uncounted product to an order whose first one was filled', async () => {
-    const variantId = await kit.aProduct('Uncounted, in two parts');
-    const order = await kit.ordered(variantId, 2);
-    await kit.oneUnitSentByHand(order);
-    await filled(variantId, 1);
+  it.each(['counted', 'uncounted'])(
+    'gives the price that was filled to another unit of the same order, %s',
+    async (kind) => {
+      const title = `Sent in two parts, ${kind}`;
+      const variantId = kind === 'counted' ? (await withoutPrice(title)).variantId : await kit.aProduct(title);
+      const order = await kit.ordered(variantId, 2);
+      await kit.oneUnitShippedByHand(order);
+      await kit.consume(order);
+      await filled(variantId, 1);
 
-    await kit.oneUnitSentByHand(order);
+      await kit.oneUnitShippedByHand(order);
+      await kit.consume(order);
 
-    expect((await pricesOf(order)).moves).toEqual([PRICE, null]);
-    expect(await missingOf(variantId)).toMatchObject({ orders: 1, units: 1 });
-  });
+      expect(await pricesOf(order)).toEqual({ moves: [PRICE, PRICE], out: PRICE });
+      expect(await missingOf(variantId)).toBeUndefined();
+    },
+  );
 
   it('leaves out goods that never left, and lists those of a cancelled order once its parcel is lost', async () => {
     const { variantId } = await withoutPrice('Cancelled, then lost without a price');
