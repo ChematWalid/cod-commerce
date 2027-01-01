@@ -87,3 +87,8 @@ describe('the state kept in the URL', () => {
     expect([isNarrowed(search), isNarrowed({ tab: 'wallets', days: '30' })]).toEqual([true, false]);
   });
 });
+
+it('opens one lost parcel from its address, by its id alone', () => {
+  expect(parseFinanceSearch({ tab: 'lost-parcels', parcel: 71 })).toEqual({ tab: 'lost-parcels', parcel: '71' });
+  expect(parseFinanceSearch({ parcel: 'x' })).toEqual({});
+});

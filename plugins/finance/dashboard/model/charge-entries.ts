@@ -7,7 +7,7 @@ import {
   FINANCE_ROUTES as R,
   isolateName,
 } from '@cod/shared';
-import { amountTextOf, HOME_CURRENCY } from './amount';
+import { amountTextOf, HOME_CURRENCY, type Sign } from './amount';
 import type { EntrySpec } from './entry';
 
 export const CHARGE_KIND_IDS: Readonly<Record<CarrierChargeKind, string>> = {
@@ -22,6 +22,12 @@ export const CHARGE_KIND_IDS: Readonly<Record<CarrierChargeKind, string>> = {
   'paid-in-cash': 'finance.charge-paid-in-cash',
   undo: 'finance.type-undo',
 };
+
+export const CHARGE_MOVES = {
+  plus: 'finance.adds-to-owed',
+  minus: 'finance.takes-off-owed',
+  none: '',
+} as const satisfies Readonly<Record<Sign, string>>;
 
 export const DIFFERENCE_IDS: Readonly<Record<CollectionDifferenceKind, string>> = {
   'delivery-fees': 'finance.reason-delivery-fees',

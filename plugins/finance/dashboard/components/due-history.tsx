@@ -1,6 +1,7 @@
 import type { DueEntryKind, DueEntryView, MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
+import { useWords } from '../hooks/use-words';
 import { ActionButton } from './action-button';
 import { Day, Money } from './atoms';
 import { METHOD_IDS } from './entry-fields';
@@ -16,6 +17,7 @@ interface DueHistoryProps {
 
 function HistoryEntry({ entry, ...props }: Omit<DueHistoryProps, 'entries'> & { readonly entry: DueEntryView }) {
   const { i18n } = useLingui();
+  const { money, day, list } = useWords();
   const { labelIds, members, correctable, onCorrect } = props;
   const label = i18n._(labelIds[entry.kind]);
   return (
@@ -30,7 +32,7 @@ function HistoryEntry({ entry, ...props }: Omit<DueHistoryProps, 'entries'> & { 
       {correctable.includes(entry.kind) && (
         <ActionButton
           labelId="finance.correct"
-          of={label}
+          of={list([label, money(entry.amount ?? 0), day(entry.occurredAt)])}
           onPress={() => {
             onCorrect(entry);
           }}

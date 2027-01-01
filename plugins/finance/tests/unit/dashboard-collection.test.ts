@@ -1,6 +1,7 @@
 import { collectionBodySchema, collectionPreviewBodySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { jobOf } from '../../dashboard/model/charge-entries';
+import { CHARGE_MOVES, jobOf } from '../../dashboard/model/charge-entries';
+import { signOf } from '../../dashboard/model/amount';
 import {
   collectionBodyOf,
   type CollectionForm,
@@ -115,4 +116,11 @@ describe('what can be done about a charge', () => {
       ...['bill', 'forgive', undefined, undefined, 'lost-parcel', undefined],
     ]);
   });
+});
+
+it('tells which way a charge moved what is owed, never who owes it now', () => {
+  expect([200, -200].map((amount) => CHARGE_MOVES[signOf(amount)])).toEqual([
+    'finance.adds-to-owed',
+    'finance.takes-off-owed',
+  ]);
 });

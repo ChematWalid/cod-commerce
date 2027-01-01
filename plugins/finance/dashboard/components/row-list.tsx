@@ -56,7 +56,7 @@ function Cards<T extends { readonly id: string }>({ labelId, testId, rows, colum
       {rows.map((row) => (
         <li key={row.id} data-testid={testId} className="bg-card grid grid-cols-1 gap-3 rounded-lg border p-3">
           {heading.cell(row)}
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="grid grid-cols-2 gap-3 [&>div:has(dd:empty)]:hidden">
             {facts.map(({ labelId: factId, cell }) => (
               <Fact key={factId} labelId={factId}>
                 {cell(row)}

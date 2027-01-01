@@ -1,4 +1,4 @@
-import type { DueMethod, WalletCurrency, WalletView, Words } from '@cod/shared';
+import { type DueMethod, localMinuteOf, type WalletCurrency, type WalletView, type Words } from '@cod/shared';
 import { HOME_CURRENCY, typedAmountOf } from './amount';
 import type { Write } from './write';
 
@@ -42,11 +42,6 @@ export interface EntrySpec {
 }
 
 export const NO_WALLET = 'none';
-
-const two = (value: number): string => String(value).padStart(2, '0');
-
-export const localMinuteOf = (at: Date): string =>
-  `${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
 
 export const firstForm = ({ name = '', amount }: EntryFields, now: Date): EntryForm => ({
   ...{ amount: amount?.initial ?? '', walletId: '', toWalletId: '', method: 'cash' },

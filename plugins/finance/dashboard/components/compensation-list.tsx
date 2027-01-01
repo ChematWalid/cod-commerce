@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { COMPENSATION_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
-import { COMPENSATION_ENTRY_IDS } from '../model/due-entries';
+import { COMPENSATION_ENTRY_IDS, standingIdOf } from '../model/due-entries';
 import { Day, Money, OrderLink } from './atoms';
 import { DueHistory } from './due-history';
 import { RowActions } from './row-actions';
@@ -30,7 +30,8 @@ const CORRECTABLE = ['payment', 'given-back', 'kept'] as const;
 function ParcelWords({ compensation, members, access, nameOf, onJob }: RowProps): ReactNode {
   const { i18n } = useLingui();
   const { money } = useWords();
-  const { received, isReversed, amount } = compensation;
+  const { received } = compensation;
+  const standing = standingIdOf(compensation);
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
@@ -40,13 +41,8 @@ function ParcelWords({ compensation, members, access, nameOf, onJob }: RowProps)
         <NameText>{nameOf(compensation.carrierAccountId) ?? i18n._('finance.a-carrier')}</NameText> ·{' '}
         {i18n._('finance.lost-on')} <Day at={compensation.lostAt} />
       </span>
-      {isReversed && received > 0 && (
-        <span className="cod-text-warning text-sm">
-          {i18n._('finance.not-lost-received', { amount: money(received) })}
-        </span>
-      )}
-      {!isReversed && amount === null && (
-        <span className="cod-text-warning text-sm">{i18n._('finance.enter-expected')}</span>
+      {standing !== undefined && (
+        <span className="cod-text-warning text-sm">{i18n._(standing, { amount: money(received) })}</span>
       )}
       <DueHistory
         entries={compensation.entries}

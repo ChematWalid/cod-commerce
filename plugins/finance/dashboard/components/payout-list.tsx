@@ -3,6 +3,7 @@ import { type CollectionsView, type CollectionView, FINANCE_ROUTES, type MemberN
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { PAYOUT_TEST_ID } from '../constants';
+import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import { DIFFERENCE_IDS, undoCollectionOf } from '../model/charge-entries';
 import type { EntrySpec } from '../model/entry';
@@ -68,14 +69,15 @@ function PayoutDifference({ payout }: Pick<PayoutProps, 'payout'>): ReactNode {
 const RECEIVED = { plus: '', minus: 'finance.you-owe', none: '' } as const;
 
 type UndoPayoutProps = Pick<PayoutProps, 'payout'> &
-  Pick<PayoutListProps, 'access' | 'onOpen'> & { readonly of: string };
+  Pick<PayoutListProps, 'access' | 'onOpen'> & { readonly name: string };
 
-function UndoPayout({ payout, access, onOpen, of }: UndoPayoutProps): ReactNode {
+function UndoPayout({ payout, access, onOpen, name }: UndoPayoutProps): ReactNode {
+  const { money, day, list } = useWords();
   if (!access.undoesCollections || payout.undoneAt !== null) return null;
   return (
     <ActionButton
       labelId="finance.undo"
-      of={of}
+      of={list([name, money(payout.receivedAmount), day(payout.createdAt)])}
       onPress={() => {
         onOpen(undoCollectionOf(payout));
       }}
@@ -110,7 +112,7 @@ function PayoutTable({ access, nameOf, onOpen, rows, members }: PayoutTableProps
         { labelId: 'finance.col-difference', cell: (payout) => <PayoutDifference payout={payout} /> },
         {
           labelId: 'finance.col-actions',
-          cell: (payout) => <UndoPayout {...{ payout, access, onOpen }} of={carrierOf(payout)} />,
+          cell: (payout) => <UndoPayout {...{ payout, access, onOpen }} name={carrierOf(payout)} />,
         },
       ]}
     />

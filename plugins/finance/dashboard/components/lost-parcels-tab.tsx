@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TabBar, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { type CompensationState, type CompensationsView, type CompensationView, FINANCE_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -10,7 +10,6 @@ import { type CompensationJob, CompensationList, type CompensationListProps } fr
 import { DueDialog } from './due-dialog';
 import { NothingHere, Section } from './list-states';
 import { PagedList } from './paged-list';
-import { TabBar } from './tab-bar';
 import type { TabProps } from './tab-props';
 
 const LISTED_STATES = ['owed', 'settled'] as const satisfies readonly CompensationState[];
@@ -89,18 +88,35 @@ function ToAnswer({ scope, ...list }: Omit<CompensationPagesProps, 'state'>): Re
   );
 }
 
-export function LostParcelsTab({ scope, access, search, change }: TabProps): ReactNode {
+interface OneParcelProps extends Omit<CompensationPagesProps, 'state'> {
+  readonly parcelId: string;
+  readonly onClear: () => void;
+}
+
+function OneParcel({ scope, parcelId, onClear, ...list }: OneParcelProps): ReactNode {
   const { i18n } = useLingui();
-  const [job, setJob] = useState<CompensationJob | null>(null);
-  const carriers = useCarrierCash(scope).data?.carriers ?? [];
-  const nameOf = (id: string) => carriers.find(({ carrierAccountId }) => carrierAccountId === id)?.name;
+  const found = usePages<CompensationsView>(scope, FINANCE_ROUTES.compensations, { parcelId });
+  const everyParcel = (
+    <TapButton variant="outline" onClick={onClear}>
+      {i18n._('finance.every-lost-parcel')}
+    </TapButton>
+  );
+  return (
+    <Section titleId="finance.one-lost-parcel" actions={everyParcel}>
+      <PagedList list={found} empty={<NothingHere titleId="finance.no-such-lost-parcel" />}>
+        {(rows, members) => <CompensationList {...list} rows={rows} members={members} />}
+      </PagedList>
+    </Section>
+  );
+}
+
+type ListsProps = Omit<CompensationPagesProps, 'state'> & Pick<TabProps, 'search' | 'change'>;
+
+function CompensationLists({ search, change, ...list }: ListsProps): ReactNode {
+  const { i18n } = useLingui();
   const state = search.lost === 'settled' ? 'settled' : 'owed';
-  const list = { scope, access, nameOf, onJob: setJob };
   const show = (lost: ListedState | undefined): void => {
     change({ lost });
-  };
-  const close = (): void => {
-    setJob(null);
   };
   return (
     <>
@@ -114,6 +130,28 @@ export function LostParcelsTab({ scope, access, search, change }: TabProps): Rea
         />
         <CompensationPages {...list} state={state} />
       </Section>
+    </>
+  );
+}
+
+export function LostParcelsTab({ scope, access, search, change }: TabProps): ReactNode {
+  const [job, setJob] = useState<CompensationJob | null>(null);
+  const carriers = useCarrierCash(scope).data?.carriers ?? [];
+  const nameOf = (id: string) => carriers.find(({ carrierAccountId }) => carrierAccountId === id)?.name;
+  const list = { scope, access, nameOf, onJob: setJob };
+  const clear = (): void => {
+    change({ parcel: undefined });
+  };
+  const close = (): void => {
+    setJob(null);
+  };
+  return (
+    <>
+      {search.parcel === undefined ? (
+        <CompensationLists {...list} search={search} change={change} />
+      ) : (
+        <OneParcel {...list} parcelId={search.parcel} onClear={clear} />
+      )}
       {job !== null && (
         <DueDialog
           scope={scope}

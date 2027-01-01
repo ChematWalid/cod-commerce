@@ -597,7 +597,7 @@ msgstr "شركة توصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.disputed"
-msgstr "الشركة تقول غير ذلك:"
+msgstr "شركة التوصيل تقول غير ذلك:"
 
 #. js-lingui-explicit-id
 msgid "finance.orders"
@@ -641,7 +641,7 @@ msgstr "الرسوم"
 
 #. js-lingui-explicit-id
 msgid "finance.charges-empty"
-msgstr "لا رسوم من هذه الشركة بعد."
+msgstr "لا رسوم من شركة التوصيل هذه بعد."
 
 #. js-lingui-explicit-id
 msgid "finance.charge-return-fee"
@@ -661,7 +661,7 @@ msgstr "طرد لم يُسلَّم في الواقع"
 
 #. js-lingui-explicit-id
 msgid "finance.charge-payout-owed-back-correction"
-msgstr "مال لا تطالب به الشركة"
+msgstr "مال لا تطالب به شركة التوصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.charge-compensation-returned"
@@ -697,7 +697,7 @@ msgstr "المبلغ المحتسب فعلًا"
 
 #. js-lingui-explicit-id
 msgid "finance.not-asked-back"
-msgstr "الشركة لا تطالب به"
+msgstr "شركة التوصيل لا تطالب به"
 
 #. js-lingui-explicit-id
 msgid "finance.not-asked-back-body"
@@ -865,7 +865,7 @@ msgstr "رسوم توصيل اقتطعتها"
 
 #. js-lingui-explicit-id
 msgid "finance.reason-missing-parcels"
-msgstr "طرود لم تدفعها الشركة"
+msgstr "طرود لم تدفع عنها شركة التوصيل"
 
 #. js-lingui-explicit-id
 msgid "finance.reason-before-tracking"
@@ -881,7 +881,7 @@ msgstr "أسباب عدة"
 
 #. js-lingui-explicit-id
 msgid "finance.missing-parcels-hint"
-msgstr "حدّد كل طرد لم تشمله الدفعة."
+msgstr "حدّد كل طرد لم يشمله هذا التحصيل."
 
 #. js-lingui-explicit-id
 msgid "finance.all-explained"
@@ -917,7 +917,7 @@ msgstr "أزل تحديد أي طلب لم تدفع عنه الشركة بعد. 
 
 #. js-lingui-explicit-id
 msgid "finance.order-disputed"
-msgstr "تقول الشركة إنه لم يُسلَّم، لذا لن تدفع عنه الآن"
+msgstr "تقول شركة التوصيل إنه لم يُسلَّم، لذا لن تدفع عنه الآن"
 
 #. js-lingui-explicit-id
 msgid "finance.unknown-ends"
@@ -957,7 +957,7 @@ msgstr "أزل تحديد أي طلب لم يُسوَّ بعد. يبقى لدى 
 
 #. js-lingui-explicit-id
 msgid "finance.paid-for-undelivered"
-msgstr "دفعت لك شركة التوصيل {amount} عنه. سيُخصم من الدفعة القادمة."
+msgstr "دفعت لك شركة التوصيل {amount} عنه. سيُخصم من التحصيل القادم."
 
 #. js-lingui-explicit-id
 msgid "finance.entry-worked-out"
@@ -993,7 +993,7 @@ msgstr "احتُفظ بـ"
 
 #. js-lingui-explicit-id
 msgid "finance.from-next-payout"
-msgstr "تقتطعه الشركة من الدفعة القادمة"
+msgstr "تقتطعه شركة التوصيل من التحصيل القادم"
 
 #. js-lingui-explicit-id
 msgid "finance.history"
@@ -1189,7 +1189,7 @@ msgstr "إعادة مال الطلب {number}"
 
 #. js-lingui-explicit-id
 msgid "finance.give-back-body"
-msgstr "الطرد ليس مفقودًا، لذا يعود التعويض إلى شركة التوصيل: من محفظة الآن، أو خصمًا من دفعتها القادمة."
+msgstr "الطرد ليس مفقودًا، لذا يعود التعويض إلى شركة التوصيل: من محفظة الآن، أو خصمًا من التحصيل القادم."
 
 #. js-lingui-explicit-id
 msgid "finance.given-back-saved"
@@ -1197,7 +1197,7 @@ msgstr "أُعيد المال"
 
 #. js-lingui-explicit-id
 msgid "finance.keep-it"
-msgstr "الشركة تتركه لك"
+msgstr "شركة التوصيل تتركه لك"
 
 #. js-lingui-explicit-id
 msgid "finance.keep-of"
@@ -1261,15 +1261,15 @@ msgstr "بعض البيانات غير صحيحة."
 
 #. js-lingui-explicit-id
 msgid "finance.code-invalid-amount"
-msgstr "لا يمكن تسجيل هذا المبلغ. تحقّقوا منه وحاولوا من جديد."
+msgstr "لا يمكن تسجيل هذا المبلغ. تحقّق منه وحاول من جديد."
 
 #. js-lingui-explicit-id
 msgid "finance.code-currency-mismatch"
-msgstr "العملتان غير متطابقتين. اختاروا محفظة بالعملة نفسها."
+msgstr "العملتان غير متطابقتين. اختر محفظة بالعملة نفسها."
 
 #. js-lingui-explicit-id
 msgid "finance.code-same-wallet"
-msgstr "اختاروا محفظتين مختلفتين."
+msgstr "اختر محفظتين مختلفتين."
 
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-not-found"
@@ -1277,11 +1277,11 @@ msgstr "لم نجد هذه المحفظة."
 
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-archived"
-msgstr "هذه المحفظة مؤرشفة. أعيدوها أولًا أو اختاروا محفظة أخرى."
+msgstr "هذه المحفظة مؤرشفة. أعدها أولًا أو اختر محفظة أخرى."
 
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-is-default"
-msgstr "هذه محفظتكم الرئيسية، ولا يمكن أرشفتها."
+msgstr "هذه محفظتك الرئيسية، ولا يمكن أرشفتها."
 
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-not-empty"
@@ -1289,7 +1289,7 @@ msgstr "يجب أن يكون رصيد هذه المحفظة 0 قبل أرشفت�
 
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-in-use"
-msgstr "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّروا محفظته أو أكملوه، ثم أرشفوها."
+msgstr "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّر محفظته أو أكمله، ثم أرشفها."
 
 #. js-lingui-explicit-id
 msgid "finance.code-carrier-not-found"
@@ -1301,7 +1301,7 @@ msgstr "لم نجد هذه الرسوم."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-above-open"
-msgstr "لا يمكن دفع أكثر مما تدينون به لشركة التوصيل الآن. أعيدوا تحميل الصفحة لرؤية المبلغ."
+msgstr "لا يمكن دفع أكثر مما تدين به لشركة التوصيل الآن. ربما تغيّر المبلغ للتو: أغلق هذه النافذة لتراه."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-not-a-payment"
@@ -1309,7 +1309,7 @@ msgstr "لا يمكن التراجع هنا إلا عن دفع رسوم."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-not-a-fee"
-msgstr "لا يمكن أن يُصحَّح هنا إلا رسوم الإرجاع أو دفعة تسترجعها شركة التوصيل."
+msgstr "لا يمكن أن يُصحَّح هنا إلا رسوم الإرجاع أو مال من تحصيل تسترجعه شركة التوصيل."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-of-lost-parcel"
@@ -1321,27 +1321,27 @@ msgstr "سبق التراجع عن هذا الدفع."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-payout-undone"
-msgstr "تم التراجع عن الدفعة التي نتج عنها هذا المبلغ، فلم يبقَ ما يُصحَّح."
+msgstr "تم التراجع عن التحصيل الذي نتج عنه هذا المبلغ، فلم يبقَ ما يُصحَّح."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-above-payout"
-msgstr "لا يمكن لشركة التوصيل أن تسترجع أكثر مما دفعته لكم عن هذا الطلب."
+msgstr "لا يمكن لشركة التوصيل أن تسترجع أكثر مما دفعته لك عن هذا الطلب."
 
 #. js-lingui-explicit-id
 msgid "finance.code-held-changed"
-msgstr "تغيّر ما لدى شركة التوصيل هذه أثناء عملكم. تحقّقوا من المبالغ الجديدة ثم احفظوا من جديد."
+msgstr "تغيّر ما لدى شركة التوصيل هذه أثناء عملك. تحقّق من المبالغ الجديدة ثم احفظ من جديد."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charges-out-of-range"
-msgstr "لا يمكن خصم هذا الجزء من الرسوم. يجب أن يكون بين 0 وما هو مستحق، وألا يتجاوز المبلغ الذي تستلمونه."
+msgstr "لا يمكن خصم هذا الجزء من الرسوم. يجب أن يكون بين 0 وما هو مستحق، وألا يتجاوز المبلغ الذي تستلمه."
 
 #. js-lingui-explicit-id
 msgid "finance.code-difference-unexplained"
-msgstr "مجموع الأسباب لا يساوي الفرق. تحقّقوا من كل مبلغ، وحدّدوا الطرود التي لم تُدفع."
+msgstr "مجموع الأسباب لا يساوي الفرق. تحقّق من كل مبلغ، وحدّد الطرود التي لم تُدفع."
 
 #. js-lingui-explicit-id
 msgid "finance.code-parcel-end-unknown"
-msgstr "لا يُعرف كيف انتهت طرود بعض الطلبات. استثنوا هذه الطلبات ثم احفظوا من جديد."
+msgstr "لا يُعرف كيف انتهت طرود بعض الطلبات. استثنِ هذه الطلبات ثم احفظ من جديد."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"
@@ -1349,15 +1349,15 @@ msgstr "لا يوجد ما يُسجَّل: لا طلبات ولا رسوم ول�
 
 #. js-lingui-explicit-id
 msgid "finance.code-opening-balance-recorded"
-msgstr "سُجّل الرصيد الافتتاحي لشركة التوصيل هذه من قبل. تراجعوا عنه أولًا لتسجيل غيره."
+msgstr "سُجّل الرصيد الافتتاحي لشركة التوصيل هذه من قبل. تراجع عنه أولًا لتسجيل غيره."
 
 #. js-lingui-explicit-id
 msgid "finance.code-collection-not-found"
-msgstr "لم نجد هذه الدفعة."
+msgstr "لم نجد هذا التحصيل."
 
 #. js-lingui-explicit-id
 msgid "finance.code-collection-already-undone"
-msgstr "سبق التراجع عن هذه الدفعة."
+msgstr "سبق التراجع عن هذا التحصيل."
 
 #. js-lingui-explicit-id
 msgid "finance.code-refund-not-found"
@@ -1369,7 +1369,7 @@ msgstr "لم نجد هذه الدفعة ضمن هذا المبلغ المستر�
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-owed"
-msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا الزبون. أعيدوا تحميل الصفحة لرؤية المبلغ."
+msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا الزبون. ربما تغيّر المبلغ للتو: أغلق هذه النافذة لتراه."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-payment"
@@ -1385,11 +1385,11 @@ msgstr "تغيّر المبلغ المحسوب لهذا الاسترداد. را
 
 #. js-lingui-explicit-id
 msgid "finance.code-refund-below-paid"
-msgstr "لا يمكن أن يقل المبلغ المسترد عما دفعتموه. صحّحوا الدفعة أولًا."
+msgstr "لا يمكن أن يقل المبلغ المسترد عما دفعته. صحّح الدفعة أولًا."
 
 #. js-lingui-explicit-id
 msgid "finance.code-date-in-future"
-msgstr "هذا التاريخ لم يحن بعد. اختاروا الوقت الذي انتقل فيه المال فعلًا."
+msgstr "هذا التاريخ لم يحن بعد. اختر الوقت الذي انتقل فيه المال فعلًا."
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-not-found"
@@ -1401,11 +1401,11 @@ msgstr "لم نجد هذه الحركة ضمن هذا التعويض، أو لا
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-changed"
-msgstr "تغيّر المبلغ المنتظر عن هذا الطرد. راجعوه قبل الحفظ."
+msgstr "تغيّر المبلغ المنتظر عن هذا الطرد. راجعه قبل الحفظ."
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-note-required"
-msgstr "أضيفوا ملاحظة توضّح سبب خفض المبلغ المنتظر."
+msgstr "أضف ملاحظة توضّح سبب خفض المبلغ المنتظر."
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-reversed"
@@ -1417,11 +1417,11 @@ msgstr "ما زال هذا الطرد مسجّلًا كمفقود، فلا يو�
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-to-answer"
-msgstr "هذا أكثر مما بقي من المال الذي استلمتموه عن هذا الطرد. أعيدوا تحميل الصفحة لرؤية المبلغ."
+msgstr "هذا أكثر مما بقي من المال الذي استلمته عن هذا الطرد. ربما تغيّر المبلغ للتو: أغلق هذه النافذة لتراه."
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-answered"
-msgstr "سبق أن أُعيد جزء من هذه الدفعة أو احتُفظ به. صحّحوا تلك الحركة أولًا."
+msgstr "سبق أن أُعيد جزء من هذه الدفعة أو احتُفظ به. صحّح تلك الحركة أولًا."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-entry"
@@ -1429,8 +1429,36 @@ msgstr "لا يمكن خصم أكثر مما بقي في هذه الحركة."
 
 #. js-lingui-explicit-id
 msgid "finance.code-idempotency-key-reused"
-msgstr "استُعمل هذا النموذج من قبل لعملية أخرى. أعيدوا تحميل الصفحة وحاولوا من جديد."
+msgstr "استُعمل هذا النموذج من قبل لعملية أخرى. أعد تحميل الصفحة وحاول من جديد."
 
 #. js-lingui-explicit-id
 msgid "finance.code-conflict"
-msgstr "يغيّر شخص آخر هذه البيانات الآن. أعيدوا المحاولة."
+msgstr "يغيّر شخص آخر هذه البيانات الآن. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "finance.adds-to-owed"
+msgstr "يزيد ما تدين به:"
+
+#. js-lingui-explicit-id
+msgid "finance.takes-off-owed"
+msgstr "ينقص ما تدين به:"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost"
+msgstr "تبيّن أن هذا الطرد ليس مفقودًا."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected-received"
+msgstr "سبق أن استلمت {amount}. أدخل كل ما تنتظر أن تدفعه شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "finance.one-lost-parcel"
+msgstr "هذا الطرد المفقود"
+
+#. js-lingui-explicit-id
+msgid "finance.every-lost-parcel"
+msgstr "عرض كل الطرود المفقودة"
+
+#. js-lingui-explicit-id
+msgid "finance.no-such-lost-parcel"
+msgstr "لم نجد هذا الطرد المفقود."

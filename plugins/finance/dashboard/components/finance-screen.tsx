@@ -1,4 +1,4 @@
-import { LoadingRows, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TabBar, useHeldPermissionsAnswer } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { TabsContent } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
@@ -6,11 +6,10 @@ import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
 import { useFinanceSearch } from '../hooks/use-finance-search';
 import { accessOf, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
-import { Quiet } from './list-states';
+import { Loaded, Quiet } from './list-states';
 import { LostParcelsTab } from './lost-parcels-tab';
 import { MoneyMap } from './money-map';
 import { RefundsTab } from './refunds-tab';
-import { TabBar } from './tab-bar';
 import type { TabProps } from './tab-props';
 import { WalletsTab } from './wallets-tab';
 
@@ -40,7 +39,7 @@ function FinanceTabs(props: TabProps): ReactNode {
       tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
       shown={shown}
       onShow={(tab) => {
-        props.change({ tab });
+        props.change({ tab, parcel: undefined });
       }}
     >
       <TabsContent value={shown} className="grid grid-cols-1 gap-6">
@@ -52,8 +51,7 @@ function FinanceTabs(props: TabProps): ReactNode {
 
 export function FinanceScreen({ scope }: { readonly scope: StoreScope | null }): ReactNode {
   const state = useFinanceSearch();
-  const held = useHeldPermissions(scope);
-  const access = accessOf(held);
+  const permissions = useHeldPermissionsAnswer(scope);
   return (
     <div
       id={PAGE_ELEMENT_ID}
@@ -61,12 +59,17 @@ export function FinanceScreen({ scope }: { readonly scope: StoreScope | null }):
       data-testid={WALLETS_PAGE_TEST_ID}
       className="@container grid grid-cols-1 gap-6 outline-none"
     >
-      {access.seesMoneyMap && <MoneyMap scope={scope} />}
-      {held.size === 0 ? (
-        <LoadingRows labelId="finance.loading" />
-      ) : (
-        <FinanceTabs {...state} scope={scope} access={access} />
-      )}
+      <Loaded answer={permissions}>
+        {(held) => {
+          const access = accessOf(held);
+          return (
+            <>
+              {access.seesMoneyMap && <MoneyMap scope={scope} />}
+              <FinanceTabs {...state} scope={scope} access={access} />
+            </>
+          );
+        }}
+      </Loaded>
     </div>
   );
 }

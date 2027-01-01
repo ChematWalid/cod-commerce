@@ -26,6 +26,16 @@ export const COMPENSATION_ENTRY_IDS: EntryLabels = {
   payment: 'finance.entry-received',
 };
 
+export function standingIdOf({
+  isReversed,
+  amount,
+  received,
+}: Pick<CompensationView, 'isReversed' | 'amount' | 'received'>): string | undefined {
+  if (isReversed) return received > 0 ? 'finance.not-lost-received' : 'finance.not-lost';
+  if (amount !== null) return undefined;
+  return received > 0 ? 'finance.enter-expected-received' : 'finance.enter-expected';
+}
+
 const refundPath = ({ id }: RefundView): string => R.refundEntries.replace(':id', id);
 const compensationPath = ({ id }: CompensationView): string => R.compensationEntries.replace(':id', id);
 const typed = (amount: number | null): string => (amount === null ? '' : amountTextOf(amount, HOME_CURRENCY));

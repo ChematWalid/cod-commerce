@@ -13,13 +13,13 @@ interface RowActionsProps {
 }
 
 export function RowActions({ of, actions }: RowActionsProps): ReactNode {
+  const open = actions.filter(({ isOpen }) => isOpen);
+  if (open.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {actions
-        .filter(({ isOpen }) => isOpen)
-        .map(({ labelId, onPress }) => (
-          <ActionButton key={labelId} labelId={labelId} of={of} onPress={onPress} />
-        ))}
+      {open.map(({ labelId, onPress }) => (
+        <ActionButton key={labelId} labelId={labelId} of={of} onPress={onPress} />
+      ))}
     </div>
   );
 }

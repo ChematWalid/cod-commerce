@@ -1,3 +1,4 @@
+import { TabBar } from '@cod/plugin-merchant-shell/shell-api';
 import { FINANCE_ROUTES, REFUND_STATES, type RefundState, type RefundsView, type RefundView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -9,7 +10,6 @@ import { DueDialog } from './due-dialog';
 import { NothingHere, Section } from './list-states';
 import { PagedList } from './paged-list';
 import { REFUND_LEFT, type RefundJob, RefundList } from './refund-list';
-import { TabBar } from './tab-bar';
 import type { TabProps } from './tab-props';
 
 const STATE_IDS: Readonly<Record<RefundState, string>> = {

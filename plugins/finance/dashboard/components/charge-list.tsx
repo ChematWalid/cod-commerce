@@ -15,6 +15,7 @@ import type { Access } from '../model/access';
 import {
   billAnotherOf,
   CHARGE_KIND_IDS,
+  CHARGE_MOVES,
   type ChargeJob,
   forgiveOf,
   jobOf,
@@ -23,7 +24,7 @@ import {
 import type { EntrySpec } from '../model/entry';
 import { usePages } from '../queries';
 import { ActionButton } from './action-button';
-import { CARRIER_CHARGES, Day, OrderLink, SignedMoney } from './atoms';
+import { Day, OrderLink, SignedMoney } from './atoms';
 import { Footnote } from './footnote';
 import { NothingHere, Section } from './list-states';
 import { PagedList } from './paged-list';
@@ -69,15 +70,17 @@ const SPEC_JOBS = {
 } as const satisfies Readonly<Record<Exclude<ChargeJob, 'lost-parcel'>, object>>;
 
 function ChargeAction({ charge, rows, carrier, access, change, onOpen }: ChargeProps): ReactNode {
-  const { i18n } = useLingui();
+  const { say, money, day, list } = useWords();
   const job = jobOf(charge, rows);
   if (job === undefined) return null;
-  const of = i18n._(CHARGE_KIND_IDS[charge.kind]);
+  const { kind, amount, occurredAt, parcelId } = charge;
+  const of = list([say({ id: CHARGE_KIND_IDS[kind] }), money(amount), day(occurredAt)]);
   if (job === 'lost-parcel') {
-    const toLostParcels = (): void => {
-      change({ tab: 'lost-parcels' });
+    if (parcelId === null) return null;
+    const toLostParcel = (): void => {
+      change({ tab: 'lost-parcels', parcel: parcelId });
     };
-    return <ActionButton labelId="finance.see-lost-parcel" of={of} onPress={toLostParcels} />;
+    return <ActionButton labelId="finance.see-lost-parcel" of={of} onPress={toLostParcel} />;
   }
   const { labelId, specOf, needs } = SPEC_JOBS[job];
   if (!access[needs]) return null;
@@ -109,7 +112,7 @@ export function ChargeList(props: ChargeListProps): ReactNode {
               { labelId: 'finance.col-date', cell: ({ occurredAt }) => <Day at={occurredAt} /> },
               {
                 labelId: 'finance.amount',
-                cell: ({ amount }) => <SignedMoney amount={amount} words={CARRIER_CHARGES} />,
+                cell: ({ amount }) => <SignedMoney amount={amount} words={CHARGE_MOVES} />,
               },
               {
                 labelId: 'finance.col-actions',

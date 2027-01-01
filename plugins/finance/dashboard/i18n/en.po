@@ -161,7 +161,7 @@ msgstr "Wallets"
 
 #. js-lingui-explicit-id
 msgid "finance.tab-carrier-cash"
-msgstr "Carrier cash"
+msgstr "Delivery company cash"
 
 #. js-lingui-explicit-id
 msgid "finance.tab-to-give-back"
@@ -597,7 +597,7 @@ msgstr "A delivery company"
 
 #. js-lingui-explicit-id
 msgid "finance.disputed"
-msgstr "The company says otherwise:"
+msgstr "The delivery company says otherwise:"
 
 #. js-lingui-explicit-id
 msgid "finance.orders"
@@ -641,7 +641,7 @@ msgstr "Charges"
 
 #. js-lingui-explicit-id
 msgid "finance.charges-empty"
-msgstr "No charge from this company yet."
+msgstr "No charge from this delivery company yet."
 
 #. js-lingui-explicit-id
 msgid "finance.charge-return-fee"
@@ -661,7 +661,7 @@ msgstr "Parcel not delivered after all"
 
 #. js-lingui-explicit-id
 msgid "finance.charge-payout-owed-back-correction"
-msgstr "Money the company doesn't ask back"
+msgstr "Money the delivery company doesn't ask back"
 
 #. js-lingui-explicit-id
 msgid "finance.charge-compensation-returned"
@@ -697,7 +697,7 @@ msgstr "Really billed"
 
 #. js-lingui-explicit-id
 msgid "finance.not-asked-back"
-msgstr "The carrier doesn't ask for it back"
+msgstr "The delivery company doesn't ask for it back"
 
 #. js-lingui-explicit-id
 msgid "finance.not-asked-back-body"
@@ -865,7 +865,7 @@ msgstr "Delivery fees it kept"
 
 #. js-lingui-explicit-id
 msgid "finance.reason-missing-parcels"
-msgstr "Parcels the carrier didn't pay"
+msgstr "Parcels the delivery company didn't pay"
 
 #. js-lingui-explicit-id
 msgid "finance.reason-before-tracking"
@@ -881,7 +881,7 @@ msgstr "Several reasons"
 
 #. js-lingui-explicit-id
 msgid "finance.missing-parcels-hint"
-msgstr "Tick each parcel it left out of the payout."
+msgstr "Tick each parcel it left out of this collection."
 
 #. js-lingui-explicit-id
 msgid "finance.all-explained"
@@ -917,7 +917,7 @@ msgstr "Untick an order the delivery company didn't pay for yet. It stays for th
 
 #. js-lingui-explicit-id
 msgid "finance.order-disputed"
-msgstr "The company says it was not delivered, so it won't pay for it now"
+msgstr "The delivery company says it was not delivered, so it won't pay for it now"
 
 #. js-lingui-explicit-id
 msgid "finance.unknown-ends"
@@ -957,7 +957,7 @@ msgstr "Untick an order that is not settled yet. It stays with the delivery comp
 
 #. js-lingui-explicit-id
 msgid "finance.paid-for-undelivered"
-msgstr "The delivery company paid you {amount} for it. It comes off the next payout."
+msgstr "The delivery company paid you {amount} for it. It comes off the next collection."
 
 #. js-lingui-explicit-id
 msgid "finance.entry-worked-out"
@@ -993,7 +993,7 @@ msgstr "Kept"
 
 #. js-lingui-explicit-id
 msgid "finance.from-next-payout"
-msgstr "The carrier takes it from the next payout"
+msgstr "The delivery company takes it off the next collection"
 
 #. js-lingui-explicit-id
 msgid "finance.history"
@@ -1189,7 +1189,7 @@ msgstr "Give back the money of order {number}"
 
 #. js-lingui-explicit-id
 msgid "finance.give-back-body"
-msgstr "The parcel isn't lost, so the compensation goes back to the delivery company: out of a wallet now, or off its next payout."
+msgstr "The parcel isn't lost, so the compensation goes back to the delivery company: out of a wallet now, or off the next collection."
 
 #. js-lingui-explicit-id
 msgid "finance.given-back-saved"
@@ -1197,7 +1197,7 @@ msgstr "Money given back"
 
 #. js-lingui-explicit-id
 msgid "finance.keep-it"
-msgstr "The carrier lets you keep it"
+msgstr "The delivery company lets you keep it"
 
 #. js-lingui-explicit-id
 msgid "finance.keep-of"
@@ -1301,7 +1301,7 @@ msgstr "This charge was not found."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-above-open"
-msgstr "You can't pay more than you owe this delivery company now. Reload the page to see the amount."
+msgstr "You can't pay more than you owe this delivery company now. The amount may have just changed: close this window to see it."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-not-a-payment"
@@ -1309,7 +1309,7 @@ msgstr "Only a payment of charges can be undone here."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-not-a-fee"
-msgstr "Only a return fee, or a payout the delivery company takes back, can be corrected here."
+msgstr "Only a return fee, or collected money the delivery company takes back, can be corrected here."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-of-lost-parcel"
@@ -1321,7 +1321,7 @@ msgstr "This payment was already undone."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-payout-undone"
-msgstr "The payout this amount came from was undone, so there is nothing left to correct."
+msgstr "The collection this amount came from was undone, so there is nothing left to correct."
 
 #. js-lingui-explicit-id
 msgid "finance.code-charge-above-payout"
@@ -1353,11 +1353,11 @@ msgstr "This delivery company already has an opening balance. Undo it first to r
 
 #. js-lingui-explicit-id
 msgid "finance.code-collection-not-found"
-msgstr "This payout was not found."
+msgstr "This collection was not found."
 
 #. js-lingui-explicit-id
 msgid "finance.code-collection-already-undone"
-msgstr "This payout was already undone."
+msgstr "This collection was already undone."
 
 #. js-lingui-explicit-id
 msgid "finance.code-refund-not-found"
@@ -1369,7 +1369,7 @@ msgstr "This payment was not found on this refund."
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-owed"
-msgstr "You can't pay more than is still owed to this buyer. Reload the page to see the amount."
+msgstr "You can't pay more than is still owed to this buyer. The amount may have just changed: close this window to see it."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-payment"
@@ -1417,7 +1417,7 @@ msgstr "This parcel is still marked as lost, so there is nothing to give back or
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-to-answer"
-msgstr "This is more than what is left of the money you received for this parcel. Reload the page to see the amount."
+msgstr "This is more than what is left of the money you received for this parcel. The amount may have just changed: close this window to see it."
 
 #. js-lingui-explicit-id
 msgid "finance.code-compensation-answered"
@@ -1434,3 +1434,31 @@ msgstr "This form was already used for something else. Reload the page and try a
 #. js-lingui-explicit-id
 msgid "finance.code-conflict"
 msgstr "Someone else is changing this right now. Try again."
+
+#. js-lingui-explicit-id
+msgid "finance.adds-to-owed"
+msgstr "Adds to what you owe"
+
+#. js-lingui-explicit-id
+msgid "finance.takes-off-owed"
+msgstr "Takes off what you owe"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost"
+msgstr "This parcel isn't lost after all."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected-received"
+msgstr "You already received {amount}. Enter what you expect the delivery company to pay in all."
+
+#. js-lingui-explicit-id
+msgid "finance.one-lost-parcel"
+msgstr "This lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.every-lost-parcel"
+msgstr "Show every lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.no-such-lost-parcel"
+msgstr "This lost parcel was not found."

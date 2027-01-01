@@ -28,6 +28,7 @@ export interface FinanceSearch {
   readonly carrier?: string;
   readonly refunds?: RefundState;
   readonly lost?: CompensationState;
+  readonly parcel?: string;
 }
 
 const anId = urlMatching(/^[1-9]\d{0,18}$/);
@@ -43,6 +44,7 @@ const READERS: UrlReaders<FinanceSearch> = {
   carrier: anId,
   refunds: urlOneOf(REFUND_STATES),
   lost: urlOneOf(COMPENSATION_STATES),
+  parcel: anId,
 };
 
 export const parseFinanceSearch = (raw: Readonly<Record<string, unknown>>): FinanceSearch => readUrlState(READERS, raw);

@@ -18,6 +18,7 @@ import {
   keepOf,
   payRefundOf,
   receiveOf,
+  standingIdOf,
 } from '../../dashboard/model/due-entries';
 import type { Entry, EntrySpec } from '../../dashboard/model/entry';
 import { FinanceApiError, refundNowOf } from '../../dashboard/model/errors';
@@ -99,4 +100,19 @@ describe('a lost parcel in the dialogs', () => {
     expect(receiveOf({ ...LOST, isReversed: true, left: 4_000 }).fields.amount?.initial).toBe('');
     expect(receiveOf({ ...LOST, amount: 3_000, left: 3_000 }).fields.amount?.initial).toBe('3000');
   });
+});
+
+it('tells where a lost parcel stands, and what was already received for it', () => {
+  const standing = (isReversed: boolean, amount: number | null, received: number) =>
+    standingIdOf({ isReversed, amount, received });
+
+  expect([standing(true, null, 0), standing(true, null, 50)]).toEqual([
+    'finance.not-lost',
+    'finance.not-lost-received',
+  ]);
+  expect([standing(false, null, 0), standing(false, null, 4_000), standing(false, 4_000, 0)]).toEqual([
+    'finance.enter-expected',
+    'finance.enter-expected-received',
+    undefined,
+  ]);
 });
