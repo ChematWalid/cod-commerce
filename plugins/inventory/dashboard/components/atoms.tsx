@@ -20,7 +20,11 @@ export function Money({ amount }: { readonly amount: number }): ReactNode {
 }
 
 export function ItemName({ children }: { readonly children: string }): ReactNode {
-  return <bdi className="[overflow-wrap:anywhere]">{children}</bdi>;
+  return (
+    <bdi dir="auto" className="[overflow-wrap:anywhere]">
+      {children}
+    </bdi>
+  );
 }
 
 export function Sku({ sku }: { readonly sku: string }): ReactNode {

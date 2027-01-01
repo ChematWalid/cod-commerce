@@ -25,6 +25,10 @@ const OWNER_ONLY_MONEY_KEYS = [
   'finance.refunds.correct',
   'finance.compensations.record',
   'finance.compensations.correct',
+  'finance.expenses.correct',
+  'finance.ad-spend.correct',
+  'finance.exchange-rates.correct',
+  'team.salaries.pay',
 ];
 const MANAGER_EXCLUDES = [
   ...OWNER_ONLY_MONEY_KEYS,
@@ -37,8 +41,6 @@ const MANAGER_EXCLUDES = [
   'catalog.products.delete',
   'catalog.collections.delete',
   'offers.delete',
-  'finance.records.delete',
-  'finance.expenses.delete',
   'finance.study.delete',
   'team.members.remove',
   'team.roles.delete',
@@ -69,7 +71,7 @@ describe('built-in roles', () => {
   it('has the documented sizes', () => {
     const sizes = BUILT_IN_ROLES.map((r) => r.permissions.length);
 
-    expect(sizes).toEqual([137, 104, 28, 25, 21, 3, 23]);
+    expect(sizes).toEqual([143, 108, 28, 25, 21, 3, 23]);
   });
 
   it('holds only unique catalog keys, sorted', () => {
@@ -80,7 +82,7 @@ describe('built-in roles', () => {
     }
   });
 
-  it('gives the manager everything except the 31 excluded keys', () => {
+  it('gives the manager everything except the excluded keys', () => {
     const missing = PERMISSION_CATALOG.map((e) => e.key).filter((k) => !role('manager').permissions.includes(k));
 
     expect([...missing].sort()).toEqual([...MANAGER_EXCLUDES].sort());
@@ -167,14 +169,29 @@ describe('built-in roles', () => {
     }
   });
 
-  it.each(['finance.carrier-cash.view', 'finance.wallets.view', 'finance.refunds.view', 'finance.wallets.manage'])(
-    'gives %s to the owner, the manager and the accountant only',
-    (key) => {
-      const holders = BUILT_IN_ROLES.filter((r) => r.permissions.some((held) => held === key)).map((r) => r.key);
+  it.each([
+    'finance.carrier-cash.view',
+    'finance.wallets.view',
+    'finance.refunds.view',
+    'finance.wallets.manage',
+    'finance.profit.view',
+    'finance.expenses.view',
+    'finance.expenses.add',
+    'finance.expenses.edit',
+    'finance.ad-spend.view',
+    'finance.ad-spend.record',
+    'finance.exchange-rates.edit',
+  ])('gives %s to the owner, the manager and the accountant only', (key) => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.some((held) => held === key)).map((r) => r.key);
 
-      expect(holders).toEqual(['owner', 'manager', 'accountant']);
-    },
-  );
+    expect(holders).toEqual(['owner', 'manager', 'accountant']);
+  });
+
+  it.each(['team.salaries.view', 'team.salaries.edit'])('gives %s to the owner and the manager only', (key) => {
+    const holders = BUILT_IN_ROLES.filter((r) => r.permissions.some((held) => held === key)).map((r) => r.key);
+
+    expect(holders).toEqual(['owner', 'manager']);
+  });
 
   it('gives the accountant finance but what only the owner may do, every order to read and buy prices', () => {
     const finance = PERMISSION_CATALOG.filter((entry) => entry.area === 'finance')

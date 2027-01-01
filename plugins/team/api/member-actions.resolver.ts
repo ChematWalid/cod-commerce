@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { withTeamErrors } from './error-mapping';
@@ -10,9 +10,8 @@ import type { TeamMemberDto } from './member-dto';
 export class MemberActionsResolver {
   constructor(private readonly actions: MemberActions) {}
 
-  /** Edits a member's roles, stores, salary or commissions (team.members.edit); refuses one's own pay (D212). */
   @Mutation()
-  @requirePermission('team.members.edit')
+  @requireAnyPermission('team.members.edit', 'team.salaries.edit')
   updateTeamMember(
     @Ctx() ctx: RequestContext,
     @Args('id') id: string,

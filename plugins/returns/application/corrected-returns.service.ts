@@ -49,7 +49,8 @@ export class CorrectedReturnsService {
   }
 
   async needsPerson(tx: TenantScope, { codOrderId, storeId }: Omit<EndCorrection, 'to'>): Promise<boolean> {
-    return ((await this.ports.orders.find(tx, [storeId], codOrderId))?.acceptedTotal ?? null) !== null;
+    const order = await this.ports.orders.find(tx, [storeId], codOrderId);
+    return order !== null && order.acceptanceId !== null && order.returnedCash === null;
   }
 
   async contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]> {

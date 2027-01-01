@@ -27,7 +27,12 @@ describe('PaySalaryService.pay', () => {
     await world.members.update(world.ctx, scopeA, member.id, { baseSalary: 41_000 });
 
     // Act
-    const payment = await service.pay(world.ctx, managerOfA, member.id, 'click-1');
+    const payment = await service.pay(
+      world.ctx,
+      managerOfA,
+      { id: member.id, idempotencyKey: 'click-1' },
+      { canSeeSalary: true },
+    );
 
     // Assert
     expect(payment).toMatchObject({ memberId: member.id, amount: 41_000, paidByAdministratorId: 2 });
@@ -46,10 +51,10 @@ describe('PaySalaryService.pay', () => {
   it('answers a repeated idempotency key with the first payment and publishes nothing (D212)', async () => {
     // Arrange
     const member = await activeMember(world, MEMBER);
-    const first = await service.pay(world.ctx, managerOfA, member.id, 'click-1');
+    const first = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
 
     // Act
-    const again = await service.pay(world.ctx, managerOfA, member.id, 'click-1');
+    const again = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
 
     // Assert
     expect(again).toEqual(first);
@@ -63,8 +68,8 @@ describe('PaySalaryService.pay', () => {
     const member = await activeMember(world, MEMBER);
 
     // Act
-    await service.pay(world.ctx, managerOfA, member.id, 'click-1');
-    await service.pay(world.ctx, managerOfA, member.id, 'click-2');
+    await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+    await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-2' });
 
     // Assert
     expect(world.salaryPaid.published).toHaveLength(2);
@@ -76,8 +81,8 @@ describe('PaySalaryService.pay', () => {
     const inactive = await inactiveMember(world, MEMBER);
 
     // Act
-    const payInvited = service.pay(world.ctx, managerOfA, invited.id, 'click-1');
-    const payInactive = service.pay(world.ctx, managerOfA, inactive.id, 'click-1');
+    const payInvited = service.pay(world.ctx, managerOfA, { id: invited.id, idempotencyKey: 'click-1' });
+    const payInactive = service.pay(world.ctx, managerOfA, { id: inactive.id, idempotencyKey: 'click-1' });
 
     // Assert
     await expect(payInvited).rejects.toMatchObject({ code: TEAM_ERROR_CODES.NOT_ACTIVE });
@@ -90,7 +95,7 @@ describe('PaySalaryService.pay', () => {
     const self = await activeMember(world, managerOfA.administratorId);
 
     // Act
-    const pay = service.pay(world.ctx, managerOfA, self.id, 'click-1');
+    const pay = service.pay(world.ctx, managerOfA, { id: self.id, idempotencyKey: 'click-1' });
 
     // Assert
     await expect(pay).rejects.toMatchObject({ code: TEAM_ERROR_CODES.SELF_ACTION });
@@ -102,8 +107,8 @@ describe('PaySalaryService.pay', () => {
     const member = await activeMember(world, MEMBER);
 
     // Act
-    const empty = service.pay(world.ctx, managerOfA, member.id, '');
-    const long = service.pay(world.ctx, managerOfA, member.id, 'k'.repeat(65));
+    const empty = service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: '' });
+    const long = service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'k'.repeat(65) });
 
     // Assert
     await expect(empty).rejects.toMatchObject({ code: TEAM_ERROR_CODES.INVALID_INPUT });
@@ -122,10 +127,51 @@ describe('PaySalaryService.pay', () => {
     };
 
     // Act
-    await service.pay(world.ctx, managerOfA, member.id, 'click-1');
+    await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
 
     // Assert
     expect(locked).toEqual([member.id]);
     expect(world.log.indexOf('lock:101')).toBeLessThan(world.log.indexOf('findForUpdate'));
+  });
+
+  it('answers no amount to a payer who may not see salaries, on the first click and on a repeat', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER, undefined, { baseSalary: 38_000 });
+
+    // Act
+    const first = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+    const again = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+
+    // Assert
+    expect(first).not.toHaveProperty('amount');
+    expect(again).not.toHaveProperty('amount');
+    expect(world.salaries.rows[0]?.amount).toBe(38_000);
+  });
+
+  it('refuses to pay a salary of 0 and books nothing', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER, undefined, { baseSalary: 0 });
+
+    // Act
+    const pay = service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+
+    // Assert
+    await expect(pay).rejects.toMatchObject({ code: TEAM_ERROR_CODES.SALARY_NOT_SET });
+    expect(world.salaries.rows).toEqual([]);
+    expect(world.salaryPaid.published).toEqual([]);
+    expect(world.activity.rows).toEqual([]);
+  });
+
+  it('answers a repeated key with its payment even after the salary was set to 0', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+    const first = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+    await world.members.update(world.ctx, scopeA, member.id, { baseSalary: 0 });
+
+    // Act
+    const again = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+
+    // Assert
+    expect(again).toEqual(first);
   });
 });

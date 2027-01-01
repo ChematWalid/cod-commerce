@@ -1,5 +1,6 @@
 import { type Snowflake, type TenantScope, toSnowflake } from '@cod/shared';
 import type { MemberActionPorts } from '../../application/member-action-ports';
+import type { MemberEditOptions } from '../../domain/member-actions';
 import type { MemberGrant } from '../../domain/member-grant';
 import { asOperationContext, type OperationContext } from '../../domain/ports/operation-context';
 import type { SalaryPaidPublisherPort } from '../../domain/ports/salary-paid-publisher.port';
@@ -27,6 +28,8 @@ export const AGENT_ROLE = toSnowflake('901');
 export const OWNER_ROLE = toSnowflake('900');
 /** The business owner's administrator id; {@link ownerOfA} in the invitation tests. */
 export const OWNER_ID = 1;
+
+export const EVERY_EDIT: MemberEditOptions = { canEditMember: true, canEditSalary: true };
 
 /** The salary-paid events published (the outbox rows the paying transaction would write). */
 export class RecordingSalaryPaid implements SalaryPaidPublisherPort {

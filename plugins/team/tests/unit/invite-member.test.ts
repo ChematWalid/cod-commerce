@@ -19,6 +19,8 @@ import { invitedMember, openInvitation, scopeA, scopeB } from '../support/builde
 const ROLE = toSnowflake('900');
 const STORE_1 = toSnowflake('11');
 
+const SETS_SALARY = { canEditSalary: true };
+
 function command(overrides: Partial<InviteMemberCommand> = {}): InviteMemberCommand {
   return {
     email: 'nadia@example.test',
@@ -39,7 +41,7 @@ describe('InviteMemberService', () => {
     const service = new InviteMemberService(world.ports);
 
     // Act
-    const view = await service.invite(world.ctx, ownerOfA, command());
+    const view = await service.invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     const [member] = world.members.rows;
@@ -70,7 +72,7 @@ describe('InviteMemberService', () => {
     const world = invitationWorld();
 
     // Act
-    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command());
+    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     expect(world.log).toEqual([`lock:${scopeA.businessId}`, 'preview']);
@@ -81,7 +83,7 @@ describe('InviteMemberService', () => {
     const world = invitationWorld();
 
     // Act
-    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command());
+    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     const [row] = world.activity.rows;
@@ -104,6 +106,7 @@ describe('InviteMemberService', () => {
       world.ctx,
       ownerOfA,
       command({ email: '  NADIA@example.TEST ' }),
+      SETS_SALARY,
     );
 
     // Assert
@@ -118,7 +121,7 @@ describe('InviteMemberService', () => {
     world.members.rows.push(invitedMember(scopeB, { email: 'nadia@example.test', emailKey: 'nadia@example.test' }));
 
     // Act
-    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command());
+    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     expect(world.members.rows.filter((row) => row.businessId === scopeA.businessId)).toHaveLength(1);
@@ -134,7 +137,7 @@ describe('InviteMemberService', () => {
     }
 
     // Act
-    const inviting = new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command());
+    const inviting = new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     await expect(inviting).rejects.toBeInstanceOf(TooManyPendingError);
@@ -147,7 +150,7 @@ describe('InviteMemberService', () => {
     world.access.previewRefusal = new RbacRefusal('rbac.privilege-exceeded');
 
     // Act
-    const inviting = new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command());
+    const inviting = new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command(), SETS_SALARY);
 
     // Assert
     await expect(inviting).rejects.toMatchObject({ code: 'rbac.privilege-exceeded' });
@@ -169,6 +172,7 @@ describe('InviteMemberService', () => {
       world.ctx,
       ownerOfA,
       command({ storeIds: [toSnowflake('12')] }),
+      SETS_SALARY,
     );
 
     // Assert
@@ -185,6 +189,7 @@ describe('InviteMemberService', () => {
       world.ctx,
       ownerOfA,
       command({ commissionConfigIds: [toSnowflake('424242')] }),
+      SETS_SALARY,
     );
 
     // Assert
@@ -192,18 +197,43 @@ describe('InviteMemberService', () => {
     expect(world.members.rows).toEqual([]);
   });
 
-  it('shows the salary only to a caller allowed to see it (D207)', async () => {
+  it('shows the salary only to a caller allowed to see it (D6421)', async () => {
     // Arrange
     const world = invitationWorld();
     const service = new InviteMemberService(world.ports);
 
     // Act
-    const hidden = await service.invite(world.ctx, ownerOfA, command());
+    const hidden = await service.invite(world.ctx, ownerOfA, command(), SETS_SALARY);
     const shown = await service.invite(world.ctx, ownerOfA, command({ email: 'omar@example.test' }), {
+      ...SETS_SALARY,
       canSeeSalary: true,
     });
 
     // Assert
-    expect([hidden.baseSalary, shown.baseSalary]).toEqual([null, 45_000]);
+    expect(hidden).not.toHaveProperty('baseSalary');
+    expect(shown.baseSalary).toBe(45_000);
+  });
+
+  it('refuses a salary from an inviter who may not set one, and stores and mails nothing', async () => {
+    // Arrange
+    const world = invitationWorld();
+
+    // Act
+    const inviting = new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command({ baseSalary: 0 }));
+
+    // Assert
+    await expect(inviting).rejects.toMatchObject({ code: 'team.forbidden' });
+    expect([world.members.rows, world.invitations.rows, world.mail.sent]).toEqual([[], [], []]);
+  });
+
+  it('stores an invitation without a salary at 0, whoever invites', async () => {
+    // Arrange
+    const world = invitationWorld();
+
+    // Act
+    await new InviteMemberService(world.ports).invite(world.ctx, ownerOfA, command({ baseSalary: undefined }));
+
+    // Assert
+    expect(world.members.rows[0]?.baseSalary).toBe(0);
   });
 });

@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-tup70vUIL9WVDWkBVwYA4hSSKU8"
-date: Tue, 29 Dec 2026 11:00:02 GMT
+etag: W/"105-gC6UUWJ8rwuwgTfIJHAbm/kBWLs"
+date: Fri, 01 Jan 2027 18:55:03 GMT
 
 {
   "blocked": null,
@@ -45,8 +45,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"fc-qWywzu9hHnCGe/K57ILJDrfhMNw"
-date: Tue, 29 Dec 2026 11:00:02 GMT
+etag: W/"fc-FaWBlmD9UHOvPApZTZs8SVZgOP8"
+date: Fri, 01 Jan 2027 18:55:03 GMT
 
 {
   "blocked": null,
@@ -59,7 +59,7 @@ date: Tue, 29 Dec 2026 11:00:02 GMT
   "cash": null,
   "units": [
     {
-      "itemId": "263621755464060928",
+      "itemId": "264827837926604800",
       "componentId": null,
       "label": "Synthetic cap",
       "packLabel": null,
@@ -79,8 +79,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"105-/5pRcBT2adp41jjUsuFKF+i1nA4"
-date: Tue, 29 Dec 2026 11:00:02 GMT
+etag: W/"105-97tIeRX2OFjxv3+Z8NWcZ0yE0rw"
+date: Fri, 01 Jan 2027 18:55:03 GMT
 
 {
   "blocked": null,
@@ -93,7 +93,7 @@ date: Tue, 29 Dec 2026 11:00:02 GMT
   "cash": null,
   "units": [
     {
-      "itemId": "263621729220300800",
+      "itemId": "264827800509218816",
       "componentId": null,
       "label": "Synthetic velvet shirt",
       "packLabel": null,
@@ -114,7 +114,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:02 GMT
+date: Fri, 01 Jan 2027 18:55:03 GMT
 
 {
   "statusCode": 404,
@@ -132,13 +132,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8f-qqsJJ3D8qOzG+jp8PKAIQq0s91k"
-date: Tue, 29 Dec 2026 11:00:03 GMT
+etag: W/"8f-eeQGScKoLD6vibsX/YFI6ksLsls"
+date: Fri, 01 Jan 2027 18:55:04 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:03.515Z",
+  "timestamp": "2027-01-01T18:55:04.366Z",
   "path": "/orders/<ORDER_KEPT>/acceptance"
 }
 ```
@@ -152,8 +152,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"125-V2QdnfFc2rjV/GMR27gRt99EbK4"
-date: Tue, 29 Dec 2026 11:00:06 GMT
+etag: W/"125-0PYMykSHYGE1ut7vN6k+kn/69xw"
+date: Fri, 01 Jan 2027 18:55:07 GMT
 
 {
   "blocked": null,
@@ -186,26 +186,60 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"119-wl6hYQLwsaD8zk/uH6444SLl8JQ"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"119-snqoWqHzUQcDpAWATyBqAtEeQGk"
+date: Fri, 01 Jan 2027 18:55:12 GMT
 
 {
   "blocked": null,
   "asks": "kept-units",
-  "acceptanceId": "263622112269307904",
-  "version": "263622112269307904",
+  "acceptanceId": "264828823944560640",
+  "version": "264828823944560640",
   "total": 2500,
   "shipping": 500,
   "isExchange": true,
   "cash": 0,
   "units": [
     {
-      "itemId": "263621755464060928",
+      "itemId": "264827837926604800",
       "componentId": null,
       "label": "Synthetic cap",
       "packLabel": null,
       "ordered": 2,
       "kept": 1
+    }
+  ]
+}
+```
+
+### The order whose buyer kept everything: an ordinary one, paid in full
+
+```http
+GET http://127.0.0.1:23100/orders/<ORDER_WHOLE>/acceptance
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"126-MwSxIU0kAdqXYh2QTSpBpHEEN8U"
+date: Fri, 01 Jan 2027 18:55:12 GMT
+
+{
+  "blocked": null,
+  "asks": "kept-units",
+  "acceptanceId": "264828826381451264",
+  "version": "264828826381451264",
+  "total": 3500,
+  "shipping": 500,
+  "isExchange": false,
+  "cash": 3500,
+  "units": [
+    {
+      "itemId": "264827774768775168",
+      "componentId": null,
+      "label": "Synthetic jersey shirt",
+      "packLabel": null,
+      "ordered": 3,
+      "kept": 3
     }
   ]
 }
@@ -220,21 +254,21 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"125-ziFSdjN8ytQeXQRcAGQ7mPCe2zA"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"125-8voUANLb2PN6DumU7B4yYFGESzA"
+date: Fri, 01 Jan 2027 18:55:12 GMT
 
 {
   "blocked": null,
   "asks": "cash-only",
-  "acceptanceId": "263622113661816832",
-  "version": "263622113661816832",
+  "acceptanceId": "264828827337752576",
+  "version": "264828827337752576",
   "total": 3500,
   "shipping": 500,
   "isExchange": false,
   "cash": 500,
   "units": [
     {
-      "itemId": "263621732458303488",
+      "itemId": "264827804648996864",
       "componentId": null,
       "label": "Synthetic flannel shirt",
       "packLabel": null,

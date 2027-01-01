@@ -248,7 +248,7 @@ describe('who may act on members', () => {
     await kit.newSession(editor, businesses.a.stores[0]);
 
     // Act
-    const edited = await kit.rest('PATCH', `/employees/${target.memberId}`, { baseSalary: 2 });
+    const edited = await kit.rest('PATCH', `/employees/${target.memberId}`, { commissionConfigIds: [] });
     const removed = await kit.rest('DELETE', `/employees/${target.memberId}`);
     const graphql = await failureOf(adminClient.query(REMOVE_TEAM_MEMBER, { id: target.memberId }));
 

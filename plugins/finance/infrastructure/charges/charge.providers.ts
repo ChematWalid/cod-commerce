@@ -13,6 +13,7 @@ import { EndedParcelsAdapter } from '../ended-parcels.adapter';
 import { FinanceActivityAdapter } from '../finance-activity.adapter';
 import { FinanceSettingsRepository } from '../finance-settings.repository';
 import { CarriersAdapter } from './carriers.adapter';
+import { ChargeLog } from './charge.signals';
 import { ChargesRepository } from './charges.repository';
 import { PgCarrierLock } from './pg-carrier-lock';
 import { ReturnFeeConsumer } from './return-fee.consumer';
@@ -37,6 +38,7 @@ type Ports = [
   ChargePorts['ledger'],
   ChargePorts['keys'],
   ChargePorts['activity'],
+  ChargePorts['signals'],
 ];
 
 export const CHARGE_PROVIDERS: Provider[] = [
@@ -46,11 +48,12 @@ export const CHARGE_PROVIDERS: Provider[] = [
   FinanceSettingsRepository,
   EndedParcelsAdapter,
   ReturnFeeConsumer,
+  ChargeLog,
   {
     provide: CHARGE_PORTS,
-    useFactory: (...[carriers, lock, charges, settings, ledger, keys, activity]: Ports): ChargePorts => ({
+    useFactory: (...[carriers, lock, charges, settings, ledger, keys, activity, signals]: Ports): ChargePorts => ({
       ...{ carriers, lock, charges, settings },
-      ...{ ledger, keys, activity },
+      ...{ ledger, keys, activity, signals },
     }),
     inject: [
       CarriersAdapter,
@@ -60,6 +63,7 @@ export const CHARGE_PROVIDERS: Provider[] = [
       LEDGER,
       FINANCE_KEYS,
       FinanceActivityAdapter,
+      ChargeLog,
     ],
   },
   ...SERVICES.map((Service) => ({

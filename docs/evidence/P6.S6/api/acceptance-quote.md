@@ -23,7 +23,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:03 GMT
+date: Fri, 01 Jan 2027 18:55:04 GMT
 
 {
   "statusCode": 404,
@@ -52,13 +52,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"95-ysyCixlGOF/6PQI3D4pnWoyS2w4"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+etag: W/"95-ZTHhuX5mdEpp68Mt2ObG6IYPD6Y"
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:04.272Z",
+  "timestamp": "2027-01-01T18:55:05.281Z",
   "path": "/orders/<ORDER_KEPT>/acceptance-quote"
 }
 ```
@@ -84,7 +84,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"29-bSzYHSJ/66c9H7Yfs4RusSB0e5s"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "expected": 2500,
@@ -113,13 +113,13 @@ Content-Type: application/json
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"7f-PbUkgmQQ5ReULzgYUyGebyVVgz8"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+etag: W/"82-2a6HUa6I4ip3trfYwdWc6UG8PsY"
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "statusCode": 422,
   "code": "returns.acceptance-everything",
-  "message": "The buyer kept everything, so there is nothing to record."
+  "message": "If the buyer kept everything, the cash is the order's total."
 }
 ```
 
@@ -134,7 +134,7 @@ Content-Type: application/json
 {
   "kept": [
     {
-      "itemId": "263621755464060928",
+      "itemId": "264827837926604800",
       "componentId": null,
       "quantity": 1
     }
@@ -144,7 +144,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"28-WhHpRDH9ftHtxjWqUI9isJFnkqE"
-date: Tue, 29 Dec 2026 11:00:04 GMT
+date: Fri, 01 Jan 2027 18:55:05 GMT
 
 {
   "expected": 1500,

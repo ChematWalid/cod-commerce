@@ -14,6 +14,7 @@ import {
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
 import { AcceptanceChecks } from './acceptance-checks';
+import { CodOrderNamedIndexes } from './cod-order-indexes';
 import { CORE_ID_COLUMN } from './core-id.column';
 import { PayoutConstraints } from './payout-constraints';
 import { STORE_REQUIRED_CHECK } from './store-required';
@@ -34,25 +35,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
-// The order list's indexes (P4.S2, migration `CodOrderListIndexes1796000000004`): one store's and the whole business's
-// newest first, a wilaya's, and the pending orders a duplicates-only list self-joins.
-@Index('cod_order_list_newest', ['businessId', 'storeId', 'createdAt', 'id'])
-@Index('cod_order_list_business_newest', ['businessId', 'createdAt', 'id'])
-@Index('cod_order_list_wilaya', ['businessId', 'wilayaCode', 'createdAt'])
-@Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
-  where: `"status" = 'Pending'`,
-})
-@Index('cod_order_goods_open', ['businessId', 'storeId', 'id'], {
-  where: `"goodsSettledAt" IS NULL AND "lostAt" IS NULL AND "status" NOT IN ('Cancelled', 'Pending', 'Scheduled') AND ("returnedAt" IS NOT NULL OR ("deliveredAt" IS NULL AND "status" <> 'Delivered'))`,
-})
-@Index('cod_order_exchanges_of', ['businessId', 'exchangeOfOrderId'], { where: '"exchangeOfOrderId" IS NOT NULL' })
-// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
-// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
-@Index('cod_order_list_applied_offers', { synchronize: false })
-@Index('cod_order_list_search', { synchronize: false })
-@Index('cod_order_open_assignee', { synchronize: false })
-@Index('cod_order_tracking_list', { synchronize: false })
-@Index('cod_order_tracking_number', { synchronize: false })
+@CodOrderNamedIndexes
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -290,6 +273,9 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   returnedCash!: number | null;
+
+  @Column({ type: 'boolean', default: false })
+  keptEverything!: boolean;
 
   @Column({ type: 'bigint', nullable: true })
   acceptanceId!: string | null;

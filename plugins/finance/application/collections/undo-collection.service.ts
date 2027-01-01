@@ -17,7 +17,8 @@ export class UndoCollectionService {
 
   undo(caller: FinanceCaller, undo: CollectionUndo, request: OperationRequest): Promise<Operation> {
     const { keys, signals } = this.ports;
-    return signals.traced('undo', () => once(keys, caller.scope, request, () => this.undone(caller, undo)));
+    const { scope } = caller;
+    return signals.traced(scope, 'undo', () => once(keys, scope, request, () => this.undone(caller, undo)));
   }
 
   private async undone(caller: FinanceCaller, { collectionId: id, note }: CollectionUndo): Promise<string> {

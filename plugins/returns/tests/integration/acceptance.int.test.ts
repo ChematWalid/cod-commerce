@@ -48,7 +48,7 @@ describe('recording what a buyer kept of a parcel', { timeout: TEST_TIMEOUT_MS }
     expect(await kit.saidOf(codOrderId)).toEqual([
       { acceptanceAction: 'record', acceptanceId, refusedUnits: 1, cash: 4_000 },
     ]);
-    expect(await processing.summariesOf(codOrderId)).toContain('Partly accepted order recorded');
+    expect(await processing.summariesOf(codOrderId)).toContain('What the buyer kept or paid recorded');
   });
 
   it('shows the form before and after, and what the kept units come to', async () => {
@@ -136,7 +136,7 @@ describe('recording what a buyer kept of a parcel', { timeout: TEST_TIMEOUT_MS }
   });
 
   it.each([
-    ['everything kept', [3], 4_000, A.EVERYTHING],
+    ['everything kept for less than the total', [3], 3_999, A.EVERYTHING],
     ['nothing kept', [0], 0, A.NOTHING],
     ['more than was ordered', [4], 4_000, A.UNITS],
     ['more cash than the total', [2], 9_999_999, A.CASH],
