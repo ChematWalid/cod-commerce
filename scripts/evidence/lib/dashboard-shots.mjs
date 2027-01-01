@@ -16,7 +16,8 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers)\.[a-z]+(-[a-z]+)+\b/;
+const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
@@ -38,6 +39,12 @@ export function poCatalogue(lang, plugins) {
 
 export const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 export const visible = (locator) => locator.filter({ visible: true }).first();
+
+export const loaded = (page) =>
+  page.waitForFunction(
+    (loading) => ![...document.querySelectorAll(loading)].some((element) => element.checkVisibility()),
+    STILL_LOADING,
+  );
 
 async function settle(page, idle) {
   if (idle) await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });

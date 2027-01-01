@@ -10,6 +10,8 @@ export const detailAdminApiSchema = gql`
     sku: String
     quantity: Int!
     shareTotal: Int!
+    "Units the buyer refused, of all the packs together; null when none was."
+    refusedQuantity: Int
   }
 
   "A line of an order at the price it was placed at; \`kind\` is \`cart\`, \`gift\` or \`addon\`."
@@ -21,6 +23,8 @@ export const detailAdminApiSchema = gql`
     quantity: Int!
     unitPrice: Int!
     lineTotal: Int!
+    "Units the buyer refused; null when none was. A pack tells it on its components."
+    refusedQuantity: Int
     originalUnitPrice: Int
     kind: String!
     "What is in one pack; null for a product that is not a pack, or a pack sold before it was recorded."
@@ -49,6 +53,8 @@ export const detailAdminApiSchema = gql`
     discountTotal: Int!
     total: Int!
     itemCount: Int!
+    "The cash really collected; null while the parcel is out and when it is the total."
+    collected: Int
   }
 
   "A place as the geo directory names it, in Latin and Arabic."
@@ -155,6 +161,13 @@ export const detailAdminApiSchema = gql`
     madeOrders: [CodOrderDetailLinkedOrder!]!
   }
 
+  "What staff recorded once the parcel ended: \`kind\` is \`partly-accepted\` or \`paid-on-return\`, \`cash\` what the courier took, whole DZD."
+  type CodOrderDetailAcceptance {
+    acceptanceId: String!
+    kind: String!
+    cash: Int!
+  }
+
   "The order page's shell in one read; \`allowedActions\` are the caller's on this order's store."
   type CodOrderDetail {
     id: String!
@@ -180,6 +193,8 @@ export const detailAdminApiSchema = gql`
     carrierAccountId: String
     exchange: CodOrderDetailExchange
     foundParcel: CodOrderDetailFoundParcel
+    "Null for an order nobody recorded a partial acceptance or a payment on return of."
+    acceptance: CodOrderDetailAcceptance
     source: CodOrderDetailSource!
     customFields: CodOrderDetailCustomFields!
     people: [CodOrderDetailPerson!]!

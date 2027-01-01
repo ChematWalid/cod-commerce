@@ -3,6 +3,7 @@ import {
   type CodOrderState,
   type DeliveryPill,
   type OrderDetail,
+  type OrderDetailAcceptance,
   OrderDetailBuyer,
   OrderDetailDiscount,
   OrderDetailItem,
@@ -30,13 +31,26 @@ const PILLS: Readonly<Record<CodOrderState, { delivery: DeliveryPill; payment: P
   Cancelled: { delivery: 'canceled', payment: 'not_due' },
 };
 
+const ACCEPTANCE_PILLS: Readonly<Record<OrderDetailAcceptance['kind'], Partial<OrderDetail['pills']>>> = {
+  'partly-accepted': { delivery: 'partially_delivered', payment: 'collected' },
+  'paid-on-return': { payment: 'collected' },
+};
+
 /**
- * The pills of an order. With a live parcel the delivery badge says what the parcel's tracking status says, so it never
+ * The pills of an order; what staff recorded of its buyer wins. With a live parcel the delivery badge says what the parcel's tracking status says, so it never
  * contradicts the shipment card (issue 625).
  */
-export function pillsOf(status: CodOrderState, trackingStatus: string | null = null): OrderDetail['pills'] {
+export function pillsOf(
+  status: CodOrderState,
+  trackingStatus: string | null = null,
+  acceptance: OrderDetailAcceptance | null = null,
+): OrderDetail['pills'] {
   const parcel = z.enum(TRACKING_STATUSES).safeParse(trackingStatus);
-  return parcel.success ? { ...PILLS[status], delivery: parcel.data } : PILLS[status];
+  return {
+    ...PILLS[status],
+    ...(parcel.success ? { delivery: parcel.data } : {}),
+    ...(acceptance === null ? {} : ACCEPTANCE_PILLS[acceptance.kind]),
+  };
 }
 
 /** What the totals need of an order. */
@@ -49,9 +63,10 @@ interface PricedOrder {
 
 /**
  * The money of an order. The shipping price is never stored: it is `total + discountTotal − Σ line totals`, which
- * holds for every row (the identity `total = subtotal − discountTotal + shipping`).
+ * holds for every row (the identity `total = subtotal − discountTotal + shipping`). `collected` is the cash an ended
+ * parcel brought in, told where it is not the total.
  */
-export function totalsOf(order: PricedOrder): OrderDetailTotals {
+export function totalsOf(order: PricedOrder, collected: number | null = null): OrderDetailTotals {
   const subtotal = order.items.reduce((sum, { totalPrice }) => sum + totalPrice, 0);
   return {
     subtotal,
@@ -60,6 +75,7 @@ export function totalsOf(order: PricedOrder): OrderDetailTotals {
     discountTotal: order.discountTotal,
     total: order.total,
     itemCount: order.items.reduce((sum, { quantity }) => sum + quantity, 0),
+    ...(collected === null || collected === order.total ? {} : { collected }),
   };
 }
 
@@ -92,6 +108,7 @@ export function itemViewsOf(
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.totalPrice,
+    ...(item.refusedQuantity === undefined ? {} : { refusedQuantity: item.refusedQuantity }),
     originalUnitPrice: item.originalUnitPrice,
     kind: item.kind ?? 'cart',
     contents: item.contents === null ? null : [...item.contents],

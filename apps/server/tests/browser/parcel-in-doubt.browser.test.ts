@@ -76,6 +76,15 @@ const CASES = [
   },
 ] as const;
 
+interface OrderAnswer {
+  readonly data: { readonly codOrderDetail: object } | null;
+  readonly errors?: readonly { readonly message: string; readonly extensions?: { readonly code?: string } }[];
+}
+interface RefusedRead {
+  readonly errors: OrderAnswer['errors'];
+  readonly namesStore: boolean;
+}
+
 const overflowsSideways = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 
@@ -116,6 +125,7 @@ describe('an order whose parcel is in doubt', () => {
       detailReads: 0,
       cancels: [] as unknown[],
       answers: [] as unknown[],
+      refusedReads: [] as RefusedRead[],
     };
     const at = (route: string) => `**${route.replace(':id', orderId)}`;
     await page.route(at(DISPATCH_ROUTES.parcel), (route) => route.fulfill({ json: PARCELS[world.standing] }));
@@ -126,13 +136,18 @@ describe('an order whose parcel is in doubt', () => {
       world.standing = 'shipped';
       return route.fulfill({ json: { outcome: 'shipped', shortItems: [], ownOrder: null } });
     });
-    await answerFor(page, ['OrderOpsCancel'], (route) => {
+    await answerFor(page, ['mutation OrderOpsCancel('], (route) => {
       world.cancels.push((route.request().postDataJSON() as { variables: unknown }).variables);
       world.standing = 'neverSent';
       return { data: { cancelCodOrder: { id: orderId, status: 'canceled' } } };
     });
     await answerFor(page, ['OrderOpsOrderDetail'], async (route) => {
-      const answer = (await (await route.fetch()).json()) as { data: { codOrderDetail: object } };
+      const answer = (await (await route.fetch()).json()) as OrderAnswer;
+      if (answer.data === null) {
+        const namesStore = route.request().headers()['vendure-token'] !== undefined;
+        world.refusedReads.push({ errors: answer.errors, namesStore });
+        return answer;
+      }
       const codOrderDetail = { ...answer.data.codOrderDetail, ...DETAILS[world.standing] };
       world.detailReads += 1;
       return { ...answer, data: { ...answer.data, codOrderDetail } };
@@ -147,7 +162,11 @@ describe('an order whose parcel is in doubt', () => {
     await page.setViewportSize(viewport);
     await page.goto(`${DASHBOARD_URL}/cod-orders/${orderId}`, { waitUntil: 'domcontentloaded' });
     const notice = page.getByTestId('carriers-parcel-doubt').filter({ visible: true });
-    await notice.waitFor();
+    const isShown = await notice.waitFor().then(
+      () => true,
+      () => false,
+    );
+    expect({ isShown, refusedReads: world.refusedReads }).toEqual({ isShown: true, refusedReads: [] });
     await page.getByRole('link', { name: words.contact, exact: true }).waitFor();
     const editLinks = await page.getByRole('link', { name: words.edit, exact: true }).count();
     await page.getByTestId('order-detail-more-actions').click();

@@ -1,4 +1,10 @@
-import { type AcceptanceForm, type OutboxTopic, RETURN_ROUTES, returnReversedPayloadSchema } from '@cod/shared';
+import {
+  type AcceptanceForm,
+  type ArrivedFirst,
+  type OutboxTopic,
+  RETURN_ROUTES,
+  returnReversedPayloadSchema,
+} from '@cod/shared';
 import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import type { BusinessFixture, StoreKit } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -44,13 +50,13 @@ async function accept(orderId: string, keptOf: (itemId: string, ordered: number)
   expect(answer.status, answer.text).toBe(200);
 }
 
-async function hearAcceptance(orderId: string): Promise<void> {
+async function hearAcceptance(orderId: string, times = 1): Promise<void> {
   const events = await sql<{ payload: OutboxDelivery['payload'] }>(
-    'SELECT payload FROM outbox_event WHERE topic = $1 AND "aggregateId" = $2',
+    'SELECT payload FROM outbox_event WHERE topic = $1 AND "aggregateId" = $2 ORDER BY id',
     [ACCEPTANCE_CHANGED, orderId],
   );
-  expect(events).toHaveLength(1);
-  for (const { payload } of events) await hear(a, orderId, ACCEPTANCE_CHANGED, payload);
+  expect(events).toHaveLength(times);
+  for (const { payload } of events.slice(-1)) await hear(a, orderId, ACCEPTANCE_CHANGED, payload);
 }
 
 describe('the refund of goods processed before staff said the buyer had refused them', () => {
@@ -94,6 +100,34 @@ describe('the refund of goods processed before staff said the buyer had refused 
       .get(DueRepository)
       .entriesOf(await scopeOf(a.businessId), refundId);
     expect(dueStateOf(entries)).toMatchObject({ state: 'overpaid', amount: 0, paid: 500, left: -500 });
+  });
+});
+
+describe('one unit that arrived of a refused and a paid one', () => {
+  it('is refunded once staff say that it is the paid one, and no longer when they take it back', async () => {
+    const { orderId, idOf } = await staged({
+      orders: { order: sold({ C: { quantity: 3, total: 3_000 } }) },
+      returns: { b: back({ C: 2 }, 10, { missing: { C: 1 } }) },
+      owed: {},
+    });
+    await hear(a, orderId, 'return.processed');
+    await accept(orderId, () => 2, 2_500);
+    await hearAcceptance(orderId);
+    const [arrived] = await sql<{ variantId: string }>(
+      'SELECT "variantId"::text FROM return_record_line WHERE "returnId" = $1',
+      [idOf('b')],
+    );
+    const say = async (first: ArrivedFirst, times: number) => {
+      const path = RETURN_ROUTES.arrivedFirst.replace(':id', idOf('b'));
+      const answer = await store.rest('PUT', path, { variantId: arrived?.variantId, first });
+      expect(answer.status, answer.text).toBe(200);
+      await hearAcceptance(orderId, times);
+    };
+
+    await say('paid', 2);
+    await say('refused', 3);
+
+    expect(await proposalsOf([orderId])).toMatchObject([{ amounts: ['1000', '0', '1000', '0'] }]);
   });
 });
 

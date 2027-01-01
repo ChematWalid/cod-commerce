@@ -64,33 +64,51 @@ jobs:
       - run: pnpm i18n:check
 
   typecheck:
-    name: typecheck
+    name: typecheck (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
-      - *checkout
-      - *checkout-retry
-      - uses: ./.github/actions/setup
-      - run: pnpm typecheck
-
-  unit:
-    name: unit (${{ matrix.part }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Uncached (a change to packages/shared) one job no longer fits ten minutes. The second part is the exact negation
-    # of the first, so a new package lands in it (ci-workflow.test.ts).
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: 1
-            command: pnpm test --filter=@cod/server --filter=@cod/config --filter=@cod/shared --filter=@cod/plugin-order-ops --filter=@cod/plugin-order-intake --filter=@cod/plugin-catalog --filter=@cod/plugin-offers
+            command: pnpm typecheck --filter=@cod/plugin-order-ops --filter=@cod/plugin-order-intake --filter=@cod/plugin-carriers --filter=@cod/plugin-tracking --filter=@cod/plugin-returns --filter=@cod/plugin-inventory --filter=@cod/plugin-finance --filter=@cod/plugin-distribution --filter=@cod/plugin-customers --filter=@cod/plugin-spam
           - part: 2
-            command: pnpm test --filter=!@cod/server --filter=!@cod/config --filter=!@cod/shared --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-catalog --filter=!@cod/plugin-offers
+            command: pnpm typecheck --filter=@cod/server --filter=@cod/plugin-catalog --filter=@cod/plugin-catalog-import --filter=@cod/plugin-catalog-packs --filter=@cod/plugin-collections-rules --filter=@cod/plugin-offers --filter=@cod/plugin-delivery-pricing --filter=@cod/plugin-team --filter=@cod/plugin-rbac --filter=@cod/plugin-auth --filter=@cod/plugin-simulator
+          - part: rest
+            command: pnpm typecheck --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-carriers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-returns --filter=!@cod/plugin-inventory --filter=!@cod/plugin-finance --filter=!@cod/plugin-distribution --filter=!@cod/plugin-customers --filter=!@cod/plugin-spam --filter=!@cod/server --filter=!@cod/plugin-catalog --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-catalog-packs --filter=!@cod/plugin-collections-rules --filter=!@cod/plugin-offers --filter=!@cod/plugin-delivery-pricing --filter=!@cod/plugin-team --filter=!@cod/plugin-rbac --filter=!@cod/plugin-auth --filter=!@cod/plugin-simulator
     steps:
       - *checkout
       - *checkout-retry
       - uses: ./.github/actions/setup
+        with:
+          cache-part: -${{ matrix.part }}
+      - run: ${{ matrix.command }}
+
+  unit:
+    name: unit (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 1
+            command: pnpm test --filter=@cod/server --filter=@cod/plugin-order-intake --filter=@cod/plugin-catalog
+          - part: 2
+            command: pnpm test --filter=@cod/shared --filter=@cod/config --filter=@cod/plugin-order-ops --filter=@cod/plugin-offers
+          - part: 3
+            command: pnpm test --filter=@cod/plugin-tracking --filter=@cod/plugin-carriers --filter=@cod/plugin-inventory --filter=@cod/plugin-returns --filter=@cod/plugin-finance
+          - part: 4
+            command: pnpm test --filter=@cod/plugin-carrier-ecotrack --filter=@cod/plugin-carrier-yalidine --filter=@cod/plugin-carrier-zr --filter=@cod/plugin-carrier-maystro --filter=@cod/plugin-carrier-elogistia --filter=@cod/plugin-carrier-osen --filter=@cod/plugin-carrier-ecom --filter=@cod/plugin-carrier-zimou --filter=@cod/plugin-catalog-import --filter=@cod/plugin-collections-rules
+          - part: rest
+            command: pnpm test --filter=!@cod/server --filter=!@cod/plugin-order-intake --filter=!@cod/plugin-catalog --filter=!@cod/shared --filter=!@cod/config --filter=!@cod/plugin-order-ops --filter=!@cod/plugin-offers --filter=!@cod/plugin-tracking --filter=!@cod/plugin-carriers --filter=!@cod/plugin-inventory --filter=!@cod/plugin-returns --filter=!@cod/plugin-finance --filter=!@cod/plugin-carrier-ecotrack --filter=!@cod/plugin-carrier-yalidine --filter=!@cod/plugin-carrier-zr --filter=!@cod/plugin-carrier-maystro --filter=!@cod/plugin-carrier-elogistia --filter=!@cod/plugin-carrier-osen --filter=!@cod/plugin-carrier-ecom --filter=!@cod/plugin-carrier-zimou --filter=!@cod/plugin-catalog-import --filter=!@cod/plugin-collections-rules
+    steps:
+      - *checkout
+      - *checkout-retry
+      - uses: ./.github/actions/setup
+        with:
+          cache-part: -${{ matrix.part }}
       - run: ${{ matrix.command }}
 
   build:
@@ -255,9 +273,11 @@ jobs:
           - part: tracking-2
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-tracking -- --shard=2/2
           - part: returns-1
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=1/3
           - part: returns-2
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=2/3
+          - part: returns-3
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-returns -- --shard=3/3
           - part: inventory-1
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-inventory -- --shard=1/3
           - part: inventory-2

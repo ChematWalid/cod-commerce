@@ -104,13 +104,13 @@ export class OrderDetailService {
       isSpam: order.isSpam,
       ...{ scheduledAt: order.scheduledAt, confirmedAt: order.confirmedAt },
       cancelReasonId: order.cancelReasonId,
-      pills: pillsOf(order.status, order.trackingStatus),
+      pills: pillsOf(order.status, order.trackingStatus, order.outcome.acceptance),
       items: await this.itemsOf(caller, order.storeId, held.items),
-      totals: totalsOf(held),
+      totals: totalsOf(held, order.outcome.collected),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
       ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
-      assignment,
+      ...{ acceptance: order.outcome.acceptance, assignment },
       ...(await this.exchangeOf(scope, order)),
       ...(await this.foundParcelOf(scope, order)),
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
@@ -129,9 +129,12 @@ export class OrderDetailService {
     order: ActionOrder,
   ): Promise<Omit<ActionFlags, 'editReach' | 'paymentEditable'>> {
     const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
-    const { isSpam, foundParcelOfOrderId } = order;
-    const isForFoundParcel = foundParcelOfOrderId !== null;
-    return { hasDevice: order.deviceId !== null, isSpam, mergedAway, isExchange: isExchange(order), isForFoundParcel };
+    const { takesAcceptance, acceptance } = order.outcome;
+    const isForFoundParcel = order.foundParcelOfOrderId !== null;
+    return {
+      ...{ hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) },
+      ...{ takesAcceptance, hasAcceptance: acceptance !== null, isForFoundParcel },
+    };
   }
 
   /**

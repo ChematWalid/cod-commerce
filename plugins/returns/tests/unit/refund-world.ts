@@ -1,7 +1,7 @@
-import type { ReturnLine } from '@cod/shared';
 import { ReturnRefunds } from '../../application/return-refunds';
 import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../../domain/ports/returns-store.port';
+import type { ArrivedLine } from '../../domain/units';
 import { caseDay, type CaseOrder, type CaseReturn, type Goods, type RefundStep } from '../fakes/refund-cases';
 import { anOrder } from './corrected-returns-world';
 
@@ -64,11 +64,11 @@ function recordOf(
   };
 }
 
-const linesOf = ({ units, damaged, missing }: CaseReturn): readonly ReturnLine[] =>
+const linesOf = ({ units, damaged, missing }: CaseReturn): readonly ArrivedLine[] =>
   Object.entries(units).map(([unit, quantity]) => {
     const [damagedQty, missingQty] = [amount(damaged, unit), amount(missing, unit)];
     return {
-      ...{ productId: '3', variantId: variantOf(unit), damagedQty, missingQty },
+      ...{ productId: '3', variantId: variantOf(unit), damagedQty, missingQty, isPaidFirst: false },
       restockQty: quantity - damagedQty - missingQty,
     };
   });

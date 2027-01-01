@@ -7,7 +7,7 @@ import { loginAsDemoOwner, setDisplayLanguage } from '../dashboard-session';
 import type { PlacedOrder } from '../dispatch-fixtures';
 import { openAfterDelivery, parcelEnds, parcelWasDelivered } from '../returns-fixtures';
 import { connectExchangeAccount, type Delivered, type DemoItem, deliveredOrders } from './exchange-fixtures';
-import { at, DESKTOP, fill, formUrl, orderUrl, placeTwice, shoot } from './walk-screens';
+import { at, DESKTOP, fill, openForm, orderUrl, placeTwice, shoot } from './walk-screens';
 
 const runId = `${Date.now().toString(36)}r`;
 const ACCOUNT = `Exchanger ${runId}`;
@@ -21,7 +21,7 @@ const CONFLICT = /return of the first order no longer fit|لم يعد (هذا )?
 
 /** Places an exchange of `units` of `back` from the exchange form, and confirms it. */
 async function confirmedExchange(page: Page, original: PlacedOrder, back: DemoItem, units: number) {
-  await page.goto(formUrl(original), { waitUntil: 'domcontentloaded' });
+  await openForm(page, original);
   await fill(page, back, units);
   const { order } = await placeTwice(page);
   await carriersApi(page, `${ORIGIN}/orders/confirm/${order.id}`, 'POST', {});

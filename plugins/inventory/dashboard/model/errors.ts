@@ -83,20 +83,23 @@ export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 
 export const GENERIC_ERROR: Words = { id: 'inventory.error-generic' };
 
-const minutes = CARRIER_LIMITS.dispatchGiveUpMinutes;
+const waitWords = (
+  orderNumber: string | null,
+  ids: { readonly unnamed: string; readonly named: string },
+  wait: NonNullable<Words['values']>,
+): Words =>
+  orderNumber === null
+    ? { id: ids.unnamed, values: wait }
+    : { id: ids.named, values: { ...wait, number: isolateLtr(orderNumber) } };
+
+const BEING_SENT = { unnamed: 'inventory.code-order-being-sent', named: 'inventory.code-order-being-sent-named' };
+const WAITING = { unnamed: 'inventory.code-order-waiting', named: 'inventory.code-order-waiting-named' };
 
 export const beingSentWords = (orderNumber: string | null): Words =>
-  orderNumber === null
-    ? { id: 'inventory.code-order-being-sent', values: { minutes } }
-    : { id: 'inventory.code-order-being-sent-named', values: { minutes, number: isolateLtr(orderNumber) } };
+  waitWords(orderNumber, BEING_SENT, { minutes: CARRIER_LIMITS.dispatchGiveUpMinutes });
 
 export const waitingWords = (orderNumber: string | null): Words =>
-  orderNumber === null
-    ? { id: 'inventory.code-order-waiting', values: { hours: DISPATCH_WAIT_HOURS } }
-    : {
-        id: 'inventory.code-order-waiting-named',
-        values: { hours: DISPATCH_WAIT_HOURS, number: isolateLtr(orderNumber) },
-      };
+  waitWords(orderNumber, WAITING, { hours: DISPATCH_WAIT_HOURS });
 
 export const inDoubtWords = (orderNumber: string | null): Words =>
   orderNumber === null

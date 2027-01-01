@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: text/csv
 content-disposition: attachment; filename="stock.csv"
-date: Tue, 29 Dec 2026 12:14:30 GMT
+date: Fri, 01 Jan 2027 12:46:33 GMT
 
 variant_id,sku,name,quantity,low_quantity,price
 77,,Synthetic full shelf,2147483647,2,900
@@ -31,7 +31,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: text/csv
 content-disposition: attachment; filename="stock.csv"
-date: Tue, 29 Dec 2026 12:14:31 GMT
+date: Fri, 01 Jan 2027 12:46:34 GMT
 
 variant_id,sku,name,quantity,low_quantity
 77,,Synthetic full shelf,2147483647,2
@@ -49,13 +49,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"86-/GwDc26vZxUm36JPTzpETGbSeoY"
-date: Tue, 29 Dec 2026 12:14:32 GMT
+etag: W/"86-OW+QMAbN6fqwYot7L1hrfUXfR+o"
+date: Fri, 01 Jan 2027 12:46:34 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T12:14:32.430Z",
+  "timestamp": "2027-01-01T12:46:34.941Z",
   "path": "/inventory/export?format=csv"
 }
 ```

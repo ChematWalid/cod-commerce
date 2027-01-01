@@ -2,6 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import { type OutcomeMarks, outcomeMarksOf } from '../domain/order-outcome';
 import { BUYER_PLACED, buyerPlacedSql } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 
@@ -26,7 +27,7 @@ export interface BuyerStats {
 }
 
 /** One order of a buyer as the customer page lists it. */
-export interface BuyerOrderView {
+export interface BuyerOrderView extends OutcomeMarks {
   readonly id: string;
   readonly storeId: string;
   readonly orderNumber: string | null;
@@ -102,6 +103,7 @@ const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   createdAt: row.createdAt,
   itemCount: row.itemCount,
   total: row.total,
+  ...outcomeMarksOf(row),
 });
 
 /**
@@ -168,6 +170,12 @@ export class BuyerOrders {
           createdAt: true,
           itemCount: true,
           total: true,
+          exchangeCredit: true,
+          acceptedTotal: true,
+          returnedCash: true,
+          deliveredAt: true,
+          returnedAt: true,
+          lostAt: true,
         },
         where,
         order: { createdAt: 'DESC', id: 'DESC' },

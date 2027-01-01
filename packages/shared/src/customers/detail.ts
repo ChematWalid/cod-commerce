@@ -29,6 +29,10 @@ export interface CustomerOrderView {
   readonly itemCount: number;
   /** Whole DZD. */
   readonly total: number;
+  /** The cash really collected; absent while the parcel is out and when it is the total. */
+  readonly collected?: number;
+  /** The buyer kept only a part of the parcel; absent on any other order. */
+  readonly isPartlyAccepted?: true;
 }
 
 /** A page of a customer's orders and how many match. */

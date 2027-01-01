@@ -27,6 +27,8 @@ const FLAGS: ActionFlags = {
   isForFoundParcel: false,
   editReach: 'all',
   paymentEditable: true,
+  takesAcceptance: false,
+  hasAcceptance: false,
 };
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
@@ -156,6 +158,27 @@ describe('allowedActionsOf, assign (P4.S4, R1, m12)', () => {
       ).not.toContain('assign');
     },
   );
+});
+
+describe('allowedActionsOf, what the buyer kept (D6618)', () => {
+  const BOTH: PermissionKey[] = ['orders.acceptance.record', 'orders.acceptance.correct'];
+  const ENDED: ActionFlags = { ...FLAGS, takesAcceptance: true };
+  const RECORDED: ActionFlags = { ...ENDED, hasAcceptance: true };
+
+  it.each(['Delivered', 'Returned'] as const)('records it once on a %s order, and corrects it afterwards', (status) => {
+    expect(allowed(status, BOTH, ENDED)).toEqual(['record_acceptance']);
+    expect(allowed(status, BOTH, RECORDED)).toEqual(['correct_acceptance']);
+  });
+
+  it('lists neither while the parcel is out', () => {
+    expect(COD_ORDER_STATES.flatMap((status) => allowed(status, BOTH))).toEqual([]);
+    expect(allowed('Delivered', BOTH, { ...FLAGS, hasAcceptance: true })).toEqual([]);
+  });
+
+  it('asks for the key of each: neither includes the other', () => {
+    expect(allowed('Delivered', ['orders.acceptance.correct'], ENDED)).toEqual([]);
+    expect(allowed('Delivered', ['orders.acceptance.record'], RECORDED)).toEqual([]);
+  });
 });
 
 describe('allowedActionsOf, per fact', () => {

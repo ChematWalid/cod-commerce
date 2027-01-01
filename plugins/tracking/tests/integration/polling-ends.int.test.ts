@@ -31,6 +31,24 @@ describe('polling a parcel that ended', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await kit.rowOf(parcelId)).toMatchObject({ checksStoppedAt: expect.any(Date) as Date });
   });
 
+  it.each([
+    ['a word we do not map', null, 'partiel'],
+    ['a mapped word', 'returning', 'retour'],
+  ] as const)('keeps %s heard after the end once, however often it is polled', async (_case, status, word) => {
+    const { parcelId } = await actions.dispatched();
+    const accountId = await accountOf(parcelId);
+    await actions.hear(parcelId, 'delivered', { rawStatus: 'livre' });
+    actions.carrier.statuses = nowAt(status, word);
+
+    for (let polls = 0; polls < 2; polls += 1) {
+      await makeDue(parcelId);
+      await poll(accountId);
+    }
+
+    expect(await actions.historyOf(parcelId)).toEqual(['delivered', status]);
+    expect(await kit.rowOf(parcelId)).toMatchObject({ trackingStatus: 'delivered', rawStatus: word });
+  });
+
   it('shows a carrier that is only polled contradicting the end it told itself', async () => {
     const { parcelId, order } = await actions.dispatched();
     const accountId = await accountOf(parcelId);

@@ -92,6 +92,7 @@ jobs:
       # plan limits) is noted, not failed: nothing can deploy the image until it is pushed.
       - name: Push to GHCR
         id: push
+        if: github.ref_name == 'main' || startsWith(github.ref_name, 'phase/')
         env:
           IMAGE: ${{ steps.name.outputs.ref }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

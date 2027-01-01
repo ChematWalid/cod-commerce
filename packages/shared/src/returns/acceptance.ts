@@ -26,7 +26,7 @@ export type AcceptanceQuoteBody = z.output<typeof acceptanceQuoteBodySchema>;
 
 /**
  * What the buyer kept of an order and the cash the courier took, delivery included. `kept` is empty for a parcel that
- * came back, `cash` absent for an exchange, and `seen` the acceptance the member saw, null for none.
+ * came back, `cash` absent for an exchange, and `seen` the {@link AcceptanceForm.version} the member saw.
  */
 export const recordAcceptanceBodySchema = z.strictObject({
   kept: keptUnitsSchema,
@@ -94,6 +94,8 @@ export interface AcceptanceForm {
   /** `cash-only`: the parcel came back, so nothing was kept and only what the buyer paid is asked. */
   readonly asks: 'kept-units' | 'cash-only';
   readonly acceptanceId: string | null;
+  /** The last change of the acceptance, its undoing included; null when there never was one. */
+  readonly version: string | null;
   readonly isExchange: boolean;
   /** The cash recorded; null while nothing stands. */
   readonly cash: number | null;
@@ -111,6 +113,7 @@ export interface AcceptanceQuote {
 
 export interface RecordedAcceptance {
   readonly acceptanceId: string | null;
+  readonly version: string | null;
   /** The open return of the refused units; null when none is coming back. */
   readonly refusedReturnId: string | null;
 }

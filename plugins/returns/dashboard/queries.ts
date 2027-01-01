@@ -135,6 +135,7 @@ export function useRefreshReturns(): () => void {
 
 export interface Write {
   readonly path: string;
+  readonly method?: 'POST' | 'PUT';
   readonly body?: object;
 }
 
@@ -142,10 +143,8 @@ export interface Write {
 export function useReturnsWrite<T = unknown>(scope: StoreScope | null) {
   const refresh = useRefreshReturns();
   return useMutation({
-    mutationFn: ({ path, body }: Write) =>
-      sendForStore(scope?.channelToken ?? null, readRequestToken, () =>
-        returnsRequest<T>(path, { method: 'POST', body }),
-      ),
+    mutationFn: ({ path, method = 'POST', body }: Write) =>
+      sendForStore(scope?.channelToken ?? null, readRequestToken, () => returnsRequest<T>(path, { method, body })),
     ...EVEN_OFFLINE,
     onSettled: refresh,
   });

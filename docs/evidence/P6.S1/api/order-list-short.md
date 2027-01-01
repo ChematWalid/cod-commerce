@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"6eb-hgMmw8gr7Il7fedlqL3R6n6YE2Y"
-date: Tue, 29 Dec 2026 12:31:24 GMT
+etag: W/"6eb-a3iJHh7X57UBt0itVe2QQBvUyQU"
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "items": [
@@ -42,8 +42,8 @@ date: Tue, 29 Dec 2026 12:31:24 GMT
       "source": "dashboard",
       "channel": "dashboard",
       "signals": [],
-      "createdAt": "2026-12-29T12:31:21.664Z",
-      "statusSince": "2026-12-29T12:31:21.664Z",
+      "createdAt": "2027-01-01T13:00:54.542Z",
+      "statusSince": "2027-01-01T13:00:54.542Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -81,8 +81,8 @@ date: Tue, 29 Dec 2026 12:31:24 GMT
       "source": "dashboard",
       "channel": "dashboard",
       "signals": [],
-      "createdAt": "2026-12-29T12:31:21.108Z",
-      "statusSince": "2026-12-29T12:31:21.108Z",
+      "createdAt": "2027-01-01T13:00:54.161Z",
+      "statusSince": "2027-01-01T13:00:54.161Z",
       "scheduledAt": null,
       "confirmedAt": null,
       "customStatusId": null,
@@ -96,8 +96,8 @@ date: Tue, 29 Dec 2026 12:31:24 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "WyIyMDI2LTEyLTI5VDEyOjMxOjIxLjY2NDAwMFoiLCIyNjM2NDUwNjU0NzIxMTg3ODQiXQ",
-    "endCursor": "WyIyMDI2LTEyLTI5VDEyOjMxOjIxLjEwODAwMFoiLCIyNjM2NDUwNjMyOTEwODA3MDQiXQ",
+    "startCursor": "WyIyMDI3LTAxLTAxVDEzOjAwOjU0LjU0MjAwMFoiLCIyNjQ3Mzk2NjQ4MzU5MDc1ODQiXQ",
+    "endCursor": "WyIyMDI3LTAxLTAxVDEzOjAwOjU0LjE2MTAwMFoiLCIyNjQ3Mzk2NjMzMjE3NjM4NDAiXQ",
     "hasNextPage": false,
     "hasPreviousPage": false
   },
@@ -115,7 +115,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"ab-jtN5glecipzPqu6edUbaGrMpNTo"
-date: Tue, 29 Dec 2026 12:31:24 GMT
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "statusCode": 403,
@@ -147,7 +147,7 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"b2-PQYuQpURW4OtH7wxjQdZb3aU1No"
-date: Tue, 29 Dec 2026 12:31:25 GMT
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "statusCode": 403,
@@ -167,7 +167,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"7b-qP17CLhSFlag2L0BdeHEm4jiLNM"
-date: Tue, 29 Dec 2026 12:31:25 GMT
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "items": [],

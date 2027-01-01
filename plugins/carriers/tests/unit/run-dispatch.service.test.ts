@@ -83,7 +83,34 @@ describe('RunDispatchService, a parcel put off', () => {
   });
 });
 
-describe('RunDispatchService, a parcel that waited too long', () => {
+async function putOffFor(why: string, isTooOld: boolean) {
+  const told: string[] = [];
+  const delays: number[] = [];
+  let rows = 0;
+  const service = new RunDispatchService({
+    settlement: {
+      claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+      endInsteadOfPutOff: (_scope: unknown, _claim: unknown, { reason }: { reason: string }) =>
+        Promise.resolve(isTooOld ? { parcel: PARCEL, reason } : null),
+    } as never,
+    handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: null }) } as never,
+    accounts: { find: () => Promise.resolve(null) },
+    parcels: { updateHeld: () => Promise.resolve((rows += 1) > 0) },
+    queue: { later: (_job, delayMs) => Promise.resolve(void delays.push(delayMs)) },
+    signals: {
+      parcel: (work: () => Promise<void>) => work(),
+      started: () => undefined,
+      putOff: () => undefined,
+      failed: ({ reason }: { reason: string }) => told.push(reason),
+    } as unknown as DispatchSignals,
+    now: () => NOW,
+    random: () => 1,
+  });
+  await service.run(SCOPE, JOB);
+  return { told, delays, rows };
+}
+
+describe('RunDispatchService, a parcel without an answer yet', () => {
   it.each([
     ['bucket_empty', 'carrierRateLimited'],
     ['rate_limited', 'carrierRateLimited'],
@@ -91,61 +118,15 @@ describe('RunDispatchService, a parcel that waited too long', () => {
     ['not_reached', 'carrierUnavailable'],
     ['account_changed', 'dispatchFailed'],
     ['create_grace', 'dispatchFailed'],
-  ])('ends instead of being put off for %s', async (why, reason) => {
-    const told: string[] = [];
-    const written: string[] = [];
-    const service = new RunDispatchService({
-      settlement: {
-        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-        endInsteadOfPutOff: (_scope: unknown, _claim: unknown, failure: { reason: string }) =>
-          Promise.resolve({ parcel: PARCEL, reason: failure.reason }),
-      } as never,
-      handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: null }) } as never,
-      accounts: { find: () => Promise.resolve(null) },
-      parcels: { updateHeld: () => Promise.resolve(written.push('row') > 0) },
-      queue: { later: () => Promise.resolve(void written.push('job')) },
-      signals: {
-        parcel: (work: () => Promise<void>) => work(),
-        started: () => undefined,
-        failed: (failed: { reason: string }) => told.push(failed.reason),
-      } as unknown as DispatchSignals,
-      now: () => NOW,
-      random: () => 0,
-    });
-
-    await service.run(SCOPE, JOB);
-
-    expect({ told, written }).toEqual({ told: [reason], written: [] });
+  ])('ends once it waited too long, instead of being put off for %s', async (why, reason) => {
+    expect(await putOffFor(why, true)).toEqual({ told: [reason], delays: [], rows: 0 });
   });
-});
 
-describe('RunDispatchService, how long a put-off is', () => {
   it.each([
     ['create_grace', 60_000],
     ['bucket_empty', 120_000],
-  ])('spreads what waits for a turn, never the fixed time a carrier takes: %s', async (why, expected) => {
-    const delays: number[] = [];
-    const service = new RunDispatchService({
-      settlement: {
-        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-        endInsteadOfPutOff: () => Promise.resolve(null),
-      } as never,
-      handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: NOW }) } as never,
-      accounts: { find: () => Promise.resolve(null) },
-      parcels: { updateHeld: () => Promise.resolve(true) },
-      queue: { later: (_job, delayMs) => Promise.resolve(void delays.push(delayMs)) },
-      signals: {
-        parcel: (work: () => Promise<void>) => work(),
-        started: () => undefined,
-        putOff: () => undefined,
-      } as unknown as DispatchSignals,
-      now: () => NOW,
-      random: () => 1,
-    });
-
-    await service.run(SCOPE, JOB);
-
-    expect(delays).toEqual([expected]);
+  ])('spreads what waits for a turn, never the fixed time a carrier takes: %s', async (why, delayMs) => {
+    expect(await putOffFor(why, false)).toEqual({ told: [], delays: [delayMs], rows: 1 });
   });
 });
 

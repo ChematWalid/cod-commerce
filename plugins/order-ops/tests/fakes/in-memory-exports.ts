@@ -27,6 +27,7 @@ export const sourceOf = (index: number): OrderExportSource => ({
   discountTotal: 0,
   total: 2_400,
   collect: 2_400,
+  refusedUnits: 0,
   offers: [],
 });
 

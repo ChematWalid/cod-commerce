@@ -1,7 +1,7 @@
-import type { ReturnLine } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ExchangeCredit } from '../../application/exchange-credit';
 import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
+import type { ArrivedLine } from '../../domain/units';
 import { anOrder, aReturn, NOW, TX } from './corrected-returns-world';
 
 const line = (id: string, quantity: number, total: number, acceptedQuantity: number | null = null) => ({
@@ -18,8 +18,8 @@ const units = (itemId: string, quantity: number, refusedQuantity = 0) => ({
 const packedUnits = (componentId: string, quantity: number, variantId = `v${componentId}`) => ({
   ...{ ...units('9', quantity), componentId, variantId },
 });
-const wentTo = (variantId: string, restockQty: number, missingQty = 0): ReturnLine => ({
-  ...{ productId: '3', variantId, restockQty, damagedQty: 0, missingQty },
+const wentTo = (variantId: string, restockQty: number, missingQty = 0, isPaidFirst = false): ArrivedLine => ({
+  ...{ productId: '3', variantId, restockQty, damagedQty: 0, missingQty, isPaidFirst },
 });
 const DELIVERED = { status: 'Delivered', deliveredAt: NOW } as const;
 
@@ -29,7 +29,7 @@ const creditOver = ({
   found = [],
 }: {
   orders?: readonly ReturnedOrder[];
-  lines?: Readonly<Record<string, ReturnLine[]>>;
+  lines?: Readonly<Record<string, ArrivedLine[]>>;
   found?: readonly (readonly [string, number])[];
 } = {}) =>
   new ExchangeCredit(
@@ -55,6 +55,17 @@ describe('the credit of an exchange (D5307, D6331)', () => {
     const credit = creditOver({ lines: { '1': [wentTo('v1', 1)] } });
 
     expect(await credit.of(TX, anOrder('5', { ...paid, items: TWO }), [refunded], [units('2', 1)])).toBe(850);
+  });
+
+  it('of kept units is their share of the cash paid, all of it for all of them (D6610)', async () => {
+    const paid = { ...DELIVERED, total: 3_500, acceptedTotal: 2_500, shippingPrice: 500 };
+    const order = anOrder('5', { ...paid, items: [line('1', 3, 3_000, 2)] });
+    const refused = aReturn('refused', 'processed', { items: [units('1', 1, 1)] });
+
+    const credit = creditOver({ lines: { '1': [wentTo('v1', 1)] } });
+
+    expect(await credit.of(TX, order, [refused], [units('1', 1)])).toBe(1_000);
+    expect(await credit.of(TX, order, [refused], [units('1', 2)])).toBe(2_000);
   });
 
   it('gives the dinar that rounding kept back to the last unit', async () => {
@@ -93,6 +104,20 @@ describe('the credit of an exchange (D5307, D6331)', () => {
 
     expect(await creditOver({ lines: { '1': [wentTo('v1', 1)] } }).of(TX, order, [earlier], [units('1', 1)])).toBe(33);
   });
+
+  it.each([
+    [false, 66],
+    [true, 67],
+  ])(
+    'counts the unit that arrived as given back when staff say it is the paid one: %s',
+    async (isPaidFirst, credit) => {
+      const order = anOrder('5', { ...DELIVERED, total: 600, shippingPrice: 500, items: [line('1', 3, 100)] });
+      const earlier = aReturn('after-delivery', 'processed', { items: [units('1', 2, 1)] });
+      const lines = { '1': [wentTo('v1', 1, 1, isPaidFirst)] };
+
+      expect(await creditOver({ lines }).of(TX, order, [earlier], [units('1', 2)])).toBe(credit);
+    },
+  );
 
   it('refuses to guess when a processed return has no date', async () => {
     const order = anOrder('5', { ...DELIVERED, total: 2_500, shippingPrice: 500, items: TWO });

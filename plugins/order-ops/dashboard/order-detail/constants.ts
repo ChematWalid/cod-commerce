@@ -6,6 +6,7 @@ export const ORDER_DETAIL_PAGE_ID = 'order-ops-order-detail';
 /** Block ids of the order page; a block of another task anchors `before`/`after` one of these. */
 export const ORDER_DETAIL_BLOCK_IDS = {
   header: 'order-detail-header',
+  acceptance: 'order-detail-acceptance',
   exchange: 'order-detail-exchange',
   foundParcel: 'order-detail-found-parcel',
   items: 'order-detail-items',
@@ -30,6 +31,8 @@ export const CUSTOM_FIELD_DEFINITIONS_QUERY_KEY = ['order-ops', 'custom-field-de
 export const RETURNABLE_QUERY_KEY = ['order-ops', 'returnable'] as const;
 export const EXCHANGE_PREFILL_QUERY_KEY = ['order-ops', 'exchange-prefill'] as const;
 export const EXCHANGE_RETURN_QUERY_KEY = ['order-ops', 'exchange-return'] as const;
+export const ACCEPTANCE_QUERY_KEY = ['order-ops', 'acceptance'] as const;
+export const ACCEPTANCE_QUOTE_QUERY_KEY = ['order-ops', 'acceptance-quote'] as const;
 export const ORDER_STOCK_QUERY_KEY = ['order-ops', 'order-stock'] as const;
 /** Every read of one order: a write refetches them all. The exchange prefill is not one: it backs an open form. */
 export const ORDER_QUERY_KEYS = [
@@ -66,9 +69,14 @@ export const EXCHANGE_CARD_TEST_ID = 'order-exchange-card';
 export const EXCHANGE_MONEY_TEST_ID = 'order-exchange-money';
 export const EXCHANGE_CONFLICT_TEST_ID = 'order-exchange-conflict';
 export const GOODS_BACK_DIALOG_TEST_ID = 'order-goods-back';
+export const ACCEPTANCE_DIALOG_TEST_ID = 'order-acceptance';
+export const ACCEPTANCE_CARD_TEST_ID = 'order-acceptance-card';
+export const PAID_IN_FULL_TEST_ID = 'order-paid-in-full';
 export const MENU_BLOCKED_TEST_ID = 'order-menu-blocked';
 
 /** The permissions the page shows controls for; the server checks each again. */
+export const RECORD_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.record';
+export const CORRECT_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.correct';
 export const OPEN_RETURN_PERMISSION_KEY: PermissionKey = 'orders.returns.create';
 export const SEE_RETURNS_PERMISSION_KEY: PermissionKey = 'orders.returns.view';
 export const COMMENT_PERMISSION_KEY: PermissionKey = 'orders.comment';

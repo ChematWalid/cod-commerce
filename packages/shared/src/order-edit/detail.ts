@@ -49,6 +49,8 @@ export const ORDER_DETAIL_ACTIONS = [
   'discount',
   'assign',
   'dispatch',
+  'record_acceptance',
+  'correct_acceptance',
 ] as const;
 
 /** One of the {@link ORDER_DETAIL_ACTIONS}. */
@@ -82,6 +84,8 @@ export interface OrderDetailPackedItem {
   sku: string | null;
   quantity: number;
   shareTotal: number;
+  /** Units the buyer refused, of all the packs together; absent when none was. */
+  refusedQuantity?: number;
 }
 
 /** One line of an order at the price it was placed at (whole DZD); `name` is null when the variant is gone. */
@@ -93,6 +97,8 @@ export interface OrderDetailItem {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** Units the buyer refused; absent when none was. A pack tells it on its products. */
+  refusedQuantity?: number;
   /** The price before any offer; null on a line recorded before it was kept. */
   originalUnitPrice: number | null;
   kind: 'cart' | 'gift' | 'addon';
@@ -116,6 +122,8 @@ export interface OrderDetailTotals {
   discountTotal: number;
   total: number;
   itemCount: number;
+  /** The cash really collected; absent while the parcel is out and when it is the total. */
+  collected?: number;
 }
 
 /** A place as the geo directory names it, in the two scripts the dashboard shows (Latin, Arabic). */
@@ -189,6 +197,13 @@ export interface OrderDetailFoundParcel {
   madeOrders: OrderDetailLinkedOrder[];
 }
 
+/** What staff recorded once the parcel ended: the buyer kept only a part of it, or paid on one that came back. */
+export interface OrderDetailAcceptance {
+  acceptanceId: string;
+  kind: 'partly-accepted' | 'paid-on-return';
+  cash: number;
+}
+
 /** `GET /orders/:id/detail` (D4308): the order page's shell in one round trip. */
 export interface OrderDetail {
   id: string;
@@ -217,6 +232,7 @@ export interface OrderDetail {
   /** Absent on an order that is no exchange and has none. */
   exchange?: OrderDetailExchange;
   foundParcel?: OrderDetailFoundParcel;
+  acceptance: OrderDetailAcceptance | null;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };
   /** The names of the live comments' authors, the manual discounts' actors and the people of the assignment. */

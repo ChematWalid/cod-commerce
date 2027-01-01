@@ -15,11 +15,17 @@ export function CardSkeleton({ rows = 3 }: { readonly rows?: number }): ReactNod
 }
 
 /** A card's read failed: what happened, announced, and a retry. */
-export function CardError({ onRetry }: { readonly onRetry: () => void }): ReactNode {
+export function CardError({
+  messageId = 'order-ops.error-load',
+  onRetry,
+}: {
+  readonly messageId?: string;
+  readonly onRetry: () => void;
+}): ReactNode {
   const { i18n } = useLingui();
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3">
-      <p className="text-destructive text-sm">{i18n._('order-ops.error-load')}</p>
+      <p className="text-destructive text-sm">{i18n._(messageId)}</p>
       <Button type="button" variant="outline" className="min-h-11" onClick={onRetry}>
         {i18n._('order-ops.retry')}
       </Button>

@@ -72,7 +72,7 @@ function DuplicateBody({ sourceId }: { readonly sourceId: string }): ReactNode {
   const detail = useOrderDetail(sourceId);
   const { scope } = useOrderStore(detail.data?.storeId);
   const prefill = useDuplicatePrefill(scope, sourceId);
-  if (detail.isError) {
+  if (detail.isError && detail.data === undefined) {
     if (codeOf(detail.error) === NOT_FOUND_CODE) {
       return (
         <FormNotice

@@ -114,7 +114,7 @@ describe('the opening balance of a carrier', () => {
         a(),
         carrier,
         4_000,
-        `${RETURNED.replace('2026-12-10', '2026-11-21')}, "acceptanceId" = 1, "returnedCash" = 500`,
+        `${RETURNED.replace('2026-12-10', '2026-11-21')}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`,
       ),
       await order(a(), carrier, 3_000),
     ];

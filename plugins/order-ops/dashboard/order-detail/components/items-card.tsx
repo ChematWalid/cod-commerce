@@ -32,6 +32,12 @@ function UnitPrice({ item }: { readonly item: OrderDetailItemDto }): ReactNode {
   );
 }
 
+function RefusedUnits({ quantity }: { readonly quantity: number | null | undefined }): ReactNode {
+  const { i18n } = useLingui();
+  if (!quantity) return null;
+  return <p className="text-sm font-medium">{i18n._('order-ops.item-refused', { count: quantity })}</p>;
+}
+
 type StockOf = (variantId: string) => OrderStockLine | undefined;
 
 interface PackedFactsProps {
@@ -55,6 +61,7 @@ function PackedFacts({ packed, packs, stockOf }: PackedFactsProps): ReactNode {
           amount: isolateName(formatDzdAmount(packed.shareTotal, i18n.locale)),
         })}
       </p>
+      <RefusedUnits quantity={packed.refusedQuantity} />
       <LineStock line={stockOf(packed.variantId)} />
     </div>
   );
@@ -94,6 +101,7 @@ function ItemRow({ item, stockOf }: ItemRowProps): ReactNode {
     <TableRow>
       <TableCell className="break-words whitespace-normal">
         <ItemName item={item} />
+        <RefusedUnits quantity={item.refusedQuantity} />
         <LineStock line={stockOf(item.variantId)} />
         <PackContents
           contents={item.components.map((packed) => ({ ...packed, label: packed.name }))}

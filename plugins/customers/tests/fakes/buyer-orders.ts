@@ -52,15 +52,14 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
     orders
       .filter((o) => o.businessId === scope.businessId && o.phone === phone && storeIds.includes(o.storeId))
       .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
-  const viewOf = ({ id, storeId, orderNumber, status, createdAt, itemCount, total }: FakeBuyerOrder): BuyerOrder => ({
-    id,
-    storeId,
-    orderNumber,
-    status,
-    createdAt,
-    itemCount,
-    total,
-  });
+  const viewOf = (order: FakeBuyerOrder): BuyerOrder => {
+    const { id, storeId, orderNumber, status, createdAt, itemCount, total, collected, isPartlyAccepted } = order;
+    return {
+      ...{ id, storeId, orderNumber, status, createdAt, itemCount, total },
+      ...(collected === undefined ? {} : { collected }),
+      ...(isPartlyAccepted === undefined ? {} : { isPartlyAccepted }),
+    };
+  };
   return {
     statsOf: () => Promise.resolve(null),
     phoneOf: (scope, id) =>

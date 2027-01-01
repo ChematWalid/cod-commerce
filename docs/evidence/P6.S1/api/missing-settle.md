@@ -9,7 +9,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 3f326f89-0a6d-4684-8fe2-1bfb7c8309d2
+Idempotency-Key: 304e305b-cd09-43a6-be07-9b94b2a8eb9c
 
 {
   "from": "missing",
@@ -20,8 +20,8 @@ Idempotency-Key: 3f326f89-0a6d-4684-8fe2-1bfb7c8309d2
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"36-0EVXyUDAjC7wL9VG63RWKRl2EFc"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+etag: W/"36-w5NBejgN6nhIr5N//wtXlHmZ+hY"
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "id": "<MISSING_SETTLED>",
@@ -37,7 +37,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 3f326f89-0a6d-4684-8fe2-1bfb7c8309d2
+Idempotency-Key: 304e305b-cd09-43a6-be07-9b94b2a8eb9c
 
 {
   "from": "missing",
@@ -48,8 +48,8 @@ Idempotency-Key: 3f326f89-0a6d-4684-8fe2-1bfb7c8309d2
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"36-0EVXyUDAjC7wL9VG63RWKRl2EFc"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+etag: W/"36-w5NBejgN6nhIr5N//wtXlHmZ+hY"
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "id": "<MISSING_SETTLED>",
@@ -65,7 +65,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: fcdac9f2-9600-4fea-a8ce-5029a1e70204
+Idempotency-Key: b1152385-8366-46ef-b7f6-f2a6209f88a4
 
 {
   "from": "missing",
@@ -77,7 +77,7 @@ Idempotency-Key: fcdac9f2-9600-4fea-a8ce-5029a1e70204
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"82-HRANw5oXl0zZdE6zgUvuFt13iC8"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "statusCode": 409,
@@ -93,7 +93,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: b224498f-bb6c-46f0-83a2-88fc4e5d129e
+Idempotency-Key: 98d19dfb-59c1-4496-9d1d-56fc386eed5e
 
 {
   "from": "missing",
@@ -105,7 +105,7 @@ Idempotency-Key: b224498f-bb6c-46f0-83a2-88fc4e5d129e
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"62-by0Kk8igS+iK5+O6c3C6Zp3A2H4"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "statusCode": 422,
@@ -121,7 +121,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: c750604a-0a88-41f3-8b70-0783ecf2bfd9
+Idempotency-Key: 11fe85b8-fc97-46cb-b14e-ab9642be1f18
 
 {
   "from": "missing",
@@ -132,8 +132,8 @@ Idempotency-Key: c750604a-0a88-41f3-8b70-0783ecf2bfd9
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"36-AoV++P4cQXtThiGlIfMfn1dw050"
-date: Tue, 29 Dec 2026 12:36:23 GMT
+etag: W/"36-J8u8Sejhe7WWxhZA2HO6ZoZiTdE"
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "id": "<MISSING_SETTLED>",
@@ -149,7 +149,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 300b5de3-5850-4c3e-b2ca-52545915c695
+Idempotency-Key: e68cf48b-f70b-4b8f-87b5-6e78b65a3e15
 
 {
   "from": "written-off",
@@ -160,8 +160,8 @@ Idempotency-Key: 300b5de3-5850-4c3e-b2ca-52545915c695
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"36-9DAKVZsZtZ5yUgw7BGv7jTdwc6Y"
-date: Tue, 29 Dec 2026 12:36:24 GMT
+etag: W/"36-sqU5AeRgJCD61mIzmZnMPn6mp94"
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "id": "<MISSING_SETTLED>",
@@ -173,22 +173,22 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
 ### The movements of the product
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?variantId=124
+GET http://127.0.0.1:23100/inventory/history?variantId=129
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"da7-kNjQRrRieV7i3baepD96sktSXFU"
-date: Tue, 29 Dec 2026 12:36:24 GMT
+etag: W/"da7-nWymA4U55EDzO1L9dWtQMfZQnj8"
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "items": [
     {
-      "id": "263646332764295168",
+      "id": "264740641202769920",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -196,7 +196,7 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "damaged",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:24.043Z",
+      "recordedAt": "2027-01-01T13:04:47.506Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -204,19 +204,19 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
-        "returnId": "263646320181379072"
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
+        "returnId": "264740633573326848"
       },
       "price": 900,
       "previousPrice": null,
       "isAlreadyPaid": false
     },
     {
-      "id": "263646332751712256",
+      "id": "264740641190187008",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -224,7 +224,7 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "carrier",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:24.040Z",
+      "recordedAt": "2027-01-01T13:04:47.503Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -232,19 +232,19 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
-        "returnId": "263646320181379072"
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
+        "returnId": "264740633573326848"
       },
       "price": 900,
       "previousPrice": null,
       "isAlreadyPaid": false
     },
     {
-      "id": "263646332181286912",
+      "id": "264740640594595840",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -252,7 +252,7 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "carrier",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:23.904Z",
+      "recordedAt": "2027-01-01T13:04:47.361Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -260,19 +260,19 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
-        "returnId": "263646320181379072"
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
+        "returnId": "264740633573326848"
       },
       "price": 900,
       "previousPrice": null,
       "isAlreadyPaid": false
     },
     {
-      "id": "263646330314821632",
+      "id": "264740639550214144",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -280,7 +280,7 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:23.459Z",
+      "recordedAt": "2027-01-01T13:04:47.112Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -288,19 +288,19 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       },
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
-        "returnId": "263646320181379072"
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
+        "returnId": "264740633573326848"
       },
       "price": 900,
       "previousPrice": null,
       "isAlreadyPaid": false
     },
     {
-      "id": "263646321041215488",
+      "id": "264740634101813248",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -308,24 +308,24 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "carrier",
       "direction": "none",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:21.248Z",
+      "recordedAt": "2027-01-01T13:04:45.813Z",
       "quantity": 3,
       "member": null,
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
-        "returnId": "263646320181379072"
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
+        "returnId": "264740633573326848"
       },
       "price": 900,
       "previousPrice": null,
       "isAlreadyPaid": false
     },
     {
-      "id": "263646308294721536",
+      "id": "264740622798159872",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -333,13 +333,13 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:18.209Z",
+      "recordedAt": "2027-01-01T13:04:43.118Z",
       "quantity": 3,
       "member": null,
       "order": {
         "id": "<ORDER_SETTLED>",
-        "orderNumber": "#00000023",
-        "parcelId": "263646306105298946",
+        "orderNumber": "#00000028",
+        "parcelId": "264740621539872770",
         "returnId": null
       },
       "price": 900,
@@ -347,10 +347,10 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263646298094178304",
+      "id": "264740616594788352",
       "storeId": "<STORE_DEMO>",
-      "productId": "88",
-      "variantId": "124",
+      "productId": "93",
+      "variantId": "129",
       "itemName": "Synthetic belt",
       "itemSku": "",
       "kind": "units",
@@ -358,7 +358,7 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T12:36:15.777Z",
+      "recordedAt": "2027-01-01T13:04:41.639Z",
       "quantity": 5,
       "member": {
         "id": "2",
@@ -371,8 +371,8 @@ date: Tue, 29 Dec 2026 12:36:24 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T12:36:24.043Z_263646332764295168",
-    "endCursor": "2026-12-29T12:36:15.777Z_263646298094178304",
+    "startCursor": "2027-01-01T13:04:47.506Z_264740641202769920",
+    "endCursor": "2027-01-01T13:04:41.639Z_264740616594788352",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -386,7 +386,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: df597090-d369-4486-bbb4-7c56631f747b
+Idempotency-Key: 673cb757-cd9d-409a-95cb-3787420ed374
 
 {
   "from": "written-off",
@@ -398,7 +398,7 @@ Idempotency-Key: df597090-d369-4486-bbb4-7c56631f747b
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9b-jEA8DIBD7OjYUIlI5uzr+RWFx+I"
-date: Tue, 29 Dec 2026 12:36:24 GMT
+date: Fri, 01 Jan 2027 13:04:47 GMT
 
 {
   "statusCode": 404,
@@ -414,7 +414,7 @@ POST http://127.0.0.1:23100/inventory/missing/<MISSING_SETTLED>/settle
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: f006ee68-90c5-4980-aa1c-9fce1214b570
+Idempotency-Key: f8ce7ba3-ef1a-404d-a488-8dcb97ec2e90
 
 {
   "from": "written-off",
@@ -425,13 +425,13 @@ Idempotency-Key: f006ee68-90c5-4980-aa1c-9fce1214b570
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"96-YGtnH2i17Z0/nkVeAOjbJ8yZXa4"
-date: Tue, 29 Dec 2026 12:36:25 GMT
+etag: W/"96-epE9HCpo4wc2Wo2Uetw1GGNwneY"
+date: Fri, 01 Jan 2027 13:04:48 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T12:36:25.220Z",
+  "timestamp": "2027-01-01T13:04:48.270Z",
   "path": "/inventory/missing/<MISSING_SETTLED>/settle"
 }
 ```

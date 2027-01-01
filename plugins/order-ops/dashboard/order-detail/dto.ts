@@ -1,5 +1,5 @@
 /** The Admin API's answers for the order page; a `DateTime` arrives as an ISO string, an unset field as `null`. */
-import type { OrderDetailFoundParcel, OrderExchange, PackedUnits } from '@cod/shared';
+import type { OrderDetailAcceptance, OrderDetailFoundParcel, OrderExchange, PackedUnits } from '@cod/shared';
 
 /** An order's place among exchanges, and the other order of one whose return could not reopen (R19). */
 export interface OrderExchangeDto extends OrderExchange {
@@ -12,6 +12,7 @@ export interface OrderDetailPackedItemDto {
   readonly sku: string | null;
   readonly quantity: number;
   readonly shareTotal: number;
+  readonly refusedQuantity?: number | null;
 }
 
 export interface OrderDetailItemDto {
@@ -22,6 +23,7 @@ export interface OrderDetailItemDto {
   readonly quantity: number;
   readonly unitPrice: number;
   readonly lineTotal: number;
+  readonly refusedQuantity?: number | null;
   readonly originalUnitPrice: number | null;
   readonly kind: string;
   readonly contents: readonly PackedUnits[] | null;
@@ -79,6 +81,7 @@ export interface OrderDetailDto {
   readonly foundParcel?: OrderDetailFoundParcel | null;
   /** Null on an order that is no exchange and has none. */
   readonly exchange?: OrderExchangeDto | null;
+  readonly acceptance?: Readonly<OrderDetailAcceptance> | null;
   readonly id: string;
   readonly storeId: string;
   readonly orderNumber: string | null;
@@ -97,6 +100,7 @@ export interface OrderDetailDto {
     readonly discountTotal: number;
     readonly total: number;
     readonly itemCount: number;
+    readonly collected?: number | null;
   };
   readonly discounts: readonly OrderDetailDiscountDto[];
   readonly buyer: OrderDetailBuyerDto;

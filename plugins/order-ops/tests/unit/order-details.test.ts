@@ -16,6 +16,8 @@ const FLAGS: ActionFlags = {
   isForFoundParcel: false,
   editReach: 'all',
   paymentEditable: true,
+  takesAcceptance: false,
+  hasAcceptance: false,
 };
 
 async function listedFor(member: readonly PermissionKey[]): Promise<OrderDetailAction[]> {

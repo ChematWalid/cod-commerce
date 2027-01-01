@@ -18,6 +18,7 @@ export interface AcceptanceMembers<C> {
 /** What stands on an order after a change; every unit kept whole is null in `kept`. */
 export interface StandingAcceptance {
   readonly acceptanceId: string | null;
+  readonly acceptanceVersion: string;
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
   readonly units: readonly {
@@ -55,8 +56,13 @@ export interface AcceptanceJournal {
   accepted(tx: TenantScope, change: AcceptanceChange): Promise<void>;
 }
 
+export interface AcceptanceFacts extends Pick<AcceptanceChange, 'changeId' | 'at'> {
+  readonly order: Pick<ReturnedOrder, 'id' | 'orderId' | 'storeId'>;
+  readonly standing: Pick<StandingAcceptance, 'acceptanceId'>;
+}
+
 export interface AcceptanceEvents {
-  accepted(tx: TenantScope, change: AcceptanceChange): Promise<void>;
+  accepted(tx: TenantScope, facts: AcceptanceFacts): Promise<void>;
 }
 
 export interface UndoneStockPreview {

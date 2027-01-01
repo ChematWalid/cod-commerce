@@ -259,7 +259,6 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   lateSince!: Date | null;
 
-  /** A custom status of kind `label`. */
   @Column({ type: 'bigint', nullable: true })
   labelStatusId!: string | null;
 
@@ -269,11 +268,9 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'boolean', default: false })
   hasCourierNotes!: boolean;
 
-  /** On an exchange: the public id of the order it exchanges. */
   @Column({ type: 'bigint', nullable: true })
   exchangeOfOrderId!: string | null;
 
-  /** On an exchanged order: the public id of its latest exchange. */
   @Column({ type: 'bigint', nullable: true })
   exchangeSiblingOrderId!: string | null;
 
@@ -295,4 +292,7 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'bigint', nullable: true })
   acceptanceId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  acceptanceVersion!: string | null;
 }

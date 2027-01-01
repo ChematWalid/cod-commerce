@@ -9,6 +9,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { type ProductVariant, ProductVariantService } from '@vendure/core';
 import { In, IsNull, Not } from 'typeorm';
+import { type RefusedUnits, refusedUnitsOf } from '../domain/order-units';
 import { asOperationContext } from '../domain/ports/operation-context.port';
 import type { CodOrderStatus } from '../domain/rows';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
@@ -17,7 +18,7 @@ import { CodOrderEntity } from './cod-order.entity';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
 import { StoreChannelContexts } from './vendure/store-channel-contexts';
 
-export interface CodOrderDispatchGoods {
+export interface CodOrderDispatchGoods extends RefusedUnits {
   readonly variantId: string;
   /** Null for a line recorded before its product was kept whose variant the store no longer has. */
   readonly productId: string | null;
@@ -70,7 +71,8 @@ export type ExchangedOrder = Readonly<Record<'codOrderId' | 'storeId' | 'orderId
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
 export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
-type StoredLine = StoredGoods & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredGoods[] };
+type StoredUnits = StoredGoods & Pick<CodOrderItemEntity, 'acceptedQuantity'>;
+type StoredLine = StoredUnits & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredUnits[] };
 
 /** The key of a variant in what `CodOrderDispatchReader.variantsOf` answers. */
 export const variantKeyOf = ({ storeId, variantId }: Pick<StoredGoods, 'storeId' | 'variantId'>): string =>
@@ -88,10 +90,15 @@ export function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, V
   };
 }
 
+const namedUnitsOf = (units: StoredUnits, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchGoods => ({
+  ...namedGoodsOf(units, variants),
+  ...refusedUnitsOf(units),
+});
+
 const namedLineOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): CodOrderDispatchItem => ({
   id: line.id,
-  ...namedGoodsOf(line, variants),
-  components: line.components.map((packed) => namedGoodsOf(packed, variants)),
+  ...namedUnitsOf(line, variants),
+  components: line.components.map((packed) => namedUnitsOf(packed, variants)),
 });
 
 /** What an order's goods are worth: its lines after line offers, less its order-wide discounts; delivery aside. */

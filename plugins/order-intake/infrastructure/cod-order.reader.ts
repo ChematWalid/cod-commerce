@@ -15,6 +15,8 @@ import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import type { AppliedOfferRecord } from '../domain/rows';
+import { type OrderOutcome, orderOutcomeOf } from '../domain/order-outcome';
+import { refusedCountOf } from '../domain/order-units';
 import { buyerPlacedSql } from './buyer-placed';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
@@ -53,6 +55,7 @@ export interface CodOrderView {
   readonly exchange: OrderExchange | null;
   /** The order whose found parcel this one was made for. */
   readonly foundParcelOfOrderId: string | null;
+  readonly outcome: OrderOutcome;
   readonly items: readonly CodOrderLineView[];
 }
 
@@ -82,10 +85,11 @@ export interface CodOrderPhoneHistory {
   readonly latest: readonly CodOrderHistoryRow[];
 }
 
-/** An order's lines subtotal (whole DZD, before discounts and delivery) and the offers it applied, as an export writes them. */
+/** An order's lines subtotal (whole DZD, before discounts and delivery), its offers and its refused units, as an export writes them. */
 export interface CodOrderExportFacts {
   readonly subtotal: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
+  readonly refusedUnits: number;
 }
 
 /** How many of the business's orders a cancel reason is recorded on. */
@@ -138,6 +142,7 @@ export class CodOrderReader {
       confirmedAt: row.confirmedAt,
       exchange: orderExchangeOf(row),
       foundParcelOfOrderId: row.foundParcelOfOrderId,
+      outcome: orderOutcomeOf(row),
       items: lines.map(lineOf),
     };
   }
@@ -260,13 +265,13 @@ export class CodOrderReader {
 
   /**
    * What an order export writes beyond a list row (D4209), for the business's orders `ids` (a list page's, already
-   * within the caller's reach): each one's lines subtotal and applied offers. Two reads per page, never per order.
+   * within the caller's reach): each one's lines subtotal, applied offers and refused units. Two reads per page, two more when it holds a partly accepted order, never one per order.
    */
   async exportFactsOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, CodOrderExportFacts>> {
     if (ids.length === 0) return new Map();
     const orders = await this.orders.find(scope, {
       where: { id: In([...ids]) },
-      select: { id: true, appliedOffers: true },
+      select: { id: true, appliedOffers: true, acceptedTotal: true },
     });
     const sums = await tenantQuery(scope, this.items, 'line')
       .select('line.codOrderId', 'codOrderId')
@@ -275,8 +280,22 @@ export class CodOrderReader {
       .groupBy('line.codOrderId')
       .getRawMany<{ codOrderId: string; subtotal: number }>();
     const subtotals = new Map(sums.map((sum) => [sum.codOrderId, sum.subtotal]));
-    return new Map(
-      orders.map((row) => [row.id, { subtotal: subtotals.get(row.id) ?? 0, appliedOffers: row.appliedOffers }]),
+    const refused = await this.refusedCountsOf(
+      scope,
+      orders.filter(({ acceptedTotal }) => acceptedTotal !== null).map(({ id }) => id),
     );
+    return new Map(
+      orders.map(({ id, appliedOffers }) => [
+        id,
+        { subtotal: subtotals.get(id) ?? 0, appliedOffers, refusedUnits: refused.get(id) ?? 0 },
+      ]),
+    );
+  }
+
+  private async refusedCountsOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    if (ids.length === 0) return new Map();
+    const lines = await this.items.find(scope, { where: { codOrderId: In([...ids]) } });
+    const items = await this.components.withComponents(scope, lines);
+    return new Map(ids.map((id) => [id, refusedCountOf(items.filter(({ codOrderId }) => codOrderId === id))]));
   }
 }
