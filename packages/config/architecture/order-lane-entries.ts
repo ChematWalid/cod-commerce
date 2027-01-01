@@ -23,6 +23,8 @@ export const RETURNS_ENTRY = '^plugins/returns/index[.]ts$';
 
 export const INVENTORY_ENTRY = '^plugins/inventory/index[.]ts$';
 
+export const FINANCE_ENTRY = '^plugins/finance/index[.]ts$';
+
 /** The entries of the order lane that other plugins may import (spam, order-ops, team), for `no-cross-plugin-internals`. */
 export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [
   SPAM_ENTRY,
@@ -32,6 +34,7 @@ export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [
   TRACKING_ENTRY,
   RETURNS_ENTRY,
   INVENTORY_ENTRY,
+  FINANCE_ENTRY,
 ];
 
 /** The adapters-only rules of the order lanes' entries, beside `rules.ts` so it stays within its size limit. */
@@ -77,6 +80,12 @@ export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
     'inventory',
     INVENTORY_ENTRY,
     "The inventory entry exports Nest services and its module: outside inventory only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P6.S3, D2104 pattern). Frontend apps never import it (ADR 0017).",
+  ),
+  featureEntryInfraOnly(
+    'finance-entry-infra-only',
+    'finance',
+    FINANCE_ENTRY,
+    "The finance entry exports its Nest module and the reader of its settings: outside finance only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P6.S3, D2104 pattern). Frontend apps never import it (ADR 0017).",
   ),
   featureEntryInfraOnly(
     'team-entry-infra-only',

@@ -139,6 +139,10 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: '{inventory,finance}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'returns' } } } },
   },
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'simulator' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'finance' } } } },
+  },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.
   {

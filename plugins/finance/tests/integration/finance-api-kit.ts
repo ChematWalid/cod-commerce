@@ -51,6 +51,8 @@ export function financeApiKit(snowflakeWorkerId: number) {
     compensations: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.compensations}?${new URLSearchParams(query).toString()}`),
     enterCompensation: (id: string, body: Body) => once('POST', of(R.compensationEntries, id), body),
+    moneyMap: () => store.rest('GET', R.moneyMap),
+    outlook: (days = '7') => store.rest('GET', `${R.outlook}?${new URLSearchParams({ days }).toString()}`),
     settings: () => store.rest('GET', R.settings),
     changeSettings: (body: Body) => once('PUT', R.settings, body),
   };

@@ -1,3 +1,4 @@
+import { FinancePlugin, FinanceSettingsRepository } from '@cod/plugin-finance';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -15,7 +16,7 @@ import { TypeOrmStudyStore } from './infrastructure/typeorm-study.store';
 
 /** A business's saved product studies and their results, over REST. */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, FinancePlugin],
   entities: [SimulationEntity],
   providers: [
     StudyScopes,
@@ -24,9 +25,10 @@ import { TypeOrmStudyStore } from './infrastructure/typeorm-study.store';
     { provide: STUDY_ACTIVITY_LOG, useClass: StudyActivityAdapter },
     {
       provide: StudiesService,
-      useFactory: (studies: StudyStore, lock: StudiesLock, activity: StudyActivityLog) =>
-        new StudiesService({ studies, lock, activity, signals: new OtelSimulatorSignals(), defaultFees }),
-      inject: [STUDY_STORE, STUDIES_LOCK, STUDY_ACTIVITY_LOG],
+      useFactory: (
+        ...[studies, lock, activity, fees]: [StudyStore, StudiesLock, StudyActivityLog, FinanceSettingsRepository]
+      ) => new StudiesService({ studies, lock, activity, fees, signals: new OtelSimulatorSignals(), defaultFees }),
+      inject: [STUDY_STORE, STUDIES_LOCK, STUDY_ACTIVITY_LOG, FinanceSettingsRepository],
     },
   ],
   controllers: [StudiesController],

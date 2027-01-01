@@ -6,6 +6,8 @@ import { StudiesService } from '../../application/studies.service';
 
 export const SCOPE: TenantScope = { businessId: toBusinessId('9101') };
 
+export const BUSINESS_RETURN_FEE = 350;
+
 export const INPUTS: StudyInputs = {
   buyPrice: 1200,
   salePrice: 3500,
@@ -91,6 +93,7 @@ export function studiesWorld() {
     changed: (study) => changes.push(study),
     changeFailed: (attempt, fault) => faults.push({ ...attempt, fault }),
   };
-  const service = new StudiesService({ studies, lock, activity, signals, defaultFees: { returnFee: 200, codFee: 0 } });
+  const fees = { returnFee: () => Promise.resolve(BUSINESS_RETURN_FEE) };
+  const service = new StudiesService({ studies, lock, activity, signals, fees, defaultFees: { codFee: 0 } });
   return { service, studies, lockedBusinesses, recorded, changes, faults };
 }

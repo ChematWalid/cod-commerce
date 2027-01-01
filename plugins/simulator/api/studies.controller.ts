@@ -53,7 +53,8 @@ export class StudiesController {
   @Get(R.defaults)
   @requirePermission(P.view)
   async defaults(@Ctx() ctx: RequestContext): Promise<StudyDefaults> {
-    return this.studies.defaults(await this.scopes.ofHolderOnEveryStore(ctx, P.view));
+    const scope = await this.scopes.ofHolderOnEveryStore(ctx, P.view);
+    return this.studies.defaults(scope, await this.scopes.isHeldOnEveryStore(ctx, P.viewReturnFee));
   }
 
   @Get(R.one)
