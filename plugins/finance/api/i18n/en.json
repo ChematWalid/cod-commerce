@@ -50,6 +50,7 @@
     "finance-expense-entry-not-found": "This amount was not found among the recorded costs.",
     "finance-expense-start-too-old": "A cost can start at most one year back. Choose a later day.",
     "finance-expense-day-out-of-range": "Choose a day while this cost runs, after the last payment already recorded for it.",
+    "finance-expense-stop-in-past": "Choose today or a later day.",
     "finance-expense-ended": "This cost has ended, so nothing of it is still to come. Add a new one instead.",
     "finance-ad-spend-not-found": "This ad spend was not found.",
     "finance-ad-not-of-product": "No order of this product came from this ad. Choose another ad.",

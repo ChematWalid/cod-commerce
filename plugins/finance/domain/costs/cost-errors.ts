@@ -48,6 +48,14 @@ export class ExpenseDayOutOfRangeError extends DomainError {
   }
 }
 
+export class ExpenseStopInPastError extends DomainError {
+  readonly code = C.EXPENSE_STOP_IN_PAST;
+
+  constructor() {
+    super('A cost that is booked stops today or later');
+  }
+}
+
 export class ExpenseEndedError extends DomainError {
   readonly code = C.EXPENSE_ENDED;
 

@@ -1,5 +1,5 @@
 import type { CompensationEntryKind, MovementKind, PermissionKey, RefundEntryKind } from '@cod/shared';
-import type { CostRight } from '../domain/costs/expense';
+import type { ChangeRight, CostRight } from '../domain/costs/expense';
 import type { AmountChange } from '../domain/dues/compensation';
 
 export const FINANCE_KEYS_OF = {
@@ -77,16 +77,17 @@ export const KEYS_OF_COMPENSATION_ENTRY = {
   amount: [],
 } as const satisfies Record<CompensationEntryKind, readonly PermissionKey[]>;
 
-type KeysOfCostRight = Readonly<Record<CostRight, readonly PermissionKey[]>>;
+type KeysOf<Right extends string> = Readonly<Record<Right, readonly PermissionKey[]>>;
 
 export const KEYS_TO_ADD_EXPENSE = {
   edit: [K.addExpenses],
   correct: [K.correctExpenses, K.viewExpenses],
-} as const satisfies KeysOfCostRight;
+} as const satisfies KeysOf<CostRight>;
 
 export const KEYS_TO_CHANGE_EXPENSE = {
   edit: [K.editExpenses],
   correct: [K.correctExpenses],
-} as const satisfies KeysOfCostRight;
+  pay: [K.recordEntries],
+} as const satisfies KeysOf<ChangeRight>;
 
-export const KEYS_TO_SET_RATE = { edit: [K.editRates], correct: [K.correctRates] } as const satisfies KeysOfCostRight;
+export const KEYS_TO_SET_RATE = { edit: [K.editRates], correct: [K.correctRates] } as const satisfies KeysOf<CostRight>;

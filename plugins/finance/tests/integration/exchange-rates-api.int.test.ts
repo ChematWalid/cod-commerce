@@ -16,7 +16,7 @@ const CORRECTS = ['finance.ad-spend.view', 'finance.exchange-rates.correct'] as 
 const usd = (dzdPer100: number, validFrom: string) => ({ currency: 'USD', dzdPer100, validFrom });
 
 beforeAll(async () => {
-  await store().signInAsMember(a(), EDITS);
+  await store().signInAsMember(a(), CORRECTS);
   idOf(await setRate(usd(24_550, dayFromToday(-10))));
 });
 
@@ -68,7 +68,7 @@ describe('an exchange rate', () => {
 
   it('is the first of its currency for one of two requests only', async () => {
     const { businessId } = b();
-    const asked: CostRight[] = [];
+    const asked: (readonly CostRight[])[] = [];
     const set = (tx: Parameters<Parameters<typeof inTransaction>[1]>[0]) =>
       app()
         .get(SetExchangeRateService)
@@ -76,7 +76,7 @@ describe('an exchange rate', () => {
           { scope: tx, actorId: undefined },
           { currency: 'EUR', dzdPer100: 26_000, validFrom: dayFromToday(-20) },
           { key: newId(), bodyHash: 'body' },
-          (right) => asked.push(right),
+          (...anyOf) => asked.push(anyOf),
         );
     const first = await heldTransaction(kit, businessId, set);
     const second = inTransaction(businessId, set);
@@ -84,7 +84,7 @@ describe('an exchange rate', () => {
     await first.commit();
     await second;
 
-    expect(asked).toEqual(['edit', 'correct']);
+    expect(asked).toEqual([['edit', 'correct'], ['correct']]);
   });
 });
 

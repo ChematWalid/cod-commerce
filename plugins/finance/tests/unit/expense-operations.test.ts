@@ -3,16 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AddedExpense, AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
 import { ChangeExpenseService, type ExpenseChanges } from '../../application/costs/change-expense.service';
-import type { CostRight, RequireRight } from '../../domain/costs/expense';
+import type { ChangeRight, RequireRight } from '../../domain/costs/expense';
 import { costWorld } from '../fakes/cost-world';
 import { BUSINESS, CALLER, newRequest } from '../fakes/wallet-world';
 
 const NOW = new Date('2027-01-15T09:00:00Z');
 const TX = { businessId: BUSINESS };
 const only =
-  (...held: readonly CostRight[]): RequireRight =>
-  (right) => {
-    if (!held.includes(right)) throw new Error(`may not ${right}`);
+  (...held: readonly ChangeRight[]): RequireRight<ChangeRight> =>
+  (...anyOf) => {
+    if (!anyOf.some((right) => held.includes(right))) throw new Error(`may not ${anyOf.join(' or ')}`);
   };
 
 function desk() {
@@ -27,9 +27,9 @@ function desk() {
   };
   const add = async (change: Partial<AddedExpense> = {}, right = only('edit'), request = newRequest()) =>
     (await adding.add(CALLER, { ...rent, ...change }, request, right)).id;
-  const change = (id: string, changes: Omit<ExpenseChanges, 'id'>, right = only('edit')) =>
+  const change = (id: string, changes: Omit<ExpenseChanges, 'id'>, right = only('edit', 'pay')) =>
     changing.change(CALLER, { ...changes, id }, newRequest(), right);
-  const stop = (id: string, lastDay: string, right = only('edit')) =>
+  const stop = (id: string, lastDay: string, right = only('edit', 'pay')) =>
     changing.stop(CALLER, { id, endsOn: lastDay }, newRequest(), right);
   return { ...world, due, walletId, add, change, stop };
 }
@@ -228,6 +228,37 @@ describe('changing a cost', () => {
 
   it('needs a cost of the business', async () => {
     await expect(desk().change('999', { name: 'Office' })).rejects.toMatchObject({ code: C.EXPENSE_NOT_FOUND });
+  });
+});
+
+describe('a cost paid from a wallet', () => {
+  it('keeps its amount, wallet and end from who may not record what wallets pay', async () => {
+    const { add, change, stop, expenses, amounts, wallets } = desk();
+    const [id, other] = [await add(), wallets.add()];
+    const before = JSON.stringify([[...expenses], amounts]);
+    const edits = only('edit', 'correct');
+
+    for (const changes of [
+      { dated: { amount: 1, validFrom: '2027-01-16' } },
+      { walletId: null },
+      { walletId: other },
+    ] satisfies Omit<ExpenseChanges, 'id'>[]) {
+      await expect(change(id, changes, edits)).rejects.toThrow('may not pay');
+    }
+    await expect(stop(id, '2027-01-20', edits)).rejects.toThrow('may not pay');
+
+    expect(JSON.stringify([[...expenses], amounts])).toBe(before);
+    await change(id, { name: 'Office', category: 'calls' }, edits);
+  });
+
+  it('is what one without a wallet becomes only with that right', async () => {
+    const { add, change, stop, walletId } = desk();
+    const id = await add({ walletId: null });
+    const edits = only('edit');
+
+    await expect(change(id, { walletId }, edits)).rejects.toThrow('may not pay');
+    await change(id, { dated: { amount: 1, validFrom: '2027-01-16' } }, edits);
+    await stop(id, '2027-01-20', edits);
   });
 });
 

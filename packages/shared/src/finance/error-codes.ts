@@ -49,6 +49,7 @@ export const FINANCE_ERROR_CODES = {
   EXPENSE_ENTRY_NOT_FOUND: 'finance.expense-entry-not-found',
   EXPENSE_START_TOO_OLD: 'finance.expense-start-too-old',
   EXPENSE_DAY_OUT_OF_RANGE: 'finance.expense-day-out-of-range',
+  EXPENSE_STOP_IN_PAST: 'finance.expense-stop-in-past',
   EXPENSE_ENDED: 'finance.expense-ended',
   AD_SPEND_NOT_FOUND: 'finance.ad-spend-not-found',
   AD_NOT_OF_PRODUCT: 'finance.ad-not-of-product',

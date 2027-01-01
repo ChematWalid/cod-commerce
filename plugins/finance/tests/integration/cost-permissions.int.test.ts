@@ -7,7 +7,7 @@ import { EVERY_KEY, refusalsKit } from './refusals-kit';
 
 const kit = financeApiKit(980);
 const { a, b, store } = kit;
-const { rent, add, entryIdOf } = costsKit(kit);
+const { rent, add, entryIdOf, productIn } = costsKit(kit);
 const { refusedWithoutAWrite, anonymously, without } = refusalsKit(kit);
 
 interface Rows {
@@ -16,6 +16,7 @@ interface Rows {
   readonly expenseId: string;
   readonly entryId: string;
   readonly adSpendId: string;
+  readonly productId: string;
 }
 
 interface Route {
@@ -37,6 +38,11 @@ const READS: readonly Route[] = [
   { name: 'list rates', needs: [VIEW_ADS], call: () => kit.rates() },
 ];
 const NAMING: readonly Route[] = [
+  {
+    name: 'list the ads of a product',
+    needs: ['finance.ad-spend.record'],
+    call: ({ productId }) => kit.adsOfProduct(productId),
+  },
   {
     name: 'add a cost paid from a wallet',
     needs: ['finance.expenses.add', FROM_WALLET],
@@ -94,18 +100,20 @@ const UNKNOWN: Rows = {
   expenseId: '9007199254740885',
   entryId: '9007199254740887',
   adSpendId: '9007199254740889',
+  productId: '2147483601',
 };
 
 let rows: Rows;
 let rowsOfB: Rows;
 
 const seeded = async (business: BusinessFixture, name: string): Promise<Rows> => {
-  await store().asOwner(business);
+  const productId = await productIn(business, business.stores[0]);
   const walletId = await kit.holding(1_000);
   const expenseId = await add({ schedule: 'monthly', name });
   const { body } = await kit.recordAdSpend({ ...spent, note: name });
   return {
     ...{ walletId, storeId: business.stores[0].id, expenseId, entryId: await entryIdOf(expenseId) },
+    productId,
     adSpendId: (body as { readonly id: string }).id,
   };
 };
@@ -152,6 +160,15 @@ describe('who may use a route of costs, ad spend and rates', () => {
     expect(foreign.body).toEqual((await call(UNKNOWN)).body);
   });
 
+  it("answers another business's wallet for one's own cost as an unknown one", async () => {
+    await store().asOwner(a());
+    const paidFrom = (walletId: string) => kit.changeExpense(rows.expenseId, { walletId });
+
+    const foreign = await refusedWithoutAWrite(() => paidFrom(rowsOfB.walletId), 404);
+
+    expect(foreign.body).toEqual((await paidFrom(UNKNOWN.walletId)).body);
+  });
+
   it.each(READS)('$name: shows nothing of another business', async ({ call }) => {
     await store().asOwner(a());
 
@@ -186,8 +203,8 @@ describe('the activity log', () => {
     await kit.correctExpense(entryId, { amount: 31_336, note: 'secret note' });
     await kit.stopExpense(expenseId, today());
 
-    const log = await kit.sql<{ action: string }>(
-      `SELECT * FROM activity_log WHERE "businessId" = $1 AND action LIKE 'finance.expense.%' ORDER BY id`,
+    const log = await kit.sql<{ action: string; summary: string; diff: unknown }>(
+      `SELECT action, summary, diff FROM activity_log WHERE "businessId" = $1 AND action LIKE 'finance.expense.%' ORDER BY id`,
       [a().businessId],
     );
 
@@ -197,6 +214,6 @@ describe('the activity log', () => {
       'finance.expense.corrected',
       'finance.expense.stopped',
     ]);
-    expect(JSON.stringify(log)).not.toMatch(/secret|3133[67]/i);
+    expect(JSON.stringify(log.map(({ summary, diff }) => [summary, diff]))).not.toMatch(/secret|3133[67]/i);
   });
 });

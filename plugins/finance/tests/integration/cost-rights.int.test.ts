@@ -21,6 +21,31 @@ beforeAll(async () => {
   await store().asOwner(a());
 });
 
+describe('a cost paid from a wallet', () => {
+  it('changes its amount, wallet or end only for who may record what wallets pay', async () => {
+    await store().asOwner(a());
+    const walletId = await kit.holding(50_000);
+    const paid = await add({ schedule: 'monthly', walletId });
+    const unpaid = await add({ schedule: 'monthly' });
+    const changes = [
+      (id: string) => changeExpense(id, { amount: 1, validFrom: dayFromToday(1) }),
+      (id: string) => changeExpense(id, { walletId: null }),
+      (id: string) => stopExpense(id, dayFromToday(40)),
+    ];
+
+    await as(EDITS);
+    for (const change of changes) {
+      await refusedWithoutAWrite(() => change(paid), 403);
+      idOf(await change(unpaid), 200);
+    }
+    await refusedWithoutAWrite(() => changeExpense(unpaid, { walletId }), 403);
+    idOf(await changeExpense(paid, { name: 'Office' }), 200);
+
+    await as([...EDITS, 'finance.entries.record']);
+    for (const change of changes) idOf(await change(paid), 200);
+  });
+});
+
 describe('changing days that are over', () => {
   it('another category: free before anything is booked, a correction after', async () => {
     await store().asOwner(a());

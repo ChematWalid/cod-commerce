@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
 import { refusalsKit } from './refusals-kit';
@@ -104,7 +105,33 @@ describe('a new cost', () => {
   });
 });
 
+describe('the category of a cost', () => {
+  it('is kept by its key, which no label changes', async () => {
+    const id = await add();
+
+    expect((await expenseOf(id)).category).toBe('rent');
+    expect(await kit.sql('SELECT category FROM expense WHERE id = $1', [id])).toEqual([{ category: 'rent' }]);
+  });
+});
+
 describe('the amount of a cost', () => {
+  it('is booked each day as it was set for that day', async () => {
+    const walletId = await holding(50_000);
+    const id = await add({ schedule: 'weekly', walletId });
+    idOf(await changeExpense(id, { amount: 22_000, validFrom: dayFromToday(7) }), 200);
+
+    const book = () =>
+      kit.inTransaction(a().businessId, (tx) => kit.app().get(BookDueExpenses).book(tx, id, dayFromToday(14)));
+
+    expect([await book(), await book()]).toEqual([2, 0]);
+    expect((await bookedOf(id)).map(({ dueOn, amount }) => [dueOn, amount])).toEqual([
+      [dayFromToday(14), 22_000],
+      [dayFromToday(7), 22_000],
+      [today(), 20_000],
+    ]);
+    expect((await expenseOf(id)).nextDueOn).toBe(dayFromToday(21));
+  });
+
   it('counts from its day, and the days before keep theirs', async () => {
     const id = await add({ schedule: 'weekly', startsOn: dayFromToday(0) });
 
@@ -152,7 +179,9 @@ describe('stopping a cost', () => {
   it('in the past is refused for one that is booked', async () => {
     const id = await add({ schedule: 'weekly' });
 
-    await refusedWithoutAWrite(() => stopExpense(id, dayFromToday(-1)), 422);
+    const answer = await refusedWithoutAWrite(() => stopExpense(id, dayFromToday(-1)), 422);
+
+    expect(answer.body).toMatchObject({ code: C.EXPENSE_STOP_IN_PAST });
   });
 });
 

@@ -2,6 +2,7 @@ import { type ExpenseCategory, isPerOrder } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
 import { ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import {
+  type ChangeRight,
   type DatedAmount,
   dueUntil,
   endingOf,
@@ -33,7 +34,7 @@ interface Changing {
   readonly caller: FinanceCaller;
   readonly expense: Expense;
   readonly today: string;
-  readonly requireRight: RequireRight;
+  readonly requireRight: RequireRight<ChangeRight>;
 }
 
 export class ChangeExpenseService {
@@ -43,7 +44,7 @@ export class ChangeExpenseService {
     caller: FinanceCaller,
     { id, name, category, walletId, dated }: ExpenseChanges,
     request: OperationRequest,
-    requireRight: RequireRight,
+    requireRight: RequireRight<ChangeRight>,
   ): Promise<Operation> {
     return once(this.ports.keys, caller.scope, request, async () => {
       const changing = await this.locked(caller, id, requireRight);
@@ -60,24 +61,25 @@ export class ChangeExpenseService {
     caller: FinanceCaller,
     { id, endsOn: lastDay }: ExpenseStop,
     request: OperationRequest,
-    requireRight: RequireRight,
+    requireRight: RequireRight<ChangeRight>,
   ): Promise<Operation> {
     const { expenses, keys, activity } = this.ports;
     const { scope, actorId } = caller;
     return once(keys, scope, request, async () => {
       const { expense, today } = await this.locked(caller, id, requireRight);
-      const { endsOn, firstDayChanged, right } = endingOf(expense, lastDay, today);
-      requireRight(endsOn === expense.endsOn ? 'edit' : right);
+      const { endsOn, pastChangedFrom } = endingOf(expense, lastDay, today);
+      requireRight(pastChangedFrom === null ? 'edit' : 'correct');
+      if (expense.walletId !== null) requireRight('pay');
       await expenses.change(scope, id, { endsOn, nextDueOn: dueUntil(expense.nextDueOn, endsOn) });
-      if (right === 'correct' && endsOn !== expense.endsOn) {
-        await expenses.noteChange(scope, id, { kind: 'ended-in-past', fromDay: firstDayChanged, actorId });
+      if (pastChangedFrom !== null) {
+        await expenses.noteChange(scope, id, { kind: 'ended-in-past', fromDay: pastChangedFrom, actorId });
       }
       await activity.record(caller, 'expense-stopped', id);
       return id;
     });
   }
 
-  private async locked(caller: FinanceCaller, id: string, requireRight: RequireRight): Promise<Changing> {
+  private async locked(caller: FinanceCaller, id: string, requireRight: RequireRight<ChangeRight>): Promise<Changing> {
     const expense = await this.ports.expenses.lock(caller.scope, id);
     if (expense === null) throw new ExpenseNotFoundError();
     return { caller, expense, today: todayOf(new Date()), requireRight };
@@ -106,11 +108,13 @@ export class ChangeExpenseService {
     requireStillDue(expense);
     const lastBookedOn = await entries.lastBookedOn(scope, expense.id);
     requireRight(rightForAmount(expense, dated.validFrom, { today, lastBookedOn }));
+    if (expense.walletId !== null) requireRight('pay');
     await expenses.setAmount(scope, expense.id, { ...dated, actorId });
   }
 
   private async moveToWallet({ caller, expense, requireRight }: Changing, walletId: string | null): Promise<void> {
     requireRight('edit');
+    if (expense.walletId !== null || walletId !== null) requireRight('pay');
     requireStillDue(expense);
     if (walletId !== null && isPerOrder(expense.schedule)) throw new FinanceInputInvalidError();
     await requirePayingWallet(this.ports, caller.scope, walletId);

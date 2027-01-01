@@ -9,7 +9,7 @@ import {
   type PostedView,
 } from '@cod/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseFilters } from '@nestjs/common';
-import { Ctx, type RequestContext } from '@vendure/core';
+import { Ctx, ForbiddenError, type RequestContext } from '@vendure/core';
 import { AddExpenseService } from '../../application/costs/add-expense.service';
 import { ChangeExpenseService } from '../../application/costs/change-expense.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
@@ -72,7 +72,6 @@ export class ExpensesController {
     const { input, request } = keyedRequestOf(expenseChangeBodySchema, `expense:${id}`, body);
     const { amount, validFrom, ...changes } = input;
     const dated = amount === undefined || validFrom === undefined ? undefined : { amount, validFrom };
-    if (typeof changes.walletId === 'string') await this.gate.require(ctx, K.recordEntries);
     const operation = await this.desk.run(ctx, (caller) =>
       this.changing.change(caller, { ...changes, id, dated }, request, requireRightBy(access, KEYS_TO_CHANGE_EXPENSE)),
     );
@@ -94,6 +93,8 @@ export class ExpensesController {
 
   private async accessToChange(ctx: RequestContext): Promise<FinanceAccess> {
     await this.gate.require(ctx, K.viewExpenses);
-    return this.gate.requireAny(ctx, [K.editExpenses, K.correctExpenses]);
+    const access = await this.gate.requireAny(ctx, [K.editExpenses, K.correctExpenses, K.recordEntries]);
+    if (!access.holds(K.editExpenses) && !access.holds(K.correctExpenses)) throw new ForbiddenError();
+    return access;
   }
 }

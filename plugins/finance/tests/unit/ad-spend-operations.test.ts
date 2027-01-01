@@ -1,5 +1,6 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CostListsService } from '../../application/costs/cost-lists.service';
 import { CorrectBookedAmountService } from '../../application/costs/correct-booked-amount.service';
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
@@ -22,8 +23,10 @@ function desk() {
   };
   const record = async (change: Partial<NewAdSpend> = {}) =>
     (await recording.record(CALLER, { ...spent, ...change }, newRequest())).id;
-  const setRate = (validFrom: string, asked: CostRight[] = []) =>
-    setting.set(CALLER, { currency: 'USD', dzdPer100: 24_550, validFrom }, newRequest(), (right) => asked.push(right));
+  const setRate = (validFrom: string, asked: (readonly CostRight[])[] = []) =>
+    setting.set(CALLER, { currency: 'USD', dzdPer100: 24_550, validFrom }, newRequest(), (...anyOf) =>
+      asked.push(anyOf),
+    );
   const correct = (id: string, amount: number, request = newRequest()) =>
     correcting.correct(CALLER, id, { amount, note: 'typed wrong' }, request);
   return { ...world, walletId, record, setRate, correct };
@@ -70,6 +73,15 @@ describe('recording ad spend', () => {
     await record({ currency: 'DZD', walletId: null, storeId: '5', productId: '50', adId: 'ad-1' });
 
     expect(adSpends).toMatchObject([{ adId: 'ad-1' }]);
+  });
+});
+
+describe('the ads of a product', () => {
+  it('are those that brought its orders, of a product of the business only', async () => {
+    const lists = new CostListsService(desk().ports);
+
+    expect(await lists.adsOf(CALLER.scope, '50')).toEqual([{ adId: 'ad-1', campaign: 'Winter' }]);
+    await expect(lists.adsOf(CALLER.scope, '51')).rejects.toMatchObject({ code: C.PRODUCT_NOT_FOUND });
   });
 });
 
@@ -126,10 +138,10 @@ describe('correcting a booked amount', () => {
 describe('setting an exchange rate', () => {
   it('needs the right to correct for a past day, unless it is the first of its currency', async () => {
     const { setRate } = desk();
-    const asked: CostRight[] = [];
+    const asked: (readonly CostRight[])[] = [];
 
     for (const day of ['2026-12-01', '2026-12-01', '2027-01-15', '2027-02-01']) await setRate(day, asked);
 
-    expect(asked).toEqual(['edit', 'correct', 'edit', 'edit']);
+    expect(asked).toEqual([['edit', 'correct'], ['correct'], ['edit'], ['edit']]);
   });
 });

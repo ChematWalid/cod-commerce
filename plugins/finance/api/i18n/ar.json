@@ -50,6 +50,7 @@
     "finance-expense-entry-not-found": "لم نجد هذا المبلغ ضمن المصاريف المسجّلة.",
     "finance-expense-start-too-old": "يمكن أن يبدأ المصروف قبل سنة واحدة على الأكثر. اختاروا يومًا أقرب.",
     "finance-expense-day-out-of-range": "اختاروا يومًا ضمن مدة هذا المصروف، بعد آخر دفعة سُجّلت له.",
+    "finance-expense-stop-in-past": "اختاروا اليوم أو يومًا لاحقًا.",
     "finance-expense-ended": "انتهى هذا المصروف، فلم يبقَ ما يُغيَّر. أضيفوا مصروفًا جديدًا.",
     "finance-ad-spend-not-found": "لم نجد هذا الإنفاق الإعلاني.",
     "finance-ad-not-of-product": "لم يأتِ أي طلب لهذا المنتج من هذا الإعلان. اختاروا إعلانًا آخر.",

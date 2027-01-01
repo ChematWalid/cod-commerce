@@ -13,14 +13,14 @@ const coded = (code: string) => expect.objectContaining({ code }) as Error;
 
 describe('the last day of a cost', () => {
   it('is today or later for one that is booked', () => {
-    expect(endingOf(rent, TODAY, TODAY)).toMatchObject({ endsOn: TODAY, right: 'edit' });
-    expect(() => endingOf(rent, '2027-01-14', TODAY)).toThrow(coded(C.EXPENSE_DAY_OUT_OF_RANGE));
+    expect(endingOf(rent, TODAY, TODAY)).toMatchObject({ endsOn: TODAY, pastChangedFrom: null });
+    expect(() => endingOf(rent, '2027-01-14', TODAY)).toThrow(coded(C.EXPENSE_STOP_IN_PAST));
   });
 
   it('is the day before it starts when it never comes to begin', () => {
     const coming = { ...rent, startsOn: '2027-03-01', nextDueOn: '2027-03-01' };
 
-    expect(endingOf(coming, TODAY, TODAY)).toMatchObject({ endsOn: '2027-02-28', right: 'edit' });
+    expect(endingOf(coming, TODAY, TODAY)).toMatchObject({ endsOn: '2027-02-28', pastChangedFrom: null });
   });
 
   it('is not moved once nothing of it falls due', () => {
@@ -28,14 +28,16 @@ describe('the last day of a cost', () => {
   });
 
   it.each([
-    [null, '2027-01-15', 'edit', '2027-01-16'],
-    [null, '2027-01-14', 'correct', '2027-01-15'],
-    [null, '2027-01-08', 'correct', '2027-01-09'],
-    ['2027-01-08', '2027-01-20', 'correct', '2027-01-09'],
-    ['2027-01-20', '2027-01-18', 'edit', '2027-01-19'],
-    [null, '2026-06-01', 'correct', '2027-01-01'],
-  ])('of a cost of each order, from %s to %s, needs the right to %s', (endsOn, lastDay, right, firstDayChanged) => {
-    expect(endingOf({ ...tape, endsOn }, lastDay, TODAY)).toMatchObject({ right, firstDayChanged });
+    [null, '2027-01-15', null],
+    [null, '9999-12-31', null],
+    [null, '2027-01-14', '2027-01-15'],
+    [null, '2027-01-08', '2027-01-09'],
+    ['2027-01-08', '2027-01-20', '2027-01-09'],
+    ['2027-01-08', '2027-01-08', null],
+    ['2027-01-20', '2027-01-18', null],
+    [null, '2026-06-01', '2027-01-01'],
+  ])('of a cost of each order, from %s to %s, changes the past from %s', (endsOn, lastDay, pastChangedFrom) => {
+    expect(endingOf({ ...tape, endsOn }, lastDay, TODAY).pastChangedFrom).toBe(pastChangedFrom);
   });
 });
 
@@ -81,6 +83,7 @@ describe('a cost that has ended', () => {
     expect([null, TODAY, '2027-01-14'].map((endsOn) => isEnded({ ...tape, endsOn }, TODAY))).toEqual([
       ...[false, false, true],
     ]);
+    expect(isEnded({ ...tape, startsOn: '2027-02-01', endsOn: '2027-01-31' }, TODAY)).toBe(true);
   });
 });
 

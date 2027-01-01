@@ -1,5 +1,5 @@
 import { daysAfter, type ExpenseCategory, isPerOrder, type Schedule } from '@cod/shared';
-import { ExpenseDayOutOfRangeError, ExpenseEndedError } from './cost-errors';
+import { ExpenseDayOutOfRangeError, ExpenseEndedError, ExpenseStopInPastError } from './cost-errors';
 
 export interface CostScope {
   readonly storeId: string | null;
@@ -25,22 +25,21 @@ export interface DatedAmount {
   readonly validFrom: string;
 }
 
-/** `correct` changes days that are over or were booked; `edit` only what is still to come. */
 export type CostRight = 'edit' | 'correct';
-export type RequireRight = (right: CostRight) => void;
+export type ChangeRight = CostRight | 'pay';
+export type RequireRight<Right extends string = CostRight> = (...anyOf: readonly Right[]) => void;
 
 export type PastChangeKind = 'ended-in-past' | 'category';
 
 export interface Ending {
   readonly endsOn: string;
-  readonly firstDayChanged: string;
-  readonly right: CostRight;
+  readonly pastChangedFrom: string | null;
 }
 
 const firstOf = (day: string, other: string | null): string => (other === null || day < other ? day : other);
 
-export const isEnded = ({ schedule, nextDueOn, endsOn }: Expense, today: string): boolean =>
-  isPerOrder(schedule) ? endsOn !== null && endsOn < today : nextDueOn === null;
+export const isEnded = ({ schedule, startsOn, nextDueOn, endsOn }: Expense, today: string): boolean =>
+  isPerOrder(schedule) ? endsOn !== null && (endsOn < today || endsOn < startsOn) : nextDueOn === null;
 
 export const dueUntil = (day: string | null, endsOn: string | null): string | null =>
   day !== null && endsOn !== null && day > endsOn ? null : day;
@@ -52,11 +51,12 @@ export function requireStillDue({ schedule, nextDueOn }: Expense): void {
 export function endingOf(expense: Expense, lastDay: string, today: string): Ending {
   requireStillDue(expense);
   const { schedule, startsOn } = expense;
-  if (!isPerOrder(schedule) && lastDay < today) throw new ExpenseDayOutOfRangeError();
+  if (!isPerOrder(schedule) && lastDay < today) throw new ExpenseStopInPastError();
   const dayBeforeStart = daysAfter(startsOn, -1);
   const endsOn = lastDay < dayBeforeStart ? dayBeforeStart : lastDay;
-  const firstDayChanged = daysAfter(firstOf(endsOn, expense.endsOn), 1);
-  return { endsOn, firstDayChanged, right: firstDayChanged <= today ? 'correct' : 'edit' };
+  const firstEnd = firstOf(endsOn, expense.endsOn);
+  const changesPast = endsOn !== expense.endsOn && firstEnd < today;
+  return { endsOn, pastChangedFrom: changesPast ? daysAfter(firstEnd, 1) : null };
 }
 
 export function rightForAmount(
