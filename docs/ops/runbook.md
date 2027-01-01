@@ -477,7 +477,7 @@ follows orders through the outbox consumer `inventory-orders`, on the `order-eff
 `inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
 that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
 
-Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{reason,direction}` and
+Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{item,reason,direction}` and
 `inventory.movement` tell each change of the shelf. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants

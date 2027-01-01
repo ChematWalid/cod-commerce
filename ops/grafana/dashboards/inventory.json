@@ -53,7 +53,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Stock movements by reason",
+      "title": "Stock movements by item and reason",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -97,8 +97,8 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (reason) (increase(stock_movements_total[5m]))",
-          "legendFormat": "{{reason}}",
+          "expr": "sum by (item, reason) (increase(stock_movements_total[5m]))",
+          "legendFormat": "{{item}} {{reason}}",
           "range": true
         }
       ]
