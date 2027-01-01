@@ -98,7 +98,7 @@ function ExchangeBody({ sourceId }: { readonly sourceId: string }): ReactNode {
   const detail = useOrderDetail(sourceId);
   const { scope } = useOrderStore(detail.data?.storeId);
   const prefill = useExchangePrefill(scope, sourceId, true);
-  if (detail.isError) {
+  if (detail.isError && detail.data === undefined) {
     if (codeOf(detail.error) !== NOT_FOUND_CODE) {
       return <FormLoadError messageId="order-ops.error-load" onRetry={() => void detail.refetch()} />;
     }

@@ -47,12 +47,19 @@ export function settledStoresOf({
 export const staysOnChannel = (activeChannelId: string, stores: readonly SwitchableStoreView[]): boolean =>
   stores.length === 0 || stores.some((store) => store.channelId === activeChannelId);
 
+export const isSessionBehind = (
+  listed: readonly SwitchableStoreView[],
+  held: readonly SwitchableStoreView[],
+): boolean => listed.length > 0 && held.length === 0;
+
 export interface StoreChoice extends StoreListAnswer {
   readonly activeChannelId: string | undefined;
+  readonly hasNoChannel: boolean;
   readonly isError: boolean;
 }
 
-export function isStoreChosen({ activeChannelId, isError, ...list }: StoreChoice): boolean {
+export function isStoreChosen({ activeChannelId, hasNoChannel, isError, ...list }: StoreChoice): boolean {
+  if (hasNoChannel) return true;
   if (activeChannelId === undefined) return false;
   if (isError) return true;
   const stores = settledStoresOf(list);

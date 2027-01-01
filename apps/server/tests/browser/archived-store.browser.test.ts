@@ -4,7 +4,7 @@ import { type Browser, chromium, type Page, type Response } from 'playwright-cor
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { carriersApi } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
-import { loginAsDemoOwner } from './dashboard-session';
+import { loginAsDemoOwner, loginAsOwner } from './dashboard-session';
 import { placeOrder, storeAndVariant } from './dispatch-fixtures';
 import { everSeen, watchFor } from './shell-nav-fixtures';
 import {
@@ -14,12 +14,16 @@ import {
   createDisposableStore,
   expectSwitcherOn,
   inTestOrHook,
+  memberAccess,
+  ownAdministratorId,
+  setSelectedStores,
   switchableStores,
 } from './store-switcher-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
 const runId = Date.now().toString(36);
 const BUYER = `Linked ${runId}`;
+const LIMITED_MEMBER_EMAIL = 'limited@demo.example.test';
 const REFUSED_STATUSES: readonly number[] = [401, 403];
 
 const open = (page: Page, path: string) => page.goto(`${DASHBOARD_URL}${path}`, { waitUntil: 'domcontentloaded' });
@@ -105,6 +109,11 @@ describe('a page opened after the active store was archived', () => {
       pathOf: () => '/cod-orders/customers',
       shown: () => byTestId(page, 'customers-list'),
     },
+    {
+      name: 'the activity log',
+      pathOf: () => '/team/activity-log',
+      shown: () => page.getByRole('table').getByRole('row'),
+    },
     { name: 'the stock page', pathOf: () => '/inventory', shown: () => byTestId(page, INVENTORY_STOCK_PAGE_TEST_ID) },
   ];
 
@@ -136,4 +145,31 @@ describe('a page opened after the active store was archived', () => {
       expect(hasFlashed).toBe(false);
     },
   );
+
+  it('moves an open page to a store the member got meanwhile, when their only one was archived', async () => {
+    const owner = await browser.newPage();
+    await loginAsDemoOwner(owner, DASHBOARD_URL);
+    const target = (await switchableStores(owner)).find((row) => row.language === 'ar');
+    if (target === undefined) throw new Error('the demo owner has an Arabic store');
+    const subdomain = `ar${runId}m`;
+    const only = await createDisposableStore(owner, { name: `Archived ${subdomain}`, subdomain, language: 'ar' });
+    await loginAsOwner(page, DASHBOARD_URL, LIMITED_MEMBER_EMAIL);
+    const access = await memberAccess(owner, await ownAdministratorId(page));
+    try {
+      await setSelectedStores(owner, access, [only.id]);
+      await page.context().close();
+      page = await browser.newPage();
+      await loginAsOwner(page, DASHBOARD_URL, LIMITED_MEMBER_EMAIL);
+      await expectSwitcherOn(page, subdomain);
+
+      await setSelectedStores(owner, access, [only.id, target.id]);
+      await archiveStore(owner, only.id);
+      await page.locator('[data-sidebar="content"] a[href$="/home"]').first().click();
+
+      await expectSwitcherOn(page, target.subdomain);
+    } finally {
+      await setSelectedStores(owner, access, access.storeIds);
+      await owner.context().close();
+    }
+  });
 });

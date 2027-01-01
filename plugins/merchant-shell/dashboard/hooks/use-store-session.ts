@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useAuth, useChannel, useUserSettings } from '@vendure/dashboard';
 import { useEffect, useRef } from 'react';
 import { rewriteToActiveStore } from '../model/store-path';
-import { isStoreChosen, nextStoreAction, settledStoresOf } from '../model/store-session';
+import { isSessionBehind, isStoreChosen, nextStoreAction, settledStoresOf } from '../model/store-session';
 import type { SwitchableStoreView } from '../model/types';
 import { useSwitchableStores } from '../queries';
 import { useSettledActiveChannel } from './use-settled-active-channel';
@@ -88,11 +88,12 @@ export function useStoreSession(): StoreSession {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const settled = settledStoresOf(query) !== undefined;
-  useChannelRecovery(query.isError, query.isSuccess && settled);
   const stores =
     query.data === undefined || channels === undefined
       ? undefined
       : query.data.stores.filter((store) => channels.some((channel) => channel.id === store.channelId));
+  const isBehind = settled && stores !== undefined && isSessionBehind(query.data?.stores ?? [], stores);
+  useChannelRecovery(query.isError || isBehind, query.isSuccess && settled && !isBehind);
   // The switcher still shows a placeholder list, but no rule runs on it.
   const ruledChannelId = query.isError || !settled ? undefined : activeChannelId;
   const moveTo = useStoreActions(ruledChannelId, stores, setActiveChannel);
@@ -119,7 +120,9 @@ export function useActiveStore(): SwitchableStoreView | undefined {
 
 /** Whether a read that is not bound to a store may go out yet; an archived or lost store is replaced first. */
 export function useIsStoreChosen(): boolean {
+  const { activeChannel, isLoading } = useChannel();
   const { activeChannelId } = useSettledActiveChannel();
   const { data, isPlaceholderData, isError } = useSwitchableStores(activeChannelId);
-  return isStoreChosen({ activeChannelId, data, isPlaceholderData, isError });
+  const hasNoChannel = !isLoading && activeChannel === undefined;
+  return isStoreChosen({ activeChannelId, hasNoChannel, data, isPlaceholderData, isError });
 }
