@@ -6,35 +6,63 @@ import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
 import type { PlacedOrder } from './dispatch-fixtures';
-import { dispatchedOrders, openAfterDelivery, parcelEnds, processElsewhere, returnIdOf } from './returns-fixtures';
+import {
+  dispatchedOrders,
+  openAfterDelivery,
+  parcelEnds,
+  parcelIsLost,
+  processElsewhere,
+  returnIdOf,
+} from './returns-fixtures';
 
 const runId = Date.now().toString(36);
 const COURIER = `Courier ${runId}`;
 const FINANCE_BLIND_EMAIL = 'settingsview@demo.example.test';
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
-const TABS = ['wallets', 'carrier-cash', 'to-give-back', 'lost-parcels'] as const;
 const BALANCE_COLUMN = 1;
 const ROW_TIMEOUT_MS = 10_000;
 const WORKER_WAIT = { timeout: 60_000, interval: 1_000 };
+const PICTURES = [
+  { name: 'wallets', address: 'wallets', testId: 'finance-wallet' },
+  { name: 'ledger', address: 'wallets', testId: 'finance-ledger-row' },
+  { name: 'carrier-cash', address: 'carrier-cash', testId: 'finance-carrier' },
+  { name: 'payouts', address: 'carrier-cash', testId: 'finance-payout' },
+  { name: 'to-give-back', address: 'to-give-back&refunds=settled', testId: 'finance-refund' },
+  { name: 'lost-parcels', address: 'lost-parcels', testId: 'finance-compensation' },
+] as const;
+const PICTURES_TIMEOUT_MS = 240_000;
+const EXPECTED_CASH = /Expected\s*8.600/;
 const LANGUAGES = ['en', 'ar'] as const;
 
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
 const dialogOf = (page: Page) => page.getByTestId('finance-dialog');
 
-async function openTab(page: Page, tab: (typeof TABS)[number]): Promise<void> {
-  await page.goto(`${DASHBOARD_URL}/finance/wallets?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+async function openTab(page: Page, address: string): Promise<void> {
+  await page.goto(`${DASHBOARD_URL}/finance/wallets?tab=${address}`, { waitUntil: 'domcontentloaded' });
   await page.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).getByRole('tab', { selected: true }).first().waitFor();
 }
 
-async function openTabUntil(page: Page, tab: (typeof TABS)[number], row: Locator): Promise<void> {
+async function openTabUntil(page: Page, address: string, row: Locator): Promise<void> {
   await vi.waitFor(async () => {
-    await openTab(page, tab);
+    await openTab(page, address);
     await row.waitFor({ timeout: ROW_TIMEOUT_MS });
   }, WORKER_WAIT);
 }
 
-async function overflowsAfterShots(page: Page, name: string): Promise<boolean> {
+const toTheTopOf = (row: Locator): Promise<void> =>
+  row.first().evaluate((element) => {
+    (element.closest('section') ?? element).scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
+
+async function isOnPhoneScreen(part: Locator): Promise<boolean> {
+  const box = await part.boundingBox();
+  if (box === null) return false;
+  const { x, y, width, height } = box;
+  return x >= 0 && y >= 0 && x + width <= PHONE.width && y + height <= PHONE.height;
+}
+
+async function overflowsAfterShots(page: Page, name: string, row?: Locator): Promise<boolean> {
   let overflows = false;
   for (const [size, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
     await page.setViewportSize(viewport);
@@ -42,6 +70,7 @@ async function overflowsAfterShots(page: Page, name: string): Promise<boolean> {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     overflows = overflows || isTooWide;
+    if (row !== undefined) await toTheTopOf(row);
     await page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/wallets-${name}-${size}.png` });
   }
   await page.setViewportSize(DESKTOP);
@@ -58,8 +87,14 @@ describe('the wallets page', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    const placed = await dispatchedOrders(browser, setup, COURIER, [`Amina ${runId}`, `Karim ${runId}`]);
-    [kept, sentBack] = placed as [PlacedOrder, PlacedOrder];
+    const placed = await dispatchedOrders(browser, setup, COURIER, [
+      `Amina ${runId}`,
+      `Karim ${runId}`,
+      `Lina ${runId}`,
+    ]);
+    const [first, second, lost] = placed as [PlacedOrder, PlacedOrder, PlacedOrder];
+    [kept, sentBack] = [first, second];
+    await parcelIsLost(setup, lost);
     await parcelEnds(setup, kept, 'deliver');
     await parcelEnds(setup, sentBack, 'deliver');
     await openAfterDelivery(setup, sentBack);
@@ -108,9 +143,7 @@ describe('the wallets page', () => {
     await openTabUntil(page, 'carrier-cash', courier.filter({ hasText: 'Owes you' }));
 
     await courier.getByRole('button', { name: 'Record collection' }).click();
-    await dialogOf(page)
-      .getByRole('button', { name: /^Record .*\d/ })
-      .waitFor();
+    await expect.poll(() => dialogOf(page).innerText()).toMatch(EXPECTED_CASH);
     expect(await overflowsAfterShots(page, 'collection')).toBe(false);
     await dialogOf(page)
       .getByRole('button', { name: /^Record .*\d/ })
@@ -140,17 +173,38 @@ describe('the wallets page', () => {
     expect(page.url()).toContain('refunds=settled');
   });
 
-  it.each(LANGUAGES)('fits a phone and a desktop on every tab (%s)', async (language) => {
+  it.each(LANGUAGES)(
+    'fits a phone and a desktop on every tab, with something in each (%s)',
+    async (language) => {
+      await setDisplayLanguage(page, language);
+
+      const overflows: boolean[] = [];
+      for (const { name, address, testId } of PICTURES) {
+        const row = shown(page, testId).first();
+        await openTabUntil(page, address, row);
+        await expect.poll(() => page.locator('[aria-busy="true"]').count()).toBe(0);
+        overflows.push(await overflowsAfterShots(page, `${name}-${language}`, row));
+      }
+
+      expect(overflows).not.toContain(true);
+      await setDisplayLanguage(page, 'en');
+    },
+    PICTURES_TIMEOUT_MS,
+  );
+
+  it.each(LANGUAGES)('opens a phone at the tab of its address, with that tab in view (%s)', async (language) => {
     await setDisplayLanguage(page, language);
+    await page.setViewportSize(PHONE);
 
-    const overflows: boolean[] = [];
-    for (const tab of TABS) {
-      await openTab(page, tab);
-      await expect.poll(() => page.locator('[aria-busy="true"]').count()).toBe(0);
-      overflows.push(await overflowsAfterShots(page, `${tab}-${language}`));
-    }
+    await openTab(page, 'lost-parcels');
+    const tab = page.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).getByRole('tab', { selected: true }).first();
+    await shown(page, 'finance-compensation').first().waitFor();
 
-    expect(overflows).not.toContain(true);
+    await expect.poll(() => isOnPhoneScreen(tab)).toBe(true);
+    await page.screenshot({
+      animations: 'disabled',
+      path: `${SCREENSHOT_DIR}/wallets-opened-at-tab-${language}-phone.png`,
+    });
     await setDisplayLanguage(page, 'en');
   });
 

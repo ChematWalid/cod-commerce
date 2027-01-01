@@ -1,6 +1,8 @@
 import {
+  BUSINESS_TIME_ZONE,
   type CarrierAccountDetails,
   CARRIER_ROUTES,
+  dayOf,
   RETURN_ROUTES,
   type ReturnsPage,
   TRACKING_ROUTES,
@@ -53,6 +55,11 @@ export async function dispatchedOrders(
 export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
   // `vi.waitFor`, not `expect.poll`: the setup runs in `beforeAll`, outside a test.
   await vi.waitFor(() => post(page, `/orders/${end}/${id}`), WORKER_WAIT);
+}
+
+export async function parcelIsLost(page: Page, { id }: PlacedOrder): Promise<void> {
+  const body = { reason: 'The courier cannot find it', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+  await vi.waitFor(() => post(page, TRACKING_ROUTES.lost.replace(':id', id), body), WORKER_WAIT);
 }
 
 export async function parcelWasDelivered(page: Page, { id }: PlacedOrder): Promise<void> {
