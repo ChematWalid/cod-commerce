@@ -254,6 +254,12 @@ describe('the pills of an order staff recorded something of (D6616)', () => {
     expect(pillsOf('Returned', null, PAID)).toEqual({ delivery: 'returned', payment: 'collected' });
     expect(pillsOf('Returned', 'returned', PAID)).toEqual({ delivery: 'returned', payment: 'collected' });
   });
+
+  it('show nothing collected once staff said that the buyer paid nothing', () => {
+    const unpaid = { acceptanceId: '79', kind: 'back-unpaid', cash: 0 } as const;
+
+    expect(pillsOf('Returned', 'returned', unpaid)).toEqual({ delivery: 'returned', payment: 'not_due' });
+  });
 });
 
 describe('the delivery badge of an order with a live parcel (issue 625)', () => {

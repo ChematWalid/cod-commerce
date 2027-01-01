@@ -15,7 +15,7 @@ import { OrderHeader } from '../components/order-header';
 import { TimelineCard } from '../components/timeline-card';
 import { TotalsCard } from '../components/totals-card';
 import { UpsellPanel } from '../components/upsell-panel';
-import { ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
+import { ACCEPTANCE_CARD_TEXT_IDS, ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import type { OrderStoreState } from '../hooks/use-order-store';
 
@@ -137,12 +137,11 @@ function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonl
 }
 
 function acceptanceSpecs({ order, storeState, onSelect }: OrderBlocksInput): readonly BlockSpec[] {
-  if (!order.acceptance) return [];
-  const content = <AcceptanceCard order={order} ready={storeState === 'ready'} onSelect={onSelect} />;
-  const titleId =
-    order.acceptance.kind === 'partly-accepted'
-      ? 'order-ops.acceptance-card-title'
-      : 'order-ops.acceptance-card-paid-title';
+  const { acceptance } = order;
+  if (!acceptance) return [];
+  const isReady = storeState === 'ready';
+  const content = <AcceptanceCard acceptance={acceptance} order={order} ready={isReady} onSelect={onSelect} />;
+  const titleId = ACCEPTANCE_CARD_TEXT_IDS[acceptance.kind].title;
   return [{ column: 'main', id: BLOCKS.acceptance, titleId, content }];
 }
 

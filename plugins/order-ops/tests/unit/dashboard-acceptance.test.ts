@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { errorMessageIdOf } from '../../dashboard/model/api-error';
 import { ACCEPTANCE_BLOCK_MESSAGE_IDS } from '../../dashboard/model/return-messages';
 import {
+  canClear,
   canQuote,
   contradictionIn,
   draftOf,
@@ -93,7 +94,8 @@ describe('why saving waits', () => {
     ['amounts that failed to load', [FORM, { kept: shirts(2), cash: '2500' }, { status: 'failed' }], null],
     ['a correction without its reason', [CORRECTION, { reason: '  ' }, READY], 'reason'],
     ['a correction', [CORRECTION, { reason: 'counted' }, READY], null],
-    ['nothing paid on a returned parcel', [RETURNED, { cash: '0' }, IDLE], 'paid'],
+    ['nothing paid on a returned parcel', [RETURNED, { cash: '0' }, IDLE], 'unpaid'],
+    ['nothing typed where nothing paid stands', [{ ...RETURNED, acceptanceId: '79', cash: 0 }, {}, IDLE], 'paid'],
     ['nothing paid any more', [{ ...RETURNED, acceptanceId: '78', cash: 500 }, { cash: '0' }, IDLE], 'unpaid'],
     ['the delivery paid on a returned parcel', [RETURNED, { cash: '500' }, IDLE], null],
     ['an exchange without its amounts', [{ ...FORM, isExchange: true }, { kept: shirts(2) }, IDLE], 'amounts'],
@@ -212,6 +214,16 @@ describe('recording again after an undo', () => {
     expect(again).not.toHaveProperty('reason');
     expect(waits(reloaded, update, READY)).toBeNull();
     expect(undoBodyOf(reloaded, drafted(reloaded, { reason: 'counted' }), null)).toBeNull();
+  });
+});
+
+describe('the answer that clears', () => {
+  it('is offered where it would change what stands', () => {
+    const answered = { ...RETURNED, acceptanceId: '79', cash: 0 };
+
+    expect([FORM, CORRECTION, RETURNED, { ...answered, cash: 500 }, answered].map(canClear)).toEqual([
+      ...[false, true, true, true, false],
+    ]);
   });
 });
 

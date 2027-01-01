@@ -2969,7 +2969,7 @@ msgstr "Did the buyer pay nothing?"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-unpaid-body"
-msgstr "The order will show that nothing was collected."
+msgstr "The order will show that the whole parcel came back and nothing was collected."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-back"
@@ -3009,7 +3009,7 @@ msgstr "Enter the cash the courier collected, in whole dinars, without separator
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-paid"
-msgstr "Enter what the buyer paid. If they paid nothing, there is nothing to save."
+msgstr "Enter what the buyer paid."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-unpaid"
@@ -3078,6 +3078,14 @@ msgstr "Paid on a returned parcel"
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-card-paid"
 msgstr "The parcel came back, but the buyer paid something."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid-title"
+msgstr "Came back, nothing paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid"
+msgstr "The whole parcel came back and the buyer paid nothing."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-correct"

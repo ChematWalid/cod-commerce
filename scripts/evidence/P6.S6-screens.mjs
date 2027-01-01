@@ -85,6 +85,19 @@ async function returnedDialog(page) {
   await snap(page, 'dialog-returned-parcel');
 }
 
+async function nothingPaidDialog(page) {
+  const dialog = await askKept(page, 'came_back');
+  await button(dialog, 'order-ops.acceptance-unpaid').click();
+  await shown(dialog, 'order-ops.acceptance-unpaid-title');
+  await snap(page, 'dialog-nothing-paid');
+}
+
+async function backUnpaidOrder(page) {
+  await open(page, `/cod-orders/${facts.orders.unpaid_back.id}`);
+  await byTestId(page, 'order-acceptance-card').waitFor();
+  await snap(page, 'order-back-unpaid');
+}
+
 async function correctionDialog(page) {
   const dialog = await askKept(page, 'kept');
   await button(dialog, 'order-ops.form-quantity-less').click();
@@ -185,7 +198,7 @@ async function noPermission(page) {
 }
 
 const OWNER_WALKS = {
-  ...{ emptyDialog, oneRefused, packDialog, exchangeDialog, returnedDialog },
+  ...{ emptyDialog, oneRefused, packDialog, exchangeDialog, returnedDialog, nothingPaidDialog, backUnpaidOrder },
   ...{ correctionDialog, undoConfirmation, contradictedReturns, partlyAcceptedOrder, returnedExchange },
   menuRecord: menuWith('undone', 'order-ops.action-record-acceptance', 'menu-record'),
   menuCorrect: menuWith('kept', 'order-ops.action-correct-acceptance', 'menu-correct'),

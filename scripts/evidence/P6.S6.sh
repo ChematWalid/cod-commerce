@@ -99,6 +99,7 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`dialog-pack\` | The same for a pack, each of its products counted alone |
 | \`dialog-exchange\` | An exchange: what is collected and given back, worked out by the server |
 | \`dialog-returned-parcel\` | A parcel that came back: only the cash is asked |
+| \`dialog-nothing-paid\`, \`order-back-unpaid\` | The answer that the buyer paid nothing, and the order page after it |
 | \`dialog-correction\`, \`dialog-undo\` | A correction with its reason, and the question before it is taken back |
 | \`dialog-contradicted-returns\` | The processed return that a correction would undo |
 | \`dialog-no-permission\` | The same dialog for a member without either key |

@@ -34,6 +34,7 @@ const PILLS: Readonly<Record<CodOrderState, { delivery: DeliveryPill; payment: P
 const ACCEPTANCE_PILLS: Readonly<Record<OrderDetailAcceptance['kind'], Partial<OrderDetail['pills']>>> = {
   'partly-accepted': { delivery: 'partially_delivered', payment: 'collected' },
   'paid-on-return': { payment: 'collected' },
+  'back-unpaid': {},
 };
 
 /**

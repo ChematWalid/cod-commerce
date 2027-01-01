@@ -16,6 +16,7 @@ import {
   draftOf,
   isAnswerLost,
   isChangedMeanwhile,
+  canClear,
   isCorrection,
   isOtherVersion,
   isReadForbidden,
@@ -26,6 +27,7 @@ import {
   type QuoteView,
   type TypedAcceptance,
   quoteViewOf,
+  reasonWaitIdOf,
   recordBodyOf,
   typedOver,
   undoBodyOf,
@@ -115,10 +117,14 @@ export function useAcceptance(props: AcceptanceDialogProps) {
   const seen = useSeenVersion(form);
   const [typed, setTyped] = useState(NOTHING_TYPED);
   const [wantsUndo, setWantsUndo] = useState(false);
-  const isUndoing = wantsUndo && form !== undefined && isCorrection(form);
+  const isUndoing = wantsUndo && form !== undefined && canClear(form);
   const draft = form === undefined ? null : draftOf(form, typed);
   const quote = useQuoteView(props, form, typed);
-  const { write, contradiction, errorId, close } = useAcceptanceWrite(props, isUndoing, () => void read.refetch());
+  const { write, contradiction, errorId, close } = useAcceptanceWrite(
+    props,
+    isUndoing && form !== undefined && isCorrection(form),
+    () => void read.refetch(),
+  );
   const restart = (): void => {
     write.reset();
     seen.accept();
@@ -156,6 +162,7 @@ function writeOf(
 ): Parameters<typeof sendAcceptance>[2] | null {
   if (form === undefined || draft === null) return null;
   if (!isUndoing) return { kind: 'record', body: recordBodyOf(form, draft, contradiction) };
+  if (form.asks === 'cash-only') return { kind: 'record', body: recordBodyOf(form, { ...draft, cash: '0' }, null) };
   const body = undoBodyOf(form, draft, contradiction);
   return body === null ? null : { kind: 'undo', body };
 }
@@ -167,7 +174,7 @@ function waitOf(
   quote: QuoteView,
 ): string | null {
   if (form === undefined || draft === null) return null;
-  if (isUndoing) return draft.reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null;
+  if (isUndoing) return reasonWaitIdOf(form, draft);
   return waitIdOf(form, draft, quote);
 }
 

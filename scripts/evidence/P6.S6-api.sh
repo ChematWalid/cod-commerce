@@ -7,7 +7,7 @@
 ACCEPTANCE_KEYS='orders.acceptance.record orders.acceptance.correct orders.returns.process'
 SHIRT_PRICE=1000
 DELIVERED_ORDERS=(kept undone back short packed swapped_first refused_first)
-RETURNED_ORDERS=(came_back paid_back)
+RETURNED_ORDERS=(came_back paid_back unpaid_back)
 
 as_member_with() {
   INVENTORY_KEYS=$ACCEPTANCE_KEYS as_member orders.view orders.view-all "$@"
@@ -78,6 +78,7 @@ acceptance_orders() {
   shirts_order refused_first 'Rachid Ouali' 'Synthetic satin shirt'
   shirts_order came_back 'Lina Toumi' 'Synthetic velvet shirt'
   shirts_order paid_back 'Walid Ferhat' 'Synthetic flannel shirt'
+  shirts_order unpaid_back 'Nadia Belkacem' 'Synthetic poplin shirt'
   packed_order
   ends_dispatch "$account" "${DELIVERED_ORDERS[@]}" "${RETURNED_ORDERS[@]}"
   for key in "${DELIVERED_ORDERS[@]}"; do deliver_order "$key"; done
@@ -255,8 +256,8 @@ exchange_and_returned_api() {
   KEPT='[]' SEEN=null
   step "$f" "A parcel that came back: the buyer paid 500 for the delivery" PUT "$(form_path paid_back)" "$(kept_body 'cash:500')" 200 \
     'b.acceptanceId!==null&&b.refusedReturnId===null'
-  step "$f" "A parcel that came back with nothing paid: 422, there is nothing to record" PUT "$(form_path came_back)" "$(kept_body 'cash:0')" 422 \
-    'b.code==="returns.acceptance-cash"'
+  step "$f" "A parcel that came back with nothing paid: the answer is kept" PUT "$(form_path unpaid_back)" "$(kept_body 'cash:0')" 200 \
+    'b.acceptanceId!==null&&b.refusedReturnId===null'
   step "$forms" "The returned parcel after its cash was recorded" GET "$(form_path paid_back)" - 200 'b.asks==="cash-only"&&b.cash===500'
   quiet_put refused "$(kept_body 'cash:500')"
 }

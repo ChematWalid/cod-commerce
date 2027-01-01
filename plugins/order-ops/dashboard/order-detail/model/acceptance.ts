@@ -62,7 +62,7 @@ export function draftOf(form: AcceptanceForm, typed: TypedAcceptance): Acceptanc
   };
   return {
     kept: Object.fromEntries(form.units.map((unit) => [returnedUnitIdOf(unit), quantityOf(unit)])),
-    cash: cash ?? (form.cash === null ? '' : String(form.cash)),
+    cash: cash ?? (form.cash === null || isBackUnpaid(form) ? '' : String(form.cash)),
     reason,
   };
 }
@@ -82,6 +82,11 @@ const keptNothing = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>
   keptUnitsOf(form, draft).every(({ quantity }) => quantity === 0);
 
 export const isCorrection = ({ acceptanceId }: AcceptanceForm): boolean => acceptanceId !== null;
+
+const isBackUnpaid = ({ asks, cash }: AcceptanceForm): boolean => asks === 'cash-only' && cash === 0;
+
+export const canClear = (form: AcceptanceForm): boolean =>
+  form.asks === 'cash-only' ? !isBackUnpaid(form) : isCorrection(form);
 
 export const asksCash = ({ asks, isExchange }: AcceptanceForm): boolean => asks === 'cash-only' || !isExchange;
 
@@ -126,15 +131,16 @@ function moneyWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft, quote: Quot
   if (cash === null && draft.cash.trim() !== '') return 'order-ops.acceptance-wait-cash';
   if (form.asks === 'cash-only') {
     if (cash !== null && cash > 0) return null;
-    return isCorrection(form) ? 'order-ops.acceptance-wait-unpaid' : 'order-ops.acceptance-wait-paid';
+    return isBackUnpaid(form) ? 'order-ops.acceptance-wait-paid' : 'order-ops.acceptance-wait-unpaid';
   }
   return cash === null ? 'order-ops.acceptance-wait-cash' : null;
 }
 
+export const reasonWaitIdOf = (form: AcceptanceForm, { reason }: AcceptanceDraft): string | null =>
+  isCorrection(form) && reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null;
+
 export const waitIdOf = (form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null =>
-  keptWaitIdOf(form, draft) ??
-  moneyWaitIdOf(form, draft, quote) ??
-  (isCorrection(form) && draft.reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null);
+  keptWaitIdOf(form, draft) ?? moneyWaitIdOf(form, draft, quote) ?? reasonWaitIdOf(form, draft);
 
 export interface AcceptanceContradiction {
   readonly returns: readonly ContradictedReturn[];

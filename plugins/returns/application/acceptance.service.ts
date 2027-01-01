@@ -94,7 +94,7 @@ export class AcceptanceService<Ctx> {
     });
   }
 
-  /** The buyer took everything after all, or paid nothing. */
+  /** The buyer took everything after all; on a parcel that came back, what they paid is open again. */
   undo(ctx: Ctx, orderId: string, body: ClearAcceptanceBody): Promise<RecordedAcceptance> {
     return this.changed(ctx, orderId, {
       asks: 'undo',

@@ -93,8 +93,8 @@ export function partlyKeptOf(order: ReturnedOrder, typed: readonly ChosenUnits[]
   return kept;
 }
 
-function cashOf(order: ReturnedOrder, cash: number | undefined, least: number): number {
-  if (cash === undefined || cash < least || cash > order.total) throw new ReturnRefusalError(A.CASH);
+function cashOf(order: ReturnedOrder, cash: number | undefined): number {
+  if (cash === undefined || cash < 0 || cash > order.total) throw new ReturnRefusalError(A.CASH);
   return cash;
 }
 
@@ -107,10 +107,10 @@ function exchangeTotalOf(order: ReturnedOrder, cash: number | undefined, kept: R
 export function wantedOf(order: ReturnedOrder, { kept: typed, cash }: TypedAcceptance): WantedAcceptance {
   if (asksOf(order) === 'cash-only') {
     if (typed.length > 0) throw new ReturnRefusalError(A.UNITS);
-    return { acceptedTotal: null, returnedCash: cashOf(order, cash, 1), kept: new Map() };
+    return { acceptedTotal: null, returnedCash: cashOf(order, cash), kept: new Map() };
   }
   const kept = partlyKeptOf(order, typed);
-  const acceptedTotal = isExchange(order) ? exchangeTotalOf(order, cash, kept) : cashOf(order, cash, 0);
+  const acceptedTotal = isExchange(order) ? exchangeTotalOf(order, cash, kept) : cashOf(order, cash);
   return { acceptedTotal, returnedCash: null, kept };
 }
 

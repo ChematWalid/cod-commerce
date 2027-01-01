@@ -25,8 +25,9 @@ const collectedOf = (order: CollectedCashFacts): number | null =>
 const acceptanceOf = (order: OutcomeFacts): OrderDetailAcceptance | null => {
   const { acceptanceId, acceptedTotal } = order;
   if (acceptanceId === null) return null;
-  const kind = acceptedTotal === null ? 'paid-on-return' : 'partly-accepted';
-  return { acceptanceId, kind, cash: collectedCashOf(order) };
+  const cash = collectedCashOf(order);
+  if (acceptedTotal !== null) return { acceptanceId, kind: 'partly-accepted', cash };
+  return { acceptanceId, kind: cash > 0 ? 'paid-on-return' : 'back-unpaid', cash };
 };
 
 export const orderOutcomeOf = (order: OutcomeFacts): OrderOutcome => ({

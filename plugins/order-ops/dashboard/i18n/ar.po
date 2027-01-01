@@ -2969,7 +2969,7 @@ msgstr "ألم يدفع الزبون شيئًا؟"
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-unpaid-body"
-msgstr "سيظهر في الطلب أنه لم يُحصَّل أي مبلغ."
+msgstr "سيظهر في الطلب أن الطرد رجع كاملًا وأنه لم يُحصَّل أي مبلغ."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-back"
@@ -3009,7 +3009,7 @@ msgstr "أدخلوا المبلغ الذي حصّله الموصّل، بالد�
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-paid"
-msgstr "أدخلوا ما دفعه الزبون. إن لم يدفع شيئًا فلا داعي للحفظ."
+msgstr "أدخلوا ما دفعه الزبون."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-wait-unpaid"
@@ -3078,6 +3078,14 @@ msgstr "دفع على طرد مرتجع"
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-card-paid"
 msgstr "رجع الطرد، لكن الزبون دفع مبلغًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid-title"
+msgstr "رجع دون دفع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid"
+msgstr "رجع الطرد كاملًا ولم يدفع الزبون شيئًا."
 
 #. js-lingui-explicit-id
 msgid "order-ops.acceptance-correct"

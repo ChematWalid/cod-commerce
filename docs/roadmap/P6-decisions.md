@@ -80,6 +80,7 @@ D6600 to D6624 are in `docs/roadmap/plans/P6.S6-plan.md`, with who decided what 
 | D6633 | The check of the version ships in the same release as its column. While staging deploys, or after a rollback there, containers of the previous version can't record an acceptance. | Production gets both PRs together. | Drop `CHK_cod_order_acceptance_version`. |
 | D6634 | On a partly accepted order the drawer calls a later "returned" of the carrier expected, not a dispute (D6613); correcting the end stays free, for a parcel that really came back whole. | A red warning led staff to erase a right acceptance and its cash. | One condition in `endViewOf`. |
 | D6635 | After "Partiel" and then "returned", the drawer's first button corrects the end; the question about cash comes second. | Cash typed on the returned parcel would pay for no goods, so no refund could follow. | One function, `correctsEndFirst`. |
+| D6636 | "The buyer paid nothing" on a parcel that came back is an answer that stands, with 0 DA (issue 848). It is recorded, corrected and sent twice like an amount, and the carrier's "Partiel" note goes, whichever word came first. | Nothing could be recorded, so the note stayed for good. | One check on `cod_order`, one kind on the order page. |
 
 ## P6.S7
 The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.S7-plan.md`.

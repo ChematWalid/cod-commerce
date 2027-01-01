@@ -107,7 +107,8 @@ describe('what staff say the buyer kept (D6603, D6604)', () => {
 
   it.each([
     ['the cash', [], 500, { acceptedTotal: null, returnedCash: 500, kept: new Map() }],
-    ['no cash', [], 0, A.CASH],
+    ['nothing paid', [], 0, { acceptedTotal: null, returnedCash: 0, kept: new Map() }],
+    ['no amount', [], undefined, A.CASH],
     ['more than the total', [], 5_001, A.CASH],
     ['units nobody kept', [kept('1', 1), kept('2', 0)], 500, A.UNITS],
   ])('of a parcel that came back takes or refuses %s', (_case, units, cash, answer) => {
@@ -138,6 +139,7 @@ describe('the same request sent twice (D6607)', () => {
     expect(repeatsWhatStands({ ...standing, exchangeCredit: 3_000 }, { kept: typed })).toBe(true);
     expect(repeatsWhatStands(cameBack, { kept: [], cash: 500 })).toBe(true);
     expect(repeatsWhatStands(cameBack, { kept: [], cash: 400 })).toBe(false);
+    expect(repeatsWhatStands({ ...cameBack, returnedCash: 0 }, { kept: [], cash: 0 })).toBe(true);
     expect(repeatsWhatStands({ ...cameBack, exchangeCredit: 3_000 }, { kept: [], cash: 500 })).toBe(true);
   });
 });

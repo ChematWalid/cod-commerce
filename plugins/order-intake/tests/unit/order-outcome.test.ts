@@ -35,6 +35,9 @@ describe('what an ended order brought in (issue 811)', () => {
     expect(orderOutcomeOf(PAID_ON_RETURN).acceptance).toEqual({
       ...{ acceptanceId: '78', kind: 'paid-on-return', cash: 500 },
     });
+    expect(orderOutcomeOf({ ...PAID_ON_RETURN, returnedCash: 0 }).acceptance).toEqual({
+      ...{ acceptanceId: '78', kind: 'back-unpaid', cash: 0 },
+    });
     expect(orderOutcomeOf(DELIVERED).acceptance).toBeNull();
   });
 
