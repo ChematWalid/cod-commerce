@@ -1,7 +1,7 @@
 import { REFUND_STATES, returnMissingSettledPayloadSchema, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Logger, TransactionalConnection } from '@vendure/core';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   GOODS_COME_BACK,
   MISSING_UNIT_FOUND,
@@ -66,6 +66,22 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
     await hear(a, orderId, 'parcel.status_changed', { to: 'delivered' });
 
     expect(await proposalsOf([orderId])).toEqual([{ codOrderId: orderId, returnId, amounts: ['2000'] }]);
+  });
+
+  it('is logged as opened once, however often the order is heard', async () => {
+    const info = vi.spyOn(Logger, 'info');
+    const { orderId, returnId } = await returnedGoods();
+
+    await hear(a, orderId);
+    await hear(a, orderId);
+
+    const told = () =>
+      info.mock.calls.map(([line]) => line).filter((line) => line.includes(`"returnId":"${returnId}"`));
+    await vi.waitFor(() => {
+      expect(told().some((line) => line.includes('"event":"finance.due.entry_recorded"'))).toBe(true);
+    });
+    expect(told().filter((line) => line.includes('"event":"finance.due.opened"'))).toHaveLength(1);
+    info.mockRestore();
   });
 
   it('is nothing for another business, whose event fails and is told again', async () => {
