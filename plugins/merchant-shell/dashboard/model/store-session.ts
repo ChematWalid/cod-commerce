@@ -43,3 +43,18 @@ export function settledStoresOf({
 }: StoreListAnswer): readonly SwitchableStoreView[] | undefined {
   return isPlaceholderData ? undefined : data?.stores;
 }
+
+export const staysOnChannel = (activeChannelId: string, stores: readonly SwitchableStoreView[]): boolean =>
+  stores.length === 0 || stores.some((store) => store.channelId === activeChannelId);
+
+export interface StoreChoice extends StoreListAnswer {
+  readonly activeChannelId: string | undefined;
+  readonly isError: boolean;
+}
+
+export function isStoreChosen({ activeChannelId, isError, ...list }: StoreChoice): boolean {
+  if (activeChannelId === undefined) return false;
+  if (isError) return true;
+  const stores = settledStoresOf(list);
+  return stores !== undefined && staysOnChannel(activeChannelId, stores);
+}

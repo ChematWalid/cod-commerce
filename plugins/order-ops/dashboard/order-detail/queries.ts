@@ -1,4 +1,9 @@
-import { type StoreScope, storeQuery, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  type StoreScope,
+  storeQuery,
+  useHeldPermissions,
+  useIsStoreChosen,
+} from '@cod/plugin-merchant-shell/shell-api';
 import type { OrderStockView } from '@cod/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
@@ -60,11 +65,12 @@ const CUSTOM_FIELDS_QUERY = `query OrderOpsCustomFieldDefinitions { orderCustomF
  * order within every store the caller may reach; the page then moves to that store before it acts or reads more.
  */
 export function useOrderDetail(orderId: string | undefined) {
+  const isStoreChosen = useIsStoreChosen();
   return useQuery({
     queryKey: [...ORDER_DETAIL_QUERY_KEY, orderId ?? null],
     queryFn: async () =>
       (await api.query<{ readonly codOrderDetail: OrderDetailDto }>(DETAIL_QUERY, { id: orderId })).codOrderDetail,
-    enabled: orderId !== undefined,
+    enabled: orderId !== undefined && isStoreChosen,
     retry: false,
   });
 }
