@@ -130,6 +130,13 @@ describe('a member answers for a parcel in doubt', () => {
     expect([answered, ended]).toEqual([['carrierHasIt'], ['own_order']]);
   });
 
+  it('tells who settles it again that the parcel has its own order', async () => {
+    const { settle } = serviceOf({ sentAgain: { kind: 'refused' }, sent: SENT });
+    await settle(HAS_IT);
+
+    await expect(settle(HAS_IT)).rejects.toMatchObject({ code: C.PARCEL_ANSWERED, answer: 'ownOrder' });
+  });
+
   it('still shows a found parcel whose order could not be made, reports why, and lets the next check make it', async () => {
     const found = { foundNumber: 'T-1', neverSentAt: NOW, neverSentBy: 'member', sentOrder: SENT } as const;
     const making = new TypeError('no stock level');

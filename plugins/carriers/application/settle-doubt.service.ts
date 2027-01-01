@@ -1,6 +1,5 @@
 import {
   compareLockIds,
-  type DoubtAnswer,
   isSnowflake,
   ORDER_CARRIER_ERROR_CODES as C,
   type ParcelDoubtView,
@@ -8,7 +7,7 @@ import {
   type SettleDoubtRequest,
   type TenantScope,
 } from '@cod/shared';
-import { DoubtAnsweredError, errorNameOf, OrderCarrierRefusalError } from '../domain/errors';
+import { DoubtAnsweredError, errorNameOf, OrderCarrierRefusalError, type SettledAs } from '../domain/errors';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
@@ -41,8 +40,8 @@ export interface SettleDoubtPorts<Ctx> {
 type CarrierHasIt = Extract<SettleDoubtRequest, { answer: 'carrierHasIt' }>;
 type Settled = SettledDoubtView & { readonly end: DoubtEnd };
 
-const answerOf = ({ neverSentAt, trackingNumber, ownOrderId }: ParcelRecord): DoubtAnswer | null => {
-  if (ownOrderId !== null) return 'carrierHasIt';
+const answerOf = ({ neverSentAt, trackingNumber, ownOrderId }: ParcelRecord): SettledAs | null => {
+  if (ownOrderId !== null) return 'ownOrder';
   if (neverSentAt !== null) return 'neverSent';
   return trackingNumber === null ? null : 'carrierHasIt';
 };

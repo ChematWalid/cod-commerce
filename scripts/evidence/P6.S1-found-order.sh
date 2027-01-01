@@ -45,7 +45,7 @@ found_order_api() {
   VARIANTS[made]=${VARIANTS[apart]}
   remember_id ORDER_MADE "${IDS[made]}"
   step "$f" "Said again: 409" POST "$(settle_path apart)" "$(settle_body apart carrierHasIt)" 409 \
-    'b.code==="carriers.parcel-answered"'
+    'b.code==="carriers.parcel-answered"&&b.answer==="ownOrder"'
   step "$f" "The new order names the first one" GET "/orders/${IDS[made]}/detail" - 200 \
     "b.status==='dispatched'&&b.foundParcel.firstOrder.id==='${IDS[apart]}'"
   step "$f" "The first order names the new one" GET "/orders/${IDS[apart]}/detail" - 200 \

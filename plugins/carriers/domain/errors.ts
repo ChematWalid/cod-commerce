@@ -32,8 +32,10 @@ export class OrderCarrierRefusalError extends DomainError {
   }
 }
 
+export type SettledAs = DoubtAnswer | 'ownOrder';
+
 export class DoubtAnsweredError extends OrderCarrierRefusalError {
-  constructor(readonly answer: DoubtAnswer | null) {
+  constructor(readonly answer: SettledAs | null) {
     super(ORDER_CARRIER_ERROR_CODES.PARCEL_ANSWERED);
   }
 }
