@@ -1,0 +1,155 @@
+import { FINANCE_WALLETS_PAGE_TEST_ID } from '@cod/plugin-finance';
+import { SHELL_FORBIDDEN_TEST_ID } from '@cod/plugin-merchant-shell';
+import { type Browser, chromium, type Page } from 'playwright-core';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { removeAccountsNamed } from './carriers-fixtures';
+import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
+import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
+import type { PlacedOrder } from './dispatch-fixtures';
+import { dispatchedOrders, openAfterDelivery, parcelEnds, processElsewhere, returnIdOf } from './returns-fixtures';
+
+const runId = Date.now().toString(36);
+const COURIER = `Courier ${runId}`;
+const FINANCE_BLIND_EMAIL = 'settingsview@demo.example.test';
+const DESKTOP = { width: 1280, height: 800 };
+const PHONE = { width: 375, height: 812 };
+const TABS = ['wallets', 'carrier-cash', 'to-give-back', 'lost-parcels'] as const;
+const LANGUAGES = ['en', 'ar'] as const;
+
+const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
+const dialogOf = (page: Page) => page.getByTestId('finance-dialog');
+
+async function openTab(page: Page, tab: (typeof TABS)[number]): Promise<void> {
+  await page.goto(`${DASHBOARD_URL}/finance/wallets?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).getByRole('tab', { selected: true }).first().waitFor();
+}
+
+async function overflowsAfterShots(page: Page, name: string): Promise<boolean> {
+  let overflows = false;
+  for (const [size, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
+    await page.setViewportSize(viewport);
+    const isTooWide = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    overflows = overflows || isTooWide;
+    await page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/wallets-${name}-${size}.png` });
+  }
+  await page.setViewportSize(DESKTOP);
+  return overflows;
+}
+
+describe('the wallets page', () => {
+  let browser: Browser;
+  let page: Page;
+  let kept: PlacedOrder;
+  let sentBack: PlacedOrder;
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+    const setup = await (await browser.newContext()).newPage();
+    await loginAsDemoOwner(setup, DASHBOARD_URL);
+    const placed = await dispatchedOrders(browser, setup, COURIER, [`Amina ${runId}`, `Karim ${runId}`]);
+    [kept, sentBack] = placed as [PlacedOrder, PlacedOrder];
+    await parcelEnds(setup, kept, 'deliver');
+    await parcelEnds(setup, sentBack, 'deliver');
+    await openAfterDelivery(setup, sentBack);
+    await processElsewhere(setup, await returnIdOf(setup, sentBack));
+    await setup.context().close();
+  }, 300_000);
+
+  afterAll(async () => {
+    const cleanup = await (await browser.newContext()).newPage();
+    await loginAsDemoOwner(cleanup, DASHBOARD_URL);
+    await removeAccountsNamed(cleanup, runId);
+    await browser.close();
+  });
+
+  beforeEach(async () => {
+    page = await (await browser.newContext({ viewport: DESKTOP })).newPage();
+    await loginAsDemoOwner(page, DASHBOARD_URL);
+    await setDisplayLanguage(page, 'en');
+  });
+
+  afterEach(async () => {
+    await page.context().close();
+  });
+
+  it('adds cash to a wallet, lists it with who added it, and gives the focus back to its button', async () => {
+    await openTab(page, 'wallets');
+    const add = page.getByRole('button', { name: 'Add cash', exact: true });
+
+    await add.click();
+    await dialogOf(page).getByRole('button', { name: 'Add cash', exact: true }).click();
+    await dialogOf(page).getByText('Enter an amount.').waitFor();
+    await dialogOf(page).getByLabel('Amount', { exact: true }).fill('50000');
+    await dialogOf(page).getByLabel('Note (optional)').fill(`Starting cash ${runId}`);
+    await dialogOf(page).getByRole('button', { name: 'Add cash', exact: true }).click();
+    await dialogOf(page).waitFor({ state: 'detached' });
+    const entry = shown(page, 'finance-ledger-row').filter({ hasText: `Starting cash ${runId}` });
+    await entry.waitFor();
+
+    await expect.poll(() => entry.innerText()).toMatch(/In\s*50.000/);
+    expect(await entry.innerText()).toContain('By ');
+    await expect.poll(() => add.evaluate((button) => button === document.activeElement)).toBe(true);
+  });
+
+  it('collects what the courier holds, and tracking then lists its orders as withdrawn', async () => {
+    await openTab(page, 'carrier-cash');
+    const courier = shown(page, 'finance-carrier').filter({ hasText: COURIER });
+    await expect.poll(() => courier.innerText(), { timeout: 60_000 }).toContain('Owes you');
+
+    await courier.getByRole('button', { name: 'Record collection' }).click();
+    await overflowsAfterShots(page, 'collection');
+    await dialogOf(page)
+      .getByRole('button', { name: /^Record .*\d/ })
+      .click();
+    await dialogOf(page).waitFor({ state: 'detached' });
+    await page.getByText(new RegExp(`Collection from .*${COURIER}.* recorded`)).waitFor();
+    await expect.poll(() => courier.innerText()).toContain('Nothing owed');
+
+    await page.goto(`${DASHBOARD_URL}/tracking?payout=withdrawn`, { waitUntil: 'domcontentloaded' });
+    for (const { orderNumber } of [kept, sentBack]) {
+      await shown(page, 'tracking-row').filter({ hasText: orderNumber }).waitFor();
+    }
+  });
+
+  it('pays a refund, which then leaves the list of those to pay', async () => {
+    await openTab(page, 'to-give-back');
+    const refund = shown(page, 'finance-refund').filter({ hasText: sentBack.orderNumber });
+    await refund.waitFor({ timeout: 60_000 });
+
+    await refund.getByRole('button', { name: /^Pay/ }).click();
+    await dialogOf(page).getByRole('button', { name: 'Record payment' }).click();
+    await dialogOf(page).waitFor({ state: 'detached' });
+    await refund.waitFor({ state: 'detached' });
+    await page.getByRole('tab', { name: 'Settled' }).click();
+
+    await refund.waitFor();
+    expect(page.url()).toContain('refunds=settled');
+  });
+
+  it.each(LANGUAGES)('fits a phone and a desktop on every tab (%s)', async (language) => {
+    await setDisplayLanguage(page, language);
+
+    const overflows: boolean[] = [];
+    for (const tab of TABS) {
+      await openTab(page, tab);
+      await expect.poll(() => page.locator('[aria-busy="true"]').count()).toBe(0);
+      overflows.push(await overflowsAfterShots(page, `${tab}-${language}`));
+    }
+
+    expect(overflows).not.toContain(true);
+    await setDisplayLanguage(page, 'en');
+  });
+
+  it('is closed to a member with no finance permission', async () => {
+    const member = await (await browser.newContext()).newPage();
+    await loginAsOwner(member, DASHBOARD_URL, FINANCE_BLIND_EMAIL);
+
+    await member.goto(`${DASHBOARD_URL}/finance/wallets`, { waitUntil: 'domcontentloaded' });
+    await member.getByTestId(SHELL_FORBIDDEN_TEST_ID).locator('*').first().waitFor();
+
+    expect(await member.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).count()).toBe(0);
+    await member.context().close();
+  });
+});
