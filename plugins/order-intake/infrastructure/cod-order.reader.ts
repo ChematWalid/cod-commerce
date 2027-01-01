@@ -53,7 +53,6 @@ export interface CodOrderView {
   readonly confirmedAt: Date | null;
   /** Null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
-  /** The order whose found parcel this one was made for. */
   readonly foundParcelOfOrderId: string | null;
   readonly outcome: OrderOutcome;
   readonly items: readonly CodOrderLineView[];
