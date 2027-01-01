@@ -59,7 +59,6 @@ export interface TakeoverSignals {
     } & ShippedOrder,
   ): void;
   doubtEnded(parcel: DoubtEnd): void;
-  /** Runs the making of a found parcel's order in its span. */
   ownOrder<T>(work: () => Promise<T>): Promise<T>;
   takeoverFaulted(fault: { readonly parcelId: string; readonly businessId: string; readonly error: string }): void;
 }

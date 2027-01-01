@@ -78,9 +78,7 @@ export interface LinkedOrder {
   readonly storeId: string;
 }
 
-/** An order and those made for its found parcels: one buyer, one phone. */
 export interface LinkedOrders {
-  /** Locks the whole group, the first order first, and answers the others of it. */
   lockAround(
     scope: TenantScope,
     order: LinkedOrder & { readonly foundParcelOfOrderId: string | null },

@@ -23,7 +23,6 @@ export interface ParcelRecord {
   readonly neverSentAt: Date | null;
   readonly neverSentBy: NeverSentBy | null;
   readonly sentOrder: SentOrder | null;
-  /** The order made for this parcel once its own could no longer follow it. */
   readonly ownOrderId: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;

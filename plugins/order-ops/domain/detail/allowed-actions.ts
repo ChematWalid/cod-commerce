@@ -17,7 +17,6 @@ export interface ActionFlags {
   readonly mergedAway: boolean;
   /** The order exchanges another, so it is never restored either (D5317). */
   readonly isExchange: boolean;
-  /** Made for a parcel found at the carrier: the buyer did not order it, so it is never sent again or restored. */
   readonly isForFoundParcel: boolean;
   /** How far an edit reaches now (`editReachOf`, D4305). */
   readonly editReach: OrderEditReach;
