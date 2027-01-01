@@ -98,6 +98,8 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
 
     const stats = await buyers().statsOf(scope, phone);
     const page = await buyers().ordersOf(scope, [a.stores[0].id], phone, { offset: 0, limit: 10 });
+    const madeIn = (...stores: string[]) => buyers().madeForParcelsOf(scope, stores, phone, ['Delivered']);
+    const madeForParcels = [await madeIn(a.stores[0].id), await madeIn(a.stores[1].id)];
     const addresses = await buyers().addressesOf(scope, [a.stores[0].id], phone);
     const contacts = await buyers().contactsOf(scope, [a.stores[0].id], [phone]);
 
@@ -106,6 +108,7 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
       lastOrderAt: new Date('2026-01-01T00:00:00Z'),
     });
     expect(page.items.map(({ id }) => id)).toEqual([first.id]);
+    expect(madeForParcels).toMatchObject([[{ storeId: a.stores[0].id }], []]);
     expect(addresses).toHaveLength(1);
     expect([...contacts.values()].map(({ name }) => name)).toEqual(['Ordered']);
   });

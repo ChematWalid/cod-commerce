@@ -3,7 +3,7 @@ import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type Tena
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { type OutcomeMarks, outcomeMarksOf } from '../domain/order-outcome';
-import { BUYER_PLACED, buyerPlacedSql } from './buyer-placed';
+import { BUYER_PLACED, buyerPlacedSql, MADE_FOR_PARCEL } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** A buyer's orders summed business-wide (D4701), grouped as `CUSTOMER_STATUS_GROUPS` says; the latest order's contact. */
@@ -185,6 +185,21 @@ export class BuyerOrders {
       this.orders.count(scope, where),
     ]);
     return { items: rows.map(orderViewOf), total };
+  }
+
+  /** The buyer's orders in `states` that were made for parcels found at a carrier, oldest first. */
+  async madeForParcelsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phoneE164: string,
+    states: readonly CodOrderState[],
+  ): Promise<Pick<BuyerOrderView, 'storeId' | 'orderNumber'>[]> {
+    const rows = await this.orders.find(scope, {
+      select: { id: true, storeId: true, orderNumber: true },
+      where: { ...MADE_FOR_PARCEL, phoneE164, storeId: In([...storeIds]), status: In([...states]) },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ storeId, orderNumber }) => ({ storeId: String(storeId), orderNumber }));
   }
 
   /**
