@@ -2297,7 +2297,7 @@ tests:
               carrier_system: found
             exp_annotations:
               summary: A carrier has a parcel that no order follows
-              description: 'Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".'
+              description: 'No order could be made for it either, so its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".'
       - eval_time: 100m
         alertname: ParcelNotAdopted
         exp_alerts: []

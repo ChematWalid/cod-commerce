@@ -789,7 +789,7 @@ groups:
           severity: notify
         annotations:
           summary: A carrier has a parcel that no order follows
-          description: Its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".
+          description: No order could be made for it either, so its goods, cash and return are in no figure. See docs/ops/runbook.md "Carriers and dispatch".
       # Every minute and every 5 minutes (its run may take 30 min): no success for longer than a normal run can take.
       - alert: CarrierTasksStalled
         expr: |
