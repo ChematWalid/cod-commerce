@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { PACKAGE_JOBS, workspacePackages, type PackagePart } from './package-parts';
+import { PACKAGE_JOBS, type PackagePart } from './package-parts';
+import { runsPackage, workspacePackages } from './workspace-packages';
 
 interface PartedJob {
   strategy: { matrix: { include: PackagePart[] } };
@@ -14,14 +15,11 @@ interface SetupAction {
 
 const repoRoot = resolve(__dirname, '../../..');
 const readYaml = (path: string): unknown => parse(readFileSync(join(repoRoot, path), 'utf8'));
-const { jobs } = readYaml('.github/workflows/ci.yml') as { jobs: Record<'typecheck' | 'unit', PartedJob> };
+const { jobs } = readYaml('.github/workflows/ci.yml') as {
+  jobs: Record<'typecheck' | 'unit' | 'integration', PartedJob>;
+};
 const packages = workspacePackages(repoRoot);
 const names = packages.map(({ name }) => name);
-
-const runsPackage = (command: string, name: string): boolean => {
-  const filters = command.split(' ').slice(2);
-  return filters.includes(`--filter=${name}`) || filters.every((f) => f.includes('=!') && f !== `--filter=!${name}`);
-};
 
 describe.each(PACKAGE_JOBS)('the $job job of ci.yml', ({ job, script, groups, parts }) => {
   it('has exactly the expected parts and runs their command', () => {
@@ -50,8 +48,11 @@ describe.each(PACKAGE_JOBS)('the $job job of ci.yml', ({ job, script, groups, pa
   it('finds its script in every workspace package, since turbo skips a package without it', () => {
     expect(packages.filter(({ scripts }) => scripts?.[script] === undefined).map(({ name }) => name)).toEqual([]);
   });
+});
 
-  it('keeps a turbo cache per part, since parts sharing a key drop all but the first save', () => {
+it.each(['typecheck', 'unit', 'integration'] as const)(
+  'keeps a turbo cache per part of %s, since parts sharing a key drop all but the first save',
+  (job) => {
     const setup = jobs[job].steps.find(({ uses }) => uses === './.github/actions/setup');
     const action = readYaml('.github/actions/setup/action.yml') as SetupAction;
     const cache = action.runs.steps.find(({ uses }) => uses?.startsWith('actions/cache@'));
@@ -60,5 +61,5 @@ describe.each(PACKAGE_JOBS)('the $job job of ci.yml', ({ job, script, groups, pa
     expect(setup?.with?.['cache-part']).toBe('-${{ matrix.part }}');
     expect(cache?.with?.['key']).toBe(`${prefix}\${{ github.sha }}`);
     expect(cache?.with?.['restore-keys']?.trim()).toBe(prefix);
-  });
-});
+  },
+);
