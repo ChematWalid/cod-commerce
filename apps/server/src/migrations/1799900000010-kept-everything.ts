@@ -16,7 +16,7 @@ const checkedBy = async (queryRunner: QueryRunner, acceptance: string, delivered
   await queryRunner.query(`ALTER TABLE "cod_order" VALIDATE CONSTRAINT "${DELIVERED}"`);
 };
 
-export class KeptEverything1799900000001 implements MigrationInterface {
+export class KeptEverything1799900000010 implements MigrationInterface {
   transaction = false as const;
 
   public async up(queryRunner: QueryRunner): Promise<void> {
