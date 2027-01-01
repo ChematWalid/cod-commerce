@@ -4,6 +4,7 @@ import { DoubtedUnits } from '../application/doubted-units';
 import { StockHistoryService } from '../application/stock-history.service';
 import { StockListService } from '../application/stock-list.service';
 import { StockSummaryService } from '../application/stock-summary.service';
+import type { ListLocationPorts } from '../application/list-locations';
 import { LocationBook } from '../application/locations/location-book.service';
 import type { UnitsInDoubtReads } from '../domain/ports/units-in-doubt.port';
 import { InventoryTotalsReader } from './inventory-totals.reader';
@@ -12,6 +13,8 @@ import { StockHistoryQuery } from './stock-history.query';
 import { StockRowsQuery } from './stock-rows.query';
 import { UnitsInDoubtQuery } from './units-in-doubt.query';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
+
+const LIST_LOCATION_PORTS = Symbol('LIST_LOCATION_PORTS');
 
 export const STOCK_READS_PROVIDERS: Provider[] = [
   StockRowsQuery,
@@ -25,15 +28,18 @@ export const STOCK_READS_PROVIDERS: Provider[] = [
     inject: [UnitsInDoubtQuery, VisibleOrdersAdapter],
   },
   {
+    provide: LIST_LOCATION_PORTS,
+    useFactory: (locations: StoreLocationsRepository, places: LocationBook): ListLocationPorts => ({
+      locations,
+      places,
+    }),
+    inject: [StoreLocationsRepository, LocationBook],
+  },
+  {
     provide: StockListService,
-    useFactory: (
-      rows: StockRowsQuery,
-      goods: InventoryTotalsReader,
-      doubts: DoubtedUnits,
-      locations: StoreLocationsRepository,
-      places: LocationBook,
-    ) => new StockListService({ rows, goods, doubts, locations, places }),
-    inject: [StockRowsQuery, InventoryTotalsReader, DoubtedUnits, StoreLocationsRepository, LocationBook],
+    useFactory: (rows: StockRowsQuery, goods: InventoryTotalsReader, doubts: DoubtedUnits, placed: ListLocationPorts) =>
+      new StockListService({ rows, goods, doubts, ...placed }),
+    inject: [StockRowsQuery, InventoryTotalsReader, DoubtedUnits, LIST_LOCATION_PORTS],
   },
   {
     provide: StockSummaryService,
