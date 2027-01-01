@@ -58,6 +58,7 @@ export * from './spam';
 export * from './customers';
 export * from './dashboard/numbers';
 export * from './dashboard/request-failure';
+export * from './dashboard/texts';
 export * from './dashboard/url-state';
 export * from './dashboard/words';
 export * from './orders';

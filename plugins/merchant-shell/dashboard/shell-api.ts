@@ -69,15 +69,21 @@ export {
 } from './store-bound/store-fetch';
 export { placeholderWithinStore } from './store-bound/store-placeholder';
 export { useStoreScope } from './store-bound/use-store-scope';
-export { HELD_PERMISSIONS_QUERY_KEY, useHeldPermissions } from './store-bound/use-held-permissions';
+export {
+  HELD_PERMISSIONS_QUERY_KEY,
+  useHeldPermissions,
+  useHeldPermissionsAnswer,
+} from './store-bound/use-held-permissions';
 export { ErrorText } from './components/error-text';
 export { CountText, NameText, OrderTextLink } from './components/inline-texts';
 export { TextAreaField } from './components/text-area-field';
 export { useIsShown } from './hooks/use-is-shown';
 export { useRequestKey } from './hooks/use-request-key';
+export { useSay } from './hooks/use-say';
 export { useSaveEnds } from './hooks/use-save-ends';
 export { useSettled } from './hooks/use-settled';
 export { type ChangeUrl, type UrlState, useUrlState } from './hooks/use-url-state';
+export { TabBar } from './components/tab-bar';
 export { TapButton } from './components/tap-button';
 export { Fact } from './components/fact';
 export { LoadError, LoadingRows, Pager } from './components/list-states';

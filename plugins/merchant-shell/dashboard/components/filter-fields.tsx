@@ -46,9 +46,13 @@ export function ChoiceField<V extends string>({
           <SelectValue>{chosen?.label ?? anyLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {anyLabel !== undefined && <SelectItem value={ANY_VALUE}>{anyLabel}</SelectItem>}
+          {anyLabel !== undefined && (
+            <SelectItem value={ANY_VALUE} className="min-h-11">
+              {anyLabel}
+            </SelectItem>
+          )}
           {choices.map((choice) => (
-            <SelectItem key={choice.value} value={choice.value}>
+            <SelectItem key={choice.value} value={choice.value} className="min-h-11">
               {choice.label}
             </SelectItem>
           ))}

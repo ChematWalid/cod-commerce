@@ -8,6 +8,7 @@ import {
   type Words,
   type RequestFailure,
   requestFailureOf,
+  separatorOf,
 } from '@cod/shared';
 
 export interface RefusalDetails {
@@ -140,8 +141,6 @@ const FAILURE_MESSAGE_IDS: Readonly<Record<RequestFailure, string>> = {
 export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
 
 const isUploadRefused = (error: unknown): boolean => error instanceof Error && error.name === 'UploadRefusedError';
-
-export const separatorOf = (language: string): string => (language.startsWith('ar') ? '، ' : ', ');
 
 export function errorWordsOf(error: unknown, language: string): Words {
   const failure = requestFailureOf(error);
