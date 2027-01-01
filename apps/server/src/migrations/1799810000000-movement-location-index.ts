@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { createPartitionedIndex } from './shared/partitioned-index';
+import { createPartitionedIndex } from './shared/partitioned-index.ts';
 
 const INDEX = 'IDX_inventory_movement_location_time';
 
