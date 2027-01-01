@@ -1,5 +1,5 @@
 import { requestContextOf, tenantOf } from '@cod/plugin-tenancy';
-import type { ReturnKind, TenantScope } from '@cod/shared';
+import type { ArrivedFirst, ReturnKind, TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
@@ -7,7 +7,13 @@ import { RETURNS_METER_NAME, RETURNS_SPANS } from '../domain/constants';
 import { failureOf, faultOf } from '../domain/errors';
 import type { AcceptanceAction, AcceptanceEnd, AcceptanceSignals } from '../domain/ports/acceptance.port';
 import type { ExchangeEnd, ExchangeSignals } from '../domain/ports/exchanges.port';
-import type { ProcessMode, ProcessOutcome, ProcessReturnSignals } from '../domain/ports/return-processing.port';
+import type {
+  ArrivedFirstEnd,
+  ArrivedFirstSignals,
+  ProcessMode,
+  ProcessOutcome,
+  ProcessReturnSignals,
+} from '../domain/ports/return-processing.port';
 import type { OpenFailure, OpenReturnSignals, OpenSkipReason } from '../domain/ports/returned-orders.port';
 import type { ReturnedStockSignals, StockedReturn, StockMove } from '../domain/ports/returned-stock.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
@@ -34,6 +40,13 @@ const ACCEPTANCE_EVENTS: Readonly<Record<AcceptanceEnd['outcome'], string>> = {
   unchanged: 'returns.acceptance_unchanged',
   refused: 'returns.acceptance_refused',
   failed: 'returns.acceptance_failed',
+};
+
+const ARRIVED_FIRST_EVENTS: Readonly<Record<ArrivedFirstEnd['outcome'], string>> = {
+  ok: 'returns.arrived_first_chosen',
+  unchanged: 'returns.arrived_first_unchanged',
+  refused: 'returns.arrived_first_refused',
+  failed: 'returns.arrived_first_failed',
 };
 
 /** Published in the transaction that found the conflict: the event bus delivers it after the commit, or never. */
@@ -93,6 +106,7 @@ export class ReturnsSignals
     ProcessReturnSignals<RequestContext>,
     ExchangeSignals<RequestContext>,
     AcceptanceSignals<RequestContext>,
+    ArrivedFirstSignals<RequestContext>,
     ReturnedStockSignals,
     OnApplicationBootstrap
 {
@@ -145,6 +159,15 @@ export class ReturnsSignals
     const { outcome, ...facts } = end;
     const event = ACCEPTANCE_EVENTS[outcome];
     const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, codOrderId, action, ...facts });
+    if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
+    else Logger.info(line, LOG_CONTEXT);
+  }
+
+  arrivedFirstEnded(ctx: RequestContext, returnId: string, first: ArrivedFirst, end: ArrivedFirstEnd): void {
+    this.meter.arrivedFirst(first, end.outcome);
+    const { outcome, ...facts } = end;
+    const event = ARRIVED_FIRST_EVENTS[outcome];
+    const line = JSON.stringify({ event, businessId: tenantOf(ctx).businessId, returnId, first, ...facts });
     if (outcome === 'failed') Logger.error(line, LOG_CONTEXT);
     else Logger.info(line, LOG_CONTEXT);
   }

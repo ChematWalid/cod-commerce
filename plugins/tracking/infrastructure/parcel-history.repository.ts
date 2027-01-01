@@ -6,8 +6,9 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In, IsNull, Not } from 'typeorm';
 import type { ParcelHistory, ParcelHistoryRow, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
-import type { HeardOfParcel } from '../domain/ports/parcel-ends.port';
+import type { HeardOfParcel, HeardWord } from '../domain/ports/parcel-ends.port';
 import { ParcelEventKeyEntity } from './parcel-event-key.entity';
 import { ParcelEventEntity } from './parcel-event.entity';
 
@@ -42,6 +43,11 @@ export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
   async inOrderHeard(scope: TenantScope, parcelId: string): Promise<ParcelHistoryRow[]> {
     const rows = await this.events.find(scope, { where: { parcelId }, order: { recordedAt: 'ASC', id: 'ASC' } });
     return rows as ParcelHistoryRow[];
+  }
+
+  wordsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<HeardWord[]> {
+    const where = { parcelId: In([...parcelIds]), source: 'carrier', rawStatus: Not(IsNull()) } as const;
+    return this.events.find(scope, { where });
   }
 
   async lastSaidAt(scope: TenantScope, parcelId: string): Promise<Date | null> {

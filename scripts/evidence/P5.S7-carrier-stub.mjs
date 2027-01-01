@@ -1,6 +1,7 @@
 // The synthetic carrier of scripts/evidence/P5.S7.sh: it answers the shapes plugins/carrier-elogistia/API-SOURCE.md
 // describes, written by hand and never recorded from a carrier. The key `evidence-refused` gets a 401 to everything.
-// A parcel for a buyer whose first name is Nour is delivered as soon as it is asked for; any other has no history yet.
+// A parcel for a buyer whose first name is Nour is delivered as soon as it is asked for; one for Rania is
+// kept in part, as the carrier says it; any other has no history yet.
 // A create for a buyer whose first name is Mounir gets a 504, which says nothing about the parcel.
 //
 //   node P5.S7-carrier-stub.mjs <port> <geo-seed.json>
@@ -11,6 +12,10 @@ import { createServer } from 'node:http';
 const [port, geoFile] = process.argv.slice(2);
 const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
 const parcels = new Map();
+const STATUSES_OF = {
+  Nour: ['Ramassée', 'En transit', 'Livrée'],
+  Rania: ['Ramassée', 'En transit', 'Partiel'],
+};
 const listed = (body) => ({ json: { body, itemCount: body.length } });
 const townsOf = (wilaya) => geo.towns.filter(({ provinceCode }) => Number(provinceCode) === Number(wilaya));
 
@@ -41,7 +46,7 @@ function create(query) {
   const tracking = `ELO-SYN${String(parcels.size + 1).padStart(4, '0')}`;
   // Local time, one second apart.
   const at = (second) => new Date(Date.now() + 3_600_000 + second * 1_000).toISOString().slice(0, 19).replace('T', ' ');
-  const statuses = query.get('firstname') === 'Nour' ? ['Ramassée', 'En transit', 'Livrée'] : [];
+  const statuses = STATUSES_OF[query.get('firstname')] ?? [];
   parcels.set(tracking, {
     status: 'À ramasser',
     steps: statuses.map((Statut, index) => ({ Statut, Date: at(index) })),

@@ -455,7 +455,8 @@ delete, tried again the next day. Carrier labels under `documents/` are never to
 Signals of `plugins/returns` (P5.S3): panels on `delivery.json`, alerts in `cod-delivery`. Logs carry ids, codes and
 counts only: `returns.opened`, `returns.open.{refused,failed,skipped}`, `returns.processed`,
 `returns.process.{refused,failed}`, `returns.exchange.{placed,refused,failed,conflict}`. Spans `returns.process`,
-`returns.exchange`. A refusal is counted as `outcome="refused"` and is not a fault.
+`returns.exchange`. A refusal is counted as `outcome="refused"` and is not a fault. Which unit arrived, the paid or the
+refused one: `returns.arrived_first_{chosen,unchanged,refused,failed}` and `returns_arrived_first_total{first,outcome}`.
 
 Returns are opened by the `returns-open` outbox consumer. It is covered by the outbox alerts of "Platform alerts":
 `OutboxConsumerFailingRatio` (`consumer="returns-open"`, from 10 attempts in 15 min), `OutboxDeliveriesParked` (a

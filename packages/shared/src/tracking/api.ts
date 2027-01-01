@@ -163,11 +163,15 @@ export interface TrackingRow {
   readonly deliveryType: string;
   /** The cash the courier collects, or really collected once the parcel ended with cash, whole DZD. */
   readonly total: number;
+  readonly orderTotal: number;
+  readonly isPartlyAccepted?: true;
   readonly products: readonly { readonly label: string | null; readonly quantity: number }[];
   readonly carrier: { readonly name: string; readonly system: string } | null;
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly rawTrackingStatus: string | null;
+  /** The carrier's present word is that the buyer kept only part, and what they kept is not recorded yet. */
+  readonly saysPartlyAccepted: boolean;
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
@@ -207,6 +211,9 @@ export interface TrackingDetail extends TrackingRow {
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
   readonly canMarkLost: boolean;
+  readonly canRecordAcceptance: boolean;
+  /** The cash collected once what the buyer kept or paid is recorded, whole DZD; null before. */
+  readonly acceptance: { readonly cash: number } | null;
   readonly end: ParcelEndView | null;
   readonly corrections: readonly ParcelEndCorrectionView[];
   readonly isEndRepeated: boolean;

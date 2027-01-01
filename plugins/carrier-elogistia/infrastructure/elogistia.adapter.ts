@@ -36,7 +36,7 @@ import { CANCEL_STATUS, CHECK_WILAYA, LATE_CREATE_SECONDS, REJECTION_DETAILS as 
 import { ELOGISTIA_FORM } from '../domain/form';
 import { paramsOf } from '../domain/parcel-params';
 import { ratesOf } from '../domain/rates';
-import { eventsOf, hasLeftSeller, isCancelled } from '../domain/statuses';
+import { eventsOf, hasLeftSeller, isCancelled, isPartlyAccepted } from '../domain/statuses';
 import { ELOGISTIA_SYSTEM } from '../domain/systems';
 import { communesPath, type Destinations } from './destinations';
 import { signedPathOf } from './signed-path';
@@ -139,6 +139,10 @@ export class ElogistiaAdapter implements CarrierAdapter {
     const order = rows.find(({ Tracking }) => Tracking === trackingNumber);
     if (order === undefined) throw api.unreadable('cancel');
     return isCancelled(order.Status);
+  }
+
+  readsAsPartlyAccepted(rawStatus: string): boolean {
+    return isPartlyAccepted(rawStatus);
   }
 
   async getStatuses(

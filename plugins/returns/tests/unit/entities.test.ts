@@ -90,6 +90,7 @@ describe('returns entities', () => {
         unique: true,
         where: '"componentId" IS NULL',
       },
+      { name: 'return_record_item_return', columns: ['businessId', 'returnId'], unique: false, where: undefined },
     ]);
     expect(indexesOf(ReturnRecordLineEntity)).toEqual([
       {

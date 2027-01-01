@@ -37,7 +37,7 @@ export interface OrderTimelineEvent {
   readonly exchangeWith: string | null;
   /** What an exchange's row warns of, such as a return that could not reopen (R19); null on a plain link. */
   readonly exchangeCode: string | null;
-  /** What a return's row says happened to it (`open`, `processed`, `void`); null on every other row. */
+  /** What a return's row says happened to it (`open`, `processed`, `void`, `reversed`, `paid-first`, `refused-first`); null on every other row. */
   readonly returnState: string | null;
 }
 

@@ -1,4 +1,11 @@
-import type { ActivityAction, CodOrderState, OrderActivityDiff, OrderExchange, TenantScope } from '@cod/shared';
+import type {
+  ActivityAction,
+  CodOrderState,
+  OrderActivityDiff,
+  OrderDetailAcceptance,
+  OrderExchange,
+  TenantScope,
+} from '@cod/shared';
 import type { OrderOpsAction } from '../order-moves';
 import type { PreConfirmOutcome } from '../pre-confirm';
 
@@ -6,6 +13,12 @@ import type { PreConfirmOutcome } from '../pre-confirm';
 export interface ActionOrderLine {
   readonly variantId: string;
   readonly quantity: number;
+}
+
+export interface ParcelOutcome {
+  readonly collected: number | null;
+  readonly acceptance: OrderDetailAcceptance | null;
+  readonly takesAcceptance: boolean;
 }
 
 /** A `cod_order` row as the order actions read it (D4100): `id` is the public id, `orderId` the Vendure order. */
@@ -31,6 +44,7 @@ export interface ActionOrder {
   readonly confirmedAt: Date | null;
   /** Its place among exchanges; null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
+  readonly outcome: ParcelOutcome;
   readonly items: readonly ActionOrderLine[];
 }
 

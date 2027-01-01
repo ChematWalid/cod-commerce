@@ -18,8 +18,8 @@ import type { OrderDetailDto } from '../dto';
 import { useBanDialog } from '../hooks/use-ban-dialog';
 import { useOrderCommands } from '../hooks/use-order-commands';
 import { useOrderStore } from '../hooks/use-order-store';
+import { usePageDialog } from '../hooks/use-page-dialog';
 import { codeOf } from '../../model/api-error';
-import type { OrderDialog } from '../model/menu';
 import { orderBlocks } from './order-blocks';
 import { useCustomFieldDefinitions, useOrderDetail } from '../queries';
 
@@ -136,7 +136,7 @@ function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderD
 /** The loaded order: header and cards. Store-bound cards wait until requests go to the order's store. */
 function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const { i18n } = useLingui();
-  const [dialog, setDialog] = useState<OrderDialog | null>(null);
+  const { dialog, setDialog, recordKept, closeDialog } = usePageDialog(order.id);
   const { state, scope } = useOrderStore(order.storeId);
   const commands = useOrderCommands(scope, order, setDialog);
   const ban = useBanDialog(order, state);
@@ -163,14 +163,14 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       {ban.slot}
       {dispatch.slot}
       <ConfirmWarningDialog check={commands.confirmCheck} label={<LtrRun>{order.orderNumber ?? order.id}</LtrRun>} />
-      <OrderDialogs
-        dialog={state === 'ready' ? dialog : null}
-        {...{ scope, order }}
-        onChanged={dispatch.blocks.onCarrierChanged}
-        onClose={() => {
-          setDialog(null);
-        }}
-      />
+      {state === 'ready' && dialog !== null && (
+        <OrderDialogs
+          {...{ dialog, scope, order }}
+          onChanged={dispatch.blocks.onCarrierChanged}
+          onRecordKept={recordKept}
+          onClose={closeDialog}
+        />
+      )}
     </Frame>
   );
 }

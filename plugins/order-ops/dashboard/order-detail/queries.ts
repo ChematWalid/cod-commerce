@@ -32,9 +32,10 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
   exchange { ofOrderId siblingOrderId conflictWith money { credit state collect owed } }
   customStatus { id name color }
   pills { delivery payment }
-  items { variantId productId name sku quantity unitPrice lineTotal originalUnitPrice kind contents { variantId quantity }
-    components { variantId name sku quantity shareTotal } isPack }
-  totals { subtotal shipping shippingPriceSource discountTotal total itemCount }
+  items { variantId productId name sku quantity unitPrice lineTotal refusedQuantity originalUnitPrice kind contents { variantId quantity }
+    components { variantId name sku quantity shareTotal refusedQuantity } isPack }
+  totals { subtotal shipping shippingPriceSource discountTotal total itemCount collected }
+  acceptance { acceptanceId kind cash }
   discounts { kind amount offerId code id note actorId createdAt }
   buyer { name phone wilayaCode communeOns communeName { name arabicName } address deliveryType note }
   standing { isBanned banReason customerId }

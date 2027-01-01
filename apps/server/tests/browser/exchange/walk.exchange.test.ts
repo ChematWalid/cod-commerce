@@ -6,7 +6,7 @@ import { loginAsDemoOwner, setDisplayLanguage } from '../dashboard-session';
 import type { PlacedOrder } from '../dispatch-fixtures';
 import { returnIdOf } from '../returns-fixtures';
 import { type Delivered, deliveredOrders } from './exchange-fixtures';
-import { at, DESKTOP, fill, formUrl, orderUrl, placeTwice, shoot } from './walk-screens';
+import { at, DESKTOP, fill, openForm, orderUrl, placeTwice, shoot } from './walk-screens';
 
 const runId = Date.now().toString(36);
 const ACCOUNT = `Exchanger ${runId}`;
@@ -77,11 +77,12 @@ describe('a whole exchange', () => {
       const item = page.getByRole('menuitem', { name: 'Exchange order' });
       expect(await item.getAttribute('aria-disabled')).not.toBe('true');
       await item.click();
+      await page.getByRole('button', { name: 'Yes, everything was paid' }).click();
       await page.getByTestId('order-form-exchange-returned').waitFor();
       expect(await page.getByTestId('order-form-submit').isDisabled()).toBe(true);
       expect(await page.getByTestId('order-form-submit-reason').innerText()).toContain('Choose what comes back.');
 
-      const empty = at(page, formUrl(shop.first), 'order-form-exchange-returned');
+      const empty = () => openForm(page, shop.first);
       await shoot(page, 'form-empty', empty);
       await shoot(page, 'form-filled', async () => {
         await empty();
@@ -114,7 +115,7 @@ describe('a whole exchange', () => {
       await shoot(page, 'exchange-order', at(page, orderUrl(exchange), 'order-exchange-card'));
       await shoot(page, 'first-order', at(page, orderUrl(shop.first), 'order-exchange-card'));
 
-      await page.goto(formUrl(shop.second), { waitUntil: 'domcontentloaded' });
+      await openForm(page, shop.second);
       await fill(page, shop.tee, 1);
       await expect.poll(() => moneyOf(page)).toEqual({ [CREDIT]: shop.tee.price, [COLLECT]: collect() });
       costlier = (await placeTwice(page)).order;

@@ -3,11 +3,13 @@ import { correctionRuleOf } from '../domain/end-correction';
 import type { TrackedEnds, TrackedOrder, TrackingGrants } from '../domain/ports/tracking-reads.port';
 
 export function endViewOf(
-  { parcel, capabilities }: TrackedOrder,
+  { row, parcel, capabilities }: TrackedOrder,
   { end, countedSince, silence }: TrackedEnds,
   { correctEnd, markLost }: TrackingGrants,
 ): ParcelEndView | null {
   if (end === null || parcel === null) return null;
+  const saysOtherwise = parcel.disputedAt !== null;
+  const isExpected = row.isPartlyAccepted === true;
   const { right, possibleFrom } = correctionRuleOf(end, parcel, capabilities, silence);
   return {
     id: end.id,
@@ -16,7 +18,8 @@ export function endViewOf(
     endedAt: end.endedAt.toISOString(),
     source: end.source,
     reason: end.reason,
-    isDisputed: parcel.disputedAt !== null,
+    isDisputed: saysOtherwise && !isExpected,
+    ...(saysOtherwise && isExpected ? { isRefusedPartReported: true } : {}),
     correction: correctEnd ? right : null,
     correctableFrom: correctEnd ? possibleFrom : null,
     mayBeLost: markLost,

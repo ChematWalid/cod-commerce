@@ -1,12 +1,20 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { resultOf } from '../model/split';
+import { ArrivedFirst } from './arrived-first';
 import { FromPacks, ProductName } from './atoms';
 import { ItemsCell } from './cells';
 
+interface ReadOnlyReturnProps {
+  readonly row: ReturnRow;
+  readonly scope: StoreScope | null;
+  readonly canProcess: boolean;
+}
+
 /** Where a processed return's units went, or what an open one expects for someone who may not process it. */
-export function ReadOnlyReturn({ row }: { readonly row: ReturnRow }): ReactNode {
+export function ReadOnlyReturn({ row, scope, canProcess }: ReadOnlyReturnProps): ReactNode {
   const { i18n } = useLingui();
   if (row.processedAt === null) return <ItemsCell row={row} />;
   return (
@@ -21,11 +29,7 @@ export function ReadOnlyReturn({ row }: { readonly row: ReturnRow }): ReactNode 
             {i18n._('returns.split', { restock: line.restockQty, damaged: line.damagedQty })}
             {line.missingQty > 0 && ` · ${i18n._('returns.split-missing', { missing: line.missingQty })}`}
           </span>
-          {line.short !== undefined && (
-            <span className="text-muted-foreground">
-              {i18n._('returns.short', { refused: line.short.countedAsRefused, paid: line.short.paidAwaited })}
-            </span>
-          )}
+          <ArrivedFirst scope={scope} returnId={row.id} line={line} canProcess={canProcess} />
         </li>
       ))}
     </ul>

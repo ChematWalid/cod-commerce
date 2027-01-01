@@ -100,13 +100,13 @@ export class OrderDetailService {
       scheduledAt: order.scheduledAt,
       confirmedAt: order.confirmedAt,
       cancelReasonId: order.cancelReasonId,
-      pills: pillsOf(order.status, order.trackingStatus),
+      pills: pillsOf(order.status, order.trackingStatus, order.outcome.acceptance),
       items: await this.itemsOf(caller, order.storeId, held.items),
-      totals: totalsOf(held),
+      totals: totalsOf(held, order.outcome.collected),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
       ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
-      assignment,
+      ...{ acceptance: order.outcome.acceptance, assignment },
       ...(await this.exchangeOf(scope, order)),
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
@@ -124,7 +124,11 @@ export class OrderDetailService {
     order: ActionOrder,
   ): Promise<Omit<ActionFlags, 'editReach' | 'paymentEditable'>> {
     const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
-    return { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) };
+    const { takesAcceptance, acceptance } = order.outcome;
+    return {
+      ...{ hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) },
+      ...{ takesAcceptance, hasAcceptance: acceptance !== null },
+    };
   }
 
   /**

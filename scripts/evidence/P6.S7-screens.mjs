@@ -71,6 +71,7 @@ async function goodsBack(page) {
   await open(page, `/cod-orders/${orders.back}`);
   await byTestId(page, 'order-detail-more-actions').click();
   await page.getByRole('menuitem', { name: t('order-ops.action-open-return') }).click();
+  await page.getByRole('button', { name: t('order-ops.paid-in-full-yes') }).click();
   const products = byTestId(page, 'order-goods-back').getByRole('group');
   await products.nth(3).waitFor();
   if ((await products.count()) !== 4) fail(`${await products.count()} products can come back, wanted 4`);
