@@ -27,7 +27,9 @@ export function parcelDoubtKit(
     dispatching.api().sql(`UPDATE parcel SET "neverSentAt" = NULL, "neverSentBy" = NULL WHERE id = $1`, [parcelId]);
 
   const nextCheck = async (parcelId: string): Promise<void> => {
-    await dispatching.api().sql('UPDATE parcel SET "lookupAt" = NULL WHERE id = $1', [parcelId]);
+    await dispatching
+      .api()
+      .sql('UPDATE parcel SET "lookupAt" = NULL, "nextAttemptAt" = NULL WHERE id = $1', [parcelId]);
     await takeOver();
   };
 
