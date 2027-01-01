@@ -1,6 +1,13 @@
 import type { PackedUnits } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { type OrderLine, OrderModifier, OrderService, ProductVariantService, type RequestContext } from '@vendure/core';
+import {
+  type OrderLine,
+  OrderModifier,
+  OrderService,
+  type ProductVariant,
+  ProductVariantService,
+  type RequestContext,
+} from '@vendure/core';
 import { SENT_LINES_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
 import type { QuotedLine } from '../../domain/order-build';
