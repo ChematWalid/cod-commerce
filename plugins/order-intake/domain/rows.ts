@@ -9,6 +9,7 @@ import type {
   PayoutState,
   PublicOrderAccepted,
   PublicOrderDraft,
+  ShippingPriceSource,
 } from '@cod/shared';
 import type { COD_ORDER_ITEM_KINDS, COD_ORDER_STATUSES } from './constants';
 
@@ -94,6 +95,8 @@ export interface CodOrderRow extends ReadModelScope {
   /** The buyer's orders in the store before this one, read under the phone lock at intake (D2442, D3405). */
   readonly buyerOrdersBefore: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
+  readonly shippingPriceSource?: ShippingPriceSource | null;
+  readonly foundParcelOfOrderId?: string | null;
 }
 
 /**

@@ -2,6 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@co
 import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import { BUYER_PLACED, buyerPlacedSql } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** A buyer's orders summed business-wide (D4701), grouped as `CUSTOMER_STATUS_GROUPS` says; the latest order's contact. */
@@ -85,10 +86,13 @@ const GROUP_PARAMETERS = {
   cancelled: [...CUSTOMER_STATUS_GROUPS.cancelled],
 };
 
-const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
-  `COUNT(*) FILTER (WHERE o.status IN (:...${group}))::int`;
+const PLACED = buyerPlacedSql('o');
+const PLACED_ONLY = `FILTER (WHERE ${PLACED})`;
 
-const BROUGHT_BACK_SQL = 'o.status IN (:...returned) AND o."lostAt" IS NULL';
+const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
+  `COUNT(*) FILTER (WHERE ${PLACED} AND o.status IN (:...${group}))::int`;
+
+const BROUGHT_BACK_SQL = `${PLACED} AND o.status IN (:...returned) AND o."lostAt" IS NULL`;
 
 const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   id: row.id,
@@ -115,23 +119,23 @@ export class BuyerOrders {
   /** The buyer's counters across every store of the business; null when the phone has no order. */
   async statsOf(scope: TenantScope, phoneE164: string): Promise<BuyerStats | null> {
     const row = await tenantQuery(scope, this.orders, 'o')
-      .select('COUNT(*)::int', 'ordersCount')
+      .select(`COUNT(*) ${PLACED_ONLY}::int`, 'ordersCount')
       .addSelect(countIn('inProgress'), 'inProgressCount')
       .addSelect(countIn('delivered'), 'deliveredCount')
       .addSelect(`COUNT(*) FILTER (WHERE ${BROUGHT_BACK_SQL})::int`, 'returnedCount')
       .addSelect(countIn('cancelled'), 'canceledCount')
       .addSelect(`SUM(${collectedCashSql('o')})::bigint`, 'spent')
-      .addSelect('MIN(o.createdAt)', 'firstOrderAt')
-      .addSelect('MAX(o.createdAt)', 'lastOrderAt')
+      .addSelect(`MIN(o.createdAt) ${PLACED_ONLY}`, 'firstOrderAt')
+      .addSelect(`MAX(o.createdAt) ${PLACED_ONLY}`, 'lastOrderAt')
       .addSelect(`MAX(o.statusSince) FILTER (WHERE ${BROUGHT_BACK_SQL})`, 'lastReturnedAt')
-      .addSelect('array_agg(DISTINCT o.storeId ORDER BY o.storeId)', 'storeIds')
+      .addSelect(`array_agg(DISTINCT o.storeId ORDER BY o.storeId) ${PLACED_ONLY}`, 'storeIds')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .setParameters(GROUP_PARAMETERS)
       .getRawOne<StatsRow>();
     if (row === undefined || row.ordersCount === 0) return null;
     const [latest] = await this.orders.find(scope, {
       select: { customerName: true, wilayaCode: true, communeOns: true },
-      where: { phoneE164 },
+      where: { ...BUYER_PLACED, phoneE164 },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: 1,
     });
@@ -149,6 +153,7 @@ export class BuyerOrders {
   ): Promise<BuyerOrderPage> {
     if (storeIds.length === 0) return { items: [], total: 0 };
     const where = {
+      ...BUYER_PLACED,
       phoneE164,
       storeId: In([...storeIds]),
       ...(query.states === undefined ? {} : { status: In([...query.states]) }),
@@ -192,6 +197,7 @@ export class BuyerOrders {
       .addSelect('o.wilayaCode', 'wilayaCode')
       .addSelect('o.communeOns', 'communeOns')
       .andWhere('o.phoneE164 IN (:...phones)', { phones: [...phones] })
+      .andWhere(PLACED)
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
       .orderBy('o.phoneE164')
       .addOrderBy('o.createdAt', 'DESC')
@@ -209,6 +215,7 @@ export class BuyerOrders {
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
+      .andWhere(PLACED)
       .groupBy('o.wilayaCode')
       .addGroupBy('o.communeOns')
       .addGroupBy('o.deliveryType')

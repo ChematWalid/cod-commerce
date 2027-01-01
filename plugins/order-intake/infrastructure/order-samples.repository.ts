@@ -3,6 +3,7 @@ import type { Attribution, StoreId, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { MoreThanOrEqual } from 'typeorm';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import { BUYER_PLACED } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 import { toRequestContext } from './request-context';
 
@@ -55,7 +56,7 @@ export class OrderSamples {
         status: true,
         lostAt: true,
       },
-      where: { storeId, createdAt: MoreThanOrEqual(query.since) },
+      where: { ...BUYER_PLACED, storeId, createdAt: MoreThanOrEqual(query.since) },
       order: { createdAt: 'DESC' },
       take: query.limit,
     });

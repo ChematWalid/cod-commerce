@@ -53,6 +53,7 @@ export interface CodOrderForDispatch extends Pick<ParcelInput, 'recipient' | 'de
   readonly createdAt: Date;
   /** Null for an order that is no exchange. */
   readonly exchange: CodOrderExchangeLink | null;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly CodOrderDispatchItem[];
 }
 
@@ -121,6 +122,7 @@ const orderOf = (
   deliveryType: deliveryTypeOf(row.deliveryType),
   collect: cashToCollectOf(row),
   exchange,
+  isForFoundParcel: row.foundParcelOfOrderId !== null,
   items,
 });
 

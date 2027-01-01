@@ -34,12 +34,16 @@ export type NewCodOrderItemComponent = Omit<CodOrderItemComponentRow, 'id'>;
 const packKeyOf = ({ variantId, contents }: Pick<GoodsLine, 'variantId' | 'contents'>): string =>
   cartLineKeyOf({ variantId, contents });
 
-const recordedProductsOf = ({ recorded }: OrderGoods): ReadonlyMap<string, PackedProducts> =>
-  new Map(recorded.map((pack) => [packKeyOf(pack), pack.products]));
+export function recordedProductsByPack(
+  recorded: readonly RecordedContents[],
+): (pack: Pick<GoodsLine, 'variantId' | 'contents'>) => PackedProducts | undefined {
+  const productsOf = new Map(recorded.map((pack) => [packKeyOf(pack), pack.products]));
+  return (pack) => productsOf.get(packKeyOf(pack));
+}
 
 export function newVariantIdsOf(goods: OrderGoods): readonly string[] {
-  const recorded = recordedProductsOf(goods);
-  const added = goods.lines.filter((line) => !recorded.has(packKeyOf(line)));
+  const recordedOf = recordedProductsByPack(goods.recorded);
+  const added = goods.lines.filter((line) => recordedOf(line) === undefined);
   return [...new Set(added.flatMap(({ contents }) => (contents ?? []).map(({ variantId }) => variantId)))];
 }
 
@@ -48,10 +52,10 @@ export function componentsOf(
   productOf: (variantId: string) => PackedProduct,
 ): readonly NewCodOrderItemComponent[] {
   const { businessId, storeId } = goods.scope;
-  const recorded = recordedProductsOf(goods);
+  const recordedOf = recordedProductsByPack(goods.recorded);
   return goods.lines.flatMap((line) => {
     const { itemId, quantity, totalPrice, contents } = line;
-    const products = recorded.get(packKeyOf(line));
+    const products = recordedOf(line);
     const packed = (contents ?? []).map((units) => ({
       ...(products?.get(units.variantId) ?? productOf(units.variantId)),
       ...units,

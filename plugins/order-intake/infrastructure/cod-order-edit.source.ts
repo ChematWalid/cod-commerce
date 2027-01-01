@@ -19,6 +19,7 @@ export interface CodOrderEditSource {
   readonly channel: OrderChannel;
   readonly total: number;
   readonly discountTotal: number;
+  readonly hasDiscount: boolean;
   readonly customerName: string;
   readonly phoneE164: string;
   readonly wilayaCode: string;
@@ -43,6 +44,7 @@ export function editSourceOf(row: CodOrderEntity, items: readonly ItemWithProduc
   return {
     ...{ id: row.id, orderId, storeId: String(row.storeId), status, channel, total, discountTotal },
     ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
+    hasDiscount: row.hasDiscount,
     appliedOffers: [...row.appliedOffers],
     buyerOrdersBefore,
     hasFixedLines: hasFixedLines(row),

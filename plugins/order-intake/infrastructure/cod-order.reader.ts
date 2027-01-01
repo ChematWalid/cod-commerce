@@ -15,6 +15,7 @@ import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
 import type { AppliedOfferRecord } from '../domain/rows';
+import { buyerPlacedSql } from './buyer-placed';
 import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
@@ -50,8 +51,13 @@ export interface CodOrderView {
   readonly confirmedAt: Date | null;
   /** Null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
+  /** The order whose found parcel this one was made for. */
+  readonly foundParcelOfOrderId: string | null;
   readonly items: readonly CodOrderLineView[];
 }
+
+/** An order made for a parcel another order could no longer follow. */
+export type CodOrderForParcel = Pick<CodOrderView, 'id' | 'orderId' | 'storeId' | 'orderNumber'>;
 
 /** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
 export interface CodOrderSourceView {
@@ -131,8 +137,20 @@ export class CodOrderReader {
       scheduledAt: row.scheduledAt,
       confirmedAt: row.confirmedAt,
       exchange: orderExchangeOf(row),
+      foundParcelOfOrderId: row.foundParcelOfOrderId,
       items: lines.map(lineOf),
     };
+  }
+
+  async madeForParcelsOf(scope: TenantScope, codOrderId: string): Promise<readonly CodOrderForParcel[]> {
+    const where = { foundParcelOfOrderId: codOrderId };
+    const rows = await this.orders.find(scope, { where, order: { id: 'ASC' } });
+    return rows.map(({ id, orderId, storeId, orderNumber }) => ({
+      id,
+      orderId,
+      storeId: String(storeId),
+      orderNumber,
+    }));
   }
 
   /** The public id of the business's order on Vendure order `orderId`; null for another business's or none. */
@@ -192,11 +210,13 @@ export class CodOrderReader {
       .addSelect('o."lostAt" IS NOT NULL', 'isLost')
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(buyerPlacedSql('o'))
       .groupBy('o.status')
       .addGroupBy('o."lostAt" IS NOT NULL')
       .getRawMany<{ status: CodOrderState; isLost: boolean; count: number }>();
     const latest = await tenantQuery(scope, this.orders, 'o')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(buyerPlacedSql('o'))
       .andWhere(inScope(reach))
       .orderBy('o.createdAt', 'DESC')
       .addOrderBy('o.id', 'DESC')
