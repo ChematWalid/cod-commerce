@@ -1761,6 +1761,9 @@ importers:
       '@cod/plugin-order-intake':
         specifier: workspace:*
         version: link:../order-intake
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox
@@ -1776,6 +1779,9 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
+      '@cod/plugin-team':
+        specifier: workspace:*
+        version: link:../team
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy

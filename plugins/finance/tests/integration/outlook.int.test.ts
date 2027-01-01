@@ -9,7 +9,7 @@ const kit = financeApiKit(969);
 const { a, b, store, outlook } = kit;
 const { refusedWithoutAWrite, anonymously, without } = refusalsKit(kit);
 const NEEDS: readonly PermissionKey[] = ['finance.wallets.view', BUY_PRICES, 'finance.expenses.view'];
-const RENT = { name: 'Rent', dueOn: '2027-01-03', amount: 20_000 };
+const RENT = { name: 'Rent', category: 'rent', dueOn: '2027-01-03', amount: 20_000 } as const;
 
 beforeAll(async () => {
   await store().asOwner(a());

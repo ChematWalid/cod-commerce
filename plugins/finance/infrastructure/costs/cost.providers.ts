@@ -1,7 +1,9 @@
+import { BaseSalariesReader } from '@cod/plugin-team';
 import type { Provider } from '@nestjs/common';
 import { AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
 import { ChangeExpenseService } from '../../application/costs/change-expense.service';
+import { ComingExpensesService } from '../../application/costs/coming-expenses.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import type { CostPorts } from '../../application/costs/cost-ports';
 import {
@@ -9,9 +11,11 @@ import {
   CorrectBookedAmountService,
   EXPENSE_CORRECTIONS,
 } from '../../application/costs/correct-booked-amount.service';
+import { ProcessDueExpensesService } from '../../application/costs/process-due-expenses.service';
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
+import { DUE_EXPENSES } from '../../domain/ports/due-expenses.port';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
 import { LEDGER } from '../../domain/ports/ledger.port';
 import { WALLET_USES } from '../../domain/ports/wallet-uses.port';
@@ -20,9 +24,12 @@ import { FinanceActivityAdapter } from '../finance-activity.adapter';
 import { FinanceSettingsRepository } from '../finance-settings.repository';
 import { StoresAdapter } from '../stores.adapter';
 import { AdSpendRepository } from './ad-spend.repository';
+import { BusinessTransactionsAdapter } from './business-transactions.adapter';
+import { DueExpenseScan } from './due-expense.scan';
 import { ExchangeRateRepository } from './exchange-rate.repository';
 import { ExpenseEntryRepository } from './expense-entry.repository';
 import { ExpenseRepository } from './expense.repository';
+import { OtelExpenseSignals } from './expense.signals';
 import { ProductAdsAdapter } from './product-ads.adapter';
 import { StoreProductsAdapter } from './store-products.adapter';
 
@@ -49,6 +56,7 @@ type Ports = [
   CostPorts['keys'],
   CostPorts['settings'],
   CostPorts['activity'],
+  CostPorts['signals'],
 ];
 
 const correctionsOf = (token: symbol, Booked: new (...args: never[]) => BookedAmounts): Provider => ({
@@ -64,14 +72,31 @@ export const COST_PROVIDERS: Provider[] = [
   ExchangeRateRepository,
   StoreProductsAdapter,
   ProductAdsAdapter,
+  OtelExpenseSignals,
+  DueExpenseScan,
+  BusinessTransactionsAdapter,
   { provide: WALLET_USES, useExisting: ExpenseRepository },
   {
     provide: COST_PORTS,
     useFactory: (
-      ...[expenses, entries, adSpends, rates, stores, products, ads, wallets, ledger, keys, settings, activity]: Ports
+      ...[
+        expenses,
+        entries,
+        adSpends,
+        rates,
+        stores,
+        products,
+        ads,
+        wallets,
+        ledger,
+        keys,
+        settings,
+        activity,
+        signals,
+      ]: Ports
     ): CostPorts => ({
       ...{ expenses, entries, adSpends, rates, stores, products, ads },
-      ...{ wallets, ledger, keys, settings, activity },
+      ...{ wallets, ledger, keys, settings, activity, signals },
     }),
     inject: [
       ExpenseRepository,
@@ -86,12 +111,29 @@ export const COST_PROVIDERS: Provider[] = [
       FINANCE_KEYS,
       FinanceSettingsRepository,
       FinanceActivityAdapter,
+      OtelExpenseSignals,
     ],
   },
   {
     provide: AddExpenseService,
     useFactory: (ports: CostPorts, due: BookDueExpenses) => new AddExpenseService(ports, due),
     inject: [COST_PORTS, BookDueExpenses],
+  },
+  {
+    provide: ProcessDueExpensesService,
+    useFactory: (
+      pages: DueExpenseScan,
+      transactions: BusinessTransactionsAdapter,
+      due: BookDueExpenses,
+      signals: OtelExpenseSignals,
+    ) => new ProcessDueExpensesService({ pages, transactions, due, signals }),
+    inject: [DueExpenseScan, BusinessTransactionsAdapter, BookDueExpenses, OtelExpenseSignals],
+  },
+  {
+    provide: DUE_EXPENSES,
+    useFactory: (expenses: ExpenseRepository, entries: ExpenseEntryRepository, salaries: BaseSalariesReader) =>
+      new ComingExpensesService({ expenses, entries, salaries }),
+    inject: [ExpenseRepository, ExpenseEntryRepository, BaseSalariesReader],
   },
   correctionsOf(EXPENSE_CORRECTIONS, ExpenseEntryRepository),
   correctionsOf(AD_SPEND_CORRECTIONS, AdSpendRepository),

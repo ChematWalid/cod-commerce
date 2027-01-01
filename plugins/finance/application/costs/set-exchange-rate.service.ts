@@ -6,8 +6,8 @@ import { once, type Operation, type OperationRequest } from '../once';
 import type { CostPorts } from './cost-ports';
 
 const rightsFor = (isPast: boolean, isFirst: boolean): readonly CostRight[] => {
-  if (!isPast) return ['edit'];
-  return isFirst ? ['edit', 'correct'] : ['correct'];
+  if (isFirst) return ['edit', 'correct'];
+  return isPast ? ['correct'] : ['edit'];
 };
 
 export class SetExchangeRateService {

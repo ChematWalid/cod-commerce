@@ -1,11 +1,12 @@
 import type { CostPorts } from '../../application/costs/cost-ports';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
 import { standingAmountOf } from '../../domain/costs/correction';
-import { AdSpendNotFoundError } from '../../domain/costs/cost-errors';
+import { AdSpendNotFoundError, ExpenseAmountMissingError } from '../../domain/costs/cost-errors';
 import type { DatedAmount, Expense } from '../../domain/costs/expense';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
-import type { ExpenseCharge, PastChange } from '../../domain/ports/expenses.port';
+import type { BookedExpense } from '../../domain/ports/due-expense-run.port';
+import type { ExpenseCharge, ExpenseDue, PastChange } from '../../domain/ports/expenses.port';
 import { walletWorld } from './wallet-world';
 
 const refused = (): never => {
@@ -22,6 +23,8 @@ export function costWorld() {
   const adSpends: (NewAdSpend & { readonly id: string })[] = [];
   const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
   const rates: NewExchangeRate[] = [];
+  const booked: BookedExpense[] = [];
+  const salariesBooked = new Map<string, number>();
   const productsOf = new Map([['5', ['50']]]);
   const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
   const settings = { hasNoFixedCosts: true };
@@ -32,7 +35,22 @@ export function costWorld() {
     return expense;
   };
 
+  const amountOn = ({ expenseId, dueOn }: ExpenseDue): number => {
+    const [found] = amounts
+      .filter((dated) => dated.expenseId === expenseId && dated.validFrom <= dueOn)
+      .reverse()
+      .sort((one, other) => other.validFrom.localeCompare(one.validFrom));
+    if (found === undefined) throw new ExpenseAmountMissingError();
+    return found.amount;
+  };
+
   const ports: CostPorts = {
+    signals: {
+      booked: (_tx, expense) => {
+        booked.push(expense);
+        return Promise.resolve();
+      },
+    },
     ...{ keys, ledger, wallets: wallets.ports.wallets, activity: wallets.ports.activity },
     settings: {
       returnFee: () => Promise.resolve(200),
@@ -63,13 +81,9 @@ export function costWorld() {
         amounts.push({ expenseId, amount, validFrom });
         return Promise.resolve();
       },
-      amountOn: (_tx, expenseId, day) => {
-        const [found] = amounts
-          .filter((dated) => dated.expenseId === expenseId && dated.validFrom <= day)
-          .reverse()
-          .sort((one, other) => other.validFrom.localeCompare(one.validFrom));
-        return Promise.resolve(found?.amount ?? null);
-      },
+      dueBy: (_scope, day) =>
+        Promise.resolve([...expenses.values()].filter(({ nextDueOn }) => nextDueOn !== null && nextDueOn <= day)),
+      amountsOn: (_scope, dues) => Promise.resolve(dues.map((due) => ({ ...due, amount: amountOn(due) }))),
       noteChange: (_tx, _id, { kind, fromDay }) => {
         changes.push({ kind, fromDay });
         return Promise.resolve();
@@ -79,6 +93,7 @@ export function costWorld() {
       latestFirst: refused,
     },
     entries: {
+      salariesBooked: () => Promise.resolve(salariesBooked),
       book: (_tx, charge) => {
         const id = nextId();
         charges.push({ ...charge, id });
@@ -126,6 +141,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
+    ...{ booked, salariesBooked },
     bookedAdSpends,
   };
 }

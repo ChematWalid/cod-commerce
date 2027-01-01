@@ -3,6 +3,7 @@ import { ProductNotFoundError, ProductOfAnotherStoreError } from '../../domain/c
 import type { CostScope } from '../../domain/costs/expense';
 import { StoreNotFoundError } from '../../domain/errors';
 import type { AdSpends, ProductAds } from '../../domain/ports/ad-spends.port';
+import type { ExpenseSignals } from '../../domain/ports/due-expense-run.port';
 import type { ExchangeRates } from '../../domain/ports/exchange-rates.port';
 import type { ExpenseEntries, Expenses } from '../../domain/ports/expenses.port';
 import type { FinanceActivityLog } from '../../domain/ports/finance-activity.port';
@@ -28,6 +29,7 @@ export interface CostPorts {
   readonly keys: FinanceKeys;
   readonly settings: FinanceSettings;
   readonly activity: FinanceActivityLog;
+  readonly signals: Pick<ExpenseSignals, 'booked'>;
 }
 
 export async function requireCostScope(

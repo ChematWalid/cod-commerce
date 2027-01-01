@@ -6,6 +6,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { ReturnsPlugin } from '@cod/plugin-returns';
+import { TeamPlugin } from '@cod/plugin-team';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
@@ -42,6 +43,7 @@ import { ExpenseAmountEntity } from './infrastructure/costs/expense-amount.entit
 import { ExpenseChangeEntity } from './infrastructure/costs/expense-change.entity';
 import { ExpenseEntryEntity } from './infrastructure/costs/expense-entry.entity';
 import { ExpenseEntity } from './infrastructure/costs/expense.entity';
+import { configureExpensesProcessDue } from './infrastructure/costs/expenses-process-due.task';
 import { DUE_PROVIDERS } from './infrastructure/dues/due.providers';
 import { FinanceDueEntryEntity } from './infrastructure/dues/finance-due-entry.entity';
 import { FinanceDueEntity } from './infrastructure/dues/finance-due.entity';
@@ -84,6 +86,7 @@ const CONTROLLERS = [
     CatalogPlugin,
     OrderIntakePlugin,
     CarriersPlugin,
+    TeamPlugin,
     TrackingPlugin,
     InventoryPlugin,
     ReturnsPlugin,
@@ -124,6 +127,7 @@ const CONTROLLERS = [
     ...COST_PROVIDERS,
   ],
   controllers: CONTROLLERS,
+  configuration: configureExpensesProcessDue,
   exports: [FinanceSettingsRepository],
   compatibility: '^3.8.0',
 })

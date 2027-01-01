@@ -52,6 +52,16 @@ export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
     return last?.dueOn ?? null;
   }
 
+  async salariesBooked(scope: TenantScope, first: string, last: string): Promise<ReadonlyMap<string, number>> {
+    const booked = await tenantQuery(scope, this.entries, 'entry')
+      .select('entry.memberId', 'memberId')
+      .addSelect('SUM(entry.amount)', 'amount')
+      .andWhere('entry.salaryPaymentId IS NOT NULL AND entry.dueOn BETWEEN :first AND :last', { first, last })
+      .groupBy('entry.memberId')
+      .getRawMany<{ readonly memberId: string; readonly amount: string }>();
+    return new Map(booked.map(({ memberId, amount }) => [memberId, Number(amount)]));
+  }
+
   async lockStanding(tx: TenantScope, id: string): Promise<StandingAmount> {
     const { expenseId, amount, walletId } = await this.chargeOf(tx, id);
     const expense = await tenantQuery(tx, this.expenses, 'expense')

@@ -20,20 +20,27 @@ export interface ListedExpense extends Expense, PagePosition {
   readonly amounts: readonly ExpenseAmountView[];
 }
 
+export interface ExpenseDue {
+  readonly expenseId: string;
+  readonly dueOn: string;
+}
+
+export interface DueAmount extends ExpenseDue {
+  readonly amount: number;
+}
+
 export interface Expenses extends WalletUses {
   insert(tx: TenantScope, expense: NewExpense & { readonly nextDueOn: string | null } & ByWhom): Promise<string>;
   lock(tx: TenantScope, id: string): Promise<Expense | null>;
   change(tx: TenantScope, id: string, patch: ExpensePatch): Promise<void>;
   setAmount(tx: TenantScope, expenseId: string, amount: DatedAmount & ByWhom): Promise<void>;
-  amountOn(tx: TenantScope, expenseId: string, day: string): Promise<number | null>;
+  dueBy(scope: TenantScope, day: string): Promise<readonly Expense[]>;
+  amountsOn(scope: TenantScope, dues: readonly ExpenseDue[]): Promise<readonly DueAmount[]>;
   noteChange(tx: TenantScope, expenseId: string, change: PastChange): Promise<void>;
   latestFirst(scope: TenantScope, today: string, window: PageWindow): Promise<readonly ListedExpense[]>;
 }
 
-export interface ExpenseCharge {
-  readonly expenseId: string;
-  readonly dueOn: string;
-  readonly amount: number;
+export interface ExpenseCharge extends DueAmount {
   readonly walletId: string | null;
 }
 
@@ -49,6 +56,7 @@ export interface ListedExpenseEntry
 
 export interface ExpenseEntries {
   book(tx: TenantScope, charge: ExpenseCharge): Promise<string>;
+  salariesBooked(scope: TenantScope, first: string, last: string): Promise<ReadonlyMap<string, number>>;
   lastBookedOn(tx: TenantScope, expenseId: string): Promise<string | null>;
   latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedExpenseEntry[]>;
 }

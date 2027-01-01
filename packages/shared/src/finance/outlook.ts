@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ExpenseCategory } from './costs';
 import windows from './outlook-windows.json';
 
 /** How many days ahead the forecast may look. */
@@ -9,7 +10,9 @@ export const outlookQuerySchema = z.strictObject({
 });
 
 export interface DueExpenseView {
-  readonly name: string;
+  /** Null for the salaries of the team, which their category names. */
+  readonly name: string | null;
+  readonly category: ExpenseCategory;
   /** A day (`YYYY-MM-DD`) in the business's time zone. */
   readonly dueOn: string;
   /** Whole DZD. */

@@ -7,8 +7,8 @@ import { CALLER, walletWorld } from '../fakes/wallet-world';
 
 const NOW = new Date('2026-12-29T10:00:00Z');
 const RENTS: readonly DueExpenseView[] = [
-  { name: 'Rent', dueOn: '2027-01-03', amount: 20_000 },
-  { name: 'Rent', dueOn: '2027-02-02', amount: 20_000 },
+  { name: 'Rent', category: 'rent', dueOn: '2027-01-03', amount: 20_000 },
+  { name: 'Rent', category: 'rent', dueOn: '2027-02-02', amount: 20_000 },
 ];
 
 function merchant(expenses = RENTS) {
@@ -32,7 +32,7 @@ describe("what's coming", () => {
   });
 
   it("counts from today to the last day in the business's time zone", async () => {
-    const dueOn = (day: string): DueExpenseView => ({ name: day, dueOn: day, amount: 1 });
+    const dueOn = (day: string): DueExpenseView => ({ name: day, category: 'rent', dueOn: day, amount: 1 });
     const view = merchant(['2026-12-29', '2026-12-30', '2027-01-06', '2027-01-07'].map(dueOn));
 
     const { due } = await view(7, new Date('2026-12-29T23:30:00Z'));

@@ -7,16 +7,26 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In, IsNull, Not } from 'typeorm';
+import { In, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { ExpenseAmountMissingError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import type { DatedAmount, Expense, NewExpense } from '../../domain/costs/expense';
 import type { PageWindow } from '../../domain/page';
-import type { ByWhom, ExpensePatch, Expenses, ListedExpense, PastChange } from '../../domain/ports/expenses.port';
+import type {
+  ByWhom,
+  DueAmount,
+  ExpenseDue,
+  ExpensePatch,
+  Expenses,
+  ListedExpense,
+  PastChange,
+} from '../../domain/ports/expenses.port';
 import { ExpenseAmountEntity } from './expense-amount.entity';
 import { ExpenseChangeEntity } from './expense-change.entity';
 import { ExpenseEntity } from './expense.entity';
 import { dayPositionOf, latestDayFirst } from './latest-day-first';
 import { valueOnDaySql } from './value-on-day.sql';
+
+const DUES_SQL = `(SELECT UNNEST(CAST(:expenseIds AS bigint[])) AS "expenseId", UNNEST(CAST(:days AS date[])) AS "dueOn")`;
 
 const DAY_SHOWN_SQL = `COALESCE(expense."nextDueOn",
   GREATEST(expense."startsOn", LEAST(expense."endsOn", CAST(:today AS date))))`;
@@ -75,13 +85,25 @@ export class ExpenseRepository implements Expenses {
     await this.amounts.insert(tx, { ...dated, id: this.ids.next(), expenseId });
   }
 
-  async amountOn(tx: TenantScope, expenseId: string, day: string): Promise<number | null> {
-    const found = await tenantQuery(tx, this.expenses, 'expense')
-      .select(amountSql('CAST(:day AS date)'), 'amount')
-      .andWhere('expense.id = :expenseId', { expenseId })
-      .setParameter('day', day)
-      .getRawOne<{ readonly amount: string | null }>();
-    return found === undefined || found.amount === null ? null : Number(found.amount);
+  async dueBy(scope: TenantScope, day: string): Promise<readonly Expense[]> {
+    const rows = await this.expenses.find(scope, { where: { nextDueOn: LessThanOrEqual(day) } });
+    return rows.map(expenseOf);
+  }
+
+  async amountsOn(scope: TenantScope, dues: readonly ExpenseDue[]): Promise<readonly DueAmount[]> {
+    const rows = await tenantQuery(scope, this.expenses, 'expense')
+      .innerJoin(DUES_SQL, 'due', 'due."expenseId" = expense.id')
+      .select('expense.id', 'expenseId')
+      .addSelect('CAST(due."dueOn" AS text)', 'dueOn')
+      .addSelect(amountSql('due."dueOn"'), 'amount')
+      .setParameters({ expenseIds: dues.map(({ expenseId }) => expenseId), days: dues.map(({ dueOn }) => dueOn) })
+      .orderBy('"dueOn"', 'ASC')
+      .addOrderBy('"expenseId"', 'ASC')
+      .getRawMany<ExpenseDue & { readonly amount: string | null }>();
+    return rows.map(({ amount, ...due }) => {
+      if (amount === null) throw new ExpenseAmountMissingError();
+      return { ...due, amount: Number(amount) };
+    });
   }
 
   async noteChange(

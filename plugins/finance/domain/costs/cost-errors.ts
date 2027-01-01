@@ -72,6 +72,14 @@ export class ExpenseAmountMissingError extends DomainError {
   }
 }
 
+export class ExpensesNotBookedError extends DomainError {
+  readonly code = 'finance.expenses-not-booked';
+
+  constructor(expenses: number) {
+    super(`${String(expenses)} costs that fall due could not be booked`);
+  }
+}
+
 export class AdSpendNotFoundError extends DomainError {
   readonly code = C.AD_SPEND_NOT_FOUND;
 
