@@ -5,23 +5,23 @@ A refused and a paid shirt were expected back and one arrived. It counts as the 
 ### Before: counted as the refused one, the paid one is awaited
 
 ```http
-GET http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>
+GET http://127.0.0.1:23100/orders/returns/264782257980444672
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"292-XDhu99IK/ohppWo8oNdzdqWgoqk"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+etag: W/"292-tYzRPLqoWru1ROBSGOHpNczPiVI"
+date: Fri, 01 Jan 2027 15:50:09 GMT
 
 {
-  "id": "<SHORT_RETURN>",
-  "codOrderId": "<ORDER_SHORT>",
-  "storeId": "<STORE_DEMO>",
+  "id": "264782257980444672",
+  "codOrderId": "264781433652908032",
+  "storeId": "264781368771223552",
   "kind": "after-delivery",
-  "openedAt": "2026-12-29T11:00:10.117Z",
-  "processedAt": "2026-12-29T11:00:10.160Z",
-  "trackingNumber": "XT-263621739374710788",
+  "openedAt": "2027-01-01T15:50:09.719Z",
+  "processedAt": "2027-01-01T15:50:09.762Z",
+  "trackingNumber": "XT-264781457598189572",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
@@ -59,7 +59,7 @@ date: Tue, 29 Dec 2026 11:00:10 GMT
 ### Neither paid nor refused: 422
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -72,7 +72,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-DCnZplQqhpEDnioxmyL9NoSIU0I"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
   "statusCode": 422,
@@ -84,20 +84,20 @@ date: Tue, 29 Dec 2026 11:00:10 GMT
 ### A product that is not in this return: 409
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "81",
+  "variantId": "82",
   "first": "paid"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"8a-AiYG6coJSFDVuyohySxgtG5wxck"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
   "statusCode": 409,
@@ -109,7 +109,7 @@ date: Tue, 29 Dec 2026 11:00:10 GMT
 ### Another business: 404
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -122,7 +122,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
   "statusCode": 404,
@@ -134,7 +134,7 @@ date: Tue, 29 Dec 2026 11:00:10 GMT
 ### A member without the key: 403
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -146,21 +146,21 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"9a-dG05FFIj2q9tpRzSUOdX54e3xHI"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"9a-AtaUNdW39iMN0qXnIxjH+FU7RA0"
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:11.238Z",
-  "path": "/orders/returns/<SHORT_RETURN>/arrived-first"
+  "timestamp": "2027-01-01T15:50:10.695Z",
+  "path": "/orders/returns/264782257980444672/arrived-first"
 }
 ```
 
 ### The paid one arrived
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -172,11 +172,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-w67OZfHqBXvswZ1VJrSFZ2ZmIGY"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3b-P2rZsP+r2Olbm/Z/Kc+o6rgu/A4"
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
-  "id": "<SHORT_RETURN>",
+  "id": "264782257980444672",
   "variantId": "76",
   "first": "paid"
 }
@@ -185,7 +185,7 @@ date: Tue, 29 Dec 2026 11:00:11 GMT
 ### The same request again: the same answer
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -197,11 +197,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-w67OZfHqBXvswZ1VJrSFZ2ZmIGY"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3b-P2rZsP+r2Olbm/Z/Kc+o6rgu/A4"
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
-  "id": "<SHORT_RETURN>",
+  "id": "264782257980444672",
   "variantId": "76",
   "first": "paid"
 }
@@ -210,23 +210,23 @@ date: Tue, 29 Dec 2026 11:00:11 GMT
 ### After: the paid one is back, the refused one is awaited
 
 ```http
-GET http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>
+GET http://127.0.0.1:23100/orders/returns/264782257980444672
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2b7-cLmXZKJTNz8JBukEWG3/8o9bozw"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"2b7-UQciQUYhxz0Rrr2T2PJsi0BvKkE"
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
-  "id": "<SHORT_RETURN>",
-  "codOrderId": "<ORDER_SHORT>",
-  "storeId": "<STORE_DEMO>",
+  "id": "264782257980444672",
+  "codOrderId": "264781433652908032",
+  "storeId": "264781368771223552",
   "kind": "after-delivery",
-  "openedAt": "2026-12-29T11:00:10.117Z",
-  "processedAt": "2026-12-29T11:00:10.160Z",
-  "trackingNumber": "XT-263621739374710788",
+  "openedAt": "2027-01-01T15:50:09.719Z",
+  "processedAt": "2027-01-01T15:50:09.762Z",
+  "trackingNumber": "XT-264781457598189572",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
@@ -266,7 +266,7 @@ date: Tue, 29 Dec 2026 11:00:11 GMT
 ### Taken back: it is the refused one after all
 
 ```http
-PUT http://127.0.0.1:23100/orders/returns/<SHORT_RETURN>/arrived-first
+PUT http://127.0.0.1:23100/orders/returns/264782257980444672/arrived-first
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -278,11 +278,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3e-x+yZ56PuxTSXnNYyB7TAwbviMRU"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3e-f9sk1GWO51U8qlqwJII5StPPHf0"
+date: Fri, 01 Jan 2027 15:50:10 GMT
 
 {
-  "id": "<SHORT_RETURN>",
+  "id": "264782257980444672",
   "variantId": "76",
   "first": "refused"
 }

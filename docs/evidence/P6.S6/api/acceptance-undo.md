@@ -5,20 +5,20 @@ The buyer took everything after all, or paid nothing. Needs `orders.acceptance.c
 ### It was corrected since this member opened the form: 409
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<FIRST_VERSION>",
+  "seen": "264782246689378304",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"87-IBQncN9z55K9U6Xcey4mhRfgOso"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+date: Fri, 01 Jan 2027 15:50:07 GMT
 
 {
   "statusCode": 409,
@@ -30,19 +30,19 @@ date: Tue, 29 Dec 2026 11:00:07 GMT
 ### Without a reason: 422
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<SECOND_VERSION>"
+  "seen": "264782247515656193"
 }
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-DCnZplQqhpEDnioxmyL9NoSIU0I"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+date: Fri, 01 Jan 2027 15:50:07 GMT
 
 {
   "statusCode": 422,
@@ -54,20 +54,20 @@ date: Tue, 29 Dec 2026 11:00:07 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<SECOND_VERSION>",
+  "seen": "264782247515656193",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:07 GMT
+date: Fri, 01 Jan 2027 15:50:07 GMT
 
 {
   "statusCode": 404,
@@ -79,50 +79,50 @@ date: Tue, 29 Dec 2026 11:00:07 GMT
 ### A member who may record but not correct: 403
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<SECOND_VERSION>",
+  "seen": "264782247515656193",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"94-x5EwPzgYQ5DGXTuGRqFJGF4AT9k"
-date: Tue, 29 Dec 2026 11:00:08 GMT
+etag: W/"94-XuUWO+ZzxuORc1KkuDnFIRh3K3I"
+date: Fri, 01 Jan 2027 15:50:08 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:08.464Z",
-  "path": "/orders/<ORDER_UNDONE>/acceptance/undo"
+  "timestamp": "2027-01-01T15:50:08.099Z",
+  "path": "/orders/264781426086383616/acceptance/undo"
 }
 ```
 
 ### Taken back: nothing stands
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<SECOND_VERSION>",
+  "seen": "264782247515656193",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-vgIfSolY6FWkpElvKj3XnGjzV7s"
-date: Tue, 29 Dec 2026 11:00:08 GMT
+etag: W/"4b-FE1C4tbWX4qPvknlQwuYhxUrc+k"
+date: Fri, 01 Jan 2027 15:50:08 GMT
 
 {
   "acceptanceId": null,
-  "version": "<UNDONE_VERSION>",
+  "version": "264782251366027264",
   "refusedReturnId": null
 }
 ```
@@ -130,24 +130,24 @@ date: Tue, 29 Dec 2026 11:00:08 GMT
 ### The same request again: the same answer
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_UNDONE>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781426086383616/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "<SECOND_VERSION>",
+  "seen": "264782247515656193",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-vgIfSolY6FWkpElvKj3XnGjzV7s"
-date: Tue, 29 Dec 2026 11:00:08 GMT
+etag: W/"4b-FE1C4tbWX4qPvknlQwuYhxUrc+k"
+date: Fri, 01 Jan 2027 15:50:08 GMT
 
 {
   "acceptanceId": null,
-  "version": "<UNDONE_VERSION>",
+  "version": "264782251366027264",
   "refusedReturnId": null
 }
 ```
@@ -155,24 +155,24 @@ date: Tue, 29 Dec 2026 11:00:08 GMT
 ### An exchange, taken back the same way
 
 ```http
-POST http://127.0.0.1:23100/orders/<ORDER_SWAPPED>/acceptance/undo
+POST http://127.0.0.1:23100/orders/264781476459974656/acceptance/undo
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "seen": "263622112269307904",
+  "seen": "264782254926991360",
   "reason": "The courier was wrong"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"4b-7JSgDuq87iqzosMll1/FIEAYewM"
-date: Tue, 29 Dec 2026 11:00:09 GMT
+etag: W/"4b-RQODA2v59oiT190wRn3M1NFW5D0"
+date: Fri, 01 Jan 2027 15:50:09 GMT
 
 {
   "acceptanceId": null,
-  "version": "263622113238192128",
+  "version": "264782255832961024",
   "refusedReturnId": null
 }
 ```
