@@ -72,7 +72,7 @@ describe('order-ops transition guard', () => {
     'refuses %s to %s while an answer about a parcel is awaited, with shipments %j',
     async (from, to, shipments) => {
       // Arrange
-      const { transitions } = fakes(true, [...shipments], false, false, true);
+      const { transitions } = fakes(true, [...shipments], false, null, true);
 
       // Act
       const refusal = await transitions.refusalOf(from, to, dataOf(2));
