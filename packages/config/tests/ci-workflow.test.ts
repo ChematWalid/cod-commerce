@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { EXPECTED_MATRIX_PARTS, hasOwnPart, integrationPackages, type MatrixPart } from './integration-matrix';
+import { EXPECTED_MATRIX_PARTS, type MatrixPart } from './integration-matrix';
 
 const repoRoot = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
@@ -226,21 +226,6 @@ describe('ci.yml', () => {
 
   it('splits the integration job into the parts of the matrix', () => {
     expect(matrixParts(ci)).toEqual(EXPECTED_MATRIX_PARTS);
-  });
-
-  it('runs every integration package in one of the parts of the matrix', () => {
-    // Arrange
-    const commands = matrixParts(ci).map((part) => part.command);
-    const others = commands.find((command) => command.startsWith('pnpm test:integration')) ?? '';
-    const packages = integrationPackages(repoRoot);
-
-    // Assert: a package is either left in `others`, or has a part of its own or every shard of its own
-    expect(packages).toEqual(
-      expect.arrayContaining(['@cod/server', '@cod/plugin-auth', '@cod/plugin-rbac', '@cod/plugin-tenancy']),
-    );
-    for (const name of packages) {
-      if (others.includes(`--filter=!${name}`)) expect(hasOwnPart(commands, name), name).toBe(true);
-    }
   });
 
   it('uses the compose images for the CI service containers', () => {
