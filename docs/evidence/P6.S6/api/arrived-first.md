@@ -11,30 +11,30 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"292-XDhu99IK/ohppWo8oNdzdqWgoqk"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+etag: W/"292-glpDUC8rv4jGo2se8DDHxppWDB4"
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "id": "<SHORT_RETURN>",
   "codOrderId": "<ORDER_SHORT>",
   "storeId": "<STORE_DEMO>",
   "kind": "after-delivery",
-  "openedAt": "2026-12-29T11:00:10.117Z",
-  "processedAt": "2026-12-29T11:00:10.160Z",
-  "trackingNumber": "XT-263621739374710788",
+  "openedAt": "2027-01-01T18:55:13.202Z",
+  "processedAt": "2027-01-01T18:55:13.275Z",
+  "trackingNumber": "XT-264827817391292421",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
     "system": "test-exchange"
   },
-  "orderNumber": "#00000004",
+  "orderNumber": "#00000005",
   "customerName": "Yacine Haddad",
-  "phoneE164": "+213555060103",
+  "phoneE164": "+213555060104",
   "wilayaCode": "16",
   "items": [
     {
-      "productId": "48",
-      "variantId": "76",
+      "productId": "49",
+      "variantId": "77",
       "label": "Synthetic wool shirt",
       "packs": [],
       "quantity": 2
@@ -42,8 +42,8 @@ date: Tue, 29 Dec 2026 11:00:10 GMT
   ],
   "result": [
     {
-      "productId": "48",
-      "variantId": "76",
+      "productId": "49",
+      "variantId": "77",
       "restockQty": 1,
       "damagedQty": 0,
       "missingQty": 1,
@@ -65,14 +65,14 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "both"
 }
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"60-DCnZplQqhpEDnioxmyL9NoSIU0I"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 422,
@@ -90,14 +90,14 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "81",
+  "variantId": "83",
   "first": "paid"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"8a-AiYG6coJSFDVuyohySxgtG5wxck"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 409,
@@ -115,14 +115,14 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"54-zwEvJMksoD+ocNWONFcjpIsqS8M"
-date: Tue, 29 Dec 2026 11:00:10 GMT
+date: Fri, 01 Jan 2027 18:55:13 GMT
 
 {
   "statusCode": 404,
@@ -140,19 +140,19 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"9a-dG05FFIj2q9tpRzSUOdX54e3xHI"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"9a-rtkxCJ6o9I2FMZ4Zm+/HC2In6lA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:00:11.238Z",
+  "timestamp": "2027-01-01T18:55:14.593Z",
   "path": "/orders/returns/<SHORT_RETURN>/arrived-first"
 }
 ```
@@ -166,18 +166,18 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-w67OZfHqBXvswZ1VJrSFZ2ZmIGY"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3b-EVPLEMdVvWniGxExDjKsdj7NfhA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 ```
@@ -191,18 +191,18 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3b-w67OZfHqBXvswZ1VJrSFZ2ZmIGY"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3b-EVPLEMdVvWniGxExDjKsdj7NfhA"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
-  "variantId": "76",
+  "variantId": "77",
   "first": "paid"
 }
 ```
@@ -216,30 +216,30 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2b7-cLmXZKJTNz8JBukEWG3/8o9bozw"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"2b7-ncLJ5228C4+abpyNpBDbYrkUNB8"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
   "codOrderId": "<ORDER_SHORT>",
   "storeId": "<STORE_DEMO>",
   "kind": "after-delivery",
-  "openedAt": "2026-12-29T11:00:10.117Z",
-  "processedAt": "2026-12-29T11:00:10.160Z",
-  "trackingNumber": "XT-263621739374710788",
+  "openedAt": "2027-01-01T18:55:13.202Z",
+  "processedAt": "2027-01-01T18:55:13.275Z",
+  "trackingNumber": "XT-264827817391292421",
   "cancellable": false,
   "carrier": {
     "name": "Test courier",
     "system": "test-exchange"
   },
-  "orderNumber": "#00000004",
+  "orderNumber": "#00000005",
   "customerName": "Yacine Haddad",
-  "phoneE164": "+213555060103",
+  "phoneE164": "+213555060104",
   "wilayaCode": "16",
   "items": [
     {
-      "productId": "48",
-      "variantId": "76",
+      "productId": "49",
+      "variantId": "77",
       "label": "Synthetic wool shirt",
       "packs": [],
       "quantity": 2
@@ -247,8 +247,8 @@ date: Tue, 29 Dec 2026 11:00:11 GMT
   ],
   "result": [
     {
-      "productId": "48",
-      "variantId": "76",
+      "productId": "49",
+      "variantId": "77",
       "restockQty": 1,
       "damagedQty": 0,
       "missingQty": 1,
@@ -272,18 +272,18 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "variantId": "76",
+  "variantId": "77",
   "first": "refused"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"3e-x+yZ56PuxTSXnNYyB7TAwbviMRU"
-date: Tue, 29 Dec 2026 11:00:11 GMT
+etag: W/"3e-s5rUVEs/yHZ3Cx/PYKVtH6jZ1uQ"
+date: Fri, 01 Jan 2027 18:55:14 GMT
 
 {
   "id": "<SHORT_RETURN>",
-  "variantId": "76",
+  "variantId": "77",
   "first": "refused"
 }
 ```

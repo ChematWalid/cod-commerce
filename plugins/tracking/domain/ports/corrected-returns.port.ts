@@ -17,7 +17,7 @@ export interface SettledCorrection extends EndCorrection {
 export interface CorrectedReturns {
   /** Locks the orders returns lock, then names the processed returns that never happened if the correction is right. */
   contradictedBy(tx: TenantScope, correction: EndCorrection): Promise<readonly UndoneReturn[]>;
-  /** Whether only a person may say that this order's parcel ended otherwise: part of it was accepted (D6613). */
+  /** Whether only a person may say that this order's parcel ended otherwise: staff said what the buyer kept (D6613). */
   needsPerson(tx: TenantScope, order: Pick<EndCorrection, 'codOrderId' | 'storeId'>): Promise<boolean>;
   /** Called once the order stands as corrected: undoes what the correction contradicts. */
   settle(tx: TenantScope, correction: SettledCorrection): Promise<void>;

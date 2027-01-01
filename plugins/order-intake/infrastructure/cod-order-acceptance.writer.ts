@@ -19,15 +19,16 @@ export interface AcceptedUnits {
   readonly acceptedQuantity: number | null;
 }
 
-/** What stands on an order: the worth of what was kept, or the cash of a parcel that came back. */
+/** What stands on an order: the worth of what was kept, that all of it was, or the cash of a parcel that came back. */
 export interface StandingAcceptance {
   readonly acceptanceId: string | null;
   readonly acceptanceVersion: string;
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
+  readonly keptEverything: boolean;
 }
 
-const NOTHING_STANDS = { acceptanceId: null, acceptedTotal: null, returnedCash: null } as const;
+const NOTHING_STANDS = { acceptanceId: null, acceptedTotal: null, returnedCash: null, keptEverything: false } as const;
 
 /** The one writer of what a buyer kept of an order, in the caller's transaction, under the lock of the order (D6600). */
 @Injectable()

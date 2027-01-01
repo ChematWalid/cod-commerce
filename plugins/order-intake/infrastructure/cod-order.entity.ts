@@ -14,9 +14,9 @@ import {
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
 import { AcceptanceChecks } from './acceptance-checks';
+import { CodOrderNamedIndexes } from './cod-order-indexes';
 import { CORE_ID_COLUMN } from './core-id.column';
 import { FoundParcelConstraints, FoundParcelOfOrder } from './found-parcel-link';
-import { OrderListIndexes } from './order-list-indexes';
 import { PayoutConstraints } from './payout-constraints';
 import { STORE_REQUIRED_CHECK } from './store-required';
 
@@ -36,16 +36,8 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
-@OrderListIndexes
 @FoundParcelConstraints
-@Index('cod_order_exchanges_of', ['businessId', 'exchangeOfOrderId'], { where: '"exchangeOfOrderId" IS NOT NULL' })
-// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
-// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
-@Index('cod_order_list_applied_offers', { synchronize: false })
-@Index('cod_order_list_search', { synchronize: false })
-@Index('cod_order_open_assignee', { synchronize: false })
-@Index('cod_order_tracking_list', { synchronize: false })
-@Index('cod_order_tracking_number', { synchronize: false })
+@CodOrderNamedIndexes
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -289,6 +281,9 @@ export class CodOrderEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   returnedCash!: number | null;
+
+  @Column({ type: 'boolean', default: false })
+  keptEverything!: boolean;
 
   @Column({ type: 'bigint', nullable: true })
   acceptanceId!: string | null;
