@@ -201,6 +201,7 @@ export function collectionWorld() {
     },
     events: { recorded: (_tx, id, collection) => Promise.resolve(void events.push([id, collection])) },
     signals: {
+      corrected: () => Promise.resolve(),
       traced: (_tx, _step, work) => work(),
       done: (_tx, outcome) => Promise.resolve(void outcomes.push(outcome)),
       heldChanged: () => void outcomes.push('held-changed'),

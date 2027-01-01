@@ -22,7 +22,7 @@ export class CorrectChargeService {
     { billed, note, ...ref }: BilledCharge,
     request: OperationRequest,
   ): Promise<Operation | null> {
-    const { charges, keys, activity } = this.ports;
+    const { charges, keys, activity, signals } = this.ports;
     const { scope, actorId } = caller;
     return onceOrNothing(keys, scope, request, async () => {
       const charge = await lockedEntry(this.ports, scope, ref);
@@ -40,6 +40,10 @@ export class CorrectChargeService {
         ...{ kind: correction.kind, amount, aboutEntryId: charge.id, actorId, note },
       });
       await activity.record(caller, correction.change, id);
+      await signals.corrected(scope, {
+        ...{ kind: correction.kind, entryId: id, aboutEntryId: charge.id },
+        ...{ carrierAccountId, storeId, codOrderId, parcelId },
+      });
       return id;
     });
   }

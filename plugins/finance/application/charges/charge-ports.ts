@@ -3,6 +3,7 @@ import type { ChargeEntry } from '../../domain/charges/charge';
 import { CarrierNotFoundError, ChargeNotFoundError } from '../../domain/errors';
 import type { CarrierLock } from '../../domain/ports/carrier-lock.port';
 import type { Carriers } from '../../domain/ports/carriers.port';
+import type { ChargeSignals } from '../../domain/ports/charge-signals.port';
 import type { Charges } from '../../domain/ports/charges.port';
 import type { FinanceActivityLog } from '../../domain/ports/finance-activity.port';
 import type { FinanceSettings } from '../../domain/ports/finance-settings.port';
@@ -17,6 +18,7 @@ export interface ChargePorts {
   readonly ledger: Ledger;
   readonly keys: FinanceKeys;
   readonly activity: FinanceActivityLog;
+  readonly signals: ChargeSignals;
 }
 
 export interface CarrierEntryRef {
