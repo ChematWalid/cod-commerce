@@ -42,7 +42,6 @@ export class UpdateMemberService {
   /**
    * Applies the edit in one transaction under the business lock; a change of access signs the member out after commit.
    *
-   * @throws {TeamForbiddenError} for a field whose key the caller lacks (D6421), before anything is read or written.
    * @throws {MemberNotFoundError} for no such member or one out of the actor's reach (D211).
    * @throws {SelfActionError} for an edit of the actor's own salary or commissions (D212).
    * @throws {CommissionNotFoundError} for a commission of no config of the business.
