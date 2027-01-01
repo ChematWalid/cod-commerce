@@ -208,7 +208,9 @@ describe('a count and a find at the same moment', { timeout: TEST_TIMEOUT_MS }, 
     const lost = await givenBack('Two checks after a count', 8);
     await doubts.forgetAnswer(lost.parcelId);
 
-    await kit.whileHeld<unknown>(LOCK_LEVEL_SQL, lost.variantId, [doubts.takeOver, doubts.takeOver]);
+    const check = () => doubts.nextCheck(lost.parcelId);
+
+    await kit.whileHeld('SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE', lost.order.orderId, [check, check]);
     await doubts.nextCheck(lost.parcelId);
     const made = await found.onlyOwnOrderOf(lost.order);
     await kit.consume(made);

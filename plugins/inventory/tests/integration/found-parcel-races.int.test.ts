@@ -49,7 +49,9 @@ describe('two at once about one found parcel', { timeout: TEST_TIMEOUT_MS }, () 
     const { order, parcelId, variantId } = await editedSince('Two reports');
     await forgetAnswer(parcelId);
 
-    await kit.whileHeld<unknown>(LOCK_ORDER_SQL, order.orderId, [takeOver, takeOver]);
+    const report = () => nextCheck(parcelId);
+
+    await kit.whileHeld(LOCK_ORDER_SQL, order.orderId, [report, report]);
     await kit.consume(await found.onlyOwnOrderOf(order));
 
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
