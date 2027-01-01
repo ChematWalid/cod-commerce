@@ -94,7 +94,7 @@ export class AcceptanceService<Ctx> {
     });
   }
 
-  /** The buyer took everything after all, or paid nothing. */
+  /** The buyer took everything after all; on a parcel that came back, what they paid is open again. */
   undo(ctx: Ctx, orderId: string, body: ClearAcceptanceBody): Promise<RecordedAcceptance> {
     return this.changed(ctx, orderId, {
       asks: 'undo',
@@ -102,7 +102,9 @@ export class AcceptanceService<Ctx> {
       reason: body.reason,
       reverseReturnIds: body.reverseReturnIds ?? [],
       repeats: ({ acceptanceId }) => acceptanceId === null,
-      wanted: (order) => ({ acceptedTotal: null, returnedCash: null, kept: everythingOf(order) }),
+      wanted: (order) => ({
+        ...{ acceptedTotal: null, returnedCash: null, keptEverything: false, kept: everythingOf(order) },
+      }),
     });
   }
 

@@ -1,25 +1,23 @@
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { ACCEPTANCE_CARD_TEST_ID } from '../constants';
+import { ACCEPTANCE_CARD_TEST_ID, ACCEPTANCE_CARD_TEXT_IDS } from '../constants';
 import type { OrderDetailDto } from '../dto';
 
 interface AcceptanceCardProps {
-  readonly order: Pick<OrderDetailDto, 'acceptance' | 'allowedActions'>;
+  readonly kind: keyof typeof ACCEPTANCE_CARD_TEXT_IDS;
+  readonly order: Pick<OrderDetailDto, 'allowedActions'>;
   readonly ready: boolean;
   readonly onSelect: (action: string) => void;
 }
 
 const CORRECT = 'correct_acceptance';
 
-export function AcceptanceCard({ order, ready, onSelect }: AcceptanceCardProps): ReactNode {
+export function AcceptanceCard({ kind, order, ready, onSelect }: AcceptanceCardProps): ReactNode {
   const { i18n } = useLingui();
-  const isPartly = order.acceptance?.kind === 'partly-accepted';
   return (
     <div data-testid={ACCEPTANCE_CARD_TEST_ID} className="grid justify-items-start gap-3">
-      <p className="text-sm text-pretty">
-        {i18n._(isPartly ? 'order-ops.acceptance-card-partly' : 'order-ops.acceptance-card-paid')}
-      </p>
+      <p className="text-sm text-pretty">{i18n._(ACCEPTANCE_CARD_TEXT_IDS[kind].body)}</p>
       {order.allowedActions.includes(CORRECT) && (
         <Button
           type="button"

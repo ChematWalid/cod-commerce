@@ -7,7 +7,7 @@ import { ActionDialog, type ActionSubmit } from '../../../components/action-dial
 import { ACCEPTANCE_BLOCK_MESSAGE_IDS, ACCEPTANCE_FORBIDDEN_MESSAGE_ID } from '../../../model/return-messages';
 import { ACCEPTANCE_DIALOG_TEST_ID } from '../../constants';
 import { type AcceptanceDialogProps, type AcceptanceState, useAcceptance } from '../../hooks/use-acceptance';
-import { asksCash, isCorrection, refusedCountOf, typedCashOf } from '../../model/acceptance';
+import { asksCash, canClear, isCorrection, refusedCountOf, typedCashOf } from '../../model/acceptance';
 import { FocusOnOpen } from '../focus-on-open';
 import { CardError, CardSkeleton } from '../states';
 import { AcceptanceMoney } from './acceptance-money';
@@ -84,7 +84,7 @@ function RecordFields(state: Filled): ReactNode {
       <AcceptanceMoney {...state} />
       {isCorrection(form) && <ReasonField {...state} />}
       <Outcome {...state} />
-      {isCorrection(form) && (
+      {canClear(form) && (
         <Button
           type="button"
           variant="outline"
@@ -118,7 +118,7 @@ function Fields(state: Filled): ReactNode {
     <>
       {isUndoing ? (
         <FocusOnOpen key="undo" label={i18n._(TEXT_IDS[form.asks].undo[0])}>
-          <ReasonField {...state} />
+          {isCorrection(form) && <ReasonField {...state} />}
         </FocusOnOpen>
       ) : (
         <RecordFields {...state} />
@@ -155,7 +155,7 @@ function useSubmit(state: AcceptanceState): ActionSubmit | undefined {
   const plainId = isUndoing ? TEXT_IDS[form.asks].undoButton : 'order-ops.save';
   return {
     label: i18n._(contradiction === null ? plainId : 'order-ops.undo-returns-save'),
-    destructive: isUndoing || contradiction !== null,
+    destructive: (isUndoing && isCorrection(form)) || contradiction !== null,
     disabled: waitId !== null,
     pending: isPending,
     onSubmit: send,
