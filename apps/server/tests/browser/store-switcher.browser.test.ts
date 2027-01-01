@@ -4,6 +4,7 @@ import { type Browser, type BrowserContext, chromium, type Page } from 'playwrig
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { assertNoPageError, loginAsDemoOwner, loginAsOwner } from './dashboard-session';
+import { placeOrder, storeAndVariant } from './dispatch-fixtures';
 import {
   adminApi,
   archiveStore,
@@ -26,6 +27,8 @@ import {
 
 const LIMITED_MEMBER_EMAIL = 'limited@demo.example.test';
 const ME_OPERATION = 'CurrentUserInformation';
+const ORDER_OPERATION = 'OrderOpsOrderDetail';
+const ORIGIN = new URL(DASHBOARD_URL).origin;
 const ACTIVE_CHANNEL_SELECTION = 'activeChannel {';
 /** Long enough for a refresh loop, which runs at round-trip rate, to show. */
 const RECOVERY_SETTLE_MS = 3_000;
@@ -201,6 +204,32 @@ describe('store switcher', () => {
     await expect.poll(async () => (await switchableStores(page)).some((row) => row.id === store.id)).toBe(false);
     await expect.poll(() => switcherSubdomain(page)).not.toBe(subdomain);
     await assertNoPageError(page);
+  });
+
+  it('opens the link of an order after the active store was archived, without one refused read', async () => {
+    await loginAsDemoOwner(page, DASHBOARD_URL);
+    const [first] = await ownStores();
+    await open(page, `/stores/${first.id}/products`);
+    await expectSwitcherOn(page, first.subdomain);
+    const sold = await storeAndVariant(page, `${ORIGIN}/admin-api`);
+    const order = await placeOrder(page, ORIGIN, { ...sold, name: `Linked ${runId}`, confirm: false });
+    const subdomain = uniqueSubdomain();
+    const store = await createDisposableStore(page, { name: `Linked ${runId}`, subdomain, language: 'ar' });
+    await open(page, '/home');
+    await chooseStore(page, subdomain);
+    await expectSwitcherOn(page, subdomain);
+    await archiveStore(page, store.id);
+    const answers: Promise<unknown>[] = [];
+    page.on('response', (response) => {
+      if (response.request().postData()?.includes(ORDER_OPERATION) === true) answers.push(response.json());
+    });
+
+    await open(page, `/cod-orders/${order.id}`);
+    await byTestId(page, 'order-detail-more-actions').filter({ visible: true }).waitFor();
+
+    const read = await Promise.all(answers);
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((answer) => (answer as { data: unknown }).data === null)).toEqual([]);
   });
 
   it('losing the active store mid-session refreshes once and lands on the remaining store (Review Focus 2)', async () => {
