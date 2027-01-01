@@ -71,7 +71,7 @@ describe('what packaging costs the profit', { timeout: TEST_TIMEOUT_MS }, () => 
 
   it('is unknown, as 0, when the packaging had no price at its sale', async () => {
     const { variantId } = await kit.counted('No price');
-    const box = await boxFor([variantId], { price: null });
+    const box = await boxFor([variantId], { price: undefined });
     const { order } = await ended(variantId, 'delivered');
     await changed(box, { price: 80 });
 

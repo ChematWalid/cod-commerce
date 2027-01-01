@@ -81,6 +81,27 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   });
 
   it.each([
+    ['restocked', { arrived: 2 }, [[10, 0], ['order_dispatched', 'return_restocked'], []]],
+    ['damaged', { arrived: 2, damaged: 2 }, [[9, 1], ['order_dispatched', 'return_damaged'], [-50]]],
+  ])('comes back %s once a delivery whose goods came back turns out to be a refusal', async (title, arrived, ended) => {
+    const { variantId, box } = await boxed(`Not delivered, ${title}`);
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await kit.hear(parcelId, 'delivered', BY_STAFF);
+    await kit.cameBack(order, 2, arrived);
+    await kit.consume(order);
+    const [whileDelivered, shelf] = [await countsOf(box), await kit.levelOf(variantId)];
+
+    await kit.correctEnd(order, 'returned');
+    await kit.consume(order);
+    await kit.consume(order);
+
+    expect(whileDelivered).toEqual([9, 0]);
+    expect([await countsOf(box), await movesOf(box), await amountsOf(order)]).toEqual(ended);
+    expect(await kit.levelOf(variantId)).toEqual(shelf);
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each([
     ['restock', [10, 0]],
     ['damaged', [9, 1]],
     ['written-off', [9, 1]],
@@ -145,7 +166,7 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
     await kit.undispatched(order, parcelId);
     await changed(box, { productIds: [] });
-    const other = await stock.packaged({ name: 'Bag', price: null, productIds: [productId] });
+    const other = await stock.packaged({ name: 'Bag', price: undefined, productIds: [productId] });
 
     await kit.handed(order);
     await kit.consume(order);
@@ -154,6 +175,24 @@ describe('packaging follows the parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       [10, 0],
       [9, 0],
     ]);
+  });
+
+  it('keeps its first choice and price when another dispatch takes over the open fulfilment', async () => {
+    const { variantId, productId, box } = await boxed('Taken over');
+    const order = await kit.ordered(variantId, 2);
+    await kit.port.opened(kit.a(), order);
+    await changed(box, { price: 80, productIds: [] });
+    const other = await stock.packaged({ name: 'Bag', productIds: [productId] });
+
+    const parcelId = await kit.handed(order);
+    await kit.consume(order);
+    await kit.hear(parcelId, 'delivered', BY_STAFF);
+
+    expect([await countsOf(box), await countsOf(other)]).toEqual([
+      [9, 0],
+      [10, 0],
+    ]);
+    expect(await amountsOf(order)).toEqual([-50]);
   });
 
   it('is never taken for a parcel sent before it was linked, or once archived', async () => {

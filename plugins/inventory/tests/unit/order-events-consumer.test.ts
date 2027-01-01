@@ -98,16 +98,33 @@ describe('hearing what became of an order', () => {
   });
 
   it.each([
-    ['parcel.status_changed', { to: 'delivered' }],
-    ['parcel.end_corrected', { from: 'delivered' }],
-  ] as const)('passes over %s of a parcel that was never lost', async (topic, change) => {
+    ['delivered', 'returned'],
+    ['returned', 'delivered'],
+    ['returned', 'on_the_way'],
+    ['lost', 'on_the_way'],
+  ] as const)('follows an end corrected from %s to %s', async (from, to) => {
     const heard: StockedOrder[] = [];
     const { consumer } = consumerOver((order) => {
       heard.push(order);
       return Promise.resolve();
     });
 
-    await consumer.handle(deliveryOf(topic, { ...PAYLOADS[topic], ...change }), scope);
+    await consumer.handle(deliveryOf('parcel.end_corrected', { ...PAYLOADS['parcel.end_corrected'], from, to }), scope);
+
+    expect(heard).toEqual([{ codOrderId: '900', storeId: '5' }]);
+  });
+
+  it('passes over a status of a parcel that is not lost', async () => {
+    const heard: StockedOrder[] = [];
+    const { consumer } = consumerOver((order) => {
+      heard.push(order);
+      return Promise.resolve();
+    });
+
+    await consumer.handle(
+      deliveryOf('parcel.status_changed', { ...PAYLOADS['parcel.status_changed'], to: 'delivered' }),
+      scope,
+    );
 
     expect([heard, lines]).toEqual([[], []]);
   });

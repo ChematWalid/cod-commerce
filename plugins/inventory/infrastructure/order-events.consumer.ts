@@ -27,16 +27,13 @@ function factsOf({ topic, payload }: OutboxDelivery) {
   if (topic === 'order.dispatched') return orderDispatchedPayloadSchema.safeParse(payload).data;
   if (topic === 'order.canceled') return orderStatusChangedPayloadSchema.safeParse(payload).data;
   if (topic === 'order.fulfilment_changed') return orderFulfilmentChangedPayloadSchema.safeParse(payload).data;
-  return lossOf(topic, payload);
+  if (topic === 'parcel.end_corrected') return parcelEndCorrectedPayloadSchema.safeParse(payload).data;
+  return lossOf(payload);
 }
 
-function lossOf(topic: OutboxDelivery['topic'], payload: OutboxDelivery['payload']) {
-  if (topic === 'parcel.status_changed') {
-    const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
-    return data?.to === 'lost' || data === undefined ? data : null;
-  }
-  const { data } = parcelEndCorrectedPayloadSchema.safeParse(payload);
-  return data?.from === 'lost' || data === undefined ? data : null;
+function lossOf(payload: OutboxDelivery['payload']) {
+  const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
+  return data?.to === 'lost' || data === undefined ? data : null;
 }
 
 function heardOrderOf(delivery: OutboxDelivery): StockedOrder | null {
