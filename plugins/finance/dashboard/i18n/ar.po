@@ -129,7 +129,7 @@ msgstr "المدة القادمة"
 
 #. js-lingui-explicit-id
 msgid "finance.outlook-days"
-msgstr "{days, plural, few {# أيام} other {# يومًا}}"
+msgstr "{days, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
 
 #. js-lingui-explicit-id
 msgid "finance.outlook-now"

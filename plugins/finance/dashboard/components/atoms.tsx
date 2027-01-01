@@ -1,7 +1,6 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { formatAmount, isolateLtr, type WalletCurrency } from '@cod/shared';
+import { LtrRun, ErrorText, OrderTextLink } from '@cod/plugin-merchant-shell/shell-api';
+import { isolateLtr, type WalletCurrency } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Link } from '@tanstack/react-router';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { useWords } from '../hooks/use-words';
@@ -50,19 +49,6 @@ export const MONEY_FLOW: Readonly<Record<Sign, string>> = {
   none: '',
 };
 
-export function Count({ value }: { readonly value: number }): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <span className="tabular-nums">
-      <LtrRun>{formatAmount(value, i18n.locale)}</LtrRun>
-    </span>
-  );
-}
-
-export function Name({ children }: { readonly children: string }): ReactNode {
-  return <bdi className="[overflow-wrap:anywhere]">{children}</bdi>;
-}
-
 export function Day({ at }: { readonly at: string }): ReactNode {
   const { formatDate } = useLocalFormat();
   return <time dateTime={at}>{formatDate(at, { dateStyle: 'medium' })}</time>;
@@ -71,18 +57,13 @@ export function Day({ at }: { readonly at: string }): ReactNode {
 export function OrderLink({ id, number }: { readonly id: string; readonly number: string | null }): ReactNode {
   const { i18n } = useLingui();
   return (
-    <Link to={`/cod-orders/${id}`} className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2">
+    <OrderTextLink orderId={id}>
       {number === null ? i18n._('finance.open-order') : i18n._('finance.order', { number: isolateLtr(number) })}
-    </Link>
+    </OrderTextLink>
   );
 }
 
 export function Problem({ error }: { readonly error: unknown }): ReactNode {
   const { sayError } = useWords();
-  if (error === null) return null;
-  return (
-    <p role="alert" className="text-destructive text-sm">
-      {sayError(error)}
-    </p>
-  );
+  return error === null ? null : <ErrorText>{sayError(error)}</ErrorText>;
 }

@@ -1,3 +1,4 @@
+import { NameText } from '@cod/plugin-merchant-shell/shell-api';
 import type { CompensationView, DueEntryView, MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -5,9 +6,9 @@ import { COMPENSATION_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import { COMPENSATION_ENTRY_IDS } from '../model/due-entries';
-import { ActionButton } from './action-button';
-import { Day, Money, Name, OrderLink } from './atoms';
+import { Day, Money, OrderLink } from './atoms';
 import { DueHistory } from './due-history';
+import { RowActions } from './row-actions';
 import { type Column, RowList } from './row-list';
 
 export type CompensationJob =
@@ -36,7 +37,7 @@ function ParcelWords({ compensation, members, access, nameOf, onJob }: RowProps)
         <OrderLink id={compensation.codOrderId} number={compensation.orderNumber} />
       </span>
       <span className="text-muted-foreground text-xs">
-        <Name>{nameOf(compensation.carrierAccountId) ?? i18n._('finance.a-carrier')}</Name> ·{' '}
+        <NameText>{nameOf(compensation.carrierAccountId) ?? i18n._('finance.a-carrier')}</NameText> ·{' '}
         {i18n._('finance.lost-on')} <Day at={compensation.lostAt} />
       </span>
       {isReversed && received > 0 && (
@@ -66,29 +67,20 @@ function CompensationActions({ compensation, access, onJob }: RowProps): ReactNo
   const { i18n } = useLingui();
   const { recordsCompensations: records, correctsCompensations: corrects } = access;
   const toAnswer = isToAnswer(compensation);
-  const jobs = [
-    [records && toAnswer, 'give-back', 'finance.give-it-back'],
-    [corrects && toAnswer, 'keep', 'finance.keep-it'],
-    [records, 'receive', 'finance.receive'],
-    [(records || corrects) && !compensation.isReversed, 'expect', 'finance.expected-amount'],
-  ] as const;
-  const of = i18n._('finance.order', { number: compensation.orderNumber ?? compensation.codOrderId });
+  const isExpected = (records || corrects) && !compensation.isReversed;
+  const ask = (kind: Exclude<CompensationJob['kind'], 'correct'>) => () => {
+    onJob({ kind, compensation });
+  };
   return (
-    <div className="flex flex-wrap gap-2">
-      {jobs.map(
-        ([isOpen, kind, labelId]) =>
-          isOpen && (
-            <ActionButton
-              key={kind}
-              labelId={labelId}
-              of={of}
-              onPress={() => {
-                onJob({ kind, compensation });
-              }}
-            />
-          ),
-      )}
-    </div>
+    <RowActions
+      of={i18n._('finance.order', { number: compensation.orderNumber ?? compensation.codOrderId })}
+      actions={[
+        { isOpen: records && toAnswer, labelId: 'finance.give-it-back', onPress: ask('give-back') },
+        { isOpen: corrects && toAnswer, labelId: 'finance.keep-it', onPress: ask('keep') },
+        { isOpen: records, labelId: 'finance.receive', onPress: ask('receive') },
+        { isOpen: isExpected, labelId: 'finance.expected-amount', onPress: ask('expect') },
+      ]}
+    />
   );
 }
 

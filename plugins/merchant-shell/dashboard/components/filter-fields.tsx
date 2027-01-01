@@ -42,7 +42,7 @@ export function ChoiceField<V extends string>({
           onChange(choices.find((choice) => choice.value === next)?.value);
         }}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} className="min-h-11 w-full">
           <SelectValue>{chosen?.label ?? anyLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>

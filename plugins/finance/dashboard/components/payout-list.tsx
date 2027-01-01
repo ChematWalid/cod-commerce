@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, NameText, CountText } from '@cod/plugin-merchant-shell/shell-api';
 import { type CollectionsView, type CollectionView, FINANCE_ROUTES, type MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -6,11 +6,12 @@ import { PAYOUT_TEST_ID } from '../constants';
 import type { Access } from '../model/access';
 import { DIFFERENCE_IDS, undoCollectionOf } from '../model/charge-entries';
 import type { EntrySpec } from '../model/entry';
-import { membersOf, usePages } from '../queries';
+import { usePages } from '../queries';
 import { ActionButton } from './action-button';
-import { CARRIER_CHARGES, Count, Day, Money, Name, SignedMoney } from './atoms';
-import { Loaded, NothingHere, Section, ShowMore } from './list-states';
-import { Member } from './member';
+import { CARRIER_CHARGES, Day, Money, SignedMoney } from './atoms';
+import { Footnote } from './footnote';
+import { NothingHere, Section } from './list-states';
+import { PagedList } from './paged-list';
 import { RowList } from './row-list';
 
 interface PayoutListProps {
@@ -30,25 +31,19 @@ function PayoutWords({ payout, members, name }: PayoutProps & { readonly name: s
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
-        <Name>{name}</Name>
+        <NameText>{name}</NameText>
       </span>
       {payout.isOpeningBalance && <span className="text-sm">{i18n._('finance.opening-balance')}</span>}
       {!payout.isOpeningBalance && payout.walletId === null && (
         <span className="text-sm">{i18n._('finance.not-into-wallet')}</span>
       )}
-      {payout.note !== null && (
-        <span className="text-muted-foreground text-sm">
-          <Name>{payout.note}</Name>
-        </span>
-      )}
-      <Member id={payout.actorId} members={members} />
+      <Footnote note={payout.note} memberId={payout.actorId} members={members} />
       {payout.undoneAt !== null && (
         <span className="cod-text-warning grid text-sm">
           <span>
             {i18n._('finance.undone-on')} <Day at={payout.undoneAt} />
           </span>
-          {payout.undoNote !== null && <Name>{payout.undoNote}</Name>}
-          <Member id={payout.undoneById} members={members} />
+          <Footnote note={payout.undoNote} memberId={payout.undoneById} members={members} />
         </span>
       )}
     </div>
@@ -107,7 +102,7 @@ function PayoutTable({ access, nameOf, onOpen, rows, members }: PayoutTableProps
           labelId: 'finance.amount-received',
           cell: ({ receivedAmount }) => <SignedMoney amount={receivedAmount} words={RECEIVED} />,
         },
-        { labelId: 'finance.orders', cell: ({ orderCount }) => <Count value={orderCount} /> },
+        { labelId: 'finance.orders', cell: ({ orderCount }) => <CountText count={orderCount} /> },
         {
           labelId: 'finance.charges-in-it',
           cell: ({ charges }) => <SignedMoney amount={charges} words={CARRIER_CHARGES} />,
@@ -131,18 +126,9 @@ export function PayoutList({ scope, ...props }: PayoutListProps): ReactNode {
   const payouts = usePages<CollectionsView>(scope, FINANCE_ROUTES.payouts);
   return (
     <Section titleId="finance.payouts">
-      <Loaded answer={payouts}>
-        {({ pages }) => {
-          const rows = pages.flatMap((page) => page.rows);
-          if (rows.length === 0) return <NothingHere titleId="finance.payouts-empty" />;
-          return (
-            <>
-              <PayoutTable {...props} rows={rows} members={membersOf(pages)} />
-              <ShowMore pages={payouts} />
-            </>
-          );
-        }}
-      </Loaded>
+      <PagedList list={payouts} empty={<NothingHere titleId="finance.payouts-empty" />}>
+        {(rows, members) => <PayoutTable {...props} rows={rows} members={members} />}
+      </PagedList>
     </Section>
   );
 }

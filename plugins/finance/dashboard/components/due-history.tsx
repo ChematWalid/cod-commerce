@@ -2,9 +2,9 @@ import type { DueEntryKind, DueEntryView, MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { ActionButton } from './action-button';
-import { Day, Money, Name } from './atoms';
+import { Day, Money } from './atoms';
 import { METHOD_IDS } from './entry-fields';
-import { Member } from './member';
+import { Footnote } from './footnote';
 
 interface DueHistoryProps {
   readonly entries: readonly DueEntryView[];
@@ -26,12 +26,7 @@ function HistoryEntry({ entry, ...props }: Omit<DueHistoryProps, 'entries'> & { 
         {entry.method !== null && <> · {i18n._(METHOD_IDS[entry.method])}</>}
         {entry.kind === 'given-back' && entry.walletId === null && <> · {i18n._('finance.from-next-payout')}</>}
       </span>
-      {entry.note !== null && (
-        <span className="text-muted-foreground">
-          <Name>{entry.note}</Name>
-        </span>
-      )}
-      <Member id={entry.actorId} members={members} />
+      <Footnote note={entry.note} memberId={entry.actorId} members={members} />
       {correctable.includes(entry.kind) && (
         <ActionButton
           labelId="finance.correct"

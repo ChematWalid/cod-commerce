@@ -1,10 +1,9 @@
-import { isolateLtr, type WalletCurrency } from '@cod/shared';
+import { isolateLtr, type WalletCurrency, type Words } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { useCallback } from 'react';
 import { HOME_CURRENCY, sizeOf } from '../model/amount';
 import { errorWordsOf } from '../model/errors';
-import type { Words } from '../model/words';
 
 export function useWords() {
   const { i18n } = useLingui();

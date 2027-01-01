@@ -4,8 +4,10 @@ import {
   FINANCE_ERROR_CODES as C,
   isolateLtr,
   type RefundView,
+  type RequestFailure,
+  requestFailureOf,
+  type Words,
 } from '@cod/shared';
-import type { Words } from './words';
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
@@ -75,25 +77,21 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
 export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 
 const GENERIC_ERROR: Words = { id: 'finance.error-generic' };
-const FORBIDDEN_STATUS = 403;
-const TOO_MANY_STATUS = 429;
-
-export const isForbidden = (error: unknown): boolean =>
-  error instanceof FinanceApiError && error.status === FORBIDDEN_STATUS;
-
-const NAMED_MESSAGE_IDS: Readonly<Record<string, string>> = {
-  StoreSwitchedError: 'finance.error-store-switched',
-  TimeoutError: 'finance.error-no-answer',
+const FAILURE_MESSAGE_IDS: Readonly<Record<RequestFailure, string>> = {
+  offline: 'finance.error-offline',
+  'no-answer': 'finance.error-no-answer',
+  'store-switched': 'finance.error-store-switched',
+  'too-many': 'finance.error-too-many',
+  forbidden: 'finance.error-forbidden',
 };
 
+export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
+
 export function errorWordsOf(error: unknown): Words {
-  if (error instanceof TypeError) return { id: 'finance.error-offline' };
-  const named = error instanceof Error ? NAMED_MESSAGE_IDS[error.name] : undefined;
-  if (named !== undefined) return { id: named };
-  if (!(error instanceof FinanceApiError)) return GENERIC_ERROR;
-  if (error.status === TOO_MANY_STATUS) return { id: 'finance.error-too-many' };
-  if (isForbidden(error)) return { id: 'finance.error-forbidden' };
-  const id = error.code === undefined ? undefined : CODE_MESSAGE_IDS[error.code];
+  const failure = requestFailureOf(error);
+  if (failure !== undefined) return { id: FAILURE_MESSAGE_IDS[failure] };
+  const code = error instanceof FinanceApiError ? error.code : undefined;
+  const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
   return id === undefined ? GENERIC_ERROR : { id };
 }
 

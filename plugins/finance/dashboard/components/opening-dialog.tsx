@@ -1,4 +1,4 @@
-import { DateField, Fact, Modal } from '@cod/plugin-merchant-shell/shell-api';
+import { DateField, Fact, Modal, CountText } from '@cod/plugin-merchant-shell/shell-api';
 import { BUSINESS_TIME_ZONE, dayOf, FINANCE_ROUTES, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -6,7 +6,7 @@ import { DIALOG_TEST_ID } from '../constants';
 import { useHeldOrders } from '../hooks/use-held-orders';
 import { useSave } from '../hooks/use-save';
 import { isOrderLeftOut, leftOutIdsOf } from '../model/collection-form';
-import { CARRIER_CHARGES, Count, Money, Problem, SignedMoney } from './atoms';
+import { CARRIER_CHARGES, Money, Problem, SignedMoney } from './atoms';
 import type { CarrierDialogProps } from './collection-dialog';
 import { NoteField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
@@ -57,7 +57,7 @@ function OpeningFigures({ first }: Pick<ReturnType<typeof useHeldOrders>, 'first
         <Money amount={first.amount} />
       </Fact>
       <Fact labelId="finance.orders">
-        <Count value={first.orderCount} />
+        <CountText count={first.orderCount} />
       </Fact>
       <Fact labelId="finance.charges-before-day">
         <SignedMoney amount={first.charges} words={CARRIER_CHARGES} />

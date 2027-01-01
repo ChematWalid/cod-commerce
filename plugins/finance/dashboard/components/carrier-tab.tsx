@@ -12,10 +12,10 @@ import { type CarrierJob, CarrierList } from './carrier-list';
 import { ChargeList } from './charge-list';
 import { CollectionDialog } from './collection-dialog';
 import { EntryDialog } from './entry-dialog';
-import type { TabProps } from './finance-screen';
 import { Loaded, NothingHere, Section } from './list-states';
 import { OpeningDialog } from './opening-dialog';
 import { PayoutList } from './payout-list';
+import type { TabProps } from './tab-props';
 
 type Opened =
   | { readonly kind: 'collect' | 'open'; readonly carrierId: string }

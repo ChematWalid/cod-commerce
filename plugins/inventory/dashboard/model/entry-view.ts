@@ -1,5 +1,4 @@
-import type { StockEntryView, StockReason, StockStatus } from '@cod/shared';
-import type { Words } from './words';
+import type { StockEntryView, StockReason, StockStatus, Words } from '@cod/shared';
 
 export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   received: 'inventory.reason-received',

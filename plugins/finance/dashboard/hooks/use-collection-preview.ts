@@ -1,10 +1,9 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useSettled } from '@cod/plugin-merchant-shell/shell-api';
 import { type CollectionPreviewView, FINANCE_ROUTES } from '@cod/shared';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { sendWrite } from '../api';
-import { COLLECTION_PREVIEW_QUERY_KEY } from '../constants';
+import { COLLECTION_PREVIEW_QUERY_KEY, TYPING_DELAY_MS } from '../constants';
 import type { CollectionDraft } from '../model/collection-form';
-import { useSettled } from './use-settled';
 
 export function useCollectionPreview(
   scope: StoreScope | null,
@@ -12,7 +11,7 @@ export function useCollectionPreview(
   onRefused: (error: unknown) => void,
 ) {
   const typed = JSON.stringify(draft);
-  const settled = useSettled(typed);
+  const settled = useSettled(typed, TYPING_DELAY_MS);
   const preview = useQuery({
     queryKey: [...COLLECTION_PREVIEW_QUERY_KEY, scope?.storeId ?? null, settled],
     queryFn:

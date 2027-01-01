@@ -8,6 +8,12 @@ import {
   OUTLOOK_WINDOWS,
   REFUND_STATES,
   type RefundState,
+  readUrlState,
+  urlDay,
+  urlMatching,
+  urlOneOf,
+  urlParamsOf,
+  type UrlReaders,
 } from '@cod/shared';
 import { FINANCE_TABS, type FinanceTab } from './access';
 
@@ -24,52 +30,30 @@ export interface FinanceSearch {
   readonly lost?: CompensationState;
 }
 
-type Reader<V> = (text: string) => V | undefined;
-type Readers = { readonly [K in keyof FinanceSearch]-?: Reader<NonNullable<FinanceSearch[K]>> };
+const anId = urlMatching(/^[1-9]\d{0,18}$/);
 
-const oneOf =
-  <V extends string>(values: readonly V[]): Reader<V> =>
-  (text) =>
-    values.find((value) => value === text);
-const matching =
-  (pattern: RegExp): Reader<string> =>
-  (text) =>
-    pattern.test(text) ? text : undefined;
-
-const anId = matching(/^[1-9]\d{0,18}$/);
-const aDay = matching(/^\d{4}-\d{2}-\d{2}$/);
-
-const READERS: Readers = {
-  tab: oneOf(FINANCE_TABS),
-  days: oneOf(OUTLOOK_WINDOWS.map(String)),
+const READERS: UrlReaders<FinanceSearch> = {
+  tab: urlOneOf(FINANCE_TABS),
+  days: urlOneOf(OUTLOOK_WINDOWS.map(String)),
   wallet: anId,
-  type: oneOf(LEDGER_TYPES),
-  direction: oneOf(LEDGER_DIRECTIONS),
-  from: aDay,
-  to: aDay,
+  type: urlOneOf(LEDGER_TYPES),
+  direction: urlOneOf(LEDGER_DIRECTIONS),
+  from: urlDay,
+  to: urlDay,
   carrier: anId,
-  refunds: oneOf(REFUND_STATES),
-  lost: oneOf(COMPENSATION_STATES),
+  refunds: urlOneOf(REFUND_STATES),
+  lost: urlOneOf(COMPENSATION_STATES),
 };
 
-export const paramsOf = (state: object): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(state).flatMap(([key, value]: [string, unknown]) =>
-      typeof value === 'string' && value !== '' ? [[key, value]] : [],
-    ),
-  );
+export const parseFinanceSearch = (raw: Readonly<Record<string, unknown>>): FinanceSearch => readUrlState(READERS, raw);
 
-export function parseFinanceSearch(raw: Readonly<Record<string, unknown>>): FinanceSearch {
-  const read = Object.entries<Reader<string>>(READERS).map(([key, reader]) => {
-    const value = raw[key];
-    const isText = typeof value === 'string' || typeof value === 'number';
-    return [key, isText ? reader(String(value)) : undefined] as const;
-  });
-  return paramsOf(Object.fromEntries(read));
-}
+export const withChange = (search: FinanceSearch, change: Partial<FinanceSearch>): FinanceSearch => ({
+  ...search,
+  ...change,
+});
 
 export const ledgerParamsOf = ({ wallet, type, direction, from, to }: FinanceSearch): Record<string, string> =>
-  paramsOf({ walletIds: wallet, types: type, direction, from, to });
+  urlParamsOf({ walletIds: wallet, types: type, direction, from, to });
 
 export const isNarrowed = (search: FinanceSearch): boolean => Object.keys(ledgerParamsOf(search)).length > 0;
 

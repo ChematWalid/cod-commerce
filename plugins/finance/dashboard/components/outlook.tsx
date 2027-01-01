@@ -1,32 +1,17 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, NameText } from '@cod/plugin-merchant-shell/shell-api';
 import { OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
-import { Tabs, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { COSTS_PATH, OUTLOOK_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { useOutlook } from '../queries';
-import { Day, Money, Name, SignedMoney, WALLET_BALANCE } from './atoms';
+import { Day, Money, SignedMoney, WALLET_BALANCE } from './atoms';
 import { Loaded, Section } from './list-states';
+import { TabBar } from './tab-bar';
 
 const WINDOWS = OUTLOOK_WINDOWS.map(String);
 const [FIRST_WINDOW = ''] = WINDOWS;
-
-function Windows({ days, onChange }: { readonly days: string; readonly onChange: (days: string) => void }) {
-  const { i18n } = useLingui();
-  return (
-    <Tabs value={days} onValueChange={onChange}>
-      <TabsList aria-label={i18n._('finance.outlook-window')} className="h-auto!">
-        {WINDOWS.map((value) => (
-          <TabsTrigger key={value} value={value} className="min-h-11">
-            {i18n._('finance.outlook-days', { days: Number(value) })}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-  );
-}
 
 export function CostsLink(): ReactNode {
   const { i18n } = useLingui();
@@ -51,7 +36,7 @@ function DueList({ due }: Pick<OutlookView, 'due'>): ReactNode {
       {due.map(({ name, dueOn, amount }, at) => (
         <li key={`${dueOn}-${String(at)}`} className="flex flex-wrap justify-between gap-x-3 text-sm">
           <span>
-            <Name>{name}</Name> · <Day at={dueOn} />
+            <NameText>{name}</NameText> · <Day at={dueOn} />
           </span>
           <Money amount={amount} />
         </li>
@@ -85,12 +70,15 @@ function Forecast({ outlook }: { readonly outlook: OutlookView }): ReactNode {
 }
 
 export function Outlook({ scope, search, change }: SearchState & { readonly scope: StoreScope | null }): ReactNode {
+  const { i18n } = useLingui();
   const days = search.days ?? FIRST_WINDOW;
   const outlook = useOutlook(scope, days);
   const windows = (
-    <Windows
-      days={days}
-      onChange={(next) => {
+    <TabBar
+      label={i18n._('finance.outlook-window')}
+      tabs={WINDOWS.map((value) => ({ value, label: i18n._('finance.outlook-days', { days: Number(value) }) }))}
+      shown={days}
+      onShow={(next) => {
         change({ days: next });
       }}
     />

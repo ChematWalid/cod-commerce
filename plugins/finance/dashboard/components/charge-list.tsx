@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, NameText } from '@cod/plugin-merchant-shell/shell-api';
 import {
   type CarrierCashView,
   type CarrierChargesView,
@@ -21,11 +21,12 @@ import {
   undoPaymentOf,
 } from '../model/charge-entries';
 import type { EntrySpec } from '../model/entry';
-import { membersOf, usePages } from '../queries';
+import { usePages } from '../queries';
 import { ActionButton } from './action-button';
-import { CARRIER_CHARGES, Day, Name, OrderLink, SignedMoney } from './atoms';
-import { Loaded, NothingHere, Section, ShowMore } from './list-states';
-import { Member } from './member';
+import { CARRIER_CHARGES, Day, OrderLink, SignedMoney } from './atoms';
+import { Footnote } from './footnote';
+import { NothingHere, Section } from './list-states';
+import { PagedList } from './paged-list';
 import { RowList } from './row-list';
 
 interface ChargeListProps {
@@ -39,10 +40,14 @@ interface ChargeListProps {
 interface ChargeProps extends ChargeListProps {
   readonly charge: CarrierChargeView;
   readonly rows: readonly CarrierChargeView[];
+}
+
+interface ChargeWordsProps {
+  readonly charge: CarrierChargeView;
   readonly members: MemberNamesView;
 }
 
-function ChargeWords({ charge, members }: Pick<ChargeProps, 'charge' | 'members'>): ReactNode {
+function ChargeWords({ charge, members }: ChargeWordsProps): ReactNode {
   const { i18n } = useLingui();
   const { money } = useWords();
   return (
@@ -51,13 +56,8 @@ function ChargeWords({ charge, members }: Pick<ChargeProps, 'charge' | 'members'
       {charge.kind === 'payout-owed-back' && (
         <span className="text-sm">{i18n._('finance.paid-for-undelivered', { amount: money(charge.amount) })}</span>
       )}
-      {charge.note !== null && (
-        <span className="text-muted-foreground text-sm">
-          <Name>{charge.note}</Name>
-        </span>
-      )}
       {charge.codOrderId !== null && <OrderLink id={charge.codOrderId} number={null} />}
-      <Member id={charge.actorId} members={members} />
+      <Footnote note={charge.note} memberId={charge.actorId} members={members} />
     </div>
   );
 }
@@ -97,36 +97,28 @@ export function ChargeList(props: ChargeListProps): ReactNode {
   const path = FINANCE_ROUTES.charges.replace(':agentId', carrier.carrierAccountId);
   const charges = usePages<CarrierChargesView>(scope, path);
   return (
-    <Section titleId="finance.charges" note={<Name>{carrier.name}</Name>}>
-      <Loaded answer={charges}>
-        {({ pages }) => {
-          const rows = pages.flatMap((page) => page.rows);
-          const members = membersOf(pages);
-          if (rows.length === 0) return <NothingHere titleId="finance.charges-empty" />;
-          return (
-            <>
-              <RowList
-                labelId="finance.charges"
-                testId={CHARGE_TEST_ID}
-                rows={rows}
-                columns={[
-                  { labelId: 'finance.col-what', cell: (charge) => <ChargeWords charge={charge} members={members} /> },
-                  { labelId: 'finance.col-date', cell: ({ occurredAt }) => <Day at={occurredAt} /> },
-                  {
-                    labelId: 'finance.amount',
-                    cell: ({ amount }) => <SignedMoney amount={amount} words={CARRIER_CHARGES} />,
-                  },
-                  {
-                    labelId: 'finance.col-actions',
-                    cell: (charge) => <ChargeAction {...props} {...{ charge, rows, members }} />,
-                  },
-                ]}
-              />
-              <ShowMore pages={charges} />
-            </>
-          );
-        }}
-      </Loaded>
+    <Section titleId="finance.charges" note={<NameText>{carrier.name}</NameText>}>
+      <PagedList list={charges} empty={<NothingHere titleId="finance.charges-empty" />}>
+        {(rows, members) => (
+          <RowList
+            labelId="finance.charges"
+            testId={CHARGE_TEST_ID}
+            rows={rows}
+            columns={[
+              { labelId: 'finance.col-what', cell: (charge) => <ChargeWords charge={charge} members={members} /> },
+              { labelId: 'finance.col-date', cell: ({ occurredAt }) => <Day at={occurredAt} /> },
+              {
+                labelId: 'finance.amount',
+                cell: ({ amount }) => <SignedMoney amount={amount} words={CARRIER_CHARGES} />,
+              },
+              {
+                labelId: 'finance.col-actions',
+                cell: (charge) => <ChargeAction {...props} {...{ charge, rows }} />,
+              },
+            ]}
+          />
+        )}
+      </PagedList>
     </Section>
   );
 }

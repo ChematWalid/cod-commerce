@@ -1,7 +1,7 @@
+import type { Words } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useCallback } from 'react';
 import { errorWordsOf } from '../model/errors';
-import type { Words } from '../model/words';
 
 export function useWords() {
   const { i18n } = useLingui();

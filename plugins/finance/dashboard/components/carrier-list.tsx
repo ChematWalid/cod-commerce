@@ -1,11 +1,12 @@
+import { NameText, CountText } from '@cod/plugin-merchant-shell/shell-api';
 import type { CarrierCashView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { CARRIER_TEST_ID } from '../constants';
 import type { Access } from '../model/access';
 import { signOf } from '../model/amount';
-import { ActionButton } from './action-button';
-import { CARRIER_BALANCE, CARRIER_CHARGES, Count, Day, Money, Name, SignedMoney } from './atoms';
+import { CARRIER_BALANCE, CARRIER_CHARGES, Day, Money, SignedMoney } from './atoms';
+import { RowActions } from './row-actions';
 import { type Column, RowList } from './row-list';
 
 export type CarrierJob = 'collect' | 'pay' | 'open';
@@ -24,13 +25,13 @@ function Carrier({ row }: { readonly row: Row }): ReactNode {
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
-        <Name>{row.name}</Name>
+        <NameText>{row.name}</NameText>
       </span>
       {row.isDeleted && <span className="text-muted-foreground text-xs">{i18n._('finance.carrier-deleted')}</span>}
       {row.disputed.orderCount > 0 && (
         <span className="cod-text-warning text-xs">
           {i18n._('finance.disputed')} <Money amount={row.disputed.amount} /> · {i18n._('finance.orders')}{' '}
-          <Count value={row.disputed.orderCount} />
+          <CountText count={row.disputed.orderCount} />
         </span>
       )}
     </div>
@@ -43,7 +44,7 @@ function Held({ row }: { readonly row: Row }): ReactNode {
     <div className="grid gap-1">
       <Money amount={row.held} />
       <span className="text-muted-foreground text-xs">
-        {i18n._('finance.orders')} <Count value={row.orderCount} />
+        {i18n._('finance.orders')} <CountText count={row.orderCount} />
         {row.oldestAt !== null && (
           <>
             {' · '}
@@ -73,36 +74,27 @@ function LastCollection({ row }: { readonly row: Row }): ReactNode {
   );
 }
 
-function Actions({ row, access, shown, onShow, onJob }: Omit<CarrierListProps, 'carriers'> & { readonly row: Row }) {
-  const jobs = [
-    [access.recordsCollections, 'collect', 'finance.record-collection'],
-    [access.paysCharges && signOf(row.openCharges) === 'plus', 'pay', 'finance.pay-in-cash'],
-    [access.correctsCarriers, 'open', 'finance.opening-balance'],
-  ] as const;
+type ActionsProps = Omit<CarrierListProps, 'carriers'> & { readonly row: Row };
+
+function Actions({ row, access, shown, onShow, onJob }: ActionsProps): ReactNode {
   const isShown = shown === row.id;
+  const canPay = access.paysCharges && signOf(row.openCharges) === 'plus';
+  const ask = (job: CarrierJob) => () => {
+    onJob(job, row);
+  };
+  const show = (): void => {
+    onShow(isShown ? undefined : row.id);
+  };
   return (
-    <div className="flex flex-wrap gap-2">
-      {jobs.map(
-        ([isOpen, job, labelId]) =>
-          isOpen && (
-            <ActionButton
-              key={job}
-              labelId={labelId}
-              of={row.name}
-              onPress={() => {
-                onJob(job, row);
-              }}
-            />
-          ),
-      )}
-      <ActionButton
-        labelId={isShown ? 'finance.hide-charges' : 'finance.see-charges'}
-        of={row.name}
-        onPress={() => {
-          onShow(isShown ? undefined : row.id);
-        }}
-      />
-    </div>
+    <RowActions
+      of={row.name}
+      actions={[
+        { isOpen: access.recordsCollections, labelId: 'finance.record-collection', onPress: ask('collect') },
+        { isOpen: canPay, labelId: 'finance.pay-in-cash', onPress: ask('pay') },
+        { isOpen: access.correctsCarriers, labelId: 'finance.opening-balance', onPress: ask('open') },
+        { isOpen: true, labelId: isShown ? 'finance.hide-charges' : 'finance.see-charges', onPress: show },
+      ]}
+    />
   );
 }
 

@@ -1,16 +1,16 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES, REFUND_STATES, type RefundState, type RefundsView } from '@cod/shared';
+import { FINANCE_ROUTES, REFUND_STATES, type RefundState, type RefundsView, type RefundView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { changeRefundOf, correctRefundOf, payRefundOf } from '../model/due-entries';
 import { refundNowOf } from '../model/errors';
-import { membersOf, usePages } from '../queries';
+import { usePages } from '../queries';
 import { Money, SignedMoney } from './atoms';
-import { EntryDialog } from './entry-dialog';
-import type { TabProps } from './finance-screen';
-import { Loaded, NothingHere, Section, ShowMore } from './list-states';
+import { DueDialog } from './due-dialog';
+import { NothingHere, Section } from './list-states';
+import { PagedList } from './paged-list';
 import { REFUND_LEFT, type RefundJob, RefundList } from './refund-list';
-import { StateTabs } from './state-tabs';
+import { TabBar } from './tab-bar';
+import type { TabProps } from './tab-props';
 
 const STATE_IDS: Readonly<Record<RefundState, string>> = {
   owed: 'finance.refunds-owed',
@@ -25,36 +25,18 @@ const EMPTY_IDS: Readonly<Record<RefundState, string>> = {
   'to-review': 'finance.no-refunds-to-review',
 };
 
-const specOf = (job: RefundJob) => {
-  if (job.kind === 'correct') return correctRefundOf(job.refund, job.entry);
-  return job.kind === 'pay' ? payRefundOf(job.refund) : changeRefundOf(job.refund);
+const specOf = (job: RefundJob, refund: RefundView) => {
+  if (job.kind === 'correct') return correctRefundOf(refund, job.entry);
+  return job.kind === 'pay' ? payRefundOf(refund) : changeRefundOf(refund);
 };
 
-interface RefundDialogProps {
-  readonly scope: StoreScope | null;
-  readonly job: RefundJob;
-  readonly onClose: () => void;
-}
-
-function RefundDialog({ scope, job, onClose }: RefundDialogProps): ReactNode {
+function RefundFigures({ refund }: { readonly refund: RefundView }): ReactNode {
   const { i18n } = useLingui();
-  const [refund, setRefund] = useState(job.refund);
   return (
-    <EntryDialog
-      scope={scope}
-      spec={specOf({ ...job, refund })}
-      onClose={onClose}
-      onRefused={(error) => {
-        setRefund(refundNowOf(error) ?? refund);
-      }}
-    >
-      {job.kind === 'change' && (
-        <p role="status" className="text-sm">
-          {i18n._('finance.worked-out')} <Money amount={refund.proposed} /> · {i18n._('finance.col-paid')}{' '}
-          <Money amount={refund.paid} />
-        </p>
-      )}
-    </EntryDialog>
+    <p role="status" className="text-sm">
+      {i18n._('finance.worked-out')} <Money amount={refund.proposed} /> · {i18n._('finance.col-paid')}{' '}
+      <Money amount={refund.paid} />
+    </p>
   );
 }
 
@@ -67,27 +49,25 @@ function RefundPages({ scope, access, state, onJob }: RefundPagesProps): ReactNo
   const { i18n } = useLingui();
   const refunds = usePages<RefundsView>(scope, FINANCE_ROUTES.refunds, { state });
   return (
-    <Loaded answer={refunds}>
-      {({ pages }) => {
-        const [rows, total] = [pages.flatMap((page) => page.rows), pages[0]?.total ?? null];
-        if (rows.length === 0) return <NothingHere titleId={EMPTY_IDS[state]} />;
-        return (
-          <>
-            {total !== null && state !== 'settled' && (
-              <p className="text-sm font-semibold">
-                {i18n._('finance.total')} <SignedMoney amount={total} words={REFUND_LEFT} />
-              </p>
-            )}
-            <RefundList rows={rows} members={membersOf(pages)} access={access} onJob={onJob} />
-            <ShowMore pages={refunds} />
-          </>
-        );
-      }}
-    </Loaded>
+    <PagedList
+      list={refunds}
+      empty={<NothingHere titleId={EMPTY_IDS[state]} />}
+      above={({ total }) =>
+        total !== null &&
+        state !== 'settled' && (
+          <p className="text-sm font-semibold">
+            {i18n._('finance.total')} <SignedMoney amount={total} words={REFUND_LEFT} />
+          </p>
+        )
+      }
+    >
+      {(rows, members) => <RefundList rows={rows} members={members} access={access} onJob={onJob} />}
+    </PagedList>
   );
 }
 
 export function RefundsTab({ scope, access, search, change }: TabProps): ReactNode {
+  const { i18n } = useLingui();
   const state = search.refunds ?? 'owed';
   const [job, setJob] = useState<RefundJob | null>(null);
   const show = (next: RefundState | undefined): void => {
@@ -98,15 +78,24 @@ export function RefundsTab({ scope, access, search, change }: TabProps): ReactNo
   };
   return (
     <Section titleId="finance.tab-to-give-back">
-      <StateTabs
-        labelId="finance.refund-states"
-        states={REFUND_STATES}
-        labelIds={STATE_IDS}
+      <TabBar
+        label={i18n._('finance.refund-states')}
+        tabs={REFUND_STATES.map((value) => ({ value, label: i18n._(STATE_IDS[value]) }))}
         shown={state}
         onShow={show}
       />
       <RefundPages scope={scope} access={access} state={state} onJob={setJob} />
-      {job !== null && <RefundDialog scope={scope} job={job} onClose={close} />}
+      {job !== null && (
+        <DueDialog
+          scope={scope}
+          due={job.refund}
+          specOf={(refund) => specOf(job, refund)}
+          nowOf={refundNowOf}
+          onClose={close}
+        >
+          {(refund) => job.kind === 'change' && <RefundFigures refund={refund} />}
+        </DueDialog>
+      )}
     </Section>
   );
 }

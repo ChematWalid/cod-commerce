@@ -81,17 +81,23 @@ export const forgiveOf = (carrierId: string, charge: CarrierChargeView): EntrySp
   write: correction(carrierId, charge),
 });
 
-export const undoPaymentOf = (carrierId: string, { id }: CarrierChargeView): EntrySpec => ({
-  ...{ title: { id: 'finance.undo-payment' }, body: { id: 'finance.undo-payment-body' } },
-  ...{ saveId: 'finance.undo', savedId: 'finance.payment-undone', fields: { note: 'needed' } },
-  write: ({ note }) => ({ path: ofCarrier(R.chargeUndo, carrierId, id), body: { note } }),
+const undoOf = (path: string, words: Pick<EntrySpec, 'title' | 'body' | 'savedId'>): EntrySpec => ({
+  ...words,
+  ...{ saveId: 'finance.undo', fields: { note: 'needed' } },
+  write: ({ note }) => ({ path, body: { note } }),
 });
 
-export const undoCollectionOf = ({ id }: CollectionView): EntrySpec => ({
-  ...{ title: { id: 'finance.undo-collection' }, body: { id: 'finance.undo-collection-body' } },
-  ...{ saveId: 'finance.undo', savedId: 'finance.collection-undone', fields: { note: 'needed' } },
-  write: ({ note }) => ({ path: R.collectionUndo.replace(':collectionId', id), body: { note } }),
-});
+export const undoPaymentOf = (carrierId: string, { id }: CarrierChargeView): EntrySpec =>
+  undoOf(ofCarrier(R.chargeUndo, carrierId, id), {
+    ...{ title: { id: 'finance.undo-payment' }, body: { id: 'finance.undo-payment-body' } },
+    savedId: 'finance.payment-undone',
+  });
+
+export const undoCollectionOf = ({ id }: CollectionView): EntrySpec =>
+  undoOf(R.collectionUndo.replace(':collectionId', id), {
+    ...{ title: { id: 'finance.undo-collection' }, body: { id: 'finance.undo-collection-body' } },
+    savedId: 'finance.collection-undone',
+  });
 
 export const returnFeeOf = (returnFee: number): EntrySpec => ({
   ...{ title: { id: 'finance.return-fee' }, body: { id: 'finance.return-fee-body' } },

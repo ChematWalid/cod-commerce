@@ -1,21 +1,18 @@
 import { LoadingRows, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@vendure/dashboard';
+import { TabsContent } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
 import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
-import { type SearchState, useFinanceSearch } from '../hooks/use-finance-search';
-import { type Access, accessOf, FINANCE_TABS, type FinanceTab, tabShown, tabsFor } from '../model/access';
+import { useFinanceSearch } from '../hooks/use-finance-search';
+import { accessOf, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
 import { Quiet } from './list-states';
 import { LostParcelsTab } from './lost-parcels-tab';
 import { MoneyMap } from './money-map';
 import { RefundsTab } from './refunds-tab';
+import { TabBar } from './tab-bar';
+import type { TabProps } from './tab-props';
 import { WalletsTab } from './wallets-tab';
-
-export interface TabProps extends SearchState {
-  readonly scope: StoreScope | null;
-  readonly access: Access;
-}
 
 const TAB_LABEL_IDS: Readonly<Record<FinanceTab, string>> = {
   wallets: 'finance.tab-wallets',
@@ -38,26 +35,18 @@ function FinanceTabs(props: TabProps): ReactNode {
   if (shown === undefined) return <Quiet id="finance.no-tab" />;
   const Screen = SCREENS[shown];
   return (
-    <Tabs
-      value={shown}
-      className="grid grid-cols-1 gap-4"
-      onValueChange={(next: string) => {
-        props.change({ tab: FINANCE_TABS.find((tab) => tab === next) });
+    <TabBar
+      label={i18n._('finance.tabs')}
+      tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
+      shown={shown}
+      onShow={(tab) => {
+        props.change({ tab });
       }}
     >
-      <div className="max-w-full overflow-x-auto">
-        <TabsList aria-label={i18n._('finance.tabs')} className="h-auto! w-max">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="min-h-11">
-              {i18n._(TAB_LABEL_IDS[tab])}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
       <TabsContent value={shown} className="grid grid-cols-1 gap-6">
         <Screen {...props} />
       </TabsContent>
-    </Tabs>
+    </TabBar>
   );
 }
 

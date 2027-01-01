@@ -8,10 +8,10 @@ import { ADD_CASH, CAPITAL_IN, CAPITAL_OUT, MOVE_MONEY, NEW_WALLET, SPEND } from
 import { useWallets } from '../queries';
 import { SignedMoney, WALLET_BALANCE } from './atoms';
 import { EntryDialog } from './entry-dialog';
-import type { TabProps } from './finance-screen';
 import { Ledger } from './ledger';
 import { Loaded, Section } from './list-states';
 import { CostsLink, Outlook } from './outlook';
+import type { TabProps } from './tab-props';
 import { WalletCards } from './wallet-cards';
 
 type OpenSpec = (spec: EntrySpec) => void;

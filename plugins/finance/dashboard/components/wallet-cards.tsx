@@ -6,8 +6,8 @@ import type { Access } from '../model/access';
 import { signOf } from '../model/amount';
 import type { EntrySpec } from '../model/entry';
 import { archiveOf, bringBackOf, renameOf, setBalanceOf } from '../model/wallet-entries';
-import { ActionButton } from './action-button';
 import { SignedMoney, WALLET_BALANCE } from './atoms';
+import { type RowAction, RowActions } from './row-actions';
 import { WalletName } from './wallet-name';
 
 interface CardProps {
@@ -16,24 +16,23 @@ interface CardProps {
   readonly onOpen: (spec: EntrySpec) => void;
 }
 
-type WalletAction = readonly [
-  isOpen: boolean,
-  labelId: string,
-  specOf: (wallet: WalletView, name: string) => EntrySpec,
-];
-
-function actionsOf({ wallet, access }: CardProps): readonly WalletAction[] {
-  if (wallet.isArchived === true) return [[access.archivesWallets, 'finance.bring-back', bringBackOf]];
+function actionsOf({ wallet, access, onOpen }: CardProps, name: string): readonly RowAction[] {
+  const open = (specOf: (wallet: WalletView, name: string) => EntrySpec) => () => {
+    onOpen(specOf(wallet, name));
+  };
+  if (wallet.isArchived === true) {
+    return [{ isOpen: access.archivesWallets, labelId: 'finance.bring-back', onPress: open(bringBackOf) }];
+  }
   return [
-    [access.setsBalances, 'finance.set-balance', setBalanceOf],
-    [access.managesWallets, 'finance.rename', renameOf],
-    [access.archivesWallets && !wallet.isDefault, 'finance.archive', archiveOf],
+    { isOpen: access.setsBalances, labelId: 'finance.set-balance', onPress: open(setBalanceOf) },
+    { isOpen: access.managesWallets, labelId: 'finance.rename', onPress: open(renameOf) },
+    { isOpen: access.archivesWallets && !wallet.isDefault, labelId: 'finance.archive', onPress: open(archiveOf) },
   ];
 }
 
 function WalletCard(props: CardProps): ReactNode {
   const { i18n } = useLingui();
-  const { wallet, onOpen } = props;
+  const { wallet } = props;
   const name = wallet.name ?? i18n._('finance.default-wallet');
   return (
     <li data-testid={WALLET_TEST_ID} className="bg-card grid content-start gap-3 rounded-lg border p-4">
@@ -50,20 +49,7 @@ function WalletCard(props: CardProps): ReactNode {
           {i18n._('finance.overdrawn')}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {actionsOf(props)
-          .filter(([isOpen]) => isOpen)
-          .map(([, labelId, specOf]) => (
-            <ActionButton
-              key={labelId}
-              labelId={labelId}
-              of={name}
-              onPress={() => {
-                onOpen(specOf(wallet, name));
-              }}
-            />
-          ))}
-      </div>
+      <RowActions of={name} actions={actionsOf(props, name)} />
     </li>
   );
 }

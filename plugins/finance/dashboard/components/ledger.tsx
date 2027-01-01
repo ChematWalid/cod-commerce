@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, NameText, CountText } from '@cod/plugin-merchant-shell/shell-api';
 import {
   FINANCE_ROUTES,
   type LedgerPageView,
@@ -13,11 +13,12 @@ import { LEDGER_ROW_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { isNarrowed, ledgerParamsOf, NO_LEDGER_FILTERS } from '../model/finance-search';
 import { LEDGER_TYPE_IDS } from '../model/ledger-view';
-import { membersOf, usePages } from '../queries';
-import { Count, Day, Money, MONEY_FLOW, Name, OrderLink, SignedMoney } from './atoms';
+import { usePages } from '../queries';
+import { Day, Money, MONEY_FLOW, OrderLink, SignedMoney } from './atoms';
 import { LedgerFilters } from './ledger-filters';
-import { Loaded, NothingHere, Section, ShowMore } from './list-states';
-import { Member } from './member';
+import { Footnote } from './footnote';
+import { NothingHere, Section } from './list-states';
+import { PagedList } from './paged-list';
 import { type Column, RowList } from './row-list';
 import { WalletName } from './wallet-name';
 
@@ -28,22 +29,17 @@ function Happened({ row, members }: { readonly row: LedgerRowView; readonly memb
       <span className="font-medium">{i18n._(LEDGER_TYPE_IDS[row.type])}</span>
       {row.itemName !== null && (
         <span className="text-sm">
-          <Name>{row.itemName}</Name>
+          <NameText>{row.itemName}</NameText>
           {row.quantity !== null && (
             <>
               {' × '}
-              <Count value={row.quantity} />
+              <CountText count={row.quantity} />
             </>
           )}
         </span>
       )}
-      {row.note !== null && (
-        <span className="text-muted-foreground text-sm">
-          <Name>{row.note}</Name>
-        </span>
-      )}
       {row.codOrderId !== null && <OrderLink id={row.codOrderId} number={null} />}
-      <Member id={row.actorId} members={members} />
+      <Footnote note={row.note} memberId={row.actorId} members={members} />
     </div>
   );
 }
@@ -94,6 +90,8 @@ interface LedgerProps extends SearchState {
   readonly wallets: readonly WalletView[];
 }
 
+const NO_ENTRY = <NothingHere titleId="finance.ledger-empty" />;
+
 export function Ledger({ scope, wallets, search, change }: LedgerProps): ReactNode {
   const ledger = usePages<LedgerPageView>(scope, FINANCE_ROUTES.transactions, ledgerParamsOf(search));
   const clear = (): void => {
@@ -102,31 +100,20 @@ export function Ledger({ scope, wallets, search, change }: LedgerProps): ReactNo
   return (
     <Section titleId="finance.ledger">
       <LedgerFilters wallets={wallets} search={search} change={change} />
-      <Loaded answer={ledger}>
-        {({ pages }) => {
-          const rows = pages.flatMap((page) => page.rows);
-          const members = membersOf(pages);
-          if (rows.length === 0) {
-            return isNarrowed(search) ? (
-              <NothingHere titleId="finance.no-match" onClear={clear} />
-            ) : (
-              <NothingHere titleId="finance.ledger-empty" />
-            );
-          }
-          return (
-            <>
-              <Totals totals={pages[0]?.totals ?? []} />
-              <RowList
-                labelId="finance.ledger"
-                testId={LEDGER_ROW_TEST_ID}
-                rows={rows}
-                columns={columnsOf(wallets, members)}
-              />
-              <ShowMore pages={ledger} />
-            </>
-          );
-        }}
-      </Loaded>
+      <PagedList
+        list={ledger}
+        empty={isNarrowed(search) ? <NothingHere titleId="finance.no-match" onClear={clear} /> : NO_ENTRY}
+        above={({ totals }) => <Totals totals={totals} />}
+      >
+        {(rows, members) => (
+          <RowList
+            labelId="finance.ledger"
+            testId={LEDGER_ROW_TEST_ID}
+            rows={rows}
+            columns={columnsOf(wallets, members)}
+          />
+        )}
+      </PagedList>
     </Section>
   );
 }

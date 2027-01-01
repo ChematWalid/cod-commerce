@@ -1,9 +1,9 @@
-import { Fact } from '@cod/plugin-merchant-shell/shell-api';
+import { Fact, CountText } from '@cod/plugin-merchant-shell/shell-api';
 import type { CarrierHeldView, CollectionPreviewView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { signOf } from '../model/amount';
-import { CARRIER_CHARGES, Count, Money, SignedMoney } from './atoms';
+import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
 
 const EXPECTED = { plus: '', minus: 'finance.you-owe', none: '' } as const;
 
@@ -15,7 +15,7 @@ export function CollectionSummary({ preview }: { readonly preview: CollectionPre
         <Money amount={preview.coveredAmount} />
       </Fact>
       <Fact labelId="finance.orders">
-        <Count value={preview.orderCount} />
+        <CountText count={preview.orderCount} />
       </Fact>
       <Fact labelId="finance.charges-in-it">
         <SignedMoney amount={preview.charges} words={CARRIER_CHARGES} />
@@ -35,7 +35,7 @@ export function HeldChanged({ held }: { readonly held: CarrierHeldView | null })
       <p className="font-medium">{i18n._('finance.amount-changed')}</p>
       <p>
         {i18n._('finance.held-now')} <Money amount={held.held} /> · {i18n._('finance.orders')}{' '}
-        <Count value={held.orderCount} />
+        <CountText count={held.orderCount} />
       </p>
       {signOf(held.openCharges) !== 'none' && (
         <p>

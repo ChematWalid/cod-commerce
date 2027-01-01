@@ -5,9 +5,9 @@ import { REFUND_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import { REFUND_ENTRY_IDS } from '../model/due-entries';
-import { ActionButton } from './action-button';
 import { Day, Money, OrderLink, SignedMoney } from './atoms';
 import { DueHistory } from './due-history';
+import { RowActions } from './row-actions';
 import { RowList } from './row-list';
 
 export type RefundJob =
@@ -63,30 +63,21 @@ function RefundWords({ refund, members, access, onJob }: RefundListProps & { rea
   );
 }
 
-function RefundActions({ refund, access, onJob }: Omit<RefundListProps, 'rows' | 'members'> & { refund: RefundView }) {
+type RefundActionsProps = Pick<RefundListProps, 'access' | 'onJob'> & { readonly refund: RefundView };
+
+function RefundActions({ refund, access, onJob }: RefundActionsProps): ReactNode {
   const { i18n } = useLingui();
-  const of = i18n._('finance.order', { number: refund.orderNumber ?? refund.codOrderId });
+  const ask = (kind: 'pay' | 'change') => () => {
+    onJob({ kind, refund });
+  };
   return (
-    <div className="flex flex-wrap gap-2">
-      {access.paysRefunds && refund.left > 0 && (
-        <ActionButton
-          labelId="finance.pay-refund"
-          of={of}
-          onPress={() => {
-            onJob({ kind: 'pay', refund });
-          }}
-        />
-      )}
-      {access.correctsRefunds && (
-        <ActionButton
-          labelId="finance.change-amount"
-          of={of}
-          onPress={() => {
-            onJob({ kind: 'change', refund });
-          }}
-        />
-      )}
-    </div>
+    <RowActions
+      of={i18n._('finance.order', { number: refund.orderNumber ?? refund.codOrderId })}
+      actions={[
+        { isOpen: access.paysRefunds && refund.left > 0, labelId: 'finance.pay-refund', onPress: ask('pay') },
+        { isOpen: access.correctsRefunds, labelId: 'finance.change-amount', onPress: ask('change') },
+      ]}
+    />
   );
 }
 

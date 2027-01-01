@@ -1,4 +1,4 @@
-import { Modal, SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField, TextAreaField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import {
   INVENTORY_ROUTES,
   isolateName,
@@ -7,12 +7,10 @@ import {
   type StockVariantView,
 } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Label, Textarea } from '@vendure/dashboard';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { useRequestKey } from '../hooks/use-request-key';
 import {
   adjustBodyOf,
   type AdjustForm,
@@ -80,19 +78,15 @@ function ReasonFields({ form, onChange }: FieldsProps): ReactNode {
 
 function NoteField({ form, onChange }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
-  const id = useId();
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{i18n._('inventory.note')}</Label>
-      <Textarea
-        id={id}
-        maxLength={STOCK_NOTE_MAX}
-        value={form.note}
-        onChange={(event) => {
-          onChange({ ...form, note: event.target.value });
-        }}
-      />
-    </div>
+    <TextAreaField
+      label={i18n._('inventory.note')}
+      maxLength={STOCK_NOTE_MAX}
+      value={form.note}
+      onChange={(note) => {
+        onChange({ ...form, note });
+      }}
+    />
   );
 }
 

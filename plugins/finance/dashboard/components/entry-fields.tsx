@@ -1,4 +1,4 @@
-import { SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { SelectField, TextField, ErrorText, TextAreaField } from '@cod/plugin-merchant-shell/shell-api';
 import {
   DUE_METHODS,
   type DueMethod,
@@ -9,8 +9,7 @@ import {
   type WalletView,
 } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Label, Textarea } from '@vendure/dashboard';
-import { type ReactNode, useId } from 'react';
+import type { ReactNode } from 'react';
 import {
   type EntryFields as Asked,
   type EntryForm,
@@ -41,12 +40,7 @@ interface FieldsProps {
 
 function FieldProblem({ id }: { readonly id: string | undefined }): ReactNode {
   const { i18n } = useLingui();
-  if (id === undefined) return null;
-  return (
-    <p role="alert" className="text-destructive text-sm">
-      {i18n._(id)}
-    </p>
-  );
+  return id === undefined ? null : <ErrorText>{i18n._(id)}</ErrorText>;
 }
 
 interface NoteProps {
@@ -58,25 +52,15 @@ interface NoteProps {
 
 export function NoteField({ note, isNeeded, problemId, onChange }: NoteProps): ReactNode {
   const { i18n } = useLingui();
-  const id = useId();
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{i18n._(isNeeded ? 'finance.note' : 'finance.note-optional')}</Label>
-      <Textarea
-        id={id}
-        maxLength={FINANCE_NOTE_MAX}
-        value={note}
-        aria-required={isNeeded}
-        aria-invalid={problemId === undefined ? undefined : true}
-        aria-describedby={problemId === undefined ? undefined : `${id}-problem`}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
-      <div id={`${id}-problem`}>
-        <FieldProblem id={problemId} />
-      </div>
-    </div>
+    <TextAreaField
+      label={i18n._(isNeeded ? 'finance.note' : 'finance.note-optional')}
+      maxLength={FINANCE_NOTE_MAX}
+      value={note}
+      isRequired={isNeeded}
+      errorId={problemId}
+      onChange={onChange}
+    />
   );
 }
 
