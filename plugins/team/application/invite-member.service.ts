@@ -6,16 +6,11 @@ import {
   requireFeature,
 } from '@cod/shared';
 import { EmailAlreadyMemberError, TooManyPendingError } from '../domain/errors';
+import { assertMayEdit, type MemberEditOptions } from '../domain/member-actions';
 import { grantOf, invitedMemberOf, issuedInvitationOf } from '../domain/new-invitation';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { TeamActor } from '../domain/team-actor';
-import {
-  emailKeyOf,
-  type TeamMember,
-  type TeamMemberView,
-  type TeamMemberViewOptions,
-  toTeamMemberView,
-} from '../domain/team-member';
+import { emailKeyOf, type TeamMember, type TeamMemberView, toTeamMemberView } from '../domain/team-member';
 import type { TeamInvitationPorts } from './invitation-ports';
 import { assertCommissionsExist, assertGrantAllowed, mailInvitation, recordMemberActivity } from './invitation-guards';
 
@@ -27,6 +22,7 @@ export class InviteMemberService {
    * Stores an invited member and its invitation (the token's hash only), records the activity and mails the link
    * once the transaction commits (D205).
    *
+   * @throws {TeamForbiddenError} for a salary from a caller who may not set one (D6421).
    * @throws {TooManyPendingError} when the business holds {@link MAX_PENDING_INVITATIONS} open invitations.
    * @throws a rbac `DomainError` or {@link InvalidInputError} for a grant the actor could not give (D208, D211).
    * @throws {EmailAlreadyMemberError} when a live member of the business has the address.
@@ -36,13 +32,14 @@ export class InviteMemberService {
     ctx: OperationContext,
     actor: TeamActor,
     command: InviteMemberCommand,
-    view: TeamMemberViewOptions = {},
+    options: MemberEditOptions = {},
   ): Promise<TeamMemberView> {
+    assertMayEdit({ baseSalary: command.baseSalary }, options);
     await requireFeature(FEATURE_KEYS.TeamSeats, actor.scope);
     const member = await this.ports.transaction.run(ctx, actor.scope, (transactional) =>
       this.inviteIn(transactional, actor, command),
     );
-    return toTeamMemberView(member, view);
+    return toTeamMemberView(member, options);
   }
 
   private async inviteIn(ctx: OperationContext, actor: TeamActor, command: InviteMemberCommand): Promise<TeamMember> {

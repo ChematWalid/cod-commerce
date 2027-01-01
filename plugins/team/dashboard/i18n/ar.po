@@ -208,6 +208,10 @@ msgid "team.field-salary"
 msgstr "الراتب الأساسي (د.ج) *"
 
 #. js-lingui-explicit-id
+msgid "team.salary-hidden-hint"
+msgstr "لا يمكنك رؤية الراتب المحدد لهذا العضو. اترك الحقل فارغًا للإبقاء عليه."
+
+#. js-lingui-explicit-id
 msgid "team.field-commissions"
 msgstr "هياكل العمولات"
 
@@ -314,6 +318,10 @@ msgstr "دفع الراتب إلى {name}"
 #. js-lingui-explicit-id
 msgid "team.pay-body"
 msgstr "تسجيل دفعة بقيمة {amount} د.ج، وهي الراتب الأساسي للعضو."
+
+#. js-lingui-explicit-id
+msgid "team.pay-body-hidden"
+msgstr "تسجيل دفعة بقيمة الراتب المحدد لهذا العضو."
 
 #. js-lingui-explicit-id
 msgid "team.pay-placeholder-note"
@@ -502,3 +510,11 @@ msgstr "لا يمكن إرسال هذه الدعوة مرة أخرى. ألغها
 #. js-lingui-explicit-id
 msgid "team.too-many-pending"
 msgstr "هناك دعوات كثيرة قيد الانتظار. ألغِ بعضها قبل دعوة المزيد."
+
+#. js-lingui-explicit-id
+msgid "team.forbidden"
+msgstr "لا يُسمح لك بتغيير هذا. اطلب الصلاحية من المالك."
+
+#. js-lingui-explicit-id
+msgid "team.salary-not-set"
+msgstr "لم يُحدَّد راتب لهذا العضو بعد. حدّده قبل دفعه."

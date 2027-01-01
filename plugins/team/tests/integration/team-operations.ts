@@ -75,7 +75,7 @@ export interface InviteInput {
   readonly roleIds: readonly string[];
   readonly storeAccess: 'all' | 'selected';
   readonly storeIds?: readonly string[];
-  readonly baseSalary: number;
+  readonly baseSalary?: number;
   readonly commissionConfigIds?: readonly string[];
   readonly locale?: 'ar' | 'en';
 }
@@ -235,7 +235,7 @@ export const DELETE_BUSINESS_ROLE = gql`
 export interface PaymentAnswer {
   readonly id: string;
   readonly memberId: string;
-  readonly amount: number;
+  readonly amount?: number | null;
   readonly idempotencyKey: string;
   readonly paidAt: string;
 }

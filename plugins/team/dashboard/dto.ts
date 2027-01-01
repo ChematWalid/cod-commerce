@@ -10,7 +10,7 @@ export interface TeamMemberRoleDto {
   readonly name: string;
 }
 
-/** A row of the members list (`teamMembers`). `baseSalary` is null for a caller without `team.members.edit` (D207). */
+/** A row of the members list (`teamMembers`). `baseSalary` is null for a caller without `team.salaries.view` (D6421). */
 export interface TeamMemberDto {
   readonly id: string;
   readonly administratorId: string | null;

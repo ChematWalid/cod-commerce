@@ -150,7 +150,7 @@ describe('ListMembersService', () => {
     expect(page.counts).toEqual({ all: 2, active: 1, pending: 1, inactive: 0 });
   });
 
-  it('shows no salary to a caller without team.members.edit (D207)', async () => {
+  it('shows no salary to a caller without team.salaries.view (D6421)', async () => {
     // Arrange
     await activeOn('all', 41);
 

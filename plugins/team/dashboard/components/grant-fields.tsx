@@ -24,6 +24,7 @@ interface GrantFieldsProps {
   /** Only the errors to show: none until the person has changed something. */
   readonly errors: InviteErrors;
   readonly options: GrantOptions;
+  readonly salaryHintId?: string;
   readonly onChange: (patch: Partial<MemberGrantDraft>) => void;
 }
 
@@ -84,9 +85,15 @@ function StoreAccessChoice({ draft, errors, options, onChange }: GrantFieldsProp
   );
 }
 
-function SalaryField({ draft, errors, onChange }: GrantFieldsProps): ReactNode {
+interface SalaryFieldProps extends Pick<GrantFieldsProps, 'draft' | 'errors' | 'onChange'> {
+  readonly hintId?: string;
+}
+
+export function SalaryField({ draft, errors, hintId, onChange }: SalaryFieldProps): ReactNode {
   const { i18n } = useLingui();
   const id = useId();
+  const hintElementId = `${id}-hint`;
+  if (draft.baseSalary === null) return null;
   return (
     <FieldFrame label={i18n._('team.field-salary')} htmlFor={id} errorId={errors.baseSalary}>
       <Input
@@ -95,10 +102,16 @@ function SalaryField({ draft, errors, onChange }: GrantFieldsProps): ReactNode {
         dir="ltr"
         value={draft.baseSalary}
         aria-invalid={errors.baseSalary !== undefined}
+        aria-describedby={hintId === undefined ? undefined : hintElementId}
         onChange={(event) => {
           onChange({ baseSalary: event.target.value });
         }}
       />
+      {hintId !== undefined && (
+        <p id={hintElementId} className="text-muted-foreground text-xs">
+          {i18n._(hintId)}
+        </p>
+      )}
     </FieldFrame>
   );
 }
@@ -123,7 +136,7 @@ export function GrantFields(props: GrantFieldsProps): ReactNode {
         />
       </FieldFrame>
       <StoreAccessChoice {...props} />
-      <SalaryField {...props} />
+      <SalaryField draft={draft} errors={errors} hintId={props.salaryHintId} onChange={onChange} />
       <FieldFrame label={i18n._('team.field-commissions')} errorId={undefined}>
         <CommissionPicker
           configs={options.commissions}

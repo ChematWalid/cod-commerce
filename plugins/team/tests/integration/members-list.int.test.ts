@@ -156,7 +156,7 @@ describe('the members list as the owner sees it', () => {
     expect((await pageOf('all', 2)).items).toEqual([]);
   });
 
-  it('shows roles, store names, the expired mark and the salary to a holder of team.members.edit', async () => {
+  it('shows roles, store names, the expired mark and the salary to a holder of team.salaries.view', async () => {
     // Arrange
     const { a } = businesses;
     await kit.signIn(a.owner, a.stores[0]);
@@ -246,7 +246,7 @@ describe('who may read the members list', () => {
     expect(expiredOnS2.status).toBe(404);
   });
 
-  it('hides the salary from a viewer without team.members.edit (D207)', async () => {
+  it('hides the salary from a viewer without team.salaries.view (D6421)', async () => {
     // Arrange
     await kit.signIn(arranged.s1Viewer, businesses.a.stores[0]);
 

@@ -39,7 +39,7 @@ export interface TeamMemberView {
   readonly lastName: string | null;
   readonly status: MemberStatus;
   readonly commissionConfigIds: readonly Snowflake[];
-  /** Monthly base salary in whole DZD, or `null` for a caller without `team.members.edit` (D207). */
+  /** Monthly base salary in whole DZD, or `null` for a caller without `team.salaries.view` (D6421). */
   readonly baseSalary: number | null;
   readonly maxOpenOrders: number | null;
   readonly receivingOrders: boolean;
@@ -54,7 +54,7 @@ export function emailKeyOf(email: string): string {
 
 /** What the caller may see beyond the public fields. */
 export interface TeamMemberViewOptions {
-  /** True only for a holder of `team.members.edit` (D207). */
+  /** True only for a holder of `team.salaries.view` (D6421). */
   readonly canSeeSalary?: boolean;
 }
 

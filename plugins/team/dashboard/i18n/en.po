@@ -208,6 +208,10 @@ msgid "team.field-salary"
 msgstr "Base salary (DZD) *"
 
 #. js-lingui-explicit-id
+msgid "team.salary-hidden-hint"
+msgstr "You can't see the salary set for this member. Leave this empty to keep it."
+
+#. js-lingui-explicit-id
 msgid "team.field-commissions"
 msgstr "Commission structures"
 
@@ -314,6 +318,10 @@ msgstr "Pay salary to {name}"
 #. js-lingui-explicit-id
 msgid "team.pay-body"
 msgstr "Record a payment of {amount} DZD, the member's base salary."
+
+#. js-lingui-explicit-id
+msgid "team.pay-body-hidden"
+msgstr "Record a payment of the salary set for this member."
 
 #. js-lingui-explicit-id
 msgid "team.pay-placeholder-note"
@@ -502,3 +510,11 @@ msgstr "This invitation cannot be sent again. Revoke it and invite again."
 #. js-lingui-explicit-id
 msgid "team.too-many-pending"
 msgstr "Too many invitations are waiting. Revoke some before inviting more."
+
+#. js-lingui-explicit-id
+msgid "team.forbidden"
+msgstr "You are not allowed to change this. Ask the owner for the permission."
+
+#. js-lingui-explicit-id
+msgid "team.salary-not-set"
+msgstr "This member has no salary yet. Set one before paying it."

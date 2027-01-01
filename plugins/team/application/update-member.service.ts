@@ -1,10 +1,12 @@
 import { ACTIVITY_ACTIONS, type Snowflake } from '@cod/shared';
 import { InvalidInputError, MemberNotActiveError, MemberSuspendedError } from '../domain/errors';
 import {
+  assertMayEdit,
   assertNotOwner,
   changedFieldsOf,
   editedGrantOf,
   type MemberEdit,
+  type MemberEditOptions,
   touchesAccess,
   touchesPay,
 } from '../domain/member-actions';
@@ -12,7 +14,7 @@ import type { TeamMemberPatch } from '../domain/ports/member-repository.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { assertNotSelf } from '../domain/self-action';
 import type { TeamActor } from '../domain/team-actor';
-import { type TeamMemberView, type TeamMemberViewOptions, toTeamMemberView } from '../domain/team-member';
+import { type TeamMemberView, toTeamMemberView } from '../domain/team-member';
 import { assertCommissionsExist, reachesGrant } from './invitation-guards';
 import type { MemberActionPorts } from './member-action-ports';
 import { commitMemberChange, type MemberChange, patchMember, recordAction } from './member-change';
@@ -40,6 +42,7 @@ export class UpdateMemberService {
   /**
    * Applies the edit in one transaction under the business lock; a change of access signs the member out after commit.
    *
+   * @throws {TeamForbiddenError} for a field whose key the caller lacks (D6421), before anything is read or written.
    * @throws {MemberNotFoundError} for no such member or one out of the actor's reach (D211).
    * @throws {SelfActionError} for an edit of the actor's own salary or commissions (D212).
    * @throws {CommissionNotFoundError} for a commission of no config of the business.
@@ -52,12 +55,13 @@ export class UpdateMemberService {
     ctx: OperationContext,
     actor: TeamActor,
     { id, edit }: UpdateMemberRequest,
-    view: TeamMemberViewOptions = {},
+    options: MemberEditOptions = {},
   ): Promise<TeamMemberView> {
+    assertMayEdit(edit, options);
     const member = await commitMemberChange(this.ports, ctx, actor, (transactional) =>
       this.updateIn(transactional, actor, id, edit),
     );
-    return toTeamMemberView(member, view);
+    return toTeamMemberView(member, options);
   }
 
   private async updateIn(
