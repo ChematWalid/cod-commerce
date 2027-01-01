@@ -13,13 +13,17 @@ const OUTCOMES = ['posted', 'repeated', 'ignored', 'failed'] as const;
 export type FinanceEventSource = (typeof SOURCES)[number];
 export type FinanceEventOutcome = (typeof OUTCOMES)[number];
 
+interface HandledEvent {
+  readonly businessId: string;
+  readonly source: FinanceEventSource;
+  readonly outcome: FinanceEventOutcome;
+  readonly paymentId: string | undefined;
+}
+
 class FinanceEventHandledEvent extends VendureEvent {
   constructor(
     readonly ctx: RequestContext,
-    readonly businessId: string,
-    readonly source: FinanceEventSource,
-    readonly outcome: FinanceEventOutcome,
-    readonly paymentId?: string,
+    readonly handled: HandledEvent,
   ) {
     super();
   }
@@ -33,7 +37,7 @@ export class FinanceEventSignals implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     for (const source of SOURCES) for (const outcome of OUTCOMES) this.count(source, outcome, 0);
-    this.bus.ofType(FinanceEventHandledEvent).subscribe(({ businessId, source, outcome, paymentId }) => {
+    this.bus.ofType(FinanceEventHandledEvent).subscribe(({ handled: { businessId, source, outcome, paymentId } }) => {
       this.count(source, outcome);
       if (paymentId === undefined) return;
       Logger.info(JSON.stringify({ event: 'finance.salary.handled', businessId, paymentId, outcome }), LOG_CONTEXT);
@@ -46,7 +50,9 @@ export class FinanceEventSignals implements OnApplicationBootstrap {
     outcome: FinanceEventOutcome,
     paymentId?: string,
   ): Promise<void> {
-    await this.bus.publish(new FinanceEventHandledEvent(contextOf(tx), tx.businessId, source, outcome, paymentId));
+    await this.bus.publish(
+      new FinanceEventHandledEvent(contextOf(tx), { businessId: tx.businessId, source, outcome, paymentId }),
+    );
   }
 
   failed(source: FinanceEventSource, delivery: OutboxDelivery, error: unknown): void {
