@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=37
+TRANSCRIPT_COUNT=38
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -167,6 +167,7 @@ The order of a found parcel, \`screens/found-order-<screen>-{ar,en}-{desktop,mob
 | --- | --- |
 | \`notice\`, \`dialog\` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
 | \`first\`, \`made\` | The first order and the order made for the parcel, each with the way to the other |
+| \`customer\` | The buyer's page once that parcel was paid for: how much of "Spent" came from it, and the way to its order |
 
 The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
 

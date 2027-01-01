@@ -1,4 +1,10 @@
-import { DISPATCH_ROUTES, type OrderDetailFoundParcel, type OrderParcelView, type ParcelDoubtView } from '@cod/shared';
+import {
+  type CustomerDetailView,
+  DISPATCH_ROUTES,
+  type OrderDetailFoundParcel,
+  type OrderParcelView,
+  type ParcelDoubtView,
+} from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
@@ -29,6 +35,23 @@ const PARCEL: NonNullable<OrderParcelView['parcel']> = {
   ...{ trackingStatus: null, openingAllowed: false, createdAt: DOUBT.sentAt, dispatchedAt: null },
   ...{ orderDisagrees: false, check: null, rerouted: null },
 };
+const CUSTOMER_ID = '7101';
+const NO_ORDERS = { items: [], total: 0 };
+const CUSTOMER: CustomerDetailView = {
+  ...{ id: CUSTOMER_ID, name: 'Samia', phone: '0555 •• •• 11', phoneVisible: false },
+  ...{ wilayaCode: null, communeOns: null, firstOrderAt: null, lastOrderAt: null },
+  kpis: {
+    orders: { count: 1, inProgress: 0 },
+    delivered: { count: 0, of: 0, percent: null },
+    returned: { count: 0, lastAt: null },
+    spent: 3_000,
+  },
+  foundParcels: { amount: 3_000, count: 1, orders: [OWN_ORDER] },
+  ...{ internalNote: '', mayBlock: false, mayEditNote: false, block: null, addresses: [] },
+  ...{ inProgress: NO_ORDERS, orders: { ...NO_ORDERS, page: 1, limit: 20 } },
+};
+const isPageTooWide = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 const CASES = [
   {
     language: 'en',
@@ -39,13 +62,22 @@ const CASES = [
       open: /^Open order/,
       made: /now has its own order/,
       card: /It has its own order\./,
+      cash: /^Includes .*3.?000.* from a found parcel$/u,
+      order: /^Order/,
     },
   },
   {
     language: 'ar',
     device: 'phone',
     viewport: { width: 375, height: 812 },
-    words: { make: 'إنشاء طلب له', open: /^فتح الطلب/, made: /أصبح للطرد طلب خاص به/, card: /وله طلب خاص به/ },
+    words: {
+      make: 'إنشاء طلب له',
+      open: /^فتح الطلب/,
+      made: /أصبح للطرد طلب خاص به/,
+      card: /وله طلب خاص به/,
+      cash: /^منها .*3.?000.* من طرد تم العثور عليه$/u,
+      order: /^الطلب/,
+    },
   },
 ] as const;
 
@@ -109,13 +141,39 @@ describe('a found parcel its order cannot follow', () => {
 
       expect(answers).toEqual([{ parcelId: PARCEL_ID, answer: 'carrierHasIt' }]);
       expect(await link.getAttribute('href')).toContain(`/cod-orders/${OWN_ORDER.id}`);
-      const isTooWide = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      );
-      expect(isTooWide).toBe(false);
+      expect(await isPageTooWide(page)).toBe(false);
       await page.screenshot({
         animations: 'disabled',
         path: `${SCREENSHOT_DIR}/found-order-linked-${language}-${device}.png`,
+      });
+      await setDisplayLanguage(page, 'en');
+      await page.unrouteAll({ behavior: 'wait' });
+      await page.context().close();
+    },
+  );
+
+  it.each(CASES)(
+    'is explained where its cash is counted: on the page of its buyer ($language, $device)',
+    async ({ language, device, viewport, words }) => {
+      const page = await (await browser.newContext()).newPage();
+      await loginAsDemoOwner(page, DASHBOARD_URL);
+      await page.route(
+        ({ pathname }) => pathname === `/customers/${CUSTOMER_ID}`,
+        (route) => route.fulfill({ json: CUSTOMER }),
+      );
+      await setDisplayLanguage(page, language);
+      await page.setViewportSize(viewport);
+      await page.goto(`${DASHBOARD_URL}/cod-orders/customers/${CUSTOMER_ID}`, { waitUntil: 'domcontentloaded' });
+
+      const cash = page.getByText(words.cash);
+      await cash.waitFor();
+
+      const link = cash.locator('..').getByRole('link', { name: words.order });
+      expect(await link.getAttribute('href')).toContain(`/cod-orders/${OWN_ORDER.id}`);
+      expect(await isPageTooWide(page)).toBe(false);
+      await page.screenshot({
+        animations: 'disabled',
+        path: `${SCREENSHOT_DIR}/found-order-customer-${language}-${device}.png`,
       });
       await setDisplayLanguage(page, 'en');
       await page.unrouteAll({ behavior: 'wait' });
