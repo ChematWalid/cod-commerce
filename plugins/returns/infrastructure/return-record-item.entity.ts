@@ -8,6 +8,7 @@ import { ReturnRecordEntity } from './return-record.entity';
 @Check('CHK_return_record_item_store', STORE_REQUIRED_CHECK)
 @Check('CHK_return_record_item_quantity', '"quantity" > 0')
 @Check('CHK_return_record_item_refused', '"refusedQuantity" BETWEEN 0 AND "quantity"')
+@Index('return_record_item_return', ['businessId', 'returnId'])
 @Index('return_record_item_plain', ['businessId', 'returnId', 'itemId'], {
   unique: true,
   where: '"componentId" IS NULL',

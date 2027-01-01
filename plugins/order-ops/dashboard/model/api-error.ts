@@ -84,7 +84,9 @@ export function codeOf(error: unknown): string | undefined {
 /** The catalogue id of a failed call: the code's own sentence, forbidden, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {
   const code = codeOf(error);
+  const returnsMessageId = code === undefined ? undefined : RETURN_CODE_MESSAGE_IDS[code];
+  if (returnsMessageId !== undefined) return returnsMessageId;
   if (code === FORBIDDEN_CODE || (isRecord(error) && error['status'] === FORBIDDEN_STATUS)) return FORBIDDEN_MESSAGE_ID;
   if (code === undefined) return GENERIC_ERROR_MESSAGE_ID;
-  return SHOWN.has(code) ? code : (RETURN_CODE_MESSAGE_IDS[code] ?? GENERIC_ERROR_MESSAGE_ID);
+  return SHOWN.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }

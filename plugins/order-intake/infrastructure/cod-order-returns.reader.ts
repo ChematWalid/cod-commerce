@@ -37,6 +37,7 @@ export interface ReturnableOrder extends Readonly<
     | 'acceptedTotal'
     | 'returnedCash'
     | 'acceptanceId'
+    | 'acceptanceVersion'
     | 'payoutState'
     | 'exchangeCredit'
     | 'dispatchedAt'
@@ -67,6 +68,7 @@ const orderOf = (
   acceptedTotal: row.acceptedTotal,
   returnedCash: row.returnedCash,
   acceptanceId: row.acceptanceId,
+  acceptanceVersion: row.acceptanceVersion,
   payoutState: row.payoutState,
   exchangeCredit: row.exchangeCredit,
   shippingPrice,

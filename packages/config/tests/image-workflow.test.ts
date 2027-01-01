@@ -126,6 +126,12 @@ describe('image.yml (D3505)', () => {
     expect(push?.run).not.toMatch(/-p\s|--password\s/);
   });
 
+  it('builds and scans any branch by hand, but publishes only from main and the phase branches (issue 867)', () => {
+    const push = stepsOf(job)[indexOf(job, 'docker push')];
+
+    expect(push?.if).toBe("github.ref_name == 'main' || startsWith(github.ref_name, 'phase/')");
+  });
+
   const stepWith = (needle: string): Step => stepsOf(job)[indexOf(job, needle)] ?? {};
   const pushedOnly = "steps.push.outputs.pushed == 'true'";
 

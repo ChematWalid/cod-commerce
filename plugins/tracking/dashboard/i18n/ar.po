@@ -193,7 +193,7 @@ msgstr "تسجيل هذا الطرد كمفقود؟"
 
 #. js-lingui-explicit-id
 msgid "tracking.lost-body"
-msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتخرج منتجاته من مخزونك كخسارة. لا يُفتح مرتجع ولا يُحسب ذلك على المشتري. إن ظهر الطرد لاحقًا فصحّح نهايته."
+msgstr "الطلب {number}: يُسجَّل الطلب مُرجعًا وتخرج منتجاته من مخزونك كخسارة. لا يُفتح مرتجع ولا يُحسب ذلك على الزبون. إن ظهر الطرد لاحقًا فصحّح نهايته."
 
 #. js-lingui-explicit-id
 msgid "tracking.lost-confirm"
@@ -320,6 +320,10 @@ msgid "tracking.disputed-hint"
 msgstr "تقول شركة التوصيل الآن شيئًا آخر عن هذا الطرد. تأكد منها ثم صحّح نهايته إن كانت محقة."
 
 #. js-lingui-explicit-id
+msgid "tracking.refused-part-reported"
+msgstr "تقول شركة التوصيل إن منتجات في طريق العودة. هذا متوقع لأن الزبون احتفظ بجزء فقط. إن عاد الطرد كله فصحّح نهايته."
+
+#. js-lingui-explicit-id
 msgid "tracking.lost-because"
 msgstr "مفقود:"
 
@@ -330,6 +334,10 @@ msgstr "التصحيحات"
 #. js-lingui-explicit-id
 msgid "tracking.corrected-from-to"
 msgstr "{from}، صُحِّح إلى: {to}"
+
+#. js-lingui-explicit-id
+msgid "tracking.says-partly-accepted"
+msgstr "تقول شركة التوصيل إن الزبون احتفظ بجزء من الطرد فقط"
 
 #. js-lingui-explicit-id
 msgid "tracking.gone"
@@ -954,3 +962,23 @@ msgstr "شركة التوصيل هي من أبلغت بهذه النهاية. إ
 #. js-lingui-explicit-id
 msgid "tracking.carrier-says"
 msgstr "تقول شركة التوصيل الآن:"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-collected"
+msgstr "المُحصَّل {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.cash-to-collect"
+msgstr "للتحصيل {amount}"
+
+#. js-lingui-explicit-id
+msgid "tracking.partly-accepted"
+msgstr "مقبول جزئيًا"
+
+#. js-lingui-explicit-id
+msgid "tracking.ask-kept"
+msgstr "بماذا احتفظ الزبون؟"
+
+#. js-lingui-explicit-id
+msgid "tracking.ask-paid"
+msgstr "هل دفع الزبون شيئًا؟"

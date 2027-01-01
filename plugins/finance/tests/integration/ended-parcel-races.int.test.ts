@@ -186,7 +186,7 @@ describe('a return told without its end, which locks the order first, and its co
   it('end without a deadlock, the cash owed back and the fee reversed', async () => {
     const { correcting, parcel, now, collect, state, carrierAccountId } = await parcelWorld();
     const endId = newId();
-    await now(`${RETURNED}, "acceptanceId" = 1, "returnedCash" = 500`, endId);
+    await now(`${RETURNED}, "acceptanceId" = 1, "acceptanceVersion" = 1, "returnedCash" = 500`, endId);
     await collect();
     await now(ON_THE_WAY);
 

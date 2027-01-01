@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { code128B } from '../../domain/labels/code128';
 import { fitText, type FittedLine } from '../../domain/labels/fit-text';
-import { labelTextsOf, moreItemsOf, moreTextOf, type ParcelLabel } from '../../domain/labels/label-model';
+import { keptItemsOf, labelTextsOf, moreItemsOf, moreTextOf, type ParcelLabel } from '../../domain/labels/label-model';
 import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
 
 /** The two font files, roughly: no script is in both. */
@@ -123,6 +123,39 @@ const PARCEL: Omit<ParcelLabel, 'items'> = {
   collect: 4500,
   openingAllowed: false,
 };
+
+describe('the goods on a label printed again (D6616)', () => {
+  const shirts = { label: 'Shirt', quantity: 2 };
+  const caps = { label: 'Cap', quantity: 4 };
+  const pack = { label: 'Summer pack', quantity: 2 };
+
+  it('are the ordered ones while nothing was refused', () => {
+    const items = [
+      { ...pack, components: [shirts, caps] },
+      { label: 'Watch', quantity: 3, components: [] },
+    ];
+
+    expect(keptItemsOf(items)).toEqual(items);
+  });
+
+  it('are the kept units, without a line the buyer refused whole', () => {
+    const items = [
+      { label: 'Watch', quantity: 3, refusedQuantity: 1, components: [] },
+      { label: 'Ring', quantity: 1, refusedQuantity: 1, components: [] },
+    ];
+
+    expect(keptItemsOf(items)).toEqual([{ label: 'Watch', quantity: 2, components: [] }]);
+  });
+
+  it('are the products kept of a pack that was opened, not the pack', () => {
+    const components = [
+      { ...shirts, refusedQuantity: 2 },
+      { ...caps, refusedQuantity: 1 },
+    ];
+
+    expect(keptItemsOf([{ ...pack, components }])).toEqual([{ label: 'Cap', quantity: 3, components: [] }]);
+  });
+});
 
 describe('labelTextsOf', () => {
   const packsOf = (quantity: number): ParcelLabel => ({

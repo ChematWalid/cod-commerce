@@ -1,4 +1,4 @@
-import type { ReturnKind, ReturnLine, TenantScope } from '@cod/shared';
+import type { ArrivedFirst, ReturnKind, ReturnLine, TenantScope } from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnTotals } from '../split';
 import type { ReturnCaller, ReturnedOrder } from './returned-orders.port';
@@ -7,6 +7,7 @@ import type { ReturnRecord } from './returns-store.port';
 /** The team's notes on a return: a comment of its order, kept nowhere else (D5304). */
 export interface ReturnNotes {
   add(caller: ReturnCaller, codOrderId: string, body: string, at: Date): Promise<void>;
+  addRequiredReason(caller: ReturnCaller, codOrderId: string, reason: string, at: Date): Promise<void>;
 }
 
 /** The parcels orders were handed to carriers in. */
@@ -53,4 +54,11 @@ export interface ProcessReturnSignals<C> {
   processing<T>(work: () => Promise<T>): Promise<T>;
   /** Told once per return asked for, after its transaction ended. */
   settled(ctx: C, returnId: string | undefined, mode: ProcessMode, outcome: ProcessOutcome): void;
+}
+
+export type ArrivedFirstEnd =
+  { readonly outcome: 'ok' | 'unchanged'; readonly codOrderId: string; readonly variantId: string } | Failure;
+
+export interface ArrivedFirstSignals<C> {
+  arrivedFirstEnded(ctx: C, returnId: string, first: ArrivedFirst, end: ArrivedFirstEnd): void;
 }

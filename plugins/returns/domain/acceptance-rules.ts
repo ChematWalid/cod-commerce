@@ -1,9 +1,9 @@
 import {
   ACCEPTANCE_ERROR_CODES as A,
+  acceptanceAsksOf,
   type AcceptanceBlock,
   type AcceptanceForm,
   acceptedTotalOf,
-  goodsPlaceOf,
   returnedUnitIdOf,
 } from '@cod/shared';
 import { ReturnRefusalError } from './errors';
@@ -38,12 +38,7 @@ export const isExchange = ({ exchangeCredit }: Pick<ReturnedOrder, 'exchangeCred
   exchangeCredit !== null;
 
 /** A parcel that came back was kept by nobody: only what the buyer paid is left to ask (D6621). */
-export const asksOf = ({
-  returnedAt,
-  deliveredAt,
-  lostAt,
-}: Pick<ReturnedOrder, 'returnedAt' | 'deliveredAt' | 'lostAt'>): AcceptanceForm['asks'] =>
-  returnedAt !== null && deliveredAt === null && lostAt === null ? 'cash-only' : 'kept-units';
+export const asksOf = (order: ReturnedOrder): AcceptanceForm['asks'] => acceptanceAsksOf(order) ?? 'kept-units';
 
 const STANDS_BESIDE: readonly ReturnRecord['kind'][] = ['refused', 'after-delivery'];
 
@@ -55,7 +50,7 @@ const CASH_RULES: readonly Rule[] = [
   ['collected', ({ order }) => order.payoutState !== null],
 ];
 const KEPT_RULES: readonly Rule[] = [
-  ['not-delivered', ({ order }) => goodsPlaceOf(order) !== 'delivered'],
+  ['not-delivered', ({ order }) => acceptanceAsksOf(order) === null],
   ['parcel-travelling', ({ mayStillArrive }) => mayStillArrive],
   ['exchanged', ({ hasLiveExchange }) => hasLiveExchange],
   ['in-progress', ({ returns }) => returns.some(holdsTheSameUnits)],

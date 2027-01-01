@@ -75,11 +75,20 @@ describe('a processed return', () => {
     const result = [{ productId: null, variantId: '11', restockQty: 0, damagedQty: 1, missingQty: 0 }];
 
     expect(resultOf({ items: products, result })).toEqual([
-      { variantId: '11', label: null, packs: [], restockQty: 0, damagedQty: 1, missingQty: 0 },
+      { productId: null, variantId: '11', label: null, packs: [], restockQty: 0, damagedQty: 1, missingQty: 0 },
     ]);
     const shirt = [{ productId: '1', variantId: '10', restockQty: 3, damagedQty: 0, missingQty: 0 }];
     expect(resultOf({ items: products, result: shirt })).toMatchObject([
       { label: 'Tee / M', packs: [{ variantId: '90', label: 'Summer pack', quantity: 2 }] },
     ]);
+  });
+
+  it('keeps what is awaited, and what staff said arrived', () => {
+    const line = { productId: '1', variantId: '10', restockQty: 1, damagedQty: 0, missingQty: 2 };
+    const short = { countedAsRefused: 1, paidAwaited: 2 };
+
+    expect(resultOf({ items: products, result: [{ ...line, short }] })).toMatchObject([{ short }]);
+    const paidFirst = { paidArrived: 1, paidAwaited: 1, refusedArrived: 0, refusedAwaited: 1 };
+    expect(resultOf({ items: products, result: [{ ...line, paidFirst }] })).toMatchObject([{ paidFirst }]);
   });
 });

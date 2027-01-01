@@ -38,6 +38,7 @@ export interface OrderRowView {
   /** Earlier orders of the buyer, only when there are some. */
   readonly returning: number | null;
   readonly isDuplicate: boolean;
+  readonly isPartlyAccepted: boolean;
   /** The buyer is banned in this business (issue 525). */
   readonly isBanned: boolean;
 }
@@ -79,6 +80,7 @@ export function orderRowViewOf(row: OrderListRowDto, context: RowContext): Order
     ...cashOf(row),
     returning: row.buyerOrdersBefore > 0 ? row.buyerOrdersBefore : null,
     isDuplicate: row.isDuplicate,
+    isPartlyAccepted: row.isPartlyAccepted === true,
     isBanned: row.standing?.isBanned ?? false,
   };
 }

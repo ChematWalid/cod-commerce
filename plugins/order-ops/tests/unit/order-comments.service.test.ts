@@ -112,6 +112,19 @@ describe('OrderCommentsService', () => {
     expect([notes.comments.length, notes.events.length]).toEqual([comments, events]);
   });
 
+  it('stores a reason the system requires at the limit too, and still refuses a comment after it', async () => {
+    for (let index = 0; index < ORDER_COMMENT_MAX_PER_ORDER; index += 1) {
+      await service.add(caller, ORDER, { body: `Note ${String(index)}` }, NOW);
+    }
+
+    await service.addRequiredReason(caller, ORDER, 'The courier gave more', NOW);
+    const refused = await Promise.allSettled([service.add(caller, ORDER, { body: 'One too many' }, NOW)]);
+
+    expect((await service.list(caller, ORDER)).at(-1)).toMatchObject({ body: 'The courier gave more', authorId: '7' });
+    expect(notes.events).toHaveLength(ORDER_COMMENT_MAX_PER_ORDER + 1);
+    expect(refused.map(codeOf)).toEqual([C.COMMENT_LIMIT_REACHED]);
+  });
+
   it("answers not found on another business's or store's order for every call, writing nothing", async () => {
     // Arrange
     orders.add(B, aPendingOrder('2002'));
@@ -122,12 +135,13 @@ describe('OrderCommentsService', () => {
       ['2002', '3003'].flatMap((id) => [
         service.list(caller, id),
         service.add(caller, id, { body: 'Hijack' }, NOW),
+        service.addRequiredReason(caller, id, 'Hijack', NOW),
         service.remove(caller, id, '5001', NOW),
       ]),
     );
 
     // Assert
-    expect(answers.map(codeOf)).toEqual(Array(6).fill(C.ORDER_NOT_FOUND));
+    expect(answers.map(codeOf)).toEqual(Array(8).fill(C.ORDER_NOT_FOUND));
     expect([notes.comments, notes.events, orders.activities]).toEqual([[], [], []]);
   });
 });
