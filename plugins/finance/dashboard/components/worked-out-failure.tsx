@@ -11,8 +11,8 @@ interface WorkedOutFailureProps {
 
 export function WorkedOutFailure({ worked, onLeaveOut }: WorkedOutFailureProps): ReactNode {
   const { failure, held, retry } = worked;
-  const { pages, isReady } = held;
-  if (!isReady && pages.isError) return <LoadError error={pages.error} onRetry={() => void pages.refetch()} />;
+  const { pages, isFailed } = held;
+  if (isFailed) return <LoadError error={pages.error} onRetry={() => void pages.refetch()} />;
   if (failure === null) return null;
   if (failure.of === 'figures') return <LoadError error={failure.error} onRetry={retry} />;
   return (

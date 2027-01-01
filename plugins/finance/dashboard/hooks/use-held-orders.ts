@@ -23,7 +23,7 @@ export function useHeldOrders(scope: StoreScope | null, asked: HeldOrdersAsked) 
   useEffect(() => {
     if (mayLook) void fetchNextPage();
   }, [mayLook, fetchNextPage]);
-  return { pages, orders, isReady: !isLooking };
+  return { pages, orders, isReady: !isLooking, isFailed: isLooking && pages.isError };
 }
 
 export type HeldOrders = ReturnType<typeof useHeldOrders>;

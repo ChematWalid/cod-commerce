@@ -8,7 +8,7 @@ import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY } from '../model/amount';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
-import { CollectionSummary, HeldChanged } from './collection-summary';
+import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';
 import { AmountField } from './entry-fields';
 import { LoadError } from './list-states';
 import { WorkedOutFailure } from './worked-out-failure';
@@ -27,6 +27,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
   return (
     <div className="grid grid-cols-1 gap-4">
       <HeldChanged held={figures.changed} />
+      <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
       <AmountField
         labelId="finance.amount-received"

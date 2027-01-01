@@ -26,6 +26,8 @@ export const COLLECTION_PREVIEW_QUERY_KEY = ['finance-collection-preview'] as co
 export const TYPING_DELAY_MS = 400;
 export const COSTS_PATH = '/finance/costs';
 
+export const WIDER_THAN_A_PHONE = '(min-width: 40rem)';
+
 export const PAGE_ELEMENT_ID = 'finance-page';
 export const WALLETS_PAGE_ID = 'finance-wallets';
 export const WALLETS_PAGE_TEST_ID = 'finance-wallets-page';

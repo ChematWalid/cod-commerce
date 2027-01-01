@@ -253,7 +253,7 @@ msgstr "Currency"
 
 #. js-lingui-explicit-id
 msgid "finance.currency-dzd"
-msgstr "DZD"
+msgstr "DA"
 
 #. js-lingui-explicit-id
 msgid "finance.currency-usd"
@@ -1462,3 +1462,7 @@ msgstr "Show every lost parcel"
 #. js-lingui-explicit-id
 msgid "finance.no-such-lost-parcel"
 msgstr "This lost parcel was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.working-out"
+msgstr "Working out what is expected…"

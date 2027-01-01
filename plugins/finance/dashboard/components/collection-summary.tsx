@@ -7,6 +7,15 @@ import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
 
 const EXPECTED = { plus: '', minus: 'finance.you-owe', none: '' } as const;
 
+export function WorkingOut({ isShown }: { readonly isShown: boolean }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <p role="status" className="text-muted-foreground text-sm empty:hidden">
+      {isShown && i18n._('finance.working-out')}
+    </p>
+  );
+}
+
 export function CollectionSummary({ preview }: { readonly preview: CollectionPreviewView | undefined }): ReactNode {
   if (preview === undefined) return null;
   return (

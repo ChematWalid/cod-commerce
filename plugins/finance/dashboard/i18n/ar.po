@@ -1462,3 +1462,7 @@ msgstr "عرض كل الطرود المفقودة"
 #. js-lingui-explicit-id
 msgid "finance.no-such-lost-parcel"
 msgstr "لم نجد هذا الطرد المفقود."
+
+#. js-lingui-explicit-id
+msgid "finance.working-out"
+msgstr "جارٍ حساب المبلغ المتوقع…"

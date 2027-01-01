@@ -47,9 +47,10 @@ export function useWorkedOut<D extends PreviewDraft>(
   const isRereading = useIsRereading();
   const saving = useSave(scope, { saved, onSaved, onRefused });
   const failure = failureOf(saving.error, preview.isPlaceholderData ? null : preview.error);
+  const isWorkingOut = isValid && preview.data === undefined && failure === null && !held.isFailed;
   const retry = (): void => void preview.refetch();
   return {
-    ...{ figures, held, draft, saving, failure, retry, isCurrent, preview: preview.data },
+    ...{ figures, held, draft, saving, failure, retry, isCurrent, isWorkingOut, preview: preview.data },
     isReady: isCurrent && !(changed !== null && isRereading),
   };
 }

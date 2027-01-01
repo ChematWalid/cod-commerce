@@ -12,15 +12,18 @@ import { WalletName } from './wallet-name';
 interface TileProps {
   readonly labelId: string;
   readonly note?: ReactNode;
+  readonly isWide?: boolean;
   readonly children: ReactNode;
 }
 
-function Tile({ labelId, note, children }: TileProps): ReactNode {
+function Tile({ labelId, note, isWide = false, children }: TileProps): ReactNode {
   const { i18n } = useLingui();
   return (
-    <div className="bg-card grid content-start gap-1 rounded-lg border p-4">
-      <dt className="text-muted-foreground text-sm">{i18n._(labelId)}</dt>
-      <dd className="text-xl font-semibold">{children}</dd>
+    <div
+      className={`bg-card grid content-start gap-1 rounded-lg border p-3 @xl:p-4 ${isWide ? 'col-span-2 @xl:col-span-1' : ''}`}
+    >
+      <dt className="text-muted-foreground text-xs @xl:text-sm">{i18n._(labelId)}</dt>
+      <dd className="text-base font-semibold @xl:text-xl">{children}</dd>
       {note !== undefined && <dd className="text-muted-foreground text-xs">{note}</dd>}
     </div>
   );
@@ -28,7 +31,7 @@ function Tile({ labelId, note, children }: TileProps): ReactNode {
 
 function WalletTiles({ wallets }: { readonly wallets: readonly WalletView[] }): ReactNode {
   return (
-    <Tile labelId="finance.in-wallets">
+    <Tile labelId="finance.in-wallets" isWide>
       <ul className="grid gap-1">
         {wallets
           .filter(({ isArchived }) => isArchived !== true)
@@ -58,7 +61,7 @@ function Tiles({ map }: { readonly map: MoneyMapView }): ReactNode {
   const unpriced =
     unitsWithoutPrice === 0 ? undefined : i18n._('finance.units-without-price', { count: unitsWithoutPrice });
   return (
-    <dl data-testid={MONEY_MAP_TEST_ID} className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @5xl:grid-cols-5">
+    <dl data-testid={MONEY_MAP_TEST_ID} className="grid grid-cols-2 gap-2 @xl:gap-3 @5xl:grid-cols-5">
       {wallets !== undefined && <WalletTiles wallets={wallets} />}
       {atCarriers !== undefined && (
         <Tile labelId="finance.at-carriers" note={lastNote}>

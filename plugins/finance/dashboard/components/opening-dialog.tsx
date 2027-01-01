@@ -7,7 +7,7 @@ import { useWorkedOut } from '../hooks/use-worked-out';
 import { isOrderLeftOut, leftOutIdsOf } from '../model/collection-form';
 import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
 import type { CarrierDialogProps } from './collection-dialog';
-import { HeldChanged } from './collection-summary';
+import { HeldChanged, WorkingOut } from './collection-summary';
 import { NoteField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
 import { WorkedOutFailure } from './worked-out-failure';
@@ -77,6 +77,7 @@ function OpeningFields({ opening }: { readonly opening: ReturnType<typeof useOpe
           show(next ?? today);
         }}
       />
+      <WorkingOut isShown={opening.isWorkingOut} />
       <OpeningFigures preview={preview} />
       <OrderTicks
         legendId="finance.orders-in-it"

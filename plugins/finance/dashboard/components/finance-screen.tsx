@@ -4,6 +4,7 @@ import { TabsContent } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
 import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
 import { useFinanceSearch } from '../hooks/use-finance-search';
+import { useOpensAtTabs } from '../hooks/use-opens-at-tabs';
 import { accessOf, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
 import { Loaded, Quiet } from './list-states';
@@ -29,23 +30,26 @@ const SCREENS: Readonly<Record<FinanceTab, ComponentType<TabProps>>> = {
 
 function FinanceTabs(props: TabProps): ReactNode {
   const { i18n } = useLingui();
+  const tabsRef = useOpensAtTabs(props.search);
   const tabs = tabsFor(props.access);
   const shown = tabShown(tabs, props.search.tab);
   if (shown === undefined) return <Quiet id="finance.no-tab" />;
   const Screen = SCREENS[shown];
   return (
-    <TabBar
-      label={i18n._('finance.tabs')}
-      tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
-      shown={shown}
-      onShow={(tab) => {
-        props.change({ tab, parcel: undefined });
-      }}
-    >
-      <TabsContent value={shown} className="grid grid-cols-1 gap-6">
-        <Screen {...props} />
-      </TabsContent>
-    </TabBar>
+    <div ref={tabsRef} className="scroll-mt-16">
+      <TabBar
+        label={i18n._('finance.tabs')}
+        tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
+        shown={shown}
+        onShow={(tab) => {
+          props.change({ tab, parcel: undefined });
+        }}
+      >
+        <TabsContent value={shown} className="grid grid-cols-1 gap-6">
+          <Screen {...props} />
+        </TabsContent>
+      </TabBar>
+    </div>
   );
 }
 
