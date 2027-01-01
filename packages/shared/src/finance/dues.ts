@@ -29,8 +29,8 @@ export type RefundState = (typeof REFUND_STATES)[number];
 
 export const refundsQuerySchema = z.strictObject({ state: z.enum(REFUND_STATES).default('owed'), ...pageFields });
 
-/** `occurredAt` is when the money was given, now at the latest. */
-export const refundPaymentBodySchema = z.strictObject({
+/** Money given to a buyer or received from a carrier; `occurredAt` is when, now at the latest. */
+export const duePaymentBodySchema = z.strictObject({
   kind: z.literal('payment'),
   amount: amountSchema,
   walletId: idSchema,
@@ -40,8 +40,8 @@ export const refundPaymentBodySchema = z.strictObject({
   ...once,
 });
 
-/** Takes `amount` back off the payment `correctsId`, on that payment's own day. */
-export const refundCorrectionBodySchema = z.strictObject({
+/** Takes `amount` back off the entry `correctsId`, on that entry's own day. */
+export const dueCorrectionBodySchema = z.strictObject({
   kind: z.literal('correction'),
   correctsId: idSchema,
   amount: amountSchema,

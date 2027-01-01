@@ -1,4 +1,5 @@
-import type { MovementKind, PermissionKey, RefundEntryKind } from '@cod/shared';
+import type { CompensationEntryKind, MovementKind, PermissionKey, RefundEntryKind } from '@cod/shared';
+import type { AmountChange } from '../domain/dues/compensation';
 
 export const FINANCE_KEYS_OF = {
   viewCarrierCash: 'finance.carrier-cash.view',
@@ -16,6 +17,7 @@ export const FINANCE_KEYS_OF = {
   recordRefunds: 'finance.refunds.record',
   correctRefunds: 'finance.refunds.correct',
   recordCompensations: 'finance.compensations.record',
+  correctCompensations: 'finance.compensations.correct',
   viewBuyPrices: 'inventory.buy-prices',
 } as const satisfies Record<string, PermissionKey>;
 
@@ -47,3 +49,16 @@ export const KEY_OF_REFUND_ENTRY = {
   correction: K.correctRefunds,
   amount: K.correctRefunds,
 } as const satisfies Record<RefundEntryKind, PermissionKey>;
+
+export const KEY_OF_AMOUNT_CHANGE = {
+  raised: K.recordCompensations,
+  lowered: K.correctCompensations,
+} as const satisfies Record<AmountChange, PermissionKey>;
+
+export const KEYS_OF_COMPENSATION_ENTRY = {
+  payment: [K.recordCompensations],
+  'given-back': [K.recordCompensations],
+  kept: [K.correctCompensations],
+  correction: [K.correctCompensations],
+  amount: [],
+} as const satisfies Record<CompensationEntryKind, readonly PermissionKey[]>;

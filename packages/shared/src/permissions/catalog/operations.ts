@@ -18,7 +18,7 @@ export const FINANCE_PERMISSIONS = [
   finance.sensitive('finance.study.delete', 'Delete product studies', 'حذف دراسات المنتجات'),
   finance.sensitive('finance.carrier-cash.view', 'See cash at delivery companies', 'عرض الأموال لدى شركات التوصيل', {
     en: 'What each delivery company holds for you and charges you, what you collected, the money of parcels still on the road, compensation for lost parcels, and which orders were paid out.',
-    ar: 'ما تحتفظ به كل شركة توصيل لك وما تحتسبه عليك، وما حصّلته، وأموال الطرود التي ما زالت في الطريق، وتعويضات الطرود الضائعة، والطلبات التي دُفعت لك قيمتها.',
+    ar: 'ما تحتفظ به كل شركة توصيل لك وما تحتسبه عليك، وما حصّلته، وأموال الطرود التي ما زالت في الطريق، وتعويضات الطرود المفقودة، والطلبات التي دُفعت لك قيمتها.',
   }),
   finance.sensitive(
     'finance.collections.record',
@@ -90,7 +90,7 @@ export const FINANCE_PERMISSIONS = [
   finance.sensitive(
     'finance.compensations.record',
     'Record compensation for lost parcels',
-    'تسجيل تعويضات الطرود الضائعة',
+    'تسجيل تعويضات الطرود المفقودة',
     {
       en: 'Enter or raise what you expect from the delivery company, receive it, or give it back. Also needs “See cash at delivery companies”.',
       ar: 'إدخال ما تنتظره من شركة التوصيل أو رفعه، أو تسجيل استلامه أو إعادته. تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',
@@ -99,7 +99,7 @@ export const FINANCE_PERMISSIONS = [
   finance.sensitive(
     'finance.compensations.correct',
     'Correct compensation for lost parcels',
-    'تصحيح تعويضات الطرود الضائعة',
+    'تصحيح تعويضات الطرود المفقودة',
     {
       en: 'Lower what you expect, keep the money of a parcel that was found, or correct an entry. Also needs “See cash at delivery companies”.',
       ar: 'خفض ما تنتظره، أو الاحتفاظ بمال طرد عُثر عليه، أو تصحيح حركة. تتطلب أيضًا صلاحية «عرض الأموال لدى شركات التوصيل».',

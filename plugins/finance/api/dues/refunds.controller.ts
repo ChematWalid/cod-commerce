@@ -3,9 +3,9 @@ import {
   FINANCE_ROUTES as R,
   type PostedView,
   refundAmountBodySchema,
-  refundCorrectionBodySchema,
+  dueCorrectionBodySchema,
   refundEntryKindSchema,
-  refundPaymentBodySchema,
+  duePaymentBodySchema,
   refundsQuerySchema,
   type RefundsView,
 } from '@cod/shared';
@@ -63,7 +63,7 @@ export class RefundsController {
     refundId: string,
     body: unknown,
   ): Promise<PostedView> {
-    const { input, request } = keyedRequestOf(refundPaymentBodySchema, targetOf(refundId), body);
+    const { input, request } = keyedRequestOf(duePaymentBodySchema, targetOf(refundId), body);
     const { amount, walletId, method, occurredAt, note } = input;
     const payment = { amount, walletId, method, occurredAt: new Date(occurredAt), note };
     const operation = await this.desk.run(ctx, (caller) => this.entries.pay(caller, refundId, payment, request));
@@ -72,7 +72,7 @@ export class RefundsController {
   }
 
   private async correct(ctx: RequestContext, refundId: string, body: unknown): Promise<PostedView> {
-    const { input, request } = keyedRequestOf(refundCorrectionBodySchema, targetOf(refundId), body);
+    const { input, request } = keyedRequestOf(dueCorrectionBodySchema, targetOf(refundId), body);
     const { id } = await this.desk.run(ctx, (caller) => this.entries.correct(caller, refundId, input, request));
     return { id };
   }

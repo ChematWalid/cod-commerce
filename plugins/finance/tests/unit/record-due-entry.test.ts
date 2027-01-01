@@ -59,7 +59,7 @@ describe('paying a refund', () => {
 
     const tomorrow = new Date(Date.now() + 86_400_000);
 
-    await expect(pay(100, { occurredAt: tomorrow })).rejects.toMatchObject({ code: 'finance.invalid-input' });
+    await expect(pay(100, { occurredAt: tomorrow })).rejects.toMatchObject({ code: 'finance.date-in-future' });
     expect(wallets.entries).toEqual([]);
   });
 

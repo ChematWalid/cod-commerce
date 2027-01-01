@@ -2,7 +2,13 @@ import { REFUND_STATES, returnMissingSettledPayloadSchema, type TenantScope } fr
 import type { BusinessFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { REFUND_CASES } from '../../../returns/tests/fakes/refund-cases';
+import {
+  GOODS_COME_BACK,
+  MISSING_UNIT_FOUND,
+  PACK_IN_TWO_RETURNS,
+  REFUND_CASES,
+  REFUSED_GOODS_PROCESSED_FIRST,
+} from '../../../returns/tests/fakes/refund-cases';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
 import { dueStateOf } from '../../domain/dues/due';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
@@ -24,10 +30,9 @@ beforeAll(async () => {
 });
 
 const seeding = () => refundSeed({ sql, newId, placed }, a);
-const stepsOf = (start: string) => REFUND_CASES.find(([name]) => name.startsWith(start))?.[1] ?? [];
 
 async function returnedGoods() {
-  const [step] = stepsOf('goods that come back');
+  const [step] = GOODS_COME_BACK[1];
   if (step === undefined) throw new Error('no case of goods that come back');
   const seed = seeding();
   await seed.stage(step);
@@ -85,7 +90,7 @@ describe('what is owed to buyers, worked out from real orders and returns', () =
 
 describe('a missing unit of goods nobody counts, settled by staff', () => {
   it('raises the refund once when it is found, and not when it is written off', async () => {
-    const [step] = stepsOf('a missing unit found later');
+    const [step] = MISSING_UNIT_FOUND[1];
     const came = step?.returns['a'];
     if (step === undefined || came === undefined) throw new Error('no case of a missing unit');
     const seed = seeding();
@@ -112,7 +117,7 @@ describe('a missing unit of goods nobody counts, settled by staff', () => {
 
 describe('an order that changes while its refunds are worked out', () => {
   it('is read again once its lock is free', async () => {
-    const [before, after] = stepsOf('refused goods processed before');
+    const [before, after] = REFUSED_GOODS_PROCESSED_FIRST[1];
     if (before === undefined || after === undefined) throw new Error('no case whose refund falls');
     const other = app().get(TransactionalConnection).rawConnection.createQueryRunner();
     let write: FinanceKit['sql'] = sql;
@@ -140,7 +145,7 @@ describe('an order that changes while its refunds are worked out', () => {
 
 describe('two returns of one order', () => {
   it('processed at once are never owed more than was paid', async () => {
-    const [, both] = stepsOf('half a pack');
+    const [, both] = PACK_IN_TWO_RETURNS[1];
     if (both === undefined) throw new Error('no case of two returns');
     const { stage, idOf } = seeding();
     await stage(both);
@@ -247,7 +252,7 @@ describe('two members on one refund at once', () => {
   });
 
   it('pay while the refund is worked out again: the payment waits and meets the new amount', async () => {
-    const [before, after] = stepsOf('refused goods processed before');
+    const [before, after] = REFUSED_GOODS_PROCESSED_FIRST[1];
     if (before === undefined || after === undefined) throw new Error('no case whose refund falls');
     const { stage, idOf } = seeding();
     await stage(before);

@@ -8,6 +8,14 @@ const kept = (acceptedTotal: number): CaseOrder => ({
 const THREE = sold({ C: { quantity: 3, total: 3_000 } });
 const TWO_OF_THREE: CaseOrder = { ...THREE, acceptedTotal: 2_500, accepted: { C: 2 } };
 
+export const REFUSED_GOODS_PROCESSED_FIRST: RefundCase = [
+  'refused goods processed before the real cash was typed are owed nothing after it',
+  [
+    { orders: { order: FIVE_THOUSAND }, returns: { b: back({ B: 1 }, 10) }, owed: { b: 2_500 } },
+    { orders: { order: kept(2_500) }, returns: { b: back({ B: 1 }, 10, { refused: { B: 1 } }) }, owed: {} },
+  ],
+];
+
 export const ACCEPTED: readonly RefundCase[] = [
   ...(
     [
@@ -19,13 +27,7 @@ export const ACCEPTED: readonly RefundCase[] = [
     `an order accepted in part for ${String(paid)} owes ${String(owed)} for the goods kept`,
     [{ orders: { order: kept(paid) }, returns: { a: back({ A: 1 }, 10) }, owed: { a: owed } }],
   ]),
-  [
-    'refused goods processed before the real cash was typed are owed nothing after it',
-    [
-      { orders: { order: FIVE_THOUSAND }, returns: { b: back({ B: 1 }, 10) }, owed: { b: 2_500 } },
-      { orders: { order: kept(2_500) }, returns: { b: back({ B: 1 }, 10, { refused: { B: 1 } }) }, owed: {} },
-    ],
-  ],
+  REFUSED_GOODS_PROCESSED_FIRST,
   [
     'the two units kept of three are worth 2 000, with the refused one processed before the cash was typed',
     [

@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CarrierChargeEntryEntity } from '../../infrastructure/charges/carrier-charge-entry.entity';
 import { OPENING_CHARGE_CASES } from '../fakes/opening-charge-cases';
 import { collectionsKit, refusalOf } from './collections-kit';
+import { lostParcelsKit } from './compensations-kit';
 import { aCoverage } from './coverage-seed';
 import { DELIVERED, RETURNED } from './held-orders-kit';
 
@@ -32,6 +33,7 @@ const {
   payoutStateOf,
   undoCollection,
 } = kit;
+const { givenBackEntry } = lostParcelsKit(kit);
 
 describe('undoing a payout', () => {
   it('holds the orders and opens the charges again, keeps both ledger rows, and can be collected again', async () => {
@@ -157,10 +159,19 @@ describe('what an opening balance settles', () => {
     const ids: string[] = [];
     for (const { aboutIndex, amount, ...entry } of entries) {
       const id = kit.newId();
+      const dueEntryId = entry.kind.startsWith('compensation-') ? await givenBackEntry(a(), carrier) : null;
       const coverageId = entry.kind === 'payout-owed-back' ? await aCoverage(kit, a().businessId, carrier) : null;
       const aboutEntryId = aboutIndex === undefined ? null : ids[aboutIndex];
       await kit.rowsOf(CarrierChargeEntryEntity).insert(scope, {
-        ...{ id, carrierAccountId: carrier, amount: String(amount), createdAt: new Date(), coverageId, aboutEntryId },
+        ...{
+          id,
+          carrierAccountId: carrier,
+          amount: String(amount),
+          createdAt: new Date(),
+          coverageId,
+          aboutEntryId,
+          dueEntryId,
+        },
         ...entry,
       });
       ids.push(id);

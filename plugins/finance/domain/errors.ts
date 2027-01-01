@@ -138,7 +138,7 @@ export class ChargeNotAFeeError extends DomainError {
   readonly code = C.CHARGE_NOT_A_FEE;
 
   constructor() {
-    super('Only a return fee is corrected');
+    super('Only a return fee or a payout owed back is corrected');
   }
 }
 

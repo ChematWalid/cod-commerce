@@ -68,10 +68,26 @@ export class RefundOrderNotFoundError extends DomainError {
   }
 }
 
+export class CompensationParcelMissingError extends DomainError {
+  readonly code = 'finance.compensation-parcel-missing';
+
+  constructor() {
+    super('A compensation names no parcel or no carrier');
+  }
+}
+
 export class DueMissingError extends DomainError {
   readonly code = 'finance.due-missing';
 
   constructor() {
-    super('A refund that was just opened cannot be read');
+    super('A refund or compensation that was just opened cannot be read');
+  }
+}
+
+export class DateInFutureError extends DomainError {
+  readonly code = C.DATE_IN_FUTURE;
+
+  constructor() {
+    super('Money moves now at the latest');
   }
 }

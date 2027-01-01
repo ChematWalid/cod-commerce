@@ -9,9 +9,13 @@ import { FinanceDueEntryEntity } from '../dues/finance-due-entry.entity';
 @Check('CHK_carrier_charge_entry_amount', '"amount" <> 0')
 @Check(
   'CHK_carrier_charge_entry_about',
-  `"kind" NOT IN ('undo', 'fee-reversed', 'fee-correction') OR "aboutEntryId" IS NOT NULL`,
+  `"kind" NOT IN ('undo', 'fee-reversed', 'fee-correction', 'payout-owed-back-correction', 'compensation-correction') OR "aboutEntryId" IS NOT NULL`,
 )
 @Check('CHK_carrier_charge_entry_coverage', `"kind" <> 'payout-owed-back' OR "coverageId" IS NOT NULL`)
+@Check(
+  'CHK_carrier_charge_entry_due_entry',
+  `"kind" NOT IN ('compensation-returned', 'compensation-correction') OR "dueEntryId" IS NOT NULL`,
+)
 @Index('carrier_charge_entry_about', ['businessId', 'aboutEntryId'])
 @Index('carrier_charge_entry_undo_once', ['businessId', 'aboutEntryId'], { unique: true, where: `"kind" = 'undo'` })
 @Index('carrier_charge_entry_reversal_once', ['businessId', 'aboutEntryId'], {
@@ -21,6 +25,10 @@ import { FinanceDueEntryEntity } from '../dues/finance-due-entry.entity';
 @Index('carrier_charge_entry_owed_back_once', ['businessId', 'coverageId'], {
   unique: true,
   where: `"kind" = 'payout-owed-back'`,
+})
+@Index('carrier_charge_entry_due_entry_once', ['businessId', 'dueEntryId'], {
+  unique: true,
+  where: '"dueEntryId" IS NOT NULL',
 })
 @Index('carrier_charge_entry_collection', ['businessId', 'collectionId'], { where: '"collectionId" IS NOT NULL' })
 @Index('carrier_charge_entry_open', { synchronize: false })

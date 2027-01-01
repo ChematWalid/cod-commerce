@@ -1,6 +1,7 @@
 import { FINANCE_DUE_GUARDS_SQL } from '@cod/plugin-finance';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FinanceDues1799700000001 } from '../../src/migrations/1799700000001-finance-dues';
+import { Compensations1799700000003 } from '../../src/migrations/1799700000003-compensations';
 import { checksOf, indexesOf, statementsOf } from './finance-migration-parity';
 
 const TABLES = ['finance_due', 'finance_due_entry'];
@@ -11,12 +12,14 @@ beforeAll(async () => {
 });
 
 describe('the finance dues migration', () => {
-  it('makes every check of the entities as they write it', () => {
+  it('makes, with the one the compensations add, every check of the entities as they write it', async () => {
     const checks = checksOf(TABLES);
+    const added = await statementsOf(new Compensations1799700000003());
 
-    expect(checks).toHaveLength(13);
+    expect(checks).toHaveLength(14);
     for (const { table, sql } of checks) {
-      expect(statements.find((statement) => statement.startsWith(`CREATE TABLE "${table}" `))).toContain(sql);
+      const making = [...statements, ...added].filter((statement) => /^(CREATE|ALTER) TABLE/.test(statement));
+      expect(making.find((made) => made.includes(`TABLE "${table}"`) && made.includes(sql))).toBeDefined();
     }
   });
 

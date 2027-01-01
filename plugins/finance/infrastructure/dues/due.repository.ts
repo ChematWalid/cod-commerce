@@ -5,30 +5,61 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import type { RefundState, TenantScope } from '@cod/shared';
+import type { CompensationState, DueKind, RefundState, TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, type SelectQueryBuilder } from 'typeorm';
+import type { Compensation, LostParcel } from '../../domain/dues/compensation';
 import type { Due, DueEntry, NewDue, NewDueEntry } from '../../domain/dues/due';
-import { DueMissingError } from '../../domain/dues/due-errors';
+import { CompensationParcelMissingError, DueMissingError } from '../../domain/dues/due-errors';
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
-import type { Dues, RefundsFound } from '../../domain/ports/dues.port';
+import type { CompensationsFound, Dues, OpenedCompensation, RefundsFound } from '../../domain/ports/dues.port';
+import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensation-standings.sql';
 import { DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
 import { FinanceDueEntity } from './finance-due.entity';
 import { REFUND_STANDINGS_SQL, REFUND_STATE_SQL } from './refund-standings.sql';
 
 const REFUND = 'buyer-refund';
+const COMPENSATION = 'carrier-compensation';
 
 const dueOf = ({ id, kind, storeId, codOrderId, returnId, dueAt }: FinanceDueEntity): Due => ({
   ...{ id, kind, storeId: String(storeId), codOrderId, returnId, dueAt },
 });
+
+function compensationOf(row: FinanceDueEntity): Compensation {
+  const { parcelId, carrierAccountId } = row;
+  if (parcelId === null || carrierAccountId === null) throw new CompensationParcelMissingError();
+  return { ...dueOf(row), parcelId, carrierAccountId };
+}
 
 const entryOf = (row: FinanceDueEntryEntity): DueEntry => ({
   ...{ id: row.id, dueId: row.dueId, kind: row.kind, amount: row.amount === null ? null : Number(row.amount) },
   ...{ walletId: row.walletId, method: row.method, occurredAt: row.occurredAt, correctsId: row.correctsId },
   ...{ actorId: row.actorId === null ? null : String(row.actorId), note: row.note },
 });
+
+function oldestIn(
+  listed: SelectQueryBuilder<FinanceDueEntity>,
+  { after, limit }: PageWindow,
+): SelectQueryBuilder<FinanceDueEntity> {
+  const page = listed
+    .orderBy('standing."isAhead"', 'DESC')
+    .addOrderBy('due.dueAt', 'ASC')
+    .addOrderBy('due.id', 'ASC')
+    .limit(limit);
+  if (after === undefined) return page;
+  const { occurredAt: afterAt, id: afterId, isAhead = false } = after;
+  return page.andWhere(
+    '(NOT standing."isAhead", due.dueAt, due.id) > (:isAfterAhead, CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))',
+    { isAfterAhead: !isAhead, afterAt, afterId },
+  );
+}
+
+async function leftOf(listed: SelectQueryBuilder<FinanceDueEntity>): Promise<bigint> {
+  const sum = await listed.select('COALESCE(SUM(standing."left"), 0)', 'left').getRawOne<{ readonly left: string }>();
+  return BigInt(sum?.left ?? 0);
+}
 
 @Injectable()
 export class DueRepository implements Dues {
@@ -45,7 +76,7 @@ export class DueRepository implements Dues {
   }
 
   async lockRefund(tx: TenantScope, id: string): Promise<Due | null> {
-    return this.locked(this.refunds(tx).andWhere('due.id = :id', { id }));
+    return this.locked(this.refunds(tx).andWhere('due.id = :id', { id }), dueOf);
   }
 
   async lockRefundOf(
@@ -57,6 +88,7 @@ export class DueRepository implements Dues {
       returnId === null
         ? refunds.andWhere('due.codOrderId = :codOrderId AND due.returnId IS NULL', { codOrderId })
         : refunds.andWhere('due.returnId = :returnId', { returnId }),
+      dueOf,
     );
   }
 
@@ -90,30 +122,74 @@ export class DueRepository implements Dues {
     return id;
   }
 
-  async oldestFirst(scope: TenantScope, state: RefundState, { after, limit }: PageWindow): Promise<RefundsFound> {
-    const page = this.listed(scope, state).orderBy('due.dueAt', 'ASC').addOrderBy('due.id', 'ASC').limit(limit);
-    if (after !== undefined) {
-      page.andWhere('(due.dueAt, due.id) > (CAST(:afterAt AS timestamptz), CAST(:afterId AS bigint))', {
-        ...{ afterAt: after.occurredAt, afterId: after.id },
-      });
-    }
-    const refunds = (await page.getMany()).map(dueOf);
-    const entries = await this.entries.find(scope, {
-      where: { dueId: In(refunds.map(({ id }) => id)) },
-      order: { sequence: 'ASC' },
-    });
-    return { refunds, entries: entries.map(entryOf) };
+  async oldestFirst(scope: TenantScope, state: RefundState, window: PageWindow): Promise<RefundsFound> {
+    const refunds = await oldestIn(this.listed(scope, state), window).getMany();
+    return { refunds: refunds.map(dueOf), entries: await this.entriesOfAll(scope, refunds) };
   }
 
-  async leftIn(scope: TenantScope, state: RefundState): Promise<bigint> {
-    const sum = await this.listed(scope, state)
-      .select('COALESCE(SUM(standing."left"), 0)', 'left')
-      .getRawOne<{ readonly left: string }>();
-    return BigInt(sum?.left ?? 0);
+  leftIn(scope: TenantScope, state: RefundState): Promise<bigint> {
+    return leftOf(this.listed(scope, state));
+  }
+
+  async openCompensation(tx: TenantScope, lost: LostParcel): Promise<OpenedCompensation> {
+    if (!this.dues.inTransaction(tx)) throw new FinanceTransactionRequiredError();
+    const { lostAt: dueAt, ...parcel } = lost;
+    const id = this.ids.next();
+    await this.dues.insertAbsent(tx, [{ ...parcel, id, kind: COMPENSATION, dueAt, createdAt: new Date() }]);
+    const { endId } = lost;
+    const ofEnd = this.compensations(tx).andWhere('due.endId = :endId', { endId });
+    const compensation = await this.locked(ofEnd, compensationOf);
+    if (compensation === null) throw new DueMissingError();
+    return { compensation, isNew: compensation.id === id };
+  }
+
+  async findCompensation(scope: TenantScope, id: string): Promise<Compensation | null> {
+    const row = await this.compensations(scope).andWhere('due.id = :id', { id }).getOne();
+    return row === null ? null : compensationOf(row);
+  }
+
+  lockCompensation(tx: TenantScope, id: string): Promise<Compensation | null> {
+    return this.locked(this.compensations(tx).andWhere('due.id = :id', { id }), compensationOf);
+  }
+
+  async compensationsOldestFirst(
+    scope: TenantScope,
+    state: CompensationState,
+    window: PageWindow,
+  ): Promise<CompensationsFound> {
+    const compensations = await oldestIn(this.listedCompensations(scope, state), window).getMany();
+    return {
+      compensations: compensations.map(compensationOf),
+      entries: await this.entriesOfAll(scope, compensations),
+    };
+  }
+
+  leftInCompensations(scope: TenantScope, state: CompensationState): Promise<bigint> {
+    return leftOf(this.listedCompensations(scope, state));
+  }
+
+  private async entriesOfAll(scope: TenantScope, dues: readonly FinanceDueEntity[]): Promise<readonly DueEntry[]> {
+    const where = { dueId: In(dues.map(({ id }) => id)) };
+    return (await this.entries.find(scope, { where, order: { sequence: 'ASC' } })).map(entryOf);
+  }
+
+  private ofKind(scope: TenantScope, kind: DueKind): SelectQueryBuilder<FinanceDueEntity> {
+    return tenantQuery(scope, this.dues, 'due').andWhere('due.kind = :kind', { kind });
   }
 
   private refunds(scope: TenantScope): SelectQueryBuilder<FinanceDueEntity> {
-    return tenantQuery(scope, this.dues, 'due').andWhere('due.kind = :kind', { kind: REFUND });
+    return this.ofKind(scope, REFUND);
+  }
+
+  private compensations(scope: TenantScope): SelectQueryBuilder<FinanceDueEntity> {
+    return this.ofKind(scope, COMPENSATION);
+  }
+
+  private listedCompensations(scope: TenantScope, state: CompensationState): SelectQueryBuilder<FinanceDueEntity> {
+    return this.compensations(scope)
+      .innerJoin(COMPENSATION_STANDINGS_SQL, 'standing', 'standing."dueId" = due.id')
+      .andWhere(COMPENSATION_STATE_SQL[state])
+      .setParameters({ standingBusinessId: scope.businessId });
   }
 
   private listed(scope: TenantScope, state: RefundState): SelectQueryBuilder<FinanceDueEntity> {
@@ -123,8 +199,11 @@ export class DueRepository implements Dues {
       .setParameters({ standingBusinessId: scope.businessId });
   }
 
-  private async locked(refund: SelectQueryBuilder<FinanceDueEntity>): Promise<Due | null> {
-    const row = await refund.setLock('pessimistic_write').getOne();
-    return row === null ? null : dueOf(row);
+  private async locked<D extends Due>(
+    due: SelectQueryBuilder<FinanceDueEntity>,
+    read: (row: FinanceDueEntity) => D,
+  ): Promise<D | null> {
+    const row = await due.setLock('pessimistic_write').getOne();
+    return row === null ? null : read(row);
   }
 }

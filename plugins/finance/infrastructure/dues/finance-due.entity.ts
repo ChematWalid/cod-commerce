@@ -7,6 +7,10 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 @Check('CHK_finance_due_kind', `"kind" IN ('buyer-refund', 'carrier-compensation')`)
 @Check('CHK_finance_due_end', `("kind" = 'carrier-compensation') = ("endId" IS NOT NULL)`)
 @Check('CHK_finance_due_return', `"returnId" IS NULL OR "kind" = 'buyer-refund'`)
+@Check(
+  'CHK_finance_due_parcel',
+  `"kind" <> 'carrier-compensation' OR ("parcelId" IS NOT NULL AND "carrierAccountId" IS NOT NULL)`,
+)
 @Index('finance_due_scope', ['businessId', 'id'], { unique: true })
 @Index('finance_due_of_return', ['businessId', 'returnId'], { unique: true, where: '"returnId" IS NOT NULL' })
 @Index('finance_due_of_end', ['businessId', 'endId'], { unique: true, where: '"endId" IS NOT NULL' })

@@ -34,6 +34,7 @@ describe('activity target', () => {
       'rbac.target-carrier-charge',
       'rbac.target-carrier-collection',
       'rbac.target-refund-entry',
+      'rbac.target-compensation-entry',
       'rbac.target-finance-settings',
     ]);
   });
