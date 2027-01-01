@@ -1,5 +1,6 @@
 import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ClientIpResolver } from './api/client-ip.resolver';
+import { MemberThrottle } from './api/member-throttle';
 import { RateLimitGuard } from './api/rate-limit.guard';
 import { RateLimiter } from './domain/rate-limiter';
 import { createLimiterRedis } from './infrastructure/limiter-redis';
@@ -39,8 +40,9 @@ function createRateLimiter(): RateLimiter {
     { provide: RateLimiter, useFactory: createRateLimiter },
     { provide: ClientIpResolver, useFactory: () => new ClientIpResolver(requireOptions().clientIpHeader) },
     RateLimitGuard,
+    MemberThrottle,
   ],
-  exports: [RateLimiter, ClientIpResolver, RateLimitGuard],
+  exports: [RateLimiter, ClientIpResolver, RateLimitGuard, MemberThrottle],
   compatibility: '^3.8.0',
 })
 // A Vendure plugin is a decorated class; its body stays empty when its metadata is the whole plugin.
