@@ -32,7 +32,6 @@ export interface PlacedFoundOrder {
   readonly isStreetLeftOut: boolean;
 }
 
-/** Places the order of a parcel that left already, from what it was sent with. */
 export class FoundOrderPlacer {
   constructor(private readonly ports: FoundOrderPorts) {}
 

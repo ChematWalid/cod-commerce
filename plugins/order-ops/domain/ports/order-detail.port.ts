@@ -93,7 +93,6 @@ export interface ExchangeConflicts {
   conflictOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
 }
 
-/** The orders made for an order's found parcels, oldest first. */
 export interface MadeOrders {
   madeForParcelsOf(scope: TenantScope, codOrderId: string): Promise<readonly OrderDetailLinkedOrder[]>;
 }
