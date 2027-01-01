@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useAuth, useChannel, useUserSettings } from '@vendure/dashboard';
 import { useEffect, useRef } from 'react';
 import { rewriteToActiveStore } from '../model/store-path';
-import { isSessionBehind, isStoreChosen, nextStoreAction, settledStoresOf } from '../model/store-session';
+import { isStoreChosen, nextStoreAction, sessionHealthOf, settledStoresOf } from '../model/store-session';
 import type { SwitchableStoreView } from '../model/types';
 import { useSwitchableStores } from '../queries';
 import { useSettledActiveChannel } from './use-settled-active-channel';
@@ -92,8 +92,9 @@ export function useStoreSession(): StoreSession {
     query.data === undefined || channels === undefined
       ? undefined
       : query.data.stores.filter((store) => channels.some((channel) => channel.id === store.channelId));
-  const isBehind = settled && stores !== undefined && isSessionBehind(query.data?.stores ?? [], stores);
-  useChannelRecovery(query.isError || isBehind, query.isSuccess && settled && !isBehind);
+  const { data, isPlaceholderData, isError, isSuccess } = query;
+  const { needsRefresh, isHealthy } = sessionHealthOf({ data, isPlaceholderData, isError, isSuccess, held: stores });
+  useChannelRecovery(needsRefresh, isHealthy);
   // The switcher still shows a placeholder list, but no rule runs on it.
   const ruledChannelId = query.isError || !settled ? undefined : activeChannelId;
   const moveTo = useStoreActions(ruledChannelId, stores, setActiveChannel);

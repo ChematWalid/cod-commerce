@@ -47,10 +47,22 @@ export function settledStoresOf({
 export const staysOnChannel = (activeChannelId: string, stores: readonly SwitchableStoreView[]): boolean =>
   stores.length === 0 || stores.some((store) => store.channelId === activeChannelId);
 
-export const isSessionBehind = (
-  listed: readonly SwitchableStoreView[],
-  held: readonly SwitchableStoreView[],
-): boolean => listed.length > 0 && held.length === 0;
+export interface SessionInput extends StoreListAnswer {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+  readonly held: readonly SwitchableStoreView[] | undefined;
+}
+
+export interface SessionHealth {
+  readonly needsRefresh: boolean;
+  readonly isHealthy: boolean;
+}
+
+export function sessionHealthOf({ isError, isSuccess, held, ...list }: SessionInput): SessionHealth {
+  const listed = settledStoresOf(list);
+  const isBehind = listed !== undefined && listed.length > 0 && held?.length === 0;
+  return { needsRefresh: isError || isBehind, isHealthy: isSuccess && listed !== undefined && !isBehind };
+}
 
 export interface StoreChoice extends StoreListAnswer {
   readonly activeChannelId: string | undefined;

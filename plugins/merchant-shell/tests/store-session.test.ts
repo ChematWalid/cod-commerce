@@ -1,6 +1,6 @@
 import { keepPreviousData, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { isSessionBehind, isStoreChosen, nextStoreAction, settledStoresOf } from '../dashboard/model/store-session';
+import { isStoreChosen, nextStoreAction, sessionHealthOf, settledStoresOf } from '../dashboard/model/store-session';
 import type { SwitchableStoreView } from '../dashboard/model/types';
 
 const store = (channelId: string, language = 'ar'): SwitchableStoreView => ({
@@ -78,13 +78,29 @@ function delayedStoreList(firstChannelId: string) {
   };
 }
 
-describe('isSessionBehind', () => {
+describe('sessionHealthOf', () => {
+  const answered = { isPlaceholderData: false, isError: false, isSuccess: true };
+  const HEALTHY = { needsRefresh: false, isHealthy: true };
+
   it.each([
-    ['no listed store is held by the session', [store('3')], [], true],
-    ['the session holds one of them', [store('2'), store('3')], [store('2')], false],
-    ['there is no store at all', [], [], false],
-  ] as const)('when %s', (_when, listed, held, expected) => {
-    expect(isSessionBehind(listed, held)).toBe(expected);
+    ['the session holds no listed store', [store('3')], [], { needsRefresh: true, isHealthy: false }],
+    ['the session holds one of them', [store('2'), store('3')], [store('2')], HEALTHY],
+    ['there is no store at all', [], [], HEALTHY],
+    ['the channels of the session are not known yet', [store('2')], undefined, HEALTHY],
+  ] as const)('when %s', (_when, stores, held, expected) => {
+    expect(sessionHealthOf({ ...answered, data: { stores }, held })).toEqual(expected);
+  });
+
+  it('asks for a refresh when the list cannot be read', () => {
+    const failed = { ...answered, isError: true, isSuccess: false, data: undefined, held: undefined };
+
+    expect(sessionHealthOf(failed)).toEqual({ needsRefresh: true, isHealthy: false });
+  });
+
+  it('decides nothing on the list of the store before', () => {
+    const before = { ...answered, isPlaceholderData: true, data: { stores: [store('3')] }, held: [] };
+
+    expect(sessionHealthOf(before)).toEqual({ needsRefresh: false, isHealthy: false });
   });
 });
 
