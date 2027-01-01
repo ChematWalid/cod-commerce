@@ -64,6 +64,23 @@
 | D6508 | The calculation uses exact `bigint` arithmetic; profit and cost per delivered are empty when they are not a safe integer. | Floating noise gave a zero margin a break-even of 0 and rounded exact halves down; extreme inputs gave figures of 1e22. | Revert the arithmetic. |
 | D6509 | Create and duplicate need an `Idempotency-Key` header (a uuid, 400 `simulation.idempotency-key-required` without), as orders do (D4300). The key and a hash of the request are columns of the study, unique per business and looked up under the business lock of D6506. A repeated key answers 201 with the first study as it stands now: no second study, activity entry, counter or place in the 200, also when the list is full or a copy's source is gone. The same key for another request is 422 `simulation.idempotency-key-reused`. After a save with no answer the editor stays open; saving again repeats the first request with its key, then updates that study if the values changed since. The notice says trying again is safe. Update needs no key: repeating it writes the same values (and one more activity entry). | A timed-out save cost the draft or made a second study. Columns, not a claim table: the lock already serialises writers. | A deleted study frees its key, so a very late repeat creates it again; a separate key table would prevent that. |
 
+## P6.S6
+D6600 to D6624 are in `docs/roadmap/plans/P6.S6-plan.md`, with who decided what under "Answers". Ruled while building:
+
+| # | Decision | Why | If wrong |
+|---|---|---|---|
+| D6625 | A changed acceptance voids the open `refused` return and opens a new one (changes D6610). | Lines changed in place hid what was expected before, and a scan could meet a return that changed under it. | Keep one return and journal each change. |
+| D6626 | After "Partiel", staff may correct the end the carrier gave at once, with `orders.parcels.correct-end` and a reason, whichever of the two was heard first. | Otherwise the screen asks staff about a parcel they can't put right. | One condition in the correction rule. |
+| D6627 | A request names the version of the acceptance it saw; the version stays after an undo and changes when an end is corrected (issue 841). | With the acceptance's id alone, a late retry after an undo looked like a first record. | One column. |
+| D6628 | "The one that arrived is the paid one" is said per return and variant (`return_record_line.isPaidFirst`), with `orders.returns.process`, because counting what arrived already decides refunds. It is forgotten when the refused units change, kept when only the cash does (issue 838, ruling 39). | A choice about one refusal must not pay a refund under another. | A permission key of its own. |
+| D6629 | A reason the system requires is stored above the order's comment limit; typed comments and optional notes stay limited (issue 840). | A correction must not fail, or lose its reason, because of old comments. | One method. |
+| D6630 | One shared rule says when staff can record: a live parcel's stage decides before the order's status. Order page and tracking use it. | The two screens offered different things for an order marked Delivered whose parcel travels. | One function. |
+| D6631 | Exports say "Cash at delivery" and count refused products with packs opened. | "To collect" was wrong for cash already collected; packs and their products gave 1 item and 2 refused. | Two header texts. |
+| D6632 | "Did the buyer pay for everything?" is not asked when the whole parcel came back. | The dialog that follows asks for the cash. | One condition. |
+| D6633 | The check of the version ships in the same release as its column. While staging deploys, or after a rollback there, containers of the previous version can't record an acceptance. | Production gets both PRs together. | Drop `CHK_cod_order_acceptance_version`. |
+| D6634 | On a partly accepted order the drawer calls a later "returned" of the carrier expected, not a dispute (D6613); correcting the end stays free, for a parcel that really came back whole. | A red warning led staff to erase a right acceptance and its cash. | One condition in `endViewOf`. |
+| D6635 | After "Partiel" and then "returned", the drawer's first button corrects the end; the question about cash comes second. | Cash typed on the returned parcel would pay for no goods, so no refund could follow. | One function, `correctsEndFirst`. |
+
 ## P6.S7
 The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.S7-plan.md`.
 

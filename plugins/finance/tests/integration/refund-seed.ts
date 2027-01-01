@@ -93,7 +93,7 @@ export function refundSeed({ sql, newId, placed }: Kit, business: BusinessFixtur
 
   const bring = async (key: string, order: CaseOrder): Promise<void> => {
     if (!ids.has(key)) await place(key, order);
-    const change = `UPDATE cod_order SET "acceptanceId" = $3, "acceptedTotal" = $2, ${ENDS[order.end]} WHERE id = $1`;
+    const change = `UPDATE cod_order SET "acceptanceId" = $3, "acceptanceVersion" = $3, "acceptedTotal" = $2, ${ENDS[order.end]} WHERE id = $1`;
     const { acceptedTotal = null } = order;
     await sql(change, [idOf(key), acceptedTotal, acceptedTotal === null ? null : newId()]);
     for (const [unit, quantity] of Object.entries(order.accepted ?? {})) {

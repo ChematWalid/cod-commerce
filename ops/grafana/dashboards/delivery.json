@@ -1877,6 +1877,60 @@
         }
       ],
       "description": "What staff said buyers kept of a parcel. Many corrections mean the first answer is typed too early; refused requests are logged with their code."
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Arrived units said to be the paid or the refused one, per hour",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 128
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (first, outcome) (increase(returns_arrived_first_total[1h]))",
+          "legendFormat": "{{first}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "A return awaited a paid and a refused unit of one product, fewer arrived, and staff said which one it is. Each change works the refund out again."
     }
   ]
 }

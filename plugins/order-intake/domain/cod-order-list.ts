@@ -38,13 +38,15 @@ export type CodOrderListItem = Pick<
   | 'buyerOrdersBefore'
   | 'address'
 > & {
-  /** The cash the courier collects, or really collected once the parcel ended with cash (D6301). */
+  /** The cash the courier collects, or really collected once the parcel ended: 0 when it brought in none (D6623). */
   readonly collect: number;
   /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
   readonly isLost: boolean;
+  /** The buyer kept only a part of the parcel; absent on any other order. */
+  readonly isPartlyAccepted?: true;
   readonly customStatusId: string | null;
   /** When the order was first confirmed (P4.S1). */
   readonly confirmedAt: Date | null;
@@ -68,7 +70,11 @@ export type CodOrderTrackingFacts = Pick<
   | 'hasCourierNotes'
   | 'labelStatusId'
   | 'deliveredAt'
-> & { readonly payoutState?: PayoutFilter | null };
+> & {
+  readonly payoutState?: PayoutFilter | null;
+  readonly acceptanceId?: string | null;
+  readonly takesAcceptance?: boolean;
+};
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {

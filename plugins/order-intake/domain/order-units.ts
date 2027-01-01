@@ -26,6 +26,20 @@ const packedUnitsOf = ({ id: itemId, components }: ItemWithComponents): OrderUni
     total: shareTotal,
   }));
 
+/** The units of a line or of a pack's product the buyer refused; absent when none was. */
+export interface RefusedUnits {
+  readonly refusedQuantity?: number;
+}
+
+export const refusedUnitsOf = ({
+  quantity,
+  acceptedQuantity,
+}: Pick<PaidItem, 'quantity' | 'acceptedQuantity'>): RefusedUnits =>
+  acceptedQuantity === null || acceptedQuantity === quantity ? {} : { refusedQuantity: quantity - acceptedQuantity };
+
 /** The units an order is made of: its lines, and in place of a pack's line the products recorded in it. */
 export const orderUnitsOf = (items: readonly ItemWithComponents[]): readonly OrderUnit[] =>
   items.flatMap((item) => (hasPackedGoods(item) ? packedUnitsOf(item) : [ownUnitOf(item)]));
+
+export const refusedCountOf = (items: readonly ItemWithComponents[]): number =>
+  orderUnitsOf(items).reduce((sum, unit) => sum + (refusedUnitsOf(unit).refusedQuantity ?? 0), 0);
