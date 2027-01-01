@@ -45,6 +45,7 @@ describe('order edit signals (issue 507)', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,

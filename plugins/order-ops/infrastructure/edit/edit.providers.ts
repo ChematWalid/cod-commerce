@@ -8,6 +8,7 @@ import { ActingAdministrator } from '../acting-administrator.adapter';
 import { CodOrderRows } from '../cod-order-rows.adapter';
 import { TypeOrmManualDiscounts } from '../discounts/manual-discount.repository';
 import { CodOrderEditProjection } from './cod-order-projection.adapter';
+import { FoundParcelLinks } from './linked-orders.adapter';
 import { OrderEditedOutbox } from './order-edited.outbox';
 import { PricingRepricer } from './pricing-repricer.adapter';
 import { VendureOrderEditor } from './vendure-order-editor';
@@ -16,6 +17,7 @@ import { VendureOrderEditor } from './vendure-order-editor';
 type EditDeps = [
   CodOrderRows,
   CodOrderEditProjection,
+  FoundParcelLinks,
   VendureOrderEditor,
   PricingRepricer,
   TypeOrmManualDiscounts,
@@ -29,6 +31,7 @@ type EditDeps = [
 /** The order edit use case over its adapters (D4302, D4303, D4309, D4310). */
 export const EDIT_PROVIDERS: Provider[] = [
   CodOrderEditProjection,
+  FoundParcelLinks,
   VendureOrderEditor,
   PricingRepricer,
   TypeOrmManualDiscounts,
@@ -36,11 +39,24 @@ export const EDIT_PROVIDERS: Provider[] = [
   {
     provide: OrderEditService,
     useFactory: (
-      ...[orders, projection, editor, repricer, discounts, timeline, publisher, administrator, signals, ids]: EditDeps
+      ...[
+        orders,
+        projection,
+        linked,
+        editor,
+        repricer,
+        discounts,
+        timeline,
+        publisher,
+        administrator,
+        signals,
+        ids,
+      ]: EditDeps
     ) =>
       new OrderEditService({
         orders,
         projection,
+        linked,
         editor,
         repricer,
         discounts,
@@ -53,6 +69,7 @@ export const EDIT_PROVIDERS: Provider[] = [
     inject: [
       CodOrderRows,
       CodOrderEditProjection,
+      FoundParcelLinks,
       VendureOrderEditor,
       PricingRepricer,
       TypeOrmManualDiscounts,

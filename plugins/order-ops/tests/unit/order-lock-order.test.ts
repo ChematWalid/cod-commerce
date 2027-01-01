@@ -39,6 +39,7 @@ async function editLocks(): Promise<OrderLock[]> {
   const service = new OrderEditService({
     orders,
     projection: ports,
+    linked: ports,
     editor: ports,
     repricer: ports,
     discounts: ports,

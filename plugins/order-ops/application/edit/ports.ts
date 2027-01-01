@@ -71,6 +71,22 @@ export interface OrderEditProjection {
   relinkGuest(scope: TenantScope, storeId: string, id: string, phoneE164: string): Promise<void>;
 }
 
+export interface LinkedOrder {
+  readonly id: string;
+  readonly orderId: string;
+  readonly storeId: string;
+}
+
+/** An order and those made for its found parcels: one buyer, one phone. */
+export interface LinkedOrders {
+  /** Locks the whole group, the first order first, and answers the others of it. */
+  lockAround(
+    scope: TenantScope,
+    order: LinkedOrder & { readonly foundParcelOfOrderId: string | null },
+  ): Promise<readonly LinkedOrder[]>;
+  followPhone(scope: TenantScope, from: LinkedOrder, to: LinkedOrder, phoneE164: string): Promise<void>;
+}
+
 /** What an edit asks the engine: the order's cart as stored and as edited, priced with its own uses given back. */
 export interface RepriceRequest {
   readonly current: QuoteRequestInput;
