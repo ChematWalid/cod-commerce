@@ -103,7 +103,8 @@ export function settledMessageOf({ outcome, shortItems, ownOrder }: SettledDoubt
   readonly id: string;
   readonly values?: Readonly<Record<string, string>>;
 } {
-  const number = ownOrder === null ? {} : { number: isolateName(ownOrder.orderNumber) };
+  const number: Readonly<Record<string, string>> =
+    ownOrder === null ? {} : { number: isolateName(ownOrder.orderNumber) };
   const items = shortItems.join(', ');
   if (items !== '') return { id: SHORT_IDS[ownOrder === null ? 'shipped' : 'ownOrder'], values: { ...number, items } };
   return ownOrder === null ? { id: DONE_IDS[outcome] } : { id: DONE_IDS[outcome], values: number };

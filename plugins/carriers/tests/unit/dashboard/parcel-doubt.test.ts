@@ -58,7 +58,7 @@ describe('the notice of a parcel nobody confirmed', () => {
     const told = settledMessageOf({ outcome: 'ownOrder', shortItems: [], ownOrder });
 
     expect(told.id).toBe('carriers.doubt-toast-own-order');
-    expect(told.values?.number).toContain('#00000009');
+    expect(told.values?.['number']).toContain('#00000009');
   });
 
   it('asks for the numbers the answer needs, and sends only those', () => {
