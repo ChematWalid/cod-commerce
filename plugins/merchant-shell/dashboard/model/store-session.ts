@@ -44,16 +44,17 @@ export function settledStoresOf({
   return isPlaceholderData ? undefined : data?.stores;
 }
 
+export const staysOnChannel = (activeChannelId: string, stores: readonly SwitchableStoreView[]): boolean =>
+  stores.length === 0 || stores.some((store) => store.channelId === activeChannelId);
+
 export interface StoreChoice extends StoreListAnswer {
   readonly activeChannelId: string | undefined;
   readonly isError: boolean;
 }
 
-/** Whether the session will stay on its store, so a read that is not bound to one may go out. */
 export function isStoreChosen({ activeChannelId, isError, ...list }: StoreChoice): boolean {
   if (activeChannelId === undefined) return false;
   if (isError) return true;
   const stores = settledStoresOf(list);
-  if (stores === undefined) return false;
-  return stores.length === 0 || stores.some((store) => store.channelId === activeChannelId);
+  return stores !== undefined && staysOnChannel(activeChannelId, stores);
 }
