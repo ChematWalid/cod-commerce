@@ -15,7 +15,7 @@ import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
 import type { CompensationsFound, Dues, OpenedCompensation, RefundsFound } from '../../domain/ports/dues.port';
 import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensation-standings.sql';
-import { DueSignals } from './due.signals';
+import { type DueFacts, DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
 import { FinanceDueEntity } from './finance-due.entity';
 import { REFUND_STANDINGS_SQL, REFUND_STATE_SQL } from './refund-standings.sql';
@@ -32,6 +32,10 @@ function compensationOf(row: FinanceDueEntity): Compensation {
   if (parcelId === null || carrierAccountId === null) throw new CompensationParcelMissingError();
   return { ...dueOf(row), parcelId, carrierAccountId };
 }
+
+const factsOf = ({ id: dueId, kind, storeId, codOrderId, returnId }: Due): DueFacts => ({
+  ...{ kind, dueId, storeId, codOrderId, returnId },
+});
 
 const entryOf = (row: FinanceDueEntryEntity): DueEntry => ({
   ...{ id: row.id, dueId: row.dueId, kind: row.kind, amount: row.amount === null ? null : Number(row.amount) },
@@ -95,11 +99,13 @@ export class DueRepository implements Dues {
   async openRefund(tx: TenantScope, refund: Omit<NewDue, 'kind'>): Promise<Due> {
     if (!this.dues.inTransaction(tx)) throw new FinanceTransactionRequiredError();
     const { storeId, codOrderId, returnId, dueAt } = refund;
+    const id = this.ids.next();
     await this.dues.insertAbsent(tx, [
-      { id: this.ids.next(), kind: REFUND, storeId, codOrderId, returnId, dueAt, createdAt: new Date() },
+      { id, kind: REFUND, storeId, codOrderId, returnId, dueAt, createdAt: new Date() },
     ]);
     const due = await this.lockRefundOf(tx, refund);
     if (due === null) throw new DueMissingError();
+    if (due.id === id) await this.signals.opened(tx, factsOf(due));
     return due;
   }
 
@@ -109,7 +115,7 @@ export class DueRepository implements Dues {
 
   async append(tx: TenantScope, due: Due, { amount, ...facts }: NewDueEntry): Promise<string> {
     if (!this.entries.inTransaction(tx)) throw new FinanceTransactionRequiredError();
-    const { id: dueId, kind, storeId, codOrderId, returnId } = due;
+    const { id: dueId, storeId } = due;
     const [last] = await this.entries.find(tx, { where: { dueId }, order: { sequence: 'DESC' }, take: 1 });
     const [id, sequence] = [this.ids.next(), (last?.sequence ?? 0) + 1];
     await this.entries.insert(tx, {
@@ -117,7 +123,7 @@ export class DueRepository implements Dues {
       amount: amount === null ? null : String(amount),
     });
     await this.signals.recorded(tx, {
-      ...{ kind, entry: facts.kind, dueId, entryId: id, storeId, codOrderId, returnId, amount },
+      ...{ ...factsOf(due), entry: facts.kind, entryId: id, amount },
     });
     return id;
   }
@@ -140,7 +146,9 @@ export class DueRepository implements Dues {
     const ofEnd = this.compensations(tx).andWhere('due.endId = :endId', { endId });
     const compensation = await this.locked(ofEnd, compensationOf);
     if (compensation === null) throw new DueMissingError();
-    return { compensation, isNew: compensation.id === id };
+    const isNew = compensation.id === id;
+    if (isNew) await this.signals.opened(tx, factsOf(compensation));
+    return { compensation, isNew };
   }
 
   async findCompensation(scope: TenantScope, id: string): Promise<Compensation | null> {

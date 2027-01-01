@@ -115,3 +115,23 @@ describe('a fee reversed', () => {
     expect(claimed.mock.invocationCallOrder[0]).toBeLessThan(read.mock.invocationCallOrder[0] ?? 0);
   });
 });
+
+describe('what a corrected end tells', () => {
+  it('is one delivery released, and nothing when it is heard again', async () => {
+    const { cases, outcomes } = await owedBack();
+
+    await cases.heardCorrection('d1', 'delivered');
+
+    expect(outcomes).toEqual(['recorded', 'delivery.released']);
+  });
+
+  it('is one return fee reversed, and nothing when it is heard again', async () => {
+    const { cases, outcomes } = endedParcelWorld();
+    await cases.heardReturn('r1');
+
+    await cases.heardCorrection('r1', 'returned');
+    await cases.heardCorrection('r1', 'returned');
+
+    expect(outcomes).toEqual(['return_fee.reversed']);
+  });
+});

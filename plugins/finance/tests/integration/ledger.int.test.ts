@@ -7,11 +7,6 @@ import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import { WalletTransactionEntity } from '../../infrastructure/wallets/wallet-transaction.entity';
 import { A, B, financeKit } from './finance-kit';
 
-const kit = financeKit(940);
-const { newId, ledger, rowsOf, sql, scopeOf, inTransaction, makeWallet, post } = kit;
-const entriesOf = async (business: string, walletId: string) =>
-  rowsOf(WalletTransactionEntity).find(await scopeOf(business), { where: { walletId } });
-
 const counted: unknown[] = [];
 const logged: string[] = [];
 
@@ -21,10 +16,18 @@ beforeAll(() => {
     const meter = meterOf(...named);
     const createCounter: Meter['createCounter'] = (name, options) =>
       name === FINANCE_METRICS.ledgerEntries
-        ? { add: (_value, labels) => counted.push(labels) }
+        ? { add: (value, labels) => value > 0 && counted.push(labels) }
         : meter.createCounter(name, options);
     return Object.assign(Object.create(meter) as Meter, { createCounter });
   });
+});
+
+const kit = financeKit(940);
+const { newId, ledger, rowsOf, sql, scopeOf, inTransaction, makeWallet, post } = kit;
+const entriesOf = async (business: string, walletId: string) =>
+  rowsOf(WalletTransactionEntity).find(await scopeOf(business), { where: { walletId } });
+
+beforeAll(() => {
   vi.spyOn(Logger, 'info').mockImplementation((line) => {
     logged.push(line);
   });

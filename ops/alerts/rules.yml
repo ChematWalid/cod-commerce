@@ -824,6 +824,13 @@ groups:
         annotations:
           summary: Stock did not follow an order
           description: The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".
+      - alert: FinanceEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer=~"finance-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A money entry may be missing
+          description: The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".
       - alert: InventoryHoldMismatch
         expr: max(last_over_time(inventory_hold_mismatch_items[26h])) > 0
         labels:
