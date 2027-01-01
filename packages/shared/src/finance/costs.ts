@@ -55,7 +55,7 @@ export const expenseChangeBodySchema = z
     ...once,
   })
   .refine(({ amount, validFrom }) => (amount === undefined) === (validFrom === undefined))
-  .refine(({ idempotencyKey: _key, ...change }) => Object.values(change).some((value) => value !== undefined));
+  .refine((body) => Object.keys(body).length > Object.keys(once).length);
 
 /** `endsOn` is the last day the cost may still count. */
 export const expenseStopBodySchema = z.strictObject({ endsOn: z.iso.date(), ...once });

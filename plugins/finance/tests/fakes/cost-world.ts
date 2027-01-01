@@ -49,7 +49,7 @@ export function costWorld() {
     },
     ads: { has: (_scope, productId, adId) => Promise.resolve(ads.get(productId)?.includes(adId) === true) },
     expenses: {
-      insert: (_tx, { actorId: _actor, ...expense }) => {
+      insert: (_tx, expense) => {
         const id = nextId();
         expenses.set(id, { ...expense, id, endsOn: null });
         return Promise.resolve(id);
@@ -89,7 +89,7 @@ export function costWorld() {
       latestFirst: refused,
     },
     adSpends: {
-      insert: (_tx, { actorId: _actor, ...spend }) => {
+      insert: (_tx, spend) => {
         const id = nextId();
         adSpends.push({ ...spend, id });
         return Promise.resolve(id);
@@ -97,7 +97,7 @@ export function costWorld() {
       latestFirst: refused,
     },
     rates: {
-      insert: (_tx, { actorId: _actor, ...rate }) => {
+      insert: (_tx, rate) => {
         rates.push(rate);
         return Promise.resolve(nextId());
       },

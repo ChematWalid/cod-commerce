@@ -5,7 +5,7 @@ import { once, pageFields } from './fields';
 import { DZD_PER_100_MAX } from './limits';
 
 const PARTS_PER_RATE = 10_000n;
-const HALF = PARTS_PER_RATE / 2n;
+const HALF = 5_000n;
 
 /** `cents` of a foreign currency, 0 or more, in whole DZD at `dzdPer100` DZD for 100 units, half rounded up. */
 export const dzdOf = (cents: number, dzdPer100: number): number =>
