@@ -496,6 +496,10 @@ msgid "inventory.low-stock.changed"
 msgstr "تغيير تنبيه انخفاض المخزون"
 
 #. js-lingui-explicit-id
+msgid "inventory.order-costs.filled"
+msgstr "ضبط سعر الشراء لطلبات سابقة"
+
+#. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"
 msgstr "تغيير سعر الشراء"
 

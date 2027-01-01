@@ -172,6 +172,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
+  // One statement bound to the scope's business and store, for a variant whose stock is locked: the buy price of the
+  // `goods_move` and `goods_out` rows that have none (D6435).
+  '**/plugins/inventory/infrastructure/missing-costs.repository.ts',
   // One read bound to the scope's business and store: which counted variants of `inventory_item` have units at another
   // location, from `inventory_elsewhere` and Vendure's stock level; ids and SKUs only (D6211).
   '**/plugins/inventory/infrastructure/locations/units-away.query.ts',

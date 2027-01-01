@@ -20,6 +20,8 @@ export const INVENTORY_ROUTES = {
   stopCounting: '/inventory/untrack/:id',
   missing: '/inventory/missing',
   settleMissing: '/inventory/missing/:id/settle',
+  missingOrderCosts: '/inventory/order-costs/missing',
+  fillOrderCosts: '/inventory/order-costs/fill',
 } as const;
 
 const unitsSchema = z.int().min(0).max(STOCK_QUANTITY_MAX);

@@ -18,6 +18,7 @@ import { InventoryTranslations } from './api/inventory-translations';
 import { LocationsController } from './api/locations/locations.controller';
 import { TransfersController } from './api/locations/transfers.controller';
 import { MissingController } from './api/missing.controller';
+import { OrderCostsController } from './api/order-costs.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
 import { StockReaches } from './api/stock-reaches';
@@ -85,6 +86,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     StockReadsController,
     StockSheetsController,
     MissingController,
+    OrderCostsController,
   ],
   compatibility: '^3.8.0',
   configuration: configureHoldCheck,
@@ -101,6 +103,7 @@ export class InventoryPlugin implements NestModule {
         StockReadsController,
         StockSheetsController,
         MissingController,
+        OrderCostsController,
       );
   }
 }

@@ -91,6 +91,7 @@ export const ACTIVITY_ACTIONS = {
   MISSING_UNITS_SETTLED: 'inventory.missing.settled',
   LOW_STOCK_CHANGED: 'inventory.low-stock.changed',
   BUY_PRICE_CHANGED: 'inventory.buy-price.changed',
+  ORDER_COSTS_FILLED: 'inventory.order-costs.filled',
   LOCATION_CREATED: 'inventory.location.created',
   LOCATION_UPDATED: 'inventory.location.updated',
   LOCATION_DEFAULT_CHANGED: 'inventory.location.default-changed',

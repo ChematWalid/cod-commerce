@@ -34,6 +34,7 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     elsewhere: of('inventory_elsewhere'),
     placed: of('movement_place'),
     origins: of('parcel_origin'),
+    goodsMoved: of('goods_move'),
     goodsBack: of('goods_back'),
     settlements: of('missing_settlement'),
     levels: `SELECT level.* FROM stock_level level JOIN inventory_item item ON item."variantId" = level."productVariantId"

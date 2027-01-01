@@ -41,6 +41,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
     transfer: (body: object, key?: string) => once(L.transfer, body, key),
     settleMissing: (id: string, body: object, key?: string) => once(pathOf(R.settleMissing, id), body, key),
+    fillCosts: (body: object, key?: string) => once(R.fillOrderCosts, body, key),
     consolidate: (toLocationId: string) => rest('POST', L.consolidate, { toLocationId }),
   };
 
