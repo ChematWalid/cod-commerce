@@ -227,6 +227,6 @@ describe('UpdateMemberService.update', () => {
 
     // Assert
     expect(world.members.rows[0]?.baseSalary).toBe(45_000);
-    expect(view.baseSalary).toBeNull();
+    expect(view).not.toHaveProperty('baseSalary');
   });
 });

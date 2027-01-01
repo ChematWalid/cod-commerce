@@ -56,15 +56,18 @@ function guardOver({
   };
   const parcels = new RegisteredLiveParcels();
   if (hasCarriers) {
-    parcels.register({
-      hasLive: ({ businessId }, codOrderId) => {
-        steps.push(`parcel of ${codOrderId} in ${String(businessId)}`);
-        return Promise.resolve(hasLiveParcel);
+    parcels.register(
+      {
+        hasLive: ({ businessId }, codOrderId) => {
+          steps.push(`parcel of ${codOrderId} in ${String(businessId)}`);
+          return Promise.resolve(hasLiveParcel);
+        },
+        hasInDoubt: () => Promise.resolve(false),
+        hasUnsettled: () => Promise.resolve(false),
+        mayHaveLeftWith: (_scope, _codOrderId, fulfilmentId) => Promise.resolve(fulfilmentId === heldByDoubt),
       },
-      hasInDoubt: () => Promise.resolve(false),
-      hasUnsettled: () => Promise.resolve(false),
-      mayHaveLeftWith: (_scope, _codOrderId, fulfilmentId) => Promise.resolve(fulfilmentId === heldByDoubt),
-    });
+      ANSWERS_NOTHING,
+    );
   }
   const guard = new FulfilmentCancelGuard(
     connection as unknown as TransactionalConnection,
@@ -75,6 +78,7 @@ function guardOver({
   return { guard, steps };
 }
 
+const ANSWERS_NOTHING = { lock: () => Promise.resolve(), settle: () => Promise.resolve(null) };
 const { GOODS_ARRIVED, PARCEL_IN_DOUBT, PARCEL_LIVE, SHIPMENT_CHANGED } = ORDER_OPS_ERROR_CODES;
 
 describe('cancelling a fulfilment', () => {
@@ -159,10 +163,10 @@ describe('the lookup of live parcels', () => {
     const parcels = new RegisteredLiveParcels();
     const yes = () => Promise.resolve(true);
     const lookup = { hasLive: yes, hasInDoubt: yes, hasUnsettled: yes, mayHaveLeftWith: yes };
-    parcels.register(lookup);
+    parcels.register(lookup, ANSWERS_NOTHING);
 
     expect(() => {
-      parcels.register(lookup);
+      parcels.register(lookup, ANSWERS_NOTHING);
     }).toThrow('already registered');
   });
 });

@@ -32,6 +32,7 @@ const FILTER_SPECS: readonly FilterSpec[] = [
   { id: 'assignee', labelId: 'order-ops.filter-assignee', fields: ['assignee'] },
   { id: 'duplicates', labelId: 'order-ops.filter-duplicates', fields: ['duplicates'] },
   { id: 'stock', labelId: 'order-ops.filter-stock', fields: ['stock'] },
+  { id: 'parcel', labelId: 'order-ops.filter-parcel', fields: ['parcel'] },
   { id: 'productId', labelId: 'order-ops.filter-product', fields: ['productId'] },
   { id: 'offerId', labelId: 'order-ops.filter-offer', fields: ['offerId'] },
   { id: 'promoCode', labelId: 'order-ops.filter-promo-code', fields: ['promoCode'] },

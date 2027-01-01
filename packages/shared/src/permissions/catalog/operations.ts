@@ -157,8 +157,8 @@ export const TEAM_PERMISSIONS = [
     ar: 'راتب كل عضو. تتطلب أيضًا صلاحية «عرض الأعضاء». ومع صلاحية «عرض المصاريف»، تظهر أيضًا كل دفعة راتب بالاسم.',
   }),
   team.sensitive('team.salaries.edit', 'Set salaries', 'تحديد الرواتب', {
-    en: 'Set the salary of a member, also when inviting them. Nobody sets their own. Does not show the current salary.',
-    ar: 'تحديد راتب عضو، وعند دعوته أيضًا. لا أحد يحدد راتبه بنفسه. لا تُظهر الراتب الحالي.',
+    en: 'Set the salary of a member, also when inviting them. Nobody sets their own, or that of a member who has a permission they don’t have. Does not show the current salary.',
+    ar: 'تحديد راتب عضو، وعند دعوته أيضًا. لا أحد يحدد راتبه بنفسه، ولا راتب عضو لديه صلاحية لا يملكها هو. لا تُظهر الراتب الحالي.',
   }),
   team.sensitive('team.salaries.pay', 'Pay salaries', 'دفع الرواتب', {
     en: 'Record that a member was paid their salary. Nobody pays themselves. The amount shows only with “See salaries”.',

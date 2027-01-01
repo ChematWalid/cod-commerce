@@ -158,7 +158,8 @@ describe('ListMembersService', () => {
     const page = await new ListMembersService(ports).list(ctx, actor, { tab: 'active', page: 1 }, {});
 
     // Assert
-    expect(page.items.map((item) => item.baseSalary)).toEqual([null]);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).not.toHaveProperty('baseSalary');
   });
 });
 

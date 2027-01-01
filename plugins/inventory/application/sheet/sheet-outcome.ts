@@ -46,6 +46,7 @@ export const refusedByVerdict = (
 
 const SHIPMENT_PROBLEMS: Readonly<Record<string, StockRowProblem>> = {
   [INVENTORY_ERROR_CODES.ORDER_BEING_SENT]: 'order-being-sent',
+  [INVENTORY_ERROR_CODES.ORDER_WAITING]: 'order-waiting',
   [INVENTORY_ERROR_CODES.ORDER_IN_DOUBT]: 'order-in-doubt',
 };
 

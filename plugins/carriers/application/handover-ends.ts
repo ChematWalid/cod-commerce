@@ -32,6 +32,8 @@ export interface NotAsked {
   readonly end: Handover;
 }
 
+export const CREATE_GRACE = 'create_grace';
+
 /** One line within the shared limit; the carrier's words may quote the buyer, so they are stored and never logged. */
 const detailOf = (text: string | null): string | null =>
   text?.replaceAll(/[\p{Cc}\p{Cs}]+/gu, ' ').slice(0, CARRIER_LIMITS.detailMax) ?? null;
@@ -88,7 +90,7 @@ export const graceOf = (adapter: CarrierAdapter, sameVersion: boolean): number =
 export const tooEarly = ({ attempts, callStartedAt }: ParcelRecord, delaySeconds: number): Handover =>
   attempts + 1 >= MAX_CARRIER_CALLS
     ? noAnswer(callStartedAt)
-    : { kind: 'later', why: 'create_grace', delaySeconds, callStartedAt };
+    : { kind: 'later', why: CREATE_GRACE, delaySeconds, callStartedAt };
 
 /**
  * What becomes of a parcel this call certainly did not send, because the carrier is down (issue 716), or null for any

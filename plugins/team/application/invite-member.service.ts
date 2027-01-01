@@ -22,7 +22,6 @@ export class InviteMemberService {
    * Stores an invited member and its invitation (the token's hash only), records the activity and mails the link
    * once the transaction commits (D205).
    *
-   * @throws {TeamForbiddenError} for a salary from a caller who may not set one (D6421).
    * @throws {TooManyPendingError} when the business holds {@link MAX_PENDING_INVITATIONS} open invitations.
    * @throws a rbac `DomainError` or {@link InvalidInputError} for a grant the actor could not give (D208, D211).
    * @throws {EmailAlreadyMemberError} when a live member of the business has the address.

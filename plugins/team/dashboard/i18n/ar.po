@@ -208,6 +208,10 @@ msgid "team.field-salary"
 msgstr "الراتب الأساسي (د.ج) *"
 
 #. js-lingui-explicit-id
+msgid "team.field-salary-optional"
+msgstr "الراتب الأساسي (د.ج)"
+
+#. js-lingui-explicit-id
 msgid "team.salary-hidden-hint"
 msgstr "لا يمكنك رؤية الراتب المحدد لهذا العضو. اترك الحقل فارغًا للإبقاء عليه."
 

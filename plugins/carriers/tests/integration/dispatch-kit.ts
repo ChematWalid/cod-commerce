@@ -178,6 +178,13 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
       [parcelId],
     );
 
+  const waited = (parcelId: string, minutes: number) =>
+    api().sql(
+      `UPDATE parcel SET "stateAt" = "stateAt" - $2::int * interval '1 minute',
+         "callStartedAt" = "callStartedAt" - $2::int * interval '1 minute' WHERE id = $1`,
+      [parcelId, minutes],
+    );
+
   /** One run of the platform's reconciler, BullMQ knowing `presence` of every job; answers the parcels it queued again. */
   const reconcile = async (presence: JobPresence = 'missing'): Promise<string[]> => {
     jobs.length = 0;
@@ -230,6 +237,7 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
     rowOf,
     eventsOf,
     expire,
+    waited,
     passGrace,
     changeLogin,
     reconcile,

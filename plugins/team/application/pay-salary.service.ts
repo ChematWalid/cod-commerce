@@ -30,7 +30,6 @@ export class PaySalaryService {
    * @throws {MemberNotFoundError} for no such member or one out of the actor's reach (D211).
    * @throws {SelfActionError} for the actor's own member row.
    * @throws {MemberNotActiveError} for an invited or deactivated member.
-   * @throws {SalaryNotSetError} for a base salary of 0.
    */
   async pay(
     ctx: OperationContext,

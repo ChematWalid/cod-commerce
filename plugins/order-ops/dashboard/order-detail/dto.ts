@@ -120,6 +120,7 @@ export interface OrderDetailDto {
   readonly allowedActions: readonly string[];
   readonly editable: boolean;
   readonly editReach: string;
+  readonly awaitsParcelAnswer: boolean;
   readonly paymentEditable: boolean;
   readonly capabilities: { readonly ban: boolean };
 }

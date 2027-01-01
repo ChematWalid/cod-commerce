@@ -16,11 +16,12 @@ describe('inventory error messages', () => {
   });
 
   it.each([
-    { isBeingSent: true, isInDoubt: false },
-    { isBeingSent: false, isInDoubt: true },
-    { isBeingSent: false, isInDoubt: false },
+    { isBeingSent: true, isWaitingItsTurn: false, isInDoubt: false },
+    { isBeingSent: false, isWaitingItsTurn: true, isInDoubt: false },
+    { isBeingSent: false, isWaitingItsTurn: false, isInDoubt: true },
+    { isBeingSent: false, isWaitingItsTurn: false, isInDoubt: false },
   ])(
-    'names the order that holds a count up, null when it is hidden (being sent: $isBeingSent, in doubt: $isInDoubt)',
+    'names the order that holds a count up, null when it is hidden (sent: $isBeingSent, waiting: $isWaitingItsTurn, in doubt: $isInDoubt)',
     (state) => {
       const named = detailsOf(new ShipmentOpenError({ orderNumber: '1001', ...state }));
       const hidden = detailsOf(new ShipmentOpenError({ orderNumber: null, ...state }));

@@ -115,6 +115,7 @@ export type { DashboardOrder, DashboardOrderLine } from './domain/dashboard-orde
 export { type DashboardOrderRefusal, DashboardOrderRefusedError } from './domain/errors';
 export type { SpamGate } from './domain/spam-gate';
 export { SpamGateRegistry } from './infrastructure/spam-gate.registry';
+export { OrdersInDoubtRegistry } from './infrastructure/orders-in-doubt.registry';
 export { HoldReview } from './application/hold-review';
 export { type OrderSample, type OrderSampleQuery, OrderSamples } from './infrastructure/order-samples.repository';
 // Distribution's writes and reads of an order's assignee (P4.S4, D4403); order-ops' creator row (D4412) writes

@@ -40,6 +40,15 @@ describe('the words for a refusal of the inventory API', () => {
     expect(hidden).toEqual({ id: 'inventory.code-order-being-sent', values: { minutes } });
   });
 
+  it('says how many hours an order may wait for its turn', () => {
+    const error = new InventoryApiError(409, INVENTORY_ERROR_CODES.ORDER_WAITING, detailsOf({ orderNumber: '1001' }));
+
+    expect(errorWordsOf(error, 'en')).toMatchObject({
+      id: 'inventory.code-order-waiting-named',
+      values: { hours: CARRIER_LIMITS.dispatchWaitMinutes / 60 },
+    });
+  });
+
   it('reads nothing from an answer that is no refusal of ours', () => {
     const nothing = { orderNumber: null, productNames: [] };
 

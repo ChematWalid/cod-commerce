@@ -32,6 +32,7 @@ const PARCEL = {
   reference: 'r1',
   attempts: 0,
   callStartedAt: null,
+  stateAt: NOW,
   carrierAccountId: '9',
 };
 export const LOGIN = { config: { baseUrl: 'https://api.invalid' }, credentialsVersion: 1 };

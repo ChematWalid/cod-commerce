@@ -21,6 +21,7 @@ export const METRIC_NAMES = {
   parcelsInDoubt: 'parcels_in_doubt',
   parcelInDoubtOldestAge: 'parcel_in_doubt_oldest_seconds',
   parcelsNotAdopted: 'parcels_not_adopted',
+  parcelsOverdue: 'parcels_dispatch_overdue',
   inboundWebhookBacklog: 'inbound_webhook_backlog',
   webhooksKillSwitch: 'webhooks_kill_switch_state',
   inventoryLocationsShort: 'inventory_locations_short',

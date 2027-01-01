@@ -197,7 +197,7 @@ describe('InviteMemberService', () => {
     expect(world.members.rows).toEqual([]);
   });
 
-  it('shows the salary only to a caller allowed to see it (D207)', async () => {
+  it('shows the salary only to a caller allowed to see it (D6421)', async () => {
     // Arrange
     const world = invitationWorld();
     const service = new InviteMemberService(world.ports);
@@ -210,7 +210,8 @@ describe('InviteMemberService', () => {
     });
 
     // Assert
-    expect([hidden.baseSalary, shown.baseSalary]).toEqual([null, 45_000]);
+    expect(hidden).not.toHaveProperty('baseSalary');
+    expect(shown.baseSalary).toBe(45_000);
   });
 
   it('refuses a salary from an inviter who may not set one, and stores and mails nothing', async () => {

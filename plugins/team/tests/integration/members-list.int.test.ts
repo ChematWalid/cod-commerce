@@ -246,15 +246,19 @@ describe('who may read the members list', () => {
     expect(expiredOnS2.status).toBe(404);
   });
 
-  it('hides the salary from a viewer without team.salaries.view (D6421)', async () => {
+  it('hides the salary from a viewer without team.salaries.view: null in GraphQL, absent over REST (D6421)', async () => {
     // Arrange
     await kit.signIn(arranged.s1Viewer, businesses.a.stores[0]);
 
     // Act
     const { items } = await pageOf('all');
+    const rest = await kit.rest('GET', '/employees');
 
     // Assert
     expect(items.map((item) => item.baseSalary)).toEqual(items.map(() => null));
+    const listed = (rest.body as { items: object[] }).items;
+    expect(listed).toHaveLength(items.length);
+    for (const item of listed) expect(item).not.toHaveProperty('baseSalary');
   });
 
   it("shows a store-1 viewer no team.* activity row, while the owner's log has them (D217)", async () => {

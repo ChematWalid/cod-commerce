@@ -12,7 +12,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"3c-W4epi/5A5hViyrEPhM+ABPZ8xfM"
-date: Tue, 29 Dec 2026 12:31:22 GMT
+date: Fri, 01 Jan 2027 13:00:54 GMT
 
 {
   "lines": [
@@ -35,7 +35,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"2e-244G4mGil5OfX72IC0SBalZpqXg"
-date: Tue, 29 Dec 2026 12:31:23 GMT
+date: Fri, 01 Jan 2027 13:00:55 GMT
 
 {
   "lines": [
@@ -56,13 +56,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8a-EqpQaEocVYIXXhHnJztAcmQHeEg"
-date: Tue, 29 Dec 2026 12:31:23 GMT
+etag: W/"8a-7UkaEN26mZWilHRt6VU3tkQ8mrk"
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T12:31:23.939Z",
+  "timestamp": "2027-01-01T13:00:56.085Z",
   "path": "/orders/<ORDER_FIRST>/stock"
 }
 ```
@@ -76,8 +76,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"7c-VB6s6QBKL2R494SxV+MffxDrRMc"
-date: Tue, 29 Dec 2026 12:31:23 GMT
+etag: W/"7c-idqD2wD15Lsa6ZsToxzE3mbUfCg"
+date: Fri, 01 Jan 2027 13:00:56 GMT
 
 {
   "statusCode": 404,

@@ -23,8 +23,7 @@ export const CARRIER_CALL_TIMEOUT_MS = 30_000;
 export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
 /**
  * How long a parcel that was never sent waits for a carrier that is down, before up to as much again is added. At least
- * the time a breaker stays open, or one open period would use up two tries; few enough seconds for all five tries to be
- * over before the `DispatchStuck` alert's 10 minutes (D5712).
+ * the time a breaker stays open, or one open period would use up two tries (D5712).
  */
 export const NOT_REACHED_DELAY_SECONDS = 60;
 /** The code platform-jobs' breaker refuses a call with while it is open (D103). */
@@ -54,11 +53,10 @@ export const DISPATCH_RETRY_HOLD_MS = QUEUES.dispatch.backoff.delayMs * 2 ** (QU
 export const RETRY_AFTER_MAX_SECONDS = 300;
 /** How long to leave an account that someone is saving. */
 export const ACCOUNT_CHANGED_DELAY_SECONDS = 2;
-/**
- * How old a parcel that was never sent must be before a failing attempt gives it up (issue 627): past the queue's own
- * retries and the `DispatchStuck` alert's 10 minutes.
- */
 export const DISPATCH_GIVE_UP_MS = CARRIER_LIMITS.dispatchGiveUpMinutes * 60_000;
+export const DISPATCH_WAIT_MS = CARRIER_LIMITS.dispatchWaitMinutes * 60_000;
+export const DISPATCH_OVERDUE_MARGIN_MS = 15 * 60_000;
+export const OVERDUE_RUN_PARCELS = 200;
 /** How long a parcel must be left alone, or past its next attempt, before the reconciler takes its job for lost. */
 export const DISPATCH_STALE_MS = 60_000;
 
