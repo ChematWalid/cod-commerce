@@ -20,6 +20,30 @@ msgid "carriers.doubt-found-not-followed"
 msgstr "{name} has a parcel of this order, sent on {date}, that the order cannot follow: the order changed since, or another parcel carries it. Ask the company to cancel it or send it back."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-found-own-order"
+msgstr "{name} has this parcel, sent on {date}, but this order cannot follow it any more. An order of its own can be made for the parcel."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-product-deleted"
+msgstr "{name} has a parcel of this order, sent on {date}, that no order follows: a product in it was deleted since. Ask the company to send it back."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-make-order"
+msgstr "Make an order for it"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-make-order-title"
+msgstr "Make an order for this parcel?"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-own-order-hint"
+msgstr "This order stays as it is. The parcel gets an order of its own, with the products and price it was sent with."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order"
+msgstr "The parcel now has its own order: {number}."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-has-it"
 msgstr "The carrier has it"
 
@@ -698,6 +722,10 @@ msgstr "The carrier may already have an earlier parcel of this order. Someone wh
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "The order is not confirmed."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-made-for-found-parcel"
+msgstr "The buyer did not order this a second time. If they want it now, make a new order."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-found"

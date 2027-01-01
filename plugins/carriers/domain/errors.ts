@@ -38,6 +38,17 @@ export class DoubtAnsweredError extends OrderCarrierRefusalError {
   }
 }
 
+export class OwnOrderFailedError extends DomainError {
+  readonly code = 'carriers.own-order-failed';
+
+  constructor(
+    readonly parcel: { readonly id: string; readonly businessId: string },
+    override readonly cause: unknown,
+  ) {
+    super(`No order could be made for the found parcel ${parcel.id}`);
+  }
+}
+
 /** Connect form values that are refused, by field key; no value is kept or repeated. */
 export class CarrierFieldsError extends DomainError {
   readonly code = CARRIER_ACCOUNT_ERROR_CODES.FIELDS_INVALID;
@@ -55,3 +66,5 @@ export class CarrierAdapterRegistrationError extends DomainError {
     super(`Carrier adapter cannot be registered: ${reason}`);
   }
 }
+
+export const errorNameOf = (error: unknown): string => (error instanceof Error ? error.name : typeof error);

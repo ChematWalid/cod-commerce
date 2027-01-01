@@ -20,6 +20,30 @@ msgid "carriers.doubt-found-not-followed"
 msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يمكن للطلب متابعته: تغيّر الطلب منذ ذلك الحين، أو يحمله طرد آخر. اطلبوا من الشركة إلغاءه أو إرجاعه."
 
 #. js-lingui-explicit-id
+msgid "carriers.doubt-found-own-order"
+msgstr "هذا الطرد المرسل في {date} موجود لدى {name}، لكن لم يعد بإمكان هذا الطلب متابعته. يمكن إنشاء طلب خاص بالطرد."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-found-product-deleted"
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يتابعه أي طلب: حُذف منتج منه منذ ذلك الحين. اطلبوا من الشركة إرجاعه."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-make-order"
+msgstr "إنشاء طلب له"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-make-order-title"
+msgstr "هل تريدون إنشاء طلب لهذا الطرد؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-own-order-hint"
+msgstr "يبقى هذا الطلب كما هو. يحصل الطرد على طلب خاص به، بالمنتجات والسعر اللذين أُرسل بهما."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-own-order"
+msgstr "أصبح للطرد طلب خاص به: {number}."
+
+#. js-lingui-explicit-id
 msgid "carriers.doubt-has-it"
 msgstr "الطرد لدى شركة التوصيل"
 
@@ -698,6 +722,10 @@ msgstr "قد يكون لدى شركة التوصيل طرد سابق لهذا ا
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-confirmed"
 msgstr "الطلب غير مؤكد."
+
+#. js-lingui-explicit-id
+msgid "carriers.reason-made-for-found-parcel"
+msgstr "لم يطلب المشتري هذا مرة ثانية. إن كان يريده الآن، فأنشئوا طلبًا جديدًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.reason-not-found"

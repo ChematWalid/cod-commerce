@@ -8,7 +8,7 @@ import {
   type SettleDoubtRequest,
   type TenantScope,
 } from '@cod/shared';
-import { DoubtAnsweredError, OrderCarrierRefusalError } from '../domain/errors';
+import { DoubtAnsweredError, errorNameOf, OrderCarrierRefusalError } from '../domain/errors';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
@@ -19,6 +19,7 @@ import type { DoubtEnd, TakeoverSignals } from '../domain/ports/takeover.port';
 import { reachesOrder } from '../domain/reach';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { Adoption, DoubtSettlement } from './doubt-settlement';
+import { notingWhenOwnOrderFails } from './own-order';
 import type { ParcelDoubtViews } from './parcel-doubt-views';
 import type { SentVersion } from './sent-version';
 
@@ -33,19 +34,21 @@ export interface SettleDoubtPorts<Ctx> {
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly journal: DoubtJournal;
   readonly shortItems: ShortItems;
-  readonly signals: Pick<TakeoverSignals, 'doubtEnded'>;
+  readonly signals: Pick<TakeoverSignals, 'doubtEnded' | 'takeoverFaulted'>;
   readonly isNumberTaken: (error: unknown) => boolean;
 }
 
 type CarrierHasIt = Extract<SettleDoubtRequest, { answer: 'carrierHasIt' }>;
 type Settled = SettledDoubtView & { readonly end: DoubtEnd };
 
-const answerOf = ({ neverSentAt, trackingNumber }: ParcelRecord): DoubtAnswer | null => {
+const answerOf = ({ neverSentAt, trackingNumber, ownOrderId }: ParcelRecord): DoubtAnswer | null => {
+  if (ownOrderId !== null) return 'carrierHasIt';
   if (neverSentAt !== null) return 'neverSent';
   return trackingNumber === null ? null : 'carrierHasIt';
 };
 
 const NONE_SHORT: readonly string[] = [];
+const NOTHING_MORE = { shortItems: NONE_SHORT, ownOrder: null } as const;
 
 export class SettleDoubtService<Ctx> {
   constructor(private readonly ports: SettleDoubtPorts<Ctx>) {}
@@ -58,18 +61,25 @@ export class SettleDoubtService<Ctx> {
   }
 
   async settle(ctx: Ctx, codOrderId: string, request: SettleDoubtRequest): Promise<SettledDoubtView> {
-    const { end, ...settled } = await this.ports.reach
-      .run(ctx, async (caller) => {
-        await this.assertReached(caller, codOrderId);
-        return request.answer === 'neverSent'
-          ? this.neverSent(caller.scope, codOrderId, request.parcelId)
-          : this.carrierHasIt(caller.scope, codOrderId, request);
-      })
-      .catch((error: unknown) => {
-        throw this.ports.isNumberTaken(error) ? new OrderCarrierRefusalError(C.TRACKING_NUMBER_TAKEN) : error;
-      });
+    const { end, ...settled } = await notingWhenOwnOrderFails(
+      (isNoteOnly) => this.answer(ctx, codOrderId, request, isNoteOnly),
+      ({ parcel: { id: parcelId, businessId }, cause }) => {
+        this.ports.signals.takeoverFaulted({ parcelId, businessId, error: errorNameOf(cause) });
+      },
+    ).catch((error: unknown) => {
+      throw this.ports.isNumberTaken(error) ? new OrderCarrierRefusalError(C.TRACKING_NUMBER_TAKEN) : error;
+    });
     this.ports.signals.doubtEnded(end);
     return settled;
+  }
+
+  private answer(ctx: Ctx, codOrderId: string, request: SettleDoubtRequest, isNoteOnly: boolean): Promise<Settled> {
+    return this.ports.reach.run(ctx, async (caller) => {
+      await this.assertReached(caller, codOrderId);
+      return request.answer === 'neverSent'
+        ? this.neverSent(caller.scope, codOrderId, request.parcelId)
+        : this.carrierHasIt(caller.scope, codOrderId, request, isNoteOnly);
+    });
   }
 
   async awaitsAnswer(scope: TenantScope, codOrderId: string): Promise<boolean> {
@@ -102,7 +112,7 @@ export class SettleDoubtService<Ctx> {
     const settled = await this.ports.doubts.neverSent(scope, parcelId, 'member');
     if (settled === 'found') throw new OrderCarrierRefusalError(C.PARCEL_FOUND);
     if (settled === null) throw await this.answeredAlready(scope, parcelId);
-    return { outcome: 'neverSent', shortItems: NONE_SHORT, end: await this.neverSentEnd(scope, parcel) };
+    return { ...NOTHING_MORE, outcome: 'neverSent', end: await this.neverSentEnd(scope, parcel) };
   }
 
   private async neverSentEnd(scope: TenantScope, parcel: ParcelRecord): Promise<DoubtEnd> {
@@ -110,29 +120,36 @@ export class SettleDoubtService<Ctx> {
     return this.endOf(scope, parcel, 'member');
   }
 
-  private async carrierHasIt(scope: TenantScope, codOrderId: string, request: CarrierHasIt): Promise<Settled> {
+  private async carrierHasIt(
+    scope: TenantScope,
+    codOrderId: string,
+    request: CarrierHasIt,
+    isNoteOnly: boolean,
+  ): Promise<Settled> {
     const parcel = await this.parcelOf(scope, codOrderId, request.parcelId);
     if (parcel.neverSentAt !== null && parcel.foundNumber === null) throw new DoubtAnsweredError('neverSent');
     const accepted = await this.acceptedOf(scope, parcel, request);
     const shortItems = await this.shortItemsOf(scope, parcel);
     const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
-    const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, { accepted, by: 'member', isOutdated });
-    const outcome = await this.outcomeOf(scope, parcel.id, adoption);
+    const found = { accepted, by: 'member', isOutdated, isNoteOnly } as const;
+    const settled = await this.settledBy(scope, parcel, await this.ports.doubts.carrierHasIt(scope, parcel.id, found));
     await this.ports.journal.answered(scope, parcel, 'carrierHasIt');
-    const end = await this.endOf(scope, parcel, outcome === 'shipped' ? 'member' : 'not_adopted');
-    return { outcome, shortItems: outcome === 'shipped' ? shortItems : NONE_SHORT, end };
+    return settled.outcome === 'shipped' ? { ...settled, shortItems } : settled;
   }
 
-  private async outcomeOf(
-    scope: TenantScope,
-    parcelId: string,
-    adoption: Adoption | null,
-  ): Promise<'shipped' | 'recorded'> {
-    if (adoption === null) throw await this.answeredAlready(scope, parcelId);
+  private async settledBy(scope: TenantScope, parcel: ParcelRecord, adoption: Adoption | null): Promise<Settled> {
+    if (adoption === null) throw await this.answeredAlready(scope, parcel.id);
     if (adoption.kind === 'numberTaken') throw new OrderCarrierRefusalError(C.TRACKING_NUMBER_TAKEN);
-    if (adoption.kind === 'adopted') return 'shipped';
-    if (!adoption.isNewlyFound) throw new OrderCarrierRefusalError(C.ORDER_CANNOT_FOLLOW);
-    return 'recorded';
+    if (adoption.kind === 'adopted') {
+      return { ...NOTHING_MORE, outcome: 'shipped', end: await this.endOf(scope, parcel, 'member') };
+    }
+    if (adoption.kind === 'ownOrder') {
+      const { codOrderId: id, orderNumber } = adoption;
+      const end = { ...(await this.endOf(scope, parcel, 'own_order')), ownOrderId: id };
+      return { ...NOTHING_MORE, outcome: 'ownOrder', ownOrder: { id, orderNumber }, end };
+    }
+    if (!adoption.isNewlyFound && !adoption.isNoteOnly) throw new OrderCarrierRefusalError(C.ORDER_CANNOT_FOLLOW);
+    return { ...NOTHING_MORE, outcome: 'recorded', end: await this.endOf(scope, parcel, 'not_adopted') };
   }
 
   private async acceptedOf(

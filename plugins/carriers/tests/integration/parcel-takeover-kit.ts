@@ -44,7 +44,13 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     const scope = await kit.api().scopeOf(suite.fixtures.a);
     await steps.withLocked(scope, { parcelId, state: 'failed' }, async (tx, { fulfilmentId, ...parcel }) => {
       if (fulfilmentId === null) throw new Error(`Parcel ${parcelId} opened no fulfilment`);
-      const cleared = { callStartedAt: null, neverSentAt: null, neverSentBy: null, reason: null } as const;
+      const cleared = {
+        callStartedAt: null,
+        neverSentAt: null,
+        neverSentBy: null,
+        reason: null,
+        sentOrder: null,
+      } as const;
       await steps.ports.parcels.update(tx, parcelId, { ...cleared, trackingNumber });
       const { heldIn } = await steps.sendOff(tx, { ...parcel, ...cleared, trackingNumber, fulfilmentId });
       if (heldIn !== null) await steps.ports.parcels.update(tx, parcelId, { reasonDetail: NOT_SHIPPED_DETAIL });

@@ -42,7 +42,8 @@ export interface DoubtEnd {
   readonly codOrderId: string;
   readonly businessId: string;
   readonly system: string;
-  readonly result: 'none' | 'not_adopted' | 'member';
+  readonly result: 'none' | 'not_adopted' | 'own_order' | 'member';
+  readonly ownOrderId?: string;
 }
 
 /** Where taking a parcel over reports; no call may throw or carry a buyer value. */
@@ -58,5 +59,7 @@ export interface TakeoverSignals {
     } & ShippedOrder,
   ): void;
   doubtEnded(parcel: DoubtEnd): void;
+  /** Runs the making of a found parcel's order in its span. */
+  ownOrder<T>(work: () => Promise<T>): Promise<T>;
   takeoverFaulted(fault: { readonly parcelId: string; readonly businessId: string; readonly error: string }): void;
 }

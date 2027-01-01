@@ -117,14 +117,18 @@ export interface ParcelDoubtView {
   readonly isCarrierStillAsked: boolean;
   /** The answers that can be given now; saying one needs `orders.parcels.settle-doubt`. */
   readonly answers: readonly DoubtAnswer[];
+  /** The order that follows the parcel once `carrierHasIt` is said; null while none can. */
+  readonly leadsTo: 'thisOrder' | 'ownOrder' | null;
+  readonly blockedBy: 'productDeleted' | null;
   /** What must come with `carrierHasIt`. */
   readonly needsTrackingNumber: boolean;
   readonly needsCarrierParcelId: boolean;
 }
 
-/** `shipped`: the order follows its parcel. `recorded`: it cannot, so the parcel is only shown. */
+/** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `recorded`: none can, so it is only shown. */
 export interface SettledDoubtView {
-  readonly outcome: 'neverSent' | 'shipped' | 'recorded';
+  readonly outcome: 'neverSent' | 'shipped' | 'ownOrder' | 'recorded';
+  readonly ownOrder: { readonly id: string; readonly orderNumber: string } | null;
   /** The products the shelf did not have enough of when the order shipped, by name. */
   readonly shortItems: readonly string[];
 }

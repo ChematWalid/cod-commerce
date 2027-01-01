@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CarrierCallFailure } from '../../application/carrier-calls';
 import { OUTDATED_DETAIL, TAKEOVER_SETTLED_AFTER_MS } from '../../domain/constants';
+import type { TakeoverPorts } from '../../application/parcel-takeover.service';
+import { OwnOrderFailedError } from '../../domain/errors';
 import { loginStampOf } from '../../domain/login-stamp';
 import type { ParcelRecord } from '../../domain/parcel';
 import { hashOf, parcelInputOf } from '../../domain/parcel-input';
@@ -96,11 +98,41 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
     ['tells once of a parcel its order cannot follow', true, ['not_adopted']],
     ['stays silent about one it told of before', false, []],
   ])('%s', async (_name, isNewlyFound, expected) => {
-    const { service, told } = takeoverOf({ adoption: { kind: 'notAdopted', isNewlyFound } });
+    const { service, told } = takeoverOf({ adoption: { kind: 'notAdopted', isNewlyFound, isNoteOnly: false } });
 
     await service.runDue();
 
     expect(told).toEqual(expected);
+  });
+
+  it('tells which order was made for a parcel its own could not follow', async () => {
+    const adoption = { kind: 'ownOrder', codOrderId: '2001', orderNumber: '#9' } as const;
+    const { service, told } = takeoverOf({ adoption });
+
+    await service.runDue();
+
+    expect(told).toEqual(['own_order']);
+  });
+
+  it('only notes the parcel when its order could not be made, and reports the fault', async () => {
+    const noteOnly: (boolean | undefined)[] = [];
+    const failing = (ports: TakeoverPorts): Partial<TakeoverPorts> => ({
+      doubts: {
+        ...ports.doubts,
+        carrierHasIt: (_scope, id, { isNoteOnly }) => {
+          noteOnly.push(isNoteOnly);
+          return isNoteOnly === true
+            ? Promise.resolve({ kind: 'notAdopted', isNewlyFound: true, isNoteOnly })
+            : Promise.reject(new OwnOrderFailedError({ id, businessId: '1' }, new TypeError('no stock level')));
+        },
+      },
+    });
+    const { service, told } = takeoverOf({ ports: failing });
+
+    expect(await service.runDue()).toEqual({ checked: 1, failed: 0 });
+
+    expect(noteOnly).toEqual([false, true]);
+    expect(told).toEqual(['TypeError', 'not_adopted']);
   });
 
   const LONG_AGO = new Date(NOW.getTime() - TAKEOVER_SETTLED_AFTER_MS);

@@ -1,5 +1,7 @@
+import type { SentOrder } from '@cod/shared';
+import { OwnOrder } from '../../application/own-order';
 import { ParcelSteps } from '../../application/parcel-steps';
-import type { ParcelPatch, ParcelRecord } from '../../domain/parcel';
+import type { ParcelPatch, ParcelRecord, SentParcel } from '../../domain/parcel';
 import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
 
 export const NOW = new Date('2026-12-22T10:00:00Z');
@@ -16,6 +18,9 @@ export const PARCEL = {
   trackingStatus: null,
   neverSentAt: null,
   neverSentBy: null,
+  sentOrder: null,
+  ownOrderId: null,
+  reasonDetail: null,
   fulfilmentId: '70',
   claimedUntil: null,
   callStartedAt: null,
@@ -29,7 +34,16 @@ export interface SettlementGiven {
   readonly opening?: Opening | Error;
   readonly sentAgain?: SentAgain;
   readonly now?: () => Date;
+  readonly sent?: SentOrder | null;
+  readonly productDeleted?: boolean;
+  readonly leftByHand?: boolean;
+  readonly making?: Error;
 }
+
+export const SENT = { items: [], total: 900 } as unknown as SentOrder;
+export const MADE = { codOrderId: '2001', orderId: '201', orderNumber: '#00000009', fulfilmentId: '90' };
+
+export class NumberTaken extends Error {}
 
 const byNewest = (left: ParcelRecord, right: ParcelRecord): number => (BigInt(left.id) < BigInt(right.id) ? 1 : -1);
 
@@ -38,6 +52,10 @@ export function settlementWorld({
   opening = { kind: 'opened', fulfilmentId: '70' },
   sentAgain = { kind: 'opened', fulfilmentId: '70' },
   now = () => NOW,
+  sent = null,
+  productDeleted = false,
+  leftByHand = false,
+  making,
 }: SettlementGiven = {}) {
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
   const steps: string[] = [];
@@ -89,5 +107,36 @@ export function settlementWorld({
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
     now,
   });
-  return { parcelSteps, store, rows, steps, patches, opened, sentFrom };
+  const remembered: string[] = [];
+  const ownOrder = new OwnOrder({
+    orders: {
+      sentWith: () => Promise.resolve(sent),
+      hasLeftWith: () => Promise.resolve(leftByHand),
+      canMake: () => Promise.resolve(!productDeleted),
+      make: async (_scope, { originalId, trackingNumber, originId }) => {
+        if (making !== undefined) throw making;
+        await step(`make of ${originalId} with ${trackingNumber} from ${String(originId)}`);
+        return MADE;
+      },
+    },
+    steps: parcelSteps,
+    parcels: {
+      insertSent: (_scope, parcel: SentParcel) => {
+        const row = { ...PARCEL, ...parcel, state: 'dispatched' } as ParcelRecord;
+        rows.set(row.id, row);
+        return Promise.resolve(row);
+      },
+    },
+    origins: {
+      originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`),
+      remember: (_scope, parcels) => {
+        remembered.push(...parcels.map(({ parcelId, originId }) => `${parcelId} from ${originId}`));
+        return Promise.resolve();
+      },
+    },
+    signals: { ownOrder: (work) => work() },
+    nextId: () => '900',
+    isNumberTaken: (error) => error instanceof NumberTaken,
+  });
+  return { ownOrder, remembered, parcelSteps, store, rows, steps, patches, opened, sentFrom };
 }

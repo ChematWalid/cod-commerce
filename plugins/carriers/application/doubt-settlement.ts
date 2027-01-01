@@ -1,9 +1,11 @@
 import type { TenantScope } from '@cod/shared';
 import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
-import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
+import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
+import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
+import type { OwnOrder } from './own-order';
 import { NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
 
 export interface DoubtPorts {
@@ -16,17 +18,21 @@ export interface DoubtPorts {
     ): Promise<readonly ParcelRecord[]>;
   };
   readonly accounts: SharedAccounts;
+  readonly units: UnitsAsSent;
+  readonly ownOrder: Pick<OwnOrder, 'planFor' | 'sentWith' | 'make'>;
 }
 
 export interface FoundParcel {
   readonly accepted: AcceptedParcel;
   readonly by: NeverSentBy;
+  readonly isNoteOnly?: boolean;
   readonly isOutdated: (orderLockedTx: TenantScope, parcel: ParcelRecord) => Promise<boolean>;
 }
 
 export type Adoption =
   | ({ readonly kind: 'adopted'; readonly outdated: boolean } & ShippedOrder)
-  | { readonly kind: 'notAdopted'; readonly isNewlyFound: boolean }
+  | { readonly kind: 'ownOrder'; readonly codOrderId: string; readonly orderNumber: string }
+  | { readonly kind: 'notAdopted'; readonly isNewlyFound: boolean; readonly isNoteOnly: boolean }
   | { readonly kind: 'numberTaken' };
 
 const NOTHING_FOUND = { foundNumber: null, carrierParcelId: null, trackingStatus: null } as const;
@@ -43,12 +49,30 @@ export class DoubtSettlement {
       const { trackingNumber } = found.accepted;
       const sameNumber = await this.ports.parcels.ofTracking(tx, parcel.carrierAccountId, [trackingNumber]);
       if (sameNumber.length > 0) return { kind: 'numberTaken' };
-      const mayFollow = found.by === 'member' || parcel.neverSentAt === null;
-      const fulfilmentId = mayFollow && !ofOrder.some(isLiveParcel) ? await this.unitsAsSent(tx, parcel) : null;
-      return fulfilmentId === null
-        ? this.noteFound(tx, parcel, found.accepted)
-        : this.adopt(tx, { ...parcel, fulfilmentId }, found);
+      const fulfilmentId = await this.unitsToFollow(tx, parcel, found.by, ofOrder);
+      if (fulfilmentId !== null) return this.adopt(tx, { ...parcel, fulfilmentId }, found);
+      return this.leftBehind(tx, parcel, found, ofOrder);
     });
+  }
+
+  private async unitsToFollow(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    by: NeverSentBy,
+    ofOrder: readonly ParcelRecord[],
+  ): Promise<string | null> {
+    const mayFollow = by === 'member' || parcel.neverSentAt === null;
+    return mayFollow && !ofOrder.some(isLiveParcel) ? this.unitsAsSent(tx, parcel) : null;
+  }
+
+  private async leftBehind(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    found: FoundParcel,
+    ofOrder: readonly ParcelRecord[],
+  ): Promise<Adoption> {
+    const isOnlyNoted = found.isNoteOnly === true || (await this.waitsForAnswer(tx, parcel, found.by, ofOrder));
+    return isOnlyNoted ? this.noteFound(tx, parcel, found) : this.giveOwnOrder(tx, parcel, found, ofOrder);
   }
 
   neverSent(scope: TenantScope, parcelId: string, by: NeverSentBy): Promise<'settled' | 'found' | null> {
@@ -56,12 +80,17 @@ export class DoubtSettlement {
     return this.withUnconfirmed(scope, parcelId, async (tx, parcel) => {
       if (by === 'member' && parcel.neverSentAt !== null) return null;
       if (by === 'member' && parcel.foundNumber !== null) return 'found';
-      const answered = parcel.neverSentAt === null ? { neverSentAt: ports.now(), neverSentBy: by } : {};
+      const answered = parcel.neverSentAt === null ? await this.firstAnswer(tx, parcel, by) : {};
       await ports.parcels.update(tx, parcel.id, { ...NOTHING_FOUND, ...answered });
       if (parcel.neverSentAt !== null) return null;
       await this.ports.steps.releaseUnlessHeld(tx, parcel);
       return 'settled';
     });
+  }
+
+  private async firstAnswer(tx: TenantScope, parcel: ParcelRecord, by: NeverSentBy): Promise<ParcelPatch> {
+    const sentOrder = await this.ports.ownOrder.sentWith(tx, parcel);
+    return { neverSentAt: this.ports.steps.ports.now(), neverSentBy: by, sentOrder };
   }
 
   /** After the order's other parcel gave its units back: those a parcel in doubt may hold leave the shelf again. */
@@ -95,10 +124,41 @@ export class DoubtSettlement {
     return opening.kind === 'opened' ? opening.fulfilmentId : null;
   }
 
-  private async noteFound(tx: TenantScope, parcel: ParcelRecord, accepted: AcceptedParcel): Promise<Adoption> {
+  private async waitsForAnswer(
+    tx: TenantScope,
+    { codOrderId, storeId, fulfilmentId, neverSentAt, neverSentBy }: ParcelRecord,
+    by: NeverSentBy,
+    ofOrder: readonly ParcelRecord[],
+  ): Promise<boolean> {
+    if (by === 'member' || neverSentAt === null) return false;
+    if (neverSentBy === 'member') return true;
+    if (fulfilmentId === null || ofOrder.some(isLiveParcel)) return false;
+    return this.ports.units.stillHeld(tx, { codOrderId, storeId, fulfilmentId });
+  }
+
+  private async giveOwnOrder(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    found: FoundParcel,
+    ofOrder: readonly ParcelRecord[],
+  ): Promise<Adoption> {
+    const plan = await this.ports.ownOrder.planFor(tx, parcel, ofOrder);
+    if (plan.kind !== 'possible') return this.noteFound(tx, parcel, found);
+    const { accepted } = found;
+    const { codOrderId, orderNumber } = await this.ports.ownOrder.make(tx, { parcel, accepted, sent: plan.sent });
+    return { kind: 'ownOrder', codOrderId, orderNumber };
+  }
+
+  private async noteFound(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    { accepted, isNoteOnly = false }: FoundParcel,
+  ): Promise<Adoption> {
     const { trackingNumber: foundNumber, carrierParcelId, trackingStatus } = accepted;
-    await this.ports.steps.ports.parcels.update(tx, parcel.id, { foundNumber, carrierParcelId, trackingStatus });
-    return { kind: 'notAdopted', isNewlyFound: parcel.foundNumber === null };
+    const sentOrder = await this.ports.ownOrder.sentWith(tx, parcel);
+    const noted = { foundNumber, carrierParcelId, trackingStatus, sentOrder };
+    await this.ports.steps.ports.parcels.update(tx, parcel.id, noted);
+    return { kind: 'notAdopted', isNewlyFound: parcel.foundNumber === null, isNoteOnly };
   }
 
   private async adopt(
@@ -110,7 +170,7 @@ export class DoubtSettlement {
     const settled = {
       ...NO_LONGER_ATTEMPTED,
       ...{ reason: null, reasonDetail: outdated ? OUTDATED_DETAIL : null, callStartedAt: null },
-      ...{ foundNumber: null, neverSentAt: null, neverSentBy: null },
+      ...{ foundNumber: null, neverSentAt: null, neverSentBy: null, sentOrder: null },
     };
     const { trackingNumber, carrierParcelId, trackingStatus } = accepted;
     const taken = { ...settled, trackingNumber, carrierParcelId, trackingStatus };

@@ -58,7 +58,8 @@ const limitsAt = (at: number): [askedBefore: Date, waitingBefore: Date] => [
 // On the partial index `parcel_unconfirmed`.
 const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   FROM "parcel"
-  WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "stateAt" > $1
+  WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "ownOrderId" IS NULL
+    AND "stateAt" > $1
     AND ("lookupAt" IS NULL OR "lookupAt" < $2)
     AND NOT COALESCE("foundNumber" IS NULL AND "nextAttemptAt" >= $3
       AND "nextAttemptAt" >= "callStartedAt" + $4::int * interval '1 millisecond', false)

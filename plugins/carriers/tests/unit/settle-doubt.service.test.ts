@@ -9,7 +9,7 @@ import type { CarrierAccountRecord } from '../../domain/ports/account-store.port
 import type { DispatchCaller } from '../../domain/ports/order-carrier.port';
 import { type DispatchFake, DispatchingCarrier } from '../fixtures/dispatching-carrier';
 import { SCOPE } from './accounts-world';
-import { NOW, type SettlementGiven, settlementWorld } from './settlement-world';
+import { MADE, NOW, SENT, type SettlementGiven, settlementWorld } from './settlement-world';
 
 const ORDER_ID = '1001';
 const CALLER: DispatchCaller = { scope: SCOPE, storeIds: ['11'] };
@@ -49,16 +49,21 @@ function serviceOf({ row, caller = CALLER, short = [], stillHeld = true, ...give
     doubts: new DoubtSettlement({
       ...{ steps: world.parcelSteps, parcels: world.store },
       accounts: { share: () => Promise.resolve(true) },
+      units: { stillHeld: () => Promise.resolve(stillHeld) },
+      ownOrder: world.ownOrder,
     }),
     views: new ParcelDoubtViews({
       accounts: { named: () => Promise.resolve({ id: '9', name: 'Main', system: adapter.system }) },
       units: { stillHeld: () => Promise.resolve(stillHeld) },
-      ...{ adapters, now: () => NOW },
+      ...{ adapters, ownOrder: world.ownOrder, now: () => NOW },
     }),
     version: { isOutdated: () => Promise.resolve(false) },
     journal: { answered: (_scope, _order, answer) => (answered.push(answer), Promise.resolve()) },
     shortItems: { of: () => Promise.resolve(new Set(short)) },
-    signals: { doubtEnded: ({ result }) => ended.push(result) },
+    signals: {
+      doubtEnded: ({ result }) => ended.push(result),
+      takeoverFaulted: ({ error }) => ended.push(`fault ${error}`),
+    },
     isNumberTaken: () => false,
   });
   const settle = (answer: object) =>
@@ -76,7 +81,7 @@ describe('a member answers for a parcel in doubt', () => {
     const second = settle({ answer: 'neverSent' });
 
     await expect(second).rejects.toMatchObject({ code: C.PARCEL_ANSWERED, answer: 'neverSent' });
-    expect(settled).toEqual({ outcome: 'neverSent', shortItems: [] });
+    expect(settled).toEqual({ outcome: 'neverSent', shortItems: [], ownOrder: null });
     expect([answered, ended]).toEqual([['neverSent'], ['member']]);
   });
 
@@ -85,7 +90,7 @@ describe('a member answers for a parcel in doubt', () => {
 
     const settled = await settle(HAS_IT);
 
-    expect(settled).toEqual({ outcome: 'shipped', shortItems: ['Blue shawl'] });
+    expect(settled).toEqual({ outcome: 'shipped', shortItems: ['Blue shawl'], ownOrder: null });
     expect(rows.get('5')).toMatchObject({ state: 'dispatched', trackingNumber: 'T-1' });
     expect(answered).toEqual(['carrierHasIt']);
   });
@@ -101,8 +106,29 @@ describe('a member answers for a parcel in doubt', () => {
   it('only records the number while another parcel carries the order', async () => {
     const { settle, ended } = serviceOf({ parcels: [{ id: '6', reference: 'r2', state: 'dispatched' }] });
 
-    expect(await settle(HAS_IT)).toEqual({ outcome: 'recorded', shortItems: [] });
+    expect(await settle(HAS_IT)).toEqual({ outcome: 'recorded', shortItems: [], ownOrder: null });
     expect(ended).toEqual(['not_adopted']);
+  });
+
+  it('names the order made for a parcel the first one cannot follow', async () => {
+    const { settle, answered, ended } = serviceOf({ sentAgain: { kind: 'refused' }, sent: SENT });
+
+    const settled = await settle(HAS_IT);
+
+    const ownOrder = { id: MADE.codOrderId, orderNumber: MADE.orderNumber };
+    expect(settled).toEqual({ outcome: 'ownOrder', shortItems: [], ownOrder });
+    expect([answered, ended]).toEqual([['carrierHasIt'], ['own_order']]);
+  });
+
+  it('still shows a found parcel whose order could not be made, and reports why', async () => {
+    const found = { foundNumber: 'T-1', neverSentAt: NOW, neverSentBy: 'member' } as const;
+    const making = new TypeError('no stock level');
+    const { settle, rows, ended } = serviceOf({ row: found, sentAgain: { kind: 'refused' }, sent: SENT, making });
+
+    expect(await settle(HAS_IT)).toMatchObject({ outcome: 'recorded' });
+
+    expect(rows.get('5')).toMatchObject({ foundNumber: 'T-1', ownOrderId: null });
+    expect(ended).toEqual(['fault TypeError', 'not_adopted']);
   });
 
   it.each<[string, Given, Parameters<ReturnType<typeof serviceOf>['settle']>[0], string]>([
@@ -173,10 +199,27 @@ describe('what a member sees of the parcels nobody confirmed', () => {
     ['that the order can follow', {}, ['carrierHasIt']],
     ['of an order that changed', { stillHeld: false }, []],
     ['beside a live parcel', { parcels: [{ id: '6', reference: 'r2', state: 'dispatched' }] }, []],
-  ])('offers to follow only a found parcel %s', async (_name, given, answers) => {
+    ['whose order changed, when one can be made for it', { stillHeld: false, sent: SENT }, ['carrierHasIt']],
+  ])('offers an answer only for a found parcel %s', async (_name, given, answers) => {
     const view = await seen({ ...given, row: { foundNumber: 'T-1' } });
 
     expect(view).toMatchObject({ state: 'notAdopted', foundNumber: 'T-1', answers, needsTrackingNumber: false });
+  });
+});
+
+describe('what "the carrier has it" leads to', () => {
+  it.each<[string, Given, object]>([
+    ['this order while it can follow', { sent: SENT }, { leadsTo: 'thisOrder', blockedBy: null }],
+    ['an order of its own once it changed', { stillHeld: false, sent: SENT }, { leadsTo: 'ownOrder', blockedBy: null }],
+    [
+      'nothing once a product is deleted',
+      { stillHeld: false, sent: SENT, productDeleted: true },
+      { leadsTo: null, blockedBy: 'productDeleted' },
+    ],
+  ])('is %s', async (_name, given, expected) => {
+    const [view] = await serviceOf({ ...given, row: { foundNumber: 'T-1' } }).service.doubts(null, ORDER_ID);
+
+    expect(view).toMatchObject(expected);
   });
 });
 

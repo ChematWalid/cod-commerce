@@ -3,11 +3,13 @@ import { CodOrderDispatchReader, OrderStockReader } from '@cod/plugin-order-inta
 import {
   ActionStores,
   administratorIdOf,
+  FOUND_PARCEL_ORDERS,
+  type FoundParcelOrdersPort,
   ORDER_TIMELINE_WRITER,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
-import { requestContextOf } from '@cod/plugin-tenancy';
+import { requestContextOf, SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import {
   ACTIVITY_ACTIONS,
   type DoubtAnswer,
@@ -20,6 +22,7 @@ import { AdministratorService, type RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { RegisteredDispatchOrigins } from '../application/dispatch-origins.registry';
 import { DoubtSettlement } from '../application/doubt-settlement';
+import { OwnOrder } from '../application/own-order';
 import { ParcelDoubtViews } from '../application/parcel-doubt-views';
 import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
@@ -93,11 +96,35 @@ const STEPS: Provider = {
   ],
 };
 
+const OWN_ORDER: Provider = {
+  provide: OwnOrder,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    orders: FoundParcelOrdersPort,
+    steps: ParcelSteps,
+    parcels: ParcelRepository,
+    origins: RegisteredDispatchOrigins,
+    ids: SnowflakeIdGeneratorPort,
+  ) =>
+    new OwnOrder({
+      ...{ orders, steps, parcels, origins, signals: carrierSignals },
+      nextId: () => ids.next(),
+      isNumberTaken: isTrackingNumberTaken,
+    }),
+  inject: [FOUND_PARCEL_ORDERS, ParcelSteps, ParcelRepository, RegisteredDispatchOrigins, SNOWFLAKE_ID_GENERATOR],
+};
+
 const DOUBTS: Provider = {
   provide: DoubtSettlement,
-  useFactory: (steps: ParcelSteps, parcels: ParcelRepository, accounts: CarrierAccountRepository) =>
-    new DoubtSettlement({ steps, parcels, accounts }),
-  inject: [ParcelSteps, ParcelRepository, CarrierAccountRepository],
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
+  useFactory: (
+    steps: ParcelSteps,
+    parcels: ParcelRepository,
+    accounts: CarrierAccountRepository,
+    units: OrderOpsFulfilments,
+    ownOrder: OwnOrder,
+  ) => new DoubtSettlement({ steps, parcels, accounts, units, ownOrder }),
+  inject: [ParcelSteps, ParcelRepository, CarrierAccountRepository, OrderOpsFulfilments, OwnOrder],
 };
 
 const VERSION: Provider = {
@@ -123,9 +150,13 @@ const VERSION: Provider = {
 
 const VIEWS: Provider = {
   provide: ParcelDoubtViews,
-  useFactory: (accounts: CarrierAccountRepository, adapters: CarrierAdapterRegistry, units: OrderOpsFulfilments) =>
-    new ParcelDoubtViews({ accounts, adapters, units, now }),
-  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments],
+  useFactory: (
+    accounts: CarrierAccountRepository,
+    adapters: CarrierAdapterRegistry,
+    units: OrderOpsFulfilments,
+    ownOrder: OwnOrder,
+  ) => new ParcelDoubtViews({ accounts, adapters, units, ownOrder, now }),
+  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments, OwnOrder],
 };
 
 type SettleDeps = [
@@ -172,4 +203,4 @@ const SETTLE: Provider = {
   ],
 };
 
-export const PARCEL_DOUBT_PROVIDERS: Provider[] = [STEPS, DOUBTS, VERSION, VIEWS, SETTLE];
+export const PARCEL_DOUBT_PROVIDERS: Provider[] = [STEPS, OWN_ORDER, DOUBTS, VERSION, VIEWS, SETTLE];

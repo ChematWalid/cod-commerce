@@ -2,6 +2,7 @@ import type { ParcelDoubtView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   answerBodyOf,
+  answerTextsOf,
   doubtMessageIdOf,
   mayAllBeNeverSent,
   missingNumbersOf,
@@ -19,6 +20,8 @@ const DOUBT: ParcelDoubtView = {
   neverSentAt: null,
   isCarrierStillAsked: true,
   answers: ['neverSent', 'carrierHasIt'],
+  leadsTo: 'thisOrder',
+  blockedBy: null,
   needsTrackingNumber: true,
   needsCarrierParcelId: false,
 };
@@ -30,9 +33,31 @@ describe('the notice of a parcel nobody confirmed', () => {
     ['carriers.doubt-unknown', DOUBT],
     ['carriers.doubt-found', FOUND],
     ['carriers.doubt-found-after-never', { ...FOUND, neverSentAt: DOUBT.sentAt }],
-    ['carriers.doubt-found-not-followed', { ...FOUND, answers: [] }],
+    ['carriers.doubt-found-not-followed', { ...FOUND, answers: [], leadsTo: null }],
+    ['carriers.doubt-found-own-order', { ...FOUND, leadsTo: 'ownOrder' }],
+    ['carriers.doubt-found-product-deleted', { ...FOUND, answers: [], leadsTo: null, blockedBy: 'productDeleted' }],
   ])('reads %s', (id, doubt) => {
     expect(doubtMessageIdOf(doubt)).toBe(id);
+  });
+
+  it('says what the answer does: this order follows the parcel, or one is made for it', () => {
+    const own = { ...DOUBT, leadsTo: 'ownOrder' } as const;
+
+    expect(answerTextsOf(DOUBT, 'carrierHasIt').hint).toBe('carriers.doubt-has-it-hint');
+    expect(answerTextsOf(own, 'carrierHasIt')).toMatchObject({
+      ...{ label: 'carriers.doubt-has-it', hint: 'carriers.doubt-own-order-hint' },
+    });
+    expect(answerTextsOf({ ...own, state: 'notAdopted' }, 'carrierHasIt').label).toBe('carriers.doubt-make-order');
+    expect(answerTextsOf(own, 'neverSent').hint).toBe('carriers.doubt-never-sent-hint');
+  });
+
+  it('names the order made for the parcel', () => {
+    const ownOrder = { id: '2001', orderNumber: '#00000009' };
+
+    const told = settledMessageOf({ outcome: 'ownOrder', shortItems: [], ownOrder });
+
+    expect(told.id).toBe('carriers.doubt-toast-own-order');
+    expect(told.values?.number).toContain('#00000009');
   });
 
   it('asks for the numbers the answer needs, and sends only those', () => {
@@ -52,11 +77,13 @@ describe('the notice of a parcel nobody confirmed', () => {
   });
 
   it('names what the shelf was short of', () => {
-    expect(settledMessageOf({ outcome: 'shipped', shortItems: ['Mug', 'Shawl'] })).toEqual({
+    expect(settledMessageOf({ outcome: 'shipped', shortItems: ['Mug', 'Shawl'], ownOrder: null })).toEqual({
       id: 'carriers.doubt-toast-shipped-short',
       values: { items: 'Mug, Shawl' },
     });
-    expect(settledMessageOf({ outcome: 'recorded', shortItems: [] })).toEqual({ id: 'carriers.doubt-toast-recorded' });
+    expect(settledMessageOf({ outcome: 'recorded', shortItems: [], ownOrder: null })).toEqual({
+      id: 'carriers.doubt-toast-recorded',
+    });
   });
 });
 
