@@ -1,0 +1,113 @@
+import { DISPATCH_ROUTES, type OrderDetailFoundParcel, type OrderParcelView, type ParcelDoubtView } from '@cod/shared';
+import { type Browser, chromium, type Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
+import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
+import { placeOrder, storeAndVariant } from './dispatch-fixtures';
+import { answerFor } from './packs-answers';
+
+const ORIGIN = new URL(DASHBOARD_URL).origin;
+const PARCEL_ID = '7001';
+const OWN_ORDER = { id: '2001', orderNumber: '#00000009' };
+const DOUBT: ParcelDoubtView = {
+  parcelId: PARCEL_ID,
+  state: 'notAdopted',
+  agent: { id: '9001', name: 'Main', system: 'private-courier' },
+  sentAt: '2026-12-22T10:00:00.000Z',
+  foundNumber: 'T-FOUND',
+  neverSentAt: '2026-12-23T10:00:00.000Z',
+  isCarrierStillAsked: true,
+  answers: ['carrierHasIt'],
+  leadsTo: 'ownOrder',
+  blockedBy: null,
+  needsTrackingNumber: false,
+  needsCarrierParcelId: false,
+};
+const CASES = [
+  {
+    language: 'en',
+    device: 'desktop',
+    viewport: { width: 1280, height: 800 },
+    words: { make: 'Make an order for it', open: /^Open order/, made: /now has its own order/ },
+  },
+  {
+    language: 'ar',
+    device: 'phone',
+    viewport: { width: 375, height: 812 },
+    words: { make: 'إنشاء طلب له', open: /^فتح الطلب/, made: /أصبح للطرد طلب خاص به/ },
+  },
+] as const;
+
+describe('a found parcel its order cannot follow', () => {
+  let browser: Browser;
+  let orderId = '';
+
+  beforeAll(async () => {
+    browser = await chromium.launch();
+    const setup = await (await browser.newContext()).newPage();
+    await loginAsDemoOwner(setup, DASHBOARD_URL);
+    const store = await storeAndVariant(setup, `${ORIGIN}/admin-api`);
+    const name = `Found ${Date.now().toString(36)}`;
+    orderId = (await placeOrder(setup, ORIGIN, { ...store, name, confirm: true })).id;
+    await setup.context().close();
+  }, 180_000);
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  const found = async (page: Page) => {
+    const answers: unknown[] = [];
+    const at = (route: string) => `**${route.replace(':id', orderId)}`;
+    const doubts = () => (answers.length === 0 ? [DOUBT] : []);
+    await page.route(at(DISPATCH_ROUTES.parcel), (route) => {
+      const json: OrderParcelView = { doubts: doubts(), parcel: null };
+      return route.fulfill({ json });
+    });
+    await page.route(at(DISPATCH_ROUTES.doubts), (route) => route.fulfill({ json: doubts() }));
+    await page.route(at(DISPATCH_ROUTES.settleDoubt), (route) => {
+      answers.push(route.request().postDataJSON());
+      return route.fulfill({ json: { outcome: 'ownOrder', shortItems: [], ownOrder: OWN_ORDER } });
+    });
+    await answerFor(page, ['OrderOpsOrderDetail'], async (route) => {
+      const answer = (await (await route.fetch()).json()) as { data: { codOrderDetail: object } };
+      const foundParcel: OrderDetailFoundParcel = { firstOrder: null, madeOrders: [OWN_ORDER] };
+      const linked = answers.length === 0 ? {} : { foundParcel };
+      return { ...answer, data: { ...answer.data, codOrderDetail: { ...answer.data.codOrderDetail, ...linked } } };
+    });
+    return answers;
+  };
+
+  it.each(CASES)(
+    'gets an order of its own in one click, and the page links to it ($language, $device)',
+    async ({ language, device, viewport, words }) => {
+      const page = await (await browser.newContext()).newPage();
+      await loginAsDemoOwner(page, DASHBOARD_URL);
+      const answers = await found(page);
+      await setDisplayLanguage(page, language);
+      await page.setViewportSize(viewport);
+      await page.goto(`${DASHBOARD_URL}/cod-orders/${orderId}`, { waitUntil: 'domcontentloaded' });
+      const notice = page.getByTestId('carriers-parcel-doubt').filter({ visible: true });
+
+      await notice.getByRole('button', { name: words.make, exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: words.make, exact: true }).click();
+      await page.getByText(words.made).first().waitFor();
+      const link = page.getByTestId('order-found-parcel-card').getByRole('link', { name: words.open });
+      await link.waitFor();
+
+      expect(answers).toEqual([{ parcelId: PARCEL_ID, answer: 'carrierHasIt' }]);
+      expect(await link.getAttribute('href')).toContain(`/cod-orders/${OWN_ORDER.id}`);
+      const isTooWide = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(isTooWide).toBe(false);
+      await page.screenshot({
+        animations: 'disabled',
+        path: `${SCREENSHOT_DIR}/found-order-linked-${language}-${device}.png`,
+      });
+      await setDisplayLanguage(page, 'en');
+      await page.unrouteAll({ behavior: 'wait' });
+      await page.context().close();
+    },
+  );
+});

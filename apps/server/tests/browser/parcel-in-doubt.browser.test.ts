@@ -21,6 +21,8 @@ const DOUBT: ParcelDoubtView = {
   neverSentAt: null,
   isCarrierStillAsked: true,
   answers: ['neverSent', 'carrierHasIt'],
+  leadsTo: 'thisOrder',
+  blockedBy: null,
   needsTrackingNumber: true,
   needsCarrierParcelId: false,
 };
@@ -122,7 +124,7 @@ describe('an order whose parcel is in doubt', () => {
     await page.route(at(DISPATCH_ROUTES.settleDoubt), (route) => {
       world.answers.push(route.request().postDataJSON());
       world.standing = 'shipped';
-      return route.fulfill({ json: { outcome: 'shipped', shortItems: [] } });
+      return route.fulfill({ json: { outcome: 'shipped', shortItems: [], ownOrder: null } });
     });
     await answerFor(page, ['OrderOpsCancel'], (route) => {
       world.cancels.push((route.request().postDataJSON() as { variables: unknown }).variables);
