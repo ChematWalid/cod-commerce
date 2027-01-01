@@ -1132,6 +1132,134 @@ msgid "finance.ceiling"
 msgstr "Worked out {proposed}, set to {amount} by {member}, {date}"
 
 #. js-lingui-explicit-id
+msgid "finance.entry-expected"
+msgstr "Expected:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-received"
+msgstr "Received"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-amount"
+msgstr "Expected amount"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-now"
+msgstr "Expected now:"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-of"
+msgstr "What do you expect for order {number}?"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-body"
+msgstr "Enter what the delivery company should pay for this lost parcel, 0 if it refuses. Add a note when you expect less than before."
+
+#. js-lingui-explicit-id
+msgid "finance.expected-saved"
+msgstr "Expected amount saved"
+
+#. js-lingui-explicit-id
+msgid "finance.goods-cost"
+msgstr "Buy price of the goods:"
+
+#. js-lingui-explicit-id
+msgid "finance.receive"
+msgstr "Receive money"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-of"
+msgstr "Money received for order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-body"
+msgstr "Record the compensation the delivery company paid you. It counts as income on that day."
+
+#. js-lingui-explicit-id
+msgid "finance.received-saved"
+msgstr "Compensation recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.give-it-back"
+msgstr "Give it back"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back"
+msgstr "Record"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-of"
+msgstr "Give back the money of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-body"
+msgstr "The parcel isn't lost, so the compensation goes back to the delivery company: out of a wallet now, or off its next payout."
+
+#. js-lingui-explicit-id
+msgid "finance.given-back-saved"
+msgstr "Money given back"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-it"
+msgstr "The carrier lets you keep it"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-of"
+msgstr "Keep the money of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-body"
+msgstr "Record that the delivery company doesn't want this money back. No money moves."
+
+#. js-lingui-explicit-id
+msgid "finance.kept-saved"
+msgstr "Recorded: you keep it"
+
+#. js-lingui-explicit-id
+msgid "finance.col-parcel"
+msgstr "Parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-on"
+msgstr "lost on"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost-received"
+msgstr "This parcel isn't lost. You received {amount} for it."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected"
+msgstr "Enter what you expect the delivery company to pay."
+
+#. js-lingui-explicit-id
+msgid "finance.found-parcels"
+msgstr "Not lost after all"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-states"
+msgstr "Lost parcels by state"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-owed"
+msgstr "To receive"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-settled"
+msgstr "Settled"
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-owed"
+msgstr "No delivery company owes you for a lost parcel."
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-settled"
+msgstr "No lost parcel settled yet."
+
+#. js-lingui-explicit-id
+msgid "finance.still-to-receive"
+msgstr "Still to receive:"
+
+#. js-lingui-explicit-id
 msgid "finance.code-invalid-input"
 msgstr "Some of the details are not valid."
 

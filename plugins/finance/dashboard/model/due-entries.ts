@@ -1,4 +1,11 @@
-import { type DueEntryKind, type DueEntryView, FINANCE_ROUTES as R, isolateLtr, type RefundView } from '@cod/shared';
+import {
+  type CompensationView,
+  type DueEntryKind,
+  type DueEntryView,
+  FINANCE_ROUTES as R,
+  isolateLtr,
+  type RefundView,
+} from '@cod/shared';
 import { amountTextOf, HOME_CURRENCY } from './amount';
 import type { Entry, EntrySpec } from './entry';
 
@@ -13,7 +20,14 @@ export const REFUND_ENTRY_IDS: EntryLabels = {
   'given-back': 'finance.entry-given-back',
   kept: 'finance.entry-kept',
 };
+export const COMPENSATION_ENTRY_IDS: EntryLabels = {
+  ...REFUND_ENTRY_IDS,
+  amount: 'finance.entry-expected',
+  payment: 'finance.entry-received',
+};
+
 const refundPath = ({ id }: RefundView): string => R.refundEntries.replace(':id', id);
+const compensationPath = ({ id }: CompensationView): string => R.compensationEntries.replace(':id', id);
 const typed = (amount: number | null): string => (amount === null ? '' : amountTextOf(amount, HOME_CURRENCY));
 
 const paymentOf = ({ amount, walletId, method, occurredAt, note }: Entry) => ({
@@ -58,3 +72,55 @@ const correctionOf = (path: string, { id }: DueEntryView): EntrySpec => ({
 
 export const correctRefundOf = (refund: RefundView, entry: DueEntryView): EntrySpec =>
   correctionOf(refundPath(refund), entry);
+
+export const correctCompensationOf = (compensation: CompensationView, entry: DueEntryView): EntrySpec =>
+  correctionOf(compensationPath(compensation), entry);
+
+export const expectOf = (compensation: CompensationView): EntrySpec => {
+  const { amount, received } = compensation;
+  const offered = amount ?? (received > 0 ? received : null);
+  return {
+    title: { id: 'finance.expect-of', values: orderOf(compensation) },
+    ...{ body: { id: 'finance.expect-body' }, saveId: 'finance.save', savedId: 'finance.expected-saved' },
+    fields: {
+      amount: { labelId: 'finance.expected-amount', initial: typed(offered), mayBeZero: true },
+      note: 'free',
+    },
+    write: ({ amount: expected, note }) => ({
+      path: compensationPath(compensation),
+      body: { kind: 'amount', amount: expected, seen: amount, note },
+    }),
+  };
+};
+
+export const receiveOf = (compensation: CompensationView): EntrySpec => ({
+  title: { id: 'finance.receive-of', values: orderOf(compensation) },
+  ...{ body: { id: 'finance.receive-body' }, saveId: 'finance.receive', savedId: 'finance.received-saved' },
+  fields: {
+    wallet: { labelId: 'finance.into-wallet', isHomeOnly: true },
+    amount: { labelId: 'finance.amount', initial: compensation.isReversed ? '' : typed(compensation.left || null) },
+    ...{ method: true, when: true, note: 'free' },
+  },
+  write: (entry) => ({ path: compensationPath(compensation), body: paymentOf(entry) }),
+});
+
+export const giveBackOf = (compensation: CompensationView): EntrySpec => ({
+  title: { id: 'finance.give-back-of', values: orderOf(compensation) },
+  ...{ body: { id: 'finance.give-back-body' }, saveId: 'finance.give-back', savedId: 'finance.given-back-saved' },
+  fields: {
+    wallet: { labelId: 'finance.out-of-wallet', isHomeOnly: true, noneId: 'finance.from-next-payout' },
+    amount: { labelId: 'finance.amount', initial: typed(compensation.left) },
+    ...{ when: true, note: 'free' },
+  },
+  write: ({ amount, walletId, occurredAt, note }) => ({
+    path: compensationPath(compensation),
+    body: { kind: 'given-back', amount, walletId, occurredAt, note },
+  }),
+});
+
+export const keepOf = (compensation: CompensationView): EntrySpec => ({
+  title: { id: 'finance.keep-of', values: orderOf(compensation) },
+  ...{ body: { id: 'finance.keep-body' }, saveId: 'finance.save', savedId: 'finance.kept-saved' },
+  fields: { amount: { labelId: 'finance.amount', initial: typed(compensation.left) }, note: 'needed' },
+  write: ({ amount, note }) => ({ path: compensationPath(compensation), body: { kind: 'kept', amount, note } }),
+});

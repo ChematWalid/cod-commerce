@@ -1,4 +1,8 @@
 import {
+  compensationAmountBodySchema,
+  compensationGivenBackBodySchema,
+  compensationKeptBodySchema,
+  type CompensationView,
   type DueEntryView,
   duePaymentBodySchema,
   FINANCE_ERROR_CODES as C,
@@ -6,7 +10,15 @@ import {
   type RefundView,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { changeRefundOf, correctRefundOf, payRefundOf } from '../../dashboard/model/due-entries';
+import {
+  changeRefundOf,
+  correctRefundOf,
+  expectOf,
+  giveBackOf,
+  keepOf,
+  payRefundOf,
+  receiveOf,
+} from '../../dashboard/model/due-entries';
 import type { Entry, EntrySpec } from '../../dashboard/model/entry';
 import { FinanceApiError, refundNowOf } from '../../dashboard/model/errors';
 
@@ -53,5 +65,38 @@ describe('a refund in the dialogs', () => {
       correctsId: '31',
       amount: 500,
     });
+  });
+});
+
+const LOST: CompensationView = {
+  ...{ id: '6', storeId: '1', codOrderId: '71', orderNumber: null, parcelId: '4', carrierAccountId: '8' },
+  ...{ lostAt: '2026-12-01T10:00:00.000Z', state: 'owed', isReversed: false, amount: null, received: 0 },
+  ...{ givenBack: 0, kept: 0, left: null, entries: [] },
+};
+
+describe('a lost parcel in the dialogs', () => {
+  it('offers the money received as the expected amount until one is typed', () => {
+    const initials = [LOST, { ...LOST, received: 4_000 }, { ...LOST, received: 4_000, amount: 5_000 }].map(
+      (compensation) => expectOf(compensation).fields.amount?.initial,
+    );
+
+    expect(initials).toEqual(['', '4000', '5000']);
+    expect(sent(expectOf(LOST)).body).toMatchObject({ kind: 'amount', seen: null });
+    expect(compensationAmountBodySchema.safeParse(sent(expectOf(LOST)).body).success).toBe(true);
+  });
+
+  it('gives money back out of a wallet or from the next payout, and keeps it with a note', () => {
+    const found = { ...LOST, isReversed: true, received: 4_000, left: 4_000 };
+    const bodies = [sent(giveBackOf(found)).body, sent(giveBackOf(found), { walletId: null }).body];
+
+    expect(giveBackOf(found).fields.amount?.initial).toBe('4000');
+    expect(bodies.map((body) => compensationGivenBackBodySchema.safeParse(body).success)).toEqual([true, true]);
+    expect(compensationKeptBodySchema.safeParse(sent(keepOf(found)).body).success).toBe(true);
+    expect(keepOf(found).fields.note).toBe('needed');
+  });
+
+  it('never offers the money to give back as money still to receive', () => {
+    expect(receiveOf({ ...LOST, isReversed: true, left: 4_000 }).fields.amount?.initial).toBe('');
+    expect(receiveOf({ ...LOST, amount: 3_000, left: 3_000 }).fields.amount?.initial).toBe('3000');
   });
 });

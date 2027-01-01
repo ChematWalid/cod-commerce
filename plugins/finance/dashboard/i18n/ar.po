@@ -541,7 +541,7 @@ msgstr "رأس مال مسحوب"
 
 #. js-lingui-explicit-id
 msgid "finance.type-buyer-refund"
-msgstr "مبلغ مسترد لمشترٍ"
+msgstr "مبلغ مسترد لزبون"
 
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-compensation"
@@ -1069,7 +1069,7 @@ msgstr "دفع المبلغ المسترد للطلب {number}"
 
 #. js-lingui-explicit-id
 msgid "finance.pay-refund-body"
-msgstr "سجّل المال الذي تعيده إلى المشتري."
+msgstr "سجّل المال الذي تعيده إلى الزبون."
 
 #. js-lingui-explicit-id
 msgid "finance.refund-paid"
@@ -1113,11 +1113,11 @@ msgstr "للمراجعة"
 
 #. js-lingui-explicit-id
 msgid "finance.no-refunds-owed"
-msgstr "لا تدين لأي مشترٍ بمبلغ مسترد."
+msgstr "لا تدين لأي زبون بمبلغ مسترد."
 
 #. js-lingui-explicit-id
 msgid "finance.no-refunds-overpaid"
-msgstr "لم يُدفع لأي مشترٍ أكثر مما يستحق."
+msgstr "لم يُدفع لأي زبون أكثر مما يستحق."
 
 #. js-lingui-explicit-id
 msgid "finance.no-refunds-settled"
@@ -1130,6 +1130,134 @@ msgstr "لا شيء للمراجعة."
 #. js-lingui-explicit-id
 msgid "finance.ceiling"
 msgstr "المبلغ المحسوب {proposed}، وحدّده {member} بـ {amount} في {date}"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-expected"
+msgstr "المنتظر:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-received"
+msgstr "استُلم"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-amount"
+msgstr "المبلغ المنتظر"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-now"
+msgstr "المنتظر الآن:"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-of"
+msgstr "كم تنتظر عن الطلب {number}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-body"
+msgstr "أدخل ما يجب أن تدفعه شركة التوصيل عن هذا الطرد المفقود، أو 0 إن رفضت. أضف ملاحظة عندما تنتظر أقل من قبل."
+
+#. js-lingui-explicit-id
+msgid "finance.expected-saved"
+msgstr "حُفظ المبلغ المنتظر"
+
+#. js-lingui-explicit-id
+msgid "finance.goods-cost"
+msgstr "سعر شراء السلع:"
+
+#. js-lingui-explicit-id
+msgid "finance.receive"
+msgstr "استلام المال"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-of"
+msgstr "مال مستلم عن الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-body"
+msgstr "سجّل التعويض الذي دفعته لك شركة التوصيل. يُحتسب كإيراد في ذلك اليوم."
+
+#. js-lingui-explicit-id
+msgid "finance.received-saved"
+msgstr "سُجّل التعويض"
+
+#. js-lingui-explicit-id
+msgid "finance.give-it-back"
+msgstr "إعادته"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back"
+msgstr "تسجيل"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-of"
+msgstr "إعادة مال الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-body"
+msgstr "الطرد ليس مفقودًا، لذا يعود التعويض إلى شركة التوصيل: من محفظة الآن، أو خصمًا من دفعتها القادمة."
+
+#. js-lingui-explicit-id
+msgid "finance.given-back-saved"
+msgstr "أُعيد المال"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-it"
+msgstr "الشركة تتركه لك"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-of"
+msgstr "الاحتفاظ بمال الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-body"
+msgstr "سجّل أن شركة التوصيل لا تريد استرداد هذا المال. لا ينتقل أي مال."
+
+#. js-lingui-explicit-id
+msgid "finance.kept-saved"
+msgstr "سُجّل: تحتفظ به"
+
+#. js-lingui-explicit-id
+msgid "finance.col-parcel"
+msgstr "الطرد"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-on"
+msgstr "مفقود منذ"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost-received"
+msgstr "هذا الطرد ليس مفقودًا. لقد استلمت {amount} عنه."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected"
+msgstr "أدخل ما تنتظر أن تدفعه شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "finance.found-parcels"
+msgstr "ليست مفقودة في الواقع"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-states"
+msgstr "الطرود المفقودة حسب الحالة"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-owed"
+msgstr "للاستلام"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-settled"
+msgstr "مسوّاة"
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-owed"
+msgstr "لا تدين لك أي شركة توصيل عن طرد مفقود."
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-settled"
+msgstr "لا طرود مفقودة مسوّاة بعد."
+
+#. js-lingui-explicit-id
+msgid "finance.still-to-receive"
+msgstr "بقي للاستلام:"
 
 #. js-lingui-explicit-id
 msgid "finance.code-invalid-input"
@@ -1245,7 +1373,7 @@ msgstr "لم نجد هذه الدفعة ضمن هذا المبلغ المستر�
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-owed"
-msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا المشتري. أعيدوا تحميل الصفحة لرؤية المبلغ."
+msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا الزبون. أعيدوا تحميل الصفحة لرؤية المبلغ."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-payment"

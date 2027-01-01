@@ -7,6 +7,7 @@ import { type SearchState, useFinanceSearch } from '../hooks/use-finance-search'
 import { type Access, accessOf, FINANCE_TABS, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
 import { Quiet } from './list-states';
+import { LostParcelsTab } from './lost-parcels-tab';
 import { MoneyMap } from './money-map';
 import { RefundsTab } from './refunds-tab';
 import { WalletsTab } from './wallets-tab';
@@ -23,18 +24,19 @@ const TAB_LABEL_IDS: Readonly<Record<FinanceTab, string>> = {
   'lost-parcels': 'finance.tab-lost-parcels',
 };
 
-const SCREENS: Partial<Readonly<Record<FinanceTab, ComponentType<TabProps>>>> = {
+const SCREENS: Readonly<Record<FinanceTab, ComponentType<TabProps>>> = {
   wallets: WalletsTab,
   'carrier-cash': CarrierTab,
   'to-give-back': RefundsTab,
+  'lost-parcels': LostParcelsTab,
 };
 
 function FinanceTabs(props: TabProps): ReactNode {
   const { i18n } = useLingui();
-  const tabs = tabsFor(props.access).filter((tab) => SCREENS[tab] !== undefined);
+  const tabs = tabsFor(props.access);
   const shown = tabShown(tabs, props.search.tab);
-  const Screen = shown === undefined ? undefined : SCREENS[shown];
-  if (shown === undefined || Screen === undefined) return <Quiet id="finance.no-tab" />;
+  if (shown === undefined) return <Quiet id="finance.no-tab" />;
+  const Screen = SCREENS[shown];
   return (
     <Tabs
       value={shown}
