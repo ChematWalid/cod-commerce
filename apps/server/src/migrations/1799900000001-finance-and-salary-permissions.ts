@@ -11,7 +11,7 @@ const withoutKeysSql = (keys: string): string => `
     WHERE held.key <> ALL (${keys}) ORDER BY held.place)
   WHERE "permissions" && (${keys})`;
 
-export class FinanceAndSalaryPermissions1799900000000 implements MigrationInterface {
+export class FinanceAndSalaryPermissions1799900000001 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       UPDATE "business_role" SET "permissions" = "permissions" || ARRAY(

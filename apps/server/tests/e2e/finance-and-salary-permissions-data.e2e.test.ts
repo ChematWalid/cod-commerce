@@ -7,7 +7,7 @@ import { revertThrough } from './support/revert-through';
 import { connectTo, createDatabase, dropDatabase } from './support/test-database';
 
 const DATABASE_NAME = `cod_salarykeysdata_${String(process.pid)}`;
-const MIGRATION = 1799900000000;
+const MIGRATION = 1799900000001;
 const SALARY_KEYS = ['team.salaries.view', 'team.salaries.edit', 'team.salaries.pay'];
 const [A, B] = ['7610000000000000100', '7610000000000000200'];
 

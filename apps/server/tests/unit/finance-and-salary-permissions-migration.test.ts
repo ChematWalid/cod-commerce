@@ -1,7 +1,7 @@
 import { isPermissionKey } from '@cod/shared';
 import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { FinanceAndSalaryPermissions1799900000000 } from '../../src/migrations/1799900000000-finance-and-salary-permissions';
+import { FinanceAndSalaryPermissions1799900000001 } from '../../src/migrations/1799900000001-finance-and-salary-permissions';
 
 const SALARY_KEYS = ['team.salaries.view', 'team.salaries.edit', 'team.salaries.pay'];
 const REMOVED_KEYS = [
@@ -18,7 +18,7 @@ async function statementsOf(direction: 'up' | 'down'): Promise<string[]> {
     statements.push(sql);
     return Promise.resolve();
   };
-  await new FinanceAndSalaryPermissions1799900000000()[direction]({ query } as unknown as QueryRunner);
+  await new FinanceAndSalaryPermissions1799900000001()[direction]({ query } as unknown as QueryRunner);
   return statements;
 }
 
