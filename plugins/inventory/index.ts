@@ -5,6 +5,7 @@ export { InventoryTotalsReader } from './infrastructure/inventory-totals.reader'
 export { type OrderCost, OrderCostsReader } from './infrastructure/order-costs.reader';
 export { MOVEMENT_PLACES_ADD_UP_SQL } from './infrastructure/locations/movement-places-add-up';
 export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first-location';
+export { stockLostSql } from './infrastructure/profit/stock-lost.sql';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
   MISSING_PAGE_TEST_ID as INVENTORY_MISSING_PAGE_TEST_ID,
