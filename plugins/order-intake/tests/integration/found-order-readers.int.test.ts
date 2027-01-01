@@ -87,7 +87,7 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
   });
 
   it('counts the cash of an order made for a found parcel, and not the order', async () => {
-    const { a } = fixtures;
+    const { a, b } = fixtures;
     const phone = '+213661777002';
     const scope = await kit.scopeOf(a);
     const first = await kit.seedOrder(a, a.stores[0], { phone, status: 'Cancelled', total: 1_000, name: 'Ordered' });
@@ -108,6 +108,8 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
       lastOrderAt: new Date('2026-01-01T00:00:00Z'),
     });
     expect(page.items.map(({ id }) => id)).toEqual([first.id]);
+    const foreign = await kit.scopeOf(b);
+    expect(await buyers().madeForParcelsOf(foreign, [a.stores[0].id], phone, ['Delivered'])).toEqual([]);
     expect(madeForParcels).toMatchObject([[{ storeId: a.stores[0].id }], []]);
     expect(addresses).toHaveLength(1);
     expect([...contacts.values()].map(({ name }) => name)).toEqual(['Ordered']);

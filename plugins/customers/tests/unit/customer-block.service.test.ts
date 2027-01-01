@@ -11,6 +11,8 @@ import { countsOf, recordingSignals } from '../fakes/recording-signals';
 const PHONE = '+213555123411';
 const BLOCKER = aCaller({ manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] });
 
+const NOTHING = { cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0, madeForParcels: [] };
+
 const coversAll = (authority: BanAuthority): boolean =>
   [authority.manage, authority.viewPhone].every((granted) =>
     authority.businessStores.every((store) => granted.includes(store)),
@@ -104,15 +106,7 @@ describe('customer block (D4704, D4705)', () => {
     const answer = await service.block(BLOCKER, '7001', { reason: 'refused_delivery', alsoCancelUnshipped: false });
 
     // Assert
-    expect(answer).toEqual({
-      created: true,
-      cancelled: 0,
-      skipped: 0,
-      failed: 0,
-      inDoubt: 0,
-      remaining: 0,
-      madeForParcels: [],
-    });
+    expect(answer).toEqual({ ...NOTHING, created: true });
     expect(calls).toEqual([`ban:${PHONE}:refused_delivery`, `standing:${PHONE}`]);
     expect(recorded).toEqual([
       expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED, entityId: '7001' }),
@@ -144,15 +138,7 @@ describe('customer block (D4704, D4705)', () => {
     const answer = await service.block(BLOCKER, '7001', { reason: 'fake_orders', alsoCancelUnshipped: true });
 
     // Assert
-    expect(answer).toEqual({
-      created: true,
-      cancelled: 1,
-      skipped: 1,
-      failed: 1,
-      inDoubt: 0,
-      remaining: 0,
-      madeForParcels: [],
-    });
+    expect(answer).toEqual({ ...NOTHING, created: true, cancelled: 1, skipped: 1, failed: 1 });
     expect(calls.slice(0, 2)).toEqual(['check:', `ban:${PHONE}:fake_orders`]);
     expect(calls.filter((call) => call.startsWith('cancel:')).sort()).toEqual(
       [`cancel:${pending.id}`, `cancel:${confirmed.id}`].sort(),
@@ -170,15 +156,7 @@ describe('customer block (D4704, D4705)', () => {
 
     const answer = await service.block(BLOCKER, '7001', { reason: 'fake_orders', alsoCancelUnshipped: true });
 
-    expect(answer).toEqual({
-      created: true,
-      cancelled: 1,
-      skipped: 0,
-      failed: 1,
-      inDoubt: 1,
-      remaining: 0,
-      madeForParcels: [],
-    });
+    expect(answer).toEqual({ ...NOTHING, created: true, cancelled: 1, failed: 1, inDoubt: 1 });
     expect(failures).toEqual([lost.id]);
   });
 
@@ -214,9 +192,9 @@ describe('customer block (D4704, D4705)', () => {
 
     // Assert
     expect([first, second, third]).toEqual([
-      { created: false, cancelled: 2, skipped: 0, failed: 0, inDoubt: 0, remaining: 3, madeForParcels: [] },
-      { created: false, cancelled: 2, skipped: 0, failed: 0, inDoubt: 0, remaining: 1, madeForParcels: [] },
-      { created: false, cancelled: 1, skipped: 0, failed: 0, inDoubt: 0, remaining: 0, madeForParcels: [] },
+      { ...NOTHING, created: false, cancelled: 2, remaining: 3 },
+      { ...NOTHING, created: false, cancelled: 2, remaining: 1 },
+      { ...NOTHING, created: false, cancelled: 1 },
     ]);
     expect(new Set(calls.filter((call) => call.startsWith('cancel:'))).size).toBe(5);
     expect(blocked[0]).toMatchObject({ remaining: 3 });
