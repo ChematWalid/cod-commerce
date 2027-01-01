@@ -14,6 +14,7 @@ const PARCEL = { id: '70', dispatchedAt: AT, fulfilmentId: '31' };
 const returned: GoodsBack = {
   ...{ returnId: '80', variantId: '42', restockedQty: 2, damagedQty: 1, missingQty: 1, missingSince: AT },
   ...{ writtenOffQty: 0, shelfMoved: 2, shelfPlaces: [], damagedMoved: 1, shelfCounts: 0, damagedCounts: 0 },
+  settled: [],
 };
 const putBack: GoodsMove = {
   ...{ variantId: '42', fulfilmentId: '31', units: -3, isCounted: true, unitCost: 900 },
@@ -101,6 +102,14 @@ describe('what a corrected parcel end leaves as it was counted', () => {
     const counts = wholeCounts(1, 1);
 
     expect(await correcting(counts, { isCounted: false }).undoing(scope, '5', ['80'])).toEqual([]);
+  });
+
+  it.each([true, false])('names the units written off now, whether they are counted (%s) or not', async (isCounted) => {
+    const back = [{ ...returned, writtenOffQty: 2 }];
+    const [found] = await correcting(wholeCounts(0, 0), { back, isCounted }).undoing(scope, '5', ['80']);
+
+    expect(found?.moves.at(-1)).toEqual({ name: 'Kaftan', move: 'no-longer-written-off', quantity: 2 });
+    expect(found?.moves).toHaveLength(isCounted ? 4 : 1);
   });
 
   it('tells afterwards what the journal noted', async () => {

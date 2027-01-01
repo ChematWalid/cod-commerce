@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=34
+TRANSCRIPT_COUNT=36
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -80,21 +80,27 @@ in_doubt_evidence
 . scripts/evidence/P6.S1-stock-screens.sh
 
 stock_screens_evidence
+
+# shellcheck source=P6.S1-missing.sh
+. scripts/evidence/P6.S1-missing.sh
+
+missing_evidence
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, missing units)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
 - one stock total, to reach the largest countable figure;
 - the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough;
+- the day some units went missing, $MISSING_FOR_DAYS days back;
 - the number a carrier found for one parcel, because the synthetic carrier can't be asked about a parcel by our reference.
 
 **No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for nine. The other parcels go with a courier of the business, whose ends staff record.
@@ -165,6 +171,18 @@ The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}
 | \`movements-no-match\`, \`movements-empty\` | Filters that match nothing, and a store without movements |
 | \`view-only\` | The list for a member who may only see stock: no price and no action |
 | \`no-key\`, \`movements-no-key\` | Both pages for a member without the key |
+
+Missing units, \`screens/missing-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
+
+| Screen | What it shows |
+| --- | --- |
+| \`list\`, \`by-carrier\` | The units per delivery company and every row, then the rows of one company |
+| \`written-off\` | What was written off |
+| \`dialog\`, \`dialog-asks\` | Settling units, and the same saved without saying what happened |
+| \`changed\` | The refusal after a colleague settled one unit meanwhile: the new count, with the number and the note as typed |
+| \`empty\` | A business with nothing missing |
+| \`view-only\` | The list for a member who may only see it: no price and no way to settle |
+| \`no-key\` | The page for a member without the key |
 
 After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 

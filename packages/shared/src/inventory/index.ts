@@ -2,6 +2,7 @@ export * from './api';
 export * from './error-codes';
 export * from './limits';
 export * from './locations';
+export * from './missing';
 export * from './reasons';
 export * from './sheet';
 export * from './stock-history';

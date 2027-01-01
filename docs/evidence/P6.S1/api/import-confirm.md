@@ -5,7 +5,7 @@ Sets the counts, prices and low-stock levels the member saw in the preview. A ro
 ### Applied
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263534967710023680/confirm
+POST http://127.0.0.1:23100/inventory/imports/263640832123342848/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -20,7 +20,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"c1-c8KZLmCZE7aGb2ooNCM9gUIyrq0"
-date: Tue, 29 Dec 2026 05:13:52 GMT
+date: Tue, 29 Dec 2026 12:14:32 GMT
 
 {
   "appliedCount": 1,
@@ -43,7 +43,7 @@ date: Tue, 29 Dec 2026 05:13:52 GMT
 ### Confirmed again: the file is gone, 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263534967710023680/confirm
+POST http://127.0.0.1:23100/inventory/imports/263640832123342848/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -58,7 +58,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 05:13:52 GMT
+date: Tue, 29 Dec 2026 12:14:33 GMT
 
 {
   "statusCode": 404,
@@ -70,7 +70,7 @@ date: Tue, 29 Dec 2026 05:13:52 GMT
 ### Left alone, because one unit came in after the preview
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263534969874284544/confirm
+POST http://127.0.0.1:23100/inventory/imports/263640834451181568/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -85,7 +85,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"a4-aT2oGy3KfIOgYtGwf8jsQDrmihc"
-date: Tue, 29 Dec 2026 05:13:53 GMT
+date: Tue, 29 Dec 2026 12:14:33 GMT
 
 {
   "appliedCount": 0,
@@ -107,7 +107,7 @@ date: Tue, 29 Dec 2026 05:13:53 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263534971698806784/confirm
+POST http://127.0.0.1:23100/inventory/imports/263640836271509504/confirm
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -122,7 +122,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Tue, 29 Dec 2026 05:13:53 GMT
+date: Tue, 29 Dec 2026 12:14:33 GMT
 
 {
   "statusCode": 404,

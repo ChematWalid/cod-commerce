@@ -102,7 +102,7 @@ describe('the inventory tables', { timeout: TEST_TIMEOUT_MS }, () => {
 
     it.each([
       ['more on the shelf than was restocked', { restockedQty: 1, shelfMoved: 2 }],
-      ['more off the shelf than came back otherwise', { restockedQty: 2, damagedQty: 1, shelfMoved: -2 }],
+      ['more off the shelf than came back', { restockedQty: 2, damagedQty: 1, shelfMoved: -4 }],
       ['more damaged than the return says', { damagedQty: 1, damagedMoved: 2 }],
       ['damaged units taken away', { damagedQty: 1, damagedMoved: -1 }],
     ])('refuse goods back that moved %s', async (_case, figures) => {

@@ -1,11 +1,13 @@
 import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { IMPORT_FORMATS, type ImportFormat } from '@cod/shared';
 import { useLingui } from '@lingui/react';
+import { Link } from '@tanstack/react-router';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { STOCK_KEYS } from '../constants';
 import { useStockExport } from '../hooks/use-stock-export';
 import type { StockPanel } from '../model/stock-search';
+import { ALL_STORES } from '../model/url-state';
 
 const FORMAT_LABEL_IDS: Readonly<Record<ImportFormat, string>> = {
   xlsx: 'inventory.export-xlsx',
@@ -39,6 +41,16 @@ function ExportMenu({ scope }: { readonly scope: StoreScope }): ReactNode {
   );
 }
 
+function MissingLink({ isEveryStore }: Pick<StockActionsProps, 'isEveryStore'>): ReactNode {
+  const { i18n } = useLingui();
+  const search = { stores: isEveryStore ? ALL_STORES : undefined };
+  return (
+    <TapButton variant="outline" render={<Link to="/inventory/missing" search={search} />}>
+      {i18n._('inventory.missing')}
+    </TapButton>
+  );
+}
+
 interface StockActionsProps {
   readonly scope: StoreScope | null;
   readonly held: ReadonlySet<string>;
@@ -46,11 +58,13 @@ interface StockActionsProps {
   readonly onPanel: (panel: StockPanel) => void;
 }
 
-const ACTION_KEYS = [STOCK_KEYS.add, STOCK_KEYS.import, STOCK_KEYS.export];
+const THIS_STORE_KEYS = [STOCK_KEYS.add, STOCK_KEYS.import, STOCK_KEYS.export];
 
 export function StockActions({ scope, held, isEveryStore, onPanel }: StockActionsProps): ReactNode {
   const { i18n } = useLingui();
-  if (!ACTION_KEYS.some((key) => held.has(key))) return null;
+  const seesMissing = held.has(STOCK_KEYS.viewMissing);
+  const actsOnThisStore = THIS_STORE_KEYS.some((key) => held.has(key));
+  if (!seesMissing && !actsOnThisStore) return null;
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
@@ -74,8 +88,11 @@ export function StockActions({ scope, held, isEveryStore, onPanel }: StockAction
           </TapButton>
         )}
         {held.has(STOCK_KEYS.export) && scope !== null && <ExportMenu scope={scope} />}
+        {seesMissing && <MissingLink isEveryStore={isEveryStore} />}
       </div>
-      {isEveryStore && <p className="text-muted-foreground text-sm">{i18n._('inventory.actions-this-store')}</p>}
+      {isEveryStore && actsOnThisStore && (
+        <p className="text-muted-foreground text-sm">{i18n._('inventory.actions-this-store')}</p>
+      )}
     </div>
   );
 }

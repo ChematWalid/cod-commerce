@@ -46,7 +46,7 @@ export interface CountedUnits {
   readonly lowQuantity?: number;
 }
 
-export async function countStock(page: Page, inventories: readonly CountedUnits[]): Promise<void> {
+export async function postStock(page: Page, path: string, sent: object): Promise<void> {
   const status = await page.evaluate(
     async ([url, body, key]) => {
       const response = await fetch(url, {
@@ -61,18 +61,21 @@ export async function countStock(page: Page, inventories: readonly CountedUnits[
       });
       return response.status;
     },
-    [`${API_ORIGIN}${INVENTORY_ROUTES.batch}`, JSON.stringify({ inventories }), randomUUID()] as const,
+    [`${API_ORIGIN}${path}`, JSON.stringify(sent), randomUUID()] as const,
   );
-  if (status !== 200) throw new Error(`Counting the stock answered ${String(status)}`);
+  if (status !== 200) throw new Error(`${path} answered ${String(status)}`);
 }
+
+export const countStock = (page: Page, inventories: readonly CountedUnits[]): Promise<void> =>
+  postStock(page, INVENTORY_ROUTES.batch, { inventories });
 
 export const stopOrdersWhenOut = (page: Page, productId: string): Promise<unknown> =>
   carriersApi(page, `${API_ORIGIN}/catalog/products/${productId}`, 'PATCH', {
     settings: { allowOutOfStockOrders: false },
   });
 
-const DESKTOP = { width: 1280, height: 800 };
-const PHONE = { width: 390, height: 844 };
+export const DESKTOP = { width: 1280, height: 800 };
+export const PHONE = { width: 390, height: 844 };
 
 async function asDemoOwner(browser: Browser): Promise<Page> {
   const page = await (await browser.newContext({ viewport: DESKTOP })).newPage();
@@ -107,15 +110,16 @@ export async function openPage(page: Page, path: string, testId: string): Promis
   await page.getByTestId(testId).waitFor();
 }
 
+export async function overflowsInShot(page: Page, name: string): Promise<boolean> {
+  await page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/inventory-${name}.png` });
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
 export async function overflowsAfterShots(page: Page, name: string): Promise<boolean> {
   let overflows = false;
   for (const [size, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
     await page.setViewportSize(viewport);
-    const isTooWide = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-    overflows = overflows || isTooWide;
-    await page.screenshot({ animations: 'disabled', path: `${SCREENSHOT_DIR}/inventory-${name}-${size}.png` });
+    overflows = (await overflowsInShot(page, `${name}-${size}`)) || overflows;
   }
   await page.setViewportSize(DESKTOP);
   return overflows;
