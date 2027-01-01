@@ -525,7 +525,7 @@ msgstr "Dispatched {done} of {total}. {pending, plural, =0 {All answers are in.}
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast"
-msgstr "Successfully dispatched {done} out of {total} order(s)"
+msgstr "{total, plural, one {Successfully dispatched {done} out of # order} other {Successfully dispatched {done} out of # orders}}"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-pending"
@@ -789,7 +789,7 @@ msgstr "This order is cancelled, but its parcel is with the carrier. Contact the
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast-none"
-msgstr "None of the {total} order(s) was dispatched"
+msgstr "{total, plural, one {The order was not dispatched} other {None of the # orders was dispatched}}"
 
 #. js-lingui-explicit-id
 msgid "carriers.status-unchecked"
