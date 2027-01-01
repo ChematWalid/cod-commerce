@@ -1,6 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
-import type { ParcelOut } from '../../domain/locations/found-units';
+import type { ParcelOut } from '../../domain/locations/parcel-out';
 import { InventoryLocationEntity } from './inventory-location.entity';
 
 @Entity('parcel_origin')

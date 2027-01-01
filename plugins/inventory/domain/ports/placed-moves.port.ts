@@ -1,5 +1,5 @@
 import type { TenantScope } from '@cod/shared';
-import type { ParcelOut } from '../locations/found-units';
+import type { ParcelOut } from '../locations/parcel-out';
 import type { UnitsAtPlace } from '../locations/placed-units';
 import type { StoreScope } from './stock-desk.port';
 

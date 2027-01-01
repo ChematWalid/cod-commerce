@@ -1,5 +1,6 @@
 import type { TenantScope } from '@cod/shared';
-import { isCountedSale, type ParcelOut, unitsCountedOut } from '../../domain/locations/found-units';
+import { isCountedSale, unitsCountedOut } from '../../domain/locations/found-units';
+import type { ParcelOut } from '../../domain/locations/parcel-out';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { OrderStockLocks } from '../../domain/ports/order-stock.port';
