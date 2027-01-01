@@ -10,13 +10,14 @@ import {
   signedAmountSchema,
 } from './fields';
 import { COLLECTION_ORDER_IDS_MAX, HELD_KEY_MAX_LENGTH } from './limits';
+import type { ProfitLineKey } from './profit-lines';
 
 export type CollectionDifferenceCategory = keyof typeof differences;
 
 export interface CollectionDifferenceRule {
   readonly sign: 'minus' | 'plus' | 'either';
   /** Where profit counts the line; null for one that is no profit, or that its orders already tell. */
-  readonly profitLine: string | null;
+  readonly profitLine: ProfitLineKey | null;
 }
 
 /** Why a payout is not what was expected: each category with its sign and its place in profit (D6314). */
