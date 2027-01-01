@@ -39,11 +39,9 @@ const expenseView = (expense: ListedExpense, today: string): ExpenseView => {
 };
 
 const withCorrections = (bookedAmount: number, corrections: readonly Correction[]) => ({
-  ...{
-    bookedAmount,
-    amount: standingAmountOf(bookedAmount, corrections),
-    corrections: corrections.map(correctionView),
-  },
+  bookedAmount,
+  amount: standingAmountOf(bookedAmount, corrections),
+  corrections: corrections.map(correctionView),
 });
 
 const costView = (entry: ListedExpenseEntry): ExpenseEntryView => {
