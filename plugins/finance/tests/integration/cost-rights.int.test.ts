@@ -1,7 +1,9 @@
 import type { PermissionKey } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ChangeExpenseService } from '../../application/costs/change-expense.service';
 import { costsKit, dayFromToday, idOf } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
+import { heldTransaction, untilWaiting } from './finance-kit';
 import { refusalsKit } from './refusals-kit';
 
 const kit = financeApiKit(979);
@@ -43,6 +45,33 @@ describe('a cost paid from a wallet', () => {
 
     await as([...EDITS, 'finance.entries.record']);
     for (const change of changes) idOf(await change(paid), 200);
+  });
+});
+
+describe('a cost that gets a wallet while it is edited', () => {
+  it('keeps its amount from an editor who waited and may not record what wallets pay', async () => {
+    await store().asOwner(a());
+    const walletId = await kit.holding(50_000);
+    const id = await add({ schedule: 'monthly' });
+    await as(EDITS);
+
+    const linking = await heldTransaction(kit, a().businessId, (tx) =>
+      kit
+        .app()
+        .get(ChangeExpenseService)
+        .change(
+          { scope: tx, actorId: undefined },
+          { id, walletId },
+          { key: kit.newId(), bodyHash: 'b' },
+          () => undefined,
+        ),
+    );
+    const editing = changeExpense(id, { amount: 1, validFrom: dayFromToday(1) });
+    await untilWaiting(kit);
+    await linking.commit();
+
+    expect((await editing).status).toBe(403);
+    expect(await expenseOf(id)).toMatchObject({ walletId, amounts: [{ amount: 20_000 }] });
   });
 });
 
