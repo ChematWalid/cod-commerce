@@ -38,9 +38,9 @@ const KEYS: readonly PermissionKey[] = ['orders.acceptance.record', 'orders.acce
 const REVERSE: PermissionKey = 'orders.returns.reverse';
 
 const SUMMARIES: Readonly<Record<AcceptanceAction, string>> = {
-  record: 'Partly accepted order recorded',
-  correct: 'Partly accepted order corrected',
-  undo: 'Partial acceptance taken back',
+  record: 'What the buyer kept or paid recorded',
+  correct: 'What the buyer kept or paid corrected',
+  undo: 'What the buyer kept or paid taken back',
 };
 
 @Injectable()

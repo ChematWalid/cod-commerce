@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ordersRequest, ordersSend } from '../api';
 import { ACCEPTANCE_QUERY_KEY, ACCEPTANCE_QUOTE_QUERY_KEY } from './constants';
 import { orderRoute } from './exchange-queries';
-import type { RecordBody, UndoBody } from './model/acceptance';
+import type { RecordBody } from './model/acceptance';
 import type { PickedUnits } from './model/line-picks';
 
 export function useAcceptanceForm(scope: StoreScope | null, orderId: string) {
@@ -42,18 +42,13 @@ export function useAcceptanceQuote(
   return useQuery({ ...query, enabled: enabled && scope !== null, retry: false });
 }
 
-type AcceptanceWrite =
-  { readonly kind: 'record'; readonly body: RecordBody } | { readonly kind: 'undo'; readonly body: UndoBody };
-
 export const sendAcceptance = (
   scope: StoreScope | null,
   orderId: string,
-  { kind, body }: AcceptanceWrite,
+  body: RecordBody,
 ): Promise<RecordedAcceptance> => {
   const token = scope?.channelToken ?? null;
-  const [route, method] =
-    kind === 'undo' ? ([RETURN_ROUTES.acceptanceUndo, 'POST'] as const) : ([RETURN_ROUTES.acceptance, 'PUT'] as const);
   return sendForStore(token, readRequestToken, () =>
-    ordersSend<RecordedAcceptance>(orderRoute(route, orderId), method, body, token ?? ''),
+    ordersSend<RecordedAcceptance>(orderRoute(RETURN_ROUTES.acceptance, orderId), 'PUT', body, token ?? ''),
   );
 };

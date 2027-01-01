@@ -3,7 +3,6 @@ import {
   type AcceptanceForm,
   type AcceptanceQuote,
   type AcceptanceUnit,
-  type clearAcceptanceBodySchema,
   type ContradictedReturn,
   normalizeForSearch,
   type recordAcceptanceBodySchema,
@@ -18,7 +17,6 @@ import { CORRECT_ACCEPTANCE_PERMISSION_KEY, RECORD_ACCEPTANCE_PERMISSION_KEY } f
 import type { PickedUnits, Picks } from './line-picks';
 
 export type RecordBody = z.input<typeof recordAcceptanceBodySchema>;
-export type UndoBody = z.input<typeof clearAcceptanceBodySchema>;
 
 export function lacksAcceptanceKey(
   held: ReadonlySet<string>,
@@ -62,7 +60,7 @@ export function draftOf(form: AcceptanceForm, typed: TypedAcceptance): Acceptanc
   };
   return {
     kept: Object.fromEntries(form.units.map((unit) => [returnedUnitIdOf(unit), quantityOf(unit)])),
-    cash: cash ?? (form.cash === null ? '' : String(form.cash)),
+    cash: cash ?? (form.cash === null || isBackUnpaid(form) ? '' : String(form.cash)),
     reason,
   };
 }
@@ -82,6 +80,20 @@ const keptNothing = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>
   keptUnitsOf(form, draft).every(({ quantity }) => quantity === 0);
 
 export const isCorrection = ({ acceptanceId }: AcceptanceForm): boolean => acceptanceId !== null;
+
+const isBackUnpaid = ({ asks, cash }: AcceptanceForm): boolean => asks === 'cash-only' && cash === 0;
+
+const standsWhole = (form: AcceptanceForm): boolean =>
+  isCorrection(form) && form.units.every(({ kept, ordered }) => kept === ordered);
+
+export const canClear = (form: AcceptanceForm): boolean =>
+  form.asks === 'cash-only' ? !isBackUnpaid(form) : !standsWhole(form);
+
+export const clearedOf = ({ asks, units, total }: AcceptanceForm, { reason }: AcceptanceDraft): AcceptanceDraft => ({
+  kept: Object.fromEntries(units.map((unit) => [returnedUnitIdOf(unit), unit.ordered])),
+  cash: asks === 'cash-only' ? '0' : String(total),
+  reason,
+});
 
 export const asksCash = ({ asks, isExchange }: AcceptanceForm): boolean => asks === 'cash-only' || !isExchange;
 
@@ -117,7 +129,7 @@ function keptWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft): string | nu
   if (form.asks === 'cash-only') return null;
   if (keptNothing(form, draft)) return 'order-ops.acceptance-wait-nothing';
   if (refusedCountOf(form, draft) > 0) return null;
-  return isCorrection(form) ? 'order-ops.acceptance-wait-undo' : 'order-ops.acceptance-wait-refused';
+  return canClear(form) ? 'order-ops.acceptance-wait-undo' : 'order-ops.acceptance-wait-refused';
 }
 
 function moneyWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null {
@@ -126,15 +138,16 @@ function moneyWaitIdOf(form: AcceptanceForm, draft: AcceptanceDraft, quote: Quot
   if (cash === null && draft.cash.trim() !== '') return 'order-ops.acceptance-wait-cash';
   if (form.asks === 'cash-only') {
     if (cash !== null && cash > 0) return null;
-    return isCorrection(form) ? 'order-ops.acceptance-wait-unpaid' : 'order-ops.acceptance-wait-paid';
+    return isBackUnpaid(form) ? 'order-ops.acceptance-wait-paid' : 'order-ops.acceptance-wait-unpaid';
   }
   return cash === null ? 'order-ops.acceptance-wait-cash' : null;
 }
 
+export const reasonWaitIdOf = (form: AcceptanceForm, { reason }: AcceptanceDraft): string | null =>
+  isCorrection(form) && reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null;
+
 export const waitIdOf = (form: AcceptanceForm, draft: AcceptanceDraft, quote: QuoteView): string | null =>
-  keptWaitIdOf(form, draft) ??
-  moneyWaitIdOf(form, draft, quote) ??
-  (isCorrection(form) && draft.reason.trim() === '' ? 'order-ops.acceptance-wait-reason' : null);
+  keptWaitIdOf(form, draft) ?? moneyWaitIdOf(form, draft, quote) ?? reasonWaitIdOf(form, draft);
 
 export interface AcceptanceContradiction {
   readonly returns: readonly ContradictedReturn[];
@@ -170,16 +183,6 @@ export function recordBodyOf(
     ...(isCorrection(form) ? { reason: draft.reason.trim() } : {}),
     ...reversedOf(contradiction),
   };
-}
-
-export function undoBodyOf(
-  form: AcceptanceForm,
-  { reason }: AcceptanceDraft,
-  contradiction: AcceptanceContradiction | null,
-): UndoBody | null {
-  const seen = form.version;
-  if (!isCorrection(form) || seen === null) return null;
-  return { seen, reason: reason.trim(), ...reversedOf(contradiction) };
 }
 
 const MOVE_IDS: Readonly<Record<UndoneStockMove, string>> = {

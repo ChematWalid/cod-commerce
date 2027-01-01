@@ -21,6 +21,7 @@ export interface StandingAcceptance {
   readonly acceptanceVersion: string;
   readonly acceptedTotal: number | null;
   readonly returnedCash: number | null;
+  readonly keptEverything: boolean;
   readonly units: readonly {
     readonly itemId: string;
     readonly componentId: string | null;
