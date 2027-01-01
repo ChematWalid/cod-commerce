@@ -7,6 +7,9 @@ export interface PlacedMove {
   readonly variantId: string;
   readonly units: number;
   readonly isCounted: boolean;
+  readonly unitCost: number | null;
+  readonly shelfCounts: number;
+  readonly retakenCounts: number | null;
   readonly places: readonly UnitsAtPlace[];
 }
 
@@ -14,6 +17,7 @@ export interface PlacedMoves {
   /** Oldest first. */
   ofFulfilment(store: StoreScope, fulfilmentId: string): Promise<readonly PlacedMove[]>;
   add(store: StoreScope, movementId: string, places: readonly UnitsAtPlace[]): Promise<void>;
+  retaken(store: StoreScope, movementId: string, shelfCounts: number): Promise<void>;
   /** Whether units of the location are in a dispatch its carrier has not answered. */
   isSendingFrom(store: StoreScope, locationId: string): Promise<boolean>;
 }

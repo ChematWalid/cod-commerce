@@ -38,7 +38,10 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     return (await this.items.findOne(scope, { storeId, variantId })) !== null;
   }
 
-  async countsOf(scope: TenantScope, { storeId, variantId }: ItemRef): Promise<BucketCounts | null> {
+  async countsOf(
+    scope: TenantScope,
+    { storeId, variantId }: Pick<ItemRef, 'storeId' | 'variantId'>,
+  ): Promise<BucketCounts | null> {
     const item = await this.items.findOne(scope, { storeId, variantId });
     if (item === null) return null;
     const perLocation = await this.shelfCounts.lastCountsOf(scope, { storeId, variantId });

@@ -55,6 +55,17 @@ describe('units that leave with a fulfilment', () => {
     expect([await world.unitsAt(depot), await world.unitsAt(world.rest)]).toEqual([0, 3]);
   });
 
+  it('remember how often the shelf was counted when a second parcel takes them, and nothing for the first', async () => {
+    world.sold(2);
+    world.shelfCounts = 3;
+
+    await world.take(null);
+    const first = world.moves[0]?.retakenCounts;
+    await world.take(null);
+
+    expect([first, world.moves[0]?.retakenCounts]).toEqual([null, 3]);
+  });
+
   it('move to another location when the dispatch is opened again from there, and stay when it is the same', async () => {
     const [first, second] = [await world.depotWith(2), await world.depotWith(2)];
     world.sold(2);

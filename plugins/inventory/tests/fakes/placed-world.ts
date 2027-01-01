@@ -4,6 +4,7 @@ import { OriginStock } from '../../application/locations/origin-stock';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
 import type { StockLocation } from '../../domain/locations/stock-location';
 import type { PlacedMove } from '../../domain/ports/placed-moves.port';
+import { wholeCounts } from './bucket-counts';
 import { DEPOT, LocationWorld } from './location-world';
 import { CALLER } from './stock-world';
 
@@ -16,6 +17,7 @@ export class PlacedWorld {
   readonly added: string[] = [];
   moves: PlacedMove[] = [];
   isCounted = true;
+  shelfCounts = 0;
   sellsWhenOut = false;
   private readonly book: LocationBook = this.locationWorld.book;
   readonly stock = new OriginStock({
@@ -34,6 +36,10 @@ export class PlacedWorld {
       );
       return Promise.resolve();
     },
+    retaken: (_store: unknown, movementId: string, retakenCounts: number) => {
+      this.moves = this.moves.map((move) => (move.movementId === movementId ? { ...move, retakenCounts } : move));
+      return Promise.resolve();
+    },
     isSendingFrom: () => Promise.resolve(false),
   };
   private readonly placer = new FulfilmentPlacer({
@@ -42,6 +48,7 @@ export class PlacedWorld {
     book: this.book,
     stock: this.stock,
     placed: this.placed,
+    items: { countsOf: () => Promise.resolve(wholeCounts(this.shelfCounts)) },
   });
 
   async depotWith(units: number, change: Partial<StockLocation> = {}): Promise<string> {
@@ -85,7 +92,8 @@ export class PlacedWorld {
 
   private moved(units: number, more: Partial<PlacedMove>): void {
     const movementId = String(this.moves.length + 1);
-    this.moves = [...this.moves, { movementId, variantId: VARIANT, units, isCounted: true, places: [], ...more }];
+    const figures = { unitCost: 900, shelfCounts: 0, retakenCounts: null, places: [] };
+    this.moves = [...this.moves, { movementId, variantId: VARIANT, units, isCounted: true, ...figures, ...more }];
     this.inStore((this.locationWorld.onHand.get(VARIANT) ?? 0) - (more.isCounted === false ? 0 : units));
   }
 }

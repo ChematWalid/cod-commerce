@@ -11,6 +11,7 @@ import type { StockLocation } from '../../domain/locations/stock-location';
 import { storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations } from '../../domain/ports/locations.port';
 import type { ParcelOrigins, PlacedMoves, RememberedOrigin } from '../../domain/ports/placed-moves.port';
+import type { FoundUnits, FoundUnitsOfParcel } from './found-units.service';
 import type { OriginStock } from './origin-stock';
 
 export interface DispatchOriginsPorts {
@@ -18,6 +19,7 @@ export interface DispatchOriginsPorts {
   readonly stock: Pick<OriginStock, 'of'>;
   readonly placed: Pick<PlacedMoves, 'ofFulfilment'>;
   readonly origins: ParcelOrigins;
+  readonly found: Pick<FoundUnits, 'keepCounted'>;
 }
 
 interface OrderGoods {
@@ -106,6 +108,10 @@ export class DispatchOriginsService {
     const rememberedId = await this.ports.origins.of(scope, id);
     if (rememberedId === null) return null;
     return storePlacesOf(await this.ports.locations.ofStore({ scope, storeId })).openOrDefault(rememberedId);
+  }
+
+  keepCounted(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<void> {
+    return this.ports.found.keepCounted(scope, parcel);
   }
 
   async openAt(
