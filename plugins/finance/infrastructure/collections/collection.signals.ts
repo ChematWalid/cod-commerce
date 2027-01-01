@@ -1,13 +1,20 @@
 import { quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { type Counter, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
+import { type Counter, type Histogram, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
-import { FINANCE_METER_NAME, FINANCE_METRICS, FINANCE_SPANS } from '../../domain/constants';
+import {
+  COLLECTION_DURATION_BUCKETS_S,
+  FINANCE_METER_NAME,
+  FINANCE_METRICS,
+  FINANCE_SPANS,
+} from '../../domain/constants';
 import type {
   CollectionFacts,
   CollectionOutcome,
   CollectionSignals,
   CollectionStep,
+  VoidedEndEffect,
+  VoidedEndFacts,
 } from '../../domain/ports/collection-events.port';
 import { contextOf } from '../scope-context';
 
@@ -24,9 +31,31 @@ class CollectionCommittedEvent extends VendureEvent {
   }
 }
 
+class CollectionTimedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly step: CollectionStep,
+    readonly startedAt: number,
+  ) {
+    super();
+  }
+}
+
+class EndVoidedEvent extends VendureEvent {
+  constructor(
+    readonly ctx: RequestContext,
+    readonly businessId: string,
+    readonly effect: VoidedEndEffect,
+    readonly facts: VoidedEndFacts,
+  ) {
+    super();
+  }
+}
+
 @Injectable()
 export class OtelCollectionSignals implements CollectionSignals, OnApplicationBootstrap {
   private collections: Counter | undefined;
+  private duration: Histogram | undefined;
 
   constructor(private readonly events: EventBus) {}
 
@@ -35,12 +64,25 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
       this.count(outcome);
       Logger.info(JSON.stringify({ event: `finance.collection.${outcome}`, businessId, ...facts }), LOG_CONTEXT);
     });
+    this.events.ofType(CollectionTimedEvent).subscribe(({ step, startedAt }) => {
+      this.time(step, startedAt);
+    });
+    this.events.ofType(EndVoidedEvent).subscribe(({ businessId, effect, facts }) => {
+      Logger.info(JSON.stringify({ event: `finance.${effect}`, businessId, ...facts }), LOG_CONTEXT);
+    });
   }
 
-  traced<T>(step: CollectionStep, work: () => Promise<T>): Promise<T> {
+  traced<T extends { readonly isNew: boolean }>(
+    tx: TenantScope,
+    step: CollectionStep,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const startedAt = performance.now();
     return trace.getTracer(FINANCE_METER_NAME).startActiveSpan(FINANCE_SPANS[step], async (span) => {
       try {
-        return await work();
+        const done = await work();
+        if (done.isNew) await this.events.publish(new CollectionTimedEvent(contextOf(tx), step, startedAt));
+        return done;
       } catch (error: unknown) {
         span.setStatus({ code: SpanStatusCode.ERROR });
         throw error;
@@ -52,6 +94,10 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
 
   async done(tx: TenantScope, outcome: CollectionOutcome, facts: CollectionFacts): Promise<void> {
     await this.events.publish(new CollectionCommittedEvent(contextOf(tx), tx.businessId, outcome, facts));
+  }
+
+  async endVoided(tx: TenantScope, effect: VoidedEndEffect, facts: VoidedEndFacts): Promise<void> {
+    await this.events.publish(new EndVoidedEvent(contextOf(tx), tx.businessId, effect, facts));
   }
 
   heldChanged({ businessId }: TenantScope, carrierAccountId: string): void {
@@ -68,6 +114,17 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
       JSON.stringify({ event: 'finance.collection.parcel-end-unknown', businessId, codOrderIds }),
       LOG_CONTEXT,
     );
+  }
+
+  private time(step: CollectionStep, startedAt: number): void {
+    quietly(() => {
+      this.duration ??= metrics.getMeter(FINANCE_METER_NAME).createHistogram(FINANCE_METRICS.collectionDuration, {
+        description: 'One payout recorded, opened with or undone, from its start to its commit',
+        unit: 's',
+        advice: { explicitBucketBoundaries: COLLECTION_DURATION_BUCKETS_S },
+      });
+      this.duration.record((performance.now() - startedAt) / 1000, { step });
+    });
   }
 
   private count(outcome: CollectionOutcome | 'held-changed' | 'parcel-end-unknown'): void {
