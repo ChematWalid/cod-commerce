@@ -39,6 +39,9 @@ export class GoodsMoveEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   shelfCounts!: number;
 
+  @Column({ type: 'integer', nullable: true })
+  retakenCounts!: number | null;
+
   @Column({ type: 'boolean', default: false })
   isTold!: boolean;
 
