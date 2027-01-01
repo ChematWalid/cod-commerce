@@ -6,7 +6,7 @@ import {
   type StockSheetResult,
 } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EVERY_RIGHT, SheetWorld } from '../fakes/sheet-world';
+import { EVERY_RIGHT, SheetWorld, WITHOUT_LOCATIONS_RIGHT } from '../fakes/sheet-world';
 
 const HEADER = 'variant_id,sku,quantity,low_quantity,price';
 
@@ -53,13 +53,16 @@ describe('a stock sheet', () => {
     expect(world.told()).toEqual([['stock_count', 'shelf', 'out', 2]]);
   });
 
-  describe('of a product held at several locations', () => {
+  describe('of a product held at several locations, by a member who may not see them', () => {
+    const rights = WITHOUT_LOCATIONS_RIGHT;
+
     it('sets the total, and the default location takes the difference', async () => {
       const depot = world.depot();
       world.shelf.set('41', { onHand: 9, allocated: 0, isCounted: true });
       world.rows.setUnits('41', depot, 4);
+      const sheet = [HEADER, '41,,7,,'];
 
-      await applied('41,,7,,');
+      await world.confirm(sheet, await world.review(sheet, rights), rights);
 
       expect([onHand('41'), await world.placesOf('41')]).toEqual([7, { 5: 3, [depot]: 4 }]);
       expect(world.toldPlaces()).toEqual([['shelf', 'out', 2, '5']]);
@@ -68,11 +71,11 @@ describe('a stock sheet', () => {
     it('refuses a total the default location cannot give, in the preview and when applied', async () => {
       const depot = world.depot();
       const sheet = [HEADER, '41,,3,,'];
-      const review = await world.review(sheet);
+      const review = await world.review(sheet, rights);
       world.rows.setUnits('41', depot, 4);
 
-      expect(await problemsOf('41,,3,,')).toEqual([[2, 'held-elsewhere']]);
-      expect((await world.confirm(sheet, review)).problems).toEqual([[2, 'held-elsewhere']]);
+      expect((await world.review(sheet, rights)).problems.map(({ problem }) => problem)).toEqual(['held-elsewhere']);
+      expect((await world.confirm(sheet, review, rights)).problems).toEqual([[2, 'held-elsewhere']]);
       expect([onHand('41'), await world.placesOf('41')]).toEqual([5, { 5: 1, [depot]: 4 }]);
     });
   });
@@ -160,10 +163,10 @@ describe('a stock sheet', () => {
         world.onProductLock = () => {
           throw new Error('the database went away');
         };
-        await expect(world.confirmPart(sheet, seen, after)).rejects.toThrow('went away');
+        await expect(world.confirmPart(sheet, seen, { after })).rejects.toThrow('went away');
         world.onProductLock = () => undefined;
       }
-      const result: StockSheetResult = await world.confirmPart(sheet, seen, after);
+      const result: StockSheetResult = await world.confirmPart(sheet, seen, { after });
       results.push(result);
       after = result.nextAfter;
     }

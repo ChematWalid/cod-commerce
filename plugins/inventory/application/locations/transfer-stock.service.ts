@@ -37,6 +37,7 @@ export interface TransferPorts {
   readonly requests: StockRequests;
   readonly activity: StockActivityLog & LocationActivityLog;
   readonly nextId: () => string;
+  readonly now: () => Date;
 }
 
 interface Transfer extends UnitsMoved {
@@ -133,7 +134,8 @@ export class TransferStockService {
     await this.ports.book.move(caller, places, transfers);
     const { scope, actorId } = caller;
     for (const { transferId, item, unitCost, quantity, fromId, toId } of transfers) {
-      const moved = { item, unitCost, actorId, quantity, reason: TRANSFER, bucket: 'shelf' } as const;
+      const recordedAt = this.ports.now();
+      const moved = { item, unitCost, actorId, quantity, recordedAt, reason: TRANSFER, bucket: 'shelf' } as const;
       await this.ports.movements.record(scope, {
         ...moved,
         direction: 'out',

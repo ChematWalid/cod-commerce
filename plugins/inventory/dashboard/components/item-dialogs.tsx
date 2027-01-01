@@ -3,11 +3,13 @@ import { AdjustDialog } from './adjust-dialog';
 import type { ItemDialog, ItemDialogProps, OpenDialog } from './dialog-props';
 import { EditDialog } from './edit-dialog';
 import { StopDialog } from './stop-dialog';
+import { TransferDialog } from './transfer-dialog';
 
 const DIALOGS: Readonly<Record<ItemDialog, ComponentType<ItemDialogProps>>> = {
   adjust: AdjustDialog,
   edit: EditDialog,
   stop: StopDialog,
+  transfer: TransferDialog,
 };
 
 export function ItemDialogs({
