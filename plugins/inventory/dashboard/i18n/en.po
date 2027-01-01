@@ -836,14 +836,6 @@ msgid "inventory.to"
 msgstr "To"
 
 #. js-lingui-explicit-id
-msgid "inventory.order"
-msgstr "Order {number}"
-
-#. js-lingui-explicit-id
-msgid "inventory.open-order"
-msgstr "Open the order"
-
-#. js-lingui-explicit-id
 msgid "inventory.by-system"
 msgstr "Automatic"
 

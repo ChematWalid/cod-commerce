@@ -1,11 +1,10 @@
-import { LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, TapButton, OrderLink } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, type MissingCarrierAccount, type MissingUnitsView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { daysSince, settleOfferOf, type SettleReach } from '../model/missing-view';
 import { ItemName, Money, Sku, StoreName } from './atoms';
-import { OrderLink } from './order-link';
 import { SwitchStore } from './switch-store';
 
 export interface MissingProps {

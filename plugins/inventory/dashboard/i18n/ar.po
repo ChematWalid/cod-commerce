@@ -836,14 +836,6 @@ msgid "inventory.to"
 msgstr "إلى"
 
 #. js-lingui-explicit-id
-msgid "inventory.order"
-msgstr "الطلب {number}"
-
-#. js-lingui-explicit-id
-msgid "inventory.open-order"
-msgstr "فتح الطلب"
-
-#. js-lingui-explicit-id
 msgid "inventory.by-system"
 msgstr "تلقائي"
 

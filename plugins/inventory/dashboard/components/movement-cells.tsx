@@ -1,10 +1,10 @@
+import { OrderLink } from '@cod/plugin-merchant-shell/shell-api';
 import type { StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
-import { OrderLink } from './order-link';
 
 export interface EntryProps {
   readonly entry: StockEntryView;
