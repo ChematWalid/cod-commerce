@@ -42,7 +42,7 @@ function EditForm({
 function EditBody({ orderId }: { readonly orderId: string }): ReactNode {
   const detail = useOrderDetail(orderId);
   const { state, scope } = useOrderStore(detail.data?.storeId);
-  if (detail.isError) {
+  if (detail.isError && detail.data === undefined) {
     if (codeOf(detail.error) === NOT_FOUND_CODE) {
       return (
         <FormNotice

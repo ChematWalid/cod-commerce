@@ -158,6 +158,13 @@ describe('why a row is left out', () => {
     expect(leftOutWordsOf({ ...doubted, orderNumber: '#0010' }, 'en').id).toBe('inventory.code-order-in-doubt-named');
   });
 
+  it('names the order that waits for its turn, but only to a member who may see it', () => {
+    const waiting = problem(2, 'order-waiting');
+
+    expect(leftOutWordsOf({ ...waiting, orderNumber: null }, 'en').id).toBe('inventory.code-order-waiting');
+    expect(leftOutWordsOf({ ...waiting, orderNumber: '1001' }, 'en').id).toBe('inventory.code-order-waiting-named');
+  });
+
   it('names the order only when the server does', () => {
     const held = problem(2, 'order-being-sent');
 

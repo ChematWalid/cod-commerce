@@ -23,6 +23,7 @@ function fakes(applied = HELD, refused: string[] = [], codes: { refused: string[
     findForEdit: vi.fn().mockResolvedValue({ appliedOffers: applied, buyerOrdersBefore: 3 }),
   };
   const usage = {
+    lockOrderCounters: vi.fn(),
     releaseOrderUses: vi.fn(),
     recordOrderUses: vi
       .fn()
@@ -57,6 +58,19 @@ describe('the uses a cancel or restore moves (D2447, D4900)', () => {
     );
     expect(usage.recordOrderUses).not.toHaveBeenCalled();
     expect(signals.usesMoved).toHaveBeenCalledWith('released', 2, 1);
+  });
+
+  it('locks the counters it will give back, and moves none of them', async () => {
+    const { usage, uses } = fakes();
+
+    await uses.lockCounters(ctx, order);
+
+    expect(usage.lockOrderCounters).toHaveBeenCalledWith(
+      expect.anything(),
+      { businessId: '1', storeId: '2' },
+      expectedUses,
+    );
+    expect(usage.releaseOrderUses).not.toHaveBeenCalled();
   });
 
   it('takes the uses again on a restore', async () => {

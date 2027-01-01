@@ -42,13 +42,15 @@ export interface BlockDialogProps extends BlockDialogModel {
   readonly onClose: () => void;
 }
 
+const FAILURE_LINES: ReadonlySet<string> = new Set(['customers.result-failed', 'customers.result-in-doubt']);
+
 /** What the block did: blocked, then how the unshipped orders fared; a failure is said, never hidden. */
 function BlockResult({ result }: { readonly result: CustomerBlockView }): ReactNode {
   const { i18n } = useLingui();
   return (
     <ul data-testid={BLOCK_RESULT_TEST_ID} role="status" className="grid gap-1 text-sm">
       {blockResultOf(result).map((line) => (
-        <li key={line.id} className={line.id === 'customers.result-failed' ? 'text-destructive' : undefined}>
+        <li key={line.id} className={FAILURE_LINES.has(line.id) ? 'text-destructive' : undefined}>
           {i18n._(line.id, line.values)}
         </li>
       ))}

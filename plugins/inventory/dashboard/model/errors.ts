@@ -1,4 +1,11 @@
-import { CARRIER_LIMITS, INVENTORY_ERROR_CODES as C, isolateLtr, isolateName, STOCK_SHEET_MAX_ROWS } from '@cod/shared';
+import {
+  CARRIER_LIMITS,
+  DISPATCH_WAIT_HOURS,
+  INVENTORY_ERROR_CODES as C,
+  isolateLtr,
+  isolateName,
+  STOCK_SHEET_MAX_ROWS,
+} from '@cod/shared';
 import type { Words } from './words';
 
 export interface RefusalDetails {
@@ -46,6 +53,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.IDEMPOTENCY_KEY_REQUIRED]: 'inventory.code-form-expired',
   [C.IDEMPOTENCY_KEY_REUSED]: 'inventory.code-form-expired',
   [C.ORDER_BEING_SENT]: 'inventory.code-order-being-sent',
+  [C.ORDER_WAITING]: 'inventory.code-order-waiting',
   [C.ORDER_IN_DOUBT]: 'inventory.code-order-in-doubt',
   [C.SHIPMENT_UNFINISHED]: 'inventory.code-shipment-unfinished',
   [C.TOTAL_TOO_LARGE]: 'inventory.code-total-too-large',
@@ -77,12 +85,23 @@ export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 
 export const GENERIC_ERROR: Words = { id: 'inventory.error-generic' };
 
-const minutes = CARRIER_LIMITS.dispatchGiveUpMinutes;
+const waitWords = (
+  orderNumber: string | null,
+  ids: { readonly unnamed: string; readonly named: string },
+  wait: NonNullable<Words['values']>,
+): Words =>
+  orderNumber === null
+    ? { id: ids.unnamed, values: wait }
+    : { id: ids.named, values: { ...wait, number: isolateLtr(orderNumber) } };
+
+const BEING_SENT = { unnamed: 'inventory.code-order-being-sent', named: 'inventory.code-order-being-sent-named' };
+const WAITING = { unnamed: 'inventory.code-order-waiting', named: 'inventory.code-order-waiting-named' };
 
 export const beingSentWords = (orderNumber: string | null): Words =>
-  orderNumber === null
-    ? { id: 'inventory.code-order-being-sent', values: { minutes } }
-    : { id: 'inventory.code-order-being-sent-named', values: { minutes, number: isolateLtr(orderNumber) } };
+  waitWords(orderNumber, BEING_SENT, { minutes: CARRIER_LIMITS.dispatchGiveUpMinutes });
+
+export const waitingWords = (orderNumber: string | null): Words =>
+  waitWords(orderNumber, WAITING, { hours: DISPATCH_WAIT_HOURS });
 
 export const inDoubtWords = (orderNumber: string | null): Words =>
   orderNumber === null
@@ -101,6 +120,7 @@ export const packWords = (names: readonly string[], separator: string): Words =>
 
 function codeWordsOf({ code, details }: InventoryApiError, separator: string): Words {
   if (code === C.ORDER_BEING_SENT) return beingSentWords(details.orderNumber);
+  if (code === C.ORDER_WAITING) return waitingWords(details.orderNumber);
   if (code === C.ORDER_IN_DOUBT) return inDoubtWords(details.orderNumber);
   if (code === C.SHIPMENT_UNFINISHED) return unfinishedWords(details.orderNumber);
   if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separator);

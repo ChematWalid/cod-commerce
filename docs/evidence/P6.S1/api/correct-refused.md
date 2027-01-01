@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"614-e/FXAkwGmhSfsAOQhgBxsuklwVo"
-date: Tue, 29 Dec 2026 12:25:10 GMT
+etag: W/"614-yEQiMINvZNvvk1aeOeylyR8MLog"
+date: Fri, 01 Jan 2027 12:55:06 GMT
 
 {
   "id": "<ORDER_REPORTED>",
@@ -35,11 +35,11 @@ date: Tue, 29 Dec 2026 12:25:10 GMT
     "name": "Elogistia Alger",
     "system": "elogistia"
   },
-  "trackingNumber": "ELO-SYN0002",
+  "trackingNumber": "ELO-SYN0003",
   "trackingStatus": "delivered",
   "rawTrackingStatus": "Livrée",
-  "trackingStatusSince": "2026-12-29T12:23:57.000Z",
-  "dispatchedAt": "2026-12-29T12:23:55.843Z",
+  "trackingStatusSince": "2027-01-01T12:53:29.000Z",
+  "dispatchedAt": "2027-01-01T12:53:27.340Z",
   "late": false,
   "hasCourierNotes": false,
   "payoutState": "awaiting",
@@ -52,21 +52,21 @@ date: Tue, 29 Dec 2026 12:25:10 GMT
     {
       "status": "in-desk",
       "rawStatus": "Ramassée",
-      "occurredAt": "2026-12-29T12:23:55.000Z",
+      "occurredAt": "2027-01-01T12:53:27.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "in-transit",
       "rawStatus": "En transit",
-      "occurredAt": "2026-12-29T12:23:56.000Z",
+      "occurredAt": "2027-01-01T12:53:28.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "delivered",
       "rawStatus": "Livrée",
-      "occurredAt": "2026-12-29T12:23:57.000Z",
+      "occurredAt": "2027-01-01T12:53:29.000Z",
       "source": "carrier",
       "seconds": null
     }
@@ -76,12 +76,12 @@ date: Tue, 29 Dec 2026 12:25:10 GMT
     "id": "<END_OF_REPORTED>",
     "end": "delivered",
     "stageBefore": "in-transit",
-    "endedAt": "2026-12-29T12:23:57.000Z",
+    "endedAt": "2027-01-01T12:53:29.000Z",
     "source": "carrier",
     "reason": null,
     "isDisputed": false,
     "correction": null,
-    "correctableFrom": "2027-01-12",
+    "correctableFrom": "2027-01-15",
     "mayBeLost": true,
     "countedSince": []
   },
@@ -117,7 +117,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"e8-vrCypmmG5zVob6CA3Finrueu+so"
-date: Tue, 29 Dec 2026 12:25:10 GMT
+date: Fri, 01 Jan 2027 12:55:06 GMT
 
 {
   "statusCode": 409,
@@ -142,13 +142,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"99-aHm5RnfamEpfCCzx6UckXUxk6Ag"
-date: Tue, 29 Dec 2026 12:25:11 GMT
+etag: W/"99-pST/oFLKze/FJ47E0NfAp3iOI7c"
+date: Fri, 01 Jan 2027 12:55:06 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T12:25:11.137Z",
+  "timestamp": "2027-01-01T12:55:06.871Z",
   "path": "/orders/tracking/<ORDER_REPORTED>/correct-end"
 }
 ```
@@ -170,7 +170,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
-date: Tue, 29 Dec 2026 12:25:11 GMT
+date: Fri, 01 Jan 2027 12:55:06 GMT
 
 {
   "statusCode": 404,

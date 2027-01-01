@@ -24,7 +24,6 @@ export function fakes(
   fulfilmentStates: string[] = [],
   mergedAway = false,
   exchange = false,
-  parcelInDoubt = false,
   unsettledParcel = false,
 ) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
@@ -34,7 +33,6 @@ export function fakes(
     record: vi.fn(),
     isMergedAway: vi.fn().mockResolvedValue(mergedAway),
     isExchange: vi.fn().mockResolvedValue(exchange),
-    hasParcelInDoubt: vi.fn().mockResolvedValue(parcelInDoubt),
     hasUnsettledParcel: vi.fn().mockResolvedValue(unsettledParcel),
   };
   const steps: string[] = [];

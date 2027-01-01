@@ -1,5 +1,11 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
-import { CARRIER_LIMITS, DomainError, INVENTORY_ERROR_CODES as C, STOCK_SHEET_MAX_ROWS } from '@cod/shared';
+import {
+  CARRIER_LIMITS,
+  DISPATCH_WAIT_HOURS,
+  DomainError,
+  INVENTORY_ERROR_CODES as C,
+  STOCK_SHEET_MAX_ROWS,
+} from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { PackNotCountedError, SheetTooLongError, ShipmentOpenError } from '../domain/errors';
@@ -18,6 +24,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST],
   [C.IDEMPOTENCY_KEY_REUSED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_BEING_SENT, HttpStatus.CONFLICT],
+  [C.ORDER_WAITING, HttpStatus.CONFLICT],
   [C.ORDER_IN_DOUBT, HttpStatus.CONFLICT],
   [C.SHIPMENT_UNFINISHED, HttpStatus.CONFLICT],
   [C.TOTAL_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
@@ -56,6 +63,7 @@ const wordsFor = (error: DomainError, t: Translate): Record<string, string | num
   return {
     order: number === null ? t('order.unnamed') : t('order.named', { number }),
     minutes: CARRIER_LIMITS.dispatchGiveUpMinutes,
+    hours: DISPATCH_WAIT_HOURS,
   };
 };
 

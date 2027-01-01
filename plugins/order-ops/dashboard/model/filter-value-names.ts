@@ -21,6 +21,7 @@ const FIXED_VALUE_IDS: Readonly<Record<string, Readonly<Record<string, string>>>
   assignee: { me: 'order-ops.assignee-me', none: 'order-ops.assignee-none' },
   duplicates: { only: 'order-ops.duplicates-only', hide: 'order-ops.duplicates-hide' },
   stock: { short: 'order-ops.stock-short' },
+  parcel: { 'in-doubt': 'order-ops.parcel-filter-in-doubt' },
   hasDiscount: { true: 'order-ops.discount-yes', false: 'order-ops.discount-no' },
   statuses: STATUS_LABEL_IDS,
   deliveryType: DELIVERY_LABEL_IDS,

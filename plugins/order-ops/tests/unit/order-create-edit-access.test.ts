@@ -4,6 +4,7 @@ import {
   editNoticeIdOf,
   formLocksOf,
   mayTypeShippingOf,
+  waitsForParcelAnswer,
 } from '../../dashboard/order-create/model/edit-access';
 import { ORDER } from './order-create-fixtures';
 
@@ -27,6 +28,15 @@ describe('edit access', () => {
     expect(blockedReasonOf(settled)?.bodyId).toBe('order-ops.form-edit-blocked-payment');
     expect(blockedReasonOf({ ...settled, editReach: 'contact' })?.bodyId).toBe('order-ops.form-edit-blocked-payment');
     expect(blockedReasonOf({ ...settled, editReach: 'note-only' })?.bodyId).toBe('order-ops.form-edit-blocked-closed');
+  });
+
+  it('names the parcel nobody answered for, not a parcel at the carrier, while it locks the products', () => {
+    const inDoubt = { ...ORDER, allowedActions: ['edit'], editReach: 'contact', awaitsParcelAnswer: true };
+    const editable = { ...inDoubt, editReach: 'all' };
+
+    expect([inDoubt, editable].map(waitsForParcelAnswer)).toEqual([true, false]);
+    expect(blockedReasonOf(inDoubt)).toBeNull();
+    expect(editNoticeIdOf(inDoubt)).toBe('order-ops.form-edit-parcel-in-doubt');
   });
 
   it('opens for either edit action', () => {

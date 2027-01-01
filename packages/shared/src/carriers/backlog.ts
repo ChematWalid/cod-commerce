@@ -11,6 +11,8 @@ export interface DispatchBacklogSource {
   parcelsInDoubt(): Promise<{ readonly count: number; readonly oldestAt: Date | null }>;
   /** The parcels a carrier was found to have that no order follows. */
   parcelsNotAdopted(): Promise<number>;
+  /** The parcels still `dispatching` past the time by which they should have shipped (`accepted`) or ended. */
+  parcelsOverdue(): Promise<{ readonly accepted: number; readonly notAccepted: number }>;
 }
 
 /** Injection token of the {@link DispatchBacklogSource}. */

@@ -1,5 +1,6 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type CancelAnswers, CancelParcelQuestionSlot, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReactNode } from 'react';
+import { NeverSentHint } from '../../../components/never-sent-hint';
 import { EditorDialog } from '../../../components/editor-dialog';
 import type { CancelReasonDto } from '../../../dto';
 import { useCancelReasons, useOrderSettings } from '../../../queries';
@@ -17,21 +18,31 @@ const asksNoteOf = (reasons: readonly CancelReasonDto[], reasonId: string): bool
 interface CancelDialogProps {
   readonly scope: StoreScope | null;
   readonly orderId: string;
+  readonly awaitsAnswer: boolean;
+  readonly onChanged: () => void;
   readonly onClose: () => void;
 }
 
+type CancelFormProps = Pick<CancelDialogProps, 'scope' | 'orderId' | 'onClose'> & {
+  readonly answers: CancelAnswers;
+};
+
 /** The business's active reasons and whether it requires one (its own setting, read from the server). */
-function useCancelForm({ scope, orderId, onClose }: CancelDialogProps) {
+function useCancelForm({ scope, orderId, answers, onClose }: CancelFormProps) {
+  const { neverSentParcelIds, onCancelled } = answers;
   const reasons = (useCancelReasons(scope).data ?? []).filter((reason) => !reason.archived);
   const reasonRequired = useOrderSettings(scope).data?.requireCancelReason ?? false;
   const form = useDetailForm<CancelForm>({
     initial: { reasonId: NO_REASON, note: '' },
     errorsOf: (next) => cancelFormErrors(next, { reasonRequired, noteAsked: asksNoteOf(reasons, next.reasonId) }),
-    write: (next) =>
-      cancelOrder(scope, orderId, {
+    write: async (next) => {
+      await cancelOrder(scope, orderId, {
         cancelReasonId: next.reasonId === NO_REASON ? null : next.reasonId,
         note: next.note.trim() === '' ? null : next.note.trim(),
-      }),
+        ...(neverSentParcelIds.length === 0 ? {} : { neverSentParcelIds }),
+      });
+      onCancelled();
+    },
     doneId: 'order-ops.detail-canceled',
     onClose,
   });
@@ -39,7 +50,7 @@ function useCancelForm({ scope, orderId, onClose }: CancelDialogProps) {
 }
 
 /** Cancels an order: the business's active reasons (required when its setting says so) and a note when one asks. */
-export function CancelDialog(props: CancelDialogProps): ReactNode {
+function CancelFormDialog(props: CancelFormProps): ReactNode {
   const { form, errors, errorId, pending, change, onSave, reasons } = useCancelForm(props);
   return (
     <EditorDialog
@@ -52,6 +63,8 @@ export function CancelDialog(props: CancelDialogProps): ReactNode {
       onSave={onSave}
       onClose={props.onClose}
     >
+      <NeverSentHint count={props.answers.neverSentParcelIds.length} />
+      {props.answers.notice}
       <SelectField
         labelId="order-ops.detail-cancel-reason"
         emptyId="order-ops.detail-cancel-no-reason"
@@ -75,5 +88,13 @@ export function CancelDialog(props: CancelDialogProps): ReactNode {
         />
       )}
     </EditorDialog>
+  );
+}
+
+export function CancelDialog({ scope, orderId, awaitsAnswer, onChanged, onClose }: CancelDialogProps): ReactNode {
+  return (
+    <CancelParcelQuestionSlot {...{ scope, orderId, awaitsAnswer, onChanged, onClose }}>
+      {(answers) => <CancelFormDialog {...{ scope, orderId, answers, onClose }} />}
+    </CancelParcelQuestionSlot>
   );
 }

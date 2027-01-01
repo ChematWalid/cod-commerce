@@ -324,6 +324,14 @@ msgid "inventory.alert-at"
 msgstr "تنبيه عند {count}"
 
 #. js-lingui-explicit-id
+msgid "inventory.units-in-doubt"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt-of"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل، الطلب {order}: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل، الطلب {order}: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.col-product"
 msgstr "المنتج"
 
@@ -1030,6 +1038,14 @@ msgstr "طلب لهذا المنتج قيد الإرسال إلى شركة ال�
 #. js-lingui-explicit-id
 msgid "inventory.code-order-being-sent-named"
 msgstr "الطلب {number} قيد الإرسال إلى شركة التوصيل. أعد المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتح الطلب."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting"
+msgstr "طلب لهذا المنتج ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting-named"
+msgstr "الطلب {number} ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-in-doubt"

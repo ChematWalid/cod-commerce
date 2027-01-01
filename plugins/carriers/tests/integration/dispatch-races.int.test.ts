@@ -12,23 +12,10 @@ import { CarrierHandover } from '../../application/carrier-handover';
 import { failing } from '../fixtures/dispatching-carrier';
 import { pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { type ConfirmedOrder, dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
+import { deadlocksIn, holding } from './row-holder';
 
 const suite = dispatchSuite(979);
 const kit = dispatchKit(suite);
-
-/** Holds `statement`'s row in a connection of its own while `work` runs, which gets the way to let it go. */
-async function holding<T>(statement: string, id: string, work: (letGo: () => Promise<void>) => Promise<T>): Promise<T> {
-  const holder = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
-  await holder.connect();
-  await holder.startTransaction();
-  try {
-    await holder.query(statement, [id]);
-    return await work(() => holder.commitTransaction());
-  } finally {
-    if (holder.isTransactionActive) await holder.rollbackTransaction();
-    await holder.release();
-  }
-}
 
 /** Resolves once `count` sessions of the test database wait for a row lock. */
 const untilWaiting = (count: number) =>
@@ -56,10 +43,7 @@ const createsOf = (reference: unknown) => fakes.finds.creates.filter((input) => 
 /** Each order of two flows is set up with a lock held from outside, never by a lucky `Promise.all` (napkin Domain 1). */
 describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
   afterAll(async () => {
-    const [found] = await kit
-      .api()
-      .sql<{ deadlocks: string }>('SELECT deadlocks::text FROM pg_stat_database WHERE datname = current_database()');
-    expect(found?.deadlocks).toBe('0');
+    expect(await deadlocksIn(suite.app)).toBe('0');
   });
 
   it('two requests for one order open one parcel and one job, and both list it', async () => {
@@ -69,7 +53,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     kit.jobs.length = 0;
 
     // Act
-    const answers = await holding(COD_ORDER, order.codOrderId, async (letGo) => {
+    const answers = await holding(suite.app, COD_ORDER, order.codOrderId, async (letGo) => {
       const both = [post(order, accountId), post(order, accountId)];
       await untilWaiting(2);
       await letGo();
@@ -91,7 +75,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const parcelId = await kit.parcel(order, await kit.account('finds'));
 
     // Act
-    await holding(VENDURE_ORDER, order.orderId, async (letGo) => {
+    await holding(suite.app, VENDURE_ORDER, order.orderId, async (letGo) => {
       const both = [kit.run(parcelId), kit.run(parcelId)];
       await untilWaiting(2);
       await letGo();
@@ -111,7 +95,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const accountId = await kit.account('finds');
 
     // Act
-    const answer = await holding(ACCOUNT, accountId, async (letGo) => {
+    const answer = await holding(suite.app, ACCOUNT, accountId, async (letGo) => {
       const deleting = kit.api().rest('DELETE', pathOf(CARRIER_ROUTES.account, accountId));
       await untilWaiting(1);
       const asking = post(order, accountId);
@@ -132,7 +116,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const accountId = await kit.account('finds');
 
     // Act
-    const [asked, deleted] = await holding(COD_ORDER, order.codOrderId, async (letGo) => {
+    const [asked, deleted] = await holding(suite.app, COD_ORDER, order.codOrderId, async (letGo) => {
       const asking = post(order, accountId);
       await untilWaiting(1);
       const share = suite.app.get(TransactionalConnection).rawConnection.createQueryRunner();
@@ -160,7 +144,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const parcelId = await kit.parcel(order, await kit.account('finds'));
 
     // Act
-    const answer = await holding(STOCK, kit.variantId(), async (letGo) => {
+    const answer = await holding(suite.app, STOCK, kit.variantId(), async (letGo) => {
       const running = kit.run(parcelId);
       await untilOneWaitsOnALock(suite.app, 'stock_level');
       const cancelling = kit.api().rest('POST', `/orders/cancel/${order.codOrderId}`, {});
@@ -183,7 +167,7 @@ describe('dispatches at the same moment', { timeout: TEST_TIMEOUT_MS }, () => {
     const parcelId = await kit.parcel(order, accountId);
 
     // Act
-    const answer = await holding(COD_ORDER, order.codOrderId, async (letGo) => {
+    const answer = await holding(suite.app, COD_ORDER, order.codOrderId, async (letGo) => {
       const running = kit.run(parcelId);
       await untilWaiting(1);
       const asking = post(order, accountId);

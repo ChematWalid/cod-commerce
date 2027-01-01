@@ -18,7 +18,7 @@ Content-Type: application/json
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
 etag: W/"7b-JemYV5jiMxO4O8ItZWGApleqack"
-date: Tue, 29 Dec 2026 12:25:11 GMT
+date: Fri, 01 Jan 2027 12:55:07 GMT
 
 {
   "statusCode": 422,
@@ -43,8 +43,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"5bf-1yeUYFPSzlEqNkkh7tvFztykULQ"
-date: Tue, 29 Dec 2026 12:25:11 GMT
+etag: W/"5bf-8f9Fna6FohWtPIpk7FiJ9y0FkDE"
+date: Fri, 01 Jan 2027 12:55:07 GMT
 
 {
   "id": "<ORDER_MOVING>",
@@ -67,11 +67,11 @@ date: Tue, 29 Dec 2026 12:25:11 GMT
     "name": "Elogistia Alger",
     "system": "elogistia"
   },
-  "trackingNumber": "ELO-SYN0003",
+  "trackingNumber": "ELO-SYN0002",
   "trackingStatus": "in-transit",
   "rawTrackingStatus": "Livrée",
-  "trackingStatusSince": "2026-12-29T12:23:56.000Z",
-  "dispatchedAt": "2026-12-29T12:23:55.844Z",
+  "trackingStatusSince": "2027-01-01T12:53:28.000Z",
+  "dispatchedAt": "2027-01-01T12:53:27.353Z",
   "late": false,
   "hasCourierNotes": false,
   "payoutState": null,
@@ -84,21 +84,21 @@ date: Tue, 29 Dec 2026 12:25:11 GMT
     {
       "status": "in-desk",
       "rawStatus": "Ramassée",
-      "occurredAt": "2026-12-29T12:23:55.000Z",
+      "occurredAt": "2027-01-01T12:53:27.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "in-transit",
       "rawStatus": "En transit",
-      "occurredAt": "2026-12-29T12:23:56.000Z",
+      "occurredAt": "2027-01-01T12:53:28.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "delivered",
       "rawStatus": "Livrée",
-      "occurredAt": "2026-12-29T12:23:57.000Z",
+      "occurredAt": "2027-01-01T12:53:29.000Z",
       "source": "carrier",
       "seconds": null
     }
@@ -113,7 +113,7 @@ date: Tue, 29 Dec 2026 12:25:11 GMT
       "by": "Demo Owner",
       "note": "The buyer has nothing",
       "countedSince": [],
-      "correctedAt": "2026-12-29T12:25:11.778Z"
+      "correctedAt": "2027-01-01T12:55:07.278Z"
     }
   ],
   "isEndRepeated": false,
@@ -150,8 +150,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"5bf-1yeUYFPSzlEqNkkh7tvFztykULQ"
-date: Tue, 29 Dec 2026 12:30:00 GMT
+etag: W/"5bf-8f9Fna6FohWtPIpk7FiJ9y0FkDE"
+date: Fri, 01 Jan 2027 13:00:03 GMT
 
 {
   "id": "<ORDER_MOVING>",
@@ -174,11 +174,11 @@ date: Tue, 29 Dec 2026 12:30:00 GMT
     "name": "Elogistia Alger",
     "system": "elogistia"
   },
-  "trackingNumber": "ELO-SYN0003",
+  "trackingNumber": "ELO-SYN0002",
   "trackingStatus": "in-transit",
   "rawTrackingStatus": "Livrée",
-  "trackingStatusSince": "2026-12-29T12:23:56.000Z",
-  "dispatchedAt": "2026-12-29T12:23:55.844Z",
+  "trackingStatusSince": "2027-01-01T12:53:28.000Z",
+  "dispatchedAt": "2027-01-01T12:53:27.353Z",
   "late": false,
   "hasCourierNotes": false,
   "payoutState": null,
@@ -191,21 +191,21 @@ date: Tue, 29 Dec 2026 12:30:00 GMT
     {
       "status": "in-desk",
       "rawStatus": "Ramassée",
-      "occurredAt": "2026-12-29T12:23:55.000Z",
+      "occurredAt": "2027-01-01T12:53:27.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "in-transit",
       "rawStatus": "En transit",
-      "occurredAt": "2026-12-29T12:23:56.000Z",
+      "occurredAt": "2027-01-01T12:53:28.000Z",
       "source": "carrier",
       "seconds": 1
     },
     {
       "status": "delivered",
       "rawStatus": "Livrée",
-      "occurredAt": "2026-12-29T12:23:57.000Z",
+      "occurredAt": "2027-01-01T12:53:29.000Z",
       "source": "carrier",
       "seconds": null
     }
@@ -220,7 +220,7 @@ date: Tue, 29 Dec 2026 12:30:00 GMT
       "by": "Demo Owner",
       "note": "The buyer has nothing",
       "countedSince": [],
-      "correctedAt": "2026-12-29T12:25:11.778Z"
+      "correctedAt": "2027-01-01T12:55:07.278Z"
     }
   ],
   "isEndRepeated": false,

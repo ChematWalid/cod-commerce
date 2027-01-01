@@ -20,6 +20,7 @@ export const CANCEL_REFUSAL_CODES = {
   CANCEL_REASON_ARCHIVED: 'order-ops.cancel-reason-archived',
   CANCEL_REASON_UNKNOWN: 'order-ops.cancel-reason-unknown',
 } as const;
+const PARCELS_ANSWERED_WITH_A_CANCEL_MAX = 20;
 /** Longest note a cancel carries. */
 export const CANCEL_NOTE_MAX_LENGTH = 500;
 /** Longest order comment. */
@@ -57,6 +58,12 @@ const hasAKey = (value: object): boolean => Object.keys(value).length > 0;
 export const cancelOrderRequestSchema = z.strictObject({
   cancelReasonId: idSchema.optional(),
   note: textSchema(CANCEL_NOTE_MAX_LENGTH, true).optional(),
+});
+
+/** `POST /orders/cancel/:id`: `neverSentParcelIds` name parcels in doubt that were never sent, by `orders.parcels.settle-doubt`. */
+export const cancelOneOrderRequestSchema = z.strictObject({
+  ...cancelOrderRequestSchema.shape,
+  neverSentParcelIds: z.array(idSchema).min(1).max(PARCELS_ANSWERED_WITH_A_CANCEL_MAX).optional(),
 });
 
 /** `POST /orders/schedule/:id`: an ISO 8601 instant in the future, at most {@link SCHEDULE_MAX_DAYS_AHEAD} days on. */
